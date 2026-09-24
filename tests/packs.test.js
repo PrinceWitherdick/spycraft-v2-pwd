@@ -7,10 +7,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FEAT_TREES, GRANT_TYPES, SKILLS } from "../module/config.js";
+import { ARMOR_SLOTS, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
+import { CHECKS } from "../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
+import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys } from "../module/rules/grants.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
+import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { ROOT, readPack } from "../scripts/files.js";
 
 const { packs } = JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8"));
@@ -117,6 +120,119 @@ describe("classes (p32–87)", () => {
 			for (const name of referencedFeats(parsePrerequisites(doc.system.prerequisites))) {
 				expect(featExists(name), `${doc.name} needs "${name}"`).toBe(true);
 			}
+		}
+	});
+});
+
+/**
+ * Each gear type's `system` fields, as module/data-models/gear.js defines
+ * them. The models need Foundry to load, so the lists are kept here; a field
+ * added to a model needs adding here and to the parser (scripts/parse/gear.js).
+ */
+const GEAR_BASE = ["description", "source", "caliber", "weight", "quantity", "complexity", "year", "streetValue", "includes", "pick", "carried"];
+const GEAR_FIELDS = {
+	gear: [...GEAR_BASE, "category", "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "reputation"],
+	kit: [...GEAR_BASE, "kit", "grade", "size", "portable"],
+	mechanism: [...GEAR_BASE, "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "housing"],
+	weapon: [...GEAR_BASE, "category", "damage", "errorThreat", "ammo", "recoil", "range", "sizeHands", "qualities", "subCategory", "upgrades",
+		"upgradeCost", "time", "installedIn"],
+	armor: [...GEAR_BASE, "slot", "armorType", "damageReduction", "resistances", "defensePenalty", "armorCheckPenalty", "speed", "noticeDc",
+		"upgrades", "worn"],
+	upgrade: [...GEAR_BASE, "slot", "worn", "target", "cost", "availableFor", "location", "time", "group", "ground", "air", "water", "damageReduction",
+		"resistances", "defensePenalty", "armorCheckPenalty", "speed", "noticeDc", "damage", "errorThreat", "sizeHands", "qualities", "installedIn"],
+	ammunition: [...GEAR_BASE, "availableFor", "damage", "errorThreat", "qualities", "cost", "firstStockpile", "stockpiles", "weapon"],
+	vehicle: [...GEAR_BASE, "vehicleType", "size", "occupancy", "accelerationTurning", "mph", "defenseSave", "upgrades", "cargo", "rangeFuel",
+		"qualities", "perTeam"]
+};
+
+/**
+ * Qualities the book prints that neither catalog lists (p226–227, p303–304):
+ * the smoke grenade's smoke cloud, the automatic grenade launchers' NAP and
+ * two launchers' ACS sights. They're kept as printed.
+ */
+const PRINTED_QUALITIES = new Set(["Smoke (25 ft. radius)", "NAP (1 optic)", "ACS (4x telescopic sight, 9× night vision sight)", "ACS (2× telescopic sight)"]);
+
+/** Kits no skill check names as its Gear, though the kit list has them (p215–217). */
+const KITS_WITHOUT_CHECKS = new Set(["Chemistry Kit"]);
+
+/** The parts of a quality list that don't parse to a code in the catalog, other than those printed ones. */
+const unlistedQualities = (text, catalog) => unknownQualities(text, catalog).filter((part) => !PRINTED_QUALITIES.has(part));
+
+describe("gear (p213–323)", () => {
+	const gearItems = ["gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"].flatMap((pack) => items(pack).map((doc) => ({ pack, doc })));
+	const count = (pack, type) => items(pack).filter((doc) => doc.type === type).length;
+
+	it("hold every pick table, kit and upgrade", () => {
+		expect(count("gear", "gear")).toBe(249);
+		expect(count("gear", "kit")).toBe(48);
+		expect(count("gadgets", "mechanism")).toBe(108);
+		expect(count("armor", "armor")).toBe(43);
+		expect(count("weapons", "weapon")).toBe(456);
+		expect(count("vehicles", "vehicle")).toBe(209);
+		expect(count("upgrades", "upgrade")).toBe(154);
+		expect(count("upgrades", "weapon")).toBe(62);
+		expect(count("upgrades", "ammunition")).toBe(169);
+	});
+
+	it("keep exactly their model's fields", () => {
+		for (const { doc } of gearItems) {
+			expect(Object.keys(doc.system).sort(), `${doc.name} (${doc.type})`).toEqual([...GEAR_FIELDS[doc.type]].sort());
+			expect(Object.keys(doc.system.pick).sort()).toEqual(["category", "source"]);
+		}
+	});
+
+	it("sit at a Caliber the tables have", () => {
+		for (const { doc } of gearItems) {
+			expect(doc.system.caliber, doc.name).toBeGreaterThanOrEqual(0);
+			expect(doc.system.caliber, doc.name).toBeLessThanOrEqual(5);
+			// Vehicle weapons are bought with vehicle upgrades, not picks (p248).
+			const picked = ["gear", "weapon", "armor", "vehicle", "mechanism", "kit"].includes(doc.type) && doc.system.category !== "vehicle";
+			if (picked) expect(doc.system.caliber, doc.name).toBeGreaterThanOrEqual(1);
+		}
+	});
+
+	it("give weapons a category and qualities from the catalog", () => {
+		for (const { doc } of gearItems.filter(({ doc }) => doc.type === "weapon")) {
+			expect(Object.keys(WEAPON_CATEGORIES), doc.name).toContain(doc.system.category);
+			expect(unlistedQualities(doc.system.qualities, WEAPON_QUALITIES), doc.name).toEqual([]);
+			if (doc.system.category === "vehicle") expect(Object.keys(VEHICLE_WEAPON_TYPES), doc.name).toContain(doc.system.subCategory);
+		}
+	});
+
+	it("give vehicles a type and qualities from the catalog", () => {
+		for (const doc of items("vehicles")) {
+			expect(VEHICLE_TYPES, doc.name).toContain(doc.system.vehicleType);
+			expect(unlistedQualities(doc.system.qualities, VEHICLE_QUALITIES), doc.name).toEqual([]);
+		}
+	});
+
+	it("give armor a slot, and list only included items that exist", () => {
+		const names = new Set(items("armor").map((doc) => doc.name));
+		for (const doc of items("armor")) {
+			expect(ARMOR_SLOTS, doc.name).toContain(doc.system.slot);
+			for (const name of doc.system.includes) expect(names.has(name), `${doc.name} includes ${name}`).toBe(true);
+		}
+	});
+
+	it("aim upgrades at a weapon, armor or a vehicle", () => {
+		for (const doc of items("upgrades").filter((entry) => entry.type === "upgrade")) expect(UPGRADE_TARGETS, doc.name).toContain(doc.system.target);
+	});
+
+	it("give armor upgrades worn on their own a slot other than armor (p286–288)", () => {
+		const upgrades = items("upgrades").filter((entry) => entry.type === "upgrade");
+		for (const doc of upgrades) {
+			expect(doc.system.target === "armor" ? ["", "helmet", "shield", "other"] : [""], doc.name).toContain(doc.system.slot);
+		}
+		const slotted = upgrades.filter((doc) => doc.system.slot).map((doc) => doc.system.slot);
+		expect(slotted.filter((slot) => slot === "helmet")).toHaveLength(7);
+		expect(slotted.filter((slot) => slot === "shield")).toHaveLength(3);
+	});
+
+	it("name kits the way skill checks do", () => {
+		const gear = new Set(CHECKS.flatMap((check) => [check.gear ?? []].flat()));
+		for (const doc of items("gear").filter((entry) => entry.type === "kit")) {
+			expect(gear.has(doc.system.kit) || KITS_WITHOUT_CHECKS.has(doc.system.kit), doc.system.kit).toBe(true);
+			expect(doc.system.kit).not.toMatch(/’/);
 		}
 	});
 });

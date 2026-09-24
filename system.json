@@ -54,6 +54,48 @@
       "path": "packs/feats",
       "type": "Item",
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "gear",
+      "label": "Gear",
+      "path": "packs/gear",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "gadgets",
+      "label": "Gadget Mechanisms",
+      "path": "packs/gadgets",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "armor",
+      "label": "Armor",
+      "path": "packs/armor",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "weapons",
+      "label": "Weapons",
+      "path": "packs/weapons",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "vehicles",
+      "label": "Vehicles",
+      "path": "packs/vehicles",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "upgrades",
+      "label": "Upgrades and Ammunition",
+      "path": "packs/upgrades",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     }
   ],
   "packFolders": [
@@ -61,6 +103,11 @@
       "name": "Spycraft 2.0: Characters",
       "sorting": "m",
       "packs": ["classes", "talents", "specialties", "feats"]
+    },
+    {
+      "name": "Spycraft 2.0: Gear",
+      "sorting": "m",
+      "packs": ["gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"]
     }
   ],
   "documentTypes": {
