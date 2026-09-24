@@ -30,4 +30,5 @@ jobs:
       # resolve should fail the push. dist/ is gitignored and nothing uploads it.
       - run: npm run build
 
-      # Add `npm run pack` here once system.json declares its first compendium.
+      # Compile every compendium from packs/src, so a malformed source fails the push.
+      - run: npm run pack
