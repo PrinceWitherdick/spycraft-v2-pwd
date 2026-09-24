@@ -1,0 +1,38 @@
+{
+	"_id": "b5b859fbedb99295",
+	"_key": "!items!b5b859fbedb99295",
+	"name": "Skill training",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You can gain this resource only during the Intel Phase. You get skill ranks equal to its Power Rating, split however you like among up to 3 skills. It can't take any skill above 4 ranks. Only 1 skill training resource can benefit you at a time.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "a107aadaf0155c2d",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "d2c4fd5b3412c785",
+	"_key": "!items!d2c4fd5b3412c785",
+	"name": "Forgery Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 30 lbs.</strong> Includes Forgery Kit I, plus a document scanner, laminator, foil press, shrink wrapper, magnifier lamp, holographic film, a currency and document manual, and a display case.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forgery Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

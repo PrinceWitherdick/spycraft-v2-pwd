@@ -1,0 +1,38 @@
+{
+	"_id": "ef7d0dae2d783d49",
+	"_key": "!items!ef7d0dae2d783d49",
+	"name": "Feat training",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You can gain this resource only during the Intel Phase. It grants 1 temporary feat, chosen from the list for the resource's Caliber, which lasts until the current mission ends. Only 1 feat training resource can benefit you at a time.</p><ul><li><strong>Caliber I:</strong> Baby It, Bandage, Clean and Polished, Defensive Driving, Depth of Study, Escape and Evasion Training, Hold Out.</li><li><strong>Caliber II:</strong> Armor Basics, Bullseye, Concealed Carry, Dash, Firefighter Training, Mingling Basics, Superior Cover, Tracking Basics, Weapon Focus.</li><li><strong>Caliber III:</strong> Boxing Basics, Fire Team Basics, Horde Basics, Rolling Basics, Traceless.</li><li><strong>Caliber IV:</strong> any Basic Skill feat, Always Get Your Man, Battle Hardened, Dirty Fighting Basics, Dueling Basics, Submission Basics.</li><li><strong>Caliber V:</strong> Autofire Basics, Berserker Basics, Explosive Basics, Improvised Weapon Basics, Night Training, Zeroed.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "193f612751ccb591",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

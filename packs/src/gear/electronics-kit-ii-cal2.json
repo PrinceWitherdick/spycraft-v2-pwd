@@ -1,0 +1,34 @@
+{
+	"_id": "60fdcbaa8ee94631",
+	"_key": "!items!60fdcbaa8ee94631",
+	"name": "Electronics Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 200 lbs.</strong> Includes Electronics Kit I, plus an anti-static mat, a desoldering tool, a personal oscilloscope, a signal generator, a magnifier lamp and schematic manuals.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 200,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Electronics Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "3639d8011a06978d",
+	"_key": "!items!3639d8011a06978d",
+	"name": "Dossier",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p236",
+		"caliber": 2,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"battery": "",
+		"damageSave": "+1",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "fd62b4b6190d6232",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

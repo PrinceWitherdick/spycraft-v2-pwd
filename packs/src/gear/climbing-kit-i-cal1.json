@@ -1,0 +1,34 @@
+{
+	"_id": "9f133e654ef4345a",
+	"_key": "!items!9f133e654ef4345a",
+	"name": "Climbing Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 1,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Climbing Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

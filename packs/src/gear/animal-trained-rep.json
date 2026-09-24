@@ -1,0 +1,38 @@
+{
+	"_id": "89326f8c573590a4",
+	"_key": "!items!89326f8c573590a4",
+	"name": "Animal, trained",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain 1 animal from the Sample Animals section whose XP reward is no more than 10 × this resource's Power Rating. It must count as trained (see Animals). If its stat block isn't trained already, give it 1 trained quality and shift its XP around so it stays inside the limit. No other changes to the stat block are allowed.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "8",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "10/$500,000"
+	},
+	"effects": [],
+	"folder": "648e7378c6b895e7",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

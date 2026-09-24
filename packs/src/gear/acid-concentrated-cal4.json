@@ -1,0 +1,38 @@
+{
+	"_id": "99bdc63d57826a86",
+	"_key": "!items!99bdc63d57826a86",
+	"name": "Acid, concentrated",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>You gain 1 application of acid. It deals 1d6 acid damage per Power Rating and has armor-piercing equal to 2 × its Power Rating.</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 4,
+		"weight": 0.1,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "4",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "22169cc791c37026",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

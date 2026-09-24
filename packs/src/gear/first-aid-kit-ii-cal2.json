@@ -1,0 +1,34 @@
+{
+	"_id": "b0dc72b7f9610240",
+	"_key": "!items!b0dc72b7f9610240",
+	"name": "First Aid Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 20 lbs.</strong> Includes First Aid Kit I, plus a CPR mask, stethoscope, shears and forceps, suturing supplies, burn gel, sedatives, a folding stretcher, antivenin, syringes, blankets, a stuffed animal and medical report forms.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "First Aid Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

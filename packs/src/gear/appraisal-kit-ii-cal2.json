@@ -1,0 +1,34 @@
+{
+	"_id": "58d6e07f4896caf8",
+	"_key": "!items!58d6e07f4896caf8",
+	"name": "Appraisal Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 20 lbs.</strong> Includes Appraisal Kit I, plus a digital scale, bright lighting and photo backdrops, airtight storage bags, and auction catalogues for estimating value.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 2,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Appraisal Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

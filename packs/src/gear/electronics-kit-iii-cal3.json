@@ -1,0 +1,34 @@
+{
+	"_id": "d1b2ef133e1fef07",
+	"_key": "!items!d1b2ef133e1fef07",
+	"name": "Electronics Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, non-portable.</strong> Includes Electronics Kit II, plus a 2-person clean room, an EPROM burner, an oscilloscope, a microscope and an RF meter.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Electronics Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": false
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

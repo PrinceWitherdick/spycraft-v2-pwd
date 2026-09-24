@@ -1,0 +1,38 @@
+{
+	"_id": "bafbbcc724cf7734",
+	"_key": "!items!bafbbcc724cf7734",
+	"name": "Computer, laptop",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "32/+2",
+		"year": "2000s",
+		"streetValue": "$3,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "4",
+		"cap": "+5",
+		"range": "",
+		"sizeHands": "S/2h",
+		"battery": "2 hrs.",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

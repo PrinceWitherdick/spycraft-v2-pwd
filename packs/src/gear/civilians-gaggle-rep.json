@@ -1,0 +1,38 @@
+{
+	"_id": "e20b36aee0a288c4",
+	"_key": "!items!e20b36aee0a288c4",
+	"name": "Civilians, gaggle",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Your team gets a crowd of Tier I NPCs, each with an XP reward of 20 or less: 4d6 × 5 of them for a gaggle, or 4d6 × 10 for a swarm. At the GC's discretion they focus on 1 character, location or event. They all leave at the end of the current scene, or as soon as any one of them fails a Damage save or Morale check or takes a critical injury.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "20/$1,000,000"
+	},
+	"effects": [],
+	"folder": "648e7378c6b895e7",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "571fdd027f5457f6",
+	"_key": "!items!571fdd027f5457f6",
+	"name": "Cleaner Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 10 lbs.</strong> Cleanup supplies: a jumpsuit, drop cloth, towels and trash bags, cleaning chemicals, gloves, ties, tape and glue, a lighter, and sprays for wiping fingerprints and destroying DNA in blood.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 1,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Cleaner Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

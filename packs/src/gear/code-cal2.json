@@ -1,0 +1,38 @@
+{
+	"_id": "fb8925275f02cb54",
+	"_key": "!items!fb8925275f02cb54",
+	"name": "Code",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>Your team gains 1 code. Its Power Rating and Complexity are given in the pick's table entry. You also receive your choice of up to 3 coder mechanisms and up to 3 decoder mechanisms.</p>",
+		"source": "Spycraft 2.0 Rulebook p236",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15+(2×TL)/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "fd62b4b6190d6232",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

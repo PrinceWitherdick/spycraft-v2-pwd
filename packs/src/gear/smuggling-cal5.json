@@ -1,0 +1,38 @@
+{
+	"_id": "4581096cf3390488",
+	"_key": "!items!4581096cf3390488",
+	"name": "Smuggling",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Your team can move 1 item of the same Caliber past a single national or other government-guarded border, or a comparable checkpoint. A Restricted item counts as 1 Caliber higher for this. Smuggling a Restricted Caliber V item requires spending Reputation or Net Worth, as listed in this resource's table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "99f390d031eca2fc",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

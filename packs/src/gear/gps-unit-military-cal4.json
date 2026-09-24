@@ -1,0 +1,38 @@
+{
+	"_id": "b1faf7e87ac9c3de",
+	"_key": "!items!b1faf7e87ac9c3de",
+	"name": "GPS unit, military",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Reports your global position, altitude, speed and heading. Readings are accurate to within the listed range, which is a fixed distance rather than a range increment.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1980s",
+		"streetValue": "R$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "4 in.",
+		"sizeHands": "D/1h",
+		"battery": "48 hrs.",
+		"damageSave": "+6",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

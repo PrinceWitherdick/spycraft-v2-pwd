@@ -1,0 +1,38 @@
+{
+	"_id": "1b3995ac260be492",
+	"_key": "!items!1b3995ac260be492",
+	"name": "Microphone, laser",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Aim it at 1 surface or object no more than 1 in. thick whose Damage save bonus is +6 or lower. While you stay still and concentrate, your hearing range is centered on the target, so you hear what's around it as though you stood there.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 2,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "1980s",
+		"streetValue": "$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "–5",
+		"range": "500 ft.",
+		"sizeHands": "S/2h",
+		"battery": "2 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "cf3c2bc7a531112e",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

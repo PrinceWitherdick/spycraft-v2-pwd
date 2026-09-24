@@ -1,0 +1,38 @@
+{
+	"_id": "939f3d73e6fb4951",
+	"_key": "!items!939f3d73e6fb4951",
+	"name": "Camera, video (professional-grade)",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>The listed battery life is 1 load of film. Extra loads cost 1 Common Item each, and the camera's own batteries last long enough to shoot 4 loads.</p><p>A camera of commercial grade or better can take any of the following upgrades. Each is acquired separately, and a single camera can carry all three.</p><ul><li><strong>Night vision:</strong> the camera works as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the camera works as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the camera works as a standalone thermal sight.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 5,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1990s",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "+10",
+		"range": "",
+		"sizeHands": "D/2h",
+		"battery": "4 hrs.",
+		"damageSave": "+8",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "9c1101257ba101e5",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

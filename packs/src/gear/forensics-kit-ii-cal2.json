@@ -1,0 +1,34 @@
+{
+	"_id": "ae208e6ba54c0912",
+	"_key": "!items!ae208e6ba54c0912",
+	"name": "Forensics Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 20 lbs.</strong> Includes Forensics Kit I, plus a weather tarp, residue and narcotics test chemicals, cleanup supplies, ethanol, a handheld vacuum and a UV flashlight.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forensics Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

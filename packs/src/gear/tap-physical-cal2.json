@@ -1,0 +1,38 @@
+{
+	"_id": "7bee9f672c372c6a",
+	"_key": "!items!7bee9f672c372c6a",
+	"name": "Tap, physical",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Let you listen in on a landline telephone. Either model must be physically attached to the line to install it, but the wireless model can then be disconnected and keep working. At the start of each minute of a call on a tapped line, each person on the call may make a Notice/Awareness check (DC 20 against a physical tap, DC 30 against a wireless one). On a success they notice a telltale clicking in the background.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1970s",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "F/—",
+		"battery": "",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "cf3c2bc7a531112e",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "47f4da4e71fe0494",
+	"_key": "!items!47f4da4e71fe0494",
+	"name": "Lodging, 4-star hotel/ranch house",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Your team gets 1 night at a hotel or similar lodging, with a bed for each member plus about as many sofas and other places to crash. It's booked under a false name. Unless a character lends his cover identity to the booking, a successful Investigation/Research check (DC 20, with the Bribe and Language tags) reveals that the name is fake.</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$250/night",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "22169cc791c37026",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

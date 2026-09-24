@@ -1,0 +1,38 @@
+{
+	"_id": "72c9759410eac344",
+	"_key": "!items!72c9759410eac344",
+	"name": "Radio, satellite",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 2,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1980s",
+		"streetValue": "$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "3",
+		"cap": "",
+		"range": "100 miles",
+		"sizeHands": "S/1h",
+		"battery": "24 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "cf3c2bc7a531112e",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

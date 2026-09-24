@@ -1,0 +1,34 @@
+{
+	"_id": "1031769955212037",
+	"_key": "!items!1031769955212037",
+	"name": "Electronics Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 1,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Electronics Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

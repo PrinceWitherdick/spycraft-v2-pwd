@@ -1,0 +1,38 @@
+{
+	"_id": "864c1d0b688ce23e",
+	"_key": "!items!864c1d0b688ce23e",
+	"name": "Laser designator",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Lets you take Aim actions as part of a guided weapon attack.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 3,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "37/+2",
+		"year": "1980s",
+		"streetValue": "R$3,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "3,000 ft.",
+		"sizeHands": "S/2h",
+		"battery": "30 min.",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "d44dbbdee0de8537",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

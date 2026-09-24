@@ -1,0 +1,38 @@
+{
+	"_id": "a59ba637445c13c7",
+	"_key": "!items!a59ba637445c13c7",
+	"name": "Hospitalization, private",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>1 character is admitted to a hospital, where he recovers from injuries faster than normal (see Recovery). A patient in a public hospital can receive visitors, including people he would rather avoid.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$2,000 per day",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "2098237ab0439c7c",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "8cc8180c5e03f611",
+	"_key": "!items!8cc8180c5e03f611",
+	"name": "Manhunt",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Your team starts a manhunt (see Manhunts) but doesn't run the pursuit directly. Instead, an intermediary NPC makes every manhunt skill check: a police detective whose Tier equals this resource's Caliber.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$15,000 per day",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "99f390d031eca2fc",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

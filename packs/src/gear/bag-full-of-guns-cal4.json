@@ -1,0 +1,38 @@
+{
+	"_id": "728011401c7d9906",
+	"_key": "!items!728011401c7d9906",
+	"name": "Bag full of guns",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You receive a satchel of unregistered weapons seized on earlier missions. When the resource is gained, each character rolls once on the table below. The dice depend on the resource's Caliber:</p><ul><li>Caliber I: 2d4+8</li><li>Caliber II: 2d6+6</li><li>Caliber III: 2d8+4</li><li>Caliber IV: 2d10+2</li><li>Caliber V: 2d12</li></ul><p>These guns are worn or unreliable: each one's error range is increased by 1.</p><table><thead><tr><th>Roll</th><th>Weapon</th></tr></thead><tbody><tr><td>2</td><td>Barrett M82A1 semi-automatic rifle</td></tr><tr><td>3</td><td>Ruger Super Redhawk hunting revolver (.44 Magnum)</td></tr><tr><td>4</td><td>Taurus Model 608 service revolver</td></tr><tr><td>5</td><td>H&amp;K Mk. 23 service pistol</td></tr><tr><td>6</td><td>Benelli M1 Tactical semi-automatic shotgun (any caliber)*</td></tr><tr><td>7</td><td>H&amp;K P7 backup pistol (9mm P)</td></tr><tr><td>8</td><td>Colt Detective Special backup revolver (any caliber)*</td></tr><tr><td>9</td><td>Walther PPK backup pistol (.380 ACP)</td></tr><tr><td>10</td><td>Saiga 12K semi-automatic shotgun (20 gauge)</td></tr><tr><td>11</td><td>MAC M11 light SMG (any caliber)*</td></tr><tr><td>12</td><td>Beretta 92 service pistol (9mm P)</td></tr><tr><td>13</td><td>Glock 17 service pistol (9mm P)</td></tr><tr><td>14</td><td>Walther PP backup pistol (.380 ACP)</td></tr><tr><td>15</td><td>Colt M1911A1 service pistol (any caliber)*</td></tr><tr><td>16</td><td>MAC M10 light SMG (9mm P)</td></tr><tr><td>17</td><td>H&amp;K MP5K light SMG (any caliber)*</td></tr><tr><td>18</td><td>Colt M16A3 assault rifle (any caliber)*</td></tr><tr><td>19</td><td>IMI Uzi heavy SMG (any caliber)*</td></tr><tr><td>20</td><td>SiG-Sauer P239 backup pistol (.40 S&amp;W)</td></tr><tr><td>21</td><td>Smith &amp; Wesson Model 500 hunting revolver</td></tr><tr><td>22</td><td>Enfield L85A2 assault rifle</td></tr><tr><td>23</td><td>Steyr AUG Para assault rifle</td></tr><tr><td>24</td><td>Thompson M1928 heavy SMG (any caliber)*</td></tr></tbody></table><p>* The GC picks the caliber.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "2098237ab0439c7c",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

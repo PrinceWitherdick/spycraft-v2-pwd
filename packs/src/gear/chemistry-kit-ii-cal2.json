@@ -1,0 +1,34 @@
+{
+	"_id": "e78733bfae495ce6",
+	"_key": "!items!e78733bfae495ce6",
+	"name": "Chemistry Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 75 lbs.</strong> Includes Chemistry Kit I, plus a professional burner and camera microscope, a UV lamp, a centrifuge, a water bath, a flash evaporator and licensed chemical samples.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 2,
+		"weight": 75,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Chemistry Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

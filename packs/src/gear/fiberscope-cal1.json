@@ -1,0 +1,38 @@
+{
+	"_id": "c9b1dd6a291bf44d",
+	"_key": "!items!c9b1dd6a291bf44d",
+	"name": "Fiberscope",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p236",
+		"caliber": 1,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1980s",
+		"streetValue": "$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "–5",
+		"range": "5 ft.",
+		"sizeHands": "S/2h",
+		"battery": "8 hrs.",
+		"damageSave": "+4",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3392342f1b637282",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

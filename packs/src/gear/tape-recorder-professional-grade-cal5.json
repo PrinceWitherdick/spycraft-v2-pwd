@@ -1,0 +1,38 @@
+{
+	"_id": "8e65be3f7b6331e7",
+	"_key": "!items!8e65be3f7b6331e7",
+	"name": "Tape recorder (professional-grade)",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>The listed battery life is 1 cassette of audio. Extra cassettes cost 1 Common Item each, and the recorder's own batteries last long enough to fill 4 cassettes.</p>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 5,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "28/+1",
+		"year": "1970s",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "+10",
+		"range": "",
+		"sizeHands": "D/2h",
+		"battery": "3 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "9c1101257ba101e5",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

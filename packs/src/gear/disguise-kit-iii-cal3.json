@@ -1,0 +1,34 @@
+{
+	"_id": "20ffeb23f68db30e",
+	"_key": "!items!20ffeb23f68db30e",
+	"name": "Disguise Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 50 lbs.</strong> Includes Disguise Kit II, plus wound and deformity prosthetics with fake blood, full-face mask molds, photo files on potential subjects, props such as canes and lifts, and photo makeover software.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 50,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Disguise Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

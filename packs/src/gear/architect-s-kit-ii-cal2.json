@@ -1,0 +1,34 @@
+{
+	"_id": "30a649534fa58154",
+	"_key": "!items!30a649534fa58154",
+	"name": "Architect's Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 60 lbs.</strong> Includes Architect's Kit I, plus a drafting table with a lamp and a large whiteboard with a built-in straightedge.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 2,
+		"weight": 60,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Architect's Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "a8db384cde835fa5",
+	"_key": "!items!a8db384cde835fa5",
+	"name": "Authentication Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, non-portable.</strong> Includes Authentication Kit II, plus a video spectral comparator (microscope, camera and color printer) and a backlit comparison table.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Authentication Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": false
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

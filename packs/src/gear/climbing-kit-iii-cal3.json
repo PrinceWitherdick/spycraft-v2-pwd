@@ -1,0 +1,34 @@
+{
+	"_id": "5e7a728dfdfd9d52",
+	"_key": "!items!5e7a728dfdfd9d52",
+	"name": "Climbing Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 180 lbs.</strong> Climbing Kit II's contents, enough for a team of 6.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 180,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Climbing Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

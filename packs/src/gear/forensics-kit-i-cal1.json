@@ -1,0 +1,34 @@
+{
+	"_id": "7cd430bb538c2e5d",
+	"_key": "!items!7cd430bb538c2e5d",
+	"name": "Forensics Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 10 lbs.</strong> Crime-scene basics: protective gloves, goggles and masks, marking and measuring tools, cutting tools, a magnifier and mirror, sample containers and slides, evidence bags and tapes, swabs and disinfectant, assault evidence supplies, fingerprint tools, blank forms, a sketch pad and a flashlight.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 1,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forensics Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

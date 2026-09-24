@@ -1,0 +1,34 @@
+{
+	"_id": "d066692f701799fd",
+	"_key": "!items!d066692f701799fd",
+	"name": "Climbing Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 30 lbs.</strong> Includes Climbing Kit I, plus belay and ascent hardware (belayers, cams, quickdraws, ascenders, cordelettes), chalk, pitons and a hammer, and ice gear (crampons, ice axe and boots).</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Climbing Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

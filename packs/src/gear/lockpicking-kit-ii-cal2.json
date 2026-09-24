@@ -1,0 +1,34 @@
+{
+	"_id": "e2bc8bc719941d34",
+	"_key": "!items!e2bc8bc719941d34",
+	"name": "Lockpicking Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 25 lbs.</strong> Includes Lockpicking Kit I, plus car entry tools, a keyhole saw, a glass cutter, a power drill, a hammer and files.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 2,
+		"weight": 25,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Lockpicking Kit",
+		"grade": 2,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

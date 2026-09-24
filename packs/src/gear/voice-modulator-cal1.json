@@ -1,0 +1,38 @@
+{
+	"_id": "80eecd1091b8f03d",
+	"_key": "!items!80eecd1091b8f03d",
+	"name": "Voice modulator",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Disguises your voice. Anyone trying to unmask it must gain 3 clues with Analysis/Examine Media checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 1,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "N/1h",
+		"battery": "2 hrs.",
+		"damageSave": "+2",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "96312be02fd0df26",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

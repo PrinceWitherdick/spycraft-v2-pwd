@@ -1,0 +1,38 @@
+{
+	"_id": "d6178709af0a7208",
+	"_key": "!items!d6178709af0a7208",
+	"name": "Invitation, regional gathering",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Every character on the team receives 1 invitation to an exclusive event, made out to the character, to one of his cover identities or to a name he invents. The gathering may be local (a record launch party, a mayor's ball, a film premiere), regional (a celebrity benefit, a governor's ball, a major awards night) or international (a tour of a missile silo, a papal audience, a presidential inauguration).</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "22169cc791c37026",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

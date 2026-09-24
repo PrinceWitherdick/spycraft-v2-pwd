@@ -1,0 +1,38 @@
+{
+	"_id": "d31b2ec9c63b5d0f",
+	"_key": "!items!d31b2ec9c63b5d0f",
+	"name": "Cell phone dump",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You receive a log and transcript of 1 person's calls from the last 24 hours, covering either their cell phone or their landline, not both. The GC may spend 2 action dice to rule that the person is shielded from this kind of snooping (off the grid, under government protection, holding diplomatic immunity and so on). If that happens, the character who requested the resource gets his gear pick back.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "2098237ab0439c7c",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

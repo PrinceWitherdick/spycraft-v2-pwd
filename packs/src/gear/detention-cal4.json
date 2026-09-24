@@ -1,0 +1,38 @@
+{
+	"_id": "4bf85b72cc4cf9bc",
+	"_key": "!items!4bf85b72cc4cf9bc",
+	"name": "Detention",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>Name 1 captured known criminal or enemy of your Faction to be held in a local Faction safe house. The prisoner's Lifestyle can be no more than 2 × the pick's Power Rating.</p><p>They can be kept for a number of days equal to the difference between their Lifestyle and the pick's Power Rating (minimum 1). When that time runs out, they must be either released or eliminated.</p>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "6",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "650a23f34f7928e9",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

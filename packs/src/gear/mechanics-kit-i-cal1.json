@@ -1,0 +1,34 @@
+{
+	"_id": "5e5a32732c51e08b",
+	"_key": "!items!5e5a32732c51e08b",
+	"name": "Mechanics Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 30 lbs.</strong> A toolbox of hand tools, a car jack, gauges and markers, tape, glue and wire, lubricants and cleaners, gaskets, tubing and clamps, a tap and die set, safety gear, a tarp, and a jerry can with 1 hour's fuel.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 1,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Mechanics Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

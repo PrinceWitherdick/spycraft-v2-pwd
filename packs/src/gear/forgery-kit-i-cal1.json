@@ -1,0 +1,34 @@
+{
+	"_id": "a27bfaa8291f5999",
+	"_key": "!items!a27bfaa8291f5999",
+	"name": "Forgery Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 15 lbs.</strong> Fine knives, inks and blank stamps, pens, paints and brushes, stencils, a magnifier, a disposable camera, a scale, calipers, tweezers and fine sandpaper.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 1,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forgery Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "3ddb88550fcd6ccc",
+	"_key": "!items!3ddb88550fcd6ccc",
+	"name": "Body, corpse",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Choose 1 of the following:</p><ul><li><strong>Corpse:</strong> a dead body, for whatever use the team has planned.</li><li><strong>Body double:</strong> a Tier II bystander who looks exactly like a person the team names. His DNA, fingerprints, marrow and similar details don't match the original.</li><li><strong>Clone:</strong> a Tier II bystander who functionally replicates 1 person the team names, down to matching DNA, fingerprints, marrow and other details. The clone has the target's attributes, but knows only what you or your organization can tell it about him.</li></ul><p>See Bystanders.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "193f612751ccb591",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

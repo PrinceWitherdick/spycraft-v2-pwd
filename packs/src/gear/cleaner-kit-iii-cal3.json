@@ -1,0 +1,34 @@
+{
+	"_id": "d062cc4b9ce922b6",
+	"_key": "!items!d062cc4b9ce922b6",
+	"name": "Cleaner Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 75 lbs.</strong> Includes Cleaner Kit II, plus a chainsaw and hacksaw, strong nitric acid, charcoal, planted evidence (illegal drugs and a melee weapon tied to an unrelated local crime), a chemical fire extinguisher and a portable shower.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 75,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Cleaner Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "41f9c25e35410539",
+	"_key": "!items!41f9c25e35410539",
+	"name": "Authentication Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 10 lbs.</strong> A handheld microscope, a magnifier, standard and black lights, and an infrared viewer.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 1,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Authentication Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

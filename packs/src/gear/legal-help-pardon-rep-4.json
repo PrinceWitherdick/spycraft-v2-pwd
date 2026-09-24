@@ -1,0 +1,38 @@
+{
+	"_id": "e37bd45277172f95",
+	"_key": "!items!e37bd45277172f95",
+	"name": "Legal help, pardon",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>One illegal act by your team is waived, and every public record of it is wiped. The pick's Power Rating sets the most serious crime it can cover, as shown below.</p><p>Any team members in custody are freed after 1d8 hours, plus a number of hours equal to the pick's Caliber or Reputation cost ÷ 5 (rounded down, minimum 1).</p><table><thead><tr><th>Power Rating</th><th>Worst crime covered</th></tr></thead><tbody><tr><td>1</td><td>Minor infraction</td></tr><tr><td>2</td><td>Infraction</td></tr><tr><td>3</td><td>Misdemeanor</td></tr><tr><td>4</td><td>Multiple misdemeanors</td></tr><tr><td>5</td><td>Minor felony</td></tr><tr><td>6</td><td>Non-murder felony</td></tr><tr><td>7</td><td>Multiple non-murder felonies</td></tr><tr><td>8</td><td>Murder</td></tr><tr><td>9</td><td>Multiple murders</td></tr><tr><td>10</td><td>Treason</td></tr></tbody></table>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "9",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "1 use",
+		"damageSave": "",
+		"reputation": "70/$3,500,000"
+	},
+	"effects": [],
+	"folder": "4ec7ec2082fae555",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "2c2bf2ff2bf47898",
+	"_key": "!items!2c2bf2ff2bf47898",
+	"name": "Drone, security",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>You gain the use of 1 Tier III security drone, a standard NPC with these statistics:</p><ul><li>Initiative III, Attack IV, Defense III, Resilience II</li><li>Damage save V; Competence: none</li><li>No skills, Wealth, gear or vehicle</li><li>Weapons: 1 Caliber II weapon</li><li>Qualities: construct, damage reduction 2, low-light vision</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "2000s",
+		"streetValue": "$100,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "24 hours",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "f042b12b66b22999",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

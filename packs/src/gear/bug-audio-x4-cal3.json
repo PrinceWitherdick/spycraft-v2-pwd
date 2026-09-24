@@ -1,0 +1,38 @@
+{
+	"_id": "e08a46234db1ffba",
+	"_key": "!items!e08a46234db1ffba",
+	"name": "Bug, audio (×4)",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 3,
+		"weight": 0.1,
+		"quantity": 4,
+		"complexity": "30/+2",
+		"year": "1980s",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "4",
+		"cap": "",
+		"range": "1,000 ft.",
+		"sizeHands": "N/1h",
+		"battery": "48 hrs.",
+		"damageSave": "+2",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "d44dbbdee0de8537",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

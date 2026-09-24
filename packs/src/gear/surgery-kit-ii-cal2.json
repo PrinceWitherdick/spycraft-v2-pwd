@@ -1,0 +1,34 @@
+{
+	"_id": "8b2694511e4bb067",
+	"_key": "!items!8b2694511e4bb067",
+	"name": "Surgery Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 25 lbs.</strong> Includes Surgery Kit I, plus masks, sterile drapes, goggles, a staple gun, injectable anesthetic and antibiotics, a coagulant, a suction bulb, clamps and IV fluids.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 2,
+		"weight": 25,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Surgery Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

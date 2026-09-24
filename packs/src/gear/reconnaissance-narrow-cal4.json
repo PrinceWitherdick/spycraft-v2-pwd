@@ -1,0 +1,38 @@
+{
+	"_id": "091f6c3fe0400cd1",
+	"_key": "!items!091f6c3fe0400cd1",
+	"name": "Reconnaissance, narrow",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You receive exterior photographs of a target area, taken from the ground or from the air as you prefer. With them you can make Search/Perception checks as though you were at the location, with a penalty that depends on the scope:</p><ul><li><strong>Broad:</strong> an area of up to 4 square blocks; –6 penalty.</li><li><strong>Narrow:</strong> an area of up to 1 square block; –3 penalty.</li><li><strong>Keyhole:</strong> a single building; no penalty.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "2098237ab0439c7c",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

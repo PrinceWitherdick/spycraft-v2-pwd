@@ -1,0 +1,38 @@
+{
+	"_id": "2e5e75bdf760744e",
+	"_key": "!items!2e5e75bdf760744e",
+	"name": "Legal help, immunity",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "7",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "1 use",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "9c1101257ba101e5",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

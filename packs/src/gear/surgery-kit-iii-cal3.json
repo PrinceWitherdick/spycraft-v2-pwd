@@ -1,0 +1,34 @@
+{
+	"_id": "523788bc2911ad34",
+	"_key": "!items!523788bc2911ad34",
+	"name": "Surgery Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 200 lbs.</strong> Includes Surgery Kit II, plus a rib spreader, bone saws, a heart monitor, a defibrillator, IV blood, and anesthesia and oxygen tanks with masks.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 3,
+		"weight": 200,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Surgery Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

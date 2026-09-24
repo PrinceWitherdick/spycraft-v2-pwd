@@ -1,0 +1,38 @@
+{
+	"_id": "c7b3dc340703416a",
+	"_key": "!items!c7b3dc340703416a",
+	"name": "Phone line trace",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>This resource needs 1 person monitoring a computer whose Power Rating is at least the resource's Caliber. Tracing a call takes 1 to 7 Investigation (Int) checks, each at DC 20 with the Concentration and Gear Only (Computer) tags. For each check the line has to stay open for a time set by the Caliber: 1 minute at Caliber III, 30 seconds at Caliber IV, or 1 round at Caliber V.</p><p>Each success narrows down where the call comes from:</p><ul><li>1 success: the continent</li><li>2 successes: the nation</li><li>3 successes: the city</li><li>4 successes: a 16-square-block area</li><li>5 successes: a 4-square-block area</li><li>6 successes: a single block</li><li>7 successes: the exact phone</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "1940s",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "99f390d031eca2fc",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

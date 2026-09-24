@@ -1,0 +1,38 @@
+{
+	"_id": "2b49032d2a16be05",
+	"_key": "!items!2b49032d2a16be05",
+	"name": "Cellular interceptor",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Works like a wireless tap, with three differences: setting it up takes 10 minutes, it can only tap a cell phone call while the call is being placed, and the tap can't be detected.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "1990s",
+		"streetValue": "R$75,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "5 miles",
+		"sizeHands": "S/2h",
+		"battery": "10 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

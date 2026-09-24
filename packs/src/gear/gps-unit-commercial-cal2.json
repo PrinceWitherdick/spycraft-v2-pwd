@@ -1,0 +1,38 @@
+{
+	"_id": "937b434f09ff401c",
+	"_key": "!items!937b434f09ff401c",
+	"name": "GPS unit, commercial",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Reports your global position, altitude, speed and heading. Readings are accurate to within the listed range, which is a fixed distance rather than a range increment.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 2,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1990s",
+		"streetValue": "$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"battery": "48 hrs.",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "cf3c2bc7a531112e",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "9bdc8655a6ae6c6f",
+	"_key": "!items!9bdc8655a6ae6c6f",
+	"name": "Mechanics Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 4,000 lbs.</strong> Includes Mechanics Kit II, plus a 1-ton crane, a hydraulic car lift, a bench lathe and vise, a rotary saw, a welding torch, an air compressor, an angle grinder and a block and tackle.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 3,
+		"weight": 4000,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Mechanics Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

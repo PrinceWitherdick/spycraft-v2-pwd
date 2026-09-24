@@ -1,0 +1,38 @@
+{
+	"_id": "136e13ee4fd3a869",
+	"_key": "!items!136e13ee4fd3a869",
+	"name": "Unmarked weapon (any other)",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>1 of your weapons has every identifying mark stripped from it. No skill check can recover information about its past, and the GC must spend 1 extra action die to trigger a Wanted event from its use. Using other weapons, or acting without a weapon, can still trigger a Wanted event at the normal cost.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "+100% of weapon cost",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "10/$500,000"
+	},
+	"effects": [],
+	"folder": "648e7378c6b895e7",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

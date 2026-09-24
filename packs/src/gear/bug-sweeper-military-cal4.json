@@ -1,0 +1,38 @@
+{
+	"_id": "ae2a6e9872388c39",
+	"_key": "!items!ae2a6e9872388c39",
+	"name": "Bug sweeper, military",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>A handheld detector for listening devices. When you use it to find bugs, your Search/Perception checks drop the Vision tag and apply the result cap modifier from the pick's table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1970s",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "+10",
+		"range": "15 ft.",
+		"sizeHands": "T/1h",
+		"battery": "12 hrs.",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

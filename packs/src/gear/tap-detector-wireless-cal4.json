@@ -1,0 +1,38 @@
+{
+	"_id": "ad7fbeaf1950ec34",
+	"_key": "!items!ad7fbeaf1950ec34",
+	"name": "Tap detector, wireless",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Attached to a phone, a tap detector reduces by 5 the DC to realize that the line is tapped.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "32/+2",
+		"year": "1990s",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "1,000 ft.",
+		"sizeHands": "S/1h",
+		"battery": "8 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

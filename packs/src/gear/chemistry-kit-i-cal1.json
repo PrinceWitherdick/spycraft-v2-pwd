@@ -1,0 +1,34 @@
+{
+	"_id": "6749517c926864d7",
+	"_key": "!items!6749517c926864d7",
+	"name": "Chemistry Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 30 lbs.</strong> Basic lab gear: a microscope, scales and balances, glassware and dishes, an alcohol lamp, a multimeter and thermometer, and legal chemical samples.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 1,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Chemistry Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

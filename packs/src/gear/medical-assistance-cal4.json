@@ -1,0 +1,38 @@
+{
+	"_id": "4e2bc02d27fa34a5",
+	"_key": "!items!4e2bc02d27fa34a5",
+	"name": "Medical assistance",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You can request this resource only in the field. A doctor employed by your organization joins the team for 24 hours, withdrawing early if the team enters any combat. The doctor's Tier equals this resource's Power Rating (see NPCs).</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "4",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "2098237ab0439c7c",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "b38ffee6f104f6fd",
+	"_key": "!items!b38ffee6f104f6fd",
+	"name": "Medical gear, atropine shot (×3)",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Each item takes 1 half action to apply.</p><ul><li><strong>Blood Expander:</strong> ends the bleeding condition.</li><li><strong>Liquid Skin Patch:</strong> heals 1d6 vitality the first time one is applied to a given character in a scene, and 1d4 vitality for each later patch on that character in the same scene. It doesn't heal wounds or stabilize a dying character.</li><li><strong>Shot, Antibiotic:</strong> +2 gear bonus with Fortitude saves against disease for 1d4 days.</li><li><strong>Shot, Antivenin:</strong> +2 gear bonus with Fortitude saves against poison for 1d4 days.</li><li><strong>Shot, Atropine:</strong> stabilizes a dying character.</li><li><strong>Shot, Stimulant:</strong> for 4 hours, the character can't become fatigued or exhausted and gains a +2 gear bonus with Fortitude saves against sleep deprivation. When it wears off he becomes fatigued at once, and at the start of every 4-hour period he goes without sleep he makes a Fortitude save (DC 15 + 1 per earlier save); on a failure he falls unconscious for 2d4+4 hours. A character can benefit from at most 2 stimulant shots in a row; a third or later shot before he sleeps properly does nothing.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 1,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "22/+1",
+		"year": "1980s",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"battery": "1 use each",
+		"damageSave": "+2",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "9a28c0434b721020",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "fd0ffdfff1c9c3ed",
+	"_key": "!items!fd0ffdfff1c9c3ed",
+	"name": "Radio, tactical or headset",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1940s",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "2",
+		"cap": "",
+		"range": "1 mile",
+		"sizeHands": "T/1h",
+		"battery": "8 hrs.",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "96312be02fd0df26",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

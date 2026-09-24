@@ -1,0 +1,34 @@
+{
+	"_id": "eaef3379992e377a",
+	"_key": "!items!eaef3379992e377a",
+	"name": "Architect's Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 6 lbs.</strong> Portable drafting supplies: sketchbook and vellum, scales, compasses and dividers, straightedges and triangles, and drawing and shading tools.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Architect's Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

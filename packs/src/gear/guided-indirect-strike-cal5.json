@@ -1,0 +1,38 @@
+{
+	"_id": "ded58cb4f2100eb0",
+	"_key": "!items!ded58cb4f2100eb0",
+	"name": "Guided/indirect strike",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Your team marks one 5-ft. square anywhere on Earth to be struck by 1 vehicle weapon picked from the table below at this resource's Power Rating (a weapon listed at a lower Power Rating may also be picked). You set the strike to land any time from 1 to 24 hours later, and it hits automatically.</p><p><strong>Immediate strike:</strong> if you have a way to reach your organization from the field, you can call for an immediate strike instead. It arrives 3d10 minutes later and can miss: roll its attack with a bonus of 3 × the resource's Caliber and a –8 range penalty. An immediate strike is limited to weapons 1 Caliber below the chosen resource.</p><table><thead><tr><th>PR</th><th>Available weapons</th></tr></thead><tbody><tr><td>1</td><td>Euromissile Milan missile; Light HE torpedo; Light HE IR-guided anti-air missile; Light HE laser-guided anti-surface missile; RSA SA-7 or Raytheon FIM-92 missile</td></tr><tr><td>2</td><td>122mm illumination or smoke rocket; GPS-guided 250-lb. vehicle bomb; Medium HE IR-guided anti-air missile; Medium HEAT wire-guided anti-surface missile; Raytheon Javelin missile</td></tr><tr><td>3</td><td>122mm chemical, HE, or WP rocket; 220mm cluster or smoke rocket; Medium HE torpedo; GPS- or laser-guided 500-lb. vehicle bomb; Light HE radar-guided anti-surface missile; Light HEAT laser-guided anti-surface missile; Medium HE radar-guided anti-air missile; Medium HEAT IR-guided anti-surface missile; Medium HEAT television-guided anti-surface missile; Heavy HE television-guided anti-surface missile</td></tr><tr><td>4</td><td>200mm chemical, HE, or WP rocket; 300mm cluster or smoke rocket; GPS- or laser-guided 1,000-lb. vehicle bomb; Medium HE radar-guided anti-surface missile; Medium HEAT laser-guided anti-surface missile; Heavy HE GPS-guided anti-surface missile; Heavy HE radar-guided anti-surface missile</td></tr><tr><td>5</td><td>2,000-lb. vehicle bomb; 300mm chemical, HE, or WP rocket; GPS-, laser-, or television-guided heavy HE radar-guided anti-air missile; Heavy HE torpedo; Super-heavy HE radar-guided anti-surface missile; HE cruise missile</td></tr></tbody></table><p>Any weapon available at a Power Rating can also be chosen with a higher-rated resource.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "99f390d031eca2fc",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

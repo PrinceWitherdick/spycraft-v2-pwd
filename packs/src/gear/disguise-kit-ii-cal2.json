@@ -1,0 +1,34 @@
+{
+	"_id": "8699f7c0dac4fa8b",
+	"_key": "!items!8699f7c0dac4fa8b",
+	"name": "Disguise Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 35 lbs.</strong> Includes Disguise Kit I, plus 2 or 3 changes of light street clothes, colored contacts, wigs, small props, head coverings, washing supplies and hair dyes.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 35,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Disguise Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

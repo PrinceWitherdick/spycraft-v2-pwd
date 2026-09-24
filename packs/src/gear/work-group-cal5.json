@@ -1,0 +1,38 @@
+{
+	"_id": "ca8792791d85af86",
+	"_key": "!items!ca8792791d85af86",
+	"name": "Work group",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You engage a full-service work group whose skill bonus is 5 × this resource's Power Rating. The skill depends on the kind of group:</p><ul><li>Construction crew: Science (Engineering)</li><li>Counterfeiter ring: Falsify</li><li>Lab: Analysis</li><li>Repair shop: Electronics or Mechanics</li><li>Think tank: Investigation</li><li>Workshop: Science (Fabrication)</li></ul><p>The request takes twice the normal time, and halfway through you must hand over 1 item, topic or set of specifications. Once the time is up, the group delivers the result of 1 successful check made as if it took 20. Finishing a Complex Task means requesting this resource several times.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$20,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "6",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "99f390d031eca2fc",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "466fbc654c93148c",
+	"_key": "!items!466fbc654c93148c",
+	"name": "Field glasses",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>This heavy viewer sits on a tripod and extends your base visual range as listed in the pick's table entry.</p><p>Field glasses can take the following upgrades. Each is acquired separately, and one set can carry all three.</p><ul><li><strong>Night vision:</strong> the field glasses work as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the field glasses work as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the field glasses work as a standalone thermal sight.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p236",
+		"caliber": 1,
+		"weight": 40,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1920s",
+		"streetValue": "$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "",
+		"range": "Wis × 100",
+		"sizeHands": "M/2h",
+		"battery": "",
+		"damageSave": "+5",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3392342f1b637282",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

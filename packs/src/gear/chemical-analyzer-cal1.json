@@ -1,0 +1,38 @@
+{
+	"_id": "24b7d72179cc4733",
+	"_key": "!items!24b7d72179cc4733",
+	"name": "Chemical analyzer",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>You gain a +1 gear bonus with Analysis/Forensics checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1980s",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "+5",
+		"range": "",
+		"sizeHands": "T/1h",
+		"battery": "8 hrs.",
+		"damageSave": "+6",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "96312be02fd0df26",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

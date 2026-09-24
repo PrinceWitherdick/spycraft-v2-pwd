@@ -1,0 +1,34 @@
+{
+	"_id": "c41aca71596164e9",
+	"_key": "!items!c41aca71596164e9",
+	"name": "Forgery Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 400 lbs.</strong> Includes Forgery Kit II, plus a personal printing press and casting and molding supplies.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 400,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forgery Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

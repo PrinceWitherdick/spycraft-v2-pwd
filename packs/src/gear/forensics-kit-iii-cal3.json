@@ -1,0 +1,34 @@
+{
+	"_id": "536a5c0e74facdf3",
+	"_key": "!items!536a5c0e74facdf3",
+	"name": "Forensics Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 50 lbs.</strong> Includes Forensics Kit II, plus coveralls, a microscope, a metal detector, a casting kit, a wet-dry vacuum, floodlights, penetration probes, a keyhole saw and software for trajectory and blood-spatter analysis.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 50,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Forensics Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

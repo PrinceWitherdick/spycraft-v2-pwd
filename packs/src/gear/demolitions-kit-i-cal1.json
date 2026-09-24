@@ -1,0 +1,34 @@
+{
+	"_id": "fd6e54fd5f4cf144",
+	"_key": "!items!fd6e54fd5f4cf144",
+	"name": "Demolitions Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 1,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Demolitions Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

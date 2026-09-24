@@ -1,0 +1,38 @@
+{
+	"_id": "ff0dfd4a0ce64b90",
+	"_key": "!items!ff0dfd4a0ce64b90",
+	"name": "Unmarked weapon (melee, handgun, hurled)",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>1 of your weapons has every identifying mark stripped from it. No skill check can recover information about its past, and the GC must spend 1 extra action die to trigger a Wanted event from its use. Using other weapons, or acting without a weapon, can still trigger a Wanted event at the normal cost.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "+100% of weapon cost",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "fc54fb8ec178e9b5",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

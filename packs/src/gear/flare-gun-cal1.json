@@ -1,0 +1,38 @@
+{
+	"_id": "cac6c805185f5fa8",
+	"_key": "!items!cac6c805185f5fa8",
+	"name": "Flare gun",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Shot into the night sky, a flare lights a 250 ft. × 250 ft. area as brightly as daylight for 1 minute. Used as a signal, it can be seen from up to 5 miles away with a successful Notice/Awareness or Search/Perception check, whichever fits (DC 20 by day, DC 15 at night).</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1970s",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"battery": "4 shots",
+		"damageSave": "+9",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "9a28c0434b721020",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "26510a85dcdee37f",
+	"_key": "!items!26510a85dcdee37f",
+	"name": "Translator",
+	"type": "gear",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Your team gains a Tier I academic with any 2 Cultures focuses you choose (see NPCs). At the GC's discretion he assists with non-combat tasks that suit his skills. He leaves when the scene ends, or earlier if he fails a Damage save or Morale check or takes a critical injury.</p>",
+		"source": "Spycraft 2.0 Rulebook p232",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$250/day",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "R",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "2/$100,000"
+	},
+	"effects": [],
+	"folder": "648e7378c6b895e7",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

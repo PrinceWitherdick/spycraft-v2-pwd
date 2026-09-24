@@ -1,0 +1,34 @@
+{
+	"_id": "b6dbfba0450304c6",
+	"_key": "!items!b6dbfba0450304c6",
+	"name": "First Aid Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 80 lbs.</strong> Includes First Aid Kit II, plus a portable defibrillator, IV fluids, oxygen, a backboard and cervical collar, local anaesthetic, and field surgical tools that count as a Surgery Kit I.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 80,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "First Aid Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

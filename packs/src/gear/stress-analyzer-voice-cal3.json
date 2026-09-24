@@ -1,0 +1,38 @@
+{
+	"_id": "48d6c51b43d3c470",
+	"_key": "!items!48d6c51b43d3c470",
+	"name": "Stress analyzer, voice",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>These pick up the small shifts in voice or pupil dilation that come with lying. Sense Motive/Detect Lie checks gain a +1 gear bonus from the voice model or a +3 gear bonus from the retina model.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 3,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1970s",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "+5",
+		"range": "",
+		"sizeHands": "S/2h",
+		"battery": "6 hrs.",
+		"damageSave": "+7",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "d44dbbdee0de8537",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

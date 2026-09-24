@@ -1,0 +1,34 @@
+{
+	"_id": "4cd82644cdbaa388",
+	"_key": "!items!4cd82644cdbaa388",
+	"name": "Surgery Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 15 lbs.</strong> Gloves, surgical scissors and scalpels, sutures, forceps, syringes, gauze and sponges, tape and swabs, disinfectant, sedatives and a head lamp.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 1,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Surgery Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

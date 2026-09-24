@@ -1,0 +1,34 @@
+{
+	"_id": "b4581da313ba76d0",
+	"_key": "!items!b4581da313ba76d0",
+	"name": "Appraisal Kit I",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Small, 5 lbs.</strong> Tools for close inspection of valuables: magnifiers and a loupe, tweezers and measuring tools, a UV light and a magnet for spotting repairs and testing metals, sketching materials and handling gloves.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 1,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Appraisal Kit",
+		"grade": 1,
+		"size": "Small",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "0859bf023027d961",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

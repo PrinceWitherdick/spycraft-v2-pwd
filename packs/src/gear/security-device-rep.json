@@ -1,0 +1,38 @@
+{
+	"_id": "c8e6fd82a32e612c",
+	"_key": "!items!c8e6fd82a32e612c",
+	"name": "Security device",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Your team gains 1 security device whose XP reward multiplier is no higher than half the team's Threat Level (rounded up). See Security Devices.</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "10",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "15/$750,000"
+	},
+	"effects": [],
+	"folder": "b90fe66acaf8759e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

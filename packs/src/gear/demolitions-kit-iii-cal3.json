@@ -1,0 +1,34 @@
+{
+	"_id": "92747738e0d05a7a",
+	"_key": "!items!92747738e0d05a7a",
+	"name": "Demolitions Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 60 lbs.</strong> Includes Demolitions Kit II, plus a fiber-optic probe, a spectrometer, a Geiger counter, hand tools and explosives reference manuals.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 60,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Demolitions Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "49f60311f9925967",
+	"_key": "!items!49f60311f9925967",
+	"name": "Improved poison, lethal",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>You gain 3 doses of the chosen poison and 3 antidote shots. The antidotes counter only that particular poison.</p><p>Not every poison below is available as a Tradecraft pick; any poison without a pick is kept for the GC's plots.</p><p>In each phase cell, the Fortitude save DC comes first, then the onset time, then the damage or effect of a failed save. Comp is the contagion's Complexity.</p><table><thead><tr><th>Poison</th><th>Comp</th><th>Primary phase</th><th>Secondary phase</th></tr></thead><tbody><tr><th colspan=\"4\">Basic poisons</th></tr><tr><td>Alcohol</td><td>40/+0</td><td>DC 12, 1d4 hours: 1 Wis</td><td>DC 14, 3d4 hours: Drunk for 1d6 hours</td></tr><tr><td>Blister agent</td><td>50/+5</td><td>DC 12, 3d4 rounds: Deafened for 1d6 rounds</td><td>DC 14, 1d4 rounds: Blinded for 1d6 rounds</td></tr><tr><td>Dementia poison</td><td>35/+3</td><td>DC 12, 3d4 rounds: 1 Int</td><td>DC 14, 2d4 rounds: 1d3 Int</td></tr><tr><td>Fear poison</td><td>40/+3</td><td>DC 12, 3d4 rounds: Frightened for 1d6 rounds</td><td>DC 14, 2d4 rounds: 1d2 Wis</td></tr><tr><td>Hallucinogen</td><td>50/+6</td><td>DC 12, 3d4 rounds: Fixated for 1d6 rounds</td><td>DC 14, 2d4 rounds: Dazed for 1d6 rounds</td></tr><tr><td>Knockout poison</td><td>65/+8</td><td>DC 12, 3d4 rounds: Stunned for 1d6 rounds</td><td>DC 14, 2d4 rounds: Unconscious for 1d6 rounds</td></tr><tr><td>Lethal poison</td><td>55/+6</td><td>DC 12, 2d4 rounds: 2d6 lethal damage</td><td>DC 14, 2d4 rounds: 2d6 lethal damage</td></tr><tr><td>Necrotizing poison</td><td>45/+3</td><td>DC 12, 2d4 minutes: 1d2 Con</td><td>DC 14, 2d4 minutes: 1d4 Con†</td></tr><tr><td>Neurotoxin</td><td>40/+4</td><td>DC 12, 3d4 rounds: Drunk for 1d6 rounds</td><td>DC 14, 2d4 rounds: 1d3 Dex</td></tr><tr><td>Paralytic poison</td><td>60/+6</td><td>DC 12, 3d4 rounds: Exhausted for 1d6 rounds</td><td>DC 14, 2d4 rounds: Paralyzed for 1d6 rounds</td></tr><tr><td>Psychotropic poison</td><td>45/+3</td><td>DC 12, 2d4 minutes: 1d2 Cha</td><td>DC 14, 2d4 minutes: 1d4 Cha†</td></tr><tr><td>Radiation poison</td><td>75/+10</td><td>DC 16, 2d4 rounds: 1d6 lethal damage</td><td>DC 18, 2d4 rounds: 1d2 Con††</td></tr><tr><td>Truth serum</td><td>45/+3</td><td>DC 12, 2d4 minutes: 1d2 Wis</td><td>DC 14, 2d4 minutes: 1d4 Wis†</td></tr><tr><td>Weakening poison</td><td>35/+3</td><td>DC 12, 3d4 rounds: 1 Str</td><td>DC 14, 2d4 rounds: 1d3 Str</td></tr><tr><th colspan=\"4\">Improved poisons</th></tr><tr><td>Alcohol</td><td>45/+0</td><td>DC 16, 2d4 minutes: 1d2 Wis</td><td>DC 18, 3d4 hours: Drunk for 1d6 hours</td></tr><tr><td>Blister agent</td><td>70/+6</td><td>DC 16, 2d4 rounds: Deafened for 1d6 minutes</td><td>DC 18, 1d4 rounds: Blinded for 1d6 minutes</td></tr><tr><td>Dementia poison</td><td>55/+5</td><td>DC 16, 2d4 rounds: 1d2 Int</td><td>DC 18, 1d4 rounds: 1d4 Int</td></tr><tr><td>Fear poison</td><td>65/+6</td><td>DC 16, 2d4 rounds: Frightened for 1d6 minutes</td><td>DC 18, 1d4 rounds: 1d3 Wis</td></tr><tr><td>Hallucinogen</td><td>90/+7</td><td>DC 16, 2d4 rounds: Fixated for 1d6 minutes</td><td>DC 18, 1d4 rounds: Dazed for 1d6 minutes</td></tr><tr><td>Knockout poison</td><td>105/+6</td><td>DC 16, 2d4 rounds: Stunned for 1d6 minutes</td><td>DC 18, 1d4 rounds: Unconscious for 1d6 minutes</td></tr><tr><td>Lethal poison</td><td>65/+8</td><td>DC 16, 1d4 rounds: 3d6 lethal damage</td><td>DC 18, 1d4 rounds: 3d6 lethal damage</td></tr><tr><td>Necrotizing poison</td><td>50/+6</td><td>DC 16, 1d4 minutes: 1d3 Con</td><td>DC 18, 1d4 minutes: 1d6 Con†</td></tr><tr><td>Neurotoxin</td><td>70/+6</td><td>DC 16, 2d4 rounds: Drunk for 1d6 minutes</td><td>DC 18, 1d4 rounds: 1d4 Dex</td></tr><tr><td>Paralytic poison</td><td>100/+8</td><td>DC 16, 2d4 rounds: Exhausted for 1d6 minutes</td><td>DC 18, 1d4 rounds: Paralyzed for 1d6 minutes</td></tr><tr><td>Psychotropic poison</td><td>50/+6</td><td>DC 16, 1d4 minutes: 1d3 Cha</td><td>DC 18, 1d4 minutes: 1d6 Cha†</td></tr><tr><td>Radiation poison</td><td>90/+12</td><td>DC 20, 1d4 rounds: 2d6 lethal damage</td><td>DC 22, 1d4 rounds: 1d6 Con††</td></tr><tr><td>Truth serum</td><td>50/+6</td><td>DC 16, 1d4 minutes: 1d3 Wis</td><td>DC 18, 1d4 minutes: 1d6 Wis†</td></tr><tr><td>Weakening poison</td><td>55/+5</td><td>DC 16, 2d4 rounds: 1d2 Str</td><td>DC 18, 1d4 rounds: 1d4 Str</td></tr><tr><th colspan=\"4\">Advanced poisons</th></tr><tr><td>Alcohol</td><td>55/+0</td><td>DC 20, 2d4 minutes: 1d3 Wis</td><td>DC 22, 3d4 hours: Drunk for 1d6 hours</td></tr><tr><td>Blister agent</td><td>125/+7</td><td>DC 20, 1d4 rounds: Deafened for 1d6 hours</td><td>DC 22, 1d4 rounds: Blinded for 1d6 hours</td></tr><tr><td>Dementia poison</td><td>65/+8</td><td>DC 20, 1d4 rounds: 1d3 Int</td><td>DC 22, 1d4 rounds: 1d6 Int</td></tr><tr><td>Fear poison</td><td>95/+7</td><td>DC 20, 1d4 rounds: Frightened for 1d6 hours</td><td>DC 22, 1d4 rounds: 1d4 Wis</td></tr><tr><td>Hallucinogen</td><td>130/+9</td><td>DC 20, 1d4 rounds: Fixated for 1d6 hours</td><td>DC 22, 1d4 rounds: Dazed for 1d6 hours</td></tr><tr><td>Knockout poison</td><td>145/+11</td><td>DC 20, 1d4 rounds: Stunned for 1d6 hours</td><td>DC 22, 1d4 rounds: Unconscious for 1d6 hours</td></tr><tr><td>Lethal poison</td><td>80/+9</td><td>DC 20, 1d4 rounds: 4d6 lethal damage</td><td>DC 22, 1d4 rounds: 4d6 lethal damage</td></tr><tr><td>Necrotizing poison</td><td>65/+7</td><td>DC 20, 1d4 minutes: 1d4 Con</td><td>DC 22, 1d4 minutes: 1d8 Con†</td></tr><tr><td>Neurotoxin</td><td>95/+8</td><td>DC 20, 1d4 rounds: Drunk for 1d6 hours</td><td>DC 22, 1d4 rounds: 1d6 Dex</td></tr><tr><td>Paralytic poison</td><td>140/+9</td><td>DC 20, 1d4 rounds: Exhausted for 1d6 hours</td><td>DC 22, 1d4 rounds: Paralyzed for 1d6 hours</td></tr><tr><td>Psychotropic poison</td><td>65/+7</td><td>DC 20, 1d4 minutes: 1d4 Cha</td><td>DC 22, 1d4 minutes: 1d8 Cha†</td></tr><tr><td>Radiation poison</td><td>105/+14</td><td>DC 24, 1d4 rounds: 4d6 lethal damage</td><td>DC 26, 1d4 rounds: 1d8 Con††</td></tr><tr><td>Truth serum</td><td>55/+6</td><td>DC 20, 1d4 minutes: 1d4 Wis</td><td>DC 22, 1d4 minutes: 1d8 Wis†</td></tr><tr><td>Weakening poison</td><td>65/+8</td><td>DC 20, 1d4 rounds: 1d3 Str</td><td>DC 22, 1d4 rounds: 1d6 Str</td></tr></tbody></table><ul><li><strong>†</strong> Half of this ability damage (rounded down) is permanent.</li><li><strong>††</strong> All of this ability damage is permanent.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 4,
+		"weight": 0.1,
+		"quantity": 1,
+		"complexity": "65/+8",
+		"year": "",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "3 doses",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "650a23f34f7928e9",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

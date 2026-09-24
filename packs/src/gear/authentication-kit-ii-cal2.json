@@ -1,0 +1,34 @@
+{
+	"_id": "57d854ae3874aef9",
+	"_key": "!items!57d854ae3874aef9",
+	"name": "Authentication Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 75 lbs.</strong> Includes Authentication Kit I, plus a document scanner, a chemical analyzer, and software for 3D comparison and signature analysis.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 2,
+		"weight": 75,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Authentication Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

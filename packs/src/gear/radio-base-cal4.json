@@ -1,0 +1,38 @@
+{
+	"_id": "42159064c26cc617",
+	"_key": "!items!42159064c26cc617",
+	"name": "Radio, base",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 4,
+		"weight": 40,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2000s",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "7",
+		"cap": "",
+		"range": "25 miles",
+		"sizeHands": "M/1h",
+		"battery": "24 hrs.",
+		"damageSave": "+8",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "3853eba06ff3d0fd",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

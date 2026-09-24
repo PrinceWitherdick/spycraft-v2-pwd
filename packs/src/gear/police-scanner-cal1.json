@@ -1,0 +1,38 @@
+{
+	"_id": "630b6b865addcc2a",
+	"_key": "!items!630b6b865addcc2a",
+	"name": "Police Scanner",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Lets you listen to local police radio traffic.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 1,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1970s",
+		"streetValue": "R$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"battery": "",
+		"damageSave": "+8",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "96312be02fd0df26",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

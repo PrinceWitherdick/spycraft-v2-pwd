@@ -1,0 +1,34 @@
+{
+	"_id": "b9d5f39bee9a71eb",
+	"_key": "!items!b9d5f39bee9a71eb",
+	"name": "Construction Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 500 lbs.</strong> Includes Construction Kit I, plus shop machinery: a drill press, grinder, lathe, table saw, sawhorse, cutting torch and shop vacuum.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 500,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Construction Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

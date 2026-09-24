@@ -1,0 +1,34 @@
+{
+	"_id": "6651048ca9acd717",
+	"_key": "!items!6651048ca9acd717",
+	"name": "Mechanics Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 100 lbs.</strong> Includes Mechanics Kit I, plus a diagnostic machine, a timing light, power tools, shop lights, a hot glue gun, an air blower, a crowbar, a snake light and a paint sprayer.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 2,
+		"weight": 100,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Mechanics Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,34 @@
+{
+	"_id": "27cf7aec70f9c42b",
+	"_key": "!items!27cf7aec70f9c42b",
+	"name": "Construction Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 2,000 lbs.</strong> Includes Construction Kit II, plus a mini-bulldozer, a cement mixer, a portable generator and a two-wheel trailer that any non-personal ground vehicle can tow.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 3,
+		"weight": 2000,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Construction Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

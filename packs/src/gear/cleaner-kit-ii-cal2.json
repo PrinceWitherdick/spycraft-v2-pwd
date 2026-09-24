@@ -1,0 +1,34 @@
+{
+	"_id": "f1c2ee7a8b2c4ce4",
+	"_key": "!items!f1c2ee7a8b2c4ce4",
+	"name": "Cleaner Kit II",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 30 lbs.</strong> Includes Cleaner Kit I, plus a police scanner, digging and cutting tools, body bags, wire, tear gas powder to keep animals away from buried evidence, a crowbar, a handheld vacuum, gasoline, road flares, maps of landfills and HAZMAT dumps, and a virus-loaded USB drive.</p>",
+		"source": "Spycraft 2.0 Rulebook p216",
+		"caliber": 2,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Cleaner Kit",
+		"grade": 2,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "70da3a78e3de6654",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

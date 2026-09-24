@@ -1,0 +1,38 @@
+{
+	"_id": "92cbe1e4a99cfd73",
+	"_key": "!items!92cbe1e4a99cfd73",
+	"name": "Software, Virus",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>You gain 1 piece of software (see Software). Choose from:</p><ul><li><strong>Anti-Virus:</strong> Any Virus software attacking the system loses Power Rating equal to this program's Power Rating before it does harm (a Power Rating 6 Virus facing Power Rating 3 Anti-Virus attacks at Power Rating 3).</li><li><strong>CAD/CAM:</strong> Science (Engineering) and Science (Fabrication) checks gain a +1 gear bonus.</li><li><strong>Code Cracker:</strong> Analysis/Decipher and Science (Mathematics) checks gain a +1 gear bonus.</li><li><strong>Cultures Database:</strong> +1 gear bonus with Knowledge and Cultures checks concerning 1 focus region, chosen when you request the software.</li><li><strong>Image Processing:</strong> Analysis/Examine Media and Investigation/Detect Search checks gain a +1 gear bonus.</li><li><strong>Information Database:</strong> +1 gear bonus with Knowledge and Investigation/Research checks concerning 1 topic, chosen when you request the software.</li><li><strong>Probe:</strong> Used when hacking (see Hacking).</li><li><strong>Security:</strong> The computer gains a Security Power Rating equal to this program's Power Rating.</li><li><strong>Trace:</strong> Used when hacking (see Hacking).</li><li><strong>Virus:</strong> Lowers a target computer's Power Rating by the Virus's own Power Rating (a Power Rating 6 Virus drops a Power Rating 8 system to 2). You can deliver it only if you can perform core commands on the target system. Removing it takes hours equal to the Virus's Power Rating plus a successful Computers (Int) check (DC 5 × the Virus's Power Rating) with the Hands-On tag. Virus software is Restricted.</li></ul><h3>Software</h3><p>A computer can run several programs at once, but the total Power Rating of all software running on it at the same time can't exceed twice the computer's Power Rating.</p><p>A software pick runs on only 1 computer at a time. Starting or stopping a program takes 1 half action.</p>",
+		"source": "Spycraft 2.0 Rulebook p229",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "45/+3",
+		"year": "2000s",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "8",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "15/$750,000"
+	},
+	"effects": [],
+	"folder": "73ee34b2f1f019dc",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

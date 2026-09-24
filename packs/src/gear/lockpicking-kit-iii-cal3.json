@@ -1,0 +1,34 @@
+{
+	"_id": "c12f10ec54b3db1a",
+	"_key": "!items!c12f10ec54b3db1a",
+	"name": "Lockpicking Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Medium, 150 lbs.</strong> Includes Lockpicking Kit II, plus key blanks and a key grinder, practice locks, a fiber-optic probe and manufacturers' lock catalogues.</p>",
+		"source": "Spycraft 2.0 Rulebook p217",
+		"caliber": 3,
+		"weight": 150,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Lockpicking Kit",
+		"grade": 3,
+		"size": "Medium",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

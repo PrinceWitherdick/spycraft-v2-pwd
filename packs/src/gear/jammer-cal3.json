@@ -1,0 +1,38 @@
+{
+	"_id": "4fca35b9fb49db3d",
+	"_key": "!items!4fca35b9fb49db3d",
+	"name": "Jammer",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Signals come in four types: radar, radio, sonar and thermal. Each has a range increment and a Power Rating of 1–10. Jamming gear also has a range increment and a Power Rating of 1–10.</p><p>With no interference, a signal is picked up automatically out to 5 of its range increments: a radio signal by any receiver tuned to its frequency, any other type by a sensor of the same type. From 6 to 10 range increments the signal is subject to degradation.</p><p><strong>Degradation.</strong> To pick up a degraded signal you need the proper gear and a successful Electronics (Int) check with the Hearing and/or Vision tags as appropriate. Count full or partial signal range increments from the signal's origin to your position:</p><table><tr><th>Range increments</th><th>DC</th></tr><tr><td>6</td><td>30 – (2 × signal Power Rating)</td></tr><tr><td>7</td><td>35 – (2 × signal Power Rating)</td></tr><tr><td>8</td><td>40 – (2 × signal Power Rating)</td></tr><tr><td>9</td><td>50 – (2 × signal Power Rating)</td></tr><tr><td>10</td><td>60 – (2 × signal Power Rating)</td></tr></table><p><strong>Interference.</strong> If a jamming signal overlaps a signal anywhere between its origin and the receiver or sensor, the signal loses Power Rating equal to the jammer's Power Rating minus the number of jamming range increments from the jammer's origin. A signal reduced to Power Rating 0 or less can't be received. For example, a Power Rating 5 signal at 7 increments would normally be DC 25; if a Power Rating 4 jammer crosses it 2 increments from the jammer, the signal drops to Power Rating 3 and the DC becomes 29.</p><p>Some surroundings act as jamming signals:</p><table><tr><th>Circumstance</th><th>Jamming Power Rating</th><th>Jamming range increment</th></tr><tr><td>High-tension wires</td><td>1</td><td>10 ft.</td></tr><tr><td>Urban area</td><td>2</td><td>1/4 mile</td></tr><tr><td>Factory complex</td><td>3</td><td>100 ft.</td></tr><tr><td>Thunderstorm</td><td>4</td><td>1/4 mile</td></tr><tr><td>Aurora borealis</td><td>4</td><td>1 mile</td></tr><tr><td>Mountain</td><td>5</td><td>N/A</td></tr><tr><td>Nuclear meltdown</td><td>8</td><td>10 miles</td></tr><tr><td>Nuclear detonation</td><td>10</td><td>10 miles</td></tr></table><ul><li><strong>Urban area:</strong> the full jamming Power Rating applies anywhere inside city limits; range increments count outward from the limits.</li><li><strong>Thunderstorm, aurora borealis:</strong> the range is measured horizontally only; directly beneath the weather the jamming Power Rating stays constant.</li><li><strong>Mountain:</strong> jams only when it stands directly between the signal's origin and the receiver or sensor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 3,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "2000s",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "4",
+		"cap": "",
+		"range": "500 ft.",
+		"sizeHands": "S/1h",
+		"battery": "30 min.",
+		"damageSave": "",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "d44dbbdee0de8537",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

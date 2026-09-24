@@ -1,0 +1,38 @@
+{
+	"_id": "80e2be8b3e1376bd",
+	"_key": "!items!80e2be8b3e1376bd",
+	"name": "Legal help, warrant",
+	"type": "gear",
+	"img": "icons/tools/tech/camera.webp",
+	"system": {
+		"description": "<p>Your team gains legal access to 1 private residence or organization, including its records. At the GC's discretion, the target may have to be tied to a known crime before this pick can be chosen.</p><p>The pick's result cap modifier applies to Analysis and Investigation checks that target the individual or organization. If the pick's Power Rating is higher than the target individual's Lifestyle or the target organization's Image Rating, you have full access, which adds a further +10 to that modifier.</p>",
+		"source": "Spycraft 2.0 Rulebook p237",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "10",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "50/$2,500,000"
+	},
+	"effects": [],
+	"folder": "4ec7ec2082fae555",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

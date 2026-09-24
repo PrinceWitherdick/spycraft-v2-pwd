@@ -1,0 +1,34 @@
+{
+	"_id": "d8624e2a2ff3d4b4",
+	"_key": "!items!d8624e2a2ff3d4b4",
+	"name": "Architect's Kit III",
+	"type": "kit",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p><strong>Large, 100 lbs.</strong> Includes Architect's Kit II, plus CAD software, a laser printer, an airbrush and model-building materials.</p>",
+		"source": "Spycraft 2.0 Rulebook p215",
+		"caliber": 3,
+		"weight": 100,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"kit": "Architect's Kit",
+		"grade": 3,
+		"size": "Large",
+		"portable": true
+	},
+	"effects": [],
+	"folder": "e140a32165969b68",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "63b4aa9ab7a65264",
+	"_key": "!items!63b4aa9ab7a65264",
+	"name": "Microphone, parabolic",
+	"type": "gear",
+	"img": "icons/tools/tech/badge-communicator.webp",
+	"system": {
+		"description": "<p>Increases your base hearing range as shown in the pick's table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p228",
+		"caliber": 1,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1970s",
+		"streetValue": "$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "E",
+		"powerRating": "",
+		"cap": "",
+		"range": "Wis × 30",
+		"sizeHands": "T/2h",
+		"battery": "4 hrs.",
+		"damageSave": "+6",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "96312be02fd0df26",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

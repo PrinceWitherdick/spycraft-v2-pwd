@@ -1,0 +1,38 @@
+{
+	"_id": "8a5bf11fd2dfe570",
+	"_key": "!items!8a5bf11fd2dfe570",
+	"name": "Grapple gun, winch",
+	"type": "gear",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Aim the grapple at a ledge or other protrusion it can catch on. Firing takes 1 full action and a standard ranged attack against DC 20. Once it's anchored, the rope gives you a vertical surface to climb (Athletics/Climb DC 15) or a horizontal line you can cross by climbing (Climb DC 20) or balancing (Acrobatics/Balance DC 25). Reeling the rope back in takes 2 full actions.</p><p><strong>Advanced winch model:</strong> activating the winch is a free action, and it hauls 1 character toward the grapple at 25 ft. per round. Retracting this model's rope takes just 1 full action.</p>",
+		"source": "Spycraft 2.0 Rulebook p233",
+		"caliber": 3,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1960s",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "75 ft.",
+		"sizeHands": "S/1h",
+		"battery": "",
+		"damageSave": "+8",
+		"reputation": ""
+	},
+	"effects": [],
+	"folder": "805a41d7ecb0caf0",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
