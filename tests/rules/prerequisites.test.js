@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+	checkPrerequisites,
+	featChain,
+	featMatches,
+	parsePrerequisites,
+	referencedFeats
+} from "../../module/rules/prerequisites.js";
+
+describe("parsePrerequisites (p66, p173)", () => {
+	it("reads each kind of term", () => {
+		const terms = parsePrerequisites(
+			"Str 13, BAB +6, BDB +2, Career Level 9, Sense Motive 3, Science (Genetics) 3, Drive focus (air), "
+			+ "Proficiency (Exotic Edged), Lifestyle 3, 2 Unarmed Combat feats, Sneak Attack 1, Cleave Basics"
+		);
+		expect(terms.map(({ text: _text, ...term }) => term)).toEqual([
+			{ type: "attribute", key: "str", value: 13 },
+			{ type: "bab", value: 6 },
+			{ type: "defense", value: 2 },
+			{ type: "careerLevel", value: 9, only: false },
+			{ type: "skill", key: "senseMotive", value: 3 },
+			{ type: "skill", key: "science", value: 3, focus: "Genetics" },
+			{ type: "focus", key: "drive", value: "air" },
+			{ type: "proficiency", key: "exoticEdged" },
+			{ type: "lifestyle", value: 3 },
+			{ type: "featCount", key: "unarmedCombat", value: 2 },
+			{ type: "sneakAttack", value: 1 },
+			{ type: "feat", name: "Cleave Basics" }
+		]);
+	});
+
+	it("keeps each term's text for the sheet", () => {
+		expect(parsePrerequisites(" BAB +3 ,  Tactics 4 ").map((term) => term.text)).toEqual(["BAB +3", "Tactics 4"]);
+	});
+
+	it("reads full attribute names and creation-only feats", () => {
+		expect(parsePrerequisites("Intelligence 15")[0]).toMatchObject({ type: "attribute", key: "int", value: 15 });
+		expect(parsePrerequisites("Career Level 1 only")[0]).toMatchObject({ type: "careerLevel", value: 1, only: true });
+	});
+
+	it("reads a choice between two terms", () => {
+		const [term] = parsePrerequisites("Mechanics 4 or Science 4");
+		expect(term.type).toBe("any");
+		expect(term.options.map((option) => option.key)).toEqual(["mechanics", "science"]);
+	});
+
+	it("keeps a feat named with \"or\" whole", () => {
+		expect(parsePrerequisites("All or Nothing")).toMatchObject([{ type: "feat", name: "All or Nothing" }]);
+	});
+
+	it("is empty for no prerequisites", () => {
+		expect(parsePrerequisites("")).toEqual([]);
+		expect(parsePrerequisites(undefined)).toEqual([]);
+	});
+});
+
+describe("checkPrerequisites", () => {
+	const facts = {
+		attributes: { str: 14, dex: 12, con: 10, int: 16, wis: 10, cha: 8 },
+		bab: 6,
+		defense: 2,
+		careerLevel: 7,
+		skills: { tactics: { ranks: 5 }, science: { ranks: 4, focuses: ["Genetics"] }, drive: { ranks: 2, focuses: ["Rotary-Wing Aircraft"] } },
+		proficiencies: ["handgun"],
+		lifestyle: 2,
+		feats: [{ name: "Cleave Basics", tree: "meleeCombat" }, { name: "Advanced Skill Mastery (Hustler)", tree: "advancedSkill" }]
+	};
+	const check = (text) => checkPrerequisites(parsePrerequisites(text), facts);
+
+	it("passes what the agent has", () => {
+		expect(check("Str 13, BAB +6, BDB +2, Career Level 6, Tactics 5, Science (Genetics) 3, Proficiency (Handgun), Cleave Basics"))
+			.toMatchObject({ met: true, unmet: [], unknown: [] });
+	});
+
+	it("lists what the agent lacks", () => {
+		expect(check("Str 15, BAB +6, Tactics 6, Lifestyle 3, Proficiency (Rifle), Cleave Mastery")).toMatchObject({
+			met: false,
+			unmet: ["Str 15", "Tactics 6", "Lifestyle 3", "Proficiency (Rifle)", "Cleave Mastery"],
+			unknown: []
+		});
+	});
+
+	it("needs the named focus for a skill with one", () => {
+		expect(check("Science (Pharmacology) 3").met).toBe(false);
+	});
+
+	it("matches a Drive focus by the kind of vehicle", () => {
+		expect(check("Drive focus (air)").met).toBe(true);
+		expect(check("Drive focus (water)").met).toBe(false);
+	});
+
+	it("counts feats in a tree", () => {
+		expect(check("1 Melee Combat feat").met).toBe(true);
+		expect(check("2 Melee Combat feats").met).toBe(false);
+	});
+
+	it("matches any parenthetical for (any)", () => {
+		expect(check("Advanced Skill Mastery (any)").met).toBe(true);
+		expect(check("Grand Skill Mastery (any)").met).toBe(false);
+	});
+
+	it("accepts either side of a choice", () => {
+		expect(check("Mechanics 4 or Science 4").met).toBe(true);
+		expect(check("Mechanics 4 or Tactics 6").met).toBe(false);
+	});
+
+	it("reports what it can't check without failing it", () => {
+		expect(check("Sneak Attack 2, Career Level 1 only")).toMatchObject({ met: true, unmet: [], unknown: ["Sneak Attack 2", "Career Level 1 only"] });
+	});
+
+	it("gives every term's status in order", () => {
+		expect(check("BAB +6, Str 15, Sneak Attack 2").terms).toEqual([
+			{ text: "BAB +6", status: "met" },
+			{ text: "Str 15", status: "unmet" },
+			{ text: "Sneak Attack 2", status: "unknown" }
+		]);
+	});
+});
+
+describe("featMatches", () => {
+	it("ignores case and curly apostrophes", () => {
+		expect(featMatches("Gunslinger's Eye", "gunslinger’s eye")).toBe(true);
+		expect(featMatches("Extra Gear (Security)", "Extra Gear (Gadgets)")).toBe(false);
+	});
+});
+
+describe("referencedFeats", () => {
+	it("finds feats inside choices too", () => {
+		expect(referencedFeats(parsePrerequisites("BAB +3, Rolling Basics, Proficiency (Blunt) or Hard Core"))).toEqual(["Rolling Basics", "Hard Core"]);
+	});
+});
+
+describe("featChain (p173)", () => {
+	it("finds the chain and step", () => {
+		expect(featChain("Cleave Basics")).toEqual({ chain: "Cleave", step: 1 });
+		expect(featChain("Boxing Moves")).toEqual({ chain: "Boxing", step: 2 });
+		expect(featChain("Autofire Supremacy")).toEqual({ chain: "Autofire", step: 3 });
+	});
+
+	it("leaves other feats alone, including the Skill Mastery feats", () => {
+		expect(featChain("Bandage")).toBeNull();
+		expect(featChain("Advanced Skill Mastery")).toBeNull();
+	});
+});
