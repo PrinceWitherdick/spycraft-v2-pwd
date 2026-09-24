@@ -248,7 +248,49 @@
     },
     "check": {
       "untyped": "Other use",
-      "boost": "Boost (d{die})"
+      "boost": "Boost (d{die})",
+      "diceToSpend": "Dice to spend",
+      "spend": "Spend"
+    },
+    "dice": {
+      "panelTitle": "Action Dice",
+      "gc": "GC",
+      "add": "Add a die",
+      "remove": "Remove a die",
+      "caliber": "Mission Caliber {caliber}",
+      "raiseCaliber": "Raise",
+      "raiseCaliberHint": "Raise the mission Caliber by one. The GC gains 2 dice.",
+      "hint": "Hint",
+      "hintHint": "The GC gains 1 die for each hint given.",
+      "dieSize": "Die size",
+      "gcDie": {
+        "standard": "d{die}: standard NPC",
+        "minion": "d{die}: minion",
+        "henchman": "d{die}: henchman",
+        "mastermind": "d{die}: mastermind",
+        "dc": "d{die}: boost a DC"
+      },
+      "rollGcDie": "Spend and roll",
+      "gcRolled": "GC action die (d{die}): {total}",
+      "agents": "Agents",
+      "noAgents": "No players with agents are logged in.",
+      "award": "Award",
+      "awardHint": "Give this agent a die. The GC gains one too. Awarded this serial: {awarded}.",
+      "awarded": "{name} is awarded an action die.",
+      "startSession": "Start session",
+      "startSessionConfirm": "Refill the action dice of {names} to their Career Level's count, and set the GC's dice to 1 per agent plus 2 per point of Caliber? Unspent dice are lost.",
+      "sessionStarted": "Session started: {count} agents refilled; the GC has {gc} dice.",
+      "notEnough": "{name} needs {count} action dice but has {value}.",
+      "gcNotEnough": "The GC needs {count} action dice but has {value}.",
+      "notOwner": "You don't control {name}.",
+      "heal": "Heal",
+      "healHint": "Outside combat, each die spent heals vitality equal to its roll.",
+      "healed": "{name} spends {count} action dice and heals {total} vitality.",
+      "threatLevel": "Threat Level",
+      "threatLevelHint": "Leave blank for the team's default ({default}). The GC may shift it by up to 2 ({min}–{max}). Agents get 1 extra die per 2 points it's above the team's average level.",
+      "dramatic": "Dramatic scene",
+      "dramaticHint": "In a dramatic scene the GC's dice explode on a 1 as well as on their maximum.",
+      "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}"
     }
   }
 }

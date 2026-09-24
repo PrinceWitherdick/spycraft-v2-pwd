@@ -1,4 +1,7 @@
+import { registerDice } from "./module/dice.js";
+import * as actionDiceRules from "./module/rules/action-dice.js";
 import * as coreTables from "./module/rules/core-tables.js";
+import { registerSettings } from "./module/settings.js";
 import { AgentModel, HEALTH_TRACKS } from "./module/data-models/agent.js";
 import {
 	ArmorModel,
@@ -49,8 +52,13 @@ Hooks.once("init", () => {
 		makeDefault: true
 	});
 
+	registerSettings();
+	registerDice();
+
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
-	game.system.api = { rules: coreTables };
+	game.system.api = {
+		rules: { ...coreTables, ...actionDiceRules }
+	};
 });
 
 // A token bar sets an agent's current vitality or wounds, which the model stores as damage taken.

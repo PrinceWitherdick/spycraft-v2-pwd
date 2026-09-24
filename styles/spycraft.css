@@ -407,3 +407,11 @@
 	flex: 1;
 	min-width: 12rem;
 }
+
+/* Chat cards. */
+
+.spycraft-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}

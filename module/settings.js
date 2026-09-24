@@ -1,0 +1,40 @@
+import { CALIBERS } from "./config.js";
+import { MAX_THREAT_LEVEL } from "./rules/action-dice.js";
+import { SYSTEM_ID } from "./system-id.js";
+
+/** World settings the GC changes from the action dice panel rather than the settings menu. */
+export const SETTINGS = Object.freeze({
+	gcActionDice: "gcActionDice",
+	missionCaliber: "missionCaliber",
+	// 0 means the team's default Threat Level (p425).
+	threatLevel: "threatLevel",
+	dramaticScene: "dramaticScene"
+});
+
+/** Called during init. */
+export function registerSettings() {
+	const { BooleanField, NumberField } = foundry.data.fields;
+	const whole = (options) => new NumberField({ required: true, nullable: false, integer: true, ...options });
+	const types = {
+		[SETTINGS.gcActionDice]: whole({ min: 0, initial: 0 }),
+		[SETTINGS.missionCaliber]: whole({ min: Math.min(...CALIBERS), max: Math.max(...CALIBERS), initial: Math.min(...CALIBERS) }),
+		[SETTINGS.threatLevel]: whole({ min: 0, max: MAX_THREAT_LEVEL, initial: 0 }),
+		[SETTINGS.dramaticScene]: new BooleanField({ initial: false })
+	};
+	for (const [key, type] of Object.entries(types)) {
+		// All of them show on the GC's action dice panel, which refreshes on this hook.
+		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type, onChange: () => Hooks.callAll(`${SYSTEM_ID}.gcActionDice`) });
+	}
+}
+
+/**
+ * @param {string} key One of SETTINGS.
+ * @returns {*}
+ */
+export const getSetting = (key) => game.settings.get(SYSTEM_ID, key);
+
+/**
+ * @param {string} key One of SETTINGS.
+ * @param {*} value
+ */
+export const setSetting = (key, value) => game.settings.set(SYSTEM_ID, key, value);
