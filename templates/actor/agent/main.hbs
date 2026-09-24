@@ -1,0 +1,96 @@
+<section class="tab spycraft-tab {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.sheet.attributes"}}</h2>
+		<table class="spycraft-table spycraft-attributes">
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
+					<th scope="col">{{localize "spycraft.agent.cost"}}</th>
+					<th scope="col">{{localize "spycraft.agent.talent"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.otherHint'}}">{{localize "spycraft.agent.other"}}</th>
+					<th scope="col">{{localize "spycraft.agent.score"}}</th>
+					<th scope="col">{{localize "spycraft.agent.modifier"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each attributes}}
+				<tr>
+					<th scope="row">{{label}}</th>
+					<td><input type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
+					<td>{{cost}}</td>
+					<td>{{talentLabel}}</td>
+					<td><input type="number" name="system.attributes.{{key}}.bonus" value="{{bonus}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.other'}}"></td>
+					<td>{{value}}</td>
+					<td class="spycraft-strong">{{modLabel}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<p class="spycraft-hint {{#unless system.pointBuy.valid}}spycraft-hint--bad{{/unless}}">
+			{{localize "spycraft.agent.pointBuy" spent=system.pointBuy.spent budget=system.pointBuy.budget remaining=system.pointBuy.remaining}}
+		</p>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.combat"}}</h2>
+		<div class="spycraft-stats">
+{{#each combatStats}}
+			<div class="spycraft-stat"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value">{{value}}</span>
+			</div>
+			{{/each}}
+		</div>
+
+		<table class="spycraft-table spycraft-saves">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.save"}}</th>
+					<th scope="col">{{localize "spycraft.agent.class"}}</th>
+					<th scope="col">{{localize "spycraft.agent.modifier"}}</th>
+					<th scope="col">{{localize "spycraft.agent.insight"}}</th>
+					<th scope="col">{{localize "spycraft.agent.total"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each saves}}
+				<tr>
+					<th scope="row">{{label}}</th>
+					<td>{{base}}</td>
+					<td>{{mod}}</td>
+					<td>{{insight}}</td>
+					<td class="spycraft-strong">{{totalLabel}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.checks"}}</h2>
+		<div class="spycraft-stats">
+			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.agent.actionDiceHint' start=actionDice.start}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.actionDice"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}">
+					<span class="spycraft-stat__of">d{{system.actionDice.die}}{{#if actionDice.insight}} <small data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}">{{actionDice.insight}}</small>{{/if}}</span>
+				</span>
+				<button type="button" class="spycraft-button" data-action="healWithDice" data-tooltip="{{localize 'spycraft.dice.healHint'}}"><i class="fa-solid fa-heart-pulse" inert></i> {{localize "spycraft.dice.heal"}}</button>
+			</div>
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.knowledge"}}</span>
+				<span class="spycraft-stat__value">
+					<button type="button" class="spycraft-roll" data-action="rollKnowledge" data-tooltip="{{localize 'spycraft.check.rollKnowledge'}}" aria-label="{{localize 'spycraft.check.rollKnowledge'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+					{{knowledge}}
+				</span>
+			</div>
+{{#each checkStats}}
+			<div class="spycraft-stat"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value">{{value}}</span>
+			</div>
+			{{/each}}
+		</div>
+	</section>
+</section>

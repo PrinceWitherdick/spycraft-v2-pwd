@@ -1,0 +1,48 @@
+<div class="spycraft-agent-top">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			<p class="spycraft-header__type">
+				{{#if header.classLine}}{{header.classLine}}{{else}}{{localize "spycraft.agent.noClass"}}{{/if}}
+				{{#if talent}}· {{talent.name}}{{/if}}
+				{{#if specialty}}{{specialty.name}}{{/if}}
+			</p>
+		</div>
+		<div class="spycraft-header__stats">
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.careerLevel"}}</span>
+				<span class="spycraft-stat__value">{{header.careerLevel}}</span>
+			</div>
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.xp"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.xp" value="{{system.xp}}" min="0" step="1">
+					<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.agent.nextXp'}}">/ {{header.nextXp}}</span>
+				</span>
+				{{#if header.levelEarned}}<span class="spycraft-badge">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
+			</label>
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.vitality"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1">
+					<span class="spycraft-stat__of">/ {{system.vitality.max}}</span>
+				</span>
+			</label>
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.wounds"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.wounds.value" value="{{system.wounds.value}}" step="1">
+					<span class="spycraft-stat__of">/ {{system.wounds.max}}</span>
+				</span>
+			</label>
+		</div>
+	</header>
+	{{#if header.warnings.length}}
+	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
+		{{#each header.warnings}}
+		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

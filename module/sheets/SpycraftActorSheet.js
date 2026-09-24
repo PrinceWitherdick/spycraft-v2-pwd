@@ -4,9 +4,9 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 /**
- * A placeholder sheet for every actor type: name, picture and notes. It
- * exists so actors open while the real agent sheet is built (milestone M1
- * in docs/ROADMAP.md).
+ * A placeholder sheet for NPCs and vehicles: name, picture and notes. Their
+ * real sheets arrive with milestones M5 and M6 in docs/ROADMAP.md; agents
+ * have their own (AgentSheet).
  */
 export class SpycraftActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {

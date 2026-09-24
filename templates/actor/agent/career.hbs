@@ -1,0 +1,199 @@
+<section class="tab spycraft-tab {{tabs.career.cssClass}}" data-tab="career" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.classes"}}</h2>
+		{{#if classes.length}}
+		<ul class="spycraft-items">
+			{{#each classes}}
+			<li class="spycraft-item" data-item-id="{{id}}">
+				<img src="{{img}}" alt="">
+				<div class="spycraft-item__text">
+					<span class="spycraft-item__name">{{name}}</span>
+					<span class="spycraft-muted">
+						{{tierLabel}} · {{localize "spycraft.agent.classLevel" level=level}}
+						{{#if coreAbility}}·
+						{{#if core}}{{localize "spycraft.agent.core" name=coreAbility}}{{else}}<s data-tooltip="{{localize 'spycraft.agent.coreLostHint'}}">{{coreAbility}}</s>{{/if}}
+						{{/if}}
+					</span>
+					{{#if requirementsUnmet}}<span class="spycraft-warning-text"><i class="fa-solid fa-triangle-exclamation" inert></i> {{requirementsUnmet}}</span>{{/if}}
+				</div>
+				{{#if @root.editable}}
+				<button type="button" class="spycraft-button" data-action="gainLevel" {{#if full}}disabled{{/if}}>
+					<i class="fa-solid fa-arrow-up" inert></i> {{localize "spycraft.agent.gainLevel"}}
+				</button>
+				<a class="spycraft-icon" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+				<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-hint">{{localize "spycraft.agent.dropClass"}}</p>
+		{{/if}}
+	</section>
+
+	{{#if levels.length}}
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.levels"}}</h2>
+		<table class="spycraft-table spycraft-levels">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.careerLevelShort"}}</th>
+					<th scope="col">{{localize "spycraft.agent.class"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.vitalityRollHint'}}">{{localize "spycraft.agent.vitalityRollColumn"}}</th>
+					<th scope="col">{{localize "spycraft.agent.vitality"}}</th>
+					<th scope="col">{{localize "spycraft.agent.skillPointsShort"}}</th>
+					<th scope="col">{{localize "spycraft.agent.increase"}}</th>
+					<th scope="col"></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each levels}}
+				<tr class="{{#if missing}}spycraft-row--bad{{/if}}">
+					<th scope="row">{{careerLevel}}</th>
+					<td>
+						<select name="system.advancement.{{index}}.class" aria-label="{{localize 'spycraft.agent.class'}}">
+							{{selectOptions classOptions selected=classId}}
+						</select>
+					</td>
+					<td>
+						{{#if first}}
+						<input type="hidden" name="system.advancement.{{index}}.vitality" value="{{roll}}">
+						<span class="spycraft-muted">{{localize "spycraft.agent.maximum"}}</span>
+						{{else}}
+						<span class="spycraft-roll">
+							<input type="number" name="system.advancement.{{index}}.vitality" value="{{roll}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
+							{{#if canRoll}}{{#if @root.editable}}<a class="spycraft-icon" data-action="rollVitality" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.rollVitality' die=die}}"><i class="fa-solid fa-dice" inert></i></a>{{/if}}{{/if}}
+						</span>
+						{{/if}}
+					</td>
+					<td>{{vitalityLabel}}</td>
+					<td>{{skillPoints}}</td>
+					<td>
+						{{#if increase}}
+						<select name="system.advancement.{{index}}.attribute" aria-label="{{localize 'spycraft.agent.increase'}}">
+							{{selectOptions attributeOptions selected=attribute blank="—"}}
+						</select>
+						{{else}}
+						<input type="hidden" name="system.advancement.{{index}}.attribute" value="">
+						{{/if}}
+					</td>
+					<td>
+						{{#if last}}{{#if @root.editable}}
+						<a class="spycraft-icon" data-action="loseLevel" data-tooltip="{{localize 'spycraft.agent.loseLevel'}}"><i class="fa-solid fa-rotate-left" inert></i></a>
+						{{/if}}{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+	{{/if}}
+
+	{{#each classes}}
+	{{#if abilities.length}}
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.abilitiesOf" name=name}}</h2>
+		<ul class="spycraft-abilities">
+			{{#each abilities}}
+			<li>
+				{{#if description}}
+				<details class="spycraft-ability">
+					<summary>
+						<span class="spycraft-ability__name">{{text}}</span>
+						<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+						{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+					</summary>
+					<div class="spycraft-ability__text">{{{description}}}</div>
+				</details>
+				{{else}}
+				<span class="spycraft-ability__name">{{text}}</span>
+				<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+				{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+	</section>
+	{{/if}}
+	{{/each}}
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.origin"}}</h2>
+		<div class="spycraft-origin">
+			{{#each origins}}
+			<div class="spycraft-origin__half">
+				{{#if item}}
+				<div class="spycraft-item" data-item-id="{{item.id}}">
+					<img src="{{item.img}}" alt="">
+					<span class="spycraft-item__name">{{item.name}}</span>
+					{{#if @root.editable}}
+					<a class="spycraft-icon" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+					<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+					{{/if}}
+				</div>
+				<ul class="spycraft-grants">
+					{{#each item.grants}}<li>{{this}}</li>{{/each}}
+				</ul>
+				{{else}}
+				<p class="spycraft-hint">{{localize dropHint}}</p>
+				{{/if}}
+			</div>
+			{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.feats"}}
+			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
+			{{#if editable}}<a class="spycraft-icon" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		</h2>
+		{{#if originFeats}}
+		<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>
+		{{/if}}
+		<ul class="spycraft-items">
+			{{#each feats}}
+			<li class="spycraft-item {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
+				<img src="{{img}}" alt="">
+				<span class="spycraft-item__name">{{name}}</span>
+				<span class="spycraft-muted">{{treeLabel}}</span>
+				{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
+				{{#if @root.editable}}
+				<a class="spycraft-icon" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+				<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		<p class="spycraft-hint">{{localize "spycraft.agent.featsHint"}}</p>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.proficiencies"}}
+			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
+		</h2>
+		<multi-checkbox name="system.proficiencies" class="spycraft-checkboxes">
+			{{#each proficiencyOptions}}<option value="{{key}}" {{#if taken}}selected{{/if}}>{{label}}</option>{{/each}}
+		</multi-checkbox>
+		<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">{{localize "spycraft.agent.proficiencyFortes"}}</h3>
+		<multi-checkbox name="system.proficiencyFortes" class="spycraft-checkboxes">
+			{{#each proficiencyOptions}}<option value="{{key}}" {{#if forte}}selected{{/if}}>{{label}}</option>{{/each}}
+		</multi-checkbox>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.interests"}}
+			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}}</span>
+		</h2>
+		<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
+		<p class="spycraft-hint">{{localize "spycraft.agent.subplots" limit=system.allowances.subplots}}</p>
+		{{#if system.origin.notes.length}}
+		<h3 class="spycraft-subheading">{{localize "spycraft.agent.originNotes"}}</h3>
+		<ul class="spycraft-grants">
+			{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
+		</ul>
+		{{/if}}
+	</section>
+</section>

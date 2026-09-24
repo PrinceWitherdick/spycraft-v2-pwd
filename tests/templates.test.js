@@ -8,6 +8,7 @@ import {
 	GRANT_TYPES,
 	INSIGHT_TARGETS,
 	PROFICIENCIES,
+	SAVES,
 	SKILLS
 } from "../module/config.js";
 import { CHECK_MODIFIER_LABELS, TAKE_REFUSALS } from "../module/rules/checks.js";
@@ -15,6 +16,10 @@ import { CHECK_MODES, CHECKS } from "../module/rules/checks-table.js";
 import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
+import { WEALTH_STATS } from "../module/rules/wealth.js";
+
+// The agent sheet's tabs; the sheet itself needs Foundry to import.
+const AgentSheetTabs = ["main", "skills", "career", "wealth", "notes"];
 
 const root = join(import.meta.dirname, "..");
 const systemManifest = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
@@ -50,10 +55,13 @@ describe("localization", () => {
 		...under("attributes", ATTRIBUTES),
 		...under("attributesAbbr", ATTRIBUTES),
 		...under("skills", Object.keys(SKILLS)),
+		...under("saves", Object.keys(SAVES)),
 		...under("proficiencies", PROFICIENCIES),
 		...under("insightTargets", INSIGHT_TARGETS),
 		...under("tiers", CLASS_TIERS),
+		...under("wealth", WEALTH_STATS),
 		...under("classTable", CLASS_TABLE_NUMBERS),
+		...under("agent.tabs", AgentSheetTabs),
 		...under("grants.types", Object.keys(GRANT_TYPES)),
 		...under("grants.describe", describedGrants),
 		...under("grants.keys", OPEN_KEYS),
@@ -65,8 +73,15 @@ describe("localization", () => {
 		...under("check.cantTake", TAKE_REFUSALS)
 	];
 
-	it.each([...new Set([...quoted, ...built])])("%s exists", (key) => {
+	// Quoted keys that name a group of keys, such as a tab label prefix.
+	const prefixes = new Set(["spycraft.agent.tabs"]);
+
+	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {
 		expect(typeof lookup(key)).toBe("string");
+	});
+
+	it.each([...prefixes])("%s is a group of keys", (key) => {
+		expect(typeof lookup(key)).toBe("object");
 	});
 
 	it("names every document type", () => {

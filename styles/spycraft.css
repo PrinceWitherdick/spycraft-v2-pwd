@@ -268,6 +268,125 @@
 	font-weight: bold;
 }
 
+/* ---------- Agent sheet ---------- */
+
+.spycraft-agent .window-content {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	overflow: hidden;
+}
+
+.spycraft-agent .spycraft-agent-top {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-agent .spycraft-header__stats {
+	display: flex;
+	gap: 0.35rem;
+}
+
+.spycraft-agent .spycraft-header__stats .spycraft-stat {
+	min-width: 5.5rem;
+}
+
+.spycraft-agent .spycraft-header__stats .spycraft-stat__value input {
+	width: 3.25rem;
+}
+
+.spycraft-agent .spycraft-header__stats .spycraft-stat:nth-child(2) .spycraft-stat__value input {
+	width: 5rem;
+}
+
+.spycraft-agent .spycraft-warnings {
+	margin: 0;
+	padding: 0.35rem 0.5rem;
+	list-style: none;
+	font-size: 0.85rem;
+	border-left: 3px solid var(--spycraft-bad);
+	background: var(--spycraft-faint);
+}
+
+.spycraft-agent .spycraft-warnings i {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-agent nav.sheet-tabs {
+	flex: none;
+}
+
+.spycraft-agent .spycraft-tab.active {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 0.25rem;
+}
+
+.spycraft-agent .spycraft-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.25rem;
+	margin: 0;
+	font-weight: bold;
+}
+
+.spycraft-agent .spycraft-skills tbody.spycraft-skill th {
+	white-space: nowrap;
+}
+
+.spycraft-agent .spycraft-skill--untrained th,
+.spycraft-agent .spycraft-skill--untrained td.spycraft-strong {
+	opacity: 0.7;
+}
+
+.spycraft-agent .spycraft-class-skill,
+.spycraft-agent .spycraft-cross-skill {
+	font-size: 0.6rem;
+}
+
+.spycraft-agent .spycraft-skill__focuses td {
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-agent .spycraft-focus-row {
+	display: grid;
+	grid-template-columns: auto 1fr auto 1fr;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+	text-align: left;
+}
+
+.spycraft-agent .spycraft-roll {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+}
+
+.spycraft-agent .spycraft-levels select {
+	width: 100%;
+}
+
+.spycraft-agent .spycraft-abilities {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-agent .spycraft-abilities > li {
+	padding: 0.125rem 0;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
 /* ---------- Class abilities and feat prerequisites ---------- */
 
 .spycraft .spycraft-ability > summary {
@@ -341,6 +460,34 @@
 
 .spycraft .spycraft-requirement--unknown {
 	border-style: dashed;
+}
+
+.spycraft-agent .spycraft-origin {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+}
+
+.spycraft-agent .spycraft-grants {
+	margin: 0.25rem 0 0;
+	padding-left: 1.1rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-agent .spycraft-facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.2rem 1rem;
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-agent .spycraft-facts dt {
+	opacity: 0.75;
+}
+
+.spycraft-agent .spycraft-facts dd {
+	margin: 0;
+	font-weight: bold;
 }
 
 /* ---------- Item sheets ---------- */

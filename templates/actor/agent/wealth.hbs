@@ -1,0 +1,76 @@
+<section class="tab spycraft-tab {{tabs.wealth.cssClass}}" data-tab="wealth" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.allegiance"}}</h2>
+		<div class="form-group">
+			<label for="{{rootId}}-allegiance">{{localize "spycraft.agent.allegiance"}}</label>
+			<div class="form-fields">
+				<select id="{{rootId}}-allegiance" name="system.allegiance">
+					{{selectOptions allegianceOptions selected=system.allegiance localize=true}}
+				</select>
+			</div>
+		</div>
+		{{#if isFaction}}
+		<div class="form-group">
+			<label for="{{rootId}}-faction">{{localize "spycraft.agent.faction"}}</label>
+			<div class="form-fields">
+				<input id="{{rootId}}-faction" type="text" name="system.faction" value="{{system.faction}}" autocomplete="off">
+			</div>
+			<p class="hint">{{localize "spycraft.agent.factionHint"}}</p>
+		</div>
+		<div class="form-group">
+			<label for="{{rootId}}-reputation">{{localize "spycraft.agent.reputation"}}</label>
+			<div class="form-fields">
+				<input id="{{rootId}}-reputation" type="number" name="system.reputation" value="{{system.reputation}}" step="1">
+			</div>
+		</div>
+		{{else}}
+		<div class="form-group">
+			<label for="{{rootId}}-net-worth">{{localize "spycraft.agent.netWorth"}}</label>
+			<div class="form-fields">
+				<input id="{{rootId}}-net-worth" type="number" name="system.netWorth" value="{{system.netWorth}}" step="1000">
+			</div>
+		</div>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.wealth"}}
+			<span class="spycraft-muted {{#if (lt system.wealth.unspent 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.wealthSummary" total=system.wealth.total unspent=system.wealth.unspent}}</span>
+		</h2>
+		<div class="spycraft-stats">
+			{{#each wealthStats}}
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1"></span>
+			</label>
+			{{/each}}
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.liquidated"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.wealth.liquidated" value="{{system.wealth.liquidated}}" min="0" step="1"></span>
+			</label>
+		</div>
+		<dl class="spycraft-facts">
+			<dt>{{localize "spycraft.agent.appearance"}}</dt>
+			<dd data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">{{appearanceLabel}}</dd>
+			<dt>{{localize "spycraft.agent.housing"}}</dt>
+			<dd>{{localize "spycraft.agent.housingValue" count=system.wealth.housing}}</dd>
+			<dt>{{localize "spycraft.agent.vehicle"}}</dt>
+			<dd>{{localize "spycraft.agent.vehicleValue" caliber=vehicleLabel}}</dd>
+			{{#if system.wealth.alternatives}}
+			<dt>{{localize "spycraft.agent.alternatives"}}</dt>
+			<dd>{{localize "spycraft.agent.alternativesValue" count=system.wealth.alternatives}}</dd>
+			{{/if}}
+			<dt>{{localize "spycraft.agent.possessions"}}</dt>
+			<dd>{{system.wealth.possessionPicks}}</dd>
+			<dt>{{localize "spycraft.agent.missionCash"}}</dt>
+			<dd>${{cashLabel}}</dd>
+		</dl>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.gearPicks"}}</h2>
+		<p>{{#if system.gearPicks}}{{system.gearPicks}}{{else}}—{{/if}}</p>
+		<p class="spycraft-hint">{{localize "spycraft.agent.gearPicksHint"}}</p>
+	</section>
+</section>
