@@ -20,7 +20,8 @@
  * - `take10` / `take20`: true, false, or "gc" when the GC must approve.
  * - `error`: top of the base error range (3 for "1–3"). Null when another
  *   check or item sets it, with `errorFrom` naming what does.
- * - `tags`: CHECK_TAGS codes. `gear` names the item a GER/GRO tag asks for;
+ * - `tags`: CHECK_TAGS codes. `gear` names the item a GER/GRO tag asks for,
+ *   or lists the kits that serve when the book names several;
  *   a check with both tags uses `gearRequired` (GRO) and `gearBonus` (GER).
  *   `pji` is the Project Investment column (Table 2.8, p104).
  * - `cooperative`: false, true (any number of helpers), a helper cap, "cha"
@@ -726,12 +727,14 @@ const ROWS = [
 		cooperative: false, retry: false, synergy: [], page: 158
 	},
 
-	// Security (p158–159). Locks need a lockpicking kit and bombs a demolitions
-	// kit instead of the listed electronics or mechanics kit.
+	// Security (p158–159). The book lists an "Electronics or Mechanics Kit",
+	// whichever suits the device; locks need a lockpicking kit and bombs a
+	// demolitions kit instead.
 	{
 		key: "disable", skill: "security", attributes: ["int"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Electronics or Mechanics Kit", pji: "low",
+		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"],
+		gear: ["Electronics Kit", "Mechanics Kit", "Lockpicking Kit", "Demolitions Kit"], pji: "low",
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["computers", "electronics", "mechanics", "science"],
 		synergyWhen: {
@@ -754,7 +757,7 @@ const ROWS = [
 	{
 		key: "installation", skill: "security", attributes: ["int"], modes: ["active"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "GER", "HDO", "PJI", "VIS"], gear: "Electronics or Mechanics Kit", pji: "medium",
+		tags: ["CNC", "GER", "HDO", "PJI", "VIS"], gear: ["Electronics Kit", "Mechanics Kit"], pji: "medium",
 		cooperative: "cha", cooperativeSize: true, retry: true,
 		synergy: ["computers", "electronics", "mechanics", "science"],
 		synergyWhen: {
