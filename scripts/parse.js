@@ -1,22 +1,32 @@
 /**
  * `npm run parse`: the parse stage of the data pipeline (docs/extraction.md).
- * Reads your extracted pages in .extract/ and brings the character
- * compendiums in packs/src up to date:
+ * Reads your extracted pages in .extract/ and brings the compendiums in
+ * packs/src up to date:
  *
  *   classes      30 classes (Chapter 1, p32–87)
  *   talents      28 Talents (p20–23)
  *   specialties  40 Specialties (p23–28)
  *   feats        314 feats in 13 trees (Chapter 3, p174–211)
+ *   gear         Electronic, Resource, Security and Tradecraft picks and the kits (Tables 4.9, 4.11, 4.12, 4.15; p215–217)
+ *   gadgets      gadget Mechanisms (Table 4.10)
+ *   armor        armor and protective gear (Table 4.13)
+ *   weapons      melee, hurled, firearm and heavy weapons (Tables 4.30–4.59)
+ *   vehicles     vehicles (Tables 4.16–4.27)
+ *   upgrades     armor, vehicle and weapon upgrades, vehicle weapons, detonators and ammunition (Tables 4.14, 4.28, 4.29, 4.60–4.62)
  *
  * Parsed fields (names, numbers, tables, prerequisites, sources) are
  * rewritten every run. Written fields (descriptions, ability descriptions,
- * origin grants) are kept. Drafts carrying the book's text for authors to
- * summarize go to .extract/drafts/, which never leaves this machine.
+ * origin grants) are kept. Gear descriptions are the exception: they're
+ * assembled every run from the text written in packs/text. Drafts carrying
+ * the book's text for authors to summarize go to .extract/drafts/, which
+ * never leaves this machine.
  *
  * Extract first:
  *   npm run extract -- --pages 20-92
  *   npm run extract -- --pages 172-211
  *   npm run extract -- --pages 32-87 --table
+ *   npm run extract -- --pages 213-323
+ *   npm run extract -- --pages 213-323 --table
  *
  * Options:
  *   --check   report what would change without writing packs/src
@@ -26,10 +36,14 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { FEAT_TREES } from "../module/config.js";
 import { maxClassLevel } from "../module/rules/classes.js";
-import { EXTRACT, PACKS_SRC, ROOT, pagePath, readPack } from "./files.js";
+import { unknownQualities } from "../module/rules/gear-codes.js";
+import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
+import { EXTRACT, PACKS_SRC, ROOT, pagePath, readPack, readText } from "./files.js";
 import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
 import { parseFeats } from "./parse/feats.js";
+import { CELL_FIXES, GEAR_TABLES, buildGearEntries, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
+import { describe, textIndex } from "./parse/gear-text.js";
 import { parseOrigins } from "./parse/origins.js";
 import { normalizePrerequisites } from "./parse/prerequisites.js";
 
@@ -73,14 +87,22 @@ function parseClasses() {
 	});
 }
 
+/** Documents kept in files named after them, as `npm run unpack` names them. */
+const byName = (documents) => documents.map((document) => ({ file: fileName(document.name), document }));
+
 /**
  * Write a pack's documents, reporting what changed. Files for entries the
  * parser no longer produces are removed.
+ * @param {string} pack
+ * @param {{file: string, document: object}[]} entries
+ * @param {{check: boolean}} options
  */
-function writePack(pack, documents, { check }) {
+function writePack(pack, entries, { check }) {
 	const dir = join(PACKS_SRC, pack);
 	const before = readPack(pack);
-	const after = new Map(documents.map((doc) => [fileName(doc.name), doc]));
+	const documents = entries.map(({ document }) => document);
+	const after = new Map(entries.map(({ file, document }) => [file, document]));
+	if (after.size !== entries.length) throw new Error(`${pack}: two documents share a file name.`);
 	const changes = { added: [], changed: [], removed: [] };
 	for (const [file, doc] of after) {
 		const text = `${JSON.stringify(doc, null, "\t")}\n`;
@@ -143,14 +165,63 @@ function main() {
 	writeFileSync(join(drafts, "classes.json"), JSON.stringify(classes, null, "\t"));
 	writeFileSync(join(drafts, "origins.json"), JSON.stringify(origins, null, "\t"));
 
-	writePack("classes", classDocs, values);
-	writePack("talents", talentDocs, values);
-	writePack("specialties", specialtyDocs, values);
-	writePack("feats", featDocs, values);
+	writePack("classes", byName(classDocs), values);
+	writePack("talents", byName(talentDocs), values);
+	writePack("specialties", byName(specialtyDocs), values);
+	writePack("feats", byName(featDocs), values);
 
 	const missing = [classDocs, talentDocs, specialtyDocs, featDocs].flatMap(unwritten);
 	if (missing.length) console.log(`${missing.length} entries have no description yet.`);
+
+	parseGear(values, drafts);
 	console.log(`Drafts for authors are in ${drafts}.`);
+}
+
+/** The gear packs (Chapter 4): tables, kits and descriptions from packs/text. */
+function parseGear(values, drafts) {
+	const read = readGearTables(pages("table", 228, 277));
+	const { entries, report } = buildGearEntries(read);
+	entries.push(...parseKits(pages("pages", 215, 217)).map(kitEntry));
+
+	const index = textIndex(readText());
+	const unmatched = [];
+	for (const entry of entries) {
+		const { html, heading } = describe(index, entry);
+		entry.system.description = html;
+		entry.heading = heading;
+		if (!heading) unmatched.push(`${entry.table} ${entry.name}`);
+	}
+
+	writeFileSync(join(drafts, "gear.json"), JSON.stringify(entries.map(({ config: _config, row, system, ...entry }) => ({
+		...entry,
+		values: row?.values,
+		subRows: row?.subRows?.map(({ text }) => text),
+		system: { ...system, description: undefined }
+	})), null, "\t"));
+
+	const packs = gearDocuments(entries);
+	for (const pack of new Set(GEAR_TABLES.map((table) => table.pack))) writePack(pack, packs.get(pack) ?? [], values);
+	reportGear(read, entries, report, unmatched);
+}
+
+/** What the gear parse found that needs a person's eye. */
+function reportGear(read, entries, report, unmatched) {
+	const perTable = new Map();
+	for (const entry of entries) perTable.set(entry.table, (perTable.get(entry.table) ?? 0) + 1);
+	console.log(`gear tables: ${[...perTable].map(([table, count]) => `${table}: ${count}`).join(", ")}`);
+	console.log(`${read.skipped.length} rows skipped as not items.`);
+	if (read.orphans.length) console.log(`Unplaced lines:\n  ${read.orphans.map((line) => `${line.table} p${line.page}: ${line.text}`).join("\n  ")}`);
+	const unknown = new Set();
+	for (const entry of entries) {
+		const catalog = entry.type === "vehicle" ? VEHICLE_QUALITIES : WEAPON_QUALITIES;
+		for (const part of unknownQualities(entry.system.qualities, catalog)) unknown.add(`${entry.table} ${entry.name}: ${part}`);
+	}
+	if (unknown.size) console.log(`Qualities that don't parse to known codes:\n  ${[...unknown].join("\n  ")}`);
+	if (unmatched.length) console.log(`${unmatched.length} gear entries have no written text; they got a generated sentence:\n  ${unmatched.join("\n  ")}`);
+	if (report.merged.length) console.log(`Repeated rows merged: ${report.merged.join("; ")}`);
+	const unusedFixes = CELL_FIXES.filter((fix) => !report.cellFixes.has(fix));
+	if (unusedFixes.length) console.log(`Cell fixes that no longer match a row: ${unusedFixes.map((fix) => `${fix.table} ${fix.name}`).join("; ")}`);
+	if (report.footnotes.length) console.log(`Footnotes not mapped to a field:\n  ${report.footnotes.join("\n  ")}`);
 }
 
 main();

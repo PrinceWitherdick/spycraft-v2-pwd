@@ -103,6 +103,28 @@ What each parser in `scripts/parse/` does:
 **Don't hand-edit parsed fields in `packs/src`.** The next parse overwrites them. Fix the parser, or
 add an override next to it.
 
+## The gear parse stage (M4)
+
+It also needs the gear chapter, in reading order and in table mode:
+
+```sh
+npm run extract -- --pages 213-323
+npm run extract -- --pages 213-323 --table
+```
+
+| Parser | Reads | Finds |
+|---|---|---|
+| `tables.js` | any table-mode page | A generic table reader. It splits each table into sections ("Caliber I", "Reputation/Net Worth Only" or named groups), rows and footnotes. It learns column positions from the rows that split cleanly and places short rows by position. It joins names and cells that wrap onto another line, and attaches "+" sub-rows to the row above. |
+| `gear.js` | Tables 4.9–4.62 (p228–277), kits (p215–217) | One entry per row for the gear, gadgets, armor, weapons, vehicles and upgrades packs. Cells are stored as printed, without footnote marks. `LINE_FIXES`, `NAME_FIXES` and `CELL_FIXES` hold the misprints and merged cells the reader can't handle alone. |
+| `gear-text.js` | `packs/text/*.json` | Each entry's description, matched to the book's description heading by name. `DESCRIPTION_OVERRIDES` covers headings that name an item differently. Rules sections (`"§ …"`) are appended where they apply. An entry with no text gets a generated sentence, and the parse lists it. |
+
+Gear descriptions aren't kept between runs like the M3 ones. They're rebuilt from `packs/text` on
+every parse, so edit the text there. `packs/text/<section>.json` maps the book's description
+headings to text in our own words; many rows share one heading (every Caliber of "Bugs", say).
+The weapon and vehicle qualities' rules are tooltips, so they live in `languages/en.json`
+(`spycraft.weaponQualities`, `spycraft.vehicleQualities`). `npm run overlap` checks both. The parse reports skipped rows, unplaced lines, qualities that
+don't parse, entries without text and footnotes that no field records.
+
 ## Writing the text
 
 Descriptions, class ability descriptions and origin grants are written by hand from the drafts and
