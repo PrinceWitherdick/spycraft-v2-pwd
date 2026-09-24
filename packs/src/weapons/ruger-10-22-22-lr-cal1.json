@@ -1,0 +1,43 @@
+{
+	"_id": "f1904fd81d1a08a0",
+	"_key": "!items!f1904fd81d1a08a0",
+	"name": "Ruger 10/22, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A small-caliber sporting and small game rifle that feeds from an internal rotary magazine. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1964",
+		"streetValue": "$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "1d4+2",
+		"errorThreat": "1–2/20",
+		"ammo": "10M10",
+		"recoil": "1",
+		"range": "20 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8de3194ca3418a4e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

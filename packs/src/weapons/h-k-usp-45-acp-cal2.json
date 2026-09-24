@@ -1,0 +1,43 @@
+{
+	"_id": "cd658d6034fe64b2",
+	"_key": "!items!cd658d6034fe64b2",
+	"name": "H&K USP, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A very reliable, well-balanced service pistol with ambidextrous controls and a wide range of options and accessories, at a high price.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "12M4",
+		"recoil": "16",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

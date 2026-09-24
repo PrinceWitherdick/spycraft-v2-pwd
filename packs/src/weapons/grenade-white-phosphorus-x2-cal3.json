@@ -1,0 +1,43 @@
+{
+	"_id": "09e76bbf00f400e6",
+	"_key": "!items!09e76bbf00f400e6",
+	"name": "Grenade, white phosphorus (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A small charge scatters burning phosphorus that clings to skin. Dropping and rolling doesn't reduce its damage, since the phosphorus keeps burning while exposed to air. While it's releasing, the casing deals 1d6 fire damage to anything touching it.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 3,
+		"weight": 2,
+		"quantity": 2,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "R$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "3d6 fire (AP 20)",
+		"errorThreat": "1–4/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "AP (20), BLS (5 ft.)",
+		"subCategory": "HG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3c7359e412c633bb",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

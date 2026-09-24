@@ -1,0 +1,43 @@
+{
+	"_id": "f4ae15c4373088a7",
+	"_key": "!items!f4ae15c4373088a7",
+	"name": "Benelli M1 Practical, 12 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A light, quick-firing competition shotgun whose low weight gives it more recoil than its rivals. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 7.6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1998",
+		"streetValue": "$1,285",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "2d12",
+		"errorThreat": "1–2/19–20",
+		"ammo": "8S40",
+		"recoil": "19",
+		"range": "35 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, TKD, UPG (ported barrel)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

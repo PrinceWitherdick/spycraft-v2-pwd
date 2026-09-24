@@ -1,0 +1,43 @@
+{
+	"_id": "41a9ce63aa68c4d2",
+	"_key": "!items!41a9ce63aa68c4d2",
+	"name": "Browning M2hB, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>This gun fires slowly. In Single-Shot mode, you can fire it only every other round; Burst and Full Auto modes have no such limit.</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
+		"source": "Spycraft 2.0 Rulebook p270",
+		"caliber": 4,
+		"weight": 128,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1921",
+		"streetValue": "R$14,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hmg",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1–3/18–20",
+		"ammo": "100B1",
+		"recoil": "6",
+		"range": "300 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "DEP, IMP, NFM (S/B/F), RGD, SLA, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7a3735b1073b9178",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

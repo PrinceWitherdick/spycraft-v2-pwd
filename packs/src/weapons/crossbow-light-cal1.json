@@ -1,0 +1,43 @@
+{
+	"_id": "b20ac7e68ba9b900",
+	"_key": "!items!b20ac7e68ba9b900",
+	"name": "Crossbow, light",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A Caliber I exotic hurled weapon.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1920s",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticHurled",
+		"damage": "as bolt",
+		"errorThreat": "1/19–20",
+		"ammo": "30M2",
+		"recoil": "",
+		"range": "60 ft. × 2",
+		"sizeHands": "D/1h",
+		"qualities": "INJ (ammo)",
+		"subCategory": "TW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f074a5426996254c",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

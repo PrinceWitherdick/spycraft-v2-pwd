@@ -1,0 +1,43 @@
+{
+	"_id": "75f5d0e1d0b6f722",
+	"_key": "!items!75f5d0e1d0b6f722",
+	"name": "Staff, three-section",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>Three handle-length staff segments joined end to end by chain, like nunchaku with an extra middle piece.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 3,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$60",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d12 subdual",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/2h",
+		"qualities": "AP (2), TKD, TRO",
+		"subCategory": "FL",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f054ad9572da8636",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

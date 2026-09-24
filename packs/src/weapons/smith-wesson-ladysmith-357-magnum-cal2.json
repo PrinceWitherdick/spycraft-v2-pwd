@@ -1,0 +1,43 @@
+{
+	"_id": "af64f2895e0f148d",
+	"_key": "!items!af64f2895e0f148d",
+	"name": "Smith & Wesson Ladysmith, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A backup revolver with a grip sized for small hands, and no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 1.4,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1989",
+		"streetValue": "$385",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupRevolver",
+		"damage": "3d4+1",
+		"errorThreat": "1/19–20",
+		"ammo": "5S25",
+		"recoil": "25",
+		"range": "15 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "ORN",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3e3d02d9caf03192",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

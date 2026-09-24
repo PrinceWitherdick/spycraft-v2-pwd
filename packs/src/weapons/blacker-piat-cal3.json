@@ -1,0 +1,43 @@
+{
+	"_id": "b81b0099a7ba43a2",
+	"_key": "!items!b81b0099a7ba43a2",
+	"name": "Blacker PIAT",
+	"type": "weapon",
+	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"system": {
+		"description": "<p>This launcher produces no backblast, which suits it to fighting in urban areas.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 3,
+		"weight": 34,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1943",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "rocketLauncher",
+		"damage": "2d10 (AP 35)",
+		"errorThreat": "1–4/20",
+		"ammo": "1S5",
+		"recoil": "",
+		"range": "25 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "BLS (5 ft.), INA (–20), SLD (6)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7ef6abf074f30b8a",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

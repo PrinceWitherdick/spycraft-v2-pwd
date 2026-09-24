@@ -1,0 +1,43 @@
+{
+	"_id": "3e2aab67dec8b7a1",
+	"_key": "!items!3e2aab67dec8b7a1",
+	"name": "Magnum Research Desert Eagle, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>An oversized semi-automatic pistol that fires magnum-caliber rounds, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 4.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1981",
+		"streetValue": "$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "3d4+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "9M5",
+		"recoil": "11",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "BLK",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "71dc8c9fc08e808a",
+	"_key": "!items!71dc8c9fc08e808a",
+	"name": "Caltrops, 1 set (×3)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>You attack a square with a set of caltrops (never a character); a miss deviates as standard. Anyone entering the square makes a Reflex save (DC 12). On a failure they take 1d4 lethal damage and a 5-ft. Speed penalty until the end of the scene. Additional sets in the same square add nothing. Clearing every caltrop from a square takes 5 full rounds.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 3,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$20",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticHurled",
+		"damage": "",
+		"errorThreat": "1/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "5 ft. × 3",
+		"sizeHands": "F/2h",
+		"qualities": "INJ",
+		"subCategory": "TW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f074a5426996254c",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

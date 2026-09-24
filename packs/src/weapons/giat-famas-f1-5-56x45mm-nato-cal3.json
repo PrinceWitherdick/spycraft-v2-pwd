@@ -1,0 +1,43 @@
+{
+	"_id": "360aed9aca862878",
+	"_key": "!items!360aed9aca862878",
+	"name": "GIAT FAMAS F1, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A French bullpup assault rifle. The G2 is the updated version. Neither has special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1978",
+		"streetValue": "R$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–3/20",
+		"ammo": "25M6",
+		"recoil": "11",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DST, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

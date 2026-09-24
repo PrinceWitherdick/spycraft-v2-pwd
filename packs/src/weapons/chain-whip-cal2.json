@@ -1,0 +1,43 @@
+{
+	"_id": "41b0c09eb46ef8bf",
+	"_key": "!items!41b0c09eb46ef8bf",
+	"name": "Chain, whip",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>Short metal bars joined by chain links and wielded like a whip from a single handle.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 2,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$120",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d6+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "AP (2), TKD",
+		"subCategory": "WP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "0f45fcd8e340a89e",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

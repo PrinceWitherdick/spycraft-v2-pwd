@@ -1,0 +1,43 @@
+{
+	"_id": "31a9cc2460fe829f",
+	"_key": "!items!31a9cc2460fe829f",
+	"name": "Reutech Striker, 12 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A fully automatic shotgun that feeds from a spring-driven revolving cylinder. After you reload it, you must wind the spring before it can fire. Winding takes 1 full action, or 2 full actions if your Strength is below 11.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 9.3,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1983",
+		"streetValue": "R$3,700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "2d12",
+		"errorThreat": "1–2/19–20",
+		"ammo": "12S40",
+		"recoil": "18",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, NFM (S/B/F), TKD, TRO",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "02e2858427f491b1",
+	"_key": "!items!02e2858427f491b1",
+	"name": "RSA AGS-17, 30mm",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>An automatic grenade launcher intended for use against infantry, with a very high rate of fire.</p><h3>Grenade Launchers</h3><p>Grenade launchers come in three kinds: automatic launchers, which fire very fast but are heavy and slow to move; standalone launchers, usually fired from the shoulder; and underbarrel launchers, which work only when fitted to a rifle.</p><p>Fired straight at a target in your line of sight, a grenade launcher uses the Tactical proficiency with Dexterity. Fired at a target out of your line of sight (see Indirect Fire), it uses the Indirect proficiency with Intelligence.</p><p>Every grenade launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p><p>Launcher grenades and hand grenades can't be swapped for one another.</p>",
+		"source": "Spycraft 2.0 Rulebook p272",
+		"caliber": 5,
+		"weight": 68,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1975",
+		"streetValue": "R$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "",
+		"errorThreat": "1–4/—",
+		"ammo": "30B2",
+		"recoil": "",
+		"range": "275 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "INA (–8), NAP (1 optic)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e19b8d7ceffe6dd3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "8154b7af33ff1c87",
+	"_key": "!items!8154b7af33ff1c87",
+	"name": "RSA BS-1",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>An underbarrel launcher that can only be fitted to an RSA AKS-74U-UBN assault rifle. Its low-velocity 30mm HEAT round gives it the benefits of the suppressor upgrade.</p><h3>Grenade Launchers</h3><p>Grenade launchers come in three kinds: automatic launchers, which fire very fast but are heavy and slow to move; standalone launchers, usually fired from the shoulder; and underbarrel launchers, which work only when fitted to a rifle.</p><p>Fired straight at a target in your line of sight, a grenade launcher uses the Tactical proficiency with Dexterity. Fired at a target out of your line of sight (see Indirect Fire), it uses the Indirect proficiency with Intelligence.</p><p>Every grenade launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p><p>Launcher grenades and hand grenades can't be swapped for one another.</p>",
+		"source": "Spycraft 2.0 Rulebook p272",
+		"caliber": 4,
+		"weight": 3.3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1979",
+		"streetValue": "R$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "2d10 (AP 25)",
+		"errorThreat": "1–3/19–20",
+		"ammo": "1S5",
+		"recoil": "",
+		"range": "20 ft.",
+		"sizeHands": "D/2h",
+		"qualities": "BLS (5 ft.), INA (–10), INS, SLD (2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bc06e7a6af9224d4",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

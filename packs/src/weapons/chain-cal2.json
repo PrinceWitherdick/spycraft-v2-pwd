@@ -1,0 +1,43 @@
+{
+	"_id": "5d6f8f50406edd58",
+	"_key": "!items!5d6f8f50406edd58",
+	"name": "Chain",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A Caliber II exotic blunt melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 2,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$5",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d6",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"qualities": "HOK (+2)",
+		"subCategory": "WP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "0f45fcd8e340a89e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

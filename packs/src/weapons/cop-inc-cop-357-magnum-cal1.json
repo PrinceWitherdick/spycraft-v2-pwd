@@ -1,0 +1,43 @@
+{
+	"_id": "dd5007bbba6f9cb8",
+	"_key": "!items!dd5007bbba6f9cb8",
+	"name": "COP, Inc. COP, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A four-barreled \"pepperbox\" holdout gun in a heavy caliber. Its barrels sit in a square cluster, and each one holds a single round.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 1.8,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1980",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "3d4+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "4S20",
+		"recoil": "25",
+		"range": "10 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "INA (–3), IMP, QKY",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,45 @@
+{
+	"_id": "b5f1d044ca02da4e",
+	"_key": "!items!b5f1d044ca02da4e",
+	"name": "Dan-Inject IM, 13mm dart",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A dart rifle for subduing dangerous animals. Because it's driven by compressed air, it counts as having an integral suppressor.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 2,
+		"weight": 7.1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1950",
+		"streetValue": "$1,800",
+		"includes": [
+			"12 doses of any Caliber I poison"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "1d3",
+		"errorThreat": "1/20",
+		"ammo": "1S12",
+		"recoil": "1",
+		"range": "25 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INJ, INS, MAC (–2), UPG (2.5× telescopic sight, integral suppressor)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bed15c63163178eb",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

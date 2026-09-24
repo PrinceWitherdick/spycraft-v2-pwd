@@ -1,0 +1,43 @@
+{
+	"_id": "21430646debe3343",
+	"_key": "!items!21430646debe3343",
+	"name": "Claws",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber II exotic edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$40",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d6",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "FIN, HOK (+1), SUR",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ba3adf00c2cec2e1",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

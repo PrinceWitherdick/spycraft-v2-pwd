@@ -1,0 +1,43 @@
+{
+	"_id": "de5cbf0606e4631c",
+	"_key": "!items!de5cbf0606e4631c",
+	"name": "Mini-Hecate, .338 Laupa",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A sniper rifle that pairs the Commando II's portability with the Hecate II's reach. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 4,
+		"weight": 17.7,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1992",
+		"streetValue": "$3,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "5d4",
+		"errorThreat": "1/19–20",
+		"ammo": "10M50",
+		"recoil": "17",
+		"range": "250 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, CLS, MAC (–2), SAF, UPG (10× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "967761bcd2a726c4",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

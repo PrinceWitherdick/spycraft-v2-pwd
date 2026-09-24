@@ -1,0 +1,43 @@
+{
+	"_id": "24b9c6b9b8c20ab9",
+	"_key": "!items!24b9c6b9b8c20ab9",
+	"name": "SiG-Sauer P220, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A smooth, dependable .45 service pistol with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1975",
+		"streetValue": "$790",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "8M7",
+		"recoil": "16",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

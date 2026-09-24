@@ -1,0 +1,43 @@
+{
+	"_id": "54d86b9974e60db4",
+	"_key": "!items!54d86b9974e60db4",
+	"name": "Main-gauche",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A basket-hilted dagger meant for the off hand while fencing.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d4",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"qualities": "AP (1), GAR (+1), HOK (+1), QKY",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

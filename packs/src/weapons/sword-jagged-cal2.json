@@ -1,0 +1,43 @@
+{
+	"_id": "1e91c957480e3d84",
+	"_key": "!items!1e91c957480e3d84",
+	"name": "Sword, jagged",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A sword with an irregular blade that shreds armor and flesh.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d10",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "BLD, HOK (+1)",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ba3adf00c2cec2e1",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

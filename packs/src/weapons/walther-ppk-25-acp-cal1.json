@@ -1,0 +1,43 @@
+{
+	"_id": "040149bfdc88ec1e",
+	"_key": "!items!040149bfdc88ec1e",
+	"name": "Walther PPK, .25 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A slim, easily concealed backup pistol. The PPK is a shorter version that works exactly like the PP.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.3,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1931",
+		"streetValue": "$450",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d6",
+		"errorThreat": "1–2/20",
+		"ammo": "7M8",
+		"recoil": "2",
+		"range": "10 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DST",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

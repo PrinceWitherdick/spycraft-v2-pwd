@@ -1,0 +1,43 @@
+{
+	"_id": "dda1e0258375b41c",
+	"_key": "!items!dda1e0258375b41c",
+	"name": "Naginata",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 3,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "",
+		"streetValue": "$120",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d10",
+		"errorThreat": "1/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "AP (2), KEN (+5), RCH (+5 ft.)",
+		"subCategory": "PA",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ffc4b0b9d80fe223",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "4d2c04c4f011b8cb",
+	"_key": "!items!4d2c04c4f011b8cb",
+	"name": "Knife, switchblade",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A 3- to 6-in. stabbing blade with the retractable weapon quality. It's illegal in many places.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d6",
+		"errorThreat": "1/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"qualities": "AP (3), BLD, FIN",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "a7e7f1ca6e2d5b25",
+	"_key": "!items!a7e7f1ca6e2d5b25",
+	"name": "Sword, scholar’s",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A very flexible Chinese fencing sword.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d8",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "FIN, HOK (+1), ORN",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ba3adf00c2cec2e1",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "1a50bba3b61d1991",
+	"_key": "!items!1a50bba3b61d1991",
+	"name": "Colt M1911A1, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A simple, dependable .45 service pistol, widely copied, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 2.5,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1911",
+		"streetValue": "$575",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "7M7",
+		"recoil": "11",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DEP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

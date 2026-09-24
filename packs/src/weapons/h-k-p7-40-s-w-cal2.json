@@ -1,0 +1,43 @@
+{
+	"_id": "506eeb98891cd225",
+	"_key": "!items!506eeb98891cd225",
+	"name": "H&K P7, 40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>This pistol uses a squeeze-cocking grip: it can't fire unless the shooter's hand is clamped firmly around the grip.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 2,
+		"weight": 2.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1991",
+		"streetValue": "$1,300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d12",
+		"errorThreat": "1/20",
+		"ammo": "10M3",
+		"recoil": "10",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "04d0ad88dc30134d",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

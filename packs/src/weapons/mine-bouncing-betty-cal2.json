@@ -1,0 +1,43 @@
+{
+	"_id": "a0197b42ee9221c4",
+	"_key": "!items!a0197b42ee9221c4",
+	"name": "Mine, Bouncing Betty",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/explosive-dynamite.webp",
+	"system": {
+		"description": "<p>An anti-personnel mine with a tripwire detonator. When triggered, it leaps 1d4+2 ft. into the air before it explodes.</p><h3>Explosives</h3><p>Explosives cover ready-made charges and mines, raw explosives such as dynamite and plastic explosive, and the devices that set them off.</p><p>When you set an explosive, the DC of any Security/Disable check to disarm it equals your attack check result + 4. If someone disarming it suffers an error, you may spend 1 action die to activate that error as a critical failure, even if you aren't there.</p><h3>Charges and Mines</h3><p>Ready-made charges and mines need no assembly. Setting one takes a 1-minute attack check against no target, using Intelligence and the Explosives proficiency, with a –4 gear penalty if you lack a demolitions kit.</p><ul><li><strong>Threat:</strong> the time is halved.</li><li><strong>Critical hit:</strong> the time drops to 2 rounds.</li><li><strong>Error:</strong> the time doubles.</li><li><strong>Critical miss:</strong> it goes off at once, with you at Ground Zero of the blast.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p270",
+		"caliber": 2,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1940",
+		"streetValue": "R$120",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "explosive",
+		"damage": "4d10",
+		"errorThreat": "1–3/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/—",
+		"qualities": "BLS (10 ft.)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "2512bac35967bdfa",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

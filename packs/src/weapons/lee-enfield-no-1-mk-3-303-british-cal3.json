@@ -1,0 +1,43 @@
+{
+	"_id": "02507b32c9da13b0",
+	"_key": "!items!02507b32c9da13b0",
+	"name": "Lee-Enfield No. 1 Mk. 3, .303 British",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An accurate, widely issued military bolt-action rifle. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 8.7,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1907",
+		"streetValue": "$1,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "10M50",
+		"recoil": "20",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "MAC (–2)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

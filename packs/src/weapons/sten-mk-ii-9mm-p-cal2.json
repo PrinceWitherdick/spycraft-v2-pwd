@@ -1,0 +1,43 @@
+{
+	"_id": "2f34a10a8bfb7704",
+	"_key": "!items!2f34a10a8bfb7704",
+	"name": "Sten Mk. II, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>This gun's magazine sticks out of its left side, so it's virtually impossible to conceal while loaded. The Mk. II(S) variant has an integral silencer.</p>",
+		"source": "Spycraft 2.0 Rulebook p260",
+		"caliber": 2,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1941",
+		"streetValue": "$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–3/20",
+		"ammo": "32M4",
+		"recoil": "5",
+		"range": "30 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bf25fb76f0512cd7",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

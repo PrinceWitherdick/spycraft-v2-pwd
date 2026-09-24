@@ -1,0 +1,43 @@
+{
+	"_id": "d6ec21b43e465515",
+	"_key": "!items!d6ec21b43e465515",
+	"name": "FN FAL “Para”, 7.62x51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A full-power rifle. The Para is the same rifle with a shortened barrel and a folding stock.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 4,
+		"weight": 8.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1953",
+		"streetValue": "R$900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–3/19–20",
+		"ammo": "20M7",
+		"recoil": "21",
+		"range": "160 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, RGD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8ba9d411267c6a",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

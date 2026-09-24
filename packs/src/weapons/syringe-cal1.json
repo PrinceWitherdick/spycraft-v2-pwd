@@ -1,0 +1,43 @@
+{
+	"_id": "4666ef72be1363dd",
+	"_key": "!items!4666ef72be1363dd",
+	"name": "Syringe",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber I edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 0.1,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$5",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d4",
+		"errorThreat": "1–3/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "AP (2), FIN, INJ, QKY",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "1e46162dd626889a",
+	"_key": "!items!1e46162dd626889a",
+	"name": "Smith & Wesson Ladysmith, .38 Special",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A backup revolver with a grip sized for small hands, and no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 1,
+		"weight": 1.4,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1989",
+		"streetValue": "$385",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupRevolver",
+		"damage": "1d8+1",
+		"errorThreat": "1/20",
+		"ammo": "5S30",
+		"recoil": "13",
+		"range": "15 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "ORN",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dccac556f8829134",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

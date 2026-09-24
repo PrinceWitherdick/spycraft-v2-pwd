@@ -1,0 +1,43 @@
+{
+	"_id": "419d53aecda273f6",
+	"_key": "!items!419d53aecda273f6",
+	"name": "Truvelo Neostead, 12 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A combat shotgun that feeds from two six-round magazines mounted on top, each of which can hold a different type of ammunition. Switching between them is a free action if you're proficient with the weapon, or a half action if you're not.</p><h3>Pump-Action Shotguns</h3><p>While you wield a pump-action shotgun, you gain a +1 gear bonus with your first Intimidate check in each combat.</p>",
+		"source": "Spycraft 2.0 Rulebook p267",
+		"caliber": 3,
+		"weight": 8.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2001",
+		"streetValue": "$3,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "pumpActionShotgun",
+		"damage": "2d12",
+		"errorThreat": "1/19–20",
+		"ammo": "6+6S40",
+		"recoil": "25",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DST, IMP, QKY, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "756e6c15b8d65ea0",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

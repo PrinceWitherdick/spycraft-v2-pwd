@@ -1,0 +1,45 @@
+{
+	"_id": "c7cca19b18e739e8",
+	"_key": "!items!c7cca19b18e739e8",
+	"name": "Distinject Model 35, 13mm dart",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A compressed-air pistol that fires tranquilizer darts, of the kind used for animal control.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 1.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1950",
+		"streetValue": "$700",
+		"includes": [
+			"12 doses of any Caliber I poison"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d3",
+		"errorThreat": "1/20",
+		"ammo": "1S12",
+		"recoil": "6",
+		"range": "10 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "BLK, INJ, INS",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c9c5196336c9a7e2",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

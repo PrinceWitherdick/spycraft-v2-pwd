@@ -1,0 +1,43 @@
+{
+	"_id": "47061853c812fe3c",
+	"_key": "!items!47061853c812fe3c",
+	"name": "Weatherby Mk. V, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A powerful big-game hunting rifle. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 3,
+		"weight": 7.8,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1956",
+		"streetValue": "$1,250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "5S50",
+		"recoil": "22",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "MAC (–2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 3100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

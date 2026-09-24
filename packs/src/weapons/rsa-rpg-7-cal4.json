@@ -1,0 +1,43 @@
+{
+	"_id": "7e686c5fdd6d0b46",
+	"_key": "!items!7e686c5fdd6d0b46",
+	"name": "RSA RPG-7",
+	"type": "weapon",
+	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"system": {
+		"description": "<p>A simple, cheap and very common rocket launcher with no special rules beyond its statistics.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 4,
+		"weight": 17.4,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1962",
+		"streetValue": "R$750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "rocketLauncher",
+		"damage": "",
+		"errorThreat": "1–4/—",
+		"ammo": "1S5",
+		"recoil": "",
+		"range": "50 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INA (–18), SLD (3)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9a9c75e4eef752b8",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "a536cfa26de8dae5",
+	"_key": "!items!a536cfa26de8dae5",
+	"name": "H&K G3 SG/1, 7.62x51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A sniper's version of the G3 that can still fire fully automatic. It includes a bipod and a 6× telescopic sight at no extra cost.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 4,
+		"weight": 9.7,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1971",
+		"streetValue": "R$8,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M7",
+		"recoil": "18",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, SPA, RGD, UPG (6x telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8ba9d411267c6a",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "f044a4e388e82bb2",
+	"_key": "!items!f044a4e388e82bb2",
+	"name": "SiG-Sauer P226, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A 9mm service pistol favored by elite military units, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1983",
+		"streetValue": "$830",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "15M4",
+		"recoil": "16",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DEP, RGD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

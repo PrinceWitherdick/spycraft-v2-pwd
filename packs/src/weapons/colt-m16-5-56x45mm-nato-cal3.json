@@ -1,0 +1,43 @@
+{
+	"_id": "5737d5426b636454",
+	"_key": "!items!5737d5426b636454",
+	"name": "Colt M16, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The original lightweight, small-caliber M16 assault rifle, known for poor reliability. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 6.4,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1963",
+		"streetValue": "R$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–4/20",
+		"ammo": "20M8 or 30M5",
+		"recoil": "13",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "OVH, UNR",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

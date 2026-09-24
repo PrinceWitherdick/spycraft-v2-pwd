@@ -1,0 +1,43 @@
+{
+	"_id": "5dd46d7617197973",
+	"_key": "!items!5dd46d7617197973",
+	"name": "Pepper spray",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A Caliber I blunt melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$60",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "3d6 flash",
+		"errorThreat": "1–2/19–20",
+		"ammo": "12",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "FIN, INA (–1)",
+		"subCategory": "PD",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "63e645c3cba73866",
+	"_key": "!items!63e645c3cba73866",
+	"name": "SiG-Sauer P220, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A smooth, dependable .45 service pistol with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1975",
+		"streetValue": "$790",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1–2/19–20",
+		"ammo": "7M7",
+		"recoil": "17",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DEP, TKD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

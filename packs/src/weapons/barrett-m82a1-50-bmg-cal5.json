@@ -1,0 +1,43 @@
+{
+	"_id": "6aab9462534d4b10",
+	"_key": "!items!6aab9462534d4b10",
+	"name": "Barrett M82A1, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A hard-hitting .50 caliber semi-automatic rifle that is heavy and clumsy to handle. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 5,
+		"weight": 32.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1982",
+		"streetValue": "$7,750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1–2/18–20",
+		"ammo": "10M3",
+		"recoil": "25",
+		"range": "350 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, SLA, TKD, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9816df9909bce097",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "7da430aab8fb1379",
+	"_key": "!items!7da430aab8fb1379",
+	"name": "Saiga 12K, 12 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A semi-automatic shotgun built on the AK-47's action, used for sport and by police. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 7.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1992",
+		"streetValue": "$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "5d4",
+		"errorThreat": "1–3/20",
+		"ammo": "8M5",
+		"recoil": "21",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, IMP, TKD",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

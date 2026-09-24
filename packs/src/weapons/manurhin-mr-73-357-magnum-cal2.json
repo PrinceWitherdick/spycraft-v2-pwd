@@ -1,0 +1,43 @@
+{
+	"_id": "0ecadb3e06791120",
+	"_key": "!items!0ecadb3e06791120",
+	"name": "Manurhin MR-73, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A hand-assembled service revolver regarded as one of the most accurate made. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1973",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "3d4+1",
+		"errorThreat": "1/19–20",
+		"ammo": "6S36",
+		"recoil": "24",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "92f8d2f4392e4477",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "5abdc2a033c124c3",
+	"_key": "!items!5abdc2a033c124c3",
+	"name": "SiG-Sauer P239, .40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1998",
+		"streetValue": "$620",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d12",
+		"errorThreat": "1–2/20",
+		"ammo": "7M4",
+		"recoil": "16",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

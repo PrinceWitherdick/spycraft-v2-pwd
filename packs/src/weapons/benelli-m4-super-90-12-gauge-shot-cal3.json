@@ -1,0 +1,43 @@
+{
+	"_id": "6aae012128428fa2",
+	"_key": "!items!6aae012128428fa2",
+	"name": "Benelli M4 Super 90, 12 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A folding-stock version of the Super 90 used by the military. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 7.8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1999",
+		"streetValue": "$1,525",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "5d4",
+		"errorThreat": "1–2/20",
+		"ammo": "6S40",
+		"recoil": "21",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, IMP, TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

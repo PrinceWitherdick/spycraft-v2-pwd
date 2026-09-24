@@ -1,0 +1,43 @@
+{
+	"_id": "da61880a6c28a624",
+	"_key": "!items!da61880a6c28a624",
+	"name": "H&K Mk. 23, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A heavy .45 service pistol built for special operations units, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 3,
+		"weight": 2.4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1996",
+		"streetValue": "$2,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "12M4",
+		"recoil": "12",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "BLK, CMP, RGD, TBR, TKD, UPG (multi-mode laser sight, removable suppressor)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "4e661ddd5ca7db99",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

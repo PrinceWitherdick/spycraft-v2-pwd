@@ -1,0 +1,43 @@
+{
+	"_id": "660985d3ce2d1a32",
+	"_key": "!items!660985d3ce2d1a32",
+	"name": "Springfield Armory M1 Garand, .30-06",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A very reliable semi-automatic military service rifle. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 3,
+		"weight": 9.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1936",
+		"streetValue": "$1,150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "2d10+1",
+		"errorThreat": "1/19–20",
+		"ammo": "8S50",
+		"recoil": "21",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP, RGD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dc666d389cc69ee5",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

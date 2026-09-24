@@ -1,0 +1,43 @@
+{
+	"_id": "2fb3ae40e06a8e8a",
+	"_key": "!items!2fb3ae40e06a8e8a",
+	"name": "H&K HK33SG1, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An accurized sniper's version of the HK33 that includes a bipod and a 6× telescopic sight at no extra cost.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 8.4,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1971",
+		"streetValue": "R$6,750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5 or 40M4",
+		"recoil": "10",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, SPA, RGD, UPG (6x telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

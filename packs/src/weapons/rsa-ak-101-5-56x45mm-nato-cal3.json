@@ -1,0 +1,43 @@
+{
+	"_id": "eb1ce71ed87561d4",
+	"_key": "!items!eb1ce71ed87561d4",
+	"name": "RSA AK-101, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An export Kalashnikov chambered for the standard NATO rifle caliber, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 3,
+		"weight": 7.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "2001",
+		"streetValue": "R$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–3/20",
+		"ammo": "30M5",
+		"recoil": "12",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

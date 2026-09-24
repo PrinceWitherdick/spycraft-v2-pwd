@@ -1,0 +1,43 @@
+{
+	"_id": "53ffcf2d801641c6",
+	"_key": "!items!53ffcf2d801641c6",
+	"name": "Webley Mk. 6, .455 British Service",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>An old British military service revolver with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 1,
+		"weight": 2.4,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1915",
+		"streetValue": "$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "1d8",
+		"errorThreat": "1/20",
+		"ammo": "6S60",
+		"recoil": "5",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c6e6ecd40d43e0b9",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

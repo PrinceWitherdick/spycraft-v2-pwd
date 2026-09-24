@@ -1,0 +1,43 @@
+{
+	"_id": "633a4c0aa52dd75f",
+	"_key": "!items!633a4c0aa52dd75f",
+	"name": "Milkor MGL Mk. 1, 40mm",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>A six-shot standalone launcher with a revolving cylinder. You can load different grenade types, but they fire in the order you set; firing one out of order costs 1 half action to turn the cylinder.</p><h3>Grenade Launchers</h3><p>Grenade launchers come in three kinds: automatic launchers, which fire very fast but are heavy and slow to move; standalone launchers, usually fired from the shoulder; and underbarrel launchers, which work only when fitted to a rifle.</p><p>Fired straight at a target in your line of sight, a grenade launcher uses the Tactical proficiency with Dexterity. Fired at a target out of your line of sight (see Indirect Fire), it uses the Indirect proficiency with Intelligence.</p><p>Every grenade launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p><p>Launcher grenades and hand grenades can't be swapped for one another.</p>",
+		"source": "Spycraft 2.0 Rulebook p272",
+		"caliber": 4,
+		"weight": 11.7,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1983",
+		"streetValue": "R$4,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "",
+		"errorThreat": "1–4/—",
+		"ammo": "6S12",
+		"recoil": "",
+		"range": "40 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, INA (–10), SLD (2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bc06e7a6af9224d4",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

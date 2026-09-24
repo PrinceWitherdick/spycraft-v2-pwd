@@ -1,0 +1,43 @@
+{
+	"_id": "788a10440906b569",
+	"_key": "!items!788a10440906b569",
+	"name": "Beretta 92, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A high-capacity 9mm service pistol, issued in the U.S. military as the M9. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 2.1,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1976",
+		"streetValue": "$655",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "15M4",
+		"recoil": "12",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c9c5196336c9a7e2",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

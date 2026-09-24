@@ -1,0 +1,43 @@
+{
+	"_id": "0a5b28fbba6b14ea",
+	"_key": "!items!0a5b28fbba6b14ea",
+	"name": "Sword, broad",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A sword with a blade a bit shorter and heavier than a bastard sword's, such as a scimitar.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d12",
+		"errorThreat": "1/18–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

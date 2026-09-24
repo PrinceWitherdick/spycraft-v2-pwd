@@ -1,0 +1,43 @@
+{
+	"_id": "c823df03c8250f5b",
+	"_key": "!items!c823df03c8250f5b",
+	"name": "Talley M72 LAW (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"system": {
+		"description": "<p>A disposable, telescoping launch tube. Collapsed, its Size becomes Medium, and readying it from that state takes 1 half action.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 3,
+		"weight": 5.5,
+		"quantity": 2,
+		"complexity": "12/+0",
+		"year": "1963",
+		"streetValue": "R$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "rocketLauncher",
+		"damage": "2d10 (AP 32)",
+		"errorThreat": "1–4/19-20",
+		"ammo": "1S1",
+		"recoil": "",
+		"range": "75 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "BLS (5 ft.), INA (–18), ONE",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7ef6abf074f30b8a",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

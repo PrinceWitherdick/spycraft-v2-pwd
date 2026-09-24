@@ -1,0 +1,43 @@
+{
+	"_id": "cbbfaddedad15c11",
+	"_key": "!items!cbbfaddedad15c11",
+	"name": "H&K G3A4, 7.62x51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A full-power rifle still in wide service. The A4 version has a telescoping stock.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 4,
+		"weight": 9.7,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1959",
+		"streetValue": "R$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M7",
+		"recoil": "18",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, RGD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8ba9d411267c6a",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

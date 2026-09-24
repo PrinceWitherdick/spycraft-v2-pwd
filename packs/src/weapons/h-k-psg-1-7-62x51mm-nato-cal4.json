@@ -1,0 +1,43 @@
+{
+	"_id": "8df2d76620cb78cb",
+	"_key": "!items!8df2d76620cb78cb",
+	"name": "H&K PSG-1, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A heavy, costly precision rifle whose quiet bolt helps when a weapon must be loaded without being heard. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 4,
+		"weight": 17.9,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1982",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "5M10 or 20M3",
+		"recoil": "10",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, RGD, UPG (6× telescopic sight)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f97fdf0a83457445",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "dcfa3c82c4771029",
+	"_key": "!items!dcfa3c82c4771029",
+	"name": "H&K MP5K, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A cut-down MP5 with a very short barrel, no stock and a vertical foregrip, made for bodyguard and other low-profile work.</p><p>You can request it with a special briefcase for 1 upgrade. A trigger in the case's handle lets you fire the gun without taking it out, with a –2 gear penalty on each attack check.</p><h3>Light Submachine Guns</h3><p>Light submachine guns are compact and can be used one-handed. In most countries they're sold only to police and military buyers.</p>",
+		"source": "Spycraft 2.0 Rulebook p259",
+		"caliber": 2,
+		"weight": 4.4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1976",
+		"streetValue": "R$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "lightSmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "15M6 or 30M3",
+		"recoil": "8",
+		"range": "15 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e4fc59b771eb2bfe",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

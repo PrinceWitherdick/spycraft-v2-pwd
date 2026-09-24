@@ -1,0 +1,43 @@
+{
+	"_id": "6bbaa21021578760",
+	"_key": "!items!6bbaa21021578760",
+	"name": "Garrote",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A cord for choking someone from behind. Your skill checks for Grapple actions gain a +2 gear bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 2,
+		"weight": 0.3,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "R$30",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "+0",
+		"errorThreat": "+2/+1",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/2h",
+		"qualities": "NKL",
+		"subCategory": "PD",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "90dde5705de3677b",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

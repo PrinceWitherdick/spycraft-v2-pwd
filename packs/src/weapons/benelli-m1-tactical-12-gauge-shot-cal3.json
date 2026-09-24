@@ -1,0 +1,43 @@
+{
+	"_id": "74b8881a516ac20c",
+	"_key": "!items!74b8881a516ac20c",
+	"name": "Benelli M1 Tactical, 12 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>The police version of the Super 90. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 6.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1993",
+		"streetValue": "$1,025",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "5d4",
+		"errorThreat": "1–2/20",
+		"ammo": "4S40",
+		"recoil": "25",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, TKD",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

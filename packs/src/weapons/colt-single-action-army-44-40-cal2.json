@@ -1,0 +1,43 @@
+{
+	"_id": "b71599b5923af59c",
+	"_key": "!items!b71599b5923af59c",
+	"name": "Colt Single Action Army, .44-40",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A single-action service revolver still in production. Antique examples can vary widely from these statistics and are very expensive.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 2.5,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1873",
+		"streetValue": "$1,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "1d12+2",
+		"errorThreat": "1/19–20",
+		"ammo": "6S30",
+		"recoil": "18",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "MAC (–1), TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "92f8d2f4392e4477",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

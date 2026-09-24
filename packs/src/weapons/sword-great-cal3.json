@@ -1,0 +1,43 @@
+{
+	"_id": "c8007646dca4c376",
+	"_key": "!items!c8007646dca4c376",
+	"name": "Sword, great",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A massive 2-handed sword, such as a zweihander.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 3,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d12+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "INA (-1), GAR (+1), MAS, RGD, TKD",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ffc4b0b9d80fe223",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

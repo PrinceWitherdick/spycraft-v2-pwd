@@ -1,0 +1,43 @@
+{
+	"_id": "143a5c93b84ff08b",
+	"_key": "!items!143a5c93b84ff08b",
+	"name": "War fan",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A metal folding fan with sharpened edges, used to distract or cut opponents.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d4+1",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"qualities": "BLD, FIN, GAR (+1), TRO",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ba3adf00c2cec2e1",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

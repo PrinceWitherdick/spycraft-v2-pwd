@@ -1,0 +1,43 @@
+{
+	"_id": "3956ff4bb260c032",
+	"_key": "!items!3956ff4bb260c032",
+	"name": "Glock 20, 10mm ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A lightweight service pistol chambered for the less common 10mm round, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1990",
+		"streetValue": "$805",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "2d6",
+		"errorThreat": "1/19–20",
+		"ammo": "15M3",
+		"recoil": "19",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

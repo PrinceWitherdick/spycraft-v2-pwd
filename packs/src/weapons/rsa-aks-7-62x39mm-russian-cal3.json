@@ -1,0 +1,43 @@
+{
+	"_id": "40ffe16435f20509",
+	"_key": "!items!40ffe16435f20509",
+	"name": "RSA AKS, 7.62x39mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The classic, widely produced Kalashnikov assault rifle, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 3,
+		"weight": 9.3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1949",
+		"streetValue": "R$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "3d6",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5 or 75D2",
+		"recoil": "11",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, RGD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 2500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

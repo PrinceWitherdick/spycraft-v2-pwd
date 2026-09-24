@@ -1,0 +1,43 @@
+{
+	"_id": "776927685a789cae",
+	"_key": "!items!776927685a789cae",
+	"name": "Maul",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A huge 2-handed hammer that takes great strength to wield.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 2,
+		"weight": 30,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$120",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "2d8 subdual",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "MAS, TKD",
+		"subCategory": "HM",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "90dde5705de3677b",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

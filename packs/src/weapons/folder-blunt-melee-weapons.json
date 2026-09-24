@@ -1,0 +1,12 @@
+{
+	"_id": "2cf1cd74ce6a69f9",
+	"_key": "!folders!2cf1cd74ce6a69f9",
+	"name": "Blunt Melee Weapons",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 100000,
+	"color": null,
+	"flags": {}
+}

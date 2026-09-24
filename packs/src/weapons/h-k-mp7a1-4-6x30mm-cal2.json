@@ -1,0 +1,43 @@
+{
+	"_id": "0c2681875139e752",
+	"_key": "!items!0c2681875139e752",
+	"name": "H&K MP7A1, 4.6×30mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A compact, futuristic-looking weapon designed to defeat body armor. It has no special rules beyond its statistics.</p><h3>Light Submachine Guns</h3><p>Light submachine guns are compact and can be used one-handed. In most countries they're sold only to police and military buyers.</p>",
+		"source": "Spycraft 2.0 Rulebook p259",
+		"caliber": 2,
+		"weight": 3.5,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "2001",
+		"streetValue": "$1,600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "lightSmg",
+		"damage": "2d4+1 (AP 4)",
+		"errorThreat": "1–2/20",
+		"ammo": "20M6 or 40M3",
+		"recoil": "8",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CLS, CMP, UPG (permanent vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e4fc59b771eb2bfe",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

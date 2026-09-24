@@ -1,0 +1,43 @@
+{
+	"_id": "a4c8d79721db5ad9",
+	"_key": "!items!a4c8d79721db5ad9",
+	"name": "Molotov cocktail (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A bottle of gasoline with a burning rag wick. It breaks on impact and splashes burning fuel over the area.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 2,
+		"complexity": "15/+0",
+		"year": "1800s",
+		"streetValue": "$5",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "2d8 fire",
+		"errorThreat": "1–5/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "AP (12), BLS (5 ft.)",
+		"subCategory": "MG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7c119bd594919ceb",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

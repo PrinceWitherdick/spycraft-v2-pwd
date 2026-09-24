@@ -1,0 +1,43 @@
+{
+	"_id": "31c8b77bfa68fc31",
+	"_key": "!items!31c8b77bfa68fc31",
+	"name": "Colt Commando, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A very short M16 variant (the Model 733) used by special operations units, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 5.4,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1984",
+		"streetValue": "R$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–3/20",
+		"ammo": "30M5",
+		"recoil": "16",
+		"range": "50 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "CLS",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "a2e48431aedeef2f",
+	"_key": "!items!a2e48431aedeef2f",
+	"name": "Grenade, concussive (×3)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A grenade that injures with the force of its blast rather than with fragments.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 3,
+		"weight": 1,
+		"quantity": 3,
+		"complexity": "22/+1",
+		"year": "1950s",
+		"streetValue": "R$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "8d4 explosive",
+		"errorThreat": "1–4/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "15 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "BLS (5 ft.)",
+		"subCategory": "HG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3c7359e412c633bb",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

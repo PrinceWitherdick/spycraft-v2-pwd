@@ -1,0 +1,43 @@
+{
+	"_id": "878075036a09bc06",
+	"_key": "!items!878075036a09bc06",
+	"name": "Raytheon FIM-92",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/missile.webp",
+	"system": {
+		"description": "<p>A shoulder-fired surface-to-air missile launcher.</p><h3>Missile Launchers</h3><p>Each Standard Attack with a personal missile launcher takes 1 full action. Every missile launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 5,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1982",
+		"streetValue": "R$38,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "missileLauncher",
+		"damage": "5d10",
+		"errorThreat": "1–3/20",
+		"ammo": "1S2",
+		"recoil": "",
+		"range": "1,200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "AIR, BLS (20 ft.), GUI (IR), INA (–12), SLD (6)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "6838aa9cb886d26d",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

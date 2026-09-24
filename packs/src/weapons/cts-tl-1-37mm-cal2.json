@@ -1,0 +1,43 @@
+{
+	"_id": "f68f83707ecec87f",
+	"_key": "!items!f68f83707ecec87f",
+	"name": "CTS TL-1, 37mm",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/ammunition-grenade.webp",
+	"system": {
+		"description": "<p>A standalone launcher for law enforcement. The TL-1 is single-shot; the TL-8 is a six-shot rotary version.</p><h3>Grenade Launchers</h3><p>Grenade launchers come in three kinds: automatic launchers, which fire very fast but are heavy and slow to move; standalone launchers, usually fired from the shoulder; and underbarrel launchers, which work only when fitted to a rifle.</p><p>Fired straight at a target in your line of sight, a grenade launcher uses the Tactical proficiency with Dexterity. Fired at a target out of your line of sight (see Indirect Fire), it uses the Indirect proficiency with Intelligence.</p><p>Every grenade launcher attack has hang time (see Hang Time), and every miss deviates (see Deviation).</p><p>Launcher grenades and hand grenades can't be swapped for one another.</p>",
+		"source": "Spycraft 2.0 Rulebook p272",
+		"caliber": 2,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2000",
+		"streetValue": "R$475",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "grenadeLauncher",
+		"damage": "",
+		"errorThreat": "1–2/—",
+		"ammo": "1S8",
+		"recoil": "",
+		"range": "40 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "INA (–8), SLD (2)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf93d47e9bbed13b",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

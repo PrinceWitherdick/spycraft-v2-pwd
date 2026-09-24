@@ -1,0 +1,43 @@
+{
+	"_id": "b1a6b693e9135b06",
+	"_key": "!items!b1a6b693e9135b06",
+	"name": "Scythe",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber II edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d10",
+		"errorThreat": "1–3/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "AP (3), INA (–2), TRO, TRP (+2)",
+		"subCategory": "AX",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e6018227f8ed6cd3",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

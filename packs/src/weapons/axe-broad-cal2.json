@@ -1,0 +1,43 @@
+{
+	"_id": "bd43e9f7ebf6d965",
+	"_key": "!items!bd43e9f7ebf6d965",
+	"name": "Axe, broad",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A heavy single-bladed axe made for chopping.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 18,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/2h",
+		"qualities": "AP (3), MAS, RGD",
+		"subCategory": "AX",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e6018227f8ed6cd3",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

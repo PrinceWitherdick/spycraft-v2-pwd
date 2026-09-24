@@ -1,0 +1,43 @@
+{
+	"_id": "6980cf2af3ca2914",
+	"_key": "!items!6980cf2af3ca2914",
+	"name": "Bullwhip",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A Caliber II exotic blunt melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1 + 1d6 subdual",
+		"errorThreat": "1–2/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"qualities": "FIN, HOK (+2), RCH (+10 ft.), TRO, TRP (+2)",
+		"subCategory": "WP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "0f45fcd8e340a89e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

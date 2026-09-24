@@ -1,0 +1,43 @@
+{
+	"_id": "8e5e24b8d7823c69",
+	"_key": "!items!8e5e24b8d7823c69",
+	"name": "Smith & Wesson Model 500, .500 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A hunting revolver chambered for the enormous .500 Magnum round, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p259",
+		"caliber": 3,
+		"weight": 4.5,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "2003",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "huntingRevolver",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "5S30",
+		"recoil": "25",
+		"range": "45 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dcdb3bda3e098e23",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

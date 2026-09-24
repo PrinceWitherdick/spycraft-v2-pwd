@@ -1,0 +1,43 @@
+{
+	"_id": "03319392afafd1f8",
+	"_key": "!items!03319392afafd1f8",
+	"name": "Spear, long",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 3,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d8+1",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "L/2h",
+		"qualities": "AP (1), INA (–1), RCH (+10 ft.)",
+		"subCategory": "SP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ffc4b0b9d80fe223",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

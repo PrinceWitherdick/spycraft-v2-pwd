@@ -1,0 +1,43 @@
+{
+	"_id": "810195d62ab8f35b",
+	"_key": "!items!810195d62ab8f35b",
+	"name": "Browning BPS Stalker, 10 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A deer-hunting shotgun, offered in 10 gauge. It ejects spent shells downward, so it suits left-handed shooters.</p><h3>Pump-Action Shotguns</h3><p>While you wield a pump-action shotgun, you gain a +1 gear bonus with your first Intimidate check in each combat.</p>",
+		"source": "Spycraft 2.0 Rulebook p267",
+		"caliber": 3,
+		"weight": 10.4,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1990",
+		"streetValue": "$580",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "pumpActionShotgun",
+		"damage": "3d8+1",
+		"errorThreat": "1/18–20",
+		"ammo": "4S40",
+		"recoil": "25",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "756e6c15b8d65ea0",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

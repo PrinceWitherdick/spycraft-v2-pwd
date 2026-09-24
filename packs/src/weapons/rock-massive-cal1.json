@@ -1,0 +1,43 @@
+{
+	"_id": "24e571bcc1a9a35b",
+	"_key": "!items!24e571bcc1a9a35b",
+	"name": "Rock, massive",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A Caliber I hurled weapon.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 35,
+		"quantity": 1,
+		"complexity": "2/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "2d6",
+		"errorThreat": "1–3/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "5 ft. × 2",
+		"sizeHands": "S/2h",
+		"qualities": "MAS",
+		"subCategory": "TW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7c119bd594919ceb",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

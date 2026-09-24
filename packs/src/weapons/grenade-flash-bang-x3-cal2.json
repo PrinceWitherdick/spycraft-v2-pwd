@@ -1,0 +1,43 @@
+{
+	"_id": "8627b094b01e1cde",
+	"_key": "!items!8627b094b01e1cde",
+	"name": "Grenade, flash/bang (×3)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A Caliber II hurled weapon.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 2,
+		"weight": 1,
+		"quantity": 3,
+		"complexity": "27/+1",
+		"year": "1980s",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "4d8 (flash & bang)",
+		"errorThreat": "1–4/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "15 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "BLS (10 ft.)",
+		"subCategory": "HG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "62e9f81b5c327574",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

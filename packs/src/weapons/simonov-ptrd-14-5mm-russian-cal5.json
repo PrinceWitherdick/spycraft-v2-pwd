@@ -1,0 +1,43 @@
+{
+	"_id": "40af7e78f9356aca",
+	"_key": "!items!40af7e78f9356aca",
+	"name": "Simonov PTRD, 14.5mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A simple, nearly indestructible anti-tank rifle that also works as a long-range sniping weapon. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 5,
+		"weight": 38.1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1941",
+		"streetValue": "$3,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "3d10+1 (AP 12)",
+		"errorThreat": "1/18–20",
+		"ammo": "1S30",
+		"recoil": "25",
+		"range": "250 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "DEP, MAC (–2), RGD, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c7f7bc18fa4cad41",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

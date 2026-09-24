@@ -1,0 +1,43 @@
+{
+	"_id": "cf33ba58d356bcfe",
+	"_key": "!items!cf33ba58d356bcfe",
+	"name": "German State Arsenal MG-42, 8mm Mauser",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A dirt-resistant general purpose machine gun whose design still shapes modern ones. It has no special rules beyond its statistics.</p><h3>General Purpose Machine Guns</h3><p>General purpose machine guns are heavy, large-caliber weapons often fired from a fixed position. Each time you attack with one while you're not braced, you take a –2 penalty.</p>",
+		"source": "Spycraft 2.0 Rulebook p269",
+		"caliber": 4,
+		"weight": 25.4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1942",
+		"streetValue": "R$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "gpmg",
+		"damage": "2d10+1",
+		"errorThreat": "1–3/19–20",
+		"ammo": "50B2",
+		"recoil": "8",
+		"range": "200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "UPG (bipod), IMP, SLA",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3b33093b1515fe02",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

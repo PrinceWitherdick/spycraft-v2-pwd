@@ -1,0 +1,43 @@
+{
+	"_id": "5cc5103ece4b68da",
+	"_key": "!items!5cc5103ece4b68da",
+	"name": "C.G. Haenel StG.44, 7.92x33mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An early, World War II–era assault rifle with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 2,
+		"weight": 11.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1943",
+		"streetValue": "R$25,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–4/20",
+		"ammo": "30M5",
+		"recoil": "8",
+		"range": "100 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "FRG, NUL (1O/1U)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3e01779817c46bf9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

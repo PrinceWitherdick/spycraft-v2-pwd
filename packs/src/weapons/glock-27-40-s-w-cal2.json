@@ -1,0 +1,43 @@
+{
+	"_id": "f7e7bbbb41e50ee3",
+	"_key": "!items!f7e7bbbb41e50ee3",
+	"name": "Glock 27, .40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A compact backup pistol built like the Glock 26. Its ammunition and parts are interchangeable with the Glock 22 and Glock 24.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 2,
+		"weight": 1.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1995",
+		"streetValue": "$640",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d12",
+		"errorThreat": "1/20",
+		"ammo": "11M3",
+		"recoil": "23",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP, TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "04d0ad88dc30134d",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

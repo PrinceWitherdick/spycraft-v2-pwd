@@ -1,0 +1,43 @@
+{
+	"_id": "46cff32c6866f8df",
+	"_key": "!items!46cff32c6866f8df",
+	"name": "Franchi SPAS-12, 12 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>While you hold this shotgun ready, you can take a half action to switch it to pump-action operation. It then has the manual action (–2) quality, and its error range decreases by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 9.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1979",
+		"streetValue": "$950",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "5d4",
+		"errorThreat": "1–2/20",
+		"ammo": "8S40",
+		"recoil": "17",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, DEP, IMP, RGD, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

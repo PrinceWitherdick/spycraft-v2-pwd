@@ -1,0 +1,43 @@
+{
+	"_id": "61923e248959da4d",
+	"_key": "!items!61923e248959da4d",
+	"name": "AI AW, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A rugged bolt-action sniper rifle built to keep working in severe cold. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 14.1,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1982",
+		"streetValue": "$4,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "10M50",
+		"recoil": "12",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, MAC (–2), UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

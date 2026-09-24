@@ -1,0 +1,43 @@
+{
+	"_id": "9d6166cb6f6bb781",
+	"_key": "!items!9d6166cb6f6bb781",
+	"name": "Bow, long",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A Caliber I exotic hurled weapon.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$30",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticHurled",
+		"damage": "as arrow",
+		"errorThreat": "1/19–20",
+		"ammo": "30M2",
+		"recoil": "",
+		"range": "90 ft. × 2",
+		"sizeHands": "M/2h",
+		"qualities": "INJ (ammo)",
+		"subCategory": "BW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f074a5426996254c",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

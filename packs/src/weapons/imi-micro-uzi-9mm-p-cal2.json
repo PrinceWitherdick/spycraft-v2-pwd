@@ -1,0 +1,43 @@
+{
+	"_id": "6471f2ca6135a623",
+	"_key": "!items!6471f2ca6135a623",
+	"name": "IMI Micro-Uzi, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>The smallest member of the Uzi family. It has no special rules beyond its statistics.</p><h3>Light Submachine Guns</h3><p>Light submachine guns are compact and can be used one-handed. In most countries they're sold only to police and military buyers.</p>",
+		"source": "Spycraft 2.0 Rulebook p259",
+		"caliber": 2,
+		"weight": 3.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1982",
+		"streetValue": "$1,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "lightSmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–3/20",
+		"ammo": "20M5",
+		"recoil": "10",
+		"range": "20 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "CLS, TRO",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e4fc59b771eb2bfe",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

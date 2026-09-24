@@ -1,0 +1,12 @@
+{
+	"_id": "c44cfc103302e8ae",
+	"_key": "!folders!c44cfc103302e8ae",
+	"name": "Edged Melee Weapons",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 300000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "df9b909cbbfb9a95",
+	"_key": "!items!df9b909cbbfb9a95",
+	"name": "Spear, boar",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber III exotic edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 3,
+		"weight": 11,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d8",
+		"errorThreat": "1/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "AP (1)",
+		"subCategory": "SP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ffc4b0b9d80fe223",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

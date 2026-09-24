@@ -1,0 +1,43 @@
+{
+	"_id": "7a37edb3e717a4a6",
+	"_key": "!items!7a37edb3e717a4a6",
+	"name": "Rapier",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A Caliber I edged melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d8",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "FIN, KEN (+3)",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

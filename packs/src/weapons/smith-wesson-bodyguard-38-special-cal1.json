@@ -1,0 +1,43 @@
+{
+	"_id": "36f8b9c4ca9bea3e",
+	"_key": "!items!36f8b9c4ca9bea3e",
+	"name": "Smith & Wesson Bodyguard, .38 Special",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A backup revolver with a shrouded hammer, so it doesn't catch on clothing when you draw it from concealment.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1957",
+		"streetValue": "$450",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupRevolver",
+		"damage": "1d8+1",
+		"errorThreat": "1/20",
+		"ammo": "5S30",
+		"recoil": "18",
+		"range": "15 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dccac556f8829134",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "3f47aa2f9aee06cd",
+	"_key": "!items!3f47aa2f9aee06cd",
+	"name": "Steyr AUG Hbar, 5.56×45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>The heavy-barrel squad weapon configuration of the Steyr AUG. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p269",
+		"caliber": 4,
+		"weight": 10.8,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1977",
+		"streetValue": "R$3,900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "saw",
+		"damage": "4d4",
+		"errorThreat": "1–3/20",
+		"ammo": "30M6 or 42M4",
+		"recoil": "8",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DST, NFM (S/B/F), UPG (1.5x telescopic sight, bipod, vertical foregrip)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8235106f9c92df",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "e9a6a9972b6bd60a",
+	"_key": "!items!e9a6a9972b6bd60a",
+	"name": "Colt Single Action Army, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A single-action service revolver still in production. Antique examples can vary widely from these statistics and are very expensive.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 2.5,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1976",
+		"streetValue": "$1,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "3d4+1",
+		"errorThreat": "1/19–20",
+		"ammo": "6S36",
+		"recoil": "19",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "MAC (–1)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "92f8d2f4392e4477",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

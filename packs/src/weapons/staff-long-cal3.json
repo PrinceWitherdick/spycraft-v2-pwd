@@ -1,0 +1,43 @@
+{
+	"_id": "e7304aefd5cb1dae",
+	"_key": "!items!e7304aefd5cb1dae",
+	"name": "Staff, Long",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A staff 1 to 2 ft. taller than you, such as a bo.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 3,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$70",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d8 subdual",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "GAR (+1), RCH (+5 ft.), TRP (+1)",
+		"subCategory": "ST",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f054ad9572da8636",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

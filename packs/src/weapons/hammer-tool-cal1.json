@@ -1,0 +1,43 @@
+{
+	"_id": "e29d0de736b09bc5",
+	"_key": "!items!e29d0de736b09bc5",
+	"name": "Hammer, tool",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>An ordinary household hammer.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$15",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "1d4+1 subdual",
+		"errorThreat": "1–2/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"qualities": "",
+		"subCategory": "HM",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

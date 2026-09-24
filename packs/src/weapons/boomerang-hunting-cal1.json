@@ -1,0 +1,43 @@
+{
+	"_id": "866ffdfd4449165f",
+	"_key": "!items!866ffdfd4449165f",
+	"name": "Boomerang, hunting",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>If your boomerang attack misses without an error, it comes back to the square you threw it from at the end of the round. If you're still in that square, you can catch it with 1 free action.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$10",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticHurled",
+		"damage": "1d6+1",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "S/1h",
+		"qualities": "",
+		"subCategory": "TW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f074a5426996254c",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

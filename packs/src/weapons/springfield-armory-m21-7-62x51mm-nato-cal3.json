@@ -1,0 +1,43 @@
+{
+	"_id": "181b8580a99c8c70",
+	"_key": "!items!181b8580a99c8c70",
+	"name": "Springfield Armory M21, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>The sniper version of the M14. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 3,
+		"weight": 11.3,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1969",
+		"streetValue": "$2,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M3",
+		"recoil": "15",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, DEP, UPG (9× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dc666d389cc69ee5",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

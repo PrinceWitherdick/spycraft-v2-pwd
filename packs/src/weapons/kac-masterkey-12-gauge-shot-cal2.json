@@ -1,0 +1,43 @@
+{
+	"_id": "c06cbc0186410580",
+	"_key": "!items!c06cbc0186410580",
+	"name": "KAC Masterkey, 12 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A stockless, short-barreled breaching shotgun made to ride under an assault rifle. It can't be fired on its own; it must be mounted in a rifle's underbarrel upgrade location. Once mounted, it decreases the rifle's recoil by 6.</p><h3>Pump-Action Shotguns</h3><p>While you wield a pump-action shotgun, you gain a +1 gear bonus with your first Intimidate check in each combat.</p>",
+		"source": "Spycraft 2.0 Rulebook p267",
+		"caliber": 2,
+		"weight": 5.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1985",
+		"streetValue": "$1,900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "pumpActionShotgun",
+		"damage": "5d4",
+		"errorThreat": "1/20",
+		"ammo": "3S40",
+		"recoil": "16",
+		"range": "15 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, TKD, TRO, UNR",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "0021c58312927d9f",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

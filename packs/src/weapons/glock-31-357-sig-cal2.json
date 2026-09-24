@@ -1,0 +1,43 @@
+{
+	"_id": "44b09781baa8f3a6",
+	"_key": "!items!44b09781baa8f3a6",
+	"name": "Glock 31, .357 SiG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A service pistol chambered for the uncommon .357 SIG round, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1997",
+		"streetValue": "$760",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "2d6",
+		"errorThreat": "1/20",
+		"ammo": "17M3",
+		"recoil": "23",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

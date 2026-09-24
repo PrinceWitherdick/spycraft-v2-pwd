@@ -1,0 +1,43 @@
+{
+	"_id": "43b16fcfb30cb26e",
+	"_key": "!items!43b16fcfb30cb26e",
+	"name": "Smith & Wesson Bodyguard, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A backup revolver with a shrouded hammer, so it doesn't catch on clothing when you draw it from concealment.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1957",
+		"streetValue": "$450",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupRevolver",
+		"damage": "3d4+1",
+		"errorThreat": "1/19–20",
+		"ammo": "5S25",
+		"recoil": "25",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3e3d02d9caf03192",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

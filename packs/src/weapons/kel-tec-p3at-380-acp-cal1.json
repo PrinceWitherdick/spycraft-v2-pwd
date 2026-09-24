@@ -1,0 +1,43 @@
+{
+	"_id": "9bd8aec7624024af",
+	"_key": "!items!9bd8aec7624024af",
+	"name": "Kel-Tec P3AT, .380 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A light semi-automatic holdout pistol with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2003",
+		"streetValue": "$340",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "2d4",
+		"errorThreat": "1–2/20",
+		"ammo": "6M6",
+		"recoil": "33",
+		"range": "15 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "INA (–1)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

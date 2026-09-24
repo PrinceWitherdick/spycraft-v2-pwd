@@ -1,0 +1,43 @@
+{
+	"_id": "306ca00264f1d8b2",
+	"_key": "!items!306ca00264f1d8b2",
+	"name": "Makarov PB, 9×18mm Makarov",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A covert-operations version of the Makarov PM that includes a removable suppressor. Working examples are rare outside Russian service.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.9,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1990",
+		"streetValue": "R$1,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "2d4",
+		"errorThreat": "1–2/20",
+		"ammo": "8M7",
+		"recoil": "9",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "TBR, UPG (removable suppressor)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

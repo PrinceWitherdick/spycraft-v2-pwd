@@ -1,0 +1,43 @@
+{
+	"_id": "1c43ec0e6901c04f",
+	"_key": "!items!1c43ec0e6901c04f",
+	"name": "SiG-Sauer P239, .357 SiG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1997",
+		"streetValue": "$620",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "2d6",
+		"errorThreat": "1–2/20",
+		"ammo": "7M4",
+		"recoil": "19",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

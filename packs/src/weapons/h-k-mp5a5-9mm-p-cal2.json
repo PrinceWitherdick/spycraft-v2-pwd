@@ -1,0 +1,43 @@
+{
+	"_id": "2317b0db87e64896",
+	"_key": "!items!2317b0db87e64896",
+	"name": "H&K MP5A5, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>A popular police and military submachine gun. The A5 has a collapsible stock. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p260",
+		"caliber": 2,
+		"weight": 5.6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1966",
+		"streetValue": "R$1,525",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "1d10+1",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5",
+		"recoil": "6",
+		"range": "30 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "CLS",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bf25fb76f0512cd7",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

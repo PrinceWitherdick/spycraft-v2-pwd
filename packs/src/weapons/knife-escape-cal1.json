@@ -1,0 +1,43 @@
+{
+	"_id": "127f32e66c7eb1ab",
+	"_key": "!items!127f32e66c7eb1ab",
+	"name": "Knife, escape",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A tiny, easily hidden blade. It grants a +2 gear bonus with Acrobatics/Escape checks against rope bindings.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 0.1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$25",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d4",
+		"errorThreat": "1–2/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "DST, FIN",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

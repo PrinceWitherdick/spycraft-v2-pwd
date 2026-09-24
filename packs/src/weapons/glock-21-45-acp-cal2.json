@@ -1,0 +1,43 @@
+{
+	"_id": "a02bfc15ed1318ec",
+	"_key": "!items!a02bfc15ed1318ec",
+	"name": "Glock 21, .45 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A .45 service pistol popular for self-defense, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1990",
+		"streetValue": "$805",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "13M4",
+		"recoil": "16",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

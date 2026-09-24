@@ -1,0 +1,43 @@
+{
+	"_id": "c9671c2c881f9e70",
+	"_key": "!items!c9671c2c881f9e70",
+	"name": "FN Five-seveN, 5.7×28mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A modern armor-piercing service pistol with a very large magazine. Most nations ban its sale to civilians.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 2.3,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1996",
+		"streetValue": "R$920",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1 (AP 4)",
+		"errorThreat": "1–2/20",
+		"ammo": "20M3",
+		"recoil": "11",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

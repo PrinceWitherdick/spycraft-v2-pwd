@@ -1,0 +1,43 @@
+{
+	"_id": "c5888ab0721cee7e",
+	"_key": "!items!c5888ab0721cee7e",
+	"name": "NAA Mini-Revolver, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>One of the smallest revolvers made. Its holster grip lets the gun fold into its own handle, like a lockback knife, to be pocketed or clipped to a belt. It can also ride in a belt-buckle holster where it looks like decorative engraving.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 1,
+		"weight": 0.3,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1985",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupRevolver",
+		"damage": "1d4+2",
+		"errorThreat": "1/20",
+		"ammo": "5S50",
+		"recoil": "13",
+		"range": "5 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dccac556f8829134",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

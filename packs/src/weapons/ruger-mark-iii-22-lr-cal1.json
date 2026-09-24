@@ -1,0 +1,43 @@
+{
+	"_id": "9dc4de0c17e9244c",
+	"_key": "!items!9dc4de0c17e9244c",
+	"name": "Ruger Mark III, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A quiet, accurate .22 pistol with almost no recoil. It passes easily as a harmless target pistol.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 2.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "2003",
+		"streetValue": "$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d4+2",
+		"errorThreat": "1–2/20",
+		"ammo": "10M10",
+		"recoil": "2",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "SPA, DST",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c9c5196336c9a7e2",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

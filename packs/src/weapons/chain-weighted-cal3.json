@@ -1,0 +1,43 @@
+{
+	"_id": "967877225a23ed02",
+	"_key": "!items!967877225a23ed02",
+	"name": "Chain, weighted",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A light chain, 10 to 15 ft. long, with weights for entangling an opponent's weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 3,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d4+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/2h",
+		"qualities": "AP (1), HOK (+3), RCH (+5 ft.)",
+		"subCategory": "WP",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f054ad9572da8636",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

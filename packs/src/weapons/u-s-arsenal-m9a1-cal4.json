@@ -1,0 +1,43 @@
+{
+	"_id": "7a9027e3d565d8bc",
+	"_key": "!items!7a9027e3d565d8bc",
+	"name": "U.S. Arsenal M9A1",
+	"type": "weapon",
+	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"system": {
+		"description": "<p>An early shoulder-fired anti-tank rocket launcher with no special rules beyond its statistics.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 4,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1943",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "rocketLauncher",
+		"damage": "2d10 (AP 30)",
+		"errorThreat": "1–4/19–20",
+		"ammo": "1S5",
+		"recoil": "",
+		"range": "60 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "BLS (5 ft.), INA (–18), SLD (2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9a9c75e4eef752b8",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

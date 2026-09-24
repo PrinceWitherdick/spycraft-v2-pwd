@@ -1,0 +1,43 @@
+{
+	"_id": "1af03c1b6141d757",
+	"_key": "!items!1af03c1b6141d757",
+	"name": "NORINCO KBU-88, 5.8×42mm",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An infantry marksman's rifle. It can use the standard 30-round magazines of the QBZ-95.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 3,
+		"weight": 9.3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "$1,850",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "3d6+1",
+		"errorThreat": "1–2/19–20",
+		"ammo": "10M5 or 30M2",
+		"recoil": "16",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, DST, UPG (4× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dc666d389cc69ee5",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "0b91c7899a2bed6f",
+	"_key": "!items!0b91c7899a2bed6f",
+	"name": "H&K HK33A3, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A smaller G3 chambered for 5.56mm NATO, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 8.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1968",
+		"streetValue": "R$950",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5 or 40M4",
+		"recoil": "10",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, RGD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

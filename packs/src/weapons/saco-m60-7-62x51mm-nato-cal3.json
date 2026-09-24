@@ -1,0 +1,43 @@
+{
+	"_id": "20c6e3175967156f",
+	"_key": "!items!20c6e3175967156f",
+	"name": "Saco M60, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A general purpose machine gun known for reliability and overheating trouble, now mostly found on the black market. It has no special rules beyond its statistics.</p><h3>General Purpose Machine Guns</h3><p>General purpose machine guns are heavy, large-caliber weapons often fired from a fixed position. Each time you attack with one while you're not braced, you take a –2 penalty.</p>",
+		"source": "Spycraft 2.0 Rulebook p269",
+		"caliber": 3,
+		"weight": 23.1,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950",
+		"streetValue": "R$4,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "gpmg",
+		"damage": "4d4+2",
+		"errorThreat": "1–4/19–20",
+		"ammo": "100B1",
+		"recoil": "7",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, OVH, SLA, UNR, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "24490211c9e7742d",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

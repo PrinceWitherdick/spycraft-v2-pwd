@@ -1,0 +1,43 @@
+{
+	"_id": "75c9146435be5fb9",
+	"_key": "!items!75c9146435be5fb9",
+	"name": "SiG-Sauer P229, .40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A service pistol chambered for the .357 SIG round, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1991",
+		"streetValue": "$830",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1–2/20",
+		"ammo": "12M4",
+		"recoil": "16",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "DST, TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

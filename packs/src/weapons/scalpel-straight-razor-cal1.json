@@ -1,0 +1,43 @@
+{
+	"_id": "0499594dc8e0e892",
+	"_key": "!items!0499594dc8e0e892",
+	"name": "Scalpel/straight razor",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A small, razor-sharp cutting tool that works well as a melee weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 1,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$10",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "edged",
+		"damage": "1d4+1",
+		"errorThreat": "1–2/18-20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "BLD, FIN, INA (–2), QKY",
+		"subCategory": "KN",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "8313fa1cb974f253",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

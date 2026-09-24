@@ -1,0 +1,43 @@
+{
+	"_id": "a8e0f62ee4d041a2",
+	"_key": "!items!a8e0f62ee4d041a2",
+	"name": "H&K USP, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A very reliable, well-balanced service pistol with ambidextrous controls and a wide range of options and accessories, at a high price.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1993",
+		"streetValue": "$650",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1/20",
+		"ammo": "15M4",
+		"recoil": "15",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

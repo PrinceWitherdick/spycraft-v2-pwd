@@ -1,0 +1,43 @@
+{
+	"_id": "627fb8cdba01583b",
+	"_key": "!items!627fb8cdba01583b",
+	"name": "Punch gloves",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>Gloves studded with rivets that add to the damage of your punches.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "+2 subdual",
+		"errorThreat": "+1/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "NKL, SUR",
+		"subCategory": "PD",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

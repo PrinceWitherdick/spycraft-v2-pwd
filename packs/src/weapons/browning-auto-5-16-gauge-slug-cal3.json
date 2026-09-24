@@ -1,0 +1,43 @@
+{
+	"_id": "6b75122ae98ff164",
+	"_key": "!items!6b75122ae98ff164",
+	"name": "Browning Auto-5, 16 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A classic autoloading hunting shotgun. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1903",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "2d10+1",
+		"errorThreat": "1/19–20",
+		"ammo": "5S60",
+		"recoil": "10",
+		"range": "25 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, RGD, TKD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

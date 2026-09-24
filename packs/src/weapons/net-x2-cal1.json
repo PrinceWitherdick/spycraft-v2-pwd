@@ -1,0 +1,43 @@
+{
+	"_id": "19e8b7ee0dca5375",
+	"_key": "!items!19e8b7ee0dca5375",
+	"name": "Net (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>An opponent you hit with a net becomes held.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 2,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$15",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticHurled",
+		"damage": "",
+		"errorThreat": "1–3/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "5 ft. × 3",
+		"sizeHands": "S/2h",
+		"qualities": "",
+		"subCategory": "TW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f074a5426996254c",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

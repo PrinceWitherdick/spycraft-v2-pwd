@@ -1,0 +1,43 @@
+{
+	"_id": "bd2a86e809ab8afb",
+	"_key": "!items!bd2a86e809ab8afb",
+	"name": "Sword, long",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A narrow-bladed sword that can be longer than its wielder is tall, such as a claymore or no-dachi.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 3,
+		"weight": 24,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "2d6",
+		"errorThreat": "1–2/19–20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "GAR (+1), MAS, RCH (+5 ft.), RGD",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ffc4b0b9d80fe223",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

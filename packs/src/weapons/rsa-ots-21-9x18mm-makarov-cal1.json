@@ -1,0 +1,43 @@
+{
+	"_id": "eea1051869c3a1c1",
+	"_key": "!items!eea1051869c3a1c1",
+	"name": "RSA Ots-21, 9×18mm Makarov",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A concealed-carry holdout pistol for agents and security staff. It has no real sights, only a groove running along the top of the slide.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 1.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1995",
+		"streetValue": "$375",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "2d4",
+		"errorThreat": "1–2/20",
+		"ammo": "5M7",
+		"recoil": "14",
+		"range": "10 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "INA (–1)",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

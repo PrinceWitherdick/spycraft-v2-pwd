@@ -1,0 +1,43 @@
+{
+	"_id": "676ec82c45556c43",
+	"_key": "!items!676ec82c45556c43",
+	"name": "KAC SR25, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>This marksman's rifle comes with a removable suppressor that keeps the round's full velocity but muffles less. Notice and Search checks to hear the weapon fire take only a –3 penalty (not the usual –10), or –5 when it fires subsonic ammunition.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 4,
+		"weight": 12.3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1995",
+		"streetValue": "R$2,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M3",
+		"recoil": "14",
+		"range": "200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, INS, UPG (10× telescopic sight)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f97fdf0a83457445",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

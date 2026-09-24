@@ -1,0 +1,43 @@
+{
+	"_id": "a30043872020d66f",
+	"_key": "!items!a30043872020d66f",
+	"name": "Bomb, pipe (×4)",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A homemade bomb of black powder and metal scrap packed into a pipe. Building one is very dangerous.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 4,
+		"complexity": "20/+1",
+		"year": "1880s",
+		"streetValue": "R$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "2d10 explosive",
+		"errorThreat": "1–6/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "BLS (5 ft.)",
+		"subCategory": "MG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "62e9f81b5c327574",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

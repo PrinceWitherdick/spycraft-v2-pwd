@@ -1,0 +1,43 @@
+{
+	"_id": "cc81ef944748d987",
+	"_key": "!items!cc81ef944748d987",
+	"name": "Beretta 950 Jetfire, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A tiny holdout pistol sized for small or weak hands and very resistant to jamming. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 0.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1953",
+		"streetValue": "$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "1d4+2",
+		"errorThreat": "1–2/20",
+		"ammo": "8M6",
+		"recoil": "7",
+		"range": "10 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "DEP, INA (–1)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

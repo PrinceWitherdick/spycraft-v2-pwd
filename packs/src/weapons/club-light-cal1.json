@@ -1,0 +1,43 @@
+{
+	"_id": "81a7e5285b499d4b",
+	"_key": "!items!81a7e5285b499d4b",
+	"name": "Club, light",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A club under 12 inches long and under 3 lbs., used easily in 1 hand. Escrima sticks, maces and police batons all count.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$20",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "1d6+1 subdual",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"qualities": "",
+		"subCategory": "CL",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

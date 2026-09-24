@@ -1,0 +1,43 @@
+{
+	"_id": "6028ed97d0c0532c",
+	"_key": "!items!6028ed97d0c0532c",
+	"name": "Dynamite, 1 stick (×4)",
+	"type": "weapon",
+	"img": "icons/weapons/ammunition/explosive-dynamite.webp",
+	"system": {
+		"description": "<p>Nitroglycerine soaked into porous clay. After 5d6 years the nitroglycerine begins to seep out, and the dynamite's error range increases by 4.</p><h3>Explosives</h3><p>Explosives cover ready-made charges and mines, raw explosives such as dynamite and plastic explosive, and the devices that set them off.</p><p>When you set an explosive, the DC of any Security/Disable check to disarm it equals your attack check result + 4. If someone disarming it suffers an error, you may spend 1 action die to activate that error as a critical failure, even if you aren't there.</p><h3>Raw Explosives</h3><p>To build a bomb from raw explosives you need at least 1 detonator (to trigger it), 1 blasting cap (to start the explosion) and 1 unit of raw explosive (to do the damage). Each detonator and its blasting cap must both be electric or both non-electric, but electric and non-electric pairs can be wired to the same explosive.</p><p>Building the bomb takes a Science/Chemistry check. Use only the highest Caliber, Complexity DC and complexity error range among the components, then add 1 to the Complexity DC for each component and each unit of raw explosive in the device. The check covers everything except cost, which is the total of the components' costs.</p><p>More explosive raises the damage in steps:</p><ul><li>Each extra unit adds 1 damage die, up to 10 dice.</li><li>After that, each extra unit raises the die type by one, up to d12.</li><li>Beyond 10d12, each extra unit adds +2 to the damage result.</li><li>Every 3 full extra units also add 1 square to the blast increment.</li></ul><p>For example, 4 units of an explosive dealing 5d6 per unit deal 8d6 and add 1 square to the blast increment.</p><p>Setting a bomb works like setting a charge or mine. You can always disarm your own explosives without a skill check.</p>",
+		"source": "Spycraft 2.0 Rulebook p271",
+		"caliber": 2,
+		"weight": 0.5,
+		"quantity": 4,
+		"complexity": "15/+0",
+		"year": "1867",
+		"streetValue": "$2",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "explosive",
+		"damage": "3d12",
+		"errorThreat": "1–5/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/—",
+		"qualities": "BLS (10 ft.), SUS (explosive)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "94eeb2b2b4c68965",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

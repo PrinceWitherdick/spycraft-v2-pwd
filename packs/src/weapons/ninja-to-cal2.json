@@ -1,0 +1,43 @@
+{
+	"_id": "71d2b22fa746b0ae",
+	"_key": "!items!71d2b22fa746b0ae",
+	"name": "Ninja-to",
+	"type": "weapon",
+	"img": "icons/weapons/swords/machete.webp",
+	"system": {
+		"description": "<p>A straight sword with a heavy, hollow scabbard that doubles as a breathing tube or light club. Used as a climbing aid, it grants a +1 gear bonus with Athletics/Climb checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p253",
+		"caliber": 2,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticEdged",
+		"damage": "1d8",
+		"errorThreat": "1/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "S/1h",
+		"qualities": "FIN, KEN (+3)",
+		"subCategory": "SW",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "ba3adf00c2cec2e1",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

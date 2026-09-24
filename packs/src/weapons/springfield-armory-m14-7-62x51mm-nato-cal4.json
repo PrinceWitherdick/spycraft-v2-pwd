@@ -1,0 +1,43 @@
+{
+	"_id": "0541c1aa79aabba0",
+	"_key": "!items!0541c1aa79aabba0",
+	"name": "Springfield Armory M14, 7.62x51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A heavy, unwieldy full-power rifle with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p263",
+		"caliber": 4,
+		"weight": 11.2,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1957",
+		"streetValue": "R$1,050",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–3/19–20",
+		"ammo": "20M7",
+		"recoil": "15",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8ba9d411267c6a",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

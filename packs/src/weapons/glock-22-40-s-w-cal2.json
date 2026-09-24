@@ -1,0 +1,43 @@
+{
+	"_id": "6538cefecbb302d0",
+	"_key": "!items!6538cefecbb302d0",
+	"name": "Glock 22, .40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A .40 S&amp;W service pistol common as a police sidearm. The 24 is an uncommon competition version.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.4,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1990",
+		"streetValue": "$760",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/20",
+		"ammo": "17M3",
+		"recoil": "20",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP, TKD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "abe2bad417b6d107",
+	"_key": "!items!abe2bad417b6d107",
+	"name": "AMP DSR-1, .338 Laupa",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>You can swap this rifle's barrel to change between its listed calibers in 1 minute.</p><p>An optional 7.62×51mm NATO barrel with an integral suppressor is also available for it.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 13,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "2001",
+		"streetValue": "$4,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "5d4",
+		"errorThreat": "1/19–20",
+		"ammo": "4M50",
+		"recoil": "24",
+		"range": "250 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, MAC (–2), UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

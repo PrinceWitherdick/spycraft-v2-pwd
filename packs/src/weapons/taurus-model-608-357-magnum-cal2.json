@@ -1,0 +1,43 @@
+{
+	"_id": "0be1ce310e7eed97",
+	"_key": "!items!0be1ce310e7eed97",
+	"name": "Taurus Model 608, .357 Magnum",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A service revolver used mostly for competition and home defense, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p258",
+		"caliber": 2,
+		"weight": 3.2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1997",
+		"streetValue": "$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "serviceRevolver",
+		"damage": "3d4+1",
+		"errorThreat": "1/19–20",
+		"ammo": "8S48",
+		"recoil": "15",
+		"range": "30 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "RGD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "92f8d2f4392e4477",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

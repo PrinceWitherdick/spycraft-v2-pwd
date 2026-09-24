@@ -1,0 +1,43 @@
+{
+	"_id": "5f21b6e54d2f6224",
+	"_key": "!items!5f21b6e54d2f6224",
+	"name": "H&K MP5/10, 10mm ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-submachine-drum-magazine.webp",
+	"system": {
+		"description": "<p>MP5 versions chambered for law enforcement pistol calibers. They have no special rules beyond their statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p260",
+		"caliber": 3,
+		"weight": 5.9,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1992",
+		"streetValue": "$1,850",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "heavySmg",
+		"damage": "2d6",
+		"errorThreat": "1–2/19–20",
+		"ammo": "30M4",
+		"recoil": "7",
+		"range": "30 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "TKD",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "62bc72105e4b08d7",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "73c2859daa8d488a",
+	"_key": "!items!73c2859daa8d488a",
+	"name": "Glock 17L, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A polymer-framed 9mm service pistol. The 17L is a long-barreled version tuned for competition shooting.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 1.6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1988",
+		"streetValue": "$900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1/20",
+		"ammo": "19M3",
+		"recoil": "16",
+		"range": "35 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "SPA, CMP",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

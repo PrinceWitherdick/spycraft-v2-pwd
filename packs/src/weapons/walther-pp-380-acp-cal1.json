@@ -1,0 +1,43 @@
+{
+	"_id": "2eb6849f9e2c0b85",
+	"_key": "!items!2eb6849f9e2c0b85",
+	"name": "Walther PP, .380 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A slim, easily concealed backup pistol. The PPK is a shorter version that works exactly like the PP.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1929",
+		"streetValue": "$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "2d4",
+		"errorThreat": "1–2/20",
+		"ammo": "8M8",
+		"recoil": "11",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

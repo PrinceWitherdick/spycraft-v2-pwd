@@ -1,0 +1,43 @@
+{
+	"_id": "eb5af929ddf5075f",
+	"_key": "!items!eb5af929ddf5075f",
+	"name": "Walther PP, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A slim, easily concealed backup pistol. The PPK is a shorter version that works exactly like the PP.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1929",
+		"streetValue": "$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "1d4+2",
+		"errorThreat": "1–2/20",
+		"ammo": "8M8",
+		"recoil": "3",
+		"range": "15 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "0822f057679f81b6",
+	"_key": "!items!0822f057679f81b6",
+	"name": "Sharps Model 1A, .22 LR",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>An antique single-action \"pepperbox\" holdout gun. Originals and modern copies are both still available.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 0.4,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1859",
+		"streetValue": "$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "1d4+2",
+		"errorThreat": "1/20",
+		"ammo": "4S50",
+		"recoil": "10",
+		"range": "5 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "DST, FRG, INA (–2), MAC (–1), TRO",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

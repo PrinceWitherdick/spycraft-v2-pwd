@@ -1,0 +1,43 @@
+{
+	"_id": "6e00b9d84096db6c",
+	"_key": "!items!6e00b9d84096db6c",
+	"name": "Savage Arms Model 24 (Shotgun Barrel), 20 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A combination gun with a small-caliber rifle barrel above a shotgun barrel. Each attack action fires only one of the two barrels.</p><h3>Break-Action Shotguns</h3><p>You have to open a break-action shotgun by hand to reload it.</p><p>When you attack with one, you can fire both barrels at the same target at once. You take a –4 penalty with the attack check, and a hit deals double the weapon's listed damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p266",
+		"caliber": 2,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1938",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "breakActionShotgun",
+		"damage": "4d4+1",
+		"errorThreat": "1/20",
+		"ammo": "1S30",
+		"recoil": "11",
+		"range": "20 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP, IMP, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bbeb95cf6d15beff",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "1f6d57113c4ccba1",
+	"_key": "!items!1f6d57113c4ccba1",
+	"name": "Enfield L86A1 LSW, 5.56×45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A light support version of the L85 assault rifle whose longer barrel sometimes makes it a stand-in marksman's weapon. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p269",
+		"caliber": 3,
+		"weight": 16.1,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1986",
+		"streetValue": "R$4,800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "saw",
+		"damage": "4d4",
+		"errorThreat": "1–4/20",
+		"ammo": "30M6",
+		"recoil": "5",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DST, NFM (S/B/F), UPG (4x telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "2e43b0c5017914b1",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "0467eca5db1e4392",
+	"_key": "!items!0467eca5db1e4392",
+	"name": "Glock 28, .380 ACP",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A compact .380 backup pistol built like the Glock 26 and sold on the civilian market where military calibers are banned. Its ammunition and parts don't fit any other Glock pistol.</p>",
+		"source": "Spycraft 2.0 Rulebook p255",
+		"caliber": 1,
+		"weight": 1.2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1995",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "backupPistol",
+		"damage": "2d4",
+		"errorThreat": "1/20",
+		"ammo": "12M5",
+		"recoil": "14",
+		"range": "20 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CMP",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "3f728612ba24e098",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

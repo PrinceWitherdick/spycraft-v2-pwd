@@ -1,0 +1,43 @@
+{
+	"_id": "a9948fb6b509fb94",
+	"_key": "!items!a9948fb6b509fb94",
+	"name": "General Electric M134, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>An electrically driven six-barrel rotary machine gun capable of up to 6,000 rounds per minute, usually mounted in a helicopter door. It has no special rules beyond its statistics.</p><h3>Heavy Machine Guns</h3><p>Heavy machine guns are meant for vehicles and fixed defenses. You can't fire one unless it's mounted on a tripod or a vehicle. Each weapon's listed weight includes an integral tripod.</p>",
+		"source": "Spycraft 2.0 Rulebook p270",
+		"caliber": 4,
+		"weight": 62,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1961",
+		"streetValue": "R$20,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hmg",
+		"damage": "4d4+2",
+		"errorThreat": "1–5/17–20",
+		"ammo": "100B3",
+		"recoil": "12",
+		"range": "150 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "GAT, IMP, INA (–3), SLA",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "7a3735b1073b9178",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

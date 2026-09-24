@@ -1,0 +1,43 @@
+{
+	"_id": "7925e5dc6547e278",
+	"_key": "!items!7925e5dc6547e278",
+	"name": "Bomb, propane",
+	"type": "weapon",
+	"img": "icons/weapons/thrown/grenade-round.webp",
+	"system": {
+		"description": "<p>A homemade bomb made by taping a road flare to a propane bottle.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+		"source": "Spycraft 2.0 Rulebook p254",
+		"caliber": 2,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1960s",
+		"streetValue": "R$30",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "hurled",
+		"damage": "3d10 explosive",
+		"errorThreat": "1–5/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "10 ft. × 4",
+		"sizeHands": "F/1h",
+		"qualities": "BLS (5 ft.)",
+		"subCategory": "MG",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "62e9f81b5c327574",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

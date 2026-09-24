@@ -1,0 +1,43 @@
+{
+	"_id": "dbd97741295c07dc",
+	"_key": "!items!dbd97741295c07dc",
+	"name": "Beretta 93R, 9mm P",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A service pistol that can fire bursts. Besides its own magazines, it takes the standard 15-round Beretta 92 magazine.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 2.6,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1977",
+		"streetValue": "R$1,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d10+1",
+		"errorThreat": "1–3/20",
+		"ammo": "20M3 or 15M4",
+		"recoil": "10",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "CLS, NFM (S/B)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c9c5196336c9a7e2",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

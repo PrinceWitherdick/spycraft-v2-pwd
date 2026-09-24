@@ -1,0 +1,43 @@
+{
+	"_id": "086d5b82e52e4bf1",
+	"_key": "!items!086d5b82e52e4bf1",
+	"name": "RSA AK-74, 5.45x39mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A version of the AK-47 that fires a smaller cartridge, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 7.3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1974",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "2d8+1",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5",
+		"recoil": "10",
+		"range": "125 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "RGD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

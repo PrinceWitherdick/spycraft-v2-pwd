@@ -1,0 +1,43 @@
+{
+	"_id": "41c51b2a3237e8ea",
+	"_key": "!items!41c51b2a3237e8ea",
+	"name": "Remington Model 700, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A popular commercial bolt-action rifle for hunting and target shooting. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 3,
+		"weight": 7.3,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1963",
+		"streetValue": "$720",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "4S50",
+		"recoil": "23",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "MAC (–2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

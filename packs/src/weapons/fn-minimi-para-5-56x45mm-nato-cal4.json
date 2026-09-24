@@ -1,0 +1,43 @@
+{
+	"_id": "69139461925f305f",
+	"_key": "!items!69139461925f305f",
+	"name": "FN Minimi Para, 5.56×45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/machine-gun-drum.webp",
+	"system": {
+		"description": "<p>A fast-firing squad automatic weapon. The Para version has a shorter barrel and a collapsible stock.</p><p>Both normally feed from 200-round belt boxes clipped beneath the gun (see Ammunition). They can also load standard M16-family magazines, but those feed poorly: while one is loaded, attacks with the weapon have their error range increased by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p269",
+		"caliber": 4,
+		"weight": 14.7,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1996",
+		"streetValue": "R$6,400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "saw",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "200B1",
+		"recoil": "6",
+		"range": "150 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "UPG (bipod), CLS",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "cf8235106f9c92df",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

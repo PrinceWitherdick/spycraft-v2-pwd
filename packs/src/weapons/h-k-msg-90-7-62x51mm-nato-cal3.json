@@ -1,0 +1,43 @@
+{
+	"_id": "a50e79ff8945e629",
+	"_key": "!items!a50e79ff8945e629",
+	"name": "H&K MSG-90, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A semi-automatic precision rifle for special operations and counter-terrorist teams. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 3,
+		"weight": 14.1,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1987",
+		"streetValue": "$4,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "4d4+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "20M3",
+		"recoil": "12",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, DEP, UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dc666d389cc69ee5",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

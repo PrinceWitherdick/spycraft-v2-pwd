@@ -1,0 +1,43 @@
+{
+	"_id": "2e573f50e7684d68",
+	"_key": "!items!2e573f50e7684d68",
+	"name": "AI AWM, .338 Laupa",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A bolt-action sniper rifle chambered for powerful magnum cartridges, used by military, police and big game hunters alike. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 16.6,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1990",
+		"streetValue": "$3,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "5d4",
+		"errorThreat": "1/19–20",
+		"ammo": "4M50",
+		"recoil": "19",
+		"range": "250 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, MAC (–2), UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

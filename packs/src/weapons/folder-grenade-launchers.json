@@ -1,0 +1,12 @@
+{
+	"_id": "009b1db2eff11c8b",
+	"_key": "!folders!009b1db2eff11c8b",
+	"name": "Grenade Launchers",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 2800000,
+	"color": null,
+	"flags": {}
+}

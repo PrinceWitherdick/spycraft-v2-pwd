@@ -1,0 +1,43 @@
+{
+	"_id": "0b75e2d795218516",
+	"_key": "!items!0b75e2d795218516",
+	"name": "Mauser Model 1898, 8mm Mauser",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A famously dependable military bolt-action rifle. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 3,
+		"weight": 9,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1898",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d10+1",
+		"errorThreat": "1/19–20",
+		"ammo": "5S50",
+		"recoil": "22",
+		"range": "175 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "MAC (–2)",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

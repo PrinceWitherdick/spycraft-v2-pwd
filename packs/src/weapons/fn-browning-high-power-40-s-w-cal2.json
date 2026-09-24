@@ -1,0 +1,43 @@
+{
+	"_id": "e67d3e603ad2f847",
+	"_key": "!items!e67d3e603ad2f847",
+	"name": "FN Browning High-Power, .40 S&W",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A dependable 9mm service pistol still issued to military and police units across Europe. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p257",
+		"caliber": 2,
+		"weight": 2.2,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1992",
+		"streetValue": "$610",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "servicePistol",
+		"damage": "1d12",
+		"errorThreat": "1/20",
+		"ammo": "10M5",
+		"recoil": "13",
+		"range": "25 ft.",
+		"sizeHands": "D/1h",
+		"qualities": "TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9424ed73a8f2e82f",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

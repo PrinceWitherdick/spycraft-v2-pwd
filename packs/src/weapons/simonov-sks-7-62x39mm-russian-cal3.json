@@ -1,0 +1,43 @@
+{
+	"_id": "9def9d44c63b32fb",
+	"_key": "!items!9def9d44c63b32fb",
+	"name": "Simonov SKS, 7.62×39mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A rugged military surplus carbine common among militias and civilian shooters. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 3,
+		"weight": 8.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1949",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "3d6",
+		"errorThreat": "1/20",
+		"ammo": "10S60",
+		"recoil": "12",
+		"range": "200 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP, RGD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "dc666d389cc69ee5",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

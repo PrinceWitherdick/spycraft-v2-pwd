@@ -1,0 +1,43 @@
+{
+	"_id": "801bc7fcb9cec1f0",
+	"_key": "!items!801bc7fcb9cec1f0",
+	"name": "Winchester Model 21, 20 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A top-quality, expensive break-action shotgun. It has no special rules beyond its statistics.</p><h3>Break-Action Shotguns</h3><p>You have to open a break-action shotgun by hand to reload it.</p><p>When you attack with one, you can fire both barrels at the same target at once. You take a –4 penalty with the attack check, and a hit deals double the weapon's listed damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p266",
+		"caliber": 2,
+		"weight": 7.3,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1930",
+		"streetValue": "$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "breakActionShotgun",
+		"damage": "4d4+2",
+		"errorThreat": "1/19–20",
+		"ammo": "2S80",
+		"recoil": "12",
+		"range": "20 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP, IMP, RGD, TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "bbeb95cf6d15beff",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

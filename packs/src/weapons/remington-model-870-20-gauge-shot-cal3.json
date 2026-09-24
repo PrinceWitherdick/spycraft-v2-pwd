@@ -1,0 +1,43 @@
+{
+	"_id": "aadcf9336c611b67",
+	"_key": "!items!aadcf9336c611b67",
+	"name": "Remington Model 870, 20 gauge (shot)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>A hugely popular pump-action shotgun. The 870P is the law enforcement version and comes only in 12 gauge.</p><h3>Pump-Action Shotguns</h3><p>While you wield a pump-action shotgun, you gain a +1 gear bonus with your first Intimidate check in each combat.</p>",
+		"source": "Spycraft 2.0 Rulebook p267",
+		"caliber": 3,
+		"weight": 6.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1950",
+		"streetValue": "$330",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "pumpActionShotgun",
+		"damage": "4d4+1",
+		"errorThreat": "1/20",
+		"ammo": "4S80",
+		"recoil": "13",
+		"range": "20 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "DEP, IMP, TKD",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "756e6c15b8d65ea0",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "4d8f2b2c96eebb9f",
+	"_key": "!items!4d8f2b2c96eebb9f",
+	"name": "Bofors AT4 HE (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/launcher-rocket-bazooka.webp",
+	"system": {
+		"description": "<p>A disposable anti-armor launcher. The CS (Confined Space) version produces no backblast.</p><h3>Rocket Launchers</h3><p>Rocket launchers are shoulder-fired with little recoil, but their backblast (exhaust from the rear of the tube) can reveal your position.</p><p>Each Standard Attack with a rocket launcher takes 1 full action, and the range penalty is –3 per increment beyond the first. A miss deviates (see Deviation), and the deviation distance is doubled. Every rocket launcher attack has hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 4,
+		"weight": 14.8,
+		"quantity": 2,
+		"complexity": "20/+1",
+		"year": "1988",
+		"streetValue": "R$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "rocketLauncher",
+		"damage": "5d10",
+		"errorThreat": "1–3/20",
+		"ammo": "1S1",
+		"recoil": "",
+		"range": "50 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "BLS (10 ft.), INA (–15), ONE",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9a9c75e4eef752b8",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

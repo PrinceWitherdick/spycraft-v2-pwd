@@ -1,0 +1,43 @@
+{
+	"_id": "95cdc2e7944a967c",
+	"_key": "!items!95cdc2e7944a967c",
+	"name": "General Motors Liberator, .45 ACP (×2)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-pistol-brown.webp",
+	"system": {
+		"description": "<p>A crude, single-shot sheet-metal pistol. You reload it by hand, pushing the spent casing out of the barrel before loading the next round. Each gun comes boxed with 10 rounds, a wooden rod for clearing casings, and picture instructions.</p>",
+		"source": "Spycraft 2.0 Rulebook p256",
+		"caliber": 1,
+		"weight": 1,
+		"quantity": 2,
+		"complexity": "15/+0",
+		"year": "1942",
+		"streetValue": "$850",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "holdoutPistol",
+		"damage": "1d12",
+		"errorThreat": "1/19–20",
+		"ammo": "1S10",
+		"recoil": "25",
+		"range": "5 ft.",
+		"sizeHands": "F/1h",
+		"qualities": "FRG, IMP, INA (–4), TKD",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "10b57a00be60fa35",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

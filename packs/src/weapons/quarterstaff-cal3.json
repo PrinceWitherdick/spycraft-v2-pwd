@@ -1,0 +1,43 @@
+{
+	"_id": "3a3893a009fa5a52",
+	"_key": "!items!3a3893a009fa5a52",
+	"name": "Quarterstaff",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A staff about as tall as you are.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 3,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "exoticBlunt",
+		"damage": "1d6 subdual",
+		"errorThreat": "—/20",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "M/2h",
+		"qualities": "GAR (+1), TRP (+1)",
+		"subCategory": "ST",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f054ad9572da8636",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

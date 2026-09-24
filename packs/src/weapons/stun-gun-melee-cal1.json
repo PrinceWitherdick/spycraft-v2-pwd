@@ -1,0 +1,43 @@
+{
+	"_id": "64174d06fd79b41d",
+	"_key": "!items!64174d06fd79b41d",
+	"name": "Stun gun, melee",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A hand-held electroshock device that delivers a high-voltage jolt through metal prongs, briefly stunning the target.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1970s",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "5d4 electrical",
+		"errorThreat": "1/18–20",
+		"ammo": "20",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "D/1h",
+		"qualities": "FIN",
+		"subCategory": "PD",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

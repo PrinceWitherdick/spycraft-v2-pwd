@@ -1,0 +1,43 @@
+{
+	"_id": "dcb86b2bef73e626",
+	"_key": "!items!dcb86b2bef73e626",
+	"name": "Ruger Mini-30, 7.6×39mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A compact rifle derived from the M14 design. The Mini-30 variant fires 7.62×39mm Russian ammunition. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 2,
+		"weight": 6.9,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1986",
+		"streetValue": "$550",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "3d6",
+		"errorThreat": "1/20",
+		"ammo": "30M3",
+		"recoil": "15",
+		"range": "100 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "1748e79200ba0fca",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

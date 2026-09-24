@@ -1,0 +1,43 @@
+{
+	"_id": "1f5365c0af879070",
+	"_key": "!items!1f5365c0af879070",
+	"name": "H&K HK53A2, 5.56x45mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An extremely compact G3 variant that resembles a submachine gun, with no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p262",
+		"caliber": 3,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1970",
+		"streetValue": "R$1,300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "assaultRifle",
+		"damage": "4d4",
+		"errorThreat": "1–2/20",
+		"ammo": "30M5 or 40M4",
+		"recoil": "14",
+		"range": "50 ft.",
+		"sizeHands": "T/2h",
+		"qualities": "",
+		"subCategory": "",
+		"upgrades": 2,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7bac17d0aa764f1",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

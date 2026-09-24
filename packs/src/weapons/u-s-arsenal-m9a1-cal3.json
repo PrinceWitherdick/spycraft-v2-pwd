@@ -1,0 +1,43 @@
+{
+	"_id": "f01c2f0cb79e6e8a",
+	"_key": "!items!f01c2f0cb79e6e8a",
+	"name": "U.S. Arsenal M9A1",
+	"type": "weapon",
+	"img": "icons/weapons/guns/flamethrower-spray-fire-orange.webp",
+	"system": {
+		"description": "<p>A backpack flamethrower with no special rules beyond its statistics.</p><h3>Flamethrowers</h3><p>You can attack a character or a square with a flamethrower (see Defense). A hit deals the weapon's damage to every character and object in the target's square, and a miss deviates (see Deviation).</p><p>With the Tactical proficiency, you can spray unlit fuel and ignite the soaked area later whenever you like. Anyone in the soaked area takes stress damage equal to the flamethrower's base damage.</p><p>Loading gasoline or another flammable liquid in place of napalm increases the error range by 1 and halves the range increment (rounded down to the nearest 5 ft.).</p><p>When you score a threat against someone carrying or wearing a flamethrower, you may spend 4 action dice to have the critical strike the flamethrower instead. All the attack's damage then goes to the flamethrower, and the target takes none. A destroyed flamethrower explodes, dealing explosive damage equal to all the shots left in its tank with a 10-ft. blast increment. If it's being worn, the wearer can't make a Reflex save to reduce this damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p270",
+		"caliber": 3,
+		"weight": 50,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1956",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "flamethrower",
+		"damage": "2d6 fire",
+		"errorThreat": "1–4/—",
+		"ammo": "10S10",
+		"recoil": "",
+		"range": "15 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "IMP, SLD (10)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f70a42b444e1c753",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

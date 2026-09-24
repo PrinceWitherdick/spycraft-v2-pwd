@@ -1,0 +1,43 @@
+{
+	"_id": "039d3ebdc36011b3",
+	"_key": "!items!039d3ebdc36011b3",
+	"name": "Brass knuckles",
+	"type": "weapon",
+	"img": "icons/weapons/clubs/club-simple-black.webp",
+	"system": {
+		"description": "<p>A metal grip with finger holes that gives your punches a hard striking surface.</p>",
+		"source": "Spycraft 2.0 Rulebook p252",
+		"caliber": 1,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "R$40",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "blunt",
+		"damage": "+1d4–1 (min. 0)",
+		"errorThreat": "+1/—",
+		"ammo": "",
+		"recoil": "",
+		"range": "",
+		"sizeHands": "F/1h",
+		"qualities": "NKL, SUR",
+		"subCategory": "PD",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "e8b7cdbba138f451",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

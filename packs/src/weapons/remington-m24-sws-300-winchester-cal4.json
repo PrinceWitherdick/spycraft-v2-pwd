@@ -1,0 +1,43 @@
+{
+	"_id": "38af7d039a0a4e1b",
+	"_key": "!items!38af7d039a0a4e1b",
+	"name": "Remington M24 SWS, .300 Winchester",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A Caliber IV bolt-action rifle.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 4,
+		"weight": 14.3,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1990",
+		"streetValue": "$9,700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "3d6+2",
+		"errorThreat": "1/19–20",
+		"ammo": "5S50",
+		"recoil": "16",
+		"range": "250 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, MAC (–2), UPG (10x telescopic sight)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "967761bcd2a726c4",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

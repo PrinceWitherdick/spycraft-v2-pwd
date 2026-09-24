@@ -1,0 +1,43 @@
+{
+	"_id": "b8bfebb20eda258c",
+	"_key": "!items!b8bfebb20eda258c",
+	"name": "Franchi SPAS-15, 12 gauge (slug)",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-double-barrel.webp",
+	"system": {
+		"description": "<p>The law enforcement version of the SPAS-12. While you hold it ready, you can take a half action to switch it to pump-action operation. It then has the manual action (–2) quality, and its error range decreases by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p268",
+		"caliber": 3,
+		"weight": 8.6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1989",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoShotgun",
+		"damage": "2d12",
+		"errorThreat": "1–2/19–20",
+		"ammo": "6M6",
+		"recoil": "19",
+		"range": "30 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "CLS, IMP, RGD, TKD",
+		"subCategory": "",
+		"upgrades": 1,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "18bc3d17e34d2b7b",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

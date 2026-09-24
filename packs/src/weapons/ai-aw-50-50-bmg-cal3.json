@@ -1,0 +1,43 @@
+{
+	"_id": "940b23d41dcad493",
+	"_key": "!items!940b23d41dcad493",
+	"name": "AI AW-50, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>An anti-materiel version of the AI AW, chambered for heavy rounds. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 33.1,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1989",
+		"streetValue": "R$9,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1/18–20",
+		"ammo": "5M30",
+		"recoil": "24",
+		"range": "375 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, MAC (–2), SLA, UPG (bipod), TKD",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

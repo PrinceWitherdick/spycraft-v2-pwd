@@ -1,0 +1,43 @@
+{
+	"_id": "ed0e67f8e71586eb",
+	"_key": "!items!ed0e67f8e71586eb",
+	"name": "FN Hecate II, .50 BMG",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A lightweight .50 caliber sniper rifle that can be fitted with a removable suppressor. Firing any ammunition that isn't subsonic through the suppressor destroys it.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p265",
+		"caliber": 5,
+		"weight": 42.3,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1993",
+		"streetValue": "R$11,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d12+2 (AP 10)",
+		"errorThreat": "1/18–20",
+		"ammo": "7M30",
+		"recoil": "19",
+		"range": "375 ft.",
+		"sizeHands": "M/2h",
+		"qualities": "ACC, BLK, CLS, MAC (–2), SAF, SLA, TKD, UPG (10x telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "c7f7bc18fa4cad41",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

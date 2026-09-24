@@ -1,0 +1,43 @@
+{
+	"_id": "7bd77a8e6711bef9",
+	"_key": "!items!7bd77a8e6711bef9",
+	"name": "AI AW Covert, 7.62×51mm NATO",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>This counter-terrorist version of the AI AW has an integral silencer that works with both standard and subsonic ammunition.</p><p>The rifle comes free with a concealment case resembling a briefcase, which it breaks down to fit into. The case has the composite quality.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+		"source": "Spycraft 2.0 Rulebook p264",
+		"caliber": 3,
+		"weight": 13.2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1990",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "boltActionRifle",
+		"damage": "2d6",
+		"errorThreat": "1/19–20",
+		"ammo": "10M50",
+		"recoil": "2",
+		"range": "75 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, CLS, INS, MAC (–2), UPG (bipod)",
+		"subCategory": "",
+		"upgrades": 3,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "164b1b20eac6d255",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

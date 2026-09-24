@@ -1,0 +1,43 @@
+{
+	"_id": "fe38b6c7e1423398",
+	"_key": "!items!fe38b6c7e1423398",
+	"name": "RSA SVU, 7.62×54mm Russian",
+	"type": "weapon",
+	"img": "icons/weapons/guns/gun-worn-steel.webp",
+	"system": {
+		"description": "<p>A bullpup sniper rifle for police and special operations units. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p261",
+		"caliber": 2,
+		"weight": 7.9,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1996",
+		"streetValue": "$2,600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "semiAutoRifle",
+		"damage": "1d8+2",
+		"errorThreat": "1–2/19–20",
+		"ammo": "10M5",
+		"recoil": "14",
+		"range": "75 ft.",
+		"sizeHands": "S/2h",
+		"qualities": "ACC, DST, INS, UPG (10× telescopic sight, bipod)",
+		"subCategory": "",
+		"upgrades": 0,
+		"upgradeCost": 0,
+		"time": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "1748e79200ba0fca",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
