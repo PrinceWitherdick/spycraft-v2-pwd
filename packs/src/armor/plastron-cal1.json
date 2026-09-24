@@ -1,0 +1,40 @@
+{
+	"_id": "650ca7c7f6942ed6",
+	"_key": "!items!650ca7c7f6942ed6",
+	"name": "Plastron",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A quilted canvas fencing jacket covering the torso, arms and groin. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1800s",
+		"streetValue": "$75",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "2/0",
+		"resistances": "EX4",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "+0",
+		"speed": "",
+		"noticeDc": "20",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "f527826410ed8257",
+	"_key": "!items!f527826410ed8257",
+	"name": "Hobbyist’s armor",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Handmade armor for medieval reenactors, usually leather and padding with small rigid plates of scrap metal or plastic. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 14,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1960s",
+		"streetValue": "$200",
+		"includes": [
+			"Helmet, hobbyist’s",
+			"Shield, hobbyist’s"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "4/1",
+		"resistances": "",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–3",
+		"speed": "–10 ft.",
+		"noticeDc": "10",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

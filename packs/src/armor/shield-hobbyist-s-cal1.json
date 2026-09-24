@@ -1,0 +1,40 @@
+{
+	"_id": "59e29dccd09de619",
+	"_key": "!items!59e29dccd09de619",
+	"name": "Shield, hobbyist’s",
+	"type": "armor",
+	"img": "icons/equipment/shield/heater-steel-worn.webp",
+	"system": {
+		"description": "<p>A homemade shield cobbled together from scavenged plywood, metal or plastic (a stolen road sign, say). It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1960s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "shield",
+		"armorType": "",
+		"damageReduction": "2/1",
+		"resistances": "",
+		"defensePenalty": "+1",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

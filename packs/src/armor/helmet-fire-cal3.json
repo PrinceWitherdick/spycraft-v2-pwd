@@ -1,0 +1,40 @@
+{
+	"_id": "d870bb8873ff4e8e",
+	"_key": "!items!d870bb8873ff4e8e",
+	"name": "Helmet, fire",
+	"type": "armor",
+	"img": "icons/equipment/head/cap-steel.webp",
+	"system": {
+		"description": "<p>A standard firefighter's helmet, with a long rear flap that keeps water from running down your back. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1900s",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "helmet",
+		"armorType": "",
+		"damageReduction": "1/1",
+		"resistances": "FA2, FR2",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

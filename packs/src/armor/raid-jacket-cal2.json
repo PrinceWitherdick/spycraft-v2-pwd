@@ -1,0 +1,40 @@
+{
+	"_id": "6d4e9049b15555fa",
+	"_key": "!items!6d4e9049b15555fa",
+	"name": "Raid jacket",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A windbreaker with armor panels beneath its shell and pull-down Velcro flaps that hide or show police markings.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1980s",
+		"streetValue": "$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "2/4",
+		"resistances": "",
+		"defensePenalty": "+0",
+		"armorCheckPenalty": "+0",
+		"speed": "",
+		"noticeDc": "18D",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

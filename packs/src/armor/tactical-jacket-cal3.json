@@ -1,0 +1,40 @@
+{
+	"_id": "03175607f10a06ff",
+	"_key": "!items!03175607f10a06ff",
+	"name": "Tactical jacket",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Protects the neck, abdomen and upper arms. Rear pockets hold up to 2 extra Diminutive items.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 9,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "3/7",
+		"resistances": "EX4",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "10",
+		"upgrades": 2,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "e08b4b06db29a199",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

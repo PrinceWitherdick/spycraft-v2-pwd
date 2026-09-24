@@ -1,0 +1,40 @@
+{
+	"_id": "b1f22c28cfaf830f",
+	"_key": "!items!b1f22c28cfaf830f",
+	"name": "Gas mask",
+	"type": "armor",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>A gas mask isn't sealed, but it gives you a +4 bonus with Fortitude saves against contagion.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1910s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "other",
+		"armorType": "",
+		"damageReduction": "",
+		"resistances": "CN10",
+		"defensePenalty": "–0",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

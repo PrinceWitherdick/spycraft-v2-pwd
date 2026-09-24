@@ -1,0 +1,40 @@
+{
+	"_id": "1b1e0d6ae05043af",
+	"_key": "!items!1b1e0d6ae05043af",
+	"name": "Helmet, hobbyist’s",
+	"type": "armor",
+	"img": "icons/equipment/head/cap-steel.webp",
+	"system": {
+		"description": "<p>A padded sheet-metal helm with a full metal visor and a narrow slit to see through. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1960s",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "helmet",
+		"armorType": "",
+		"damageReduction": "1/1",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–4",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

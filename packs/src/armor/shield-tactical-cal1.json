@@ -1,0 +1,40 @@
+{
+	"_id": "4c015faa56cc7b8c",
+	"_key": "!items!4c015faa56cc7b8c",
+	"name": "Shield, tactical",
+	"type": "armor",
+	"img": "icons/equipment/shield/heater-steel-worn.webp",
+	"system": {
+		"description": "<p>A shield grants a personal cover bonus to Defense, and you add the same bonus to Athletics checks to resist a Bull Rush.</p><p>You can also strike with a shield as a melee weapon: 1d4 subdual damage, error range 1–2, no threat range and the inaccurate (–2) quality. After you attack with it, you lose its DR for 1 full round.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 24,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1960s",
+		"streetValue": "$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "shield",
+		"armorType": "",
+		"damageReduction": "3/3",
+		"resistances": "",
+		"defensePenalty": "+3",
+		"armorCheckPenalty": "–5",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

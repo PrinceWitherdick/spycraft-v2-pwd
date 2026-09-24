@@ -1,0 +1,40 @@
+{
+	"_id": "6885e60b056bbc31",
+	"_key": "!items!6885e60b056bbc31",
+	"name": "Motorcycle jacket",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A Caliber I piece of armor or protective gear.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1920s",
+		"streetValue": "$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "2/0",
+		"resistances": "FA4",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "as clothing",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

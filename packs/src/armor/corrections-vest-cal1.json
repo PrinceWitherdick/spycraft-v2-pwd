@@ -1,0 +1,40 @@
+{
+	"_id": "a32ff71f5f1584bb",
+	"_key": "!items!a32ff71f5f1584bb",
+	"name": "Corrections vest",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A vest made for prison duty, where improvised melee weapons are a bigger danger than firearms. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 4.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "4/2",
+		"resistances": "",
+		"defensePenalty": "–2",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "12",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

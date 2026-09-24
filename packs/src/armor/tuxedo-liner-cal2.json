@@ -1,0 +1,40 @@
+{
+	"_id": "8e4ce91d1169828e",
+	"_key": "!items!8e4ce91d1169828e",
+	"name": "Tuxedo liner",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>This armor is fitted to its wearer. Adding either personal tailoring upgrade to it costs half the normal amount (rounded up).</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1990s",
+		"streetValue": "$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "1/2",
+		"resistances": "",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "0",
+		"speed": "",
+		"noticeDc": "20",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

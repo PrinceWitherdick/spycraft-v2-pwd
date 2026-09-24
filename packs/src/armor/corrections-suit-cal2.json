@@ -1,0 +1,40 @@
+{
+	"_id": "b2f6065bb48f3425",
+	"_key": "!items!b2f6065bb48f3425",
+	"name": "Corrections suit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A Caliber II piece of armor or protective gear.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 7,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1980s",
+		"streetValue": "$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "8/3",
+		"resistances": "FA4",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–3",
+		"speed": "–5 ft.",
+		"noticeDc": "10",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

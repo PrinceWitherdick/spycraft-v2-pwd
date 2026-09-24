@@ -1,0 +1,40 @@
+{
+	"_id": "60289056f751d412",
+	"_key": "!items!60289056f751d412",
+	"name": "Modular tactical armor, vest + guards",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Current top-grade military body armor: a basic vest with detachable neck and groin guards, plus trauma plates (see Trauma Plates).</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1990s",
+		"streetValue": "R$3,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "4/5",
+		"resistances": "FA4",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–2",
+		"speed": "–5 ft.",
+		"noticeDc": "12",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "e08b4b06db29a199",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,40 @@
+{
+	"_id": "9df5c51bb0184f46",
+	"_key": "!items!9df5c51bb0184f46",
+	"name": "Duty vest, Class IIIA",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>The standard bullet-resistant vest police officers wear beneath their uniform shirts. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 4,
+		"weight": 5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "$900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "2/5",
+		"resistances": "",
+		"defensePenalty": "–2",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "14",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "754804baf1411fc2",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

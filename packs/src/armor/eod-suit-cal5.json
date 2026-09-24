@@ -1,0 +1,40 @@
+{
+	"_id": "07eea5b6345f5316",
+	"_key": "!items!07eea5b6345f5316",
+	"name": "EOD suit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Heavy protective armor worn by bomb disposal teams. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 5,
+		"weight": 40,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1950s",
+		"streetValue": "$6,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "8/10",
+		"resistances": "BN12, EX20, FA4",
+		"defensePenalty": "–7",
+		"armorCheckPenalty": "–6",
+		"speed": "–15 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "7d4c9043f110f909",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

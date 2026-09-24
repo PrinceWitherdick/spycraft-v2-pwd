@@ -1,0 +1,40 @@
+{
+	"_id": "a7ccebf5f3cddafb",
+	"_key": "!items!a7ccebf5f3cddafb",
+	"name": "Riot gear",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Hard plastic plates protecting the torso, groin, thighs, shins, upper arms and forearms. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 4,
+		"weight": 16,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1950s",
+		"streetValue": "$1,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "10/10",
+		"resistances": "BN4, EX8, FA4",
+		"defensePenalty": "–6",
+		"armorCheckPenalty": "–5",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "754804baf1411fc2",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

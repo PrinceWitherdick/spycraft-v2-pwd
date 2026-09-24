@@ -1,0 +1,40 @@
+{
+	"_id": "d48a8f0f7ac5e8f6",
+	"_key": "!items!d48a8f0f7ac5e8f6",
+	"name": "Helmet, flight",
+	"type": "armor",
+	"img": "icons/equipment/head/cap-steel.webp",
+	"system": {
+		"description": "<p>A pilot's helmet with a built-in microphone, speakers and the right plugs, plus mounting points for an oxygen mask.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1950s",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "helmet",
+		"armorType": "",
+		"damageReduction": "1/1",
+		"resistances": "BN8",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

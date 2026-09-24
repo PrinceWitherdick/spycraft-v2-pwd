@@ -1,0 +1,42 @@
+{
+	"_id": "3e9846a92149b795",
+	"_key": "!items!3e9846a92149b795",
+	"name": "Military flight suit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A suit built to withstand the G forces of hard aerial combat maneuvers, with an emergency oxygen bottle holding 15 minutes of air. When you tie an opposed Maneuver check while piloting an aircraft, add your Constitution modifier (if positive) to your result.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "$125,000",
+		"includes": [
+			"Helmet, flight"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "1/0",
+		"resistances": "CD8, VC8",
+		"defensePenalty": "–2",
+		"armorCheckPenalty": "–2",
+		"speed": "–5 ft.",
+		"noticeDc": "as clothing",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

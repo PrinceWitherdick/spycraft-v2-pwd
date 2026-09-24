@@ -1,0 +1,40 @@
+{
+	"_id": "32f1288757d2a223",
+	"_key": "!items!32f1288757d2a223",
+	"name": "Low-profile armor (trendy)",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Body armor that looks just like an ordinary vest, sweater, pullover, suit coat or jacket. Large companies often license it for their security staff and bodyguards.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 4,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1990s",
+		"streetValue": "$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "1/4",
+		"resistances": "",
+		"defensePenalty": "+0",
+		"armorCheckPenalty": "+0",
+		"speed": "",
+		"noticeDc": "20D",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "754804baf1411fc2",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

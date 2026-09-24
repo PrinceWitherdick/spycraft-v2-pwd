@@ -1,0 +1,40 @@
+{
+	"_id": "75098781771438c6",
+	"_key": "!items!75098781771438c6",
+	"name": "K-9 vest",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Humans can't wear this armor. It must be fitted to a specific kind of animal (most often a dog) when you request it.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1990s",
+		"streetValue": "$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "3/2",
+		"resistances": "",
+		"defensePenalty": "+0",
+		"armorCheckPenalty": "0",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

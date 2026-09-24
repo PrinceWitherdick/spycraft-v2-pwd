@@ -1,0 +1,42 @@
+{
+	"_id": "4d505aba465a305d",
+	"_key": "!items!4d505aba465a305d",
+	"name": "Wetsuit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A Caliber I piece of armor or protective gear.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 6,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1960s",
+		"streetValue": "$250",
+		"includes": [
+			"SCUBA tank"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "1/1",
+		"resistances": "CD10, EX4",
+		"defensePenalty": "–2",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "16",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

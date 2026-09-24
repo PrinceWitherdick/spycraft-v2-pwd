@@ -1,0 +1,40 @@
+{
+	"_id": "ee7fd39725cb3978",
+	"_key": "!items!ee7fd39725cb3978",
+	"name": "Motorcycle suit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A riding outfit of motorcycle jacket, pants or chaps, gloves and boots. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1920s",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "4/1",
+		"resistances": "CD4, FA8",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–2",
+		"speed": "–5 ft.",
+		"noticeDc": "as clothing",
+		"upgrades": 2,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

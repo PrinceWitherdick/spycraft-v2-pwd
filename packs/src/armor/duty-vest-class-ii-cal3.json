@@ -1,0 +1,40 @@
+{
+	"_id": "43e54dffe2d67563",
+	"_key": "!items!43e54dffe2d67563",
+	"name": "Duty vest, Class II",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>The standard bullet-resistant vest police officers wear beneath their uniform shirts. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1970s",
+		"streetValue": "$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "P",
+		"damageReduction": "1/4",
+		"resistances": "",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "15",
+		"upgrades": 1,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "e08b4b06db29a199",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

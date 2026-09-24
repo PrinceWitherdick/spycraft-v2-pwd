@@ -1,0 +1,42 @@
+{
+	"_id": "886ff920b3a7a1fd",
+	"_key": "!items!886ff920b3a7a1fd",
+	"name": "NBC gear, Level 3",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>This gear gives a bonus with Fortitude saves against a contagion's Primary Phase DC, based on its Level:</p><ul><li>Level 1: +1</li><li>Level 2: +3</li><li>Level 3: +6</li><li>Level 4: +10</li></ul><p>Levels 3 and 4 include a gas mask.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 8.5,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1960s",
+		"streetValue": "",
+		"includes": [
+			"Gas mask"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "",
+		"resistances": "AC4, CD4, CN4, EL4",
+		"defensePenalty": "–3",
+		"armorCheckPenalty": "–2",
+		"speed": "–5 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "e08b4b06db29a199",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

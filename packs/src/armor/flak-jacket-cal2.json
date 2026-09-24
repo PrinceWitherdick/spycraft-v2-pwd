@@ -1,0 +1,40 @@
+{
+	"_id": "6d25792bb7000070",
+	"_key": "!items!6d25792bb7000070",
+	"name": "Flak jacket",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>Outdated military armor that's easy to find in surplus stores, so on the street it passes as shabby everyday clothing. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 9,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1940s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "2/5",
+		"resistances": "EX4",
+		"defensePenalty": "–5",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "14",
+		"upgrades": 2,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

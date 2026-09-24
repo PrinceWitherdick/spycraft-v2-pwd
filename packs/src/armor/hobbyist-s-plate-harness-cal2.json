@@ -1,0 +1,43 @@
+{
+	"_id": "f1a87c5623452dc8",
+	"_key": "!items!f1a87c5623452dc8",
+	"name": "Hobbyist’s plate harness",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A suit of riveted metal plates and leather straps that covers everything but the head. It has to be built to one person's measurements, which usually takes 4d6 weeks, and nobody whose height or weight differs by more than 10% from that person can wear it. Its armor check penalty is doubled for Sneak checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 70,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1960s",
+		"streetValue": "$2,000",
+		"includes": [
+			"Helmet, hobbyist’s",
+			"Shield, hobbyist’s"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "8/1",
+		"resistances": "",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–4",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

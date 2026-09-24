@@ -1,0 +1,42 @@
+{
+	"_id": "d0f3ad91b648a456",
+	"_key": "!items!d0f3ad91b648a456",
+	"name": "Turnout gear",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A firefighter's standard outfit: a bunker coat with matching pants, boots and gloves, all highly flame-resistant. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 3,
+		"weight": 45,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1900s",
+		"streetValue": "$900",
+		"includes": [
+			"Helmet, fire"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "5/1",
+		"resistances": "AC4, EL4, FR8, HT8",
+		"defensePenalty": "–4",
+		"armorCheckPenalty": "–3",
+		"speed": "–5 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "e08b4b06db29a199",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

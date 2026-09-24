@@ -1,0 +1,40 @@
+{
+	"_id": "2be60c2a7012cff3",
+	"_key": "!items!2be60c2a7012cff3",
+	"name": "Biohazard suit (sealed)",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>This suit is sealed (see Sealed Armor) and holds a 30-minute air supply. It can be hooked to an air umbilical hose when an outside air source is on hand.</p><h3>Sealed Armor</h3><p>A sealed suit cuts the wearer off from the surrounding environment entirely (some still rely on a breathing filter). While the suit is intact, the wearer is immune to each damage type whose resistance entry reads \"all.\"</p><p><strong>Breaches:</strong> if the wearer loses any vitality or wound points to a physical attack, the suit is breached. It loses 1d8 minutes of air at the start of each round, and until it's sealed again its DR, if it has any, is negated against bang, contagion, electric and vacuum damage and halved (rounded down) against all other damage.</p><p><strong>Re-sealing:</strong> a full action and a successful Resolve (Wis) check, with a DC equal to the damage taken. The check has the Concentration, Flat-Footed, Gear Only (suitable materials, such as duct tape or a field patch), Grasp and Hands-On tags.</p><p>Every sealed suit has a built-in helmet, so its wearer can't wear a second one.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 2,
+		"weight": 12,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1980s",
+		"streetValue": "$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "1/0",
+		"resistances": "AC15, CN (all), VC4",
+		"defensePenalty": "–5",
+		"armorCheckPenalty": "–3",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "8eef15e3be2ab612",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

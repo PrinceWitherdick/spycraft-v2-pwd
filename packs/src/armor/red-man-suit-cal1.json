@@ -1,0 +1,40 @@
+{
+	"_id": "afe0fc0072e50f43",
+	"_key": "!items!afe0fc0072e50f43",
+	"name": "Red man suit",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>A thickly padded training suit that lets sparring partners hit at full force with bare hands and blunt weapons. When its DR reduces an unarmed or melee attack's damage to 0 or less, you take no subdual damage from that attack.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 15,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1960s",
+		"streetValue": "$1,300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "M",
+		"damageReduction": "5/0",
+		"resistances": "FA4",
+		"defensePenalty": "–2",
+		"armorCheckPenalty": "–2",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

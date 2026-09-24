@@ -1,0 +1,40 @@
+{
+	"_id": "ddcffea35a7e0dd8",
+	"_key": "!items!ddcffea35a7e0dd8",
+	"name": "Radiation suit (sealed)",
+	"type": "armor",
+	"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+	"system": {
+		"description": "<p>This suit is sealed (see Sealed Armor) and holds a 2-hour air supply. It includes a gas mask. Against the Primary Phase DC of a radiation contagion, you gain a +10 bonus with Fortitude saves.</p><h3>Sealed Armor</h3><p>A sealed suit cuts the wearer off from the surrounding environment entirely (some still rely on a breathing filter). While the suit is intact, the wearer is immune to each damage type whose resistance entry reads \"all.\"</p><p><strong>Breaches:</strong> if the wearer loses any vitality or wound points to a physical attack, the suit is breached. It loses 1d8 minutes of air at the start of each round, and until it's sealed again its DR, if it has any, is negated against bang, contagion, electric and vacuum damage and halved (rounded down) against all other damage.</p><p><strong>Re-sealing:</strong> a full action and a successful Resolve (Wis) check, with a DC equal to the damage taken. The check has the Concentration, Flat-Footed, Gear Only (suitable materials, such as duct tape or a field patch), Grasp and Hands-On tags.</p><p>Every sealed suit has a built-in helmet, so its wearer can't wear a second one.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 10,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "1960s",
+		"streetValue": "$900",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "armor",
+		"armorType": "F",
+		"damageReduction": "1/0",
+		"resistances": "EL8, FL4",
+		"defensePenalty": "–5",
+		"armorCheckPenalty": "–3",
+		"speed": "–10 ft.",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "a69f63472a080b1e",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

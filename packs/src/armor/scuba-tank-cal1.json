@@ -1,0 +1,40 @@
+{
+	"_id": "0220fb78bd9cd30c",
+	"_key": "!items!0220fb78bd9cd30c",
+	"name": "SCUBA tank",
+	"type": "armor",
+	"img": "icons/equipment/head/gas-mask.webp",
+	"system": {
+		"description": "<p>Holds 90 minutes of air and comes with a swim mask and fins.</p>",
+		"source": "Spycraft 2.0 Rulebook p234",
+		"caliber": 1,
+		"weight": 20,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1960s",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "other",
+		"armorType": "",
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "obvious",
+		"upgrades": 0,
+		"worn": false
+	},
+	"effects": [],
+	"folder": "c0ce4c006c47b3b3",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
