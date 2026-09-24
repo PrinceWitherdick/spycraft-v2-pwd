@@ -877,6 +877,17 @@
 	gap: 0.35rem;
 }
 
+.spycraft .spycraft-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin-top: 0.35rem;
+}
+
+.spycraft .spycraft-buttons button {
+	flex: 1 1 12rem;
+}
+
 .spycraft-agent .spycraft-picks input[type="number"] {
 	width: 3.5rem;
 }

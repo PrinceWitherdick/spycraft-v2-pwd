@@ -1,0 +1,38 @@
+<div class="spycraft-request-dialog">
+	<p class="hint">{{localize "spycraft.loadout.requestBonus" bonus=bonus}} · {{dice}}</p>
+	<div class="form-group">
+		<label for="spycraft-request-category">{{localize "spycraft.request.category"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-category" name="category">
+				{{selectOptions categoryOptions selected=category valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		{{#if bonusPicks}}<p class="hint">{{localize "spycraft.request.bonusPicks" count=bonusPicks}}</p>{{/if}}
+	</div>
+	<div class="form-group">
+		<label for="spycraft-request-caliber">{{localize "spycraft.request.caliber"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-caliber" name="caliber">
+				{{selectOptions caliberOptions selected=caliber valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-request-dice">{{localize "spycraft.request.diceSpent"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-request-dice" type="number" name="diceSpent" value="{{caliber}}" min="0" max="5" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.request.cost"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-request-location">{{localize "spycraft.request.location"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-location" name="location">
+				{{selectOptions locationOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<label class="spycraft-checkbox"><input type="checkbox" name="delayed"> {{localize "spycraft.request.delayed"}}</label>
+	<label class="spycraft-checkbox"><input type="checkbox" name="cash"> {{localize "spycraft.request.cash"}}</label>
+	<label class="spycraft-checkbox"><input type="checkbox" name="electronic"> {{localize "spycraft.request.electronic"}}</label>
+</div>

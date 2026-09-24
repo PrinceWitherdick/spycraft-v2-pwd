@@ -24,7 +24,7 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
-import { ARMOR_TYPES, KIT_GRADES, LOADS, PICK_SOURCES } from "../module/rules/gear.js";
+import { ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_SOURCES } from "../module/rules/gear.js";
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
@@ -98,13 +98,15 @@ describe("localization", () => {
 		...under("loads", LOADS),
 		...under("sizes", Object.keys(SIZES)),
 		...under("damageTypes", [...new Set(Object.values(DAMAGE_TYPES))]),
+		...under("deliveryLocations", Object.keys(DELIVERY_TIMES)),
 		...under("loadout.groups", GEAR_TYPES),
 		...under("gear.kitEffects", Object.keys(KIT_GRADES)),
 		...under("gearColumns", [...gearColumnLabels(), "caliber", "category", "weaponCategory", "slot", "armorType", "grade", "target",
 			"vehicleType", "ground", "air", "water", "stockpiles"]),
 		...under("gear", [...Object.values(GEAR_FLAGS).flat(), ...Object.values(GEAR_LINKS).flat().map((link) => link.label ?? link.key)]),
 		...Object.keys(WEAPON_QUALITIES).flatMap((code) => under(`weaponQualities.${code}`, ["name", "hint"])),
-		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"]))
+		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"])),
+		...under("request", ["minutes", "hours"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

@@ -61,6 +61,12 @@
 				<span class="spycraft-stat__value"><input type="number" name="system.gear.reserve.bonusItems" value="{{system.gear.reserve.bonusItems}}" min="0" step="1"></span>
 			</label>
 		</div>
+		{{#if editable}}
+		<div class="spycraft-buttons">
+			<button type="button" data-action="requestCheck"><i class="fa-solid fa-phone" inert></i> {{localize "spycraft.loadout.requestCheck"}} <span class="spycraft-muted">{{gear.requestBonus}}</span></button>
+			<button type="button" data-action="gearCheck"><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "spycraft.loadout.gearCheck"}} <span class="spycraft-muted">{{gear.gearCheckBonus}}</span></button>
+		</div>
+		{{/if}}
 	</section>
 
 	<section class="spycraft-panel">

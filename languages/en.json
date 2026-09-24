@@ -873,6 +873,13 @@
       "laser": "Laser",
       "vacuum": "Vacuum"
     },
+    "deliveryLocations": {
+      "city": "In a city of 10,000 or more",
+      "town": "In a smaller town",
+      "near": "Within 100 miles of a city",
+      "far": "101–500 miles from a city",
+      "remote": "More than 500 miles from a city"
+    },
     "weaponQualities": {
       "ACC": {
         "name": "Accurized",
@@ -1401,6 +1408,41 @@
       "cannotAttack": "Trained only",
       "overCaliber": "Above the mission's Caliber",
       "create": "Add"
+    },
+    "request": {
+      "title": "Request Check",
+      "category": "Category",
+      "caliber": "Caliber",
+      "dc": "DC {dc}",
+      "cost": "Costs a Reserve pick and 1 action die per Caliber asked for. Teammates may pay some of the dice.",
+      "diceSpent": "Action dice this agent pays",
+      "cash": "Ask for money instead (result × $200)",
+      "electronic": "As electronic funds (a quarter of the delivery time)",
+      "delayed": "Details were delayed (half the delivery time)",
+      "location": "Where the agent is",
+      "roll": "Request",
+      "noReserve": "This agent has no Reserve pick in that category.",
+      "noCaliber": "The mission's Caliber allows no Request checks.",
+      "result": "{total} against DC {dc}",
+      "granted": "Granted. It arrives in {time}.",
+      "cashGranted": "${amount} arrives in {time}.",
+      "denied": "Denied. The Reserve pick is spent.",
+      "card": "{name} requests a Caliber {caliber} {category} pick",
+      "bonusPicks": "{count} extra Reserve pick(s) from Caliber rises can stand in for any category.",
+      "minutes": "{count} minutes",
+      "hours": "{count} hours",
+      "cashCard": "{name} asks for money"
+    },
+    "gearCheck": {
+      "title": "Gear Check",
+      "item": "What the agent is looking for",
+      "roll": "Check",
+      "noItems": "This agent has no Reserve Common Items left.",
+      "card": "{name} checks for {item}",
+      "cardUnnamed": "{name} checks for a Common Item",
+      "found": "{total}: they brought it after all.",
+      "notFound": "{total}: they didn't bring it. The Reserve Item is spent.",
+      "hint": "Leave blank to decide later. A success means the agent had the Common Item on them all along."
     }
   }
 }

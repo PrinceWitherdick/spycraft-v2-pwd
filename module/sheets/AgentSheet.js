@@ -1,5 +1,6 @@
 import { askDice, healWithDice } from "../actions/action-dice.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
+import { gearCheck, requestCheck } from "../actions/gear.js";
 import { ATTRIBUTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { HEALTH_TRACKS } from "../data-models/agent.js";
 import { signed, t, warn } from "../i18n.js";
@@ -36,7 +37,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			deleteItem: AgentSheet.#onDeleteItem,
 			rollSkill: AgentSheet.#onRollSkill,
 			rollKnowledge: AgentSheet.#onRollKnowledge,
-			healWithDice: AgentSheet.#onHealWithDice
+			healWithDice: AgentSheet.#onHealWithDice,
+			requestCheck: AgentSheet.#onRequestCheck,
+			gearCheck: AgentSheet.#onGearCheck
 		}
 	};
 
@@ -254,6 +257,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				.map(([letter, entry]) => t("spycraft.loadout.upgradesLine", { category: categoryLabel(letter), ...entry })).join(" · "),
 			reserveLine: t("spycraft.loadout.reserveLimit", loadout.reserve),
 			reserveOver: loadout.reserve.held > loadout.reserve.limit,
+			requestBonus: signed(system.request),
+			gearCheckBonus: signed(system.gearCheck),
 			personalItems: [...system.gear.commonItems].join(","),
 			missionItems: [...system.gear.missionItems].join(","),
 			personalLabel: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
@@ -529,6 +534,14 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			ok: { label: t("spycraft.dice.heal"), icon: "fa-solid fa-heart-pulse" }
 		});
 		if (count) await healWithDice(this.actor, count);
+	}
+
+	static async #onRequestCheck() {
+		await requestCheck(this.actor);
+	}
+
+	static async #onGearCheck() {
+		await gearCheck(this.actor);
 	}
 
 	static async #onCreateItem(_event, target) {
