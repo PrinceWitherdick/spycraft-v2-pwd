@@ -1,0 +1,454 @@
+import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
+import { ARMOR_TYPES, PICK_SOURCES } from "../rules/gear.js";
+import {
+	parseAmmo,
+	parseArmorDr,
+	parseComplexity,
+	parseErrorThreat,
+	parseNumber,
+	parseOccupancy,
+	parsePair,
+	parseQualities,
+	parseRangeFuel,
+	parseResistances,
+	parseSizeHands,
+	parseSizeName,
+	parseStreetValue,
+	parseVehicleSize
+} from "../rules/gear-codes.js";
+import { WEAPON_CATEGORIES, fireModes, upgradeLocations } from "../rules/weapons.js";
+import { countField, htmlField, textField } from "./fields.js";
+
+const fields = foundry.data.fields;
+
+/** Category letters, with "" for none. */
+const CATEGORY_CHOICES = ["", ...CATEGORY_LETTERS];
+
+/**
+ * The columns Electronic, Resource, Security and Tradecraft picks share with
+ * gadget Mechanisms (Tables 4.9–4.12, 4.15).
+ */
+function electronicFields() {
+	return { powerRating: textField(), cap: textField(), range: textField(), sizeHands: textField(), battery: textField(), damageSave: textField() };
+}
+
+/**
+ * The numbers the rules read from the armor columns (p235).
+ * @param {object} system An armor's or armor upgrade's system data.
+ */
+function deriveArmorColumns(system) {
+	system.dr = parseArmorDr(system.damageReduction);
+	system.resistanceList = parseResistances(system.resistances);
+	system.defense = parseNumber(system.defensePenalty) ?? 0;
+	system.acp = parseNumber(system.armorCheckPenalty) ?? 0;
+	system.speedModifier = parseNumber(system.speed) ?? 0;
+}
+
+/** The armor columns (Table 4.13), which armor upgrades change too (Table 4.14). */
+function armorColumnFields() {
+	return {
+		// e.g. "4/2": melee and hurled / everything else (p235).
+		damageReduction: textField(),
+		resistances: textField(),
+		defensePenalty: textField(),
+		armorCheckPenalty: textField(),
+		speed: textField(),
+		noticeDc: textField()
+	};
+}
+
+/** A weight in pounds, which may be a fraction. */
+function weightField() {
+	return new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 });
+}
+
+/**
+ * The columns every pick table shares, and how an agent picked the item.
+ * Columns are kept as the book prints them; each model reads the numbers it
+ * needs in `prepareDerivedData`.
+ */
+function gearSchema() {
+	return {
+		description: htmlField(),
+		source: textField(),
+		// The pick table's Caliber, I–V. 0 for things no pick buys alone, such as upgrades.
+		caliber: countField({ initial: 1, max: 5 }),
+		weight: weightField(),
+		// How many come with one pick, e.g. 4 for "Bug, audio (×4)".
+		quantity: countField({ initial: 1 }),
+		complexity: textField(),
+		year: textField(),
+		// As printed, e.g. "R$2,500": an R marks a restricted item (p227).
+		streetValue: textField(),
+		// Other entries that come with this one, by name, e.g. a gas mask with NBC gear.
+		includes: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
+		// On an agent: where it came from (PICK_SOURCES) and the category it counts against,
+		// when that isn't the item's own (a kit, say, comes from any category, p217).
+		pick: new fields.SchemaField({
+			source: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...PICK_SOURCES] }),
+			category: new fields.StringField({ required: true, blank: true, initial: "", choices: CATEGORY_CHOICES })
+		}),
+		// On an agent: whether it counts toward the weight carried (p219).
+		carried: new fields.BooleanField({ required: true, initial: true })
+	};
+}
+
+/**
+ * The base for every pickable item. Subclasses name their own category in
+ * `defaultCategory`, which `pick.category` overrides.
+ */
+class GearItemModel extends foundry.abstract.TypeDataModel {
+	static defineSchema() {
+		return gearSchema();
+	}
+
+	/** The gear category an item of this type belongs to, if it has one. */
+	get defaultCategory() {
+		return "";
+	}
+
+	/** The category this item's pick counts against (p213). */
+	get pickCategory() {
+		return this.pick.category || this.defaultCategory;
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		const value = parseStreetValue(this.streetValue);
+		this.price = value.value;
+		this.restricted = value.restricted;
+		this.complexityParts = parseComplexity(this.complexity);
+	}
+}
+
+/**
+ * Electronic, Resource, Security and Tradecraft picks (Tables 4.9, 4.11,
+ * 4.12, 4.15): Power Rating, result cap modifier, range, Size/Hands,
+ * battery, Damage save and, for Resources, the Reputation or Net Worth cost.
+ */
+export class GearModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			category: new fields.StringField({ required: true, initial: "E", choices: CATEGORY_LETTERS }),
+			...electronicFields(),
+			// Resources only: the Reputation/Net Worth column (p227).
+			reputation: textField()
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return this.category;
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		const { size, hands } = parseSizeHands(this.sizeHands);
+		Object.assign(this, { sizeCategory: size, hands });
+		this.save = parseNumber(this.damageSave);
+	}
+}
+
+/**
+ * A kit (p215–217): Grade I removes the no-gear penalty from checks with its
+ * Gear tag, II adds +1, III also raises the result cap by 5. Any pick of
+ * Caliber I, II or III buys a kit of that grade or lower, in any category.
+ */
+export class KitModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			// The name the checks' Gear tags use, e.g. "Forensics Kit" (module/rules/checks-table.js).
+			kit: textField(),
+			grade: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 1, choices: [1, 2, 3] }),
+			// Size as printed ("Small"); a non-portable kit stays where it's set up.
+			size: textField(),
+			portable: new fields.BooleanField({ required: true, initial: true })
+		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		// The Size letter, for a gadget housing (Table 4.66, p280).
+		this.sizeCategory = parseSizeName(this.size);
+	}
+}
+
+/**
+ * A gadget Mechanism (Table 4.10, p230–231). Each costs 1 Gadget pick and
+ * goes into a Housing: any Common Item or other pick of Nuisance Size or
+ * larger, which Table 4.66 limits to a number of Mechanisms (p280).
+ */
+export class MechanismModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			...electronicFields(),
+			// On an agent: the owned item it's built into, or the name of a Common Item.
+			housing: textField()
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return "G";
+	}
+}
+
+/**
+ * A weapon (Tables 4.29–4.59). Its category decides the proficiency, key
+ * attribute, untrained penalty, Damage save and fire modes (Table 4.77).
+ * Vehicle weapons are bought with vehicle upgrades (`upgradeCost`, p248).
+ */
+export class WeaponModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			category: new fields.StringField({ required: true, initial: "blunt", choices: Object.keys(WEAPON_CATEGORIES) }),
+			damage: textField(),
+			// Error/threat as printed, e.g. "1–2/19–20".
+			errorThreat: textField(),
+			// Ammunition codes, e.g. "20M8, 30M5" (p225).
+			ammo: textField(),
+			recoil: textField(),
+			range: textField(),
+			sizeHands: textField(),
+			// e.g. "AP (2), TRP (+2)" (p303–304).
+			qualities: textField(),
+			// Melee and hurled sub-category, e.g. "KN" for knife (p227). A vehicle weapon's
+			// type instead, which sets its proficiency and untrained penalty (VEHICLE_WEAPON_TYPES).
+			subCategory: textField(),
+			// Upgrades that come with the weapon (Upg).
+			upgrades: countField(),
+			// Vehicle weapons: upgrades the weapon costs, and installation time (Table 4.29).
+			upgradeCost: countField(),
+			time: textField(),
+			// On an agent: the vehicle it's installed in.
+			installedIn: textField()
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		// Vehicle weapons are Vehicle gear (Table 4.77 note, p301).
+		return this.category === "vehicle" ? "V" : "W";
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		const category = WEAPON_CATEGORIES[this.category];
+		const qualities = parseQualities(this.qualities);
+		const ranges = parseErrorThreat(this.errorThreat);
+		const { size, hands } = parseSizeHands(this.sizeHands);
+		Object.assign(this, { sizeCategory: size, hands });
+		this.qualityList = qualities;
+		this.errorRange = ranges.error;
+		this.threatRange = ranges.threat;
+		this.ammoOptions = parseAmmo(this.ammo);
+		this.recoilValue = parseNumber(this.recoil);
+		this.proficiency = category.proficiency;
+		this.attribute = category.attribute;
+		this.save = category.save;
+		this.fireModes = fireModes(this.category, qualities);
+		this.locations = upgradeLocations(this.category, qualities);
+	}
+}
+
+/**
+ * Armor and protective gear (Table 4.13): type, DR, resistances, Defense and
+ * armor check penalties, Speed and the Notice/Search DC to spot it.
+ */
+export class ArmorModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			slot: new fields.StringField({ required: true, initial: "armor", choices: ARMOR_SLOTS }),
+			// P, M or F; blank for helmets, shields and other protective gear.
+			armorType: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(ARMOR_TYPES)] }),
+			...armorColumnFields(),
+			upgrades: countField(),
+			// On an agent: whether it's being worn.
+			worn: new fields.BooleanField({ required: true, initial: false })
+		};
+	}
+
+	/** @override */
+	static migrateData(source) {
+		// The scaffold stored DR as a number.
+		if (typeof source.damageReduction === "number") source.damageReduction = String(source.damageReduction);
+		return super.migrateData(source);
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return "S";
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		deriveArmorColumns(this);
+	}
+}
+
+/** One vehicle kind's price, time and Complexity for a vehicle upgrade (Table 4.28). */
+function upgradeVariantField() {
+	return new fields.SchemaField({ streetValue: textField(), time: textField(), complexity: textField() });
+}
+
+/**
+ * An upgrade for a weapon, armor or a vehicle (Tables 4.14, 4.28, 4.60 and
+ * the detonators of 4.61). It costs upgrades rather than picks, isn't bound
+ * to the mission's Caliber, and stays with the item it came with (p214).
+ * Table 4.14 mixes true upgrades, installed in a piece of armor or protective
+ * gear to change its columns, with helmets, shields and other protective gear
+ * worn on their own (p286–288); those have a `slot`.
+ */
+export class UpgradeModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			// Armor upgrades worn on their own: the slot they take, and on an agent, whether they're worn.
+			slot: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...ARMOR_SLOTS] }),
+			worn: new fields.BooleanField({ required: true, initial: false }),
+			// Upgrades aren't bound to the mission's Caliber (p214).
+			caliber: countField({ initial: 0, max: 5 }),
+			target: new fields.StringField({ required: true, initial: "weapon", choices: UPGRADE_TARGETS }),
+			// Upgrades it uses up.
+			cost: countField({ initial: 1 }),
+			// Weapons: what it fits and where it goes (optics, rail, underbarrel…).
+			availableFor: textField(),
+			location: textField(),
+			time: textField(),
+			// Vehicles: the table's group, e.g. "Engine Modifications", and each vehicle kind's columns.
+			group: textField(),
+			ground: upgradeVariantField(),
+			air: upgradeVariantField(),
+			water: upgradeVariantField(),
+			// Armor upgrades change these columns.
+			...armorColumnFields(),
+			// Detonators have weapon columns.
+			damage: textField(),
+			errorThreat: textField(),
+			sizeHands: textField(),
+			qualities: textField(),
+			// On an agent: the owned item it's installed on.
+			installedIn: textField()
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return { weapon: "W", armor: "S", vehicle: "V" }[this.target];
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		if (this.target === "armor") deriveArmorColumns(this);
+	}
+}
+
+/**
+ * Ammunition (Table 4.62): what it's for, what it does to damage, ranges and
+ * qualities, and its cost per stockpile in upgrades or Common Items, e.g.
+ * "1/3" (p321–322).
+ */
+export class AmmunitionModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			caliber: countField({ initial: 0, max: 5 }),
+			availableFor: textField(),
+			damage: textField(),
+			errorThreat: textField(),
+			qualities: textField(),
+			// Upgrades / Common Items per stockpile.
+			cost: textField(),
+			// One of a weapon's first-stockpile choices (p322).
+			firstStockpile: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: stockpiles held, and the weapon they're for.
+			stockpiles: countField({ initial: 1 }),
+			weapon: textField()
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return "W";
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		const [upgrades, commonItems] = parsePair(this.cost);
+		this.costParts = { upgrades, commonItems };
+		this.qualityList = parseQualities(this.qualities);
+	}
+}
+
+/**
+ * The vehicle columns (Tables 4.16–4.27, key on p225–227), shared by the
+ * vehicle item an agent picks and the vehicle actor on the map.
+ */
+export function vehicleStatFields() {
+	return {
+		vehicleType: new fields.StringField({ required: true, initial: "standardGround", choices: VEHICLE_TYPES }),
+		// Size and footprint, e.g. "L (2×3)".
+		size: textField(),
+		// Crew + passengers, e.g. "1+4".
+		occupancy: textField(),
+		accelerationTurning: textField(),
+		mph: textField(),
+		defenseSave: textField(),
+		upgrades: countField(),
+		cargo: textField(),
+		rangeFuel: textField(),
+		qualities: textField()
+	};
+}
+
+/**
+ * Derived vehicle numbers from the printed columns.
+ * @param {object} system A vehicle item's or actor's system data.
+ */
+export function deriveVehicleStats(system) {
+	const [acceleration, turning] = parsePair(system.accelerationTurning);
+	const [cruise, top] = parsePair(system.mph);
+	const [defense, save] = parsePair(system.defenseSave);
+	const { size, footprint } = parseVehicleSize(system.size);
+	Object.assign(system, parseOccupancy(system.occupancy), parseRangeFuel(system.rangeFuel), {
+		sizeCategory: size, footprint, acceleration, turning, cruise, top, defense, save,
+		qualityList: parseQualities(system.qualities)
+	});
+}
+
+/**
+ * A vehicle as a pick (Tables 4.16–4.27). A pick marked `perTeam` gives one
+ * per team member (e.g. bicycles, p238).
+ */
+export class VehicleItemModel extends GearItemModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			...vehicleStatFields(),
+			perTeam: new fields.BooleanField({ required: true, initial: false })
+		};
+	}
+
+	/** @override */
+	get defaultCategory() {
+		return "V";
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		deriveVehicleStats(this);
+	}
+}
+

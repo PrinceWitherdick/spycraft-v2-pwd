@@ -12,14 +12,17 @@ import * as coreTables from "./module/rules/core-tables.js";
 import { registerSettings } from "./module/settings.js";
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
 import { AgentModel, HEALTH_TRACKS } from "./module/data-models/agent.js";
+import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
 import {
+	AmmunitionModel,
 	ArmorModel,
-	ClassModel,
-	FeatModel,
 	GearModel,
-	OriginModel,
+	KitModel,
+	MechanismModel,
+	UpgradeModel,
+	VehicleItemModel,
 	WeaponModel
-} from "./module/data-models/items.js";
+} from "./module/data-models/gear.js";
 import { NpcModel } from "./module/data-models/npc.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftActorSheet } from "./module/sheets/SpycraftActorSheet.js";
@@ -39,7 +42,12 @@ const ITEM_MODELS = {
 	feat: FeatModel,
 	weapon: WeaponModel,
 	armor: ArmorModel,
-	gear: GearModel
+	gear: GearModel,
+	kit: KitModel,
+	mechanism: MechanismModel,
+	upgrade: UpgradeModel,
+	ammunition: AmmunitionModel,
+	vehicle: VehicleItemModel
 };
 
 Hooks.once("init", () => {

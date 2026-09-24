@@ -1,16 +1,22 @@
-import { htmlField, textField } from "./fields.js";
+import { deriveVehicleStats, vehicleStatFields } from "./gear.js";
+import { htmlField } from "./fields.js";
 
 /**
- * A vehicle on the map. Its statistics mirror the vehicle pick tables
- * (Tables 4.16–4.27): Size, occupancy, Acceleration/Turning, speed,
- * Defense/Save and qualities. Milestone M5 in docs/ROADMAP.md.
+ * A vehicle on the map. Its statistics are the vehicle pick tables' columns
+ * (Tables 4.16–4.27), the same ones the vehicle item an agent picks carries,
+ * so a picked vehicle can become a token. Milestone M5 in docs/ROADMAP.md
+ * adds the driver link, damage and chases.
  */
 export class VehicleModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
 		return {
-			size: textField(),
-			// TODO(M5): occupancy, A/T, MPH, D/S, upgrades, qualities, driver link.
+			...vehicleStatFields(),
 			notes: htmlField()
 		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		deriveVehicleStats(this);
 	}
 }

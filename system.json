@@ -96,6 +96,21 @@
       },
       "gear": {
         "htmlFields": ["description"]
+      },
+      "kit": {
+        "htmlFields": ["description"]
+      },
+      "mechanism": {
+        "htmlFields": ["description"]
+      },
+      "upgrade": {
+        "htmlFields": ["description"]
+      },
+      "ammunition": {
+        "htmlFields": ["description"]
+      },
+      "vehicle": {
+        "htmlFields": ["description"]
       }
     }
   },

@@ -168,35 +168,3 @@ export class FeatModel extends DescribedModel {
 		this.chain = featChain(this.parent?.name);
 	}
 }
-
-/** A weapon. The full column set from the gear tables arrives with milestone M4. */
-export class WeaponModel extends DescribedModel {
-	static defineSchema() {
-		return {
-			...super.defineSchema(),
-			damage: textField(),
-			caliber: countField({ initial: 1, max: 5 })
-		};
-	}
-}
-
-/** Armor, rated by damage reduction. */
-export class ArmorModel extends DescribedModel {
-	static defineSchema() {
-		return {
-			...super.defineSchema(),
-			damageReduction: countField(),
-			caliber: countField({ initial: 1, max: 5 })
-		};
-	}
-}
-
-/** Anything else picked for a mission: electronics, gadgets, tradecraft and so on. */
-export class GearModel extends DescribedModel {
-	static defineSchema() {
-		return {
-			...super.defineSchema(),
-			caliber: countField({ initial: 1, max: 5 })
-		};
-	}
-}

@@ -12,7 +12,12 @@
       "feat": "Feat",
       "weapon": "Weapon",
       "armor": "Armor",
-      "gear": "Gear"
+      "gear": "Gear",
+      "kit": "Kit",
+      "mechanism": "Gadget Mechanism",
+      "upgrade": "Upgrade",
+      "ammunition": "Ammunition",
+      "vehicle": "Vehicle"
     }
   },
   "spycraft": {
