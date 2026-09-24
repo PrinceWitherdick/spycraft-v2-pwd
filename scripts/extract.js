@@ -31,7 +31,8 @@ const DEFAULT_PDF = "Z:/Foundry/Books/Spycraft_2.0_Rulebook_Second_Printing.pdf"
  * The purchase watermark on every page. It holds the buyer's name and order
  * number, so it is dropped wherever it lands.
  */
-const WATERMARK = /\(Order #\d+\)/;
+// Table mode can print it with extra spaces, e.g. "( Order  # 123 )".
+export const WATERMARK = /\(\s*Order\s*#\s*\d+\s*\)/;
 
 /** The footer: a line reading PAGE, then the printed page number. */
 const FOOTER_LABEL = /^\s*PAGE\s*$/;

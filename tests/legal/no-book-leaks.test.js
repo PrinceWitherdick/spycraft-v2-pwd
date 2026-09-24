@@ -21,7 +21,7 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
  * The watermark's shape: an order number in brackets. Written as a pattern
  * with a digit count so no real order number sits in this file.
  */
-const WATERMARK = /\(Order #\d{5,}\)/;
+const WATERMARK = /\(\s*Order\s*#\s*\d{5,}\s*\)/;
 
 const BINARY = new Set([".png", ".webp", ".jpg", ".jpeg", ".ttf", ".woff", ".woff2", ".db", ".ldb"]);
 
@@ -48,6 +48,11 @@ describe("cleanPage", () => {
 		const watermark = ["Some Buyer (Order #", "12345678)"].join("");
 		const page = [watermark, "Rules text.", "", "PAGE", "", "469", ""].join("\n");
 		expect(cleanPage(page)).toBe("Rules text.\n");
+	});
+
+	it("drops the watermark when table mode spaces it out", () => {
+		const watermark = ["      Some  Buyer  ( Order  # ", "12345678 )"].join("");
+		expect(cleanPage([watermark, "Rules text."].join("\n"))).toBe("Rules text.\n");
 	});
 
 	it("keeps bare numbers that are table cells", () => {
