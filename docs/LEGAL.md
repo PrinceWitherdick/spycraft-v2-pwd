@@ -60,6 +60,8 @@ It keeps the repo well clear of PI mixed into the prose, and it reads better on 
 - [ ] No art, icons or page images from the book.
 - [ ] The entry's `source` field names the book and page, e.g. `Spycraft 2.0 Rulebook p174`.
 - [ ] Nothing contains the purchase watermark. `npm test` checks this.
+- [ ] `npm run overlap` flags no sentences shared with the book, only lists of names and stock
+      phrases (`docs/extraction.md`).
 
 ## License obligations we meet
 

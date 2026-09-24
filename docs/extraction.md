@@ -5,9 +5,11 @@ text never leaves your machine.**
 
 ```
 PDF (outside Foundry's Data folder)
-  └─ npm run extract ─→ .extract/pages/NNN.txt   (gitignored; watermark stripped)
-        └─ parse stage (per chapter, to come) ─→ reviewed JSON ─→ packs/src/<pack>/
-              └─ npm run pack ─→ packs/<pack>   (gitignored build output)
+  └─ npm run extract ─→ .extract/pages|layout|table/NNN.txt   (gitignored; watermark stripped)
+        └─ npm run parse ─→ packs/src/<pack>/*.json            (parsed fields; written text kept)
+        │                 └→ .extract/drafts/*.json             (book text for authors; local only)
+        └─ npm run overlap ─→ report: descriptions that share long runs of words with the book
+              └─ npm run pack ─→ packs/<pack>                   (gitignored build output)
 ```
 
 ## Where the PDF lives
@@ -24,12 +26,14 @@ environment variable, then that default path.
 
 ## Running it
 
-It needs poppler (`pdftotext` and `pdfinfo`) on the PATH.
+It needs `pdftotext` and `pdfinfo` on the PATH. The development machine has the **xpdf** build
+(4.x). `--table` uses xpdf's table mode, which poppler's `pdftotext` doesn't have.
 
 ```sh
-npm run extract                              # all 502 pages, reading order
+npm run extract                              # all 502 pages, reading order → .extract/pages/
 npm run extract -- --pages 172-211           # one chapter
-npm run extract -- --pages 29-29 --layout    # a table, keeping its columns
+npm run extract -- --pages 29-29 --layout    # keep columns → .extract/layout/
+npm run extract -- --pages 32-87 --table     # one table row per line → .extract/table/
 ```
 
 ## What the extractor does
@@ -48,26 +52,79 @@ npm run extract -- --pages 29-29 --layout    # a table, keeping its columns
 ## pdftotext tips
 
 - **Always use `-enc UTF-8`.** Without it, minus signs, en dashes and "×" come out as `?` or `�`.
-- **Prose:** the default (non-layout) mode reads the two-column text in the right order. `-layout`
-  interleaves the columns.
-- **Tables:** `-layout` keeps each row on one line. Cut the table's region by character column
-  where it shares a page with prose.
+- **Prose:** the default (reading-order) mode reads the two-column text in the right order.
+  `-layout` interleaves the columns.
+- **Tables:**
+  - `-table` keeps each row on one line with its cells in order. This is best for class tables.
+  - `-layout` also keeps rows, but the Gear and Abilities columns fold into doubled rows.
 - **Known breakages:**
   - Table 1.2 (origin benefits, p21): in layout mode, talent names are **one row off** from their
     data.
-  - Class tables: the Gear and Abilities columns wrap into doubled rows in layout mode. In raw mode
-    each column comes out as a separate block.
   - Table 2.9 (p105–107): tags wrap across lines and drift away from their row.
-  - Feat tree diagrams: names are in capitals and some are merged or missing. Use the prose headings.
+  - Feat tree diagrams: names are in capitals and some are merged or missing. Use the prose
+    headings. The diagrams spell "Wolfpack" and "Wind Runner", but the headings say "Wolf Pack" and
+    "Wind Rider".
+  - Sidebars, running heads and tree intros land in the middle of feat text. The parser takes a
+    feat's prerequisites from their first sentence only. Its drafts still carry that noise, so
+    authors check each draft against the page.
 - **Clean sources:** the Dramatic Conflict strategy cards (p478–493) have a clean text layer and a
   regular shape, which makes them the easiest structured data in the book.
 - **No text layer:** the record sheets (p494–497).
 
+## The character parse stage (M3)
+
+`npm run parse` needs these extracts:
+
+```sh
+npm run extract -- --pages 20-92
+npm run extract -- --pages 172-211
+npm run extract -- --pages 32-87 --table
+```
+
+What each parser in `scripts/parse/` does:
+
+| Parser | Reads | Finds |
+|---|---|---|
+| `feats.js` | p174–211 | Each feat's name, tree, page and prerequisites. Trees are anchored on their first feat (`FEAT_TREES`), since the section headings are split and repeated as running heads. |
+| `prerequisites.js` | the feats' and expert classes' prerequisites | Rewrites the book's phrasing ("Base attack bonus +6 or higher") in the shorthand `module/rules/prerequisites.js` reads ("BAB +6"). |
+| `classes.js` | tables from table mode, the rest from reading order | Each class's table, vitality die, proficiencies, skill points, class skills, core ability, REQUIREMENTS and ability names. `CLASS_PAGES`, `CLASS_OVERRIDES` and `ABILITY_NAMES` hold the corrections the parser can't make. |
+| `origins.js` | p20–28 | Each Talent's and Specialty's page and bullets. |
+
+`scripts/parse.js` then does three things:
+- **Merges into `packs/src`** (`documents.js`):
+  - Parsed fields are rewritten on every run.
+  - Written fields are kept: `description`, class ability descriptions (matched by ability key),
+    and origin `grants`.
+  - Files for entries the parser no longer finds are removed.
+  - `--check` reports changes without writing.
+- **Writes drafts** to `.extract/drafts/`, carrying the book text for each entry. They stay local.
+- **Reports entries still missing a description.**
+
+**Don't hand-edit parsed fields in `packs/src`.** The next parse overwrites them. Fix the parser, or
+add an override next to it.
+
+## Writing the text
+
+Descriptions, class ability descriptions and origin grants are written by hand from the drafts and
+pages. Follow the PI checklist in `docs/LEGAL.md`, then run the check:
+
+```sh
+npm run overlap              # texts sharing 12+ consecutive words with the extracted pages
+npm run overlap -- --min 15
+```
+
+It prints the matching runs to your terminal only.
+- Runs through lists of names are expected, such as the Pointman's menu of other classes'
+  abilities, Test Subject's NPC qualities, or a list of levels.
+- A stock phrase such as "a number of times per session equal to your starting action dice" is
+  expected too.
+- Sentences should be restructured.
+
 ## Writing a parse stage
 
 1. Put the parser in `module/rules/` or `scripts/parse/` as **pure functions over page text**.
-2. Test it with **short hand-written fixtures in our own words**. Never paste book text into a
-   fixture.
+2. Test it with **short hand-written fixtures in our own words** (see `tests/parse/`). Never paste
+   book text into a fixture.
 3. Have it write JSON with `system.source` set on every entry.
 4. Review the output against the PI checklist in `docs/LEGAL.md` before committing it to
    `packs/src/`.

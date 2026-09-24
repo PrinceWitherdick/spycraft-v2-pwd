@@ -38,6 +38,7 @@ npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run extract   # rulebook -> .extract/pages (local only)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants
+npm run overlap   # flag descriptions that share long runs of words with the book
 npm run pack      # packs/src -> packs (run with Foundry closed)
 npm run unpack    # packs -> packs/src
 ```

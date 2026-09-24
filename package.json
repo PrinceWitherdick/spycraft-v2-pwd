@@ -11,7 +11,8 @@
     "unpack": "node scripts/unpack.js",
     "build": "node scripts/build.js",
     "extract": "node scripts/extract.js",
-    "parse": "node scripts/parse.js"
+    "parse": "node scripts/parse.js",
+    "overlap": "node scripts/overlap.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
