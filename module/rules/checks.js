@@ -193,7 +193,7 @@ export const FORTE_BONUS = 1;
 /** What each modifier on a check stands for; the chat card names them. */
 export const CHECK_MODIFIER_LABELS = Object.freeze([
 	"ranks", "careerLevel", "attribute", "insight", "misc", "appearance", "forte", "synergy", "extraSynergy",
-	"multitasking", "discretionary", "gear", "morale", "unnamed", "helpers", "helperCriticals"
+	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "unnamed", "helpers", "helperCriticals"
 ]);
 
 /** Reasons canTake gives for refusing. */
@@ -218,6 +218,9 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {string|null} [synergy]       The skill lending synergy; its bonus comes from ranksBySkill.
  * @property {number} [discretionary=0]
  * @property {number} [gear=0]
+ * @property {number} [kit=0]             The gear modifier from a kit, or the no-gear penalty (p103, p215).
+ * @property {number} [capBonus=0]        A Grade III kit raises the result cap by 5 (p215).
+ * @property {number} [armor=0]           The armor check penalty, on checks with the ACP tag, and a helmet's, on checks with the Vision tag (p103, p225, p235).
  * @property {number} [morale=0]
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [unnamed=0]
@@ -265,6 +268,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "multitasking", type: "synergy", value: choices.multitasking ? multitaskingPenalty(choices.resolveRanks ?? 0) : 0 },
 		{ label: "discretionary", type: "discretionary", value: choices.discretionary ?? 0 },
 		{ label: "gear", type: "gear", value: choices.gear ?? 0 },
+		{ label: "kit", type: "gear", value: choices.kit ?? 0 },
+		{ label: "armor", value: choices.armor ?? 0 },
 		{ label: "morale", type: "morale", value: choices.morale ?? 0 },
 		{ label: "unnamed", value: choices.unnamed ?? 0 }
 	]);
@@ -285,7 +290,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		untrained: focus.untrained,
 		bonus: stacked.total,
 		modifiers: stacked.modifiers,
-		cap: hailMary.noCap ? null : skill.resultCap,
+		cap: hailMary.noCap ? null : skill.resultCap + (choices.capBonus ?? 0),
 		threat,
 		error,
 		hailMaryCost,

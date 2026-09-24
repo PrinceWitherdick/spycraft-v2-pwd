@@ -260,6 +260,18 @@ describe("assembleCheck", () => {
 	it("uses the check's own base error range", () => {
 		expect(assembleCheck({ skill, attributeMod: 0, check: { error: 3 } }).error).toBe(3);
 	});
+
+	it("stacks a kit with other gear modifiers and raises the cap (p103, p215)", () => {
+		const plain = { ...skill, insight: 0, misc: 0 };
+		// A Grade III kit's +1 and a +2 gear bonus are both gear: only the best counts.
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { gear: 2, kit: 1, capBonus: 5 } })).toMatchObject({ bonus: 8, cap: 35 });
+		// Without the kit, −4 counts alongside a gear bonus, as the worst penalty.
+		expect(assembleCheck({ skill: plain, attributeMod: 0, choices: { gear: 2, kit: -4 } }).bonus).toBe(4);
+	});
+
+	it("adds the armor check penalty (p103)", () => {
+		expect(assembleCheck({ skill: { ...skill, insight: 0, misc: 0 }, attributeMod: 0, choices: { armor: -3 } }).bonus).toBe(3);
+	});
 });
 
 describe("assembleKnowledgeCheck (p101)", () => {

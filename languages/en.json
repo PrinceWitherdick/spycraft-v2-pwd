@@ -471,7 +471,9 @@
         "morale": "Morale",
         "unnamed": "Other",
         "helpers": "Helpers",
-        "helperCriticals": "Helper criticals"
+        "helperCriticals": "Helper criticals",
+        "kit": "Kit",
+        "armor": "Armor check penalty"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
