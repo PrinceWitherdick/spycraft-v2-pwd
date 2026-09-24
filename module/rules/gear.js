@@ -1,0 +1,693 @@
+/**
+ * The gear system (Chapter 4): mission picks and the Charisma adjustment,
+ * team picks, Reserve picks and Common Items, Possessions, upgrades, kits,
+ * Request and Gear checks, Reputation and Net Worth, liquidating assets,
+ * carrying capacity and armor. Pure functions with no Foundry dependency.
+ * Page numbers are PDF page indexes (printed page + 2).
+ */
+
+import { CATEGORY_LETTERS } from "../config.js";
+import { possessionPicks } from "./wealth.js";
+
+/**
+ * Where an agent's item came from, which decides what it counts against and
+ * whether it's lost at the end of the mission (p219–224):
+ * - `mission`: a class or Charisma pick in the Intel Phase;
+ * - `team`: the team pick three agents chip in for;
+ * - `request`: a Reserve pick spent on a Request check;
+ * - `reputation`: bought with Reputation or Net Worth;
+ * - `bundle`: the GC's mission bundle;
+ * - `possession`: personal gear from Possessions;
+ * - `lifestyle`: the personal vehicle Lifestyle grants.
+ * An item with no source (found in the field, say) counts against nothing.
+ */
+export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "possession", "lifestyle"]);
+
+/** Sources whose gear goes back at the end of the mission (p224). */
+export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle"]);
+
+/** Sources whose gear the agent keeps: Possessions and the Lifestyle vehicle (p219, p224). */
+export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source)));
+
+/**
+ * The categories Charisma-granted picks may come from: Freelancers draw on
+ * Electronic, Security, Vehicle and Weapon gear, Faction agents on Gadgets,
+ * Tradecraft, Vehicles and Resources (p221).
+ */
+export const CHARISMA_PICK_CATEGORIES = Object.freeze({
+	freelance: Object.freeze(["E", "S", "V", "W"]),
+	faction: Object.freeze(["G", "T", "V", "R"])
+});
+
+/** Three agents each give up a pick for one team pick (p221). */
+export const TEAM_PICK_SIZE = 3;
+
+/**
+ * A team pick is chosen as if the mission's Caliber were 1 higher, and can't
+ * be raised further (p221). The tables stop at Caliber V.
+ * @param {number} caliber The mission's Caliber.
+ * @returns {number}
+ */
+export function teamPickCaliber(caliber) {
+	return Math.min(5, caliber + 1);
+}
+
+/**
+ * @typedef {object} PickCategory
+ * @property {string} key          A category letter.
+ * @property {number} class        Picks the class tables give.
+ * @property {number} spent        Items picked, Reserve picks held, a team pick given and picks traded for upgrades.
+ * @property {number} charisma     Charisma picks this category draws on.
+ * @property {number} over         Spent beyond what the category can have.
+ */
+
+/**
+ * An agent's mission picks and what's spent from them (p220–221). The class
+ * codes give picks per category. A Charisma bonus adds that many picks, each
+ * from the allegiance's Charisma categories; a penalty removes that many from
+ * whichever categories the player likes. Spending beyond a category's class
+ * picks draws on the Charisma bonus where the category allows it.
+ * @param {object} input
+ * @param {Record<string, number>} input.classPicks  Per category letter.
+ * @param {number} input.chaMod
+ * @param {"faction"|"freelance"} input.allegiance
+ * @param {Record<string, number>} [input.used]      Mission items picked, per category.
+ * @param {Record<string, number>} [input.reserve]   Reserve picks held, per category.
+ * @param {string} [input.teamPick]                  The category given to the team pick, if any.
+ * @param {Record<string, number>} [input.trades]    Picks traded for upgrades, per category.
+ * @returns {{
+ *   categories: PickCategory[],
+ *   charisma: {bonus: number, used: number, penalty: number, categories: readonly string[]},
+ *   total: {allowed: number, spent: number},
+ *   over: boolean
+ * }}
+ */
+export function missionPicks({ classPicks, chaMod, allegiance, used = {}, reserve = {}, teamPick = "", trades = {} }) {
+	const allowed = CHARISMA_PICK_CATEGORIES[allegiance] ?? CHARISMA_PICK_CATEGORIES.faction;
+	const bonus = Math.max(0, chaMod);
+	const penalty = Math.max(0, -chaMod);
+	let charismaLeft = bonus;
+	const categories = CATEGORY_LETTERS.map((key) => {
+		const own = classPicks[key] ?? 0;
+		const spent = (used[key] ?? 0) + (reserve[key] ?? 0) + (teamPick === key ? 1 : 0) + (trades[key] ?? 0);
+		const beyond = Math.max(0, spent - own);
+		const charisma = allowed.includes(key) ? Math.min(beyond, charismaLeft) : 0;
+		charismaLeft -= charisma;
+		return { key, class: own, spent, charisma, over: beyond - charisma };
+	});
+	const classTotal = categories.reduce((sum, category) => sum + category.class, 0);
+	const spent = categories.reduce((sum, category) => sum + category.spent, 0);
+	const total = { allowed: Math.max(0, classTotal + bonus - penalty), spent };
+	return {
+		categories,
+		charisma: { bonus, used: bonus - charismaLeft, penalty, categories: allowed },
+		total,
+		over: spent > total.allowed || categories.some((category) => category.over > 0)
+	};
+}
+
+/**
+ * Common Items: as many as the Wisdom score at creation, then a third of it
+ * each mission, rounded up, at least 1 (p219, p221).
+ * @param {number} wis The Wisdom score.
+ * @returns {{creation: number, mission: number}}
+ */
+export function commonItemAllowance(wis) {
+	return { creation: Math.max(0, wis), mission: Math.max(1, Math.ceil(wis / 3)) };
+}
+
+/**
+ * Reserve picks and Reserve Common Items together can't exceed the Wisdom
+ * modifier; with +0 or less, nothing can be held back (p221).
+ * @param {number} wisMod
+ * @returns {number}
+ */
+export function reserveLimit(wisMod) {
+	return Math.max(0, wisMod);
+}
+
+/**
+ * Each rise in the mission's Caliber gives every agent 1 more Reserve pick in
+ * any category and 3 more Reserve Common Items (p223).
+ * @param {number} steps How far the Caliber rose.
+ * @returns {{picks: number, items: number}}
+ */
+export function caliberRiseReserve(steps) {
+	const rise = Math.max(0, steps);
+	return { picks: rise, items: 3 * rise };
+}
+
+/**
+ * Fit Possessions into Table 4.2's personal gear picks (p219). An item fits a
+ * pick of its own Caliber or higher; the smallest pick that fits is used.
+ * @param {{count: number, caliber: number}[]} slots As possessionPicks returns them.
+ * @param {number[]} calibers Each Possession's Caliber.
+ * @returns {{slots: {caliber: number, count: number, used: number}[], unplaced: number}}
+ */
+export function fitPossessions(slots, calibers) {
+	const filled = slots.map(({ count, caliber }) => ({ caliber, count, used: 0 }))
+		.sort((a, b) => a.caliber - b.caliber);
+	let unplaced = 0;
+	for (const caliber of [...calibers].sort((a, b) => b - a)) {
+		const slot = filled.find((entry) => entry.caliber >= caliber && entry.used < entry.count);
+		if (slot) slot.used++;
+		else unplaced++;
+	}
+	return { slots: filled.sort((a, b) => b.caliber - a.caliber), unplaced };
+}
+
+/**
+ * Trading picks for upgrades (p214): each pick traded gives twice the
+ * mission's Caliber in same-category upgrades.
+ * @param {number} caliber The mission's Caliber.
+ * @returns {number}
+ */
+export function upgradesPerPick(caliber) {
+	return 2 * caliber;
+}
+
+/**
+ * Trading a pick down (p214): an item up to 1 Caliber lower, plus 1 upgrade
+ * for a Caliber II or III pick or 2 for a Caliber IV or V pick.
+ * @param {number} caliber The pick's Caliber.
+ * @returns {{caliber: number, upgrades: number}|null} Null at Caliber I.
+ */
+export function tradeDown(caliber) {
+	if (caliber < 2) return null;
+	return { caliber: caliber - 1, upgrades: caliber >= 4 ? 2 : 1 };
+}
+
+/**
+ * The mission bundle's cost to the base XP reward: 10 × Caliber per pick and
+ * 1 per Common Item (p431).
+ * @param {number[]} calibers One per pick in the bundle.
+ * @param {number} [commonItems=0]
+ * @returns {number}
+ */
+export function bundleXpCost(calibers, commonItems = 0) {
+	return calibers.reduce((sum, caliber) => sum + 10 * caliber, 0) + commonItems;
+}
+
+/** A check with the Gear tag suffers this without its gear (p103). */
+export const NO_GEAR_PENALTY = -4;
+
+/**
+ * What each kit grade does for checks with its Gear tag (p215): Grade I
+ * removes the no-gear penalty, Grade II adds a +1 gear bonus, Grade III also
+ * raises the result cap by 5.
+ */
+export const KIT_GRADES = Object.freeze({
+	1: { bonus: 0, cap: 0 },
+	2: { bonus: 1, cap: 0 },
+	3: { bonus: 1, cap: 5 }
+});
+
+/**
+ * The best kit grade a pick of some Caliber buys, whatever its category (p217).
+ * @param {number} caliber
+ * @returns {number} 1–3.
+ */
+export function kitGradeForCaliber(caliber) {
+	return Math.min(3, Math.max(1, caliber));
+}
+
+/**
+ * What a check's gear means for the roll (p103, p215). A Gear (GER) check
+ * without its gear takes −4; a Gear Only (GRO) check fails outright.
+ * @param {object} input
+ * @param {string[]} input.tags  The check's tags.
+ * @param {number} input.grade   The kit grade used: 0 for none. Gear that isn't a kit counts as grade 1.
+ * @returns {{gear: number, cap: number, fails: boolean}}
+ */
+export function gearTagEffect({ tags, grade }) {
+	const gear = tags.includes("GER") || tags.includes("GRO");
+	if (!gear) return { gear: 0, cap: 0, fails: false };
+	if (grade <= 0) return { gear: tags.includes("GER") ? NO_GEAR_PENALTY : 0, cap: 0, fails: !tags.includes("GER") };
+	const kit = KIT_GRADES[Math.min(3, grade)];
+	return { gear: kit.bonus, cap: kit.cap, fails: false };
+}
+
+/**
+ * What a check's gear does to the roll (p103, p215). A check tagged Gear
+ * takes −4 without its gear and a Gear Only check fails; a kit adds its
+ * grade's bonus and cap. Left to the agent's own gear, a kit counts at the
+ * best grade they own and other gear (a computer, a weapon) is assumed at
+ * hand. When the row lists several kits, any of them serves and the best one
+ * owned counts. A check with both tags needs an item (Gear Only) and benefits
+ * from a kit (Gear), so only the kit is looked for.
+ * @param {object} input
+ * @param {object|null} input.row                The check's Table 2.9 row (module/rules/checks-table.js).
+ * @param {Record<string, number>} input.kits    The best grade of each kit owned, as deriveLoadout gives them.
+ * @param {string} [input.choice="auto"]         "auto", or a grade from 0 (none) to 3.
+ * @returns {{gear: number, cap: number, fails: boolean, name: string}}
+ */
+export function checkGearEffect({ row, kits, choice = "auto" }) {
+	const both = Boolean(row?.gearBonus);
+	const tags = both ? ["GER"] : (row?.tags ?? []);
+	const gear = [both ? row.gearBonus : (row?.gear ?? [])].flat();
+	const names = gear.map((name) => name.toLowerCase());
+	let grade = Number(choice) || 0;
+	if (choice === "auto") {
+		const owned = Object.entries(kits).filter(([kit]) => names.includes(kit.toLowerCase())).map(([, best]) => best);
+		grade = owned.length ? Math.max(...owned) : (names.some((name) => /\bkit$/.test(name)) ? 0 : 1);
+	}
+	return { ...gearTagEffect({ tags, grade }), name: gear.join(" or ") };
+}
+
+/** Request checks reach only Calibers I–IV, and never above the mission's (p221). */
+export const REQUEST_MAX_CALIBER = 4;
+
+/**
+ * The Calibers a Request check may ask for.
+ * @param {number} missionCaliber
+ * @returns {number[]}
+ */
+export function requestCalibers(missionCaliber) {
+	return Array.from({ length: Math.min(REQUEST_MAX_CALIBER, missionCaliber) }, (_, index) => index + 1);
+}
+
+/** A Gear check succeeds on a result higher than 20 (p222). */
+export const GEAR_CHECK_TARGET = 21;
+
+/** A Request check for money brings its result × $200 (p222). */
+export const REQUEST_CASH_PER_POINT = 200;
+
+/**
+ * Table 4.5: Gear Delivery Time (p221), by where the agent is. Delaying the
+ * details halves it and electronic funds take a quarter, rounded up (p222).
+ */
+export const DELIVERY_TIMES = Object.freeze({
+	city: { formula: "3d20", unit: "minutes" },
+	town: { formula: "1d6", unit: "hours" },
+	near: { formula: "2d6", unit: "hours" },
+	far: { formula: "3d6", unit: "hours" },
+	remote: { formula: "4d6", unit: "hours" }
+});
+
+/** What each quick delivery divides the time by (p222). */
+export const DELIVERY_DIVISORS = Object.freeze({ standard: 1, delayedDetails: 2, electronicFunds: 4 });
+
+/**
+ * A delivery time after a divisor, rounded up.
+ * @param {number} time
+ * @param {keyof DELIVERY_DIVISORS} [kind="standard"]
+ * @returns {number}
+ */
+export function deliveryTime(time, kind = "standard") {
+	return Math.ceil(time / (DELIVERY_DIVISORS[kind] ?? 1));
+}
+
+/** One Reputation point is worth $50,000 of Net Worth (p223). */
+export const NET_WORTH_PER_REPUTATION = 50000;
+
+/**
+ * Table 4.6 (p223): a gear pick of some Caliber costs 2 Reputation or
+ * $100,000 Net Worth per Caliber, paid by one agent in one currency.
+ * @param {number} caliber
+ * @returns {{reputation: number, netWorth: number}}
+ */
+export function pickPrice(caliber) {
+	return { reputation: 2 * caliber, netWorth: 2 * caliber * NET_WORTH_PER_REPUTATION };
+}
+
+/**
+ * Money from liquidating assets in the field (p222).
+ * - `wealthPoint`: $10,000 × the statistic's current score for each point.
+ * - `reputation`: $5,000 per point.
+ * - `netWorth`: a tenth of what's given up, rounded up.
+ */
+export const LIQUIDATION = Object.freeze({
+	wealthPoint: (score) => 10000 * score,
+	reputation: (points) => 5000 * points,
+	netWorth: (amount) => Math.ceil(amount / 10)
+});
+
+/**
+ * Selling mission gear costs standing (p224): 1 Reputation per $50,000 of
+ * street value or part of it, or the street value rounded to the nearest
+ * $50,000 (at least $50,000) of Net Worth.
+ * @param {number} streetValue
+ * @returns {{reputation: number, netWorth: number}}
+ */
+export function saleLoss(streetValue) {
+	const value = Math.max(0, streetValue);
+	return {
+		reputation: Math.max(1, Math.ceil(value / NET_WORTH_PER_REPUTATION)),
+		netWorth: Math.max(NET_WORTH_PER_REPUTATION, Math.round(value / NET_WORTH_PER_REPUTATION) * NET_WORTH_PER_REPUTATION)
+	};
+}
+
+/**
+ * Table 4.3: Carrying Capacity (p220), for Strength 1–29: the most a Medium
+ * character carries at a light, medium, heavy and extreme load. Anything
+ * more is overloaded.
+ */
+export const CARRYING_CAPACITY = Object.freeze([
+	[3, 6, 10, 20], [6, 13, 20, 40], [10, 20, 30, 60], [13, 26, 40, 80], [16, 33, 50, 100],
+	[20, 40, 60, 120], [23, 46, 70, 140], [26, 53, 80, 160], [30, 60, 90, 180], [33, 66, 100, 200],
+	[38, 76, 115, 230], [43, 86, 130, 260], [50, 100, 150, 300], [58, 116, 175, 350], [66, 133, 200, 400],
+	[76, 153, 230, 460], [86, 173, 260, 520], [100, 200, 300, 600], [116, 233, 350, 700], [133, 266, 400, 800],
+	[153, 306, 460, 920], [173, 346, 520, 1040], [200, 400, 600, 1200], [233, 466, 700, 1400], [266, 533, 800, 1600],
+	[306, 613, 920, 1840], [346, 693, 1040, 2080], [400, 800, 1200, 2400], [466, 933, 1400, 2800]
+].map((row) => Object.freeze(row)));
+
+/** Loads in order, lightest first (Table 4.3, p220). */
+export const LOADS = Object.freeze(["light", "medium", "heavy", "extreme", "overloaded"]);
+
+/**
+ * The most a Strength score carries at each load. Above 29, each 10 points
+ * multiplies the figures for the score 10 lower by 4 (Table 4.3 note, p220).
+ * @param {number} strength
+ * @returns {{light: number, medium: number, heavy: number, extreme: number}}
+ */
+export function carryingCapacity(strength) {
+	const score = Math.max(0, Math.trunc(strength));
+	if (score < 1) return { light: 0, medium: 0, heavy: 0, extreme: 0 };
+	let row = score;
+	let factor = 1;
+	while (row > 29) {
+		row -= 10;
+		factor *= 4;
+	}
+	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => pounds * factor);
+	return { light, medium, heavy, extreme };
+}
+
+/**
+ * Table 4.4: Encumbrance Modifiers (p220). An overloaded character can't
+ * move at all, not even the bonus 5-ft. step, or throw anything.
+ */
+export const ENCUMBRANCE = Object.freeze({
+	light: { defense: 0, acp: 0, speed: 0, condition: "" },
+	medium: { defense: -1, acp: -2, speed: -5, condition: "" },
+	heavy: { defense: -3, acp: -4, speed: -10, condition: "" },
+	extreme: { defense: -6, acp: -6, speed: -20, condition: "vulnerable" },
+	overloaded: { defense: -10, acp: -8, speed: null, condition: "helpless" }
+});
+
+/**
+ * The load a weight makes for a Strength score.
+ * @param {number} strength
+ * @param {number} weight Pounds carried.
+ * @returns {string} One of LOADS.
+ */
+export function loadFor(strength, weight) {
+	const capacity = carryingCapacity(strength);
+	return LOADS.find((load) => load === "overloaded" || weight <= capacity[load]);
+}
+
+/** Armor types from the Type column: partial, moderate, full (p227, p286). */
+export const ARMOR_TYPES = Object.freeze({ P: "partial", M: "moderate", F: "full" });
+
+/** Each type's Damage save (p286). */
+export const ARMOR_SAVES = Object.freeze({ P: 8, M: 12, F: 16 });
+
+/**
+ * @typedef {object} ArmorPiece  A piece of armor or protective gear, with the numbers its model reads from the printed columns.
+ * @property {string} type        P, M, F or "".
+ * @property {{melee: number, ranged: number}} [dr]
+ * @property {{type: string, value: number|"all"}[]} [resistances]
+ * @property {number} [defense]
+ * @property {number} [acp]
+ * @property {number} [speed]
+ * @property {boolean} [helmet]
+ */
+
+/**
+ * A piece of armor or protective gear with Table 4.14's upgrades installed
+ * (p287–288). Their DR and resistances add to the piece's. Their Defense,
+ * armor check and Speed modifiers adjust its own, but never turn a penalty
+ * into a bonus: personal tailoring's +1 takes a –1 penalty to +0, not +1.
+ * @param {ArmorPiece} piece
+ * @param {ArmorPiece[]} upgrades
+ * @returns {ArmorPiece}
+ */
+export function upgradedPiece(piece, upgrades) {
+	const adjust = (base = 0, change = 0) => (base > 0 ? base + change : Math.min(0, base + change));
+	return upgrades.reduce((result, upgrade) => ({
+		...result,
+		dr: { melee: (result.dr?.melee ?? 0) + (upgrade.dr?.melee ?? 0), ranged: (result.dr?.ranged ?? 0) + (upgrade.dr?.ranged ?? 0) },
+		resistances: [...(result.resistances ?? []), ...(upgrade.resistances ?? [])],
+		defense: adjust(result.defense, upgrade.defense),
+		acp: adjust(result.acp, upgrade.acp),
+		speed: adjust(result.speed, upgrade.speed)
+	}), piece);
+}
+
+/**
+ * Worn armor and protective gear together (p286). DR and resistances stack,
+ * though a helmet's DR counts only over partial, moderate or full armor.
+ * Defense and armor check penalties don't stack with each other or with
+ * encumbrance: only the worst of each applies (p220). A shield's Defense
+ * bonus adds. Speed penalties from armor add up (p227). A helmet's armor
+ * check penalty applies to checks with the Vision tag instead (Table 4.14
+ * note, p235).
+ * @param {ArmorPiece[]} pieces What's worn.
+ * @param {string} [load="light"] The load carried, one of LOADS.
+ * @returns {{dr: {melee: number, ranged: number}, resistances: Record<string, number|"all">, defense: number, acp: number, vision: number, speed: number|null, armored: boolean}}
+ */
+export function wornProtection(pieces, load = "light") {
+	const armored = pieces.some((piece) => piece.type in ARMOR_TYPES);
+	const dr = { melee: 0, ranged: 0 };
+	const resistances = {};
+	let bonus = 0;
+	let worstDefense = ENCUMBRANCE[load]?.defense ?? 0;
+	let worstAcp = ENCUMBRANCE[load]?.acp ?? 0;
+	let vision = 0;
+	let speed = 0;
+	for (const { helmet, dr: reduction, resistances: resists = [], defense = 0, acp = 0, speed: slow = 0 } of pieces) {
+		if (reduction && (!helmet || armored)) {
+			dr.melee += reduction.melee;
+			dr.ranged += reduction.ranged;
+		}
+		for (const { type, value } of resists) {
+			const current = resistances[type] ?? 0;
+			resistances[type] = value === "all" || current === "all" ? "all" : current + value;
+		}
+		if (defense > 0) bonus += defense;
+		else worstDefense = Math.min(worstDefense, defense);
+		if (helmet) vision = Math.min(vision, acp);
+		else worstAcp = Math.min(worstAcp, acp);
+		speed += slow;
+	}
+	const loadSpeed = ENCUMBRANCE[load]?.speed;
+	return {
+		dr,
+		resistances,
+		defense: bonus + worstDefense,
+		acp: worstAcp,
+		vision,
+		speed: loadSpeed === null ? null : speed + (loadSpeed ?? 0),
+		armored
+	};
+}
+
+/**
+ * Table 4.66: Gadget Housings (p280), by Size letter: how many mechanisms a
+ * housing holds, the Knowledge DC to recognize the gadget, and a Damage save
+ * for housings that don't list one. Each Mechanism beyond the first lowers
+ * the Knowledge DC by 2.
+ */
+export const GADGET_HOUSINGS = Object.freeze({
+	N: { mechanisms: 1, knowledgeDc: 42, save: 1 },
+	F: { mechanisms: 1, knowledgeDc: 40, save: 2 },
+	D: { mechanisms: 2, knowledgeDc: 38, save: 4 },
+	T: { mechanisms: 2, knowledgeDc: 36, save: 6 },
+	S: { mechanisms: 3, knowledgeDc: 34, save: 8 },
+	M: { mechanisms: 3, knowledgeDc: 32, save: 10 },
+	L: { mechanisms: 4, knowledgeDc: 30, save: 12 },
+	H: { mechanisms: 4, knowledgeDc: 28, save: 14 },
+	G: { mechanisms: 5, knowledgeDc: 26, save: 16 },
+	C: { mechanisms: 5, knowledgeDc: 24, save: 18 },
+	E: { mechanisms: 6, knowledgeDc: 22, save: 20 },
+	V: { mechanisms: 6, knowledgeDc: 20, save: 22 }
+});
+
+/**
+ * A gadget's Knowledge DC with some number of Mechanisms installed (p280).
+ * @param {string} size A Size letter.
+ * @param {number} mechanisms
+ * @returns {number|null} Null for a Size with no housing row.
+ */
+export function gadgetKnowledgeDc(size, mechanisms) {
+	const housing = GADGET_HOUSINGS[size];
+	return housing ? housing.knowledgeDc - 2 * Math.max(0, mechanisms - 1) : null;
+}
+
+/** Gear categories whose items come with upgrades: Security (armor), Vehicles and Weapons (p214). */
+export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
+
+/**
+ * @typedef {object} OwnedGear   One item an agent owns, as deriveLoadout reads it.
+ * @property {string} id
+ * @property {string} type       The item type: weapon, armor, gear, kit, mechanism, upgrade, ammunition or vehicle.
+ * @property {number} caliber
+ * @property {string} category   The category its pick counts against, or "".
+ * @property {string} source     One of PICK_SOURCES, or "".
+ * @property {number} weight     Pounds each.
+ * @property {number} quantity
+ * @property {boolean} carried
+ * @property {number} [upgrades]  Upgrades that come with it.
+ * @property {number} [cost]      What an upgrade or a vehicle weapon costs in upgrades.
+ * @property {boolean} [vehicleWeapon] A vehicle weapon, bought with Vehicle upgrades rather than a pick (p301).
+ * @property {string} [size]      A Size letter, for gadget housings.
+ * @property {string} [housing]   A Mechanism's housing: an owned item's id, or a Common Item's name.
+ * @property {string} [kit]       A kit's name, e.g. "Forensics Kit".
+ * @property {number} [grade]
+ * @property {boolean} [portable]
+ * @property {string} [installedIn] The owned item an upgrade is installed in.
+ * @property {boolean} [worn]     Armor, or an armor upgrade with a slot, being worn, with the numbers read from its columns below.
+ * @property {string} [slot]      An armor slot; an armor upgrade without one is installed in another piece.
+ * @property {string} [armorType]
+ * @property {{melee: number, ranged: number}} [dr]
+ * @property {{type: string, value: number|"all"}[]} [resistances]
+ * @property {number} [defense]
+ * @property {number} [acp]
+ * @property {number} [speed]
+ */
+
+/**
+ * Upgrades, ammunition and vehicle weapons cost upgrades rather than picks
+ * (p214, p301, p322).
+ * @param {OwnedGear} item
+ * @returns {boolean}
+ */
+const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.type) || Boolean(item.vehicleWeapon);
+
+/**
+ * @typedef {object} StoredGear  What the agent records by hand.
+ * @property {{picks: Record<string, number>, bonusPicks: number, items: number, bonusItems: number}} reserve
+ *   Reserve picks per category and Reserve Common Items held back in the Intel Phase, and the
+ *   extra ones Caliber rises gave (p221, p223).
+ * @property {string} teamPick                        The category given to a team pick, or "".
+ * @property {Record<string, number>} upgradeTrades   Picks traded for upgrades, per category.
+ * @property {number} commonItems                     Personal Common Items listed.
+ * @property {number} missionItems                    This mission's Common Items listed.
+ */
+
+/**
+ * Everything the Gear tab shows about an agent's gear: mission picks against
+ * the class codes and Charisma, the team pick, Possessions against Table 4.2,
+ * Common Items and the Reserve, upgrades, weight and load, worn armor and the
+ * best kit of each kind. Problems come back as warnings.
+ * @param {object} input
+ * @param {OwnedGear[]} input.inventory
+ * @param {StoredGear} input.stored
+ * @param {Record<string, number>} input.classPicks  The class tables' gear picks.
+ * @param {number} input.strength
+ * @param {number} input.wisdom
+ * @param {number} input.wisMod
+ * @param {number} input.chaMod
+ * @param {"faction"|"freelance"} input.allegiance
+ * @param {number} input.missionCaliber
+ * @param {number} input.possessions   The Possessions statistic, origin bonuses included.
+ */
+export function deriveLoadout({ inventory, stored, classPicks, strength, wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions }) {
+	const warnings = [];
+	const warning = (key, data = {}) => warnings.push({ key, data });
+	const tally = (items) => items.reduce((counts, item) => {
+		counts[item.category] = (counts[item.category] ?? 0) + 1;
+		return counts;
+	}, {});
+
+	// Mission picks (p220–221).
+	const picked = inventory.filter((item) => item.source === "mission" && !boughtWithUpgrades(item));
+	const unassigned = picked.filter((item) => !item.category).length;
+	if (unassigned) warning("spycraft.warnings.pickCategory", { count: unassigned });
+	const picks = missionPicks({
+		classPicks,
+		chaMod,
+		allegiance,
+		used: tally(picked.filter((item) => item.category)),
+		reserve: stored.reserve.picks,
+		teamPick: stored.teamPick,
+		trades: stored.upgradeTrades
+	});
+	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
+
+	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221).
+	const teamCaliber = teamPickCaliber(missionCaliber);
+	const tooHigh = inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.caliber
+		> (item.source === "team" ? teamCaliber : missionCaliber)).map((item) => item.id);
+	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: missionCaliber });
+
+	// Possessions (p219).
+	const personal = inventory.filter((item) => item.source === "possession");
+	const fitted = fitPossessions(possessionPicks(possessions), personal.map((item) => item.caliber));
+	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
+
+	// Common Items and the Reserve (p219–221).
+	const allowance = commonItemAllowance(wisdom);
+	if (stored.commonItems > allowance.creation) warning("spycraft.warnings.commonItemsOver", { allowed: allowance.creation });
+	if (stored.missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
+	const limit = reserveLimit(wisMod);
+	const held = Object.values(stored.reserve.picks).reduce((sum, count) => sum + count, 0) + stored.reserve.items;
+	if (held > limit) warning("spycraft.warnings.reserveOver", { limit });
+
+	// Upgrades per category: those that came with items, plus picks traded at 2 × Caliber (p214).
+	// Ammunition's cost isn't counted, since it may be paid in Common Items instead (p322).
+	const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((key) => {
+		const included = inventory.filter((item) => item.category === key && !boughtWithUpgrades(item))
+			.reduce((sum, item) => sum + (item.upgrades ?? 0), 0);
+		const traded = (stored.upgradeTrades[key] ?? 0) * upgradesPerPick(missionCaliber);
+		const used = inventory.filter((item) => item.category === key && boughtWithUpgrades(item))
+			.reduce((sum, item) => sum + (item.cost ?? 0), 0);
+		return [key, { allowed: included + traded, used }];
+	}));
+	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.used > entry.allowed).map(([key]) => key);
+	if (overUpgrades.length) warning("spycraft.warnings.upgradesOver", { categories: overUpgrades.join(", ") });
+
+	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried.
+	const carriedItems = inventory.filter((item) => item.carried && item.type !== "vehicle" && item.portable !== false);
+	const weight = Math.round(carriedItems.reduce((sum, item) => sum + item.weight * item.quantity, 0) * 10) / 10;
+	const load = loadFor(strength, weight);
+
+	// Worn armor and protective gear, Table 4.14's included, each with the
+	// upgrades installed in it (p286–288).
+	const worn = inventory.filter((item) => ["armor", "upgrade"].includes(item.type) && item.slot && item.worn);
+	for (const slot of ["armor", "helmet", "shield"]) {
+		if (worn.filter((item) => item.slot === slot).length > 1) warning("spycraft.warnings.wornTwice", { slot });
+	}
+	const piece = (item) => ({
+		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
+		speed: item.speed, helmet: item.slot === "helmet"
+	});
+	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id);
+	const protection = wornProtection(worn.map((item) => upgradedPiece(piece(item), installed(item).map(piece))), load);
+	if (load !== "light") warning("spycraft.warnings.encumbered", { load });
+
+	// The best kit of each kind (p215).
+	const kits = {};
+	for (const item of inventory) {
+		if (item.type === "kit" && item.kit) kits[item.kit] = Math.max(kits[item.kit] ?? 0, item.grade ?? 1);
+	}
+
+	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280). A
+	// housing that's a Common Item has no Size on record, so only owned items count.
+	const housings = {};
+	for (const item of inventory) {
+		if (item.type !== "mechanism" || !item.housing) continue;
+		const housing = inventory.find((other) => other.id === item.housing);
+		if (!housing) continue;
+		housings[housing.id] ??= { count: 0, max: GADGET_HOUSINGS[housing.size]?.mechanisms ?? null };
+		housings[housing.id].count++;
+	}
+	const overfull = Object.values(housings).filter((entry) => entry.max !== null && entry.count > entry.max).length;
+	if (overfull) warning("spycraft.warnings.housingsOver", { count: overfull });
+
+	return {
+		missionCaliber,
+		teamCaliber,
+		picks,
+		tooHigh,
+		possessions: fitted,
+		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: stored.missionItems } },
+		reserve: { limit, held },
+		upgrades,
+		carrying: { weight, load, capacity: carryingCapacity(strength), encumbrance: ENCUMBRANCE[load] },
+		protection,
+		kits,
+		housings,
+		warnings
+	};
+}

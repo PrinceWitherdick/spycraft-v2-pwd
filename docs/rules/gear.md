@@ -50,10 +50,11 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
    picks from E/S/V/W; Faction characters from G/T/V/R, limited by their organization's Tools
    rating.
 4. **Team pick.** Three players each give up 1 pick to get 1 pick at Caliber + 1.
-5. **Common Items.** Wis score at creation, then ceil(Wis/3) each mission. They are limited to a
-   ±1 gear modifier.
+5. **Common Items.** Wis score at creation, then ceil(Wis/3) each mission, at least 1. They are
+   limited to a ±1 gear modifier.
 6. **Reserve picks and Reserve Items.** Held back for use in the field, up to the Wis modifier in
-   total.
+   total. Each rise in Caliber adds 1 Reserve pick (any category) and 3 Reserve Items beyond that
+   limit (p223).
 
 **In the field (p221–224):**
 - **Request check.** Spend a Reserve pick and action dice equal to the item's Caliber. Roll d20 +
@@ -118,7 +119,13 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
 - **Weapon categories** (Table 4.77): 29 categories. Each has a proficiency (16 in total), a key
   attribute, an untrained penalty, a Damage save, and fire modes (single / burst / full auto).
 - **Gadgets:** a **housing**, whose Size sets how many mechanisms it holds, plus **mechanisms**.
-  Each mechanism costs 1 Gadget pick and has a Power Rating.
+  Each mechanism costs 1 Gadget pick and has a Power Rating. Table 4.66 (p280): Nuisance and Fine
+  hold 1, and every two Sizes after that hold 1 more, up to 6 for Enormous and Vast.
+- **Armor DR** is printed as two numbers: against hurled, melee and unarmed attacks (except
+  grenades), then against everything else (Table 4.13 note, p235).
+- **Split picks:** some tables let a higher-Caliber pick become several lower-Caliber ones, e.g.
+  "Any 2 Caliber I Electronic picks" at Caliber III, or 2–3 lower Mechanisms on the gadget table.
+  These can't be split again.
 
 ## Approximate row counts
 

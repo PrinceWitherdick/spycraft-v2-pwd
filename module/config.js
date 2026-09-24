@@ -59,8 +59,26 @@ export const GEAR_CATEGORIES = {
 	W: "weapon"
 };
 
+/** Gear category letters, in the book's order (p213). */
+export const CATEGORY_LETTERS = Object.freeze(Object.keys(GEAR_CATEGORIES));
+
 /** Mission Caliber runs I to V. */
 export const CALIBERS = [1, 2, 3, 4, 5];
+
+/** Item types that are gear an agent picks, carries or installs (Chapter 4). */
+export const GEAR_TYPES = Object.freeze(["weapon", "armor", "gear", "kit", "mechanism", "upgrade", "ammunition", "vehicle"]);
+
+/** The pick tables' vehicle groups, Tables 4.16–4.27 (p238–246). */
+export const VEHICLE_TYPES = Object.freeze([
+	"personalGround", "mount", "standardGround", "heavyGround", "personalAir", "rotaryWing", "performanceAir",
+	"serviceAir", "personalWater", "standardWater", "ship", "submarine"
+]);
+
+/** Where an upgrade goes: a weapon, armor or a vehicle (Tables 4.14, 4.28, 4.60–4.61). */
+export const UPGRADE_TARGETS = Object.freeze(["weapon", "armor", "vehicle"]);
+
+/** Armor slots: one armor, one helmet and one shield at a time, and any other protective gear (p286). */
+export const ARMOR_SLOTS = Object.freeze(["armor", "helmet", "shield", "other"]);
 
 /**
  * The focuses each focus skill offers (Cultures p125, Drive p126, Science
