@@ -540,7 +540,15 @@
       "noOpponent": "Only the GM, or a player with their own agent assigned, can activate this error.",
       "doubled": "Doubled action dice",
       "doubledHint": "An ability rolls 2 dice for each die you spend boosting this check (never more than 2).",
-      "doubledTag": "Doubled dice"
+      "doubledTag": "Doubled dice",
+      "gear": "Gear: {gear}",
+      "gearNone": "Without it",
+      "gearHave": "Have it (or a Grade I kit)",
+      "gearKit": "Grade {grade} kit",
+      "gearFails": "{gear} is needed for this check. Without it, the check fails.",
+      "gearLabel": "Gear",
+      "gearAuto": "The agent's own",
+      "gearHint": "For checks with a Gear tag: without the gear it's −4, or an automatic failure if the check can't be made without it. A kit adds its grade's benefit."
     },
     "checks": {
       "balance": "Balance",

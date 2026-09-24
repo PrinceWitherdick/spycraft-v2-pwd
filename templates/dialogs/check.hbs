@@ -48,6 +48,16 @@
 		</div>
 	</div>
 
+	<div class="form-group">
+		<label for="spycraft-check-gear">{{localize "spycraft.check.gearLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-gear" name="gearGrade">
+				{{selectOptions gearOptions selected="auto" valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.check.gearHint"}}</p>
+	</div>
+
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
 		{{#each modifierFields}}
