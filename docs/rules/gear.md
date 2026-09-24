@@ -29,6 +29,9 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
 
 - **Wealth** = the class Wealth total + Cha modifier (if positive).
 - It is split across three pools, each 1–10. Moving points between them later costs 2 for 1.
+  - Each pool starts at 1, and Wealth points raise it: the first example on p217 turns Wealth 3
+    into 2/2/2. The second example (Wealth 12 as 4/4/4) doesn't fit that. The system follows the
+    first example.
   - **Lifestyle** (Table 4.1): home, how many people it houses, a personal vehicle Caliber, and an
     **Appearance modifier** (−2 to +4). The modifier applies to Cultures, Impress, Networking and
     Profession checks.
