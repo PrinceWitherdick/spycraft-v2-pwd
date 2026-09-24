@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import {
+	abilityKey,
+	abilityLevels,
+	canGainLevel,
+	classLevels,
+	classTotals,
+	coreAbilityClasses,
+	formatGearPicks,
+	legacyAbilities,
+	maxClassLevel,
+	parseGearPicks,
+	readAbility,
+	skillPointsForLevel,
+	splitAbilities,
+	vitalityForLevel
+} from "../../module/rules/classes.js";
+
+describe("readAbility", () => {
+	it.each([
+		["Fortunes of war II", "fortunes of war", 2],
+		["Mental leap 1/session", "mental leap", 0],
+		["Ranged sneak attack +1d6", "ranged sneak attack", 0],
+		["Portable cover (1/4 cover)", "portable cover", 0],
+		["Eye of the storm ×2", "eye of the storm", 0],
+		["“Abort!”", "abort", 0],
+		["Trust me…", "trust me", 0]
+	])("reads %s", (entry, key, numeral) => {
+		expect(readAbility(entry)).toEqual({ key, numeral });
+		expect(abilityKey(entry)).toBe(key);
+	});
+});
+
+describe("splitAbilities", () => {
+	it("splits on commas outside brackets and numbers", () => {
+		expect(splitAbilities("1,000 faces, doublespeak")).toEqual(["1,000 faces", "doublespeak"]);
+		expect(splitAbilities("Versatility (4 skills), generous")).toEqual(["Versatility (4 skills)", "generous"]);
+		expect(splitAbilities("")).toEqual([]);
+	});
+
+	it("keeps a name with a comma in it whole (p74)", () => {
+		expect(splitAbilities("\"Any time, any place\", interpreter")).toEqual(["\"Any time, any place\"", "interpreter"]);
+	});
+});
+
+describe("legacyAbilities (p31)", () => {
+	// Invented classes: one gains a legacy ability at levels 2 and 4, the other at levels 3 and 6.
+	const first = { name: "First", table: [{ abilities: "" }, { abilities: "Hunch I" }, { abilities: "" }, { abilities: "Hunch II" }] };
+	const second = {
+		name: "Second",
+		table: [{ abilities: "" }, { abilities: "" }, { abilities: "Hunch I" }, { abilities: "" }, { abilities: "" }, { abilities: "Hunch III" }]
+	};
+
+	it("adds numerals across classes", () => {
+		expect(legacyAbilities([{ ...first, level: 4 }, { ...second, level: 3 }]).hunch).toEqual({ stage: 3, cap: 3, classes: ["First", "Second"] });
+	});
+
+	it("caps the total at the highest numeral any of the classes offers", () => {
+		expect(legacyAbilities([{ ...first, level: 4 }, { ...second, level: 6 }]).hunch.stage).toBe(3);
+	});
+
+	it("leaves out abilities not yet gained", () => {
+		expect(legacyAbilities([{ ...first, level: 1 }, { ...second, level: 0 }])).toEqual({});
+	});
+});
+
+describe("class tiers (p29)", () => {
+	it("gives base classes 20 levels and expert classes 10", () => {
+		expect(maxClassLevel("base")).toBe(20);
+		expect(maxClassLevel("expert")).toBe(10);
+	});
+});
+
+describe("gear pick codes (p31)", () => {
+	it("reads a class table's code", () => {
+		expect(parseGearPicks("3G, 2E, 1S")).toEqual({ G: 3, E: 2, S: 1 });
+		expect(parseGearPicks("")).toEqual({});
+	});
+
+	it("ignores letters that aren't gear categories", () => {
+		expect(parseGearPicks("2W, 1X")).toEqual({ W: 2 });
+	});
+
+	it("writes picks back in category order", () => {
+		expect(formatGearPicks({ W: 2, E: 1, S: 0 })).toBe("1E, 2W");
+	});
+});
+
+describe("classLevels", () => {
+	it("counts levels per class", () => {
+		const levels = classLevels([{ class: "a" }, { class: "a" }, { class: "b" }]);
+		expect(levels.get("a")).toBe(2);
+		expect(levels.get("b")).toBe(1);
+	});
+});
+
+describe("classTotals (p66)", () => {
+	const row = (bab, gear) => ({ bab, fortitude: 1, reflex: 0, will: 2, defense: 1, initiative: 1, wealth: 2, gear });
+	const first = { table: [row(0, "1G, 1E"), row(1, "2G, 1E")] };
+	const second = { table: [row(1, "1W")] };
+
+	it("sums each class's row at its class level", () => {
+		const totals = classTotals([{ ...first, level: 2 }, { ...second, level: 1 }]);
+		expect(totals.bab).toBe(2);
+		expect(totals.will).toBe(4);
+		expect(totals.wealth).toBe(4);
+		expect(totals.gear).toEqual({ G: 2, E: 1, W: 1 });
+	});
+
+	it("skips classes with no levels", () => {
+		expect(classTotals([{ ...first, level: 0 }]).bab).toBe(0);
+	});
+});
+
+describe("vitalityForLevel (p61)", () => {
+	it("takes the die's maximum at Career Level 1", () => {
+		expect(vitalityForLevel({ die: 10, roll: 0, conMod: 2, first: true })).toBe(12);
+	});
+
+	it("takes the roll plus Con later, at least 1", () => {
+		expect(vitalityForLevel({ die: 8, roll: 5, conMod: 1, first: false })).toBe(6);
+		expect(vitalityForLevel({ die: 8, roll: 1, conMod: -3, first: false })).toBe(1);
+	});
+
+	it("won't count a roll above the die", () => {
+		expect(vitalityForLevel({ die: 8, roll: 11, conMod: 0, first: false })).toBe(8);
+	});
+
+	it("waits for a roll", () => {
+		expect(vitalityForLevel({ die: 8, roll: 0, conMod: 0, first: false })).toBeNull();
+	});
+});
+
+describe("skillPointsForLevel (p30)", () => {
+	it("quadruples Career Level 1", () => {
+		expect(skillPointsForLevel({ perLevel: 6, intMod: 2, first: true })).toBe(32);
+	});
+
+	it("gives at least 1 a level", () => {
+		expect(skillPointsForLevel({ perLevel: 4, intMod: -5, first: false })).toBe(1);
+		expect(skillPointsForLevel({ perLevel: 4, intMod: -5, first: true })).toBe(4);
+	});
+});
+
+describe("coreAbilityClasses (p30)", () => {
+	const tiers = { a: "base", b: "base", x: "expert", y: "expert" };
+
+	it("keeps only the first base and first expert class", () => {
+		const cores = coreAbilityClasses(
+			[{ class: "a" }, { class: "b" }, { class: "a" }, { class: "x" }, { class: "y" }],
+			(id) => tiers[id]
+		);
+		expect([...cores].sort()).toEqual(["a", "x"]);
+	});
+});
+
+describe("abilityLevels (p31)", () => {
+	it("lists each ability once with the levels that name it and its latest stage", () => {
+		const rows = [{ abilities: "Fortunes of war I, fight on" }, { abilities: "" }, { abilities: "Fortunes of war II" }];
+		expect(abilityLevels(rows)).toEqual([
+			{ key: "fortunes of war", text: "Fortunes of war II", levels: [1, 3] },
+			{ key: "fight on", text: "fight on", levels: [1] }
+		]);
+	});
+});
+
+describe("canGainLevel (p29)", () => {
+	const levels = (count, id = "a") => Array.from({ length: count }, () => ({ class: id }));
+
+	it("stops at the class's last level", () => {
+		expect(canGainLevel(levels(9, "x"), "x", "expert")).toMatchObject({ allowed: true });
+		expect(canGainLevel(levels(10, "x"), "x", "expert")).toEqual({ allowed: false, reason: "classLevel", max: 10 });
+	});
+
+	it("stops at Career Level 20", () => {
+		expect(canGainLevel([...levels(10), ...levels(10, "b")], "c", "base")).toEqual({ allowed: false, reason: "careerLevel", max: 20 });
+	});
+});
