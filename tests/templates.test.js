@@ -7,6 +7,7 @@ import {
 	ATTRIBUTES,
 	CLASS_TIERS,
 	GEAR_CATEGORIES,
+	GEAR_TYPES,
 	GRANT_TYPES,
 	INSIGHT_TARGETS,
 	PROFICIENCIES,
@@ -23,13 +24,13 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
-import { ARMOR_TYPES, KIT_GRADES, PICK_SOURCES } from "../module/rules/gear.js";
+import { ARMOR_TYPES, KIT_GRADES, LOADS, PICK_SOURCES } from "../module/rules/gear.js";
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
-const AgentSheetTabs = ["main", "skills", "career", "wealth", "notes"];
+const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "notes"];
 
 const root = join(import.meta.dirname, "..");
 const systemManifest = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
@@ -94,8 +95,10 @@ describe("localization", () => {
 		...under("upgradeTargets", UPGRADE_TARGETS),
 		...under("armorSlots", ARMOR_SLOTS),
 		...under("armorTypes", Object.keys(ARMOR_TYPES)),
+		...under("loads", LOADS),
 		...under("sizes", Object.keys(SIZES)),
 		...under("damageTypes", [...new Set(Object.values(DAMAGE_TYPES))]),
+		...under("loadout.groups", GEAR_TYPES),
 		...under("gear.kitEffects", Object.keys(KIT_GRADES)),
 		...under("gearColumns", [...gearColumnLabels(), "caliber", "category", "weaponCategory", "slot", "armorType", "grade", "target",
 			"vehicleType", "ground", "air", "water", "stockpiles"]),

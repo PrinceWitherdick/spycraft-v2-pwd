@@ -877,6 +877,41 @@
 	gap: 0.35rem;
 }
 
+.spycraft-agent .spycraft-picks input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-agent .spycraft-inventory select {
+	flex: 0 0 9rem;
+	height: 1.6rem;
+	font-size: 0.8rem;
+}
+
+.spycraft-agent .spycraft-inventory__caliber {
+	flex: none;
+	min-width: 1.75rem;
+	text-align: center;
+	font-weight: bold;
+}
+
+.spycraft-agent .spycraft-item--unmet .spycraft-inventory__caliber {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-agent .spycraft-inventory__toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.15rem;
+	flex: none;
+}
+
+.spycraft-agent .spycraft-inventory .spycraft-item__text > .spycraft-muted {
+	font-size: 0.8rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .spycraft .spycraft-gear-item__grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

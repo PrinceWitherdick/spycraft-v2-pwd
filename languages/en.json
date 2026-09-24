@@ -149,7 +149,9 @@
       "name": "Name",
       "attributes": "Attributes",
       "notes": "Notes",
-      "placeholder": "This sheet is a placeholder while the system is being built."
+      "placeholder": "This sheet is a placeholder while the system is being built.",
+      "limits": "Limits",
+      "effects": "Effects"
     },
     "agent": {
       "tabs": {
@@ -157,7 +159,8 @@
         "skills": "Skills",
         "career": "Career",
         "wealth": "Wealth",
-        "notes": "Notes"
+        "notes": "Notes",
+        "gear": "Gear"
       },
       "noClass": "No class yet",
       "careerLevel": "Career Level",
@@ -179,7 +182,7 @@
       "pointBuy": "Point buy: {spent} of {budget} points spent, {remaining} left.",
       "combat": "Combat",
       "defense": "Defense",
-      "defenseHint": "10 + class {class} + Dex {mod} + origin {origin}. Armor may cap it.",
+      "defenseHint": "10 + class {class} + Dex {mod} + origin {origin} + armor and load {armor}.",
       "initiative": "Initiative",
       "bab": "Base attack",
       "melee": "Melee",
@@ -276,14 +279,14 @@
       "alternativesValue": "Any {count} options from lower Lifestyles",
       "possessions": "Personal gear picks",
       "missionCash": "Cash each mission",
-      "gearPicks": "Gear picks each mission",
-      "gearPicksHint": "From the class tables, before the Charisma adjustment.",
       "missingClass": "(missing class)",
       "vitalityRoll": "Vitality for {name}, Career Level {level}",
       "maxCareerLevel": "Career Level can't go above {max}.",
       "maxClassLevel": "{name} has only {max} levels.",
       "actionDiceHint": "Action dice left this session. Each session starts with {start}.",
-      "dr": "DR"
+      "dr": "DR",
+      "drHint": "Damage reduction from worn armor: against melee, unarmed and hurled attacks / against everything else.",
+      "reflexArmorHint": "Includes the armor check penalty {acp}."
     },
     "warnings": {
       "pointBuyRange": "{count} bought attribute score(s) are outside 8–18.",
@@ -827,6 +830,13 @@
       "M": "Moderate",
       "F": "Full"
     },
+    "loads": {
+      "light": "Light",
+      "medium": "Medium",
+      "heavy": "Heavy",
+      "extreme": "Extreme",
+      "overloaded": "Overloaded"
+    },
     "sizes": {
       "N": "Nuisance",
       "F": "Fine",
@@ -1320,6 +1330,69 @@
       "housingSummary": "{count} of {max} Mechanisms",
       "vehicleSummary": "Speed {cruise}/{top} MPH, Defense {defense}, Damage save {save}",
       "qualityUnknown": "Not a quality the book lists."
+    },
+    "loadout": {
+      "mission": "Mission gear",
+      "caliberLine": "Mission Caliber {caliber}; a team pick may reach Caliber {team}.",
+      "classPicks": "Class picks: {picks}",
+      "noClassPicks": "The agent's classes give no mission picks.",
+      "category": "Category",
+      "classColumn": "Class",
+      "spent": "Spent",
+      "reserve": "Reserve",
+      "trades": "Traded",
+      "tradesHint": "Picks traded for upgrades. Each gives 2 × the mission's Caliber upgrades in its category.",
+      "spentHint": "Mission picks, Reserve picks held, a team pick given and picks traded for upgrades.",
+      "charismaBonus": "Charisma adds {count} pick(s) from {categories}; {used} used.",
+      "charismaPenalty": "Charisma removes {count} pick(s), from any category.",
+      "total": "{spent} of {allowed} picks spent.",
+      "teamPick": "Team pick given",
+      "teamPickHint": "Three agents each give up a pick for one team pick, chosen as if the Caliber were 1 higher.",
+      "none": "None",
+      "reserveTitle": "Reserve",
+      "reserveItems": "Reserve Common Items",
+      "bonusPicks": "Extra picks",
+      "bonusItems": "Extra Items",
+      "bonusHint": "Each rise in Caliber gives 1 Reserve pick in any category and 3 Reserve Common Items. These don't count toward the Wisdom limit.",
+      "reserveLimit": "{held} of {limit} held back (Wisdom modifier).",
+      "requestCheck": "Request check",
+      "requestBonus": "Request {bonus}",
+      "gearCheck": "Gear check",
+      "gearCheckBonus": "Gear check {bonus}",
+      "upgrades": "Upgrades",
+      "upgradesLine": "{category} {used}/{allowed}",
+      "upgradesHint": "Upgrades installed against those that came with items and those bought by trading picks.",
+      "commonItems": "Common Items",
+      "personalItems": "Personal: {count} of {allowed}",
+      "missionItems": "This mission: {count} of {allowed}",
+      "commonItemsHint": "Everyday things that don't need a pick. None may give more than a ±1 gear modifier.",
+      "possessions": "Possessions",
+      "possessionSlot": "{count}/{caliber}: {used} used",
+      "carrying": "Carrying",
+      "weight": "{weight} lbs.",
+      "capacity": "Light to {light}, medium to {medium}, heavy to {heavy}, extreme to {extreme} lbs.",
+      "load": "Load",
+      "encumbrance": "Defense {defense}, armor check {acp}, Speed {speed} ft.",
+      "immobile": "Can't move or throw",
+      "resistances": "Resistances",
+      "armorCheck": "Armor check",
+      "inventory": "Inventory",
+      "empty": "No gear yet. Drop items from the Gear compendiums onto the sheet, or use + to add a blank one.",
+      "groups": {
+        "weapon": "Weapons",
+        "armor": "Armor and Protective Gear",
+        "gear": "Gear",
+        "kit": "Kits",
+        "mechanism": "Gadget Mechanisms",
+        "upgrade": "Upgrades",
+        "ammunition": "Ammunition",
+        "vehicle": "Vehicles"
+      },
+      "attack": "Attack",
+      "attackUntrained": "{bonus} untrained",
+      "cannotAttack": "Trained only",
+      "overCaliber": "Above the mission's Caliber",
+      "create": "Add"
     }
   }
 }

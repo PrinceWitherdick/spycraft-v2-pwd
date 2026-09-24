@@ -1,0 +1,139 @@
+<section class="tab spycraft-tab {{tabs.gear.cssClass}}" data-tab="gear" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.loadout.mission"}}
+			<span class="spycraft-muted {{#if gear.picks.over}}spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
+		</h2>
+		<p class="spycraft-hint">{{gear.caliberLine}} {{gear.classPicksLine}}</p>
+		<table class="spycraft-table spycraft-picks">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.loadout.category"}}</th>
+					<th scope="col">{{localize "spycraft.loadout.classColumn"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.loadout.spentHint'}}">{{localize "spycraft.loadout.spent"}}</th>
+					<th scope="col">{{localize "spycraft.loadout.reserve"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.loadout.tradesHint'}}">{{localize "spycraft.loadout.trades"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each gear.categories}}
+				<tr class="{{#if bad}}spycraft-row--bad{{/if}}">
+					<th scope="row">{{label}}</th>
+					<td>{{class}}{{#if charisma}} <span class="spycraft-muted">+{{charisma}}</span>{{/if}}</td>
+					<td>{{spent}}</td>
+					<td><input type="number" name="system.gear.reserve.picks.{{key}}" value="{{reserve}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.loadout.reserve'}}"></td>
+					<td>{{#if tradable}}<input type="number" name="system.gear.upgradeTrades.{{key}}" value="{{trades}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.loadout.trades'}}">{{/if}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{#if gear.charismaLine}}<p class="spycraft-hint">{{gear.charismaLine}}</p>{{/if}}
+		<div class="form-group">
+			<label for="{{rootId}}-team-pick">{{localize "spycraft.loadout.teamPick"}}</label>
+			<div class="form-fields">
+				<select id="{{rootId}}-team-pick" name="system.gear.teamPick">
+					{{selectOptions gear.teamPickOptions selected=system.gear.teamPick valueAttr="value" labelAttr="label"}}
+				</select>
+			</div>
+			<p class="hint">{{localize "spycraft.loadout.teamPickHint"}}</p>
+		</div>
+		{{#if gear.upgrades}}
+		<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.loadout.upgradesHint'}}">{{localize "spycraft.loadout.upgrades"}}: {{gear.upgrades}}</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.loadout.reserveTitle"}}
+			<span class="spycraft-muted {{#if gear.reserveOver}}spycraft-hint--bad{{/if}}">{{gear.reserveLine}}</span>
+		</h2>
+		<div class="spycraft-stats">
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.loadout.reserveItems"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.gear.reserve.items" value="{{system.gear.reserve.items}}" min="0" step="1"></span>
+			</label>
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.loadout.bonusHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.loadout.bonusPicks"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.gear.reserve.bonusPicks" value="{{system.gear.reserve.bonusPicks}}" min="0" step="1"></span>
+			</label>
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.loadout.bonusHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.loadout.bonusItems"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.gear.reserve.bonusItems" value="{{system.gear.reserve.bonusItems}}" min="0" step="1"></span>
+			</label>
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.loadout.commonItemsHint'}}">{{localize "spycraft.loadout.commonItems"}}</h2>
+		<h3 class="spycraft-subheading {{#if gear.personalOver}}spycraft-hint--bad{{/if}}">{{gear.personalLabel}}</h3>
+		<string-tags name="system.gear.commonItems" value="{{gear.personalItems}}"></string-tags>
+		<h3 class="spycraft-subheading {{#if gear.missionOver}}spycraft-hint--bad{{/if}}">{{gear.missionLabel}}</h3>
+		<string-tags name="system.gear.missionItems" value="{{gear.missionItems}}"></string-tags>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.loadout.possessions"}}
+			<span class="spycraft-muted">{{system.wealth.possessionPicks}}</span>
+		</h2>
+		<p class="spycraft-hint {{#if gear.possessionsOver}}spycraft-hint--bad{{/if}}">{{gear.possessions}}</p>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.loadout.carrying"}}</h2>
+		<dl class="spycraft-facts">
+			<dt>{{localize "spycraft.loadout.load"}}</dt>
+			<dd class="{{#if gear.encumbered}}spycraft-hint--bad{{/if}}">{{gear.load}} ({{gear.weight}})</dd>
+			<dt>{{localize "spycraft.sheet.limits"}}</dt>
+			<dd>{{gear.capacity}}</dd>
+			{{#if gear.encumbered}}
+			<dt>{{localize "spycraft.sheet.effects"}}</dt>
+			<dd>{{gear.encumbrance}}</dd>
+			{{/if}}
+			<dt>{{localize "spycraft.agent.dr"}}</dt>
+			<dd data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{gear.dr}}</dd>
+			{{#if gear.resistances}}
+			<dt>{{localize "spycraft.loadout.resistances"}}</dt>
+			<dd>{{gear.resistances}}</dd>
+			{{/if}}
+			<dt>{{localize "spycraft.loadout.armorCheck"}}</dt>
+			<dd>{{gear.acp}}</dd>
+		</dl>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.loadout.inventory"}}</h2>
+		{{#unless gear.hasItems}}<p class="spycraft-placeholder">{{localize "spycraft.loadout.empty"}}</p>{{/unless}}
+		{{#each gear.groups}}
+		{{#if shown}}
+		<h3 class="spycraft-subheading">
+			{{label}}
+			{{#if @root.editable}}<a class="spycraft-icon" data-action="createItem" data-type="{{type}}" data-tooltip="{{localize 'spycraft.loadout.create'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		</h3>
+		{{#if items.length}}
+		<ul class="spycraft-items spycraft-inventory">
+			{{#each items}}
+			<li class="spycraft-item {{#if overCaliber}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
+				<img src="{{img}}" alt="">
+				<span class="spycraft-item__text">
+					<span class="spycraft-item__name">{{name}}{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}</span>
+					<span class="spycraft-muted">{{info}}</span>
+				</span>
+				<span class="spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
+				{{#if @root.editable}}
+				<select data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
+					{{selectOptions sourceOptions selected=source valueAttr="value" labelAttr="label"}}
+				</select>
+				{{#if wearable}}<label class="spycraft-inventory__toggle" data-tooltip="{{localize 'spycraft.gear.worn'}}"><input type="checkbox" data-item-field="system.worn" {{checked worn}}><i class="fa-solid fa-shirt" inert></i></label>{{/if}}
+				<label class="spycraft-inventory__toggle" data-tooltip="{{localize 'spycraft.gear.carried'}}"><input type="checkbox" data-item-field="system.carried" {{checked carried}}><i class="fa-solid fa-suitcase" inert></i></label>
+				<a class="spycraft-icon" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+				<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{/if}}
+		{{/if}}
+		{{/each}}
+	</section>
+</section>
