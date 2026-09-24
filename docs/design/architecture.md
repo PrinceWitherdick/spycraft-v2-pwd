@@ -40,34 +40,127 @@ flags, error range, tags, cooperation and retry. The roll dialog chooses a check
 
 ## Derived stats (M1)
 
-`AgentModel.prepareDerivedData` does the following:
-1. Reads its class items and totals BAB, saves, Defense, Initiative, Wealth and gear picks per
-   level.
-2. Applies attribute modifiers and origin grants. Many grants scale at Career Level breakpoints
-   (4/8/12/16/20 or 5/10/15/20).
-3. Computes vitality max, wounds max, action dice (`actionDice`), max ranks and result caps.
+**What the agent stores** (`module/data-models/agent.js`), all of it typed or picked by the player:
+- bought attribute scores (`base`), plus a `bonus` for everything that isn't the Talent or a level
+  increase;
+- `advancement`: one entry per Career Level, in order, holding the class's item id, the vitality
+  roll and, at Levels 4/8/12/16/20, the attribute raised;
+- skill ranks, a misc modifier, and focuses and fortes as string sets;
+- proficiencies, Interests, allegiance, Reputation or Net Worth, and the Wealth split;
+- vitality and wound `damage` taken, not their current values. The maximums are derived, so the
+  current value (`max - damage`) follows them when a level, a class, Con or an origin changes.
+  Anything that sets a current value goes through `AgentModel#healthUpdate`: the sheet header's
+  inputs, the `modifyTokenAttribute` hook for token bars, and healing with action dice.
 
-Legacy abilities add their numerals across classes. Only the first base class's and first expert
-class's core abilities apply.
+**Classes keep their table on the item** (`ClassModel.table`, one row per class level, with running
+totals as the book prints them). A class's level on an agent is the number of `advancement` entries
+naming it, so the same item works in a compendium and on a sheet. Order matters, because Career
+Level 1 takes maximum vitality and ×4 skill points, and core abilities come only from the first
+base class and the first expert class.
+
+**Talents and Specialties carry `grants`**: a list of small typed records such as
+`{type: "insight", key: "reflex", value: 1, levels: "4/8/12/16/20"}`. `GRANT_TYPES` in
+`module/config.js` lists the types. A key of `"any"` (or `"lowest"`/`"highest"` for attributes)
+leaves the choice to the player, stored in `choice` on the owned item. Benefits the sheet can't
+apply yet are `note` grants, which it only lists.
+
+**`deriveAgent` does the work** (`module/rules/agent.js`). The model hands it plain objects and
+merges the result back in. Derived keys must never shadow stored ones, and a test checks this. It:
+1. applies the Talent and the level increases to the bought scores;
+2. walks `advancement` in order for vitality, skill points (using the Int of the level they came
+   from, since later changes aren't retroactive, p19) and entry rules;
+3. sums every class's table row at its class level (BAB, saves, Defense, Initiative, Wealth, gear
+   picks);
+4. adds grants, keeping only the best insight bonus per target;
+5. works out skills, focuses, Wealth and the Table 1.3 allowances;
+6. returns `warnings` (localization keys with data) for anything that needs a look, such as
+   overspent points, an unchosen increase or an unrolled vitality die.
+
+**Known simplifications:**
+- A skill is a class skill if any class the agent has levels in lists it (p30). The book's stricter
+  reading (p66) prices each point by the class it came from.
+- The Charisma adjustment to gear picks waits for M4.
 
 ## Rolls and the critical workflow (M2)
 
-- **The check roll** is a custom `Roll` subclass: d20 + modifiers. The modifiers go through a
-  stacking engine in `module/rules/`: best-of per named type, only one discretionary modifier, and
-  unnamed modifiers stacking. The result is capped by the result cap.
-- **The chat card** shows the natural roll, total, cap, threat and error. It then offers buttons:
-  - **Boost** (the roller's owner). Spends action dice, which explode, and adds them. Allowed until
-    the outcome is settled or an error has been activated.
-  - **Activate threat** (the roller's owner). Spends dice to make a critical.
-  - **Activate error** (the GM, or the opposing player). Spends dice to make a critical failure.
-- **The action-die pool** lives on the agent: current dice and die size. The GC's pool is a world
-  setting shown in a small GM panel.
-- **Secret and passive checks** roll as GM-only (blind) messages. They can't be boosted and get no
-  synergy.
+**Rules** (pure, in `module/rules/`):
+- `modifiers.js`: the stacking engine. Named types keep their best bonus and worst penalty, each
+  held to its range. Discretionary modifiers fold into a single ±4. Unnamed ones stack.
+- `checks.js`:
+  - threat and error ranges, take 10/20 legality, focus and multi-tasking rules;
+  - `assembleCheck` / `assembleKnowledgeCheck`, which turn an agent's skill and the dialog's
+    choices into a bonus, cap and ranges;
+  - `resolveCheck`, which works out the outcome;
+  - opposed, cooperative, team and directed helpers.
+- `checks-table.js`: the 100 skill/check rows. The check descriptions (p108–171) are the source.
+  Where Table 2.9 disagrees with a description, the description wins and the row carries a comment.
+- `check-card.js`: the card's state and the changes it allows (boost, threat, error, DC).
+- `action-dice.js`: exploding-dice formulas, GC session dice, GC die sizes and award XP.
 
-The card state (dice spent, crit activated) lives in message flags, so all clients see the same
-buttons. Any updates that need GM permission go through the system socket (`"socket": true` in
-`system.json`).
+**Two readings of the book to know about:**
+- A roll in the threat range lifts the cap before success is judged (p98).
+- Action dice always go on after the cap, whether or not the roll was over it. The book only
+  spells out the over-the-cap case (p91). Reading it this way means boosting never lowers a total.
+
+**The roll** (`module/actions/check.js`):
+- A dialog picks the check and attribute, focus, forte, synergy, modifiers, DC, take 10/20,
+  multi-tasking and Hail Maries.
+- The d20 is a plain `Roll`. Hail Mary dice are spent before it's rolled.
+
+**The chat card** (`module/chat/check-card.js`) shows the natural roll, modifiers (with the ones
+that don't stack struck through), boosts, cap, ranges and outcome. Its buttons are added per user
+when the card renders:
+- **Boost** (the roller's owner): spends 1 die, which explodes, and adds it. Not allowed on passive
+  checks, when taking 10/20, or once an error is activated.
+- **Activate threat** (the roller's owner): spends the threat's price (1, or 2 when
+  multi-tasking), then any extra dice.
+- **Activate error**: by the GM, from the GC's pool, or by another player spending their own
+  assigned agent's dice. Only allowed before any boost (p64).
+- **Set DC** (the GM).
+
+**Secret and passive checks** post as blind messages:
+- Secret checks can still be boosted blind (p91). The roller's player sees only a Boost button on
+  the hidden card.
+- Passive checks can't be boosted and get no synergy.
+
+**Card state** (dice spent, crits activated) lives in the message's `check` flag, so all clients
+see the same card. A user who doesn't own the message asks the active GM to record the change
+through the `spycraft-v2.changeCheck` user query (`CONFIG.queries`), rather than a raw socket.
+
+**Pools:**
+- An agent's pool is `system.actionDice.value`, plus an `awarded` count for serial XP. The die size
+  and the session's starting count are derived.
+- The GC's pool, the mission Caliber, the Threat Level and whether the scene is dramatic are world
+  settings. GMs use the Action Dice panel on the Token controls to:
+  - start a session;
+  - set the Threat Level (blank means the team's default, p425);
+  - mark a scene dramatic;
+  - record hints and Caliber rises;
+  - award dice;
+  - roll a GC die of any size.
+- Starting a session gives each agent 1 extra die per 2 points the Threat Level is above the team's
+  average Career Level (p63).
+- **Dramatic GC dice** explode on a 1 as well as the maximum (p426). The system registers its own
+  `xe` Die modifier for this in `module/dice.js`. Foundry's `x` only takes one target.
+- **Doubled dice:** the roll dialog has a "doubled action dice" option that stores `perDie: 2` on
+  the card, so each boost rolls 2 dice (p65). The one ability the book names, the Soldier's
+  *accurate*, applies to attack checks, so M5 should set this from class data instead of asking.
+
+**Group checks** (p93–94):
+- **The GM's window.** The Group Check window (Token controls) posts a group card: the kind of
+  check, the check itself (each opposed side may pick its own), who takes part, who leads, the DC,
+  and for opposed checks an optional GC side with a flat bonus.
+- **Rolling.** Participants roll from the card with the ordinary dialog, and their check cards link
+  back to it (`check.group`). `module/rules/group-checks.js` decides who may roll next:
+  - team: only the highest- or lowest-bonus member;
+  - cooperative: the leader first, then helpers, at the helper DC;
+  - directed: only the tutor, in secret.
+- **Keeping it current.** The active GM's client watches linked cards and re-renders the group
+  card's summary: the team roller, the helper DC and totals, the opposed ranking and roll-offs, and
+  who can learn from a directed check. For a cooperative check it also writes the helpers' total to
+  the leader's card (`cooperative` in the card state), where it restacks with the leader's own
+  synergy.
+- **Secrecy.** Results from secret or passive cards show only as "Rolled" on the group card.
 
 ## Combat (M5)
 
@@ -97,11 +190,60 @@ rather than reading settings themselves, so they stay pure and testable.
 
 ## Compendium data (M3, M4)
 
-- Sources are JSON files in `packs/src/<pack>/`, built by `npm run pack`. The first pack added to
-  `system.json` should also add `npm run pack` to CI.
+- Sources are JSON files in `packs/src/<pack>/`, built by `npm run pack` (CI runs it too). Four packs
+  sit in a "Characters" compendium folder:
+  - `classes`, foldered by tier;
+  - `talents`;
+  - `specialties`;
+  - `feats`, foldered by tree.
 - **Every entry sets `system.source`**, e.g. "Spycraft 2.0 Rulebook p174". This meets OGL §8.
 - **Descriptions are short and functional, and in our own words.** Flavor text comes only from the
   importer.
+- **Ids are stable**, a hash of pack and name (`scripts/parse/documents.js`), so
+  `@UUID[Compendium.<system>.feats.Item.<id>]` links between entries survive rebuilds.
+- `tests/packs.test.js` holds the sources to all of this. It also checks that every prerequisite
+  names a real feat, that every ability a class table lists has a description, and that every
+  grant is valid.
+
+**How the sources are made** (`docs/extraction.md`): `npm run parse` writes the parsed fields and
+keeps the written ones.
+- Parsed: names, pages, trees, prerequisites, class numbers, class skills and tables.
+- Written: descriptions, ability descriptions and origin grants.
+
+## Character options (M3)
+
+**Prerequisites** (`module/rules/prerequisites.js`):
+- Feats and expert classes store their prerequisites as text in the book's own shorthand, e.g.
+  `"BAB +12, Cleave Mastery"` or `"Int 15, Mechanics 4 or Science 4, Techie"`. The data models
+  derive `requirements` from it with `parsePrerequisites`.
+- `checkPrerequisites` tests the terms against facts the agent derivation gathers: current scores,
+  BAB, class Defense, Career Level, ranks and focuses, proficiencies, Lifestyle and the other
+  feats.
+- Some terms can't be checked (sneak attack dice, a Career Level 1 only feat after Level 1). They
+  come back as `unknown` rather than failing.
+- **Feats:** a feat that a class or Specialty grants by name has its prerequisites waived (p173).
+  The player ticks `waived` on the owned feat, and the sheet stops warning about it.
+- **Expert classes:** checked without the class's own BAB and Defense, since bonuses gained inside
+  a class can't qualify for it (p66). The class's own skill ranks can't be told apart and still
+  count. The Virtuoso's key skill depends on a choice made inside the class, so its description
+  covers that requirement instead.
+
+**Class abilities:**
+- A class item carries `abilities` (name and description) next to its table.
+- A table entry such as "Fortunes of war II" or "Mental leap 1/session" finds its description
+  through `abilityKey`, which ignores case, punctuation, numerals, uses, bonuses and bracketed notes.
+- The Career tab lists each ability once, with the levels it came at and an expandable
+  description.
+- **Legacy abilities** (p31) are those with a Roman numeral. `legacyAbilities` adds the numerals
+  from each class, capped at the highest numeral any of the agent's classes offers.
+
+**Origins:**
+- Talents and Specialties are grants.
+- Two grant types came with M3:
+  - `bonus`: an untyped bonus to an insight target, which stacks (Brainy's Knowledge bonus, for
+    example);
+  - `lifestyle` and `possessions`: bonuses that raise those Wealth statistics.
+- Benefits the sheet can't apply are `note` grants. Their text is in our own words.
 
 ## The in-app importer (M8, optional)
 

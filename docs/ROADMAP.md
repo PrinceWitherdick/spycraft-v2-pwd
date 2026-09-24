@@ -10,7 +10,7 @@ each one are in `docs/design/architecture.md`; the rules are in `docs/rules/`.
 - Rules reference, and the `npm run extract` pipeline stage.
 - Core tables encoded and tested: attributes, Table 1.3, result caps, Request DC.
 
-## M1: Agent sheet
+## M1: Agent sheet (built; to be checked in a Foundry world)
 - Class items with per-level tables. Derived BAB, saves, Defense, Initiative, vitality, wounds and
   Wealth.
 - Talent and specialty grants applied as data.
@@ -18,17 +18,25 @@ each one are in `docs/design/architecture.md`; the rules are in `docs/rules/`.
 - Character-creation helpers: point-buy validation, skill-point budget.
 - Faction (Reputation) or Freelance (Net Worth), and Lifestyle / Possessions / Spending Cash.
 
-## M2: Rolls and action dice
+The simplifications left for later are listed under "Derived stats (M1)" in
+`docs/design/architecture.md`.
+
+## M2: Rolls and action dice (built; to be checked in a Foundry world)
 - Check roll with the modifier-stacking engine and result caps.
 - Chat card with Boost, Activate threat and Activate error. Exploding action dice.
 - Agent action-die pool, and the GC pool with a GM panel.
-- Skill checks table (~100 checks) as data. Knowledge, cooperative, opposed and team checks.
+- Skill checks table (100 rows) as data. Knowledge checks.
+- Cooperative, opposed, team and directed checks, from a GM's Group Check window.
+- Threat Level (default or set by the GM) and its bonus dice. Dramatic-scene GC dice. Doubled
+  action dice.
 
-## M3: Character compendiums
-- Classes (12 base, 18 expert), 28 talents, 40 specialties, ~310 feats with structured
-  prerequisites.
-- A parsing stage from `.extract/` to reviewed JSON in `packs/src/`, following the PI checklist in
-  `docs/LEGAL.md`.
+## M3: Character compendiums (built; to be checked in a Foundry world)
+- Compendiums: 30 classes (12 base, 18 expert) with every ability described, 28 Talents and 40
+  Specialties with their benefits as grants, and 314 feats in 13 trees.
+- Prerequisites for feats and expert classes, checked on the agent sheet.
+- Legacy abilities stack across classes.
+- The parse stage (`npm run parse`), which reads `.extract/` into `packs/src/`, keeps written text
+  on re-runs. `npm run overlap` checks the descriptions are in our own words.
 
 ## M4: Gear
 - Pick allocation per mission (class codes, Charisma adjustment, Reserve picks, team picks).
