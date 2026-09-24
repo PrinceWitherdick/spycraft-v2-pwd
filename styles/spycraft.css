@@ -1,0 +1,79 @@
+/* Placeholder styling until the agent sheet design lands (milestone M1). */
+
+.spycraft .spycraft-page {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.5rem;
+}
+
+.spycraft .spycraft-header {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.spycraft .spycraft-header__img {
+	width: 64px;
+	height: 64px;
+	object-fit: cover;
+	border: none;
+	flex: none;
+}
+
+.spycraft .spycraft-header__text {
+	flex: 1;
+}
+
+.spycraft .spycraft-header__name {
+	font-size: 1.5rem;
+	height: auto;
+}
+
+.spycraft .spycraft-header__type {
+	margin: 0.25rem 0 0;
+	opacity: 0.7;
+}
+
+.spycraft .spycraft-heading {
+	font-size: 1.1rem;
+	margin: 0 0 0.25rem;
+	border-bottom: 1px solid currentColor;
+}
+
+.spycraft .spycraft-attributes__grid {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 0.5rem;
+}
+
+.spycraft .spycraft-attribute {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-attribute__label {
+	font-size: 0.8rem;
+	text-transform: uppercase;
+}
+
+.spycraft .spycraft-attribute input {
+	width: 3.5rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-attribute__mod {
+	font-weight: bold;
+}
+
+.spycraft .spycraft-notes prose-mirror {
+	min-height: 8rem;
+}
+
+.spycraft .spycraft-placeholder {
+	font-style: italic;
+	opacity: 0.6;
+}

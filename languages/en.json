@@ -1,0 +1,39 @@
+{
+  "TYPES": {
+    "Actor": {
+      "agent": "Agent",
+      "npc": "NPC",
+      "vehicle": "Vehicle"
+    },
+    "Item": {
+      "class": "Class",
+      "talent": "Talent",
+      "specialty": "Specialty",
+      "feat": "Feat",
+      "weapon": "Weapon",
+      "armor": "Armor",
+      "gear": "Gear"
+    }
+  },
+  "spycraft": {
+    "attributes": {
+      "str": "Strength",
+      "dex": "Dexterity",
+      "con": "Constitution",
+      "int": "Intelligence",
+      "wis": "Wisdom",
+      "cha": "Charisma"
+    },
+    "sheet": {
+      "name": "Name",
+      "attributes": "Attributes",
+      "notes": "Notes",
+      "placeholder": "This sheet is a placeholder while the system is being built."
+    },
+    "item": {
+      "source": "Source",
+      "sourceHint": "Book and page this entry comes from, e.g. \"Spycraft 2.0 Rulebook p174\".",
+      "description": "Description"
+    }
+  }
+}

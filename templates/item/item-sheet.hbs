@@ -1,0 +1,26 @@
+<div class="spycraft-page">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{item.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{item.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			<p class="spycraft-header__type">{{typeLabel}}</p>
+		</div>
+	</header>
+
+	<div class="form-group">
+		<label for="{{rootId}}-source">{{localize "spycraft.item.source"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-source" type="text" name="system.source" value="{{system.source}}" autocomplete="off">
+		</div>
+		<p class="hint">{{localize "spycraft.item.sourceHint"}}</p>
+	</div>
+
+	<section class="spycraft-notes">
+		<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
+		{{#if editable}}
+		<prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
+		{{else}}
+		<div class="editor-content">{{{enrichedDescription}}}</div>
+		{{/if}}
+	</section>
+</div>

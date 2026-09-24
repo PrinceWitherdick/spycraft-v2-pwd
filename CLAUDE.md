@@ -1,0 +1,66 @@
+# Spycraft 2.0 for Foundry VTT (unofficial)
+
+A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
+checkout, and Foundry loads it from `Data/systems/spycraft-v2`.
+
+## Legal rules (read before touching data)
+
+Full details are in `docs/LEGAL.md`.
+
+- **Never commit the rulebook PDF or anything in `.extract/`.** Every PDF page carries a purchase
+  watermark with the buyer's name and order number. `tests/legal/no-book-leaks.test.js` enforces
+  this, so don't weaken it.
+- **Mechanics are Open Game Content (OGL v1.0a)** and may be committed: numbers, tables,
+  prerequisites, formulas, check data.
+- **Product Identity may not be committed:**
+  - the setting's organizations, Factions, code names, characters and named gadgets;
+  - story text, quotes and flavor prose;
+  - all art and page layouts.
+- **Write descriptions in our own words.** Every compendium entry sets `system.source`, e.g.
+  "Spycraft 2.0 Rulebook p174".
+- **Test fixtures** are hand-written paraphrases, never pasted book text.
+
+## The rulebook
+
+- **Location:** `Z:\Foundry\Books\Spycraft_2.0_Rulebook_Second_Printing.pdf`. It's outside Foundry's
+  `Data/` folder on purpose, because Foundry serves `Data/` to players.
+- **Extracting text:** `npm run extract -- --pages a-b [--layout]` writes cleaned page text to
+  `.extract/pages/`. See `docs/extraction.md`.
+- **Page numbers:** code and docs cite **PDF page = printed page + 2**.
+- **Where to look first:** `docs/rules/` summarizes every chapter with page ranges. Verify numbers
+  on the cited page before encoding them.
+
+## Commands
+
+```sh
+npm test          # vitest: rules tables, templates/localization, leak guard
+npm run lint      # eslint flat config
+npm run build     # esbuild bundle to dist/ (CI checks it builds)
+npm run extract   # rulebook -> .extract/pages (local only)
+npm run pack      # packs/src -> packs (run with Foundry closed)
+npm run unpack    # packs -> packs/src
+```
+
+## Code conventions
+
+These match `../mythic-bastionland-pwd`.
+
+- **System id:** write it only in `module/system-id.js`. Import `SYSTEM_ID`, `templatePath()` and
+  `packId()` from there; ESLint rejects the literal anywhere else.
+- **Rules code:** `module/rules/` holds pure functions with no Foundry globals. Each one has tests
+  in `tests/rules/` and cites the book page in a comment.
+- **Data models:** store only what's entered by hand, and derive the rest in `prepareDerivedData`.
+- **Sheets:** `HandlebarsApplicationMixin(ActorSheetV2/ItemSheetV2)`. Templates go in
+  `templates/`.
+- **Naming:** CSS classes use the `spycraft-` prefix, localization keys `spycraft.*`, and every key
+  goes in `languages/en.json`. The templates test checks the keys exist.
+- **Formatting:** tabs, double quotes, LF (see `.editorconfig`).
+- **Git:** the default branch is `main`, and `git init -b` isn't available on this machine's git
+  2.22.
+
+## Where things are
+
+- `docs/rules/`: the rules reference.
+- `docs/design/architecture.md`: how the system fits together.
+- `docs/ROADMAP.md`: milestones M1–M8.
+- `docs/LEGAL.md`: the OGL and Product Identity rules.

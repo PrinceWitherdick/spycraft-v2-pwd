@@ -1,0 +1,86 @@
+# What we can and can't put in this repo
+
+The short version: **game mechanics yes; the book, its prose, its art and its setting no.**
+
+This is a plain-English working guide, not legal advice. If the project ever goes public, read
+the "Before any public release" section first.
+
+## Why mechanics are fine
+
+The *Spycraft 2.0 Rulebook* (AEG, 2005) was published under the Open Game License v1.0a. Its OGL
+page (PDF p471) says:
+
+- "Subject to the Product Identity designation above, all portions of the Spycraft 2.0 Rulebook are
+  designated as Open Gaming Content."
+- AEG's "clear and expressed intent" is "to add all classes, skills, feats, gear, and NPC statistics
+  contained in this volume to the canon of Open Game Content".
+
+So class tables, skills and their checks, feats, gear statistics, NPC grades and the rules math are
+all Open Game Content (OGC). We may reproduce and adapt them, provided we meet the license terms
+below. That is a much better position than Mythic Bastionland, where nothing from the book could be
+committed.
+
+## What is off limits (Product Identity)
+
+The same page reserves these as Product Identity (PI). They must never be committed:
+
+- **Branding:** Spycraft logos, marks, trade dress, and product line names (the Espionage Handbook,
+  Control Screen, Agency Guide, Season Books, Decade Books, Living Spycraft, and so on).
+- **Setting:** anything from a Spycraft setting, including capitalized names, organization and
+  Faction names, project and code names, characters, named gadgets, and historic events.
+- **Story:** stories, plots, thematic elements, in-world documents, and quotes and dialogue.
+- **Visuals:** all artwork, symbols, designs, illustrations, maps, likenesses and poses. The page
+  layout and the strategy-card designs count too.
+
+Two more things are off limits for practical reasons, not license ones:
+
+- **The PDF itself.** It's a purchased copy.
+- **Raw extracted text.** Every page carries a purchase watermark with the buyer's name and order
+  number. `scripts/extract.js` strips it, and `.extract/` is gitignored, but raw pages still stay
+  local.
+
+## The hybrid approach
+
+| Content | Where it goes |
+|---|---|
+| Mechanics: numbers, tables, prerequisites, formulas, check data | Committed as data (`packs/src/`, `module/rules/`) |
+| Short functional rules text describing what a feat or ability *does* | Committed, rewritten in our own words where practical |
+| Flavor text, sidebars, examples, setting prose | Never committed. A later in-app importer (milestone M8) can read them from each user's own PDF, as Mythic Bastionland does |
+| Art | Never committed. The importer can pull it from the user's PDF too |
+
+Strictly, the OGC designation covers the book's rules text as well. We still prefer our own wording.
+It keeps the repo well clear of PI mixed into the prose, and it reads better on a sheet anyway.
+
+## Checklist for every data entry or PR
+
+- [ ] No Faction, organization, agency, project or code names from the setting.
+- [ ] No named characters, NPCs from sample missions, or named gadgets. Generic gear such as
+      "Laser microphone" is fine; a gadget with a code name is not.
+- [ ] No flavor text, quotes, sidebars or example prose copied from the book.
+- [ ] No art, icons or page images from the book.
+- [ ] The entry's `source` field names the book and page, e.g. `Spycraft 2.0 Rulebook p174`.
+- [ ] Nothing contains the purchase watermark. `npm test` checks this.
+
+## License obligations we meet
+
+- **Full license text:** `LICENSE-OGL.md` includes the complete OGL v1.0a.
+- **§15 copyright notice:** `LICENSE-OGL.md` repeats every entry from the book's §15. It adds
+  "Spycraft Copyright 2005, Alderac Entertainment Group.", which the book asks for separately, and
+  our own line.
+- **§8 identification:** `LICENSE-OGL.md` says which parts of the repo are OGC. Each compendium
+  entry carries a `source`.
+- **Attribution:** AEG asks users of the OGC to credit the *Spycraft 2.0 Rulebook* as the source.
+  The README and every `source` field do this.
+
+## Before any public release
+
+OGL §7 forbids using Product Identity "as an indication as to compatibility". **"Spycraft" is PI.**
+Calling a public system "Spycraft 2.0" advertises compatibility with a trademark. While the repo is
+private and used by one group, this doesn't matter in practice. Before publishing:
+
+1. Rename the public-facing title and id to something that isn't a trademark. Many OGL products use
+   a phrase like "a d20 espionage system".
+2. Or get written permission from the current rights holder, Crafty Games, which licenses
+   Spycraft from AEG. The book's credits page lists crafty-games.com.
+
+Don't make the repo public without doing one of these.

@@ -1,0 +1,119 @@
+# Skills
+
+PDF pages:
+- rules: 89–104
+- class skills: Table 2.1 on p90 (base classes), Table 2.2 on p91 (expert classes)
+- checks per skill: Table 2.3, p92
+- result caps: Table 2.4, p93
+- synergies: Table 2.5, p95–97
+- Knowledge DCs: Table 2.6, p101
+- crowds and project investment: Tables 2.7–2.8, p104
+- per-check data: Table 2.9, p105–107
+- skill descriptions: p108–171
+
+## The 30 skills
+
+The key attributes are listed in `module/config.js` (`SKILLS`). Four are **focus skills**:
+Cultures, Drive, Profession and Science.
+
+Acrobatics, Analysis, Athletics, Blend, Bluff, Bureaucracy, Computers, Cultures*, Drive*,
+Electronics, Falsify, Impress, Intimidate, Investigation, Manipulate, Mechanics, Medicine,
+Networking, Notice, Profession*, Resolve, Science*, Search, Security, Sense Motive, Sleight of Hand,
+Sneak, Streetwise, Survival, Tactics.
+
+**Focus lists:**
+- **Cultures:** 11 regions.
+- **Drive:** 12 vehicle categories.
+- **Science:** Chemistry, Economy, Engineering, Fabrication, Genetics, Mathematics, Pharmacology,
+  Programming, Super-Science.
+- **Profession:** free-form.
+
+## Skills contain checks
+
+**This is the key modeling fact.** Each skill is split into named **checks**, about 100 across the
+book (Table 2.3). **Each check has its own key attribute**, so a skill with two attributes shows two
+bonuses on the sheet, for example "+4/+3".
+
+**Per-check data (Table 2.9 columns):**
+- key attribute;
+- Active / Passive / Secret;
+- time;
+- whether take 10 is allowed (Y / N / conditional);
+- whether take 20 is allowed;
+- base error range (1, 1–2, 1–3, 1–4, or "per X");
+- tags;
+- whether it can be cooperative (Y / N / max N);
+- whether it can be retried.
+
+**Each check description also gives:** Synergy Skills, Threat, Critical Success, Error and Critical
+Failure effects.
+
+**Tags:** ACP, BRB, CMT, CNC, XCK, CWD, DSP, FLT, GER (kit), GRO (kit), GSP, HDO, HER, LNG, PJI
+(Low / Med / High), RMT, VIS. They are defined around p92.
+
+## Ranks and points
+
+- A rank costs 1 point in a class skill and 2 points cross-class.
+- Maximum ranks = Career Level + 3, class or not (`maxSkillRank`).
+- The result cap depends on ranks (`resultCap`, Table 2.4). Gear (+5) and origins (+5, to a maximum
+  of 60) can raise it.
+
+## Check rules
+
+- **Untrained:** the error range widens by 2.
+- **Missing focus:** use half ranks and count as untrained. The result cap still uses full ranks.
+- **Forte:** +1. Only one forte applies per check.
+- **Focuses gained:** 1 in each focus skill at Level 1, plus as many as the Int modifier, plus 1
+  for every 4 ranks bought in that skill.
+- **Take 10 / Take 20:**
+  - They take 2× and 20× the normal time.
+  - Not allowed when distracted, when the error range is 1–2 or wider, or when the check has the
+    CNC tag.
+  - They can't score a threat and can't be boosted.
+- **Opposed checks:** the highest result wins. Ties go to the higher bonus, then to a d20 roll-off.
+  No take 10 or 20.
+- **Cooperative checks:**
+  - Each helper needs DC 15, or the leader's result − 10 if there's no DC.
+  - The leader gets +1 per helper who succeeds (maximum +5), plus +1 per helper critical.
+  - A helper's critical failure ruins the task.
+- **Team checks:** one person rolls for the team, using either the highest or the lowest bonus,
+  depending on the situation.
+- **Directed checks:** take 10× the time. Watchers get +2 if the tutor has 4 or more ranks more
+  than them.
+- **Synergy:**
+  - +1 for every 5 ranks in the related skill, to a maximum of +5.
+  - Only the best synergy applies, and some are conditional.
+  - Passive checks never get synergy.
+- **Multi-tasking:** −5, reduced by Resolve ranks, and the error range widens by 3.
+- **Knowledge checks:**
+  - There is no Knowledge skill. The bonus is Career Level + Int.
+  - They are passive checks against DC 10/20/30/40/50 (Table 2.6).
+  - The GC picks one synergy skill.
+- **Complex Tasks:**
+  - A task needs 2–10 **Challenges**.
+  - A critical success completes 2 Challenges.
+  - A critical failure undoes as many completed Challenges as the dice spent.
+  - Under pressure, each Challenge first needs a Resolve (Con) check.
+
+## Modifier stacking
+
+- **Named types don't stack.** For each type, only the best bonus and the worst penalty apply. The
+  types are:
+  - Discretionary ±4 (only one per check)
+  - Insight +1 to +6
+  - Gear ±4
+  - Morale ±4
+  - Size
+  - Synergy ±5
+- **Unnamed modifiers stack.**
+
+## Automation notes
+
+- **Model checks, not just skills.** Ship the ~100 checks as data (a JSON table, or a compendium),
+  keyed to their skill. The roll dialog picks a check, and the check brings its attribute, error
+  range, tags and take-10/20 rules with it.
+- **Modifier stacking needs a small engine:** best-of per type, one discretionary modifier, and
+  conditional synergies. Write it as a pure function in `module/rules/`.
+
+> Extraction warning: Table 2.9's tags wrap across lines and drift away from their row (see
+> `docs/extraction.md`).

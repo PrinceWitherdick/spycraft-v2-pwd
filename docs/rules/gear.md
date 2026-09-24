@@ -1,0 +1,141 @@
+# Gear
+
+PDF pages:
+- basics, Common Items and kits: 213–217
+- using the gear system: 217–224
+- column key and Table 4.8: 225–227
+- pick tables 4.9–4.62: 228–277
+- item descriptions: 278–323 (weapon qualities on 303–304, upgrades around 317, ammo on 321–323)
+
+## Picks, not purchases
+
+Characters don't buy gear with money. They **pick** it. There are seven categories, each with a
+letter code (`GEAR_CATEGORIES` in `module/config.js`):
+
+| Code | Category |
+|---|---|
+| E | Electronic |
+| G | Gadget |
+| R | Resource |
+| S | Security |
+| T | Tradecraft |
+| V | Vehicle |
+| W | Weapon |
+
+- Every pick table is divided into **Caliber I–V**.
+- A pick may be any item at or below the mission's Caliber.
+
+## Wealth (p217–220)
+
+- **Wealth** = the class Wealth total + Cha modifier (if positive).
+- It is split across three pools, each 1–10. Moving points between them later costs 2 for 1.
+  - **Lifestyle** (Table 4.1): home, how many people it houses, a personal vehicle Caliber, and an
+    **Appearance modifier** (−2 to +4). The modifier applies to Cultures, Impress, Networking and
+    Profession checks.
+  - **Possessions** (Table 4.2): permanent personal picks, written as count/Caliber, e.g.
+    `1/II, 3/I`.
+  - **Spending Cash:** $100 × SC × SC at the start of each mission.
+- **Carrying capacity and encumbrance:** Tables 4.3–4.4 (p220).
+- **Reputation / Net Worth:** Faction characters start with 2 Reputation; Freelance characters start
+  with $100,000. 1 Reputation is worth $50,000.
+
+## Each mission (the Intel Phase)
+
+1. **Optional mission bundle.** Each bundle pick reduces base XP by 10 × Caliber.
+2. **Class gear picks.** Add up the class-table codes, e.g. `3T, 2R`.
+3. **Charisma adjustment.** The Cha modifier adds or removes picks. Freelance characters take bonus
+   picks from E/S/V/W; Faction characters from G/T/V/R, limited by their organization's Tools
+   rating.
+4. **Team pick.** Three players each give up 1 pick to get 1 pick at Caliber + 1.
+5. **Common Items.** Wis score at creation, then ceil(Wis/3) each mission. They are limited to a
+   ±1 gear modifier.
+6. **Reserve picks and Reserve Items.** Held back for use in the field, up to the Wis modifier in
+   total.
+
+**In the field (p221–224):**
+- **Request check.** Spend a Reserve pick and action dice equal to the item's Caliber. Roll d20 +
+  Request bonus against **DC 10 × Caliber** (`requestDc`).
+  - It has no threat or error.
+  - It needs 1 minute of communication.
+  - Delivery time comes from Table 4.5.
+  - Retrying costs a new pick and new dice.
+- **Gear check** (for Reserve Items): d20 + gear check bonus, needing more than 20.
+- **Other options:**
+  - liquidating Wealth;
+  - spending Reputation or Net Worth for picks: Caliber I–V costs 2/4/6/8/10 Reputation, or
+    $100k–$500k;
+  - trading picks in for others from the same category;
+  - the mission's Caliber changing.
+
+**End of mission:**
+- All mission gear is lost. Selling it off costs Reputation or Net Worth.
+- Reputation below 0 means the character is burned. Below −20 means they're targeted for
+  liquidation.
+
+## Kits (p213–217)
+
+Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
+
+| Grade | Effect |
+|---|---|
+| I | Removes the −4 no-kit penalty |
+| II | +1 |
+| III | +5 to the result cap |
+
+## Upgrades
+
+- Some items come with an upgrade allowance (**Upg**).
+- Upgrades don't depend on Caliber and are bound to one item.
+- One pick can be traded for 2 × Caliber upgrades, or for a lower-Caliber item plus 1–2 upgrades.
+- Firearms have three upgrade locations: optics, rail and underbarrel (Table 4.80).
+
+## Table columns (key on p225–227)
+
+| Category | Columns |
+|---|---|
+| Electronic / Gadget / Security / Tradecraft | Name, PR (Power Rating), Cap, Rng, SZ/Hand, Battery, Save, Wgt, Comp, Year, SV (Street Value) |
+| Resources | PR, Year, Reputation/Net Worth, SV |
+| Armor (4.13) | Armor Type (P/M/F), DR, Resistances, DP, ACP, Speed, Notice/Search DC, Upg, Wgt, Comp, Year, SV |
+| Armor upgrades (4.14) | Cost, DR, Resistances, DP, ACP, Speed, N/S DC, Wgt, Comp, Year, SV |
+| Vehicles (4.16–4.27) | Size, Occ, A/T (Acceleration/Turning), MPH (cruise/max), D/S (Defense/Save), Upg, Comp, Cargo, R/F (range/fuel), Qualities, Year, SV |
+| Vehicle upgrades (4.28) | Cost, then SV/Time/Comp for each of ground, air and water |
+| Vehicle weapons (4.29) | Cost, Dmg, E/T (error/threat), Ammo, Rng, Qualities, Time, Comp, Year, SV |
+| Melee / Hurled (4.30–4.35) | Dmg, E/T, Ammo, Rec (recoil), Rng, SZ/H, Qualities, Wgt, SC (sub-category), Comp, Year, SV |
+| Firearms / Heavy (4.36–4.59) | Dmg, E/T, Ammo, Rec, Rng, SZ/H, Qualities, Wgt, Upg, Comp, Year, SV |
+| Weapon upgrades (4.60) | Available For, Location, Cost, SV (may be a % of the weapon's price), Time, Comp, Wgt |
+| Ammunition (4.62) | Available For, Dmg, E/T, Qualities, Wgt, Comp, Cost, SV |
+
+**Code formats to parse:**
+- **SV:** an `R` prefix means restricted.
+- **Ammo:** `<shots><M|S|B|D><reloads>`, e.g. `30M5`. Ammunition comes in "stockpiles".
+- **Qualities:** three-letter codes, some with a parameter, such as `AP (3)`, `BLS (10 ft.)`,
+  `NUL (2R/1U)`, `NFM (S/B/F)`. Weapons have about 40 qualities, vehicles about 45 (such as
+  `APP (n)`, `HAR (n)`, `SEN (type PR)`). Some come in mutually exclusive pairs; gaining the
+  opposite quality cancels both.
+- **Weapon categories** (Table 4.77): 29 categories. Each has a proficiency (16 in total), a key
+  attribute, an untrained penalty, a Damage save, and fire modes (single / burst / full auto).
+- **Gadgets:** a **housing**, whose Size sets how many mechanisms it holds, plus **mechanisms**.
+  Each mechanism costs 1 Gadget pick and has a Power Rating.
+
+## Approximate row counts
+
+| Category | Rows |
+|---|---|
+| Electronic | ~70 |
+| Gadget mechanisms | ~40 |
+| Resources | ~30 |
+| Security | ~30 |
+| Armor + upgrades | ~60 |
+| Tradecraft | ~60 |
+| Vehicles | ~200 |
+| Vehicle upgrades | ~20 |
+| Vehicle weapons | ~70 |
+| Melee / Hurled | ~95 |
+| Firearms | ~250–300 |
+| Heavy / explosive | ~50 |
+| Weapon upgrades | ~75 |
+| Detonators + ammo | ~70 |
+
+That's more than 1,000 rows. They need a table parser, not hand entry (see `docs/extraction.md`).
+
+**PI caution:** generic real-world items and models are fine. Named setting gadgets are not.

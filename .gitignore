@@ -1,0 +1,20 @@
+# The rulebook is copyrighted, and every page carries the buyer's name and
+# order number. Neither the PDF nor anything extracted from it belongs here.
+*.pdf
+/.extract/
+
+# Compiled compendium packs. Foundry rewrites and locks these while a world is
+# open, so only their sources in packs/src are kept; npm run pack builds them.
+/packs/*
+!/packs/src/
+
+node_modules/
+dist/
+coverage/
+*.bak
+*.log
+
+# Local tooling
+/.claude/settings.local.json
+.DS_Store
+Thumbs.db

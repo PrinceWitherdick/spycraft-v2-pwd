@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json.schemastore.org/foundryvtt-system-manifest.json",
+  "id": "spycraft-v2",
+  "title": "Spycraft 2.0 (Unofficial)",
+  "description": "<p>An unofficial, in-progress system for playing the Spycraft 2.0 roleplaying game. Game mechanics are Open Game Content under the OGL v1.0a; see LICENSE-OGL.md. Not affiliated with or endorsed by Alderac Entertainment Group or Crafty Games.</p>",
+  "version": "0.0.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.363"
+  },
+  "authors": [
+    {
+      "name": "PrinceWitherdick"
+    }
+  ],
+  "esmodules": [
+    "spycraft.js"
+  ],
+  "styles": [
+    "styles/spycraft.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "agent": {
+        "htmlFields": ["notes"]
+      },
+      "npc": {
+        "htmlFields": ["notes"]
+      },
+      "vehicle": {
+        "htmlFields": ["notes"]
+      }
+    },
+    "Item": {
+      "class": {
+        "htmlFields": ["description"]
+      },
+      "talent": {
+        "htmlFields": ["description"]
+      },
+      "specialty": {
+        "htmlFields": ["description"]
+      },
+      "feat": {
+        "htmlFields": ["description"]
+      },
+      "weapon": {
+        "htmlFields": ["description"]
+      },
+      "armor": {
+        "htmlFields": ["description"]
+      },
+      "gear": {
+        "htmlFields": ["description"]
+      }
+    }
+  },
+  "primaryTokenAttribute": "vitality",
+  "secondaryTokenAttribute": "wounds",
+  "socket": true
+}
