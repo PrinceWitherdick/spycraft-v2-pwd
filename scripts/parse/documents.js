@@ -47,19 +47,21 @@ export const CLASS_ICONS = Object.freeze({ base: "icons/svg/mystery-man.svg", ex
 export const ORIGIN_ICONS = Object.freeze({ talent: "icons/svg/sun.svg", specialty: "icons/svg/book.svg" });
 
 /**
- * A compendium folder.
+ * A compendium folder. A subfolder's id comes from its parent's id and its
+ * own name, so "Caliber I" can sit under several folders.
  * @param {string} pack
  * @param {string} name
  * @param {number} sort
+ * @param {object|null} [parent] The parent folder's document.
  */
-export function folderDocument(pack, name, sort) {
-	const _id = documentId(pack, `folder:${name}`);
+export function folderDocument(pack, name, sort, parent = null) {
+	const _id = documentId(pack, parent ? `folder:${parent._id}/${name}` : `folder:${name}`);
 	return {
 		_id,
 		_key: `!folders!${_id}`,
 		name,
 		type: "Item",
-		folder: null,
+		folder: parent?._id ?? null,
 		description: "",
 		sorting: "a",
 		sort,
@@ -68,9 +70,13 @@ export function folderDocument(pack, name, sort) {
 	};
 }
 
-/** The fields every Item document shares. */
-function itemDocument({ pack, name, type, img, folder = null, sort, system }) {
-	const _id = documentId(pack, name);
+/**
+ * The fields every Item document shares.
+ * @param {object} options
+ * @param {string} [options.idKey] What the id is made from, when the name isn't unique in the pack.
+ */
+export function itemDocument({ pack, name, idKey = name, type, img, folder = null, sort, system }) {
+	const _id = documentId(pack, idKey);
 	return { _id, _key: `!items!${_id}`, name, type, img, system, effects: [], folder, sort, ownership: { default: 0 }, flags: {} };
 }
 

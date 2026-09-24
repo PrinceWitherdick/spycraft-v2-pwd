@@ -1,0 +1,286 @@
+/**
+ * The gear parse stage (scripts/parse/tables.js and gear.js), run on short
+ * hand-written tables in the shape of xpdf's table mode. Items, numbers and
+ * notes are invented (docs/LEGAL.md); only table numbers, column headings
+ * and the few phrases the parser keys on are real.
+ */
+import { describe, expect, it } from "vitest";
+import { GEAR_TABLES, buildGearEntries, cellValue, gearDocuments, kitEntry, parseKits, quantityOf, readGearTable, tidyQualities } from "../../scripts/parse/gear.js";
+import { marksOf, readTable, sectionCaliber, splitCells, stripMarks, tableSegments } from "../../scripts/parse/tables.js";
+
+/** A table-mode line: each cell padded to its column's width, after an indent. */
+const line = (widths, cells) => `    ${cells.map((cell, index) => (index < cells.length - 1 ? cell.padEnd(widths[index]) : cell)).join("")}`;
+const config = (id) => GEAR_TABLES.find((table) => table.id === id);
+const read = (id, text) => readGearTable(config(id), tableSegments([{ page: 300, text }]));
+
+describe("splitCells", () => {
+	it("splits on two or more spaces or a tab, keeping where each cell starts", () => {
+		expect(splitCells("  Widget, small  1 lbs.\t$10")).toEqual([
+			{ text: "Widget, small", start: 2 },
+			{ text: "1 lbs.", start: 17 },
+			{ text: "$10", start: 24 }
+		]);
+	});
+});
+
+describe("footnote marks", () => {
+	it("are stripped from cells and listed", () => {
+		expect(stripMarks("Widget, large**")).toBe("Widget, large");
+		expect(stripMarks("Radio, pocket †")).toBe("Radio, pocket");
+		expect(stripMarks("R$400∆∆")).toBe("R$400");
+		expect(marksOf("Widget, large**")).toEqual(["**"]);
+		expect(marksOf("3.3 lbs.∆∆")).toEqual(["∆∆"]);
+	});
+
+	it("leave an empty cell blank and a wrapped list without its dangling comma", () => {
+		expect(cellValue("—")).toBe("");
+		expect(cellValue("—/1h")).toBe("—/1h");
+		expect(cellValue("OPN (no cover),")).toBe("OPN (no cover)");
+	});
+});
+
+describe("sectionCaliber", () => {
+	it("reads Caliber lines, ranges, continuations and Reputation-only sections", () => {
+		expect(sectionCaliber("Caliber I")).toBe(1);
+		expect(sectionCaliber("Calibers III–V")).toBe(3);
+		expect(sectionCaliber("Caliber IV Continued")).toBe(4);
+		expect(sectionCaliber("Reputation/Net Worth Only")).toBe("rep");
+		expect(sectionCaliber("Widget, small")).toBeNull();
+	});
+});
+
+describe("readTable", () => {
+	const widths = [26, 5, 6, 10, 8, 7];
+	const text = [
+		"Table 9.1: widget picks (descriptions: See page 999)",
+		"",
+		line(widths, ["Picks by Caliber", "PR", "Cap", "Weight", "Comp", "Year", "Street Value*"]),
+		"",
+		line(widths, ["Caliber I"]),
+		"",
+		line(widths, ["Widget, small (×2)", "1", "—", "1 lbs.", "10/+0", "1990s", "$10"]),
+		line(widths, ["Widget, large**", "2", "+5", "5 lbs.", "12/+0", "1980s", "R$50"]),
+		// An empty cell with no dash: the row is one cell short and is placed by position.
+		line(widths, ["Widget, plain", "1", "", "2 lbs.", "10/+0", "1970s", "$20"]),
+		line(widths, ["Any 2 Caliber I Widget picks ∆"]),
+		line(widths, ["Calibers II–III"]),
+		// A long name printed over two lines, the numbers on the second.
+		line(widths, ["Widget, with a very"]),
+		line(widths, ["long name †", "3", "—", "4 lbs.", "15/+1", "2000s", "$30"]),
+		line(widths, ["Reputation/Net Worth Only"]),
+		line(widths, ["Widget, grand", "9", "—", "9 lbs.", "40/+3", "2000s", "20/$1,000,000"]),
+		["A Reader (Order #", "12345678)"].join(""),
+		"    *   An invented note about the price column.",
+		"    **  An invented note that runs on",
+		"    to a second line.",
+		"    Continued on page 301"
+	].join("\n");
+	const table = readTable(tableSegments([{ page: 300, text }]), { skip: /^Any \d/ });
+	const byName = (name) => table.items.find((item) => stripMarks(item.cells[0]) === name);
+
+	it("finds the rows under each section, skipping non-items", () => {
+		expect(table.items.map((item) => [stripMarks(item.cells[0]), item.caliber])).toEqual([
+			["Widget, small (×2)", 1],
+			["Widget, large", 1],
+			["Widget, plain", 1],
+			["Widget, with a very long name", 2],
+			["Widget, grand", "rep"]
+		]);
+		expect(table.skipped.map(({ name }) => name)).toEqual(["Any 2 Caliber I Widget picks"]);
+	});
+
+	it("places a short row's cells by column position", () => {
+		expect(byName("Widget, plain").cells).toEqual(["Widget, plain", "1", "", "2 lbs.", "10/+0", "1970s", "$20"]);
+		expect(table.positional).toHaveLength(1);
+	});
+
+	it("joins a name printed over two lines", () => {
+		expect(byName("Widget, with a very long name").nameParts).toEqual({ lead: "Widget, with a very", main: "long name †", tails: [] });
+	});
+
+	it("collects footnotes, joining their wrapped lines, and drops the purchase watermark", () => {
+		expect(table.footnotes).toEqual([
+			{ mark: "*", text: "An invented note about the price column." },
+			{ mark: "**", text: "An invented note that runs on to a second line." }
+		]);
+		expect(JSON.stringify(table)).not.toMatch(/Order #/);
+	});
+});
+
+describe("vehicle rows (Table 4.16's shape)", () => {
+	const widths = [20, 10, 6, 6, 8, 8, 5, 7, 10, 6, 24, 7];
+	const text = [
+		"Table 4.16: personal ground vehicle picks (descriptions: See page 999)",
+		line(widths, ["Vehicle", "Size", "Occ", "A/T*", "MPH*", "D/S", "Upg", "Comp", "Cargo*", "R/F*", "Qualities", "Year", "SV"]),
+		line(widths, ["Caliber I"]),
+		line(widths, ["Trike, pedal**", "M (1×1)", "1", "PD/3", "PD", "10/+5", "—", "12/+0", "PD", "PD", "MUS, OPN (no cover),", "1990s", "$300"]),
+		// Qualities running onto a line of their own.
+		line(widths, ["", "", "", "", "", "", "", "", "", "", "ORD"]),
+		"    +2 invented helmets (see page 999)",
+		line(widths, ["Scooter, electric", "M (1×1)", "1+1", "2/4", "15/25", "10/+6", "1", "15/+0", "20 lbs.", "2/B", "OPN (no cover) STB", "2010s", "$900"]),
+		line(widths, ["Calibers II–V"]),
+		line(widths, ["None"]),
+		"    **  With 1 Vehicle pick, the team gains 1 of this vehicle per team member."
+	].join("\n");
+	const { entries } = buildGearEntries({ tables: [read("4.16", text)] });
+	const [trike, scooter] = entries;
+
+	it("joins wrapped qualities and puts back a dropped comma", () => {
+		expect(trike.system.qualities).toBe("MUS, OPN (no cover), ORD");
+		expect(scooter.system.qualities).toBe("OPN (no cover), STB");
+	});
+
+	it("lists a text sub-row as something that comes with the vehicle", () => {
+		expect(trike.system.includes).toEqual(["2 invented helmets"]);
+	});
+
+	it("gives one per team member when the footnote says so", () => {
+		expect(trike.name).toBe("Trike, pedal");
+		expect(trike.system.perTeam).toBe(true);
+		expect(scooter.system.perTeam).toBe(false);
+	});
+
+	it("keeps the columns as printed and counts upgrades", () => {
+		expect(scooter.system).toMatchObject({
+			vehicleType: "personalGround", caliber: 1, size: "M (1×1)", occupancy: "1+1", accelerationTurning: "2/4", mph: "15/25",
+			defenseSave: "10/+6", upgrades: 1, cargo: "20 lbs.", rangeFuel: "2/B", year: "2010s", streetValue: "$900", weight: 0
+		});
+	});
+});
+
+describe("armor rows (Table 4.13's shape)", () => {
+	const widths = [26, 6, 6, 13, 5, 6, 8, 12, 5, 9, 7, 7];
+	const text = [
+		"Table 4.13: Security picks: Armor and Protective Gear (descriptions: See page 999)",
+		line(widths, ["Armor Name", "Type", "DR*", "Resistances", "DP", "ACP", "Speed", "Search DC", "Upg", "Wgt", "Comp", "Year", "Value"]),
+		line(widths, ["Caliber I"]),
+		line(widths, ["Invented vest**", "P", "3/1", "—", "–1", "–1", "—", "14", "1", "4 lbs.", "15/+0", "1990s", "$300"]),
+		line(widths, ["+Hat, invented", "—", "1/1", "—", "—", "–1†", "—", "obvious", "—", "1 lbs.", "10/+0", "1990s", "$50"]),
+		line(widths, ["Caliber II"]),
+		line(widths, ["Any 1 Caliber I armor or protective gear pick", "", "", "", "", "", "", "", "2"]),
+		line(widths, ["Invented suit (sealed)", "F", "5/5", "CN (all)", "–4", "–3", "–5 ft.", "obvious", "—", "30 lbs.", "30/+2", "1970s", "$9,000"]),
+		line(widths, ["+ Hat, invented", "—", "1/1", "—", "—", "–1†", "—", "obvious", "—", "1 lbs.", "10/+0", "1990s", "$50"])
+	].join("\n");
+	const table = read("4.13", text);
+	const { entries } = buildGearEntries({ tables: [table] });
+	const named = (name) => entries.filter((entry) => entry.name === name);
+
+	it("makes each + sub-row an entry of its own, once, at the lowest Caliber", () => {
+		expect(entries.map((entry) => entry.name)).toEqual(["Invented vest", "Hat, invented", "Invented suit (sealed)"]);
+		expect(named("Hat, invented")[0].system).toMatchObject({ caliber: 1, slot: "other", armorType: "", damageReduction: "1/1", armorCheckPenalty: "–1" });
+		expect(named("Invented vest")[0].system.includes).toEqual(["Hat, invented"]);
+		expect(named("Invented suit (sealed)")[0].system.includes).toEqual(["Hat, invented"]);
+	});
+
+	it("skips split picks", () => {
+		expect(table.skipped.map(({ name }) => name)).toEqual(["Any 1 Caliber I armor or protective gear pick"]);
+	});
+
+	it("reads the armor columns", () => {
+		expect(named("Invented vest")[0].system).toMatchObject({ slot: "armor", armorType: "P", damageReduction: "3/1", resistances: "", upgrades: 1, weight: 4 });
+		expect(named("Invented suit (sealed)")[0].system).toMatchObject({ caliber: 2, resistances: "CN (all)", speed: "–5 ft.", noticeDc: "obvious" });
+	});
+});
+
+describe("firearm rows (Table 4.36's shape)", () => {
+	const widths = [20, 8, 9, 7, 5, 8, 6, 16, 9, 5, 7, 6];
+	const text = [
+		"Table 4.36: backup pistol Picks (descriptions: See page 999)",
+		line(widths, ["Weapon Name", "Damage", "E/T", "Ammo", "Rec", "Rng", "SZ/H", "Qualities", "Wgt", "Upg", "Comp", "Year", "SV"]),
+		line(widths, ["Caliber I"]),
+		// A model on a line of its own, with a row per cartridge under it.
+		line(widths, ["Widgetron P1"]),
+		line(widths, [".22 LR", "1d4", "1/20", "8M4", "3", "10 ft.", "D/1h", "—", "1 lbs.", "1*", "15/+0", "1990", "$200"]),
+		line(widths, [".32 ACP", "1d6", "1–2/20", "7M4", "5", "15 ft.", "D/1h", "DST", "1 lbs.", "—", "15/+0", "1990", "$210"]),
+		// A model on its row, with its cartridge and more qualities on the line below.
+		line(widths, ["Gizmoworks Carbine", "2d6", "1/19–20", "20M3", "9", "40 ft.", "T/2h", "CLS,", "6 lbs.", "2", "20/+1", "2001", "R$900"]),
+		line(widths, ["9mm P", "", "", "", "", "", "", "UPG (bipod)"]),
+		"    *  Invented note: this weapon comes with 12 doses of any Caliber I poison."
+	].join("\n");
+	const { entries } = buildGearEntries({ tables: [read("4.36", text)] });
+
+	it("names each entry by model and cartridge", () => {
+		expect(entries.map((entry) => entry.name)).toEqual(["Widgetron P1, .22 LR", "Widgetron P1, .32 ACP", "Gizmoworks Carbine, 9mm P"]);
+		expect(entries.map((entry) => entry.model)).toEqual(["Widgetron P1", "Widgetron P1", "Gizmoworks Carbine"]);
+	});
+
+	it("reads the weapon columns with the category from the table", () => {
+		expect(entries[2].system).toMatchObject({
+			category: "backupPistol", damage: "2d6", errorThreat: "1/19–20", ammo: "20M3", recoil: "9", range: "40 ft.",
+			sizeHands: "T/2h", qualities: "CLS, UPG (bipod)", weight: 6, upgrades: 2, streetValue: "R$900", caliber: 1
+		});
+	});
+
+	it("adds what a footnote says comes with the weapon", () => {
+		expect(entries[0].system.includes).toEqual(["12 doses of any Caliber I poison"]);
+		expect(entries[0].system.upgrades).toBe(1);
+		expect(entries[1].system.includes).toEqual([]);
+	});
+});
+
+describe("tidyQualities", () => {
+	it("puts back commas a wrapped line drops, leaving parameters alone", () => {
+		expect(tidyQualities("FLM (no blast), UNP LOB (radar S, thermal F),OPN")).toBe("FLM (no blast), UNP, LOB (radar S, thermal F), OPN");
+		expect(tidyQualities("AP (3), TRP (+2)")).toBe("AP (3), TRP (+2)");
+	});
+});
+
+describe("quantityOf", () => {
+	it("reads how many come with a pick", () => {
+		expect(quantityOf("Widget, small (×4)")).toBe(4);
+		expect(quantityOf("Widget pair (×2, boxed)")).toBe(2);
+		expect(quantityOf("Widget")).toBe(1);
+	});
+});
+
+describe("parseKits (p215–217)", () => {
+	const pages = [{
+		page: 216,
+		text: [
+			"Widget Kit I (Small, 5 lbs.): an invented list of tools.",
+			"Widget Kit III (Large, non-portable): Widget kit II and more invented tools.",
+			"Some prose between kits, which isn't a kit."
+		].join("\n")
+	}];
+
+	it("reads the name, Grade, Size and weight", () => {
+		expect(parseKits(pages)).toEqual([
+			{ name: "Widget Kit I", kit: "Widget Kit", grade: 1, size: "Small", weight: 5, portable: true, page: 216 },
+			{ name: "Widget Kit III", kit: "Widget Kit", grade: 3, size: "Large", weight: 0, portable: false, page: 216 }
+		]);
+	});
+
+	it("gives a kit its Grade as its Caliber", () => {
+		expect(kitEntry(parseKits(pages)[1]).system).toMatchObject({ caliber: 3, grade: 3, kit: "Widget Kit", portable: false, size: "Large" });
+	});
+});
+
+describe("gearDocuments", () => {
+	const widths = [24, 5, 6, 10, 8, 7];
+	const text = [
+		"Table 4.9: electronic picks (descriptions: See page 999)",
+		line(widths, ["Picks by Caliber", "PR", "Cap", "Weight", "Comp", "Year", "Street Value*"]),
+		line(widths, ["Caliber I"]),
+		line(widths, ["Widget, small (×2)", "1", "—", "1 lbs.", "10/+0", "1990s", "$10"]),
+		line(widths, ["Caliber II"]),
+		line(widths, ["Widget, small (×2)", "2", "—", "1 lbs.", "10/+0", "1990s", "$20"])
+	].join("\n");
+	const { entries } = buildGearEntries({ tables: [readGearTable(config("4.9"), tableSegments([{ page: 228, text }]))] });
+	for (const entry of entries) entry.system.description = "<p>Invented.</p>";
+	const documents = gearDocuments(entries).get("gear");
+	const folders = documents.filter(({ document }) => document._key.startsWith("!folders!"));
+	const items = documents.filter(({ document }) => document._key.startsWith("!items!"));
+
+	it("files each item under its table's folder and a Caliber subfolder", () => {
+		expect(folders.map(({ document }) => document.name)).toEqual(["Electronic", "Caliber I", "Caliber II"]);
+		const [top] = folders;
+		for (const { document } of folders.slice(1)) expect(document.folder).toBe(top.document._id);
+		expect(items.map(({ document }) => document.folder)).toEqual([folders[1].document._id, folders[2].document._id]);
+	});
+
+	it("gives the same name at two Calibers its own id and file", () => {
+		expect(items.map(({ file }) => file)).toEqual(["widget-small-x2-cal1.json", "widget-small-x2-cal2.json"]);
+		expect(new Set(items.map(({ document }) => document._id)).size).toBe(2);
+		expect(items[0].document.system).toMatchObject({ category: "E", quantity: 2, powerRating: "1", source: "Spycraft 2.0 Rulebook p228" });
+	});
+});
