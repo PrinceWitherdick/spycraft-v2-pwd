@@ -720,6 +720,420 @@
       "rolledOff": "Roll-off: {results}.",
       "gcRolled": "{name} rolls {total}.",
       "notYourTurn": "It isn't this character's turn to roll."
+    },
+    "weaponCategories": {
+      "unarmed": "Unarmed",
+      "blunt": "Blunt",
+      "exoticBlunt": "Exotic Blunt",
+      "edged": "Edged",
+      "exoticEdged": "Exotic Edged",
+      "hurled": "Hurled",
+      "exoticHurled": "Exotic Hurled",
+      "backupPistol": "Backup Pistol",
+      "holdoutPistol": "Holdout Pistol",
+      "servicePistol": "Service Pistol",
+      "serviceRevolver": "Service Revolver",
+      "backupRevolver": "Backup Revolver",
+      "huntingRevolver": "Hunting Revolver",
+      "lightSmg": "Light Submachine Gun",
+      "heavySmg": "Heavy Submachine Gun",
+      "semiAutoRifle": "Semi-Automatic Rifle",
+      "assaultRifle": "Assault Rifle",
+      "boltActionRifle": "Bolt-Action Rifle",
+      "breakActionShotgun": "Break-Action Shotgun",
+      "pumpActionShotgun": "Pump-Action Shotgun",
+      "semiAutoShotgun": "Semi-Automatic Shotgun",
+      "saw": "Squad Automatic Weapon",
+      "gpmg": "General Purpose Machine Gun",
+      "hmg": "Heavy Machine Gun",
+      "flamethrower": "Flamethrower",
+      "explosive": "Explosive",
+      "mortar": "Mortar",
+      "grenadeLauncher": "Grenade Launcher",
+      "missileLauncher": "Missile Launcher",
+      "rocketLauncher": "Rocket Launcher",
+      "vehicle": "Vehicle Weapon"
+    },
+    "fireModes": {
+      "S": "Single-Shot",
+      "B": "Burst",
+      "F": "Full Auto"
+    },
+    "weaponQualities": {
+      "ACC": {
+        "name": "Accurized",
+        "hint": "When you make a trained, aimed attack with this weapon, its threat range increases by 1."
+      },
+      "AIR": {
+        "name": "Anti-Aircraft",
+        "hint": "When you attack an aircraft with this weapon, the aircraft gets no Defense bonus from comparing Acceleration Ratings."
+      },
+      "AP": {
+        "name": "Armor-Piercing",
+        "hint": "The weapon's damage reduces the target's damage reduction by the number in parentheses."
+      },
+      "BLS": {
+        "name": "Blast",
+        "hint": "Attacks with this weapon use the blast rules, with the blast increment given in parentheses."
+      },
+      "BLD": {
+        "name": "Bleed",
+        "hint": "A character damaged by this weapon makes a Reflex save (DC equal to the damage before DR) or starts bleeding. If the attack cost him 1 or more wound points, the DC rises by 10."
+      },
+      "BLK": {
+        "name": "Bulky",
+        "hint": "Skill checks to conceal this weapon suffer a –2 penalty."
+      },
+      "CLS": {
+        "name": "Collapsible Stock",
+        "hint": "With the stock extended, the weapon's Recoil drops by 2, but observers gain a +2 bonus with Notice and Search checks to spot it."
+      },
+      "CMP": {
+        "name": "Composite",
+        "hint": "Metal detectors don't find this weapon automatically: the detector makes a Notice/Awareness check with a bonus of twice its Power Rating, opposed by the carrier's Sleight of Hand/Stash Item check. If the carrier wins, the weapon passes unnoticed."
+      },
+      "DEP": {
+        "name": "Dependable",
+        "hint": "The action die cost to activate an error made with this weapon increases by 1."
+      },
+      "DST": {
+        "name": "Discreet",
+        "hint": "Skill checks to conceal this weapon gain a bonus: +6 for a holdout pistol, +4 for a backup pistol, or +2 for anything else."
+      },
+      "FIN": {
+        "name": "Finesse",
+        "hint": "On a trained attack, you may use your Dexterity modifier in place of your Strength modifier for damage, but you then gain nothing from wielding the weapon in 2 hands."
+      },
+      "FRG": {
+        "name": "Fragile",
+        "hint": "The weapon suffers a –2 penalty with Damage saves."
+      },
+      "GAT": {
+        "name": "Gatling",
+        "hint": "The weapon fires only in Full Auto mode, and each Autofire volley uses 25 shots, strips targets of their dodge bonus to Defense, and hits with 1 extra shot per 2 points the attack beats Defense (instead of per 4); no character option changes the mode or the shot count. With a Strafe action or a Suppressive Fire attack, 1 extra shot hits each target per 5 points the attack beats its Defense."
+      },
+      "GAR": {
+        "name": "Guard",
+        "hint": "While you hold this weapon ready and have the right proficiency, you gain the bonus in parentheses to Defense against melee and unarmed attacks. Holding two such weapons gives you both bonuses."
+      },
+      "GUI": {
+        "name": "Guided",
+        "hint": "Attacks with this weapon use the guided weapon rules, with the guidance type given in parentheses."
+      },
+      "HDM": {
+        "name": "Hardpoint-Mounted",
+        "hint": "The weapon can be mounted on a vehicle hardpoint, and each full reload carried with it takes up 1 more hardpoint."
+      },
+      "HOK": {
+        "name": "Hook",
+        "hint": "While you hold this weapon ready, you gain the gear bonus in parentheses with skill checks made as part of a Disarm action."
+      },
+      "IMP": {
+        "name": "Imprecise",
+        "hint": "Attacks with this weapon ignore feats and class abilities that reduce the target's cover, and any effect that removes the penalties for firing into melee."
+      },
+      "INA": {
+        "name": "Inaccurate",
+        "hint": "Attacks with this weapon suffer the penalty given in parentheses."
+      },
+      "IND": {
+        "name": "Indirect Fire",
+        "hint": "The weapon can make indirect fire attacks."
+      },
+      "INJ": {
+        "name": "Injector",
+        "hint": "A character damaged by this weapon makes a Reflex save (DC 10 + the damage before DR) or is exposed to the loaded contagion, which is acquired separately. If the attack cost him 1 or more wound points, he is exposed automatically."
+      },
+      "INS": {
+        "name": "Integral Suppressor",
+        "hint": "Notice and Search checks to hear this weapon fire suffer a –10 penalty, or –15 with subsonic ammunition. Installing any barrel upgrade removes this quality."
+      },
+      "KEN": {
+        "name": "Keen",
+        "hint": "When you hit with a trained attack, add the number in parentheses to the damage, but only to decide whether a Fortitude save against critical injury is needed and how severe the injury is."
+      },
+      "NKL": {
+        "name": "Knuckles",
+        "hint": "Attacks with this weapon always count as unarmed, and on a successful Standard Attack its damage is added to your base unarmed damage."
+      },
+      "MAC": {
+        "name": "Manual Action",
+        "hint": "Each attack with this weapon lowers your Initiative Count by the number in parentheses, except the first attack after it's reloaded."
+      },
+      "MAS": {
+        "name": "Massive",
+        "hint": "If your Strength is 14 or lower, you suffer a –4 penalty with attack checks using this weapon. Each attack with it also lowers your Initiative Count by 4 minus your Strength modifier (minimum 0)."
+      },
+      "NUL": {
+        "name": "Non-Standard Upgrade Locations",
+        "hint": "The weapon's upgrade locations differ from its category's standard and are given in parentheses, R for rail and U for underbarrel; 2R/1U, for example, means 2 rail locations and 1 underbarrel location."
+      },
+      "NFM": {
+        "name": "Non-Standard Fire Modes",
+        "hint": "The weapon's fire modes differ from its category's standard and are given in parentheses, using S (Single-Shot), B (Burst) and F (Full Auto). B/F, for example, means it can switch between Burst and Full Auto."
+      },
+      "ONE": {
+        "name": "One-Shot",
+        "hint": "The weapon is disposable: it fires once and can't be reloaded."
+      },
+      "ORN": {
+        "name": "Ornamented",
+        "hint": "While a target can see the weapon, its wielder gains a +1 gear bonus with Impress checks against him. The weapon loses this quality after any critical hit, until it's restored with a successful Mechanics/Repair check."
+      },
+      "OVH": {
+        "name": "Overheat",
+        "hint": "If fired in Full Auto mode in 2 or more consecutive rounds, the weapon's error range grows by 1 for each such round after the first (to a maximum of 1–10). The increase lasts until the weapon sits unused for 10 minutes."
+      },
+      "QKY": {
+        "name": "Quirky",
+        "hint": "The weapon's untrained attack check penalty increases by 4."
+      },
+      "RCH": {
+        "name": "Reach",
+        "hint": "On a trained attack, your Reach increases by the number in parentheses, but you suffer a –5 penalty when attacking an adjacent target."
+      },
+      "RGD": {
+        "name": "Rugged",
+        "hint": "The weapon gains a +2 bonus with Damage saves at Medium size or smaller, plus another +2 for each Size category above Medium (+4 at Large, +6 at Huge, and so on)."
+      },
+      "SAF": {
+        "name": "Safe Action",
+        "hint": "The weapon can't explode as the result of a critical failure."
+      },
+      "SLA": {
+        "name": "Slow Attack",
+        "hint": "Each attack with this weapon lowers your Initiative Count by 4."
+      },
+      "SLD": {
+        "name": "Slow Loading",
+        "hint": "Each Reload action with this weapon takes the number of half actions given in parentheses."
+      },
+      "SPA": {
+        "name": "Superior Accuracy",
+        "hint": "When you make a trained, aimed and braced attack with this weapon, its threat range increases by 1. This quality can't be added to a weapon that is imprecise or inaccurate."
+      },
+      "SUR": {
+        "name": "Sure Grip",
+        "hint": "While you hold this weapon ready, you gain a +3 gear bonus with skill checks to resist Disarm actions against it."
+      },
+      "SUS": {
+        "name": "Susceptible",
+        "hint": "The explosive is vulnerable to the damage types in parentheses. When it's exposed to one, its owner makes an extra Damage save for it and on a failure it detonates, and a character carrying it gets no Reflex save to reduce the damage."
+      },
+      "TKD": {
+        "name": "Takedown",
+        "hint": "A character damaged by this weapon makes a Fortitude save (DC equal to the damage before DR) or becomes sprawled. If the attack cost him 1 or more wound points, the DC rises by 10."
+      },
+      "TBR": {
+        "name": "Threaded Barrel",
+        "hint": "The barrel is threaded to accept barrel upgrades such as a suppressor. It isn't illegal on its own, but it may draw suspicion from law enforcement."
+      },
+      "TOW": {
+        "name": "Towable",
+        "hint": "A trailer-mounted or towed version of this vehicular weapon costs 25% more than the base price (rounded up)."
+      },
+      "TRO": {
+        "name": "Trained Only",
+        "hint": "Untrained attack checks with this weapon are impossible."
+      },
+      "TPD": {
+        "name": "Tripod-Mountable",
+        "hint": "A tripod-mounted version of this vehicular weapon costs 10% more than the base price (rounded up)."
+      },
+      "TRP": {
+        "name": "Tripping",
+        "hint": "While you hold this weapon ready and have the right proficiency, you may use it to take Trip actions with the bonus in parentheses. If the Trip fails, you may drop the weapon in your square so your opponent gets no bonus Trip action against you."
+      },
+      "UNR": {
+        "name": "Unreliable",
+        "hint": "The action die cost to activate an error made with this weapon decreases by 1 (minimum 0)."
+      },
+      "UPG": {
+        "name": "Upgrades",
+        "hint": "The weapon comes with the upgrades listed in parentheses already installed."
+      }
+    },
+    "vehicleQualities": {
+      "APP": {
+        "name": "Advanced Passenger Protection",
+        "hint": "In a crash (but not an attack), each occupant gains DR/— equal to the number in parentheses."
+      },
+      "CMF": {
+        "name": "Camouflaged",
+        "hint": "The vehicle is colored for one terrain type (aquatic, arctic, desert, forest, jungle, mountain, plains or swamp). While it's in that terrain, its driver gains a +2 bonus with Blend/Stealth and Sneak/Hide checks."
+      },
+      "CAP": {
+        "name": "Capital Scale",
+        "hint": "Maneuver checks with this vehicle use the Tactics skill, and its driver automatically loses opposed Maneuver checks against vehicles without this quality. Getting in or out takes 60 ft. of movement, and unarmed attacks, close range weapons and firearms can never score critical hits against it."
+      },
+      "CHF": {
+        "name": "Chaff and Flares",
+        "hint": "Launching chaff and flares takes 1 half action; until the end of the round, radar- and thermal-guided missile attacks against the vehicle have their error range increased by 2."
+      },
+      "COM": {
+        "name": "Comfortable",
+        "hint": "During overland movement, everyone aboard recovers vitality as if resting, crew included."
+      },
+      "CRW": {
+        "name": "Crew",
+        "hint": "The vehicle needs a large crew, as shown by its Occupancy, and its Maneuver checks use the Tactics skill."
+      },
+      "DEP": {
+        "name": "Dependable",
+        "hint": "The action die cost to activate an error made with this vehicle increases by 1."
+      },
+      "DRN": {
+        "name": "Drone",
+        "hint": "The vehicle is operated remotely by cable or by radio (with the Signal Rating given in parentheses); its weapon attacks suffer a –4 penalty, its Maneuver checks have error range +1, and its operator can't take the Regroup action. If it loses the control signal, it stops moving (hovering or circling if airborne)."
+      },
+      "DUC": {
+        "name": "Dual Controls",
+        "hint": "Characters at both sets of controls may make cooperative Maneuver checks. If they want different maneuvers, they make opposed Maneuver checks and the winner takes control, using the difference between the two results as his Maneuver check result."
+      },
+      "EJS": {
+        "name": "Ejection Seats",
+        "hint": "Each crew member (not passenger) has an ejection seat with a parachute, granting a +6 bonus with Reflex saves to escape a destroyed or crashing vehicle. Ejecting deals 2d6 subdual damage, or 3d6 lethal damage above 750 MPH."
+      },
+      "ENV": {
+        "name": "Environmental Tolerance",
+        "hint": "The vehicle ignores one specific penalty from the Vehicle Hazards table, such as an aircraft's desert penalty or an off-road vehicle's broken-terrain penalty."
+      },
+      "FSS": {
+        "name": "Fire Suppression System",
+        "hint": "At the start of each round the vehicle is on fire, the fire's damage decreases by 1d6."
+      },
+      "FMP": {
+        "name": "Firmpoints",
+        "hint": "The vehicle has the number of firmpoints given in parentheses, each able to hold a separately acquired non-vehicular machine gun, grenade launcher or missile launcher. Mounting a weapon takes 1 full action on top of readying it, and whoever fires it has only 1/2 cover."
+      },
+      "FLM": {
+        "name": "Flammable",
+        "hint": "The vehicle suffers a –5 penalty with Damage saves against fire, and fire damage to it is doubled."
+      },
+      "FOR": {
+        "name": "Forgiving",
+        "hint": "Its untrained Maneuver check penalty drops by 2, and activating an error on a Maneuver check made with it costs 1 more action die."
+      },
+      "GEV": {
+        "name": "Ground Effect Vehicle",
+        "hint": "This watercraft can cross flat ground (roads, desert, plains, urban terrain, ice, oil, dirt track, and snow or sand of any depth) as if it were water. It has no draft, but each flotation damage result has double the usual effect."
+      },
+      "HDP": {
+        "name": "Hardpoints",
+        "hint": "The vehicle can carry the number of additional hardpoint-mounted weapons given in parentheses."
+      },
+      "HAR": {
+        "name": "Heavy Armor",
+        "hint": "Activating a critical hit against the vehicle costs extra action dice equal to the number in parentheses."
+      },
+      "HOB": {
+        "name": "High-Observable",
+        "hint": "The vehicle's signature Size increases against the sensor types given in parentheses."
+      },
+      "HOT": {
+        "name": "Hot",
+        "hint": "While a target can see the vehicle, each crew member gains a +1 gear bonus with Impress checks against him. The vehicle loses this quality after any critical hit, until it's restored with a successful Mechanics/Repair check."
+      },
+      "JAM": {
+        "name": "Jamming Gear",
+        "hint": "The crew can jam transmissions at the Power Rating given in parentheses, with a 5-mile range increment (see Signals and Jamming). Switching it on or off takes half actions equal to its Power Rating, and while it's on, the vehicle's radar signature grows by Size categories equal to 1/2 its Power Rating (rounded down)."
+      },
+      "LSP": {
+        "name": "Life Support",
+        "hint": "A sealed system keeps the occupants alive whatever the outside environment, for the number of man-days given in parentheses."
+      },
+      "LVQ": {
+        "name": "Living Quarters",
+        "hint": "The vehicle has sleeping, cooking and sanitary facilities for its crew and passengers."
+      },
+      "LOB": {
+        "name": "Low-Observable",
+        "hint": "The vehicle's signature Size decreases against the sensor types given in parentheses."
+      },
+      "LUX": {
+        "name": "Luxury",
+        "hint": "Anyone taken to be the vehicle's owner gains a +2 bonus with Impress checks made inside it. The vehicle loses this quality after 2 or more critical hits, until it's restored with a successful Mechanics/Repair check."
+      },
+      "MUS": {
+        "name": "Muscle Powered",
+        "hint": "The crew powers the vehicle: its Acceleration Rating is their average Strength modifier, its top MPH is their average Constitution, and its cruising MPH is 1/2 its top MPH (all rounded down). An empty crew position counts as a crew member with Strength and Constitution 0."
+      },
+      "ORD": {
+        "name": "Off-Road",
+        "hint": "The vehicle is built for rough ground and uses the off-road modifiers on the Vehicle Hazards table (see Terrain and Weather)."
+      },
+      "OPN": {
+        "name": "Open",
+        "hint": "Enemies can attack the occupants directly, and each has the cover given in parentheses. In a crash, each occupant takes extra lethal damage based on that cover (4d6 with none, 3d6 with 1/4, 2d6 with 1/2, 1d6 with 3/4), reduced if he leaps free."
+      },
+      "PTP": {
+        "name": "Passenger Trap",
+        "hint": "In a crash, each occupant takes 1 extra point of damage per die rolled."
+      },
+      "PDC": {
+        "name": "Point Defense Cluster",
+        "hint": "The quality lists the number of point defense clusters with their error and threat ranges. When a missile attack against the vehicle succeeds, roll 1d20 per cluster: on a 1 that cluster is out of action for the rest of the scene, and on 18–20 the missile is destroyed before it hits."
+      },
+      "PVI": {
+        "name": "Poor Visibility",
+        "hint": "Occupants suffer the vision penalty given in parentheses, and an X means there are no windows, so they can't see out at all. The penalty doesn't apply to attacks with the vehicle's own weapons."
+      },
+      "RAR": {
+        "name": "Reactive Armor",
+        "hint": "When a tactical weapon attack with an HE or HEAT warhead damages the vehicle, it gains an extra 2d10 DR/— against that hit, rolled for each hit."
+      },
+      "RDD": {
+        "name": "Redundant Systems",
+        "hint": "The vehicle ignores the first damage result it suffers in each location given in parentheses."
+      },
+      "RGD": {
+        "name": "Rugged",
+        "hint": "The vehicle gains a +2 bonus with Damage saves at Medium size or smaller, plus another +2 for each Size category above Medium (+4 at Large, +6 at Huge, and so on)."
+      },
+      "SEN": {
+        "name": "Sensors",
+        "hint": "The vehicle carries the radar, sonar or thermal sensors given in parentheses, with their Power Ratings (see Signals and Jamming). All vehicle sensors have a 10-mile range increment."
+      },
+      "STB": {
+        "name": "Stabilized",
+        "hint": "Each weather penalty the vehicle suffers is reduced by 2."
+      },
+      "TRK": {
+        "name": "Tracked",
+        "hint": "The vehicle runs on treads and uses the tracked modifiers on the Vehicle Hazards table (see Terrain and Weather). When it suffers a traction damage result, its Damage save is against only 1/2 the damage (rounded down)."
+      },
+      "TRO": {
+        "name": "Trained Only",
+        "hint": "Untrained Maneuver checks with this vehicle are impossible."
+      },
+      "UNC": {
+        "name": "Uncomfortable",
+        "hint": "After the first hour of continuous overland travel, each occupant takes 1 point of subdual damage per hour. Unless the vehicle is also open, the DC of Reflex saves to get out during a crash rises by 5."
+      },
+      "UNF": {
+        "name": "Unforgiving",
+        "hint": "The vehicle's untrained Maneuver check penalty increases by 4."
+      },
+      "UNP": {
+        "name": "Unpowered",
+        "hint": "The vehicle has no engine; it's towed up to speed or launched from a height, then released to glide, and no effect can raise its Acceleration Rating above 5. It glides horizontally up to 8× the distance it descends, or 6× for a service aircraft and 4× for a performance aircraft."
+      },
+      "UNR": {
+        "name": "Unreliable",
+        "hint": "The action die cost to activate an error made with this vehicle decreases by 1."
+      },
+      "VTL": {
+        "name": "Vertical Takeoff and Landing",
+        "hint": "The aircraft can take off and land vertically on unprepared ground. As a half action, a pilot who doesn't suffer its untrained Maneuver penalty may raise its Acceleration Rating by up to 2 and lower its Turning Rating by the same amount, or vice versa."
+      },
+      "WPN": {
+        "name": "Weapons",
+        "hint": "The weapons given in parentheses are permanently mounted and can't be removed without destroying the vehicle."
+      },
+      "WND": {
+        "name": "Wind-Powered",
+        "hint": "The vehicle moves at the wind speed when running with the wind, about 1/4 of it against the wind (rounded down) and about 1.5× across it (rounded up), and its Acceleration Rating is the wind speed ÷ 15 (rounded down). Winds run 5–15 MPH (light), 16–30 (moderate), 31–50 (strong), 51–75 (severe) and 100 or more in a tornado, when only downwind travel is possible."
+      }
     }
   }
 }

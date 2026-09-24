@@ -1,0 +1,297 @@
+/**
+ * Weapon categories, upgrade locations and the weapon and vehicle quality
+ * catalogs (Chapter 4). Pure data and functions with no Foundry dependency.
+ * Page numbers are PDF page indexes (printed page + 2).
+ */
+
+/** Fire modes by the letters the non-standard fire modes quality uses (p301, p304). */
+export const FIRE_MODES = Object.freeze({ S: "single", B: "burst", F: "fullAuto" });
+
+/**
+ * Table 4.77: Weapon Basics (p301). Each category's proficiency, key
+ * attribute, untrained attack penalty, Damage save bonus and fire modes.
+ * - Grenade launchers use Tactical with Dex at targets in sight and Indirect
+ *   with Int out of sight, so they list both (`indirect`).
+ * - `suppressive`: SAWs and machine guns cover Str mod + 2 squares with
+ *   Suppressive Fire. `fixedModes`: no effect may add fire modes.
+ * - Vehicle weapons vary by type (VEHICLE_WEAPON_TYPES); their row fixes the save.
+ */
+export const WEAPON_CATEGORIES = Object.freeze({
+	unarmed: { proficiency: "unarmed", attribute: "str", untrained: -2, save: null, modes: [] },
+	blunt: { proficiency: "blunt", attribute: "str", untrained: -2, save: 10, modes: [] },
+	exoticBlunt: { proficiency: "exoticBlunt", attribute: "str", untrained: -6, save: 5, modes: [] },
+	edged: { proficiency: "edged", attribute: "str", untrained: -4, save: 8, modes: [] },
+	exoticEdged: { proficiency: "exoticEdged", attribute: "str", untrained: -8, save: 6, modes: [] },
+	hurled: { proficiency: "hurled", attribute: "dex", untrained: -2, save: 4, modes: [] },
+	exoticHurled: { proficiency: "exoticHurled", attribute: "dex", untrained: -6, save: 3, modes: [] },
+	backupPistol: { proficiency: "handgun", attribute: "dex", untrained: -6, save: 10, modes: ["S"] },
+	holdoutPistol: { proficiency: "handgun", attribute: "dex", untrained: -6, save: 8, modes: ["S"] },
+	servicePistol: { proficiency: "handgun", attribute: "dex", untrained: -4, save: 10, modes: ["S"] },
+	serviceRevolver: { proficiency: "handgun", attribute: "dex", untrained: -4, save: 11, modes: ["S"] },
+	backupRevolver: { proficiency: "handgun", attribute: "dex", untrained: -6, save: 10, modes: ["S"] },
+	huntingRevolver: { proficiency: "handgun", attribute: "dex", untrained: -4, save: 11, modes: ["S"] },
+	lightSmg: { proficiency: "submachineGun", attribute: "dex", untrained: -4, save: 6, modes: ["S", "B", "F"] },
+	heavySmg: { proficiency: "submachineGun", attribute: "dex", untrained: -4, save: 8, modes: ["S", "B", "F"] },
+	semiAutoRifle: { proficiency: "rifle", attribute: "dex", untrained: -4, save: 10, modes: ["S"] },
+	assaultRifle: { proficiency: "rifle", attribute: "dex", untrained: -6, save: 10, modes: ["S", "B", "F"] },
+	boltActionRifle: { proficiency: "rifle", attribute: "dex", untrained: -4, save: 10, modes: ["S"] },
+	breakActionShotgun: { proficiency: "shotgun", attribute: "dex", untrained: -4, save: 8, modes: ["S"] },
+	pumpActionShotgun: { proficiency: "shotgun", attribute: "dex", untrained: -4, save: 10, modes: ["S"] },
+	semiAutoShotgun: { proficiency: "shotgun", attribute: "dex", untrained: -4, save: 10, modes: ["S"] },
+	saw: { proficiency: "rifle", attribute: "dex", untrained: -6, save: 10, modes: ["B", "F"], suppressive: true },
+	gpmg: { proficiency: "tactical", attribute: "dex", untrained: -8, save: 10, modes: ["B", "F"], suppressive: true },
+	hmg: { proficiency: "tactical", attribute: "dex", untrained: -8, save: 10, modes: ["B", "F"], suppressive: true },
+	flamethrower: { proficiency: "tactical", attribute: "dex", untrained: -8, save: 5, modes: ["S", "B", "F"] },
+	explosive: { proficiency: "explosives", attribute: "int", untrained: -8, save: 2, modes: [] },
+	mortar: { proficiency: "indirectFire", attribute: "int", untrained: -12, save: 11, modes: ["S"], fixedModes: true },
+	grenadeLauncher: {
+		proficiency: "tactical", attribute: "dex", untrained: -6, save: 8, modes: ["S"],
+		indirect: { proficiency: "indirectFire", attribute: "int", untrained: -10 }
+	},
+	missileLauncher: { proficiency: "guided", attribute: "int", untrained: -10, save: 7, modes: ["S"], fixedModes: true },
+	rocketLauncher: { proficiency: "tactical", attribute: "dex", untrained: -8, save: 7, modes: ["S"], fixedModes: true },
+	vehicle: { proficiency: "vehicleWeapon", attribute: "dex", untrained: null, save: 14, modes: [] }
+});
+
+/** A vehicle weapon fired at a target out of sight uses Indirect with Int, at the same untrained penalty (p299–300). */
+const OUT_OF_SIGHT = (untrained) => ({ proficiency: "indirectFire", attribute: "int", untrained });
+
+/**
+ * Vehicle weapons by type (p299–300): the proficiency, key attribute and
+ * untrained penalty. Flamethrowers, grenade launchers and machine guns (Gatling
+ * guns among them) otherwise follow the personal weapon's rules, its untrained
+ * penalty included. `indirect` is what applies out of the line of sight.
+ */
+export const VEHICLE_WEAPON_TYPES = Object.freeze({
+	artillery: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
+	bomb: { proficiency: "indirectFire", attribute: "int", untrained: -14 },
+	cannon: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
+	flamethrower: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.flamethrower.untrained },
+	grenadeLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.grenadeLauncher.untrained },
+	machineGun: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.hmg.untrained },
+	missileLauncher: { proficiency: "guided", attribute: "int", untrained: -14 },
+	rocketLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
+	torpedo: { proficiency: "guided", attribute: "int", untrained: -14 }
+});
+
+/** The type each of Table 4.29's name prefixes stands for (p246–249). */
+const VEHICLE_WEAPON_NAMES = Object.freeze({
+	artillery: "artillery", bomb: "bomb", cannon: "cannon", flamethrower: "flamethrower", "gatling gun": "machineGun",
+	"grenade launcher": "grenadeLauncher", "machine gun": "machineGun", "missile launcher": "missileLauncher",
+	"rocket launcher": "rocketLauncher", torpedo: "torpedo"
+});
+
+/**
+ * A vehicle weapon's type from its name, which Table 4.29 starts with the
+ * type: "Cannon, 90mm", "Gatling gun, 20mm".
+ * @param {string} name
+ * @returns {string} A key of VEHICLE_WEAPON_TYPES, or "".
+ */
+export function vehicleWeaponType(name) {
+	return VEHICLE_WEAPON_NAMES[String(name).split(",")[0].trim().toLowerCase()] ?? "";
+}
+
+/**
+ * Table 4.80: Firearm Upgrade Locations (p317). Every firearm has an optics
+ * location; these are the rail and underbarrel counts, which the non-standard
+ * upgrade locations quality overrides. Rail and underbarrel upgrades exclude
+ * each other unless the table allows both.
+ */
+export const UPGRADE_LOCATIONS = Object.freeze({
+	backupPistol: { rail: 0, underbarrel: 0 },
+	holdoutPistol: { rail: 0, underbarrel: 0 },
+	servicePistol: { rail: 1, underbarrel: 0 },
+	backupRevolver: { rail: 0, underbarrel: 0 },
+	huntingRevolver: { rail: 1, underbarrel: 0 },
+	serviceRevolver: { rail: 0, underbarrel: 0 },
+	assaultRifle: { rail: 1, underbarrel: 1 },
+	boltActionRifle: { rail: 1, underbarrel: 1 },
+	semiAutoRifle: { rail: 1, underbarrel: 1 },
+	breakActionShotgun: { rail: 1, underbarrel: 0 },
+	pumpActionShotgun: { rail: 1, underbarrel: 0 },
+	semiAutoShotgun: { rail: 1, underbarrel: 0 },
+	lightSmg: { rail: 1, underbarrel: 0 },
+	heavySmg: { rail: 1, underbarrel: 0 },
+	saw: { rail: 1, underbarrel: 1 },
+	gpmg: { rail: 1, underbarrel: 1 },
+	hmg: { rail: 0, underbarrel: 0 }
+});
+
+/** Handgun, rifle, shotgun, submachine gun and machine gun categories: the firearms, which Table 4.80 lists. */
+export const FIREARM_CATEGORIES = Object.freeze(Object.keys(UPGRADE_LOCATIONS));
+
+/** Categories that can't take any weapon upgrade in the book (p317). */
+export const NO_UPGRADE_CATEGORIES = Object.freeze(["explosive", "grenadeLauncher", "missileLauncher", "rocketLauncher"]);
+
+/**
+ * Weapon qualities (p303–304), by the code the tables use. `param` says what
+ * follows in parentheses: a "number" (AP (3)), a "bonus" (TRP (+2)), a
+ * "penalty" (INA (–2)) or free "text" (BLS (10 ft.), NFM (B/F)).
+ */
+export const WEAPON_QUALITIES = Object.freeze({
+	ACC: { key: "accurized" },
+	AIR: { key: "antiAircraft" },
+	AP: { key: "armorPiercing", param: "number" },
+	BLS: { key: "blast", param: "text" },
+	BLD: { key: "bleed" },
+	BLK: { key: "bulky" },
+	CLS: { key: "collapsibleStock" },
+	CMP: { key: "composite" },
+	DEP: { key: "dependable" },
+	DST: { key: "discreet" },
+	FIN: { key: "finesse" },
+	FRG: { key: "fragile" },
+	GAT: { key: "gatling" },
+	GAR: { key: "guard", param: "bonus" },
+	GUI: { key: "guided", param: "text" },
+	HDM: { key: "hardpointMounted" },
+	HOK: { key: "hook", param: "bonus" },
+	IMP: { key: "imprecise" },
+	INA: { key: "inaccurate", param: "penalty" },
+	IND: { key: "indirectFire" },
+	INJ: { key: "injector" },
+	INS: { key: "integralSuppressor" },
+	KEN: { key: "keen", param: "bonus" },
+	NKL: { key: "knuckles" },
+	MAC: { key: "manualAction", param: "number" },
+	MAS: { key: "massive" },
+	NUL: { key: "nonStandardUpgradeLocations", param: "text" },
+	NFM: { key: "nonStandardFireModes", param: "text" },
+	ONE: { key: "oneShot" },
+	ORN: { key: "ornamented" },
+	OVH: { key: "overheat" },
+	QKY: { key: "quirky" },
+	RCH: { key: "reach", param: "number" },
+	RGD: { key: "rugged" },
+	SAF: { key: "safeAction" },
+	SLA: { key: "slowAttack" },
+	SLD: { key: "slowLoading", param: "number" },
+	SPA: { key: "superiorAccuracy" },
+	SUR: { key: "sureGrip" },
+	SUS: { key: "susceptible", param: "text" },
+	TKD: { key: "takedown" },
+	TBR: { key: "threadedBarrel" },
+	TOW: { key: "towable" },
+	TRO: { key: "trainedOnly" },
+	TPD: { key: "tripodMountable" },
+	TRP: { key: "tripping", param: "bonus" },
+	UNR: { key: "unreliable" },
+	UPG: { key: "upgrades", param: "text" }
+});
+
+/**
+ * Weapon qualities that cancel each other (p303): gaining the opposite of
+ * one a weapon has loses both. Superior accuracy can't join imprecise or
+ * inaccurate either.
+ */
+export const OPPOSED_WEAPON_QUALITIES = Object.freeze([
+	["ACC", "IMP"], ["ACC", "INA"], ["BLK", "DST"], ["DEP", "UNR"], ["RGD", "FRG"]
+]);
+
+/** Vehicle qualities (p294–297), by code, with the same `param` meanings. */
+export const VEHICLE_QUALITIES = Object.freeze({
+	APP: { key: "advancedPassengerProtection", param: "number" },
+	CMF: { key: "camouflaged", param: "text" },
+	CAP: { key: "capitalScale" },
+	CHF: { key: "chaffAndFlares", param: "text" },
+	COM: { key: "comfortable" },
+	CRW: { key: "crew", param: "text" },
+	DEP: { key: "dependable" },
+	DRN: { key: "drone", param: "text" },
+	DUC: { key: "dualControls" },
+	EJS: { key: "ejectionSeats" },
+	ENV: { key: "environmentalTolerance", param: "text" },
+	FSS: { key: "fireSuppressionSystem" },
+	FMP: { key: "firmpoints", param: "number" },
+	FLM: { key: "flammable" },
+	FOR: { key: "forgiving" },
+	GEV: { key: "groundEffectVehicle" },
+	HDP: { key: "hardpoints", param: "number" },
+	HAR: { key: "heavyArmor", param: "number" },
+	HOB: { key: "highObservable" },
+	HOT: { key: "hot" },
+	JAM: { key: "jammingGear", param: "text" },
+	LSP: { key: "lifeSupport", param: "text" },
+	LVQ: { key: "livingQuarters", param: "text" },
+	LOB: { key: "lowObservable" },
+	LUX: { key: "luxury" },
+	MUS: { key: "musclePowered" },
+	ORD: { key: "offRoad" },
+	OPN: { key: "open", param: "text" },
+	PTP: { key: "passengerTrap" },
+	PDC: { key: "pointDefenseCluster", param: "text" },
+	PVI: { key: "poorVisibility" },
+	RAR: { key: "reactiveArmor", param: "text" },
+	RDD: { key: "redundantSystems" },
+	RGD: { key: "rugged" },
+	SEN: { key: "sensors", param: "text" },
+	STB: { key: "stabilized" },
+	TRK: { key: "tracked" },
+	TRO: { key: "trainedOnly" },
+	UNC: { key: "uncomfortable" },
+	UNF: { key: "unforgiving" },
+	UNP: { key: "unpowered" },
+	UNR: { key: "unreliable" },
+	VTL: { key: "verticalTakeoffAndLanding" },
+	WPN: { key: "weapons", param: "text" },
+	WND: { key: "windPowered" }
+});
+
+/** Vehicle qualities that cancel each other the same way (p294). */
+export const OPPOSED_VEHICLE_QUALITIES = Object.freeze([
+	["COM", "UNC"], ["DEP", "UNR"], ["FOR", "UNF"], ["HOB", "LOB"]
+]);
+
+/**
+ * A weapon's fire modes: its category's, unless the non-standard fire modes
+ * quality lists others, e.g. NFM (B/F) (p304).
+ * @param {string} category A key of WEAPON_CATEGORIES.
+ * @param {{code: string, param?: string}[]} [qualities] As parseQualities returns them.
+ * @returns {string[]} Letters of FIRE_MODES.
+ */
+export function fireModes(category, qualities = []) {
+	const nfm = qualities.find((quality) => quality.code === "NFM");
+	if (nfm?.param) return [...new Set(nfm.param.toUpperCase().split(/[^SBF]+/).filter(Boolean))];
+	return [...(WEAPON_CATEGORIES[category]?.modes ?? [])];
+}
+
+/**
+ * A firearm's upgrade locations: optics always, rail and underbarrel from
+ * Table 4.80 unless the non-standard upgrade locations quality says
+ * otherwise, e.g. NUL (2R/1U), where U allows underbarrel or rail (p304).
+ * @param {string} category
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {{optics: number, rail: number, underbarrel: number}|null} Null for non-firearms.
+ */
+export function upgradeLocations(category, qualities = []) {
+	if (!FIREARM_CATEGORIES.includes(category)) return null;
+	const nul = qualities.find((quality) => quality.code === "NUL");
+	if (nul?.param) {
+		const count = (letter) => Number(nul.param.toUpperCase().match(new RegExp(`(\\d+)\\s*${letter}`))?.[1] ?? 0);
+		return { optics: 1, rail: count("R"), underbarrel: count("U") };
+	}
+	return { optics: 1, ...UPGRADE_LOCATIONS[category] };
+}
+
+/**
+ * How a character attacks with a weapon of a category (Table 4.77, p301):
+ * the attribute, and the penalty if they lack the proficiency. A vehicle
+ * weapon's type decides these instead (p299–300). The quirky quality adds 4
+ * to that penalty and trained only forbids untrained attacks (p304).
+ * @param {string} category
+ * @param {object} options
+ * @param {string[]} options.proficiencies The attacker's proficiencies.
+ * @param {{code: string}[]} [options.qualities]
+ * @param {string} [options.subCategory]     A vehicle weapon's type, a key of VEHICLE_WEAPON_TYPES.
+ * @param {boolean} [options.indirect=false] A grenade launcher or vehicle weapon fired out of sight.
+ * @returns {{proficiency: string, attribute: string, trained: boolean, penalty: number, allowed: boolean}}
+ */
+export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false }) {
+	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
+	const base = vehicle ?? WEAPON_CATEGORIES[category] ?? WEAPON_CATEGORIES.unarmed;
+	const row = indirect && base.indirect ? { ...base, ...base.indirect } : base;
+	const trained = proficiencies.includes(row.proficiency);
+	const has = (code) => qualities.some((quality) => quality.code === code);
+	const penalty = trained ? 0 : (row.untrained ?? 0) - (has("QKY") ? 4 : 0);
+	return { proficiency: row.proficiency, attribute: row.attribute, trained, penalty, allowed: trained || !has("TRO") };
+}

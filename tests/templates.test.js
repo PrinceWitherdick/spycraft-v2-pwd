@@ -19,6 +19,7 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
+import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "wealth", "notes"];
@@ -77,7 +78,11 @@ describe("localization", () => {
 		...under("group.modes", GROUP_MODES),
 		...under("group.roles", GROUP_ROLES),
 		...under("group.needs", TEAM_NEEDS),
-		...under("group.teamRoller", TEAM_NEEDS)
+		...under("group.teamRoller", TEAM_NEEDS),
+		...under("weaponCategories", Object.keys(WEAPON_CATEGORIES)),
+		...under("fireModes", Object.keys(FIRE_MODES)),
+		...Object.keys(WEAPON_QUALITIES).flatMap((code) => under(`weaponQualities.${code}`, ["name", "hint"])),
+		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"]))
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
