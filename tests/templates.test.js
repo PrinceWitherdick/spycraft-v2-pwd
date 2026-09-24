@@ -120,6 +120,14 @@ describe("localization", () => {
 		expect(typeof lookup(key)).toBe("object");
 	});
 
+	it("passes a value for every placeholder a template's string has", () => {
+		for (const file of templates) {
+			for (const [, key] of readFileSync(file, "utf8").matchAll(/\{\{localize ["'](spycraft\.[\w.]+)["']\s*\}\}/g)) {
+				expect(lookup(key), `${relative(root, file)}: ${key}`).not.toMatch(/\{\w+\}/);
+			}
+		}
+	});
+
 	it("names every document type", () => {
 		for (const [documentName, types] of Object.entries(systemManifest.documentTypes)) {
 			for (const type of Object.keys(types)) {
