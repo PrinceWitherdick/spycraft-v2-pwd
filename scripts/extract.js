@@ -8,19 +8,21 @@
  * local: `.extract/` is gitignored and tests/legal/no-book-leaks.test.js fails
  * if any of it is committed.
  *
- * Needs poppler's `pdftotext` on the PATH. Options:
+ * Needs `pdftotext` on the PATH. `--table` needs the xpdf build (4.x), whose
+ * table mode poppler lacks. Options:
  *   --pdf <path>      the rulebook (default: $SPYCRAFT_PDF, then DEFAULT_PDF)
  *   --pages <a-b>     PDF page range (default: every page)
- *   --layout          keep column layout, which suits tables; the default
- *                     reading order suits two-column prose
+ *   --layout          keep column layout; the default reading order suits
+ *                     two-column prose. Writes to .extract/layout/.
+ *   --table           xpdf's table mode, which keeps each table row on one
+ *                     line with its cells in order. Writes to .extract/table/.
+ *                     The parse stage reads class tables from here.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-
-const ROOT = join(import.meta.dirname, "..");
-const OUT_DIR = join(ROOT, ".extract", "pages");
+import { EXTRACT, pagePath } from "./files.js";
 
 /** Where the rulebook is kept on the development machine: outside Foundry's Data folder, which Foundry serves to players. */
 const DEFAULT_PDF = "Z:/Foundry/Books/Spycraft_2.0_Rulebook_Second_Printing.pdf";
@@ -67,7 +69,8 @@ function main() {
 		options: {
 			pdf: { type: "string" },
 			pages: { type: "string" },
-			layout: { type: "boolean", default: false }
+			layout: { type: "boolean", default: false },
+			table: { type: "boolean", default: false }
 		}
 	});
 	const pdf = values.pdf ?? process.env.SPYCRAFT_PDF ?? DEFAULT_PDF;
@@ -81,18 +84,19 @@ function main() {
 		? values.pages.split("-").map(Number)
 		: [1, total];
 
-	mkdirSync(OUT_DIR, { recursive: true });
+	const mode = values.table ? "table" : values.layout ? "layout" : "pages";
+	mkdirSync(join(EXTRACT, mode), { recursive: true });
 	for (let page = first; page <= last; page++) {
 		const args = ["-enc", "UTF-8", "-f", String(page), "-l", String(page)];
-		if (values.layout) args.push("-layout");
+		if (mode !== "pages") args.push(`-${mode}`);
 		const text = execFileSync("pdftotext", [...args, pdf, "-"], {
 			encoding: "utf8",
 			stdio: ["ignore", "pipe", "ignore"],
 			maxBuffer: 16 * 1024 * 1024
 		});
-		writeFileSync(join(OUT_DIR, `${String(page).padStart(3, "0")}.txt`), cleanPage(text));
+		writeFileSync(pagePath(mode, page), cleanPage(text));
 	}
-	console.log(`Wrote pages ${first}–${last} of ${total} to .extract/pages/.`);
+	console.log(`Wrote pages ${first}–${last} of ${total} to .extract/${mode}/.`);
 }
 
 // Run only from the command line, so tests can import cleanPage.
