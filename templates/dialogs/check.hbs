@@ -1,0 +1,92 @@
+<div class="spycraft-check-dialog">
+	<div class="form-group">
+		<label for="spycraft-check-choice">{{localize "spycraft.check.check"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-choice" name="check">
+				{{selectOptions checkOptions selected=checkChoice valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+
+	{{#if focusSkill}}
+	<div class="form-group">
+		<label for="spycraft-check-focus">{{localize "spycraft.check.focus"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-focus" name="focus">
+				{{selectOptions focusOptions selected=focusChoice valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.check.focusHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if hasFortes}}
+	<div class="form-group">
+		<label for="spycraft-check-forte">{{localize "spycraft.check.forte"}}</label>
+		<div class="form-fields"><input id="spycraft-check-forte" type="checkbox" name="forte"></div>
+	</div>
+	{{/if}}
+
+	{{#if forceMode}}
+	<p class="hint">{{localize "spycraft.group.directedSecret"}}</p>
+	{{else}}
+	<div class="form-group">
+		<label for="spycraft-check-mode">{{localize "spycraft.check.mode"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-mode" name="mode">{{selectOptions modeOptions selected="active" localize=true}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.check.modeHint"}}</p>
+	</div>
+	{{/if}}
+
+	<div class="form-group">
+		<label for="spycraft-check-synergy">{{localize "spycraft.check.synergy"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-synergy" name="synergy">
+				{{selectOptions synergyOptions selected="auto" valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
+		{{#each modifierFields}}
+		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>{{localize label}} <input type="number" name="{{name}}" value="0"{{#if range}} min="{{range.min}}" max="{{range.max}}"{{/if}} step="1"></label>
+		{{/each}}
+	</fieldset>
+
+	<div class="form-group">
+		<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+	</div>
+
+	{{#unless noTake}}
+	<div class="form-group">
+		<label for="spycraft-check-take">{{localize "spycraft.check.take"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-take" name="take">{{selectOptions takeOptions selected="0" localize=true}}</select>
+		</div>
+	</div>
+	{{/unless}}
+
+	<div class="form-group">
+		<label for="spycraft-check-doubled">{{localize "spycraft.check.doubled"}}</label>
+		<div class="form-fields"><input id="spycraft-check-doubled" type="checkbox" name="doubled"></div>
+		<p class="hint">{{localize "spycraft.check.doubledHint"}}</p>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-check-multitasking">{{localize "spycraft.check.multitasking"}}</label>
+		<div class="form-fields"><input id="spycraft-check-multitasking" type="checkbox" name="multitasking"></div>
+		<p class="hint">{{localize "spycraft.check.multitaskingHint"}}</p>
+	</div>
+
+	<fieldset class="spycraft-check-dialog__hail-mary">
+		<legend>{{localize "spycraft.check.hailMary"}} <span class="spycraft-muted">{{dice}}</span></legend>
+		{{#if untrained}}
+		<label><input type="checkbox" name="hailMaryUntrained"> {{localize "spycraft.check.hailMaryUntrained"}}</label>
+		{{/if}}
+		<label><input type="checkbox" name="hailMaryNoCap"> {{localize "spycraft.check.hailMaryNoCap"}}</label>
+		<label><input type="checkbox" name="hailMaryActive"> {{localize "spycraft.check.hailMaryActive"}}</label>
+	</fieldset>
+</div>

@@ -10,7 +10,10 @@ import {
 	PROFICIENCIES,
 	SKILLS
 } from "../module/config.js";
+import { CHECK_MODIFIER_LABELS, TAKE_REFUSALS } from "../module/rules/checks.js";
+import { CHECK_MODES, CHECKS } from "../module/rules/checks-table.js";
 import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
+import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 
 const root = join(import.meta.dirname, "..");
@@ -45,6 +48,7 @@ describe("localization", () => {
 	const describedGrants = Object.keys(GRANT_TYPES).filter((type) => !GRANT_TYPES[type].text);
 	const built = [
 		...under("attributes", ATTRIBUTES),
+		...under("attributesAbbr", ATTRIBUTES),
 		...under("skills", Object.keys(SKILLS)),
 		...under("proficiencies", PROFICIENCIES),
 		...under("insightTargets", INSIGHT_TARGETS),
@@ -53,7 +57,12 @@ describe("localization", () => {
 		...under("grants.types", Object.keys(GRANT_TYPES)),
 		...under("grants.describe", describedGrants),
 		...under("grants.keys", OPEN_KEYS),
-		...under("grants", ["unchosen", "rises", "risesEachLevel"])
+		...under("grants", ["unchosen", "rises", "risesEachLevel"]),
+		...under("checks", [...new Set(CHECKS.map((check) => check.key))]),
+		...under("check.modes", CHECK_MODES),
+		...under("check.types", Object.keys(MODIFIER_TYPES)),
+		...under("check.modifiers", CHECK_MODIFIER_LABELS),
+		...under("check.cantTake", TAKE_REFUSALS)
 	];
 
 	it.each([...new Set([...quoted, ...built])])("%s exists", (key) => {

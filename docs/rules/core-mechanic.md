@@ -114,4 +114,7 @@ Level per serial.
 - A threat is activated by the **roller**, but an error is activated by the **opponent**. The chat
   card needs buttons for both sides, with permission checks. It should also stop further boosts
   once an error has been activated. See `docs/design/architecture.md`.
-- Passive and secret checks are rolled blind by the GC. They can't be boosted and get no synergy.
+- Passive and secret checks are rolled blind by the GC (p91).
+  - Passive checks can't be boosted and get no synergy.
+  - Secret checks get synergy and can be boosted, at the roller's own risk, since they can't see the
+    result.

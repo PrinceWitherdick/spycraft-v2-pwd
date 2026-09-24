@@ -1,5 +1,9 @@
+import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
+import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDice } from "./module/dice.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
+import * as checkRules from "./module/rules/checks.js";
+import { CHECKS } from "./module/rules/checks-table.js";
 import * as coreTables from "./module/rules/core-tables.js";
 import { registerSettings } from "./module/settings.js";
 import { AgentModel, HEALTH_TRACKS } from "./module/data-models/agent.js";
@@ -54,10 +58,13 @@ Hooks.once("init", () => {
 
 	registerSettings();
 	registerDice();
+	registerCheckCard();
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = {
-		rules: { ...coreTables, ...actionDiceRules }
+		rules: { ...coreTables, ...checkRules, ...actionDiceRules, CHECKS },
+		rollSkillCheck,
+		rollKnowledgeCheck
 	};
 });
 

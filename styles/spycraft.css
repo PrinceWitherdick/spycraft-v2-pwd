@@ -408,10 +408,166 @@
 	min-width: 12rem;
 }
 
+/* ---------- Rolls (M2) ---------- */
+
+.spycraft .spycraft-roll {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	min-height: 0;
+	margin: 0 0.15rem 0 0;
+	padding: 0;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.spycraft-check-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.75rem;
+	margin: 0;
+}
+
+.spycraft-check-dialog__modifiers label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog__modifiers input {
+	width: 3.5rem;
+}
+
+.spycraft-check-dialog__hail-mary {
+	flex-direction: column;
+}
+
 /* Chat cards. */
 
 .spycraft-card {
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
+}
+
+.spycraft-card .spycraft-card__title {
+	margin: 0;
+	border: none;
+	font-size: 1rem;
+}
+
+.spycraft-card .spycraft-card__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+}
+
+.spycraft-card .spycraft-card__tags:empty {
+	display: none;
+}
+
+.spycraft-card .spycraft-tag {
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	font-size: 0.75rem;
+}
+
+.spycraft-card .spycraft-card__roll {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem;
+	font-size: 1.1rem;
+}
+
+.spycraft-card .spycraft-card__natural {
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+	font-weight: bold;
+}
+
+.spycraft-card .spycraft-card__boost {
+	color: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-card .spycraft-card__result {
+	margin-left: auto;
+	font-size: 1.6rem;
+}
+
+.spycraft-card .spycraft-card__details summary {
+	cursor: pointer;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.spycraft-card .spycraft-card__modifiers {
+	margin: 0.25rem 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85rem;
+}
+
+.spycraft-card .spycraft-card__modifiers li {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.spycraft-card .spycraft-card__modifier--ignored {
+	text-decoration: line-through;
+	opacity: 0.6;
+}
+
+.spycraft-card .spycraft-card__ranges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin: 0;
+	font-size: 0.8rem;
+	opacity: 0.8;
+}
+
+.spycraft-card .spycraft-card__outcome {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-card .spycraft-card__outcome:empty {
+	display: none;
+}
+
+.spycraft-card .spycraft-outcome--good {
+	color: var(--color-level-success, #2e7d32);
+	font-weight: bold;
+}
+
+.spycraft-card .spycraft-outcome--bad {
+	color: var(--spycraft-bad, #c0392b);
+	font-weight: bold;
+}
+
+.spycraft-card-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin-top: 0.35rem;
+}
+
+.spycraft-card-controls button {
+	flex: 1 1 auto;
+	width: auto;
+	font-size: 0.85rem;
 }

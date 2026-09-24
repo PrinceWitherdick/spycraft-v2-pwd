@@ -1,0 +1,52 @@
+<div class="spycraft spycraft-card spycraft-check-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}{{#if attribute}} <span class="spycraft-muted">({{attribute}})</span>{{/if}}</h3>
+		<p class="spycraft-card__tags">
+			{{#if role}}<span class="spycraft-tag">{{role}}</span>{{/if}}
+			{{#if mode}}<span class="spycraft-tag">{{mode}}</span>{{/if}}
+			{{#if doubled}}<span class="spycraft-tag">{{localize "spycraft.check.doubledTag"}}</span>{{/if}}
+			{{#if focus}}<span class="spycraft-tag">{{focus}}</span>{{/if}}
+			{{#if untrained}}<span class="spycraft-tag">{{localize "spycraft.check.untrained"}}</span>{{/if}}
+			{{#if hailMary}}<span class="spycraft-tag">{{hailMary}}</span>{{/if}}
+		</p>
+	</header>
+
+	<div class="spycraft-card__roll">
+		<span class="spycraft-card__natural" data-tooltip="{{localize 'spycraft.check.natural'}}">{{natural}}</span>
+		<span class="spycraft-card__bonus">{{bonus}}</span>
+		{{#each boosts}}<span class="spycraft-card__boost" data-tooltip="{{localize 'spycraft.check.boosted'}}">{{this}}</span>{{/each}}
+		<span class="spycraft-card__equals">=</span>
+		<strong class="spycraft-card__result">{{result}}</strong>
+	</div>
+
+	<details class="spycraft-card__details">
+		<summary>{{localize "spycraft.check.breakdown"}}</summary>
+		<ul class="spycraft-card__modifiers">
+			{{#each modifiers}}
+			<li class="{{#unless applied}}spycraft-card__modifier--ignored{{/unless}}">
+				<span>{{label}}{{#if type}} <span class="spycraft-muted">({{type}})</span>{{/if}}</span>
+				<span>{{value}}</span>
+			</li>
+			{{/each}}
+		</ul>
+		<p class="spycraft-card__ranges">
+			{{#if cap}}<span>{{localize "spycraft.check.cap" cap=cap}}{{#if capped}} · {{localize "spycraft.check.capped"}}{{/if}}</span>{{else}}<span>{{localize "spycraft.check.noCap"}}</span>{{/if}}
+			<span>{{localize "spycraft.check.threatRange" range=threatRange}}</span>
+			<span>{{localize "spycraft.check.errorRange" range=errorRange}}</span>
+		</p>
+	</details>
+
+	<ul class="spycraft-card__outcome">
+		{{#if dc}}
+		<li class="{{#if success}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}">
+			{{#if success}}{{localize "spycraft.check.success" dc=dc}}{{else}}{{localize "spycraft.check.failure" dc=dc}}{{/if}}
+		</li>
+		{{/if}}
+		{{#if critical}}<li class="spycraft-outcome--good"><i class="fa-solid fa-star" inert></i> {{localize "spycraft.check.critical" dice=criticalDice}}</li>{{/if}}
+		{{#if threat}}<li class="spycraft-outcome--good"><i class="fa-regular fa-star" inert></i> {{#if pending}}{{localize "spycraft.check.threatIfSuccess"}}{{else}}{{localize "spycraft.check.threat"}}{{/if}}</li>{{/if}}
+		{{#if criticalFailure}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-skull" inert></i> {{localize "spycraft.check.criticalFailure" dice=errorDice by=errorBy}}</li>{{/if}}
+		{{#if error}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if pending}}{{localize "spycraft.check.errorIfFailure"}}{{else}}{{localize "spycraft.check.error"}}{{/if}}</li>{{/if}}
+		{{#if triumph}}<li class="spycraft-outcome--good"><i class="fa-solid fa-trophy" inert></i> {{localize "spycraft.check.triumph"}}</li>{{/if}}
+		{{#if ruined}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.group.ruined"}}</li>{{/if}}
+	</ul>
+</div>
