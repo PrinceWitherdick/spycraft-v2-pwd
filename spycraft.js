@@ -12,7 +12,7 @@ import { NpcModel } from "./module/data-models/npc.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftActorSheet } from "./module/sheets/SpycraftActorSheet.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
-import { SYSTEM_ID, templatePath } from "./module/system-id.js";
+import { SYSTEM_ID } from "./module/system-id.js";
 
 const ACTOR_MODELS = {
 	agent: AgentModel,
@@ -48,11 +48,6 @@ Hooks.once("init", () => {
 		types: Object.keys(ITEM_MODELS),
 		makeDefault: true
 	});
-
-	foundry.applications.handlebars.loadTemplates([
-		templatePath("actor/actor-sheet.hbs"),
-		templatePath("item/item-sheet.hbs")
-	]);
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = { rules: coreTables };

@@ -1,0 +1,69 @@
+<section class="spycraft-page spycraft-grant-editor">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.grants.heading"}}
+		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="grants" data-tooltip="{{localize 'spycraft.grants.add'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h2>
+	<p class="hint">{{localize "spycraft.grants.hint"}}</p>
+	{{#each grants}}
+	<fieldset class="spycraft-grant">
+		<legend>{{summary}}</legend>
+		<div class="spycraft-grant__fields">
+			<label>
+				<span>{{localize "spycraft.grants.type"}}</span>
+				<select name="system.grants.{{index}}.type">{{selectOptions typeOptions selected=type}}</select>
+			</label>
+
+			{{#if config.keys}}
+			<label>
+				<span>{{localize "spycraft.grants.key"}}</span>
+				<select name="system.grants.{{index}}.key">{{selectOptions keyOptions selected=key blank="—"}}</select>
+			</label>
+			{{else}}
+			<input type="hidden" name="system.grants.{{index}}.key" value="{{key}}">
+			{{/if}}
+
+			{{#if open}}
+			<label>
+				<span>{{localize "spycraft.grants.choice"}}</span>
+				<select name="system.grants.{{index}}.choice">{{selectOptions choiceOptions selected=choice blank="—"}}</select>
+			</label>
+			{{else}}
+			<input type="hidden" name="system.grants.{{index}}.choice" value="{{choice}}">
+			{{/if}}
+
+			{{#if config.value}}
+			<label class="spycraft-grant__narrow">
+				<span>{{localize "spycraft.grants.value"}}</span>
+				<input type="number" name="system.grants.{{index}}.value" value="{{value}}" step="1">
+			</label>
+			{{else}}
+			<input type="hidden" name="system.grants.{{index}}.value" value="{{value}}">
+			{{/if}}
+
+			{{#if config.levels}}
+			<label>
+				<span data-tooltip="{{localize 'spycraft.grants.levelsHint'}}">{{localize "spycraft.grants.levels"}}</span>
+				<input type="text" name="system.grants.{{index}}.levels" value="{{levels}}" placeholder="4/8/12/16/20" autocomplete="off">
+			</label>
+			{{else}}
+			<input type="hidden" name="system.grants.{{index}}.levels" value="{{levels}}">
+			{{/if}}
+
+			{{#if config.text}}
+			<label class="spycraft-grant__wide">
+				<span>{{localize "spycraft.grants.text"}}</span>
+				<input type="text" name="system.grants.{{index}}.text" value="{{text}}" autocomplete="off">
+			</label>
+			{{else}}
+			<input type="hidden" name="system.grants.{{index}}.text" value="{{text}}">
+			{{/if}}
+
+			{{#if @root.editable}}
+			<a class="spycraft-icon" data-action="removeEntry" data-list="grants" data-index="{{index}}" data-tooltip="{{localize 'spycraft.grants.remove'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{/if}}
+		</div>
+	</fieldset>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.grants.none"}}</p>
+	{{/each}}
+</section>

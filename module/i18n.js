@@ -1,0 +1,42 @@
+/**
+ * Small text helpers shared by the sheets, apps and chat cards.
+ */
+
+/**
+ * A localized string, formatted when there's data.
+ * @param {string} key  Full key, e.g. "spycraft.check.boost".
+ * @param {object} [data]
+ * @returns {string}
+ */
+export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+
+/**
+ * Warn this user with a localized string.
+ * @param {string} key
+ * @param {object} [data]
+ */
+export const warn = (key, data) => ui.notifications.warn(t(key, data));
+
+/** "+3", "+0" or "−2". */
+export const signed = (value) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`);
+
+/**
+ * A skill check's name: "Skill / Check", or "Skill / Untyped".
+ * @param {string} skill
+ * @param {string|null} check
+ * @returns {string}
+ */
+export function checkTitle(skill, check) {
+	return `${t(`spycraft.skills.${skill}`)} / ${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")}`;
+}
+
+/**
+ * A DC typed into a form: a whole number, or null when it's blank or not a number.
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+export function parseDc(value) {
+	if (value === "" || value === null || value === undefined) return null;
+	const dc = Math.trunc(Number(value));
+	return Number.isFinite(dc) ? dc : null;
+}

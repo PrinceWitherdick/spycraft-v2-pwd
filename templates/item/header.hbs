@@ -1,4 +1,4 @@
-<div class="spycraft-page">
+<div class="spycraft-page spycraft-item-top">
 	<header class="spycraft-header">
 		<img class="spycraft-header__img" src="{{item.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
 		<div class="spycraft-header__text">
@@ -14,13 +14,4 @@
 		</div>
 		<p class="hint">{{localize "spycraft.item.sourceHint"}}</p>
 	</div>
-
-	<section class="spycraft-notes">
-		<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
-		{{#if editable}}
-		<prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
-		{{else}}
-		<div class="editor-content">{{{enrichedDescription}}}</div>
-		{{/if}}
-	</section>
 </div>

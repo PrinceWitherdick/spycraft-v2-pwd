@@ -1,0 +1,30 @@
+<section class="spycraft-page spycraft-feat">
+	<div class="form-group">
+		<label for="{{rootId}}-tree">{{localize "spycraft.feat.tree"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-tree" name="system.tree">{{selectOptions treeOptions selected=system.tree blank="—"}}</select>
+		</div>
+		{{#if chain}}<p class="hint">{{localize "spycraft.feat.chain" chain=chain.chain step=chain.step}}</p>{{/if}}
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-prerequisites">{{localize "spycraft.feat.prerequisites"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-prerequisites" type="text" name="system.prerequisites" value="{{system.prerequisites}}" placeholder="BAB +3, Tactics 4, Cleave Basics" autocomplete="off">
+		</div>
+		<p class="hint">{{localize "spycraft.feat.prerequisitesHint"}}</p>
+	</div>
+	{{#if requirements.length}}
+	<ul class="spycraft-requirements">
+		{{#each requirements}}<li class="spycraft-requirement spycraft-requirement--{{status}}" data-tooltip="{{tooltip}}">{{text}}</li>{{/each}}
+	</ul>
+	{{/if}}
+	{{#if owned}}
+	<div class="form-group">
+		<label for="{{rootId}}-waived">{{localize "spycraft.feat.waived"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-waived" type="checkbox" name="system.waived" {{checked system.waived}}>
+		</div>
+		<p class="hint">{{localize "spycraft.feat.waivedHint"}}</p>
+	</div>
+	{{/if}}
+</section>

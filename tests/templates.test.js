@@ -2,7 +2,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
-import { ATTRIBUTES } from "../module/config.js";
+import {
+	ATTRIBUTES,
+	CLASS_TIERS,
+	GRANT_TYPES,
+	INSIGHT_TARGETS,
+	PROFICIENCIES,
+	SKILLS
+} from "../module/config.js";
+import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
+import { OPEN_KEYS } from "../module/rules/grants.js";
 
 const root = join(import.meta.dirname, "..");
 const systemManifest = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
@@ -32,7 +41,20 @@ describe("localization", () => {
 		[...readFileSync(file, "utf8").matchAll(/["'](spycraft\.[\w.]+)["']/g)].map((match) => match[1]));
 
 	// Keys built at runtime from the config lists.
-	const built = ATTRIBUTES.map((key) => `spycraft.attributes.${key}`);
+	const under = (prefix, keys) => keys.map((key) => `spycraft.${prefix}.${key}`);
+	const describedGrants = Object.keys(GRANT_TYPES).filter((type) => !GRANT_TYPES[type].text);
+	const built = [
+		...under("attributes", ATTRIBUTES),
+		...under("skills", Object.keys(SKILLS)),
+		...under("proficiencies", PROFICIENCIES),
+		...under("insightTargets", INSIGHT_TARGETS),
+		...under("tiers", CLASS_TIERS),
+		...under("classTable", CLASS_TABLE_NUMBERS),
+		...under("grants.types", Object.keys(GRANT_TYPES)),
+		...under("grants.describe", describedGrants),
+		...under("grants.keys", OPEN_KEYS),
+		...under("grants", ["unchosen", "rises", "risesEachLevel"])
+	];
 
 	it.each([...new Set([...quoted, ...built])])("%s exists", (key) => {
 		expect(typeof lookup(key)).toBe("string");

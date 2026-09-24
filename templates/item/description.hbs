@@ -1,0 +1,8 @@
+<section class="spycraft-page spycraft-notes">
+	<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
+	{{#if editable}}
+	<prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
+	{{else}}
+	<div class="editor-content">{{{enrichedDescription}}}</div>
+	{{/if}}
+</section>

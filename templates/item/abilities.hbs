@@ -1,0 +1,26 @@
+<section class="spycraft-page spycraft-ability-editor">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.class.abilities"}}
+		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="abilities" data-tooltip="{{localize 'spycraft.class.addAbility'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h2>
+	<p class="hint">{{localize "spycraft.class.abilitiesHint"}}</p>
+	{{#each abilities}}
+	<details class="spycraft-ability" {{#if open}}open{{/if}}>
+		<summary>
+			<span class="spycraft-ability__name">{{name}}</span>
+			{{#if levels}}<span class="spycraft-muted">{{localize "spycraft.class.gainedAt" levels=levels}}</span>{{/if}}
+			{{#if unused}}<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.class.unusedHint'}}">{{localize "spycraft.class.unused"}}</span>{{/if}}
+		</summary>
+		{{#if @root.editable}}
+		<div class="spycraft-ability__fields">
+			<input type="text" name="system.abilities.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.class.abilityName'}}" autocomplete="off">
+			<a class="spycraft-icon" data-action="removeEntry" data-list="abilities" data-index="{{index}}" data-tooltip="{{localize 'spycraft.class.removeAbility'}}"><i class="fa-solid fa-trash" inert></i></a>
+		</div>
+		<textarea name="system.abilities.{{index}}.description" rows="5" aria-label="{{localize 'spycraft.item.description'}}">{{description}}</textarea>
+		{{/if}}
+		<div class="spycraft-ability__text">{{{enriched}}}</div>
+	</details>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.class.noAbilities"}}</p>
+	{{/each}}
+</section>
