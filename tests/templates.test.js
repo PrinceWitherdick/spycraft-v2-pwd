@@ -15,6 +15,7 @@ import { GC_DICE } from "../module/rules/action-dice.js";
 import { CHECK_MODIFIER_LABELS, TAKE_REFUSALS } from "../module/rules/checks.js";
 import { CHECK_MODES, CHECKS } from "../module/rules/checks-table.js";
 import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
+import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-checks.js";
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
@@ -72,7 +73,11 @@ describe("localization", () => {
 		...under("check.types", Object.keys(MODIFIER_TYPES)),
 		...under("check.modifiers", CHECK_MODIFIER_LABELS),
 		...under("check.cantTake", TAKE_REFUSALS),
-		...under("dice.gcDie", Object.keys(GC_DICE))
+		...under("dice.gcDie", Object.keys(GC_DICE)),
+		...under("group.modes", GROUP_MODES),
+		...under("group.roles", GROUP_ROLES),
+		...under("group.needs", TEAM_NEEDS),
+		...under("group.teamRoller", TEAM_NEEDS)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

@@ -791,3 +791,80 @@
 	gap: 0.25rem;
 	margin-left: auto;
 }
+
+/* Group checks. */
+
+.spycraft-group-card .spycraft-group-card__table {
+	width: 100%;
+	margin: 0;
+	border: none;
+	background: none;
+	font-size: 0.9rem;
+}
+
+.spycraft-group-card .spycraft-group-card__table th {
+	text-align: left;
+	font-weight: bold;
+}
+
+.spycraft-group-card .spycraft-group-card__result {
+	text-align: right;
+	font-weight: bold;
+}
+
+/* Fields show only for the modes they list in data-modes. */
+.spycraft-group-check[data-mode="team"] .spycraft-only:not([data-modes~="team"]),
+.spycraft-group-check[data-mode="cooperative"] .spycraft-only:not([data-modes~="cooperative"]),
+.spycraft-group-check[data-mode="opposed"] .spycraft-only:not([data-modes~="opposed"]),
+.spycraft-group-check[data-mode="directed"] .spycraft-only:not([data-modes~="directed"]) {
+	display: none;
+}
+
+.spycraft-group-check .spycraft-group-check__agents {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-group-check .spycraft-group-check__agents li {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-group-check .spycraft-group-check__agents img {
+	flex: none;
+	border: none;
+}
+
+.spycraft-group-check .spycraft-group-check__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-group-check .spycraft-group-check__agents select {
+	flex: 0 1 12rem;
+}
+
+.spycraft-group-check .spycraft-group-check__agents label {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	white-space: nowrap;
+}
+
+.spycraft-group-check .spycraft-group-check__gc {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.spycraft-group-check .spycraft-group-check__gc input[type="number"] {
+	flex: none;
+	width: 4rem;
+}

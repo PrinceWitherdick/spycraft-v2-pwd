@@ -1,6 +1,8 @@
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
+import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
+import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerDice } from "./module/dice.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
 import { deriveAgent } from "./module/rules/agent.js";
@@ -66,17 +68,19 @@ Hooks.once("init", () => {
 	registerSettings();
 	registerDice();
 	registerCheckCard();
+	registerGroupCard();
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = {
 		rules: { ...coreTables, ...checkRules, ...actionDiceRules, deriveAgent, CHECKS },
 		rollSkillCheck,
 		rollKnowledgeCheck,
-		openGcDice: () => GcDicePanel.open()
+		openGcDice: () => GcDicePanel.open(),
+		openGroupCheck: () => GroupCheckApp.open()
 	};
 });
 
-// The GC's action dice panel sits with the Token tools, for GMs.
+// The GC's action dice panel and group checks sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {
 	if (!controls.tokens) return;
 	const tools = controls.tokens.tools;
@@ -88,6 +92,15 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		button: true,
 		visible: game.user.isGM,
 		onChange: () => GcDicePanel.open()
+	};
+	tools.spycraftGroupCheck = {
+		name: "spycraftGroupCheck",
+		title: "spycraft.group.appTitle",
+		icon: "fa-solid fa-people-group",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: game.user.isGM,
+		onChange: () => GroupCheckApp.open()
 	};
 });
 

@@ -654,8 +654,72 @@
       "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}"
     },
     "group": {
+      "appTitle": "Group Check",
+      "mode": "Kind",
+      "modes": {
+        "team": "Team check",
+        "cooperative": "Cooperative check",
+        "opposed": "Opposed check",
+        "directed": "Directed check"
+      },
+      "hints": {
+        "team": "One agent rolls for everyone: the highest bonus if one success is enough, the lowest if everyone must succeed.",
+        "cooperative": "The leader rolls first. Each helper then rolls against DC 15 (or the leader's result − 10 with no DC) and adds +1 synergy on success, to +5, plus +1 per critical. One helper's critical failure ruins the task. No taking 10 or 20.",
+        "opposed": "Every side rolls; the highest result wins. Ties go to the higher bonus, then a d20 roll-off. Each side may use a different check. No taking 10 or 20.",
+        "directed": "The tutor's check takes 10 times as long and is rolled in secret. On a success, watchers with 4 or more ranks fewer than the tutor gain +2 synergy on their next identical check."
+      },
+      "need": "The team needs",
+      "needs": {
+        "best": "One success (highest bonus rolls)",
+        "worst": "Everyone to succeed (lowest bonus rolls)"
+      },
+      "breakTies": "Break ties",
+      "breakTiesHint": "Off for contests where equal results can simply tie, such as a race.",
+      "participants": "Taking part",
+      "lead": "Leads",
+      "sameCheck": "The check above",
+      "gcSide": "The GC's side",
+      "gcSideHint": "For an NPC in an opposed check: a name and the bonus to add to its d20.",
+      "gcLabel": "Name",
+      "gcBonus": "Bonus",
+      "post": "Post to chat",
+      "noAgents": "There are no agents in this world.",
+      "noCheck": "Choose a check.",
+      "noParticipants": "Choose who takes part.",
+      "noLead": "Choose who leads.",
+      "needTwoSides": "An opposed check needs at least two sides.",
+      "roles": {
+        "member": "Team",
+        "leader": "Leader",
+        "helper": "Helper",
+        "side": "Side",
+        "tutor": "Tutor",
+        "watcher": "Watcher"
+      },
+      "teamRoller": {
+        "best": "One success is enough: {names} rolls for the team.",
+        "worst": "Everyone must succeed: {names} rolls for the team."
+      },
+      "helperDc": "Helpers roll against DC {dc}.",
+      "helpTotal": "Helpers add {synergy} synergy and {criticals} from criticals.",
+      "maxHelpers": "This check allows at most {max} helpers.",
+      "tooManyHelpers": "More helpers than this check allows.",
       "ruined": "A helper's critical failure ruined the task.",
-      "directedSecret": "A directed check is rolled in secret."
+      "hiddenResults": "Some results are secret; the GC has them.",
+      "needsRollOff": "Tied on result and bonus: roll off.",
+      "winner": "{name} wins.",
+      "tie": "A tie: {names}.",
+      "triumphWinnerOnly": "Only the winning side can score a Triumph.",
+      "directedWatchers": "Watchers who can gain {bonus} synergy: {names}.",
+      "directedSecret": "A directed check is rolled in secret.",
+      "directedSecretResult": "The tutor's roll is secret; the GC says whether it worked.",
+      "rolledHidden": "Rolled",
+      "waiting": "Waiting",
+      "rollFor": "Roll for {name}",
+      "rollOff": "Roll off",
+      "rolledOff": "Roll-off: {results}.",
+      "gcRolled": "{name} rolls {total}.",
+      "notYourTurn": "It isn't this character's turn to roll."
     }
   }
 }
