@@ -1,0 +1,52 @@
+{
+	"_id": "c8333ecfbfbff236",
+	"_key": "!items!c8333ecfbfbff236",
+	"name": "Disciplined",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 to 1 attribute of your choice and –2 to 1 attribute of your choice.</li><li>You gain 1 extra skill focus you don't already have, or 1 forte in a focus you already have.</li><li>+1 insight bonus on Will saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p21",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "any",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "any",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "focus",
+				"key": "any",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "will",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

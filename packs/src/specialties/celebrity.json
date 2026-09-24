@@ -1,0 +1,44 @@
+{
+	"_id": "b4823cff2a2c5b34",
+	"_key": "!items!b4823cff2a2c5b34",
+	"name": "Celebrity",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.1c9411f784ec30a2]{Actor} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per mission you can obtain a Caliber II invitation Security pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Lifestyle, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p23",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Actor"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per mission: free Caliber II invitation Security pick (no action die, no Request check)"
+			},
+			{
+				"type": "lifestyle",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

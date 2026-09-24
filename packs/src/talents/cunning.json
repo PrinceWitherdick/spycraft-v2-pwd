@@ -1,0 +1,68 @@
+{
+	"_id": "78e336bcd44b7730",
+	"_key": "!items!78e336bcd44b7730",
+	"name": "Cunning",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Intelligence, –2 Wisdom.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You always treat Tactics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Networking checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p21",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "int",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "wis",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
+			},
+			{
+				"type": "classSkill",
+				"key": "tactics",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "tactics",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "networking",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,52 @@
+{
+	"_id": "487ce1c3e939df36",
+	"_key": "!items!487ce1c3e939df36",
+	"name": "Orphaned",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 to 1 attribute of your choice and –2 to 1 attribute of your choice.</li><li>You gain 1 extra weapon proficiency you don't already have, or 1 forte in a proficiency you already have.</li><li>You start each session with 1 extra action die.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p22",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "any",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "any",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "actionDice",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

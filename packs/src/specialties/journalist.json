@@ -1,0 +1,52 @@
+{
+	"_id": "47e709c602cf6ca9",
+	"_key": "!items!47e709c602cf6ca9",
+	"name": "Journalist",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.c131e83b24152a64]{Observer} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 insight bonus on Investigation and Sense Motive checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p26",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Observer"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "2 acquaintance-grade contacts (each +1 grade at Career Levels 6, 12, 18)"
+			},
+			{
+				"type": "insight",
+				"key": "investigation",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "senseMotive",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

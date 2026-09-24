@@ -1,0 +1,60 @@
+{
+	"_id": "5d5214f1127d1b10",
+	"_key": "!items!5d5214f1127d1b10",
+	"name": "Pickpocket",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.950a7621b5319525]{Burglar} as a bonus feat, even if you don't meet its prerequisites.</li><li>Your Speed goes up by 5 ft.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 insight bonus on Blend and Sleight of Hand checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p26",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Burglar"
+			},
+			{
+				"type": "speed",
+				"key": "",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+			},
+			{
+				"type": "insight",
+				"key": "blend",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "sleightOfHand",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,52 @@
+{
+	"_id": "ab21d3b96465681d",
+	"_key": "!items!ab21d3b96465681d",
+	"name": "Hunter",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain 1 Terrain feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Add the Rifle weapon proficiency to those you know.</li><li>When working out your subdual damage thresholds, treat your Constitution as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p25",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "any Terrain feat"
+			},
+			{
+				"type": "speed",
+				"key": "",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Constitution counts as +1 for subdual damage thresholds (+1 more at Career Levels 6, 12, 18)"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

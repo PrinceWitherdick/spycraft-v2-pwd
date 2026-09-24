@@ -1,0 +1,52 @@
+{
+	"_id": "5d978f365d1b09e6",
+	"_key": "!items!5d978f365d1b09e6",
+	"name": "Icon",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.8646e2bd3950a493]{Gorgeous} as a bonus feat, even if you don't meet its prerequisites.</li><li>Twice per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>+1 insight bonus on Manipulate and Networking checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p25",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Gorgeous"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Twice per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
+			},
+			{
+				"type": "insight",
+				"key": "manipulate",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "networking",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

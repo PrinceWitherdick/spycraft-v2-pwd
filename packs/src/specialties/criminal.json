@@ -1,0 +1,60 @@
+{
+	"_id": "c217a2dd197cd6e2",
+	"_key": "!items!c217a2dd197cd6e2",
+	"name": "Criminal",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.0d5447d2cb683d5e]{Fence} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Handgun weapon proficiency to those you know.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 insight bonus on Bluff and Sneak checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p24",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Fence"
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+			},
+			{
+				"type": "insight",
+				"key": "bluff",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "sneak",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

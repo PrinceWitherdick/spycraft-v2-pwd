@@ -1,0 +1,68 @@
+{
+	"_id": "99e05858da5a6215",
+	"_key": "!items!99e05858da5a6215",
+	"name": "Rowdy",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Constitution, –2 Wisdom.</li><li>Your Speed goes up by 5 ft.</li><li>You gain 1 extra Cultures skill focus.</li><li>Pick 1 skill to be a class skill for you permanently. At each of Career Levels 4, 8, 12, 16 and 20 you pick 1 more skill to gain the same benefit.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p23",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "con",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "wis",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "speed",
+				"key": "",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "focus",
+				"key": "cultures",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Choose 1 more permanent class skill at Career Levels 4, 8, 12, 16, 20"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

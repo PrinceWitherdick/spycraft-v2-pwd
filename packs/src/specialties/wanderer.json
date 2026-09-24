@@ -1,0 +1,52 @@
+{
+	"_id": "f1105bdab98dfe54",
+	"_key": "!items!f1105bdab98dfe54",
+	"name": "Wanderer",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.412bd47c37f846d4]{World Traveler} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 extra Cultures skill focus.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>You gain 2 extra vitality points at Career Level 1 and 1 extra vitality point at every Career Level after that.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p28",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "World Traveler"
+			},
+			{
+				"type": "focus",
+				"key": "cultures",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+			},
+			{
+				"type": "vitality",
+				"key": "",
+				"choice": "",
+				"value": 2,
+				"levels": "each",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 3900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

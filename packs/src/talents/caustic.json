@@ -1,0 +1,68 @@
+{
+	"_id": "1fe9a541f0bf76bc",
+	"_key": "!items!1fe9a541f0bf76bc",
+	"name": "Caustic",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Charisma, –2 Wisdom.</li><li>Once per session, you may add a verbal Cheap Shot trick to an attack check against a character's Charisma without taking the usual –4 penalty or the wider error range.</li><li>You always treat Intimidate as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Manipulate checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "cha",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "wis",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: verbal Cheap Shot vs. Charisma with no –4 penalty or increased error range"
+			},
+			{
+				"type": "classSkill",
+				"key": "intimidate",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "intimidate",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "manipulate",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

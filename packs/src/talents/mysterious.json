@@ -1,0 +1,52 @@
+{
+	"_id": "9b6cb83389a2c3cf",
+	"_key": "!items!9b6cb83389a2c3cf",
+	"name": "Mysterious",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>Your base Defense goes up by 1.</li><li>You always treat Networking as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Blend checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p22",
+		"grants": [
+			{
+				"type": "defense",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "networking",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "networking",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "blend",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,68 @@
+{
+	"_id": "dd1ce8d43e973c4d",
+	"_key": "!items!dd1ce8d43e973c4d",
+	"name": "Agile",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Dexterity, –2 Strength.</li><li>Your Speed goes up by 5 ft.</li><li>You always treat Acrobatics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Reflex saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "dex",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "str",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "speed",
+				"key": "",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "acrobatics",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "acrobatics",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "reflex",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

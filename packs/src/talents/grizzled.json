@@ -1,0 +1,52 @@
+{
+	"_id": "e8d50b3968e34917",
+	"_key": "!items!e8d50b3968e34917",
+	"name": "Grizzled",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Constitution, –2 Dexterity.</li><li>Your base Defense goes up by 2.</li><li>You gain 1 extra wound point at Career Level 1, plus 1 more at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p22",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "con",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "dex",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "defense",
+				"key": "",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "wounds",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

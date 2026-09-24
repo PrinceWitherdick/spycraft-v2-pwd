@@ -1,0 +1,52 @@
+{
+	"_id": "79b6427e28d3cf2c",
+	"_key": "!items!79b6427e28d3cf2c",
+	"name": "Student",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.47abdfe84a2c0d2b]{I Can Swim} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>Every synergy bonus you receive on a cooperative or directed skill check is 1 higher. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p27",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "I Can Swim"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
+			},
+			{
+				"type": "interests",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "2/6/10/14/18",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "+1 to each synergy bonus on cooperative or directed skill checks (+1 more at Career Levels 6, 12, 18)"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 3300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,68 @@
+{
+	"_id": "38579ead47ba9e01",
+	"_key": "!items!38579ead47ba9e01",
+	"name": "Graceful",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Dexterity, –2 Constitution.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>You always treat Impress as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Sleight of Hand checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p22",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "dex",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "con",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "interests",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "2/6/10/14/18",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "impress",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "impress",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "sleightOfHand",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

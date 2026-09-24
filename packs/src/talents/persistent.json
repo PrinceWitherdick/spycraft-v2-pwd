@@ -1,0 +1,68 @@
+{
+	"_id": "a755503c192d4be5",
+	"_key": "!items!a755503c192d4be5",
+	"name": "Persistent",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Constitution, –2 Charisma.</li><li>A number of times per session equal to your starting action dice, retrying a skill check carries none of the penalties in its Retry entry.</li><li>You always treat Resolve as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Fortitude saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p22",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "con",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "cha",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Retry a skill check free of its Retry penalties, times per session equal to your starting action dice"
+			},
+			{
+				"type": "classSkill",
+				"key": "resolve",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "resolve",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "fortitude",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

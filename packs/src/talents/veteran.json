@@ -1,0 +1,36 @@
+{
+	"_id": "603970c89f561d27",
+	"_key": "!items!603970c89f561d27",
+	"name": "Veteran",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>Once per session, a Request check of whatever type costs you no action die.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p23",
+		"grants": [
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: 1 Request check (any type) costs no action die"
+			},
+			{
+				"type": "skillPoints",
+				"key": "",
+				"choice": "",
+				"value": 4,
+				"levels": "each",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 2600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

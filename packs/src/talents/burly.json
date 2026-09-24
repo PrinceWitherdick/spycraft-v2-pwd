@@ -1,0 +1,60 @@
+{
+	"_id": "9ea4f54b7188644f",
+	"_key": "!items!9ea4f54b7188644f",
+	"name": "Burly",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Strength, –2 Dexterity.</li><li>Your base Defense goes up by 1.</li><li>Add the Unarmed weapon proficiency to those you know.</li><li>You gain 1 extra wound point at Career Level 1, plus 1 more at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "str",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "dex",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "defense",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "wounds",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

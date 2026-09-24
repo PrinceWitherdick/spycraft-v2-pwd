@@ -1,0 +1,52 @@
+{
+	"_id": "dad4504ccc94525e",
+	"_key": "!items!dad4504ccc94525e",
+	"name": "Daring",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Dexterity, –2 Intelligence.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p21",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "dex",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "int",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "initiative",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "actionDice",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

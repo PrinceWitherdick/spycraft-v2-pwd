@@ -1,0 +1,52 @@
+{
+	"_id": "f990db2638fc1d3c",
+	"_key": "!items!f990db2638fc1d3c",
+	"name": "Tribesman",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain 1 Melee Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 1 extra Cultures skill focus.</li><li>At the start of every mission, you receive 1 Caliber I or II melee weapon for free.</li><li>When you take the Fight Defensively action, you get an extra +1 bonus to Defense, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p28",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "any Melee Combat feat"
+			},
+			{
+				"type": "focus",
+				"key": "cultures",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Each mission: 1 free Caliber I or II melee weapon"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "+1 Defense while Fighting Defensively (+1 more at Career Levels 5, 10, 15, 20)"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 3800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

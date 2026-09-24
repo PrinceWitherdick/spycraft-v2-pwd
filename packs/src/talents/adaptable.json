@@ -1,0 +1,36 @@
+{
+	"_id": "8e3840153503af6d",
+	"_key": "!items!8e3840153503af6d",
+	"name": "Adaptable",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 4, 6, 8, 10, 12, 14, 16, 18 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "interests",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "2/4/6/8/10/12/14/16/18/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "actionDice",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

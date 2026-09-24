@@ -1,0 +1,60 @@
+{
+	"_id": "af8f1448fad42214",
+	"_key": "!items!af8f1448fad42214",
+	"name": "Witty",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Charisma, –2 Strength.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>+1 threat range on Bluff checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p23",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "cha",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "str",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
+			},
+			{
+				"type": "interests",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "2/6/10/14/18",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "bluff",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,52 @@
+{
+	"_id": "5024d724a3b5a491",
+	"_key": "!items!5024d724a3b5a491",
+	"name": "Financier",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.1e449a037f7c2ed6]{Diplomat} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Science (Economy) skill focus.</li><li>Converting a Reserve Common Item, a Reserve gear pick, Net Worth or Reputation into Spending Cash yields 20% more money for you (round up).</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p25",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Diplomat"
+			},
+			{
+				"type": "focus",
+				"key": "science",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "+20% Spending Cash (rounded up) when sacrificing Reputation, Net Worth, Reserve picks or Reserve Common Items"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

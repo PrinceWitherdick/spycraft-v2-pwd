@@ -1,0 +1,52 @@
+{
+	"_id": "af00b6d6906d541d",
+	"_key": "!items!af00b6d6906d541d",
+	"name": "Brainy",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "int",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "str",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "bonus",
+				"key": "knowledge",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "skillPoints",
+				"key": "",
+				"choice": "",
+				"value": 4,
+				"levels": "each",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

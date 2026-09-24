@@ -1,0 +1,44 @@
+{
+	"_id": "009532a1d3e17db7",
+	"_key": "!items!009532a1d3e17db7",
+	"name": "Warrior",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain 1 Unarmed Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Hurled and Unarmed weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Pummel action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p28",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "any Unarmed Combat feat"
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 4000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

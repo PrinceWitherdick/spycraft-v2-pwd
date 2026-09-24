@@ -1,0 +1,60 @@
+{
+	"_id": "2eb9c7898859be35",
+	"_key": "!items!2eb9c7898859be35",
+	"name": "Special Ops",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain 1 Covert feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Explosives weapon proficiency to those you know.</li><li>Once per session, you may cut the overland travel time of 1 trip to 3/4 of normal (round down).</li><li>+1 insight bonus on Sneak and Tactics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p27",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "any Covert feat"
+			},
+			{
+				"type": "proficiency",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: 1 overland trip takes 3/4 normal time (rounded down)"
+			},
+			{
+				"type": "insight",
+				"key": "sneak",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "tactics",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 3000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

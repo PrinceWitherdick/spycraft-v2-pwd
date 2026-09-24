@@ -1,0 +1,68 @@
+{
+	"_id": "705db50f8c1f3ad0",
+	"_key": "!items!705db50f8c1f3ad0",
+	"name": "Convincing",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Charisma, –2 Intelligence.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>You always treat Bluff as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Impress checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p20",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "cha",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "int",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+			},
+			{
+				"type": "classSkill",
+				"key": "bluff",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "bluff",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "threat",
+				"key": "impress",
+				"choice": "",
+				"value": 1,
+				"levels": "5/10/15/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

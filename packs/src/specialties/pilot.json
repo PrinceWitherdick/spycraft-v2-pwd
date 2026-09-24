@@ -1,0 +1,60 @@
+{
+	"_id": "528420800be13466",
+	"_key": "!items!528420800be13466",
+	"name": "Pilot",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.a4da65b6196298fa]{Wind Rider} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 Drive skill focus in any air vehicle category, plus 1 forte in that focus.</li><li>+1 insight bonus on Drive and Search checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p26",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Wind Rider"
+			},
+			{
+				"type": "focus",
+				"key": "drive",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "1 forte in your air vehicle Drive focus"
+			},
+			{
+				"type": "insight",
+				"key": "drive",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "search",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

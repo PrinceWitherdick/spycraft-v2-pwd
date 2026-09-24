@@ -1,0 +1,68 @@
+{
+	"_id": "5d3118614b35f6e5",
+	"_key": "!items!5d3118614b35f6e5",
+	"name": "Fit",
+	"type": "talent",
+	"img": "icons/svg/sun.svg",
+	"system": {
+		"description": "<ul><li>+2 Strength, –2 Intelligence.</li><li>Your Speed goes up by 5 ft.</li><li>You always treat Athletics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Fortitude saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p21",
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "str",
+				"choice": "",
+				"value": 2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "attribute",
+				"key": "int",
+				"choice": "",
+				"value": -2,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "speed",
+				"key": "",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "athletics",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "resultCap",
+				"key": "athletics",
+				"choice": "",
+				"value": 5,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "insight",
+				"key": "fortitude",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

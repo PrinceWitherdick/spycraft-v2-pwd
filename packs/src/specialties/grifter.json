@@ -1,0 +1,52 @@
+{
+	"_id": "63fc03ab1f747277",
+	"_key": "!items!63fc03ab1f747277",
+	"name": "Grifter",
+	"type": "specialty",
+	"img": "icons/svg/book.svg",
+	"system": {
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.59c7f732c89da3ab]{Hustler} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>Once per session, you get a +4 bonus on a random possession roll (the result can't go above 20).</li><li>+1 bonus to Lifestyle, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p25",
+		"grants": [
+			{
+				"type": "feat",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Hustler"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
+			},
+			{
+				"type": "note",
+				"key": "",
+				"choice": "",
+				"value": 0,
+				"levels": "",
+				"text": "Once per session: +4 to a random possession roll (maximum 20)"
+			},
+			{
+				"type": "lifestyle",
+				"key": "",
+				"choice": "",
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
+			}
+		]
+	},
+	"effects": [],
+	"folder": null,
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
