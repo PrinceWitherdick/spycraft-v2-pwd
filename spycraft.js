@@ -1,12 +1,11 @@
 import * as coreTables from "./module/rules/core-tables.js";
-import { AgentModel } from "./module/data-models/agent.js";
+import { AgentModel, HEALTH_TRACKS } from "./module/data-models/agent.js";
 import {
 	ArmorModel,
 	ClassModel,
 	FeatModel,
 	GearModel,
-	SpecialtyModel,
-	TalentModel,
+	OriginModel,
 	WeaponModel
 } from "./module/data-models/items.js";
 import { NpcModel } from "./module/data-models/npc.js";
@@ -23,8 +22,8 @@ const ACTOR_MODELS = {
 
 const ITEM_MODELS = {
 	class: ClassModel,
-	talent: TalentModel,
-	specialty: SpecialtyModel,
+	talent: OriginModel,
+	specialty: OriginModel,
 	feat: FeatModel,
 	weapon: WeaponModel,
 	armor: ArmorModel,
@@ -34,6 +33,11 @@ const ITEM_MODELS = {
 Hooks.once("init", () => {
 	Object.assign(CONFIG.Actor.dataModels, ACTOR_MODELS);
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
+
+	// Vitality and wound maximums are derived, so the schema alone doesn't show them as bars.
+	CONFIG.Actor.trackableAttributes = {
+		agent: { bar: ["vitality", "wounds"], value: [] }
+	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, SpycraftActorSheet, {
@@ -52,4 +56,13 @@ Hooks.once("init", () => {
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = { rules: coreTables };
+});
+
+// A token bar sets an agent's current vitality or wounds, which the model stores as damage taken.
+Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
+	if (actor.type !== "agent" || !isBar || !HEALTH_TRACKS.includes(attribute)) return;
+	const key = `system.${attribute}.value`;
+	if (!(key in updates)) return;
+	Object.assign(updates, actor.system.healthUpdate(attribute, updates[key]));
+	delete updates[key];
 });

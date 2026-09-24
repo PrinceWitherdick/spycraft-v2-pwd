@@ -1,40 +1,162 @@
-import { ATTRIBUTES } from "../config.js";
-import { attributeModifier } from "../rules/core-tables.js";
-import { countField, htmlField, trackField } from "./fields.js";
+import { ATTRIBUTES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
+import { deriveAgent } from "../rules/agent.js";
+import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
+import { countField, htmlField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
 
+/** The health tracks stored as damage taken. */
+export const HEALTH_TRACKS = ["vitality", "wounds"];
+
+/** A set of free-text entries, edited with Foundry's `<string-tags>` element. */
+function tagsField() {
+	return new fields.SetField(new fields.StringField({ required: true, blank: false }));
+}
+
+/** One of the three Wealth statistics (p217). */
+function wealthStatField() {
+	return countField({ initial: WEALTH_STAT_MIN, max: WEALTH_STAT_MAX });
+}
+
 /**
- * A player character. Only what is entered by hand is stored; everything the
- * book derives (saves, Defense, Initiative, attack bonuses, skill bonuses) is
- * worked out in prepareDerivedData from classes, origin and gear.
- *
- * Milestone M1 in docs/ROADMAP.md fills this out; docs/design/architecture.md
- * has the plan for each part.
+ * A player character. Only what is entered by hand is stored: bought
+ * attributes, a record of each Career Level, skill ranks and focuses, the
+ * Wealth split and so on. Everything the book derives from those (p61–62) is
+ * worked out by `deriveAgent` in module/rules/agent.js, from the class,
+ * Talent and Specialty items the agent owns.
  */
 export class AgentModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
 		return {
 			attributes: new fields.SchemaField(Object.fromEntries(ATTRIBUTES.map((key) => [
 				key,
-				new fields.SchemaField({ value: countField({ initial: 10 }) })
+				new fields.SchemaField({
+					// The score bought at creation, before the Talent (Table 1.1, p17).
+					base: countField({ initial: 8 }),
+					// Everything else that isn't a Talent or a Career Level increase.
+					bonus: signedField()
+				})
 			]))),
-			// Vitality absorbs ordinary hits; wounds take critical hits and equal
-			// the Con score (p61). Both can drop below zero.
-			vitality: trackField(0),
-			wounds: trackField(10),
-			// TODO(M1): career level from class items; XP; action dice pool
-			// (rules/core-tables.js actionDice); Faction Reputation or Freelance
-			// Net Worth; Wealth split into Lifestyle, Possessions and Spending Cash.
+			// One entry per Career Level, in the order they were gained (p66).
+			advancement: new fields.ArrayField(new fields.SchemaField({
+				class: textField(),
+				// The vitality die's roll; Career Level 1 takes the maximum instead (p61).
+				vitality: countField(),
+				// The attribute raised at Career Levels 4, 8, 12, 16 and 20 (Table 1.3, p29).
+				attribute: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...ATTRIBUTES] })
+			})),
 			xp: countField(),
+			// The dice left this session, and how many the GC has awarded this serial (25 XP each, p65).
+			// The session's starting count and die type are derived.
+			actionDice: new fields.SchemaField({
+				value: countField(),
+				awarded: countField()
+			}),
+			// Vitality and wound maximums are derived, so the damage taken is stored and
+			// the current value follows the maximum as it changes. `healthUpdate` turns
+			// a new current value into damage; CONFIG.Actor.trackableAttributes offers
+			// both as token bars.
+			vitality: new fields.SchemaField({ damage: countField() }),
+			wounds: new fields.SchemaField({ damage: countField() }),
+			skills: new fields.SchemaField(Object.fromEntries(Object.entries(SKILLS).map(([key, { focus }]) => [
+				key,
+				new fields.SchemaField({
+					ranks: countField(),
+					misc: signedField(),
+					...(focus ? { focuses: tagsField(), fortes: tagsField() } : {})
+				})
+			]))),
+			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
+			proficiencyFortes: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
+			interests: tagsField(),
+			// Faction characters track Reputation, Freelancers Net Worth (p14, p62).
+			allegiance: new fields.StringField({ required: true, initial: "faction", choices: ["faction", "freelance"] }),
+			faction: textField(),
+			reputation: signedField(STARTING_REPUTATION),
+			netWorth: signedField(STARTING_NET_WORTH),
+			wealth: new fields.SchemaField({
+				lifestyle: wealthStatField(),
+				possessions: wealthStatField(),
+				spendingCash: wealthStatField(),
+				// Points given up moving Wealth between statistics, which costs 2 for 1 (p217).
+				liquidated: countField()
+			}),
 			notes: htmlField()
 		};
 	}
 
 	/** @override */
-	prepareDerivedData() {
-		for (const attribute of Object.values(this.attributes)) {
-			attribute.mod = attributeModifier(attribute.value);
+	static migrateData(source) {
+		// The scaffold stored attribute scores as `value`.
+		for (const attribute of Object.values(source.attributes ?? {})) {
+			if (attribute && ("value" in attribute) && !("base" in attribute)) attribute.base = attribute.value;
 		}
+		// The scaffold stored health tracks as a current value and a maximum.
+		for (const track of HEALTH_TRACKS) {
+			const stored = source[track];
+			if (stored && ("value" in stored) && !("damage" in stored)) {
+				stored.damage = Math.max(0, (Number(stored.max) || 0) - (Number(stored.value) || 0));
+			}
+		}
+		return super.migrateData(source);
+	}
+
+	/**
+	 * The update that sets a health track's current value, as damage taken.
+	 * Neither goes above its maximum; wounds may drop below 0.
+	 * @param {"vitality"|"wounds"} track
+	 * @param {number} value
+	 * @returns {object}
+	 */
+	healthUpdate(track, value) {
+		return { [`system.${track}.damage`]: Math.max(0, this[track].max - Math.trunc(value)) };
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		const items = this.parent.items;
+		const ofType = (type) => items.filter((item) => item.type === type);
+		const derived = deriveAgent({
+			attributes: this.attributes,
+			advancement: this.advancement,
+			classes: Object.fromEntries(ofType("class").map((item) => [item.id, {
+				name: item.name,
+				tier: item.system.tier,
+				vitalityDie: item.system.vitalityDie,
+				skillPoints: item.system.skillPoints,
+				proficiencies: item.system.proficiencies,
+				classSkills: [...item.system.classSkills],
+				requirements: item.system.requirements,
+				table: item.system.rows
+			}])),
+			grants: items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) => item.system.grants),
+			skills: Object.fromEntries(Object.entries(this.skills).map(([key, skill]) => [key, {
+				ranks: skill.ranks,
+				misc: skill.misc,
+				focuses: [...(skill.focuses ?? [])],
+				fortes: [...(skill.fortes ?? [])]
+			}])),
+			wealth: this.wealth,
+			interestsTaken: this.interests.size,
+			feats: ofType("feat").map((item) => ({
+				id: item.id,
+				name: item.name,
+				tree: item.system.tree,
+				requirements: item.system.requirements,
+				waived: item.system.waived
+			})),
+			proficiencies: [...this.proficiencies],
+			proficiencyFortes: [...this.proficiencyFortes],
+			xp: this.xp
+		});
+
+		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
+		for (const key of ATTRIBUTES) Object.assign(this.attributes[key], attributes[key]);
+		for (const key of Object.keys(SKILLS)) Object.assign(this.skills[key], skills[key]);
+		Object.assign(this.wealth, wealth);
+		Object.assign(this.actionDice, actionDice);
+		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
+		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
+		Object.assign(this, rest);
 	}
 }
