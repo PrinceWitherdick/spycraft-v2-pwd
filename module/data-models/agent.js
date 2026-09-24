@@ -1,5 +1,6 @@
-import { ATTRIBUTES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
+import { ATTRIBUTES, CATEGORY_LETTERS, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import { countField, htmlField, signedField, textField } from "./fields.js";
 
@@ -16,6 +17,24 @@ function tagsField() {
 /** One of the three Wealth statistics (p217). */
 function wealthStatField() {
 	return countField({ initial: WEALTH_STAT_MIN, max: WEALTH_STAT_MAX });
+}
+
+/** A count for each gear category letter. */
+function perCategoryField() {
+	return new fields.SchemaField(Object.fromEntries(CATEGORY_LETTERS.map((letter) => [letter, countField()])));
+}
+
+/**
+ * The mission's Caliber, a world setting the GC sets on the action dice
+ * panel. Actors can be prepared before settings are ready, so fall back to I.
+ * @returns {number}
+ */
+function missionCaliber() {
+	try {
+		return getSetting(SETTINGS.missionCaliber) ?? 1;
+	} catch {
+		return 1;
+	}
 }
 
 /**
@@ -80,6 +99,25 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				spendingCash: wealthStatField(),
 				// Points given up moving Wealth between statistics, which costs 2 for 1 (p217).
 				liquidated: countField()
+			}),
+			// What the player records about gear in the Intel Phase (p219–221); the items
+			// themselves are owned Items, each noting the pick it came from.
+			gear: new fields.SchemaField({
+				reserve: new fields.SchemaField({
+					// Reserve picks held back, per category, and Reserve Common Items.
+					picks: perCategoryField(),
+					items: countField(),
+					// Extra ones from Caliber rises, which the Wisdom limit doesn't count (p223).
+					bonusPicks: countField(),
+					bonusItems: countField()
+				}),
+				// The category this agent gave to the team pick, if any (p221).
+				teamPick: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...CATEGORY_LETTERS] }),
+				// Picks traded for upgrades at 2 × Caliber each (p214).
+				upgradeTrades: perCategoryField(),
+				// Common Items by name: personal ones (Wisdom score at creation) and this mission's.
+				commonItems: tagsField(),
+				missionItems: tagsField()
 			}),
 			notes: htmlField()
 		};
@@ -147,7 +185,17 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			})),
 			proficiencies: [...this.proficiencies],
 			proficiencyFortes: [...this.proficiencyFortes],
-			xp: this.xp
+			xp: this.xp,
+			allegiance: this.allegiance,
+			inventory: items.filter((item) => GEAR_TYPES.includes(item.type)).map(inventoryEntry),
+			gear: {
+				reserve: this.gear.reserve,
+				teamPick: this.gear.teamPick,
+				upgradeTrades: this.gear.upgradeTrades,
+				commonItems: this.gear.commonItems.size,
+				missionItems: this.gear.missionItems.size
+			},
+			missionCaliber: missionCaliber()
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
@@ -159,4 +207,41 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
 	}
+}
+
+/**
+ * An owned gear item as deriveLoadout reads it (module/rules/gear.js).
+ * @param {Item} item
+ * @returns {import("../rules/gear.js").OwnedGear}
+ */
+function inventoryEntry(item) {
+	const system = item.system;
+	const vehicleWeapon = (item.type === "weapon") && (system.category === "vehicle");
+	return {
+		id: item.id,
+		type: item.type,
+		caliber: system.caliber,
+		category: system.pickCategory,
+		source: system.pick.source,
+		weight: system.weight,
+		quantity: system.quantity,
+		carried: system.carried,
+		upgrades: system.upgrades ?? 0,
+		cost: item.type === "upgrade" ? system.cost : (vehicleWeapon ? system.upgradeCost : 0),
+		vehicleWeapon,
+		size: system.sizeCategory ?? "",
+		housing: system.housing,
+		kit: system.kit,
+		grade: system.grade,
+		portable: system.portable,
+		installedIn: system.installedIn,
+		worn: system.worn,
+		slot: system.slot,
+		armorType: system.armorType,
+		dr: system.dr,
+		resistances: system.resistanceList,
+		defense: system.defense,
+		acp: system.acp,
+		speed: system.speedModifier
+	};
 }

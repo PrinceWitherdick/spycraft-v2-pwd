@@ -36,6 +36,7 @@ import {
 	subplotLimit
 } from "./core-tables.js";
 import { checkPointBuy } from "./creation.js";
+import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { checkPrerequisites } from "./prerequisites.js";
 import {
@@ -95,7 +96,20 @@ export const BASE_DEFENSE = 10;
  * @property {string[]} [proficiencies]      Weapon proficiencies held.
  * @property {string[]} [proficiencyFortes]  Proficiency fortes held; they count against the same allowance.
  * @property {number} xp
+ * @property {"faction"|"freelance"} [allegiance]
+ * @property {import("./gear.js").OwnedGear[]} [inventory] Gear the agent owns.
+ * @property {import("./gear.js").StoredGear} [gear]       Reserve, team pick, upgrade trades and Common Items.
+ * @property {number} [missionCaliber=1]
  */
+
+/** An agent with nothing recorded about gear yet. */
+const NO_GEAR = Object.freeze({
+	reserve: { picks: {}, bonusPicks: 0, items: 0, bonusItems: 0 },
+	teamPick: "",
+	upgradeTrades: {},
+	commonItems: 0,
+	missionItems: 0
+});
 
 /**
  * @param {string} key
@@ -204,8 +218,8 @@ export function deriveAgent(input) {
 	// Step 8: derived values (p61–62).
 	// Origin bonuses to a target: the best insight bonus plus any untyped ones.
 	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0);
-	const save = (base, attribute, target) => ({
-		base, mod: mod(attribute), insight: insight(target), total: base + mod(attribute) + insight(target)
+	const save = (base, attribute, target, armor = 0) => ({
+		base, mod: mod(attribute), insight: insight(target), armor, total: base + mod(attribute) + insight(target) + armor
 	});
 	const vitalityMax = careerLevel === 0
 		? LEVEL_ZERO_VITALITY
@@ -218,6 +232,22 @@ export function deriveAgent(input) {
 	const allocated = wealthAllocated(input.wealth);
 	const unspentWealth = wealthTotal - allocated - input.wealth.liquidated;
 	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
+
+	// Gear (Chapter 4): picks, Possessions, weight, armor and kits.
+	const loadout = deriveLoadout({
+		inventory: input.inventory ?? [],
+		stored: input.gear ?? NO_GEAR,
+		classPicks: totals.gear,
+		strength: attributes.str.value,
+		wisdom: attributes.wis.value,
+		wisMod: mod("wis"),
+		chaMod: mod("cha"),
+		allegiance: input.allegiance ?? "faction",
+		missionCaliber: input.missionCaliber ?? 1,
+		possessions: input.wealth.possessions + grants.possessions
+	});
+	warnings.push(...loadout.warnings);
+	const { protection } = loadout;
 
 	// Skills (Chapter 2).
 	const maxRanks = maxSkillRank(careerLevel);
@@ -322,11 +352,17 @@ export function deriveAgent(input) {
 		classes,
 		bab: totals.bab,
 		attack: { melee: totals.bab + mod("str"), unarmed: totals.bab + mod("str"), ranged: totals.bab + mod("dex") },
-		saves: Object.fromEntries(Object.entries(SAVES).map(([key, attribute]) => [key, save(totals[key], attribute, key)])),
+		// The armor check penalty applies to every Reflex save (p225).
+		saves: Object.fromEntries(Object.entries(SAVES).map(([key, attribute]) => [
+			key, save(totals[key], attribute, key, key === "reflex" ? protection.acp : 0)
+		])),
 		defense: {
-			base: BASE_DEFENSE, class: totals.defense, mod: mod("dex"), origin: grants.defense,
-			total: BASE_DEFENSE + totals.defense + mod("dex") + grants.defense
+			base: BASE_DEFENSE, class: totals.defense, mod: mod("dex"), origin: grants.defense, armor: protection.defense,
+			total: BASE_DEFENSE + totals.defense + mod("dex") + grants.defense + protection.defense
 		},
+		armorCheckPenalty: protection.acp,
+		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
+		visionPenalty: protection.vision,
 		initiative: {
 			base: totals.initiative, mod: mod("dex"), insight: insight("initiative"),
 			total: totals.initiative + mod("dex") + insight("initiative")
@@ -339,7 +375,8 @@ export function deriveAgent(input) {
 		wounds: { max: attributes.con.value + grants.wounds },
 		stressThreshold: attributes.wis.value,
 		subdualThreshold: attributes.con.value,
-		speed: BASE_SPEED + grants.speed,
+		// An overloaded agent can't move at all (Table 4.4, p220).
+		speed: protection.speed === null ? 0 : Math.max(0, BASE_SPEED + grants.speed + protection.speed),
 		actionDice: { count: dice.count + grants.actionDice, die: dice.die, insight: insight("actionDice") },
 		surprise: insight("surprise"),
 		gearPicks: formatGearPicks(totals.gear),
@@ -366,6 +403,7 @@ export function deriveAgent(input) {
 		},
 		origin: { feats: grants.feats, notes: grants.notes },
 		featChecks,
+		loadout,
 		legacy,
 		// XP for the next Career Level, and whether it's been earned (levels come between missions, p29).
 		nextLevel: {

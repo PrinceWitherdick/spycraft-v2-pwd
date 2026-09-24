@@ -23,7 +23,12 @@ export function registerSettings() {
 	};
 	for (const [key, type] of Object.entries(types)) {
 		// All of them show on the GC's action dice panel, which refreshes on this hook.
-		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type, onChange: () => Hooks.callAll(`${SYSTEM_ID}.gcActionDice`) });
+		// Agents check their mission gear against the Caliber, so it has a hook of its own too.
+		const onChange = () => {
+			Hooks.callAll(`${SYSTEM_ID}.gcActionDice`);
+			if (key === SETTINGS.missionCaliber) Hooks.callAll(`${SYSTEM_ID}.missionCaliber`);
+		};
+		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type, onChange });
 	}
 }
 

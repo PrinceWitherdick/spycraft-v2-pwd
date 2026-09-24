@@ -86,7 +86,7 @@ describe("deriveAgent: a Level 3 Operator", () => {
 		expect(result.bab).toBe(3);
 		expect(result.attack).toEqual({ melee: 2, unarmed: 2, ranged: 6 });
 		expect(result.saves.fortitude.total).toBe(4);
-		expect(result.saves.reflex).toEqual({ base: 0, mod: 3, insight: 1, total: 4 });
+		expect(result.saves.reflex).toEqual({ base: 0, mod: 3, insight: 1, armor: 0, total: 4 });
 		expect(result.saves.will.total).toBe(1);
 		expect(result.defense.total).toBe(16);
 		expect(result.initiative.total).toBe(4);
@@ -299,6 +299,32 @@ describe("deriveAgent: class abilities", () => {
 	it("lists each ability once, keyed so the sheet can find its description", () => {
 		const operator = agent().classes.find((cls) => cls.id === "operator");
 		expect(operator.abilities).toEqual([{ key: "opening move", text: "Opening move", levels: [1] }]);
+	});
+});
+
+describe("deriveAgent: gear (Chapter 4)", () => {
+	const vest = {
+		id: "vest", type: "armor", caliber: 1, category: "S", source: "possession", weight: 60, quantity: 1, carried: true,
+		worn: true, slot: "armor", armorType: "M", dr: { melee: 4, ranged: 1 }, resistances: [], defense: -4, acp: -3, speed: -10
+	};
+	const kit = { id: "kit", type: "kit", caliber: 2, category: "T", source: "mission", weight: 20, quantity: 1, carried: true, kit: "Disguise Kit", grade: 2 };
+	const result = agent({ inventory: [vest, kit], missionCaliber: 2 });
+
+	it("counts the class tables' gear picks as mission picks", () => {
+		// Operator 3 gives "3W"; the kit is a Tradecraft pick the classes don't give.
+		expect(result.loadout.picks.total).toEqual({ allowed: 5, spent: 1 });
+		expect(result.loadout.picks.charisma).toMatchObject({ bonus: 2, used: 1 });
+		expect(result.loadout.kits).toEqual({ "Disguise Kit": 2 });
+	});
+
+	it("puts worn armor and the load into Defense, Reflex and Speed", () => {
+		// Str 8 carries 26 lbs. light and 53 medium; 80 lbs. is a heavy load (−3 Defense, −4 ACP, −10 ft.).
+		expect(result.loadout.carrying).toMatchObject({ weight: 80, load: "heavy" });
+		expect(result.defense).toMatchObject({ armor: -4, total: 12 });
+		expect(result.armorCheckPenalty).toBe(-4);
+		expect(result.saves.reflex).toMatchObject({ armor: -4, total: 0 });
+		expect(result.speed).toBe(10);
+		expect(result.warnings.map((warning) => warning.key)).toContain("spycraft.warnings.encumbered");
 	});
 });
 

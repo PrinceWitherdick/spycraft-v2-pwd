@@ -121,6 +121,15 @@ Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
 	delete updates[key];
 });
 
+// Agents judge their mission gear by the Caliber, so work them out again when it changes.
+Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => {
+	for (const actor of game.actors.filter((entry) => entry.type === "agent")) {
+		actor.reset();
+		// Re-render only sheets already open; reading `actor.sheet` would build one for every agent.
+		actor.render();
+	}
+});
+
 // Keep the panel's numbers current as pools change.
 Hooks.on(`${SYSTEM_ID}.gcActionDice`, () => GcDicePanel.refresh());
 Hooks.on("updateActor", (actor, change) => {
