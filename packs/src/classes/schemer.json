@@ -1,0 +1,192 @@
+{
+	"_id": "a37a6bcb4af60965",
+	"_key": "!items!a37a6bcb4af60965",
+	"name": "Schemer",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A brilliant planner who outthinks opponents, replaces luck with intellect and borrows tricks from other classes. Valuable to any team that keeps running into the unexpected.</p>",
+		"source": "Spycraft 2.0 Rulebook p80",
+		"tier": "expert",
+		"abbreviation": "Schm",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"blend",
+			"bluff",
+			"bureaucracy",
+			"computers",
+			"electronics",
+			"falsify",
+			"manipulate",
+			"networking",
+			"notice",
+			"profession",
+			"science",
+			"search",
+			"security",
+			"senseMotive",
+			"tactics"
+		],
+		"coreAbility": "Calculating",
+		"prerequisites": "Int 15, Tactics 4, I Can Swim",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 1,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1R",
+				"abilities": "Calculating, Mental leap 1/session"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 3,
+				"will": 2,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "1R",
+				"abilities": "Cunning plan 1/session"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 2,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "1R, 1G",
+				"abilities": "Renaissance man 1/session"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 2,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "1R, 1G",
+				"abilities": "All according to plan, cross-class ability"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 3,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2R, 1G",
+				"abilities": "Mental leap 2/session"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 3,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2R, 1G, 1V",
+				"abilities": "Evolved mind"
+			},
+			{
+				"bab": 5,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 4,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2R, 1G, 1V",
+				"abilities": "Cunning plan 2/session, renaissance man 2/session"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 6,
+				"will": 4,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "2R, 2G, 1V",
+				"abilities": "Cross-class ability, master plan"
+			},
+			{
+				"bab": 6,
+				"fortitude": 3,
+				"reflex": 6,
+				"will": 4,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "2R, 2G, 1V",
+				"abilities": "Mental leap 3/session"
+			},
+			{
+				"bab": 7,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 5,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3R, 2G, 1V",
+				"abilities": "Hyperconscious"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Calculating",
+				"description": "<p>When you boost a check, saving throw or damage roll with 1 or more action dice, you may swap the result of the lowest single die for your Intelligence modifier. The swap happens before that die's result is otherwise modified.</p>"
+			},
+			{
+				"name": "Mental Leap",
+				"description": "<p>From Level 1, once each session, you may boost your Dexterity, Intelligence or Wisdom score by your starting action dice for 10 rounds (you may end it sooner as a free action during your Initiative Count). However it ends, you are then exhausted for twice as many rounds as the boost lasted. You gain a second use per session at Level 5 and a third at Level 9.</p>"
+			},
+			{
+				"name": "Cunning Plan",
+				"description": "<p>From Level 2, as a free action once per scene, pick any 1 of your checks and lower its error range by your Intelligence modifier (minimum 0). From Level 7, you get 2 uses per scene.</p>"
+			},
+			{
+				"name": "Renaissance Man",
+				"description": "<p>From Level 3, you may take on 1 temporary Basic Skill feat as a free action once per mission; it lasts until the mission ends. From Level 7, you get 2 uses per mission.</p>"
+			},
+			{
+				"name": "All According to Plan",
+				"description": "<p>From Level 4, you may make a skill check with Intelligence as its key attribute instead of its normal one. You can do this as many times per session as your starting action dice.</p>"
+			},
+			{
+				"name": "Cross-Class Ability",
+				"description": "<p>At Levels 4 and 8, you gain 1 cross-class ability, chosen as described in the Pointman class.</p>"
+			},
+			{
+				"name": "Evolved Mind",
+				"description": "<p>At Level 6, you gain 12 additional skill points, and all skills count as Schemer class skills for you.</p>"
+			},
+			{
+				"name": "Master Plan",
+				"description": "<p>From Level 8, as a free action once per mission, you may take bonus d4 action dice, as many as your Intelligence modifier. Dice still unspent when the current scene ends are lost.</p>"
+			},
+			{
+				"name": "Hyperconscious",
+				"description": "<p>At Level 10, you gain 24 additional skill points. Also, when you take 10 with an Intelligence-based skill, the time required isn't doubled.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

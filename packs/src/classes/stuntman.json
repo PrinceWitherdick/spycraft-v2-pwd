@@ -1,0 +1,194 @@
+{
+	"_id": "5d2f3f826606dea7",
+	"_key": "!items!5d2f3f826606dea7",
+	"name": "Stuntman",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A daredevil whose athletic skill and uncanny luck carry him through crashes, falls and impossible stunts. He makes a strong forward agent, leading the team through the wildest confrontations.</p>",
+		"source": "Spycraft 2.0 Rulebook p82",
+		"tier": "expert",
+		"abbreviation": "Stnt",
+		"vitalityDie": 12,
+		"skillPoints": 4,
+		"proficiencies": 0,
+		"classSkills": [
+			"acrobatics",
+			"athletics",
+			"drive",
+			"impress",
+			"mechanics",
+			"medicine",
+			"resolve",
+			"sleightOfHand",
+			"survival"
+		],
+		"coreAbility": "Adrenaline Junkie",
+		"prerequisites": "Athletics 6, Equilibrium Basics, 1 Chance feat",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 0,
+				"gear": "1V",
+				"abilities": "Adrenaline junkie, life on the edge"
+			},
+			{
+				"bab": 1,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 0,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 0,
+				"gear": "1V",
+				"abilities": "No fear I (thresholds)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 1,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1V, 1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 1,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1V, 1S",
+				"abilities": "Fall guy, \"Trust me…\""
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 1,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "2V, 1S",
+				"abilities": "Insane stunt 1/session"
+			},
+			{
+				"bab": 4,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2V, 1S, 1W",
+				"abilities": "It's all relative"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2V, 1S, 1W",
+				"abilities": "Bonus feat, no fear II (resistance)"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 2,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2V, 2S, 1W",
+				"abilities": "\"…I know what I'm doing,\" school of hard knocks"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 3,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2V, 2S, 1W",
+				"abilities": "Insane stunt 2/session"
+			},
+			{
+				"bab": 7,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 3,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "3V, 2S, 1W",
+				"abilities": "Cheat death 1/session"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Adrenaline Junkie",
+				"description": "<p>Losing wound points to falling damage, explosive damage or an opponent's attack earns you 1 bonus action die, which disappears if unspent when the current scene ends. You get no more than 1 die per attack or instance of falling or explosive damage, however many wound points it costs, and no more bonus dice per session from this ability than your starting action dice.</p>"
+			},
+			{
+				"name": "Life on the Edge",
+				"description": "<p>From Level 1, add the number of Chance feats you have to your maximum wound points, and your class level to your maximum vitality points.</p>"
+			},
+			{
+				"name": "No Fear",
+				"description": "<p>From Level 2, your stress damage thresholds are calculated as if your Wisdom were higher by your class level. From Level 7, once per session, you may gain damage resistance against stress damage (equal to your class level) that lasts Wisdom modifier + 1 rounds (minimum 1 round).</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You pick up 1 extra Chance or Chase feat at Level 3 and another at Level 7.</p>"
+			},
+			{
+				"name": "Fall Guy",
+				"description": "<p>At Level 4, falling and collision damage you suffer decreases by 2 points per die (minimum 1 point per die).</p>"
+			},
+			{
+				"name": "Trust Me…",
+				"description": "<p>At Level 4, when you take part in a team Acrobatics, Athletics or Drive check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>"
+			},
+			{
+				"name": "Insane Stunt",
+				"description": "<p>From Level 5, once per session while on foot or at the wheel of a personal vehicle, you may automatically succeed at a Maneuver check whose DC is no more than your class level + 20. Alternatively, under the same conditions (on foot or driving a personal vehicle) in a chase Conflict, you may pick the \"That's Impossible!\" Strategy. From Level 9, you get 2 uses per session.</p>"
+			},
+			{
+				"name": "It's All Relative",
+				"description": "<p>At Level 6, you may spend 3 full actions getting familiar with a vehicle's controls. For the rest of the mission, any penalties you suffer when driving that vehicle for lacking the appropriate skill focus are halved (rounded down).</p>"
+			},
+			{
+				"name": "…I Know What I'm Doing",
+				"description": "<p>From Level 8, once per scene, a Strength- or Dexterity-based skill check whose DC exceeds your career level by more than 20 grants you 1 bonus d10 action die, which must be spent to boost that check.</p>"
+			},
+			{
+				"name": "School of Hard Knocks",
+				"description": "<p>From Level 8, you gain 1 bonus action die each time an opponent activates one of your errors as a critical failure.</p>"
+			},
+			{
+				"name": "Cheat Death",
+				"description": "<p>At Level 10, once per session, when you fail a check or saving throw that would cause the mission to fail or result in your death, you instead count as having beaten its DC by 1. This only turns that one check or save into a success; you may still need further checks or saves to survive.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

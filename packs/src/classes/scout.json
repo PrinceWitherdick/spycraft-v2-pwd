@@ -1,0 +1,292 @@
+{
+	"_id": "da2f7e087b321b5c",
+	"_key": "!items!da2f7e087b321b5c",
+	"name": "Scout",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A wilderness and guerrilla specialist who turns terrain and weather to the team's advantage and draws enemies into ambushes and coordinated attacks. Wisdom and Constitution matter most.</p>",
+		"source": "Spycraft 2.0 Rulebook p45",
+		"tier": "base",
+		"abbreviation": "Sco",
+		"vitalityDie": 12,
+		"skillPoints": 4,
+		"proficiencies": 5,
+		"classSkills": [
+			"athletics",
+			"cultures",
+			"drive",
+			"notice",
+			"resolve",
+			"search",
+			"sneak",
+			"survival",
+			"tactics"
+		],
+		"coreAbility": "Trailblazer",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 0,
+				"gear": "",
+				"abilities": "—                Stalker, trailblazer"
+			},
+			{
+				"bab": 1,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 0,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 0,
+				"gear": "1S",
+				"abilities": "Rough living +2"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 1,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 1,
+				"gear": "1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 1,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 1,
+				"gear": "1S, 1W",
+				"abilities": "Sneak attack +1d6"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 1,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 1,
+				"gear": "1S, 1W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 2,
+				"gear": "1S, 1W",
+				"abilities": "Huntsman"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 2,
+				"gear": "2S, 1W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 2,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 2,
+				"gear": "2S, 1W",
+				"abilities": "Sneak attack +2d6"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 3,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 3,
+				"gear": "2S, 1W, 1V",
+				"abilities": "Bonus feat, huntsman"
+			},
+			{
+				"bab": 7,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 3,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 3,
+				"gear": "2S, 1W, 1V",
+				"abilities": "Master tracker 1/session"
+			},
+			{
+				"bab": 8,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 3,
+				"defense": 7,
+				"initiative": 10,
+				"wealth": 3,
+				"gear": "2S, 1W, 1V",
+				"abilities": "Bonus feat, rough living +4"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 4,
+				"defense": 7,
+				"initiative": 11,
+				"wealth": 4,
+				"gear": "2S, 2W, 1V",
+				"abilities": "Huntsman, sneak attack +3d6"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 4,
+				"defense": 8,
+				"initiative": 12,
+				"wealth": 4,
+				"gear": "2S, 2W, 1V",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 10,
+				"fortitude": 9,
+				"reflex": 9,
+				"will": 4,
+				"defense": 8,
+				"initiative": 13,
+				"wealth": 4,
+				"gear": "3S, 2W, 1V",
+				"abilities": "Overrun 1/session"
+			},
+			{
+				"bab": 11,
+				"fortitude": 9,
+				"reflex": 9,
+				"will": 5,
+				"defense": 9,
+				"initiative": 14,
+				"wealth": 5,
+				"gear": "3S, 2W, 1V",
+				"abilities": "Bonus feat, huntsman"
+			},
+			{
+				"bab": 12,
+				"fortitude": 10,
+				"reflex": 10,
+				"will": 5,
+				"defense": 10,
+				"initiative": 15,
+				"wealth": 5,
+				"gear": "3S, 2W, 1V",
+				"abilities": "Sneak attack +4d6"
+			},
+			{
+				"bab": 12,
+				"fortitude": 10,
+				"reflex": 10,
+				"will": 5,
+				"defense": 10,
+				"initiative": 15,
+				"wealth": 5,
+				"gear": "3S, 2W, 2V",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 13,
+				"fortitude": 11,
+				"reflex": 11,
+				"will": 6,
+				"defense": 11,
+				"initiative": 16,
+				"wealth": 6,
+				"gear": "3S, 2W, 2V",
+				"abilities": "Huntsman"
+			},
+			{
+				"bab": 14,
+				"fortitude": 11,
+				"reflex": 11,
+				"will": 6,
+				"defense": 11,
+				"initiative": 17,
+				"wealth": 6,
+				"gear": "3S, 3W, 2V",
+				"abilities": "Bonus feat, rough living +6"
+			},
+			{
+				"bab": 15,
+				"fortitude": 12,
+				"reflex": 12,
+				"will": 6,
+				"defense": 12,
+				"initiative": 18,
+				"wealth": 6,
+				"gear": "3S, 3W, 2V",
+				"abilities": "Master tracker 2/session, sneak attack +5d6"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Stalker",
+				"description": "<p>At Level 1, when you fail a Survival or Tactics check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants stalker, total your levels in all of them before adding 20.</p>"
+			},
+			{
+				"name": "Trailblazer",
+				"description": "<p>At the start of each session, select Terrain feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate has the selected feats as temporary feats.</p>"
+			},
+			{
+				"name": "Rough Living",
+				"description": "<p>At Level 2, you gain a +2 bonus to Defense and a +2 bonus with saves against cold, fire and heat damage, starvation, thirst, underwater hazards and nature's fury. Both bonuses rise by a further +2 at Level 11 and again at Level 19 (+6 in total).</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You gain 1 extra Basic Combat or Terrain feat at each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>"
+			},
+			{
+				"name": "Sneak Attack",
+				"description": "<p>At Level 4, each successful attack you make can deal 1 die (1d6) of sneak attack damage. You add 1 more die at each of Levels 8, 12, 16 and 20 (5d6 at Level 20).</p>"
+			},
+			{
+				"name": "Huntsman",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Game Hunter:</strong> Your threat range increases by 3 when you attack an animal.</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty from low ambient light except for the None light level.</li><li><strong>Rough Riding:</strong> Any ground vehicle you control counts as having the off-road quality.</li><li><strong>Silent Rush:</strong> Your Speed increases by 10 ft. while you move through terrain covered by one of your Terrain feats.</li><li><strong>Skill Mastery:</strong> Pick 1 Scout class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li><li><strong>Woodcraft:</strong> The insight bonus from each of your Terrain feats increases by a further +1.</li></ul>"
+			},
+			{
+				"name": "Master Tracker",
+				"description": "<p>At Level 10, once per session, you may succeed at a Sneak/Hide check with a DC of up to your class level + 20 without rolling. Alternatively, in a manhunt Conflict, you may spend the use to choose the Take Him Strategy. At Level 20, you have 2 uses per session.</p>"
+			},
+			{
+				"name": "Overrun",
+				"description": "<p>At Level 14, once per session, you may declare as a free action that you're overrunning. You can only do so at the start of the first round of combat. While you're overrunning, whenever an opponent drops to 0 or fewer wounds from an attack made by you or by a teammate who can see or hear you, the attacker may immediately make another final attack with the same weapon against a different opponent. This keeps going until you and your teammates have made a combined number of these final attacks equal to your class level. You can only use this in terrain covered by one of your Terrain feats.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

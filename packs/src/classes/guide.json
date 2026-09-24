@@ -1,0 +1,200 @@
+{
+	"_id": "012654a6369a8d39",
+	"_key": "!items!012654a6369a8d39",
+	"name": "Guide",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A seasoned traveler equally at home in foreign cities and remote wilderness, who builds local contacts, finds supplies and routes, and smooths the team's way through unfamiliar places.</p>",
+		"source": "Spycraft 2.0 Rulebook p74",
+		"tier": "expert",
+		"abbreviation": "Guid",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"athletics",
+			"blend",
+			"bluff",
+			"cultures",
+			"drive",
+			"falsify",
+			"impress",
+			"investigation",
+			"medicine",
+			"networking",
+			"notice",
+			"senseMotive",
+			"sneak",
+			"streetwise",
+			"survival"
+		],
+		"coreAbility": "Cultured",
+		"prerequisites": "Cultures 6, Streetwise 4, Safe House",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 0,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 1,
+				"gear": "1T",
+				"abilities": "Cultured, friends in low places I"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 2,
+				"gear": "1T",
+				"abilities": "Home Turf"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 2,
+				"gear": "1T, 1V",
+				"abilities": "Forage (item)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 2,
+				"gear": "1T, 1V",
+				"abilities": "\"Any time, any place\", interpreter"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 1,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 3,
+				"gear": "2T, 1V",
+				"abilities": "Backup I, friends in low places II"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 2,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 3,
+				"gear": "2T, 1V, 1R",
+				"abilities": "Overland shortcut"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 2,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 4,
+				"gear": "2T, 1V, 1R",
+				"abilities": "Forage (gear), Local Hero"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 2,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 4,
+				"gear": "2T, 2V, 1R",
+				"abilities": "\"Any time, any place\", go native"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 3,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 4,
+				"gear": "2T, 2V, 1R",
+				"abilities": "Backup II, friends in low places III"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 3,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 5,
+				"gear": "3T, 2V, 1R",
+				"abilities": "Master of camouflage"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Cultured",
+				"description": "<p>All of your Notice checks are active checks.</p>"
+			},
+			{
+				"name": "Friends in Low Places",
+				"description": "<p>At Level 1, Canvass Area checks take you 1/2 the standard time and money (rounded down, minimum 10 minutes and $10). In addition, for the rest of a mission after you make a successful Canvass Area check, Black Market checks you make in the same area take 1/2 the standard time (rounded down, minimum 1 hour).</p><p>At Level 5, both reductions become 1/4 standard, and at Level 9 they become 1/10 standard, with the same minimums.</p>"
+			},
+			{
+				"name": "Home Turf",
+				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2.feats.Item.70f3e8dc0f38e830]{Home Turf} feat.</p>"
+			},
+			{
+				"name": "Forage",
+				"description": "<p>From Level 3, once per session, you can spend 1 hour combing a 500 ft. × 500 ft. area for anything useful, then make a Gear check. Success turns up 1 Common Item you choose, which must be something plausibly found in that terrain unless the GC rules otherwise. From Level 7, success instead yields your choice of 1 Caliber I gear pick or 2 Common Items, under the same terrain limit.</p>"
+			},
+			{
+				"name": "Any Time, Any Place",
+				"description": "<p>Starting at Level 4, once per mission as a free action, you may gain 1 temporary Terrain feat of your choice until the end of the mission. At Level 8, you may do this twice per mission.</p>"
+			},
+			{
+				"name": "Interpreter",
+				"description": "<p>At Level 4, when you take part in a team Cultures, Streetwise or Survival check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character on the team has this ability, the one with the highest applicable bonus may use it.</p>"
+			},
+			{
+				"name": "Backup",
+				"description": "<p>From Level 5, once per session, you may summon a friend to lend a hand. The friend is Supportive toward you, turns up 1d6 hours after you call, and helps with 1 task that can be wrapped up before the current scene ends. You choose the details when summoning: the friend is a Tier I NPC of any type with a Grade VIII skill you pick and 1 Caliber I gear pick you pick, and that item goes with them when the scene ends.</p><p>From Level 9, the friend is instead a Tier II standard NPC carrying a Caliber II item, and you can call on this ability as many as 2 times each session.</p>"
+			},
+			{
+				"name": "Overland Shortcut",
+				"description": "<p>At Level 6, you may always take 10 on Knowledge checks made to navigate or work out where you are. Also, when your team travels overland, it moves as though the terrain were 1 grade less rugged: jungle, swamp or mountain counts as arctic or forest; arctic or forest counts as plains or desert; and plains or desert allows travel at your base rate (see Overland Travel).</p>"
+			},
+			{
+				"name": "Local Hero",
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2.feats.Item.e0aaa70c6ddabd68]{Local Hero} feat.</p>"
+			},
+			{
+				"name": "Go Native",
+				"description": "<p>From Level 8, you roll Cultures checks twice and may keep whichever result you prefer.</p>"
+			},
+			{
+				"name": "Master of Camouflage",
+				"description": "<p>From Level 10, being hidden makes you invisible instead, provided you are in an area you've designated as your home turf or in non-urban terrain matching a terrain feat you have. Moving at more than 1/2 your standard speed (rounded up), taking any attack action, or drawing attention in some other way (such as shouting or pulling a weapon) switches this benefit off for 1 minute.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

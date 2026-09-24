@@ -1,0 +1,289 @@
+{
+	"_id": "dd663d30f4d3c406",
+	"_key": "!items!dd663d30f4d3c406",
+	"name": "Pointman",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A cross-trained generalist whose job is to make the rest of the team better. The Pointman adds his own action dice to teammates' rolls, borrows skills and abilities from other classes, and leads by example, trading depth for breadth.</p>",
+		"source": "Spycraft 2.0 Rulebook p41",
+		"tier": "base",
+		"abbreviation": "Ptm",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 4,
+		"classSkills": [
+			"cultures",
+			"drive",
+			"notice",
+			"profession",
+			"science",
+			"tactics"
+		],
+		"coreAbility": "Generous",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 1,
+				"defense": 0,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1R, 1S",
+				"abilities": "Generous, versatility (4 skills)"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 2,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2R, 1S",
+				"abilities": "Assistance (1/2)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 2,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2R, 1S",
+				"abilities": "Lead 1/session"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 2,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2R, 1S, 1W",
+				"abilities": "Orders I"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 3,
+				"defense": 2,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2R, 2S, 1W",
+				"abilities": "Lead 2/session, versatility (5 skills)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 3,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "3R, 2S, 1W",
+				"abilities": "Cross-class ability"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 4,
+				"defense": 3,
+				"initiative": 4,
+				"wealth": 4,
+				"gear": "3R, 2S, 1W",
+				"abilities": "Lead 3/session"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 4,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "3R, 2S, 1W, 1T",
+				"abilities": "Orders II"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 4,
+				"defense": 4,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "3R, 2S, 2W, 1T",
+				"abilities": "Cross-class ability, lead 4/session"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 5,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "3R, 3S, 2W, 1T",
+				"abilities": "Improved fortune (1 die), versatility (6 skills)"
+			},
+			{
+				"bab": 8,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 5,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 5,
+				"gear": "3R, 3S, 2W, 1T",
+				"abilities": "Assistance (1/4), lead 5/session"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 6,
+				"defense": 5,
+				"initiative": 7,
+				"wealth": 6,
+				"gear": "4R, 3S, 2W, 1T",
+				"abilities": "Cross-class ability, orders III"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 6,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "4R, 3S, 2W, 1T, 1G",
+				"abilities": "Lead 6/session"
+			},
+			{
+				"bab": 10,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 6,
+				"defense": 6,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "4R, 3S, 2W, 2T, 1G",
+				"abilities": "Serendipity 1/session"
+			},
+			{
+				"bab": 11,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 7,
+				"defense": 6,
+				"initiative": 9,
+				"wealth": 7,
+				"gear": "4R, 3S, 2W, 2T, 1G",
+				"abilities": "Cross-class ability, lead 7/session, versatility (7 skills)"
+			},
+			{
+				"bab": 12,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 7,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "4R, 3S, 3W, 2T, 1G",
+				"abilities": "Orders IV"
+			},
+			{
+				"bab": 12,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 8,
+				"defense": 7,
+				"initiative": 10,
+				"wealth": 8,
+				"gear": "4R, 4S, 3W, 2T, 1G",
+				"abilities": "Lead 8/session"
+			},
+			{
+				"bab": 13,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 8,
+				"defense": 7,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "5R, 4S, 3W, 2T, 1G",
+				"abilities": "Cross-class ability"
+			},
+			{
+				"bab": 14,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 8,
+				"defense": 8,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "5R, 4S, 3W, 2T, 1G",
+				"abilities": "Assistance (1/10), lead 9/session"
+			},
+			{
+				"bab": 15,
+				"fortitude": 9,
+				"reflex": 9,
+				"will": 9,
+				"defense": 8,
+				"initiative": 12,
+				"wealth": 9,
+				"gear": "5R, 4S, 3W, 2T, 2G",
+				"abilities": "Improved fortune (2 dice), orders V, versatility (8 skills)"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Generous",
+				"description": "<p>When a teammate who can see or hear you makes a roll, you may spend and roll 1 of your own action dice to boost his result. You roll the die and apply your own action die modifiers, never the teammate's. A single roll can benefit from this only once, even if the team has several Pointmen.</p>"
+			},
+			{
+				"name": "Versatility",
+				"description": "<p>At Level 1, choose 4 cross-class skills; they become Pointman class skills for you. At Levels 5, 10, 15 and 20, choose 1 more.</p>"
+			},
+			{
+				"name": "Assistance",
+				"description": "<p>At Level 2, you may raise the error range of a teammate's skill check by 1 to cut the time it takes to 1/2 standard (rounded up, minimum 5 minutes). At Level 11, you may raise it by 2 to cut the time to 1/4 standard (rounded up, minimum 5 minutes). At Level 19, you may raise it by 3 to cut the time to 1/10 standard (rounded up, minimum 1 round). Checks made within a Dramatic Conflict can't be sped up this way; any other skill check can. You can help only 1 teammate at a time and can't take other non-free actions while doing so.</p>"
+			},
+			{
+				"name": "Lead",
+				"description": "<p>At Level 3, once per session, when your team makes a team skill check, you choose which teammate rolls it. Alternatively, as a half action, you may lend 1 focus or weapon proficiency you have to a teammate or ally until the session ends. You get 1 more use per session at every odd level from 5 through 19.</p>"
+			},
+			{
+				"name": "Orders",
+				"description": "<p>Starting at Level 4, you can spend a free action once per session to give specific instructions (a concrete task, not a vague call for help) to allies, as many as your Charisma modifier + 1 (minimum 1). Until the order is carried out, any teammate or ally able to see or hear you adds a +1 synergy bonus to skill checks that further it (the GC decides which checks qualify). You gain the bonus too on checks that support your own order, and if you're the only one who benefits you needn't say anything aloud. At Level 8 the bonus becomes +2 and you may use this twice per session; at Level 12, +3 and 3 times; at Level 16, +4 and 4 times; at Level 20, +5 and 5 times.</p>"
+			},
+			{
+				"name": "Cross-Class Ability",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 base class ability from the lists below. Most can be taken only once; entries showing 2 or more grades (such as ×1, ×2) can be taken again, gaining 1 grade per pick.</p><ul><li><strong>Advocate:</strong> Absolute Certainty; Behind the Scenes I; Networks; By Any Means.</li><li><strong>Explorer:</strong> All Over the World; Bookworm I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Faceman:</strong> 1,000 Faces; Cold Read 1/session; Quick Change 2/session; Masks.</li><li><strong>Hacker:</strong> 'L337; Master Key I; Trap Door 1/session; Bonus Feat.</li><li><strong>Intruder:</strong> Gear Prep; Evasion I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Scientist:</strong> Intense Study ×1, ×2; Ph.D. (1 skill); Bright Idea 1/session.</li><li><strong>Scout:</strong> Stalker; Rough Living +1; Bonus Feat; Sneak Attack 1 die.</li><li><strong>Sleuth:</strong> Human Nature; Sources I; Little Details 1/session; Bonus Feat.</li><li><strong>Snoop:</strong> Flawless Search; Intuition I; Intercept Communication 1/session; Bonus Feat.</li><li><strong>Soldier:</strong> Fight On ×1, ×2; Fortunes of War I; Armor Use I.</li><li><strong>Wheelman:</strong> Custom Ride; Manual Adjustment I; Driving School; Vehicle Familiarity +1.</li></ul><p>You can't pick a cross-class ability you already have from the class it comes from. If you later gain, through levels in that class, an ability you already have as a cross-class ability, you don't gain it again and it doesn't improve; make a new cross-class choice instead. For a cross-class ability that depends on class level, you count as having the minimum level in the emulated class needed to gain it. Actual levels in that class don't add to this assumed level, but once your actual levels there equal or exceed it, use your actual levels instead. If the GC bars a base class from the campaign, its options are unavailable; the GC may also allow options for base classes from other sources.</p>"
+			},
+			{
+				"name": "Improved Fortune",
+				"description": "<p>From Level 10, the whole team, including you, begins each mission with 1 more action die than usual, of the type set by your career level. This also improves any class ability that depends on a character's starting action dice. No character's starting action dice can rise by more than 3 through this ability, however many Pointmen are on the team. At Level 20, the increase becomes 2 dice.</p>"
+			},
+			{
+				"name": "Serendipity",
+				"description": "<p>At Level 14, once per session at a moment of crisis, the GC may step in unprompted with something that helps your team, such as a partner-grade contact turning up, a major clue, a 4-die event that hampers your opponents, or a skill check that succeeds automatically (even for an untrained character, or one who wasn't making a check). You may pass such an automatic success on to teammates and allies with your Lead ability. Once per session you may also ask to use this ability by proposing a lucky event to the GC. The GC may refuse by offering you 4 action dice instead. Accepting them earns you no XP and gives the GC no extra action dice, and it counts as your use of Serendipity for the session.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

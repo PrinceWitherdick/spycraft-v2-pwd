@@ -1,0 +1,192 @@
+{
+	"_id": "3c03a663b3277586",
+	"_key": "!items!3c03a663b3277586",
+	"name": "Field Analyst",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>An investigator who cracks problems through evidence, research and careful reasoning, whether processing intelligence in the field, working a crime scene or piecing together a forensic puzzle.</p>",
+		"source": "Spycraft 2.0 Rulebook p72",
+		"tier": "expert",
+		"abbreviation": "Flda",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"analysis",
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"drive",
+			"electronics",
+			"investigation",
+			"mechanics",
+			"medicine",
+			"notice",
+			"profession",
+			"resolve",
+			"science",
+			"search",
+			"senseMotive"
+		],
+		"coreAbility": "Keen",
+		"prerequisites": "Analysis 6, Investigation 4, Examiner",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 0,
+				"will": 2,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 1,
+				"gear": "1E, 1T",
+				"abilities": "CSI (Advanced), keen"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 0,
+				"will": 3,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "2E, 1T",
+				"abilities": "Priority request (Electronic or Resources)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 3,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2E, 1T",
+				"abilities": "All the right questions I (1/2 time)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2E, 1T, 1R",
+				"abilities": "Bright idea 2/session, plan of action"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 1,
+				"will": 4,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "2E, 2T, 1R",
+				"abilities": "CSI (Grand)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 3,
+				"gear": "3E, 2T, 1R",
+				"abilities": "All the right answers"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 4,
+				"gear": "3E, 2T, 1R",
+				"abilities": "All the right questions II (1/4 time), priority request (Tradecraft or Vehicle)"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 6,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 4,
+				"gear": "3E, 2T, 1R, 1G",
+				"abilities": "Bright idea 4/session, eye for detail"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 6,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 4,
+				"gear": "3E, 2T, 2R, 1G",
+				"abilities": "CSI (Perfect)"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 7,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 5,
+				"gear": "3E, 3T, 2R, 1G",
+				"abilities": "Sum up 1/mission"
+			}
+		],
+		"abilities": [
+			{
+				"name": "CSI",
+				"description": "<p>This ability grants the Examiner skill mastery feats in turn: @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Examiner) at Level 1, @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Examiner) at Level 5 and @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Examiner) at Level 9.</p>"
+			},
+			{
+				"name": "Keen",
+				"description": "<p>All of your Notice checks are active checks.</p>"
+			},
+			{
+				"name": "Priority Request",
+				"description": "<p>At Level 2, when you request items from the Electronic or Resources gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Tradecraft or Vehicle gear tables.</p>"
+			},
+			{
+				"name": "All the Right Questions",
+				"description": "<p>When making an Analysis, Investigation or Search check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 3, +1 error range cuts the time to 1/2 standard. At Level 7, you may instead take +2 error range to cut it to 1/4 standard.</p>"
+			},
+			{
+				"name": "Bright Idea",
+				"description": "<p>At Level 4, twice per session, when you make an Intelligence- or Wisdom-based skill check, you may roll twice and keep the result you prefer. At Level 8, you gain 2 more uses per session (4 in total).</p>"
+			},
+			{
+				"name": "Plan of Action",
+				"description": "<p>From Level 4, you may put a plan into action as a free action once per session. For the rest of the scene, activating an error suffered by you or a teammate requires 1 extra action die.</p>"
+			},
+			{
+				"name": "All the Right Answers",
+				"description": "<p>From Level 6, a Complex Task keyed to Analysis, Investigation or Search starts with fewer Challenges for you: subtract your Wisdom modifier (minimum 1).</p>"
+			},
+			{
+				"name": "Eye for Detail",
+				"description": "<p>At Level 8, whenever you make a Search check, you may roll twice and keep the result you prefer.</p>"
+			},
+			{
+				"name": "Sum Up",
+				"description": "<p>At Level 10, once per mission, you may spend 1 hour to hold an extra Intel Phase. During it you may swap any or all of the gear choices you've made this mission; this only replaces gear you already have and never adds more. Abilities that apply during the Intel Phase work in this one too, even if you already used them in the mission's normal Intel Phase. This Intel Phase also counts as the start of a new session, which resets many abilities and all action dice.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

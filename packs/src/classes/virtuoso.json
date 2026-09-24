@@ -1,0 +1,185 @@
+{
+	"_id": "b6d0e634069221d8",
+	"_key": "!items!b6d0e634069221d8",
+	"name": "Virtuoso",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Requirement the system can't check:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). The sheet doesn't verify this, so confirm it yourself before taking the class.</p>",
+		"source": "Spycraft 2.0 Rulebook p86",
+		"tier": "expert",
+		"abbreviation": "Vrtu",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"analysis",
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"impress",
+			"investigation",
+			"medicine",
+			"notice",
+			"profession",
+			"resolve",
+			"science",
+			"search"
+		],
+		"coreAbility": "Meticulous",
+		"prerequisites": "Int 15, 1 Advanced Skill feat",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 1,
+				"will": 2,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1E",
+				"abilities": "Field of expertise, meticulous"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 3,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "1E",
+				"abilities": "Versatility (2 skills)"
+			},
+			{
+				"bab": 1,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 3,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "1E, 1R",
+				"abilities": "Field of expertise (Advanced)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "1E, 1R",
+				"abilities": "Brain trust, professional courtesy (1 grade)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 4,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2E, 1R",
+				"abilities": "Field of expertise (Grand)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 3,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2E, 1R, 1G",
+				"abilities": "Ph.D."
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2E, 1R, 1G",
+				"abilities": "Field of expertise (False Start), versatility (4 skills)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "2E, 2R, 1G",
+				"abilities": "Bamboozle, professional courtesy (2 grades)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "2E, 2R, 1G",
+				"abilities": "Field of expertise (Perfect)"
+			},
+			{
+				"bab": 5,
+				"fortitude": 3,
+				"reflex": 5,
+				"will": 7,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3E, 2R, 1G",
+				"abilities": "Breakthrough 1/scene"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Field of Expertise",
+				"description": "<p>At Level 1, choose 1 skill in which you have at least 6 ranks as your key skill; it is always a class skill for you. For a focus skill, pick 1 focus when you gain this ability, and key skill effects apply to that focus only. Every class level, starting with Level 1, also grants 1 extra skill point that must buy ranks in your key skill.</p><p>You also gain the virtual Basic Skill feat Field of Expertise. It grants a +2 insight bonus on all checks with your key skill and with 1 related Profession focus of your choice, and lets you set your threat range with your key skill to 19–20.</p><p>At Level 3, you gain @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Field of Expertise). At Level 5, you gain @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Field of Expertise). At Level 7, you gain @UUID[Compendium.spycraft-v2.feats.Item.492ecd8ed96cfdd8]{False Start} (Field of Expertise). At Level 9, you gain @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Field of Expertise).</p>"
+			},
+			{
+				"name": "Meticulous",
+				"description": "<p>Checks with your key skill have an error range 2 lower (minimum 0). Once per scene you may also spend 1 action die to reroll a key skill check, even one that came up as an error. Field of Expertise sets your key skill.</p>"
+			},
+			{
+				"name": "Versatility",
+				"description": "<p>At Level 2, choose 2 cross-class skills; they become class skills for you. At Level 7, choose 2 more.</p>"
+			},
+			{
+				"name": "Brain Trust",
+				"description": "<p>At Level 4, when you succeed at a directed check with a skill covered by your Field of Expertise feat, the characters you direct may use your bonus on their next check instead of gaining the usual +2 synergy bonus. Also, when you take part in a team check with a skill covered by your Field of Expertise feat, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>"
+			},
+			{
+				"name": "Professional Courtesy",
+				"description": "<p>From Level 4, NPCs who have 8 or more ranks in your key skill automatically start 1 disposition grade better toward you. From Level 8, those with 10 or more ranks in it shift 1 grade further in your favor (2 grades in total).</p>"
+			},
+			{
+				"name": "Ph.D.",
+				"description": "<p>At Level 6, choose 1 Virtuoso class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this maximum further, though it still rises with your career level. Knowledge checks that touch on each Ph.D. skill also gain a synergy bonus of 1/2 your ranks in that skill (rounded down).</p>"
+			},
+			{
+				"name": "Bamboozle",
+				"description": "<p>From Level 8, when you spend 1 or more free actions, or any number of other actions, talking about a subject related to your field of expertise, you gain a synergy bonus on Bluff checks of half your key skill rank (rounded down). As a full action, you may also lecture at length on your field: willing listeners who fail a Will save (DC equal to your Profession skill bonus) are fixated for as many rounds as your Intelligence bonus.</p>"
+			},
+			{
+				"name": "Breakthrough",
+				"description": "<p>From Level 10, once per scene, on any Knowledge check or any Intelligence- or Wisdom-based skill check, you may swap in your total key skill bonus for your total bonus with the skill in use.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 3000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

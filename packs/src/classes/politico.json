@@ -1,0 +1,196 @@
+{
+	"_id": "5b2452a2ab51672f",
+	"_key": "!items!5b2452a2ab51672f",
+	"name": "Politico",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A political operator who works government channels on the team's behalf, smoothing over reputations and bringing in money, bodyguards and Resource gear. Especially useful to teams that often deal with the law and foreign governments.</p>",
+		"source": "Spycraft 2.0 Rulebook p78",
+		"tier": "expert",
+		"abbreviation": "Pltc",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"bluff",
+			"bureaucracy",
+			"cultures",
+			"falsify",
+			"impress",
+			"intimidate",
+			"investigation",
+			"manipulate",
+			"networking",
+			"notice",
+			"profession",
+			"resolve",
+			"science",
+			"search",
+			"senseMotive"
+		],
+		"coreAbility": "Halls of Power",
+		"prerequisites": "Cha 13, Diplomat, Political Clout",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 1,
+				"will": 2,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1R, 1T",
+				"abilities": "Statesman (Advanced), halls of power"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 3,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "2R, 1T",
+				"abilities": "Political Favors"
+			},
+			{
+				"bab": 1,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 3,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "2R, 1T",
+				"abilities": "War chest (self)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2R, 1T, 1V",
+				"abilities": "Behind closed doors, no hard feelings"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 4,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2R, 2T, 1V",
+				"abilities": "Statesman (Grand)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 3,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "3R, 2T, 1V",
+				"abilities": "Security detail"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "3R, 2T, 1V",
+				"abilities": "Political Immunity, war chest (team)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "3R, 2T, 1V, 1G",
+				"abilities": "Diplomatic solution, no hard feelings"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "3R, 2T, 2V, 1G",
+				"abilities": "Statesman (Perfect)"
+			},
+			{
+				"bab": 5,
+				"fortitude": 3,
+				"reflex": 5,
+				"will": 7,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3R, 3T, 2V, 1G",
+				"abilities": "Executive decision 1/mission"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Statesman",
+				"description": "<p>Starting at Level 1, your @UUID[Compendium.spycraft-v2.feats.Item.1e449a037f7c2ed6]{Diplomat} feat covers Profession checks as well. You also collect the Skill Mastery feats for Diplomat as you advance: @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Diplomat) at Level 1, @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Diplomat) at Level 5 and @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Diplomat) at Level 9.</p>"
+			},
+			{
+				"name": "Halls of Power",
+				"description": "<p>Each action die you spend to attempt a Request check is also rolled, and the roll is added to that check's result.</p>"
+			},
+			{
+				"name": "Political Favors",
+				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2.feats.Item.1b4a22405c9fff83]{Political Favors} feat.</p>"
+			},
+			{
+				"name": "War Chest",
+				"description": "<p>Starting at Level 3, you can tap deep financial backing during the Intel Phase: spend and roll action dice (no more than your Charisma modifier) and receive cash equal to $500 × the total. From Level 7, whenever you do this, every teammate also receives that same sum.</p>"
+			},
+			{
+				"name": "Behind Closed Doors",
+				"description": "<p>From Level 4, on an opposed Charisma-based skill check you may widen both your error range and your threat range by 3; a success on that check completes 2 Challenges rather than 1. In a Dramatic Conflict, you may likewise add 3 to your error range on a Charisma-based skill check, and a success then earns 1 extra Advantage.</p>"
+			},
+			{
+				"name": "No Hard Feelings",
+				"description": "<p>At Level 4, whenever a character's disposition toward you worsens, the shift is reduced by 1 grade. At Level 8, no character's disposition toward you can worsen permanently: every negative disposition shift toward you is reversed at the end of each mission.</p>"
+			},
+			{
+				"name": "Security Detail",
+				"description": "<p>From Level 6, the Intel Phase provides you with Tier II bodyguards, numbering your Charisma modifier + 2. They're Supportive toward you and Friendly toward your teammates. Unless told otherwise they keep within 30 ft. of you, rush to your defense at the first hint of danger and use any force needed to keep you safe.</p><p>Should you dismiss the detail, or should every member be killed or captured, a Request check brings in a replacement (DC 15, +10 for each replacement already summoned this mission). If it succeeds, an identical group arrives 2d6 hours later.</p>"
+			},
+			{
+				"name": "Political Immunity",
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2.feats.Item.22abafcdeb17dd6b]{Political Immunity} feat.</p>"
+			},
+			{
+				"name": "Diplomatic Solution",
+				"description": "<p>From Level 8, once per scene, you may pick out standard NPCs (up to your career level × your Charisma modifier) and spend a full action on an Impress check against the group, with a DC of 10 + the best Will save among them. If it succeeds, twice your margin of success in targets immediately cease all hostility toward you, your teammates and each other. For minutes equal to your class level they start nothing new against those characters, provided you keep talking calmly and nobody threatens them or acts hostile toward them (drawing or raising a weapon counts).</p><p>Calming every opponent in a combat ends that combat, though a fresh one can start after the effect lapses. Attacking a calmed target, whether you or a teammate does it, gives your team a standard surprise round, but you lose any chance of using this ability on that target again.</p><p>You can use this ability as many times per session as your starting action dice.</p>"
+			},
+			{
+				"name": "Executive Decision",
+				"description": "<p>From Level 10, one of your Resource gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Resource mission gear picks.</p><p>Also, once per mission, any 1 Request check that your Faction or freelance network could fulfill succeeds automatically. It costs no action dice and ignores mission Caliber.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

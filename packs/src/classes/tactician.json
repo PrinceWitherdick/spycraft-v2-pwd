@@ -1,0 +1,189 @@
+{
+	"_id": "7627a0a3ba0db599",
+	"_key": "!items!7627a0a3ba0db599",
+	"name": "Tactician",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A small-unit leader who reads the flow of a fight, speeds up and coordinates the team, and gives it a chance against overwhelming odds.</p>",
+		"source": "Spycraft 2.0 Rulebook p83",
+		"tier": "expert",
+		"abbreviation": "Tact",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"bluff",
+			"bureaucracy",
+			"cultures",
+			"notice",
+			"resolve",
+			"search",
+			"security",
+			"senseMotive",
+			"sleightOfHand",
+			"streetwise",
+			"survival",
+			"tactics"
+		],
+		"coreAbility": "Wily",
+		"prerequisites": "Tactics 4, Surge of Speed, Tactical Advantage",
+		"table": [
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 1,
+				"will": 1,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 1,
+				"gear": "",
+				"abilities": "—           Tempo (self), wily"
+			},
+			{
+				"bab": 2,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 2,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 2,
+				"gear": "1R",
+				"abilities": "Stratagem +1"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 2,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 2,
+				"gear": "1R",
+				"abilities": "Art of war"
+			},
+			{
+				"bab": 4,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 2,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 2,
+				"gear": "1R, 1W",
+				"abilities": "Blood of heroes, orders I"
+			},
+			{
+				"bab": 5,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 3,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 3,
+				"gear": "1R, 1W",
+				"abilities": "Tempo (teammate)"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 3,
+				"will": 3,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 3,
+				"gear": "1R, 1W",
+				"abilities": "Commanding presence"
+			},
+			{
+				"bab": 7,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 4,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 4,
+				"gear": "2R, 1W",
+				"abilities": "Art of war, stratagem +2"
+			},
+			{
+				"bab": 8,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 4,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 4,
+				"gear": "2R, 1W",
+				"abilities": "Orders II, ten against ten thousand"
+			},
+			{
+				"bab": 9,
+				"fortitude": 3,
+				"reflex": 4,
+				"will": 4,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 4,
+				"gear": "2R, 1W, 1E",
+				"abilities": "Tempo (attack)"
+			},
+			{
+				"bab": 10,
+				"fortitude": 3,
+				"reflex": 5,
+				"will": 5,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 5,
+				"gear": "2R, 1W, 1E",
+				"abilities": "Seize the moment"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Tempo",
+				"description": "<p>From Level 1, your @UUID[Compendium.spycraft-v2.feats.Item.a859244a3d98c51f]{Surge of Speed} feat ability gains extra uses per session equal to your class level. From Level 5, each time Surge of Speed grants you an additional action, pick 1 teammate who can see or hear you: they gain 1 additional non-attack half action as a free action, taken during your Initiative Count immediately after your additional action. From Level 9, the additional actions from Surge of Speed may be used for final attack actions.</p>"
+			},
+			{
+				"name": "Wily",
+				"description": "<p>Once per round, taking a Joint Action or Regroup action costs you only a free action if you spend 1 action die.</p>"
+			},
+			{
+				"name": "Stratagem",
+				"description": "<p>From Level 2, you and every teammate who can see or hear you add 1 to your Initiative Counts at the start of each round. From Level 7, the bonus becomes +2.</p>"
+			},
+			{
+				"name": "Art of War",
+				"description": "<p>From Level 3, during the Intel Phase of each mission you may pick up 1 temporary Basic Combat feat, which lasts until that mission ends. From Level 7, you pick up 2 of them instead.</p>"
+			},
+			{
+				"name": "Blood of Heroes",
+				"description": "<p>From Level 4, when each combat begins, you and every teammate who can see or hear you receive temporary vitality points equal to your class level.</p>"
+			},
+			{
+				"name": "Orders",
+				"description": "<p>From Level 4, once per session as a free action, you may issue an order to allies, up to your Charisma modifier + 1 of them (minimum 1). The order must spell out a concrete task, not a vague request. Teammates and allies who can see or hear you get a +1 synergy bonus on skill checks that further the order while they carry it out (at the GC's discretion). Your own skill checks that support your order get the bonus too, and if you're the only one benefiting, you needn't say anything aloud. From Level 8, the bonus rises to +2 and you get 2 uses per session.</p>"
+			},
+			{
+				"name": "Commanding Presence",
+				"description": "<p>At Level 6, your Intelligence and Charisma scores each increase by 1.</p>"
+			},
+			{
+				"name": "Ten Against Ten Thousand",
+				"description": "<p>At Level 8, you and each teammate who can see or hear you can never be flanked or outnumbered.</p>"
+			},
+			{
+				"name": "Seize the Moment",
+				"description": "<p>From Level 10, once per combat, you may declare the start of any round your critical moment. For that round, a dramatic scene counts as standard and a standard scene counts as dramatic. You and every teammate who can see or hear you also receive 2 bonus d6 action dice, which are lost if still unspent when the current scene ends.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

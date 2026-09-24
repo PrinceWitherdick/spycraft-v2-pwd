@@ -170,8 +170,30 @@ Stranger, Student, Suit, Test Subject, Thrill-Seeker, Tradesman, Tribesman, Wand
 | Soldier | Sol | d12 | 6 | 4 |
 | Wheelman | Whl | d10 | 5 | 6 |
 
-> Only the Soldier and Wheelman rows have been checked against their class pages. Verify the rest
-> before encoding them.
+All twelve rows match what `npm run parse` reads from the class pages. The `classes` compendium
+holds every class table as printed. That includes the Soldier's saves: Fort +1, Ref +0 and Will +2
+at Level 1, rising to +9/+6/+12 at Level 20.
+
+### Where class tables and ability text disagree
+
+In each case the compendium's ability description follows the ability's text, and the table row
+keeps what the table prints.
+
+| Class | Ability | Table | Text |
+|---|---|---|---|
+| Advocate | Behind the Scenes | Request DC 10/20/30 | DC 20/30/40 at Levels 2/11/19 |
+| Hacker | Trap Door | per mission | starts per mission, then counts extra uses per session |
+| Sleuth | Global Search | 2/session at Level 20 | twice per mission |
+| Snoop | Big Brother | 2/session at Level 20 | twice per mission |
+| Schemer | Cunning Plan | 1/session, 2/session | once per scene, twice at Level 7 |
+| Schemer | Renaissance Man | 1/session, 2/session | once per mission, twice at Level 7 |
+| Triggerman | Eye of the Storm | ×2, ×3 | +3 dodge bonus; later +6 against adjacent opponents |
+
+Other oddities:
+- The Guide's "Any Time, Any Place" is one ability whose name contains a comma.
+- The Inventor's table says "Smartgun" where its text says "Smart Gun".
+- The Pointman's Cross-Class Ability menu lists "Trap door 1/session", but the Hacker's own
+  ability counts uses per mission.
 
 **Expert classes (18).** A character can enter one from Career Level 5, once the prerequisites
 are met:

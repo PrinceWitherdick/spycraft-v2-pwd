@@ -1,0 +1,302 @@
+{
+	"_id": "3f33d3447be764c5",
+	"_key": "!items!3f33d3447be764c5",
+	"name": "Hacker",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A computer specialist who digs secrets out of protected systems and causes havoc across networks. The Hacker customizes his own hardware, cracks codes with ease, and keeps teammates in sync during tense operations.</p>",
+		"source": "Spycraft 2.0 Rulebook p37",
+		"tier": "base",
+		"abbreviation": "Hak",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 2,
+		"classSkills": [
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"drive",
+			"electronics",
+			"falsify",
+			"investigation",
+			"notice",
+			"profession",
+			"resolve",
+			"science",
+			"security",
+			"sleightOfHand",
+			"sneak",
+			"streetwise"
+		],
+		"coreAbility": "Custom 'Ware",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 2,
+				"defense": 0,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1E",
+				"abilities": "Custom 'ware, 'l337"
+			},
+			{
+				"bab": 1,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 3,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "1E",
+				"abilities": "Master key I"
+			},
+			{
+				"bab": 1,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 3,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "1E, 1R",
+				"abilities": "Trap door 1/mission"
+			},
+			{
+				"bab": 2,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "1E, 1R",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 2,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2E, 1R",
+				"abilities": "Master cracker 1/session"
+			},
+			{
+				"bab": 3,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 5,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2E, 1R, 1G",
+				"abilities": "Mad skillz"
+			},
+			{
+				"bab": 3,
+				"fortitude": 5,
+				"reflex": 4,
+				"will": 5,
+				"defense": 3,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2E, 1R, 1G",
+				"abilities": "Trap door 2/mission"
+			},
+			{
+				"bab": 4,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 6,
+				"defense": 3,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "2E, 2R, 1G",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 6,
+				"defense": 4,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "2E, 2R, 1G",
+				"abilities": "Mad skillz, master cracker 2/session"
+			},
+			{
+				"bab": 5,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 7,
+				"defense": 4,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3E, 2R, 1G",
+				"abilities": "Synchronized (1 teammate)"
+			},
+			{
+				"bab": 5,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 7,
+				"defense": 4,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3E, 2R, 1G, 1T",
+				"abilities": "Master key II, trap door 3/mission"
+			},
+			{
+				"bab": 6,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 8,
+				"defense": 5,
+				"initiative": 4,
+				"wealth": 8,
+				"gear": "3E, 2R, 1G, 1T",
+				"abilities": "Bonus feat, mad skillz"
+			},
+			{
+				"bab": 6,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 8,
+				"defense": 5,
+				"initiative": 4,
+				"wealth": 8,
+				"gear": "3E, 2R, 2G, 1T",
+				"abilities": "Master cracker 3/session"
+			},
+			{
+				"bab": 7,
+				"fortitude": 9,
+				"reflex": 6,
+				"will": 9,
+				"defense": 6,
+				"initiative": 4,
+				"wealth": 9,
+				"gear": "3E, 2R, 2G, 1T",
+				"abilities": "Ghost in the machine"
+			},
+			{
+				"bab": 7,
+				"fortitude": 9,
+				"reflex": 7,
+				"will": 9,
+				"defense": 6,
+				"initiative": 5,
+				"wealth": 9,
+				"gear": "3E, 3R, 2G, 1T",
+				"abilities": "Mad skillz, trap door 4/mission"
+			},
+			{
+				"bab": 8,
+				"fortitude": 10,
+				"reflex": 7,
+				"will": 10,
+				"defense": 6,
+				"initiative": 5,
+				"wealth": 10,
+				"gear": "4E, 3R, 2G, 1T",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 8,
+				"fortitude": 10,
+				"reflex": 8,
+				"will": 10,
+				"defense": 7,
+				"initiative": 5,
+				"wealth": 10,
+				"gear": "4E, 3R, 2G, 1T",
+				"abilities": "Master cracker 4/session"
+			},
+			{
+				"bab": 9,
+				"fortitude": 11,
+				"reflex": 8,
+				"will": 11,
+				"defense": 7,
+				"initiative": 6,
+				"wealth": 11,
+				"gear": "4E, 3R, 2G, 2T",
+				"abilities": "Mad skillz"
+			},
+			{
+				"bab": 9,
+				"fortitude": 11,
+				"reflex": 8,
+				"will": 11,
+				"defense": 8,
+				"initiative": 6,
+				"wealth": 11,
+				"gear": "4E, 3R, 2G, 2T",
+				"abilities": "Master key III, trap door 5/mission"
+			},
+			{
+				"bab": 10,
+				"fortitude": 12,
+				"reflex": 9,
+				"will": 12,
+				"defense": 8,
+				"initiative": 6,
+				"wealth": 12,
+				"gear": "4E, 3R, 3G, 2T",
+				"abilities": "Bonus feat, synchronized (all teammates)"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Custom 'Ware",
+				"description": "<p>Once per mission during the Intel Phase, choose 1 computer to load with your personal software. Until the mission ends, its Power Rating rises by your starting action dice (maximum 10), and it counts as running security software with a Power Rating equal to the computer's. That security software doesn't count toward the system's software limit. If the computer is lost or destroyed, you can't customize another until your next Intel Phase.</p>"
+			},
+			{
+				"name": "'L337",
+				"description": "<p>At Level 1, when you fail a Computers or Falsify check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>"
+			},
+			{
+				"name": "Master Key",
+				"description": "<p>At Level 2, your maximum ranks in Computers and Science each become your career level + 6. Also, whenever you create, crack or request a code, or create or request software, treat its Power Rating as 1 lower when setting skill and Request check DCs. At Level 11 the maximum becomes career level + 7 and the Power Rating reduction 2. At Level 19 they become career level + 8 and 3.</p>"
+			},
+			{
+				"name": "Trap Door",
+				"description": "<p>Starting at Level 3, you can take a free action once per mission to acquire 1 cover identity or 1 dossier whose Power Rating is no more than half your class level (rounded up). You get 1 more use per mission at each of Levels 7, 11, 15 and 19.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You pick up 1 extra Gear or Advanced Skill feat at each of Levels 4, 8, 12, 16 and 20.</p>"
+			},
+			{
+				"name": "Master Cracker",
+				"description": "<p>Starting at Level 5, once per session, you can break a code without a skill check if its decryption DC is no more than your class level + 20. This takes a number of rounds equal to the code's Power Rating. During a hacking Conflict, you may instead use this ability to pick the Master Cracker Strategy. At Levels 9, 13 and 17, you gain 1 additional use per session.</p>"
+			},
+			{
+				"name": "Mad Skillz",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Digital Fingerprints:</strong> Whenever you come across the result of someone's Computers skill use, you may make a Knowledge check (DC 10 + that user's total Computers bonus). On a success, you learn his total Computers bonus and can pick out every other effect you've encountered that the same character produced.</li><li><strong>Electronics Familiarity:</strong> You gain a +1 bonus with all Electronics checks.</li><li><strong>Hacker Culture:</strong> Any NPC with 8 or more ranks in Computers and the Science (Mathematics) focus automatically has a disposition toward you 1 grade better.</li><li><strong>Hard-Wired:</strong> Pick 3 Hacker class skills. Your checks with them never take penalties from ability damage, stress or the fatigued condition.</li><li><strong>Ice Man:</strong> While you're the Prey in a hacking Conflict, your system's Computer Power Rating or Security Power Rating rises by 2 (maximum 10).</li><li><strong>Intelligence Analysis:</strong> Research you do with a computer takes half the standard time (rounded up, minimum 1 minute).</li><li><strong>Skill Mastery:</strong> Pick 1 Hacker class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li></ul>"
+			},
+			{
+				"name": "Synchronized",
+				"description": "<p>From Level 10, you can announce at the beginning of a round that you're backing up 1 teammate who can see or hear you. Until the round ends, that teammate's threat range with all skill checks rises by 2 and his Initiative Count rises by 5. You can't take any non-free actions in a round when you do this, and no character can benefit from more than 1 Synchronized ability at a time. At Level 20, you may grant these benefits to any number of teammates who can see or hear you.</p>"
+			},
+			{
+				"name": "Ghost in the Machine",
+				"description": "<p>Starting at Level 14, each time you beat an opponent in an opposed skill check during a hacking Conflict, you can lock him into repeating his current Strategy in the next Conflict, overriding the usual Dramatic Conflict rule against picking the same Strategy twice running.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,193 @@
+{
+	"_id": "cbcab7ad929e1d8e",
+	"_key": "!items!cbcab7ad929e1d8e",
+	"name": "Inventor",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A tinkerer and gadgeteer who turns scrap and spare parts into working gear, improves everything they carry and takes experimental devices into the field.</p>",
+		"source": "Spycraft 2.0 Rulebook p77",
+		"tier": "expert",
+		"abbreviation": "Invt",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"analysis",
+			"computers",
+			"cultures",
+			"drive",
+			"electronics",
+			"mechanics",
+			"medicine",
+			"resolve",
+			"science",
+			"search",
+			"security",
+			"sleightOfHand"
+		],
+		"coreAbility": "Technophile",
+		"prerequisites": "Int 15, Mechanics 4 or Science 4, Techie",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 1,
+				"will": 2,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 1,
+				"gear": "1G, 1E",
+				"abilities": "Technophile, utility belt +1"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 3,
+				"defense": 1,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "2G, 1E",
+				"abilities": "Field test (1 item)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 3,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2G, 1E",
+				"abilities": "Assembly (1 table)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 4,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2G, 1E, 1R",
+				"abilities": "Breakdown, Mark of a Professional"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 4,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "2G, 2E, 1R",
+				"abilities": "Assembly (2 tables), utility belt +2"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 3,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 3,
+				"gear": "3G, 2E, 1R",
+				"abilities": "Wildcard gadget 1/session"
+			},
+			{
+				"bab": 5,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 5,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 4,
+				"gear": "3G, 2E, 1R",
+				"abilities": "Assembly (3 tables), field test (2 items)"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 2,
+				"wealth": 4,
+				"gear": "3G, 2E, 1R, 1S",
+				"abilities": "Practice Makes Perfect, smartgun"
+			},
+			{
+				"bab": 6,
+				"fortitude": 3,
+				"reflex": 4,
+				"will": 6,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 4,
+				"gear": "3G, 2E, 2R, 1S",
+				"abilities": "Assembly (4 tables), utility belt +3"
+			},
+			{
+				"bab": 7,
+				"fortitude": 3,
+				"reflex": 5,
+				"will": 7,
+				"defense": 6,
+				"initiative": 3,
+				"wealth": 5,
+				"gear": "3G, 3E, 2R, 1S",
+				"abilities": "Edison, wildcard gadget 2/session"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Technophile",
+				"description": "<p>Spending 1 action die lets you succeed automatically with any Gear check, or with a Request check for Electronic or Gadget gear.</p>"
+			},
+			{
+				"name": "Utility Belt",
+				"description": "<p>At Level 1, you gain extra Reserve Common Items equal to your class level. Also, the everyday items you carry are assumed to be improved: whenever a successful Gear check gives you a Reserve Common Item in the field, you gain +1 with all skill checks made using that item. This bonus rises to +2 at Level 5 and +3 at Level 9.</p>"
+			},
+			{
+				"name": "Field Test",
+				"description": "<p>From Level 2, during the Intel Phase you may mark 1 requested pick as an experimental device under test; attack and skill checks made with it have their error range reduced by 1 (minimum 0).</p><p>From Level 7, you decide during the Intel Phase between putting 2 picks under test or reducing the error range with 1 pick by 2 (minimum 0).</p>"
+			},
+			{
+				"name": "Assembly",
+				"description": "<p>At Level 3, choose 1 gear table. Once per session, you may build any pick of Medium or smaller Size from that table, using a number of Reserve Common Items equal to the pick's Caliber and taking a number of minutes equal to its Request DC. The pick's Caliber can't exceed 1/2 your class level (rounded up). An assembled pick uses its normal statistics, except that the error range of every attack and skill check made with it increases by 2.</p><p>You may strip an assembled item for parts by spending minutes equal to its Request DC; you then gain Reserve Common Items equal to 1/2 its Caliber (rounded down, minimum 1). Assembled items are lost at the end of the mission like other mission gear.</p><p>At Levels 5, 7 and 9, choose 1 more gear table for this ability.</p>"
+			},
+			{
+				"name": "Breakdown",
+				"description": "<p>At Level 4, when you make a Disable check, treat the item's Complexity as 10 lower when working out how long the check takes, and your error range decreases by 2.</p>"
+			},
+			{
+				"name": "Mark of a Professional",
+				"description": "<p>Level 4 grants the @UUID[Compendium.spycraft-v2.feats.Item.e9985525a060bf83]{Mark of a Professional} (Techie) feat.</p>"
+			},
+			{
+				"name": "Wildcard Gadget",
+				"description": "<p>From Level 6, you may produce, as a free action once per session, any 1 gadget you turn out to have been carrying, provided its Caliber is no higher than the mission's. It may have only 1 gadget Mechanism, and its Housing must be Tiny or smaller. It counts as having been requested in the Intel Phase with the rest of your mission gear, can't be found by any search before you reveal it, and is removed from play with your other mission gear at the end of the mission.</p><p>From Level 10, the revealed gadget may be up to Small size, and you can use this ability as many as 2 times each session.</p>"
+			},
+			{
+				"name": "Practice Makes Perfect",
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2.feats.Item.dcb1b127170b25c1]{Practice Makes Perfect} (Techie) feat.</p>"
+			},
+			{
+				"name": "Smartgun",
+				"description": "<p>At Level 8, when you attack with any Medium or smaller non-tactical weapon that you built or modified with your Assembly ability, or that you put under test with your Field Test ability, your base attack bonus counts as equal to your career level.</p>"
+			},
+			{
+				"name": "Edison",
+				"description": "<p>At Level 10, building a device with your Assembly ability takes 1/2 the standard time (rounded down, minimum 1 minute).</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

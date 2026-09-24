@@ -1,0 +1,185 @@
+{
+	"_id": "aed9ed8583d8c407",
+	"_key": "!items!aed9ed8583d8c407",
+	"name": "Sniper",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A long-range marksman who specializes in 2-handed firearms and hurled weapons, giving the team a way to settle problems from a distance and out of sight.</p>",
+		"source": "Spycraft 2.0 Rulebook p81",
+		"tier": "expert",
+		"abbreviation": "Snpr",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"athletics",
+			"blend",
+			"drive",
+			"falsify",
+			"notice",
+			"profession",
+			"resolve",
+			"search",
+			"security",
+			"sneak",
+			"survival",
+			"tactics"
+		],
+		"coreAbility": "Eagle Eye",
+		"prerequisites": "Dex 15, BAB +3, Marksmanship Basics",
+		"table": [
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 1,
+				"will": 0,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 1,
+				"gear": "1W",
+				"abilities": "Eagle eye, expert sharpshooter (Basics)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 2,
+				"gear": "1W",
+				"abilities": "Surprise shot +1"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 2,
+				"gear": "1W, 1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 1,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 2,
+				"gear": "1W, 1S",
+				"abilities": "Ranged sneak attack +1d6, perfect killer"
+			},
+			{
+				"bab": 5,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 1,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 3,
+				"gear": "2W, 1S",
+				"abilities": "Expert sharpshooter (Mastery), magic touch"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 3,
+				"will": 2,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 3,
+				"gear": "2W, 1S, 1T",
+				"abilities": "Perfect killer"
+			},
+			{
+				"bab": 7,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 2,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 4,
+				"gear": "2W, 1S, 1T",
+				"abilities": "Bonus feat, surprise shot +2"
+			},
+			{
+				"bab": 8,
+				"fortitude": 2,
+				"reflex": 4,
+				"will": 2,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 4,
+				"gear": "2W, 2S, 1T",
+				"abilities": "Ranged sneak attack +3d6, perfect killer"
+			},
+			{
+				"bab": 9,
+				"fortitude": 3,
+				"reflex": 4,
+				"will": 3,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 4,
+				"gear": "2W, 2S, 1T",
+				"abilities": "Expert sharpshooter (Supremacy), magic touch"
+			},
+			{
+				"bab": 10,
+				"fortitude": 3,
+				"reflex": 5,
+				"will": 3,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 5,
+				"gear": "3W, 2S, 1T",
+				"abilities": "Million dollar skill"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Eagle Eye",
+				"description": "<p>Once per scene, you may spend and roll 1 action die. For the rest of the scene, the range increment of each 2-handed firearm or hurled weapon you use increases by the result × 10.</p>"
+			},
+			{
+				"name": "Expert Sharpshooter",
+				"description": "<p>You collect the Sharpshooter feats as you advance: @UUID[Compendium.spycraft-v2.feats.Item.c23fa17a4f5b072e]{Sharpshooter Basics} at Level 1, @UUID[Compendium.spycraft-v2.feats.Item.5fb352c1d261acea]{Sharpshooter Mastery} at Level 5 and @UUID[Compendium.spycraft-v2.feats.Item.2efd317775b1cd4e]{Sharpshooter Supremacy} at Level 9.</p>"
+			},
+			{
+				"name": "Surprise Shot",
+				"description": "<p>Against a flat-footed opponent, your ranged attacks with 2-handed firearms and hurled weapons get a wider threat range: +1 from Level 2, rising to +2 from Level 7.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You pick up 1 extra Covert or Terrain feat at Level 3 and another at Level 7.</p>"
+			},
+			{
+				"name": "Ranged Sneak Attack",
+				"description": "<p>From Level 4, each successful attack you make while bracing a 2-handed firearm or hurled weapon may add 1 die of sneak attack damage. With those weapons, your sneak attack damage also reaches targets as many range increments away as your class level, even past CQB range. From Level 8, braced attacks add 2 more sneak attack dice (3 dice in total).</p>"
+			},
+			{
+				"name": "Perfect Killer",
+				"description": "<p>At Levels 4, 6 and 8, choose 1 of the following abilities. Each may be chosen only once.</p><ul><li><strong>Nest:</strong> While you have at least 1/2 cover, you may use your Tactics skill bonus for any Sneak check made to avoid being spotted.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty caused by low ambient light, except for the \"None\" light level.</li><li><strong>One Shot:</strong> With 2-handed firearms and hurled weapons, your ranged attack error range is 2 lower (minimum 0).</li><li><strong>Sprint:</strong> You gain +10 ft. of Speed.</li><li><strong>Tunnel Vision:</strong> Ranged attacks you make with a 2-handed firearm or hurled weapon ignore the fatigued condition, as well as any attribute and stress damage you have.</li></ul>"
+			},
+			{
+				"name": "Magic Touch",
+				"description": "<p>From Level 5, treat your base attack bonus as 1 higher both for qualifying for Ranged Combat feats and for ranged attacks with 2-handed firearms or hurled weapons. From Level 9, it counts as 2 higher for those ranged attacks.</p>"
+			},
+			{
+				"name": "Million Dollar Skill",
+				"description": "<p>At Level 10, once per round, when you attack a vulnerable opponent with a 2-handed firearm or hurled weapon, you may roll twice and keep the result you prefer.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

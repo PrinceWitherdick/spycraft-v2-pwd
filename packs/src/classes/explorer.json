@@ -1,0 +1,295 @@
+{
+	"_id": "3cfe07cc092e242e",
+	"_key": "!items!3cfe07cc092e242e",
+	"name": "Explorer",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A hands-on field researcher who is as comfortable in remote wilderness as in a crowded city. The Explorer relies on quick wits and contacts made around the world, shrugs off hardship, and speeds through research and long investigations.</p>",
+		"source": "Spycraft 2.0 Rulebook p33",
+		"tier": "base",
+		"abbreviation": "Exp",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 4,
+		"classSkills": [
+			"athletics",
+			"blend",
+			"cultures",
+			"drive",
+			"investigation",
+			"notice",
+			"resolve",
+			"science",
+			"search",
+			"security",
+			"streetwise",
+			"survival"
+		],
+		"coreAbility": "Connected",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 0,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "",
+				"abilities": "—                       All over the world, connected"
+			},
+			{
+				"bab": 1,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "1S",
+				"abilities": "Bookworm I (1/2)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 3,
+				"gear": "1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 4,
+				"gear": "1S, 1G",
+				"abilities": "Uncanny dodge I"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 1,
+				"defense": 3,
+				"initiative": 3,
+				"wealth": 4,
+				"gear": "1S, 1G",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 2,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 5,
+				"gear": "1S, 1G",
+				"abilities": "Rugged +1"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 4,
+				"will": 2,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 5,
+				"gear": "2S, 1G",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 2,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 6,
+				"gear": "2S, 1G",
+				"abilities": "Uncanny dodge II"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 3,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 6,
+				"gear": "2S, 1G, 1W",
+				"abilities": "Bonus feat, rugged +2"
+			},
+			{
+				"bab": 7,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 3,
+				"defense": 6,
+				"initiative": 6,
+				"wealth": 7,
+				"gear": "2S, 1G, 1W",
+				"abilities": "The notebook 1/session"
+			},
+			{
+				"bab": 8,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 3,
+				"defense": 7,
+				"initiative": 7,
+				"wealth": 7,
+				"gear": "2S, 1G, 1W",
+				"abilities": "Bonus feat, bookworm II (1/4)"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 4,
+				"defense": 7,
+				"initiative": 7,
+				"wealth": 8,
+				"gear": "2S, 2G, 1W",
+				"abilities": "Rugged +3, uncanny dodge III"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 4,
+				"defense": 8,
+				"initiative": 8,
+				"wealth": 8,
+				"gear": "2S, 2G, 1W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 10,
+				"fortitude": 9,
+				"reflex": 6,
+				"will": 4,
+				"defense": 8,
+				"initiative": 8,
+				"wealth": 9,
+				"gear": "3S, 2G, 1W",
+				"abilities": "Lifeline"
+			},
+			{
+				"bab": 11,
+				"fortitude": 9,
+				"reflex": 7,
+				"will": 5,
+				"defense": 9,
+				"initiative": 9,
+				"wealth": 9,
+				"gear": "3S, 2G, 1W",
+				"abilities": "Bonus feat, rugged +4"
+			},
+			{
+				"bab": 12,
+				"fortitude": 10,
+				"reflex": 7,
+				"will": 5,
+				"defense": 10,
+				"initiative": 10,
+				"wealth": 10,
+				"gear": "3S, 2G, 1W",
+				"abilities": "Uncanny dodge IV"
+			},
+			{
+				"bab": 12,
+				"fortitude": 10,
+				"reflex": 8,
+				"will": 5,
+				"defense": 10,
+				"initiative": 10,
+				"wealth": 10,
+				"gear": "3S, 2G, 2W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 13,
+				"fortitude": 11,
+				"reflex": 8,
+				"will": 6,
+				"defense": 11,
+				"initiative": 11,
+				"wealth": 11,
+				"gear": "3S, 2G, 2W",
+				"abilities": "Rugged +5"
+			},
+			{
+				"bab": 14,
+				"fortitude": 11,
+				"reflex": 8,
+				"will": 6,
+				"defense": 11,
+				"initiative": 11,
+				"wealth": 11,
+				"gear": "3S, 3G, 2W",
+				"abilities": "Bonus feat, bookworm III (1/10)"
+			},
+			{
+				"bab": 15,
+				"fortitude": 12,
+				"reflex": 9,
+				"will": 6,
+				"defense": 12,
+				"initiative": 12,
+				"wealth": 12,
+				"gear": "3S, 3G, 2W",
+				"abilities": "The notebook 2/session, uncanny dodge V"
+			}
+		],
+		"abilities": [
+			{
+				"name": "All Over the World",
+				"description": "<p>At Level 1, when you fail an Athletics or Cultures check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>"
+			},
+			{
+				"name": "Connected",
+				"description": "<p>By spending 1d6 hours and 1 action die, you track down someone you've dealt with before. This NPC works as an acquaintance-grade contact whose consultant has 1 skill of your choice. His starting disposition toward you is Friendly, but you must pay him $100 per hour of help, plus the cost of any of his gear or materials used up or destroyed along the way (a Streetwise/Haggle check can lower this cost). You can use this even somewhere remote, as long as at least 40 people are within 25 miles of you at the time.</p>"
+			},
+			{
+				"name": "Bookworm",
+				"description": "<p>At Level 2, your Investigation/Research checks take 1/2 the standard time. At Level 11 they take 1/4 the standard time, and at Level 19 1/10 the standard time. In every case the minimum is 5 minutes.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You pick up 1 extra Basic Combat or Chance feat at every odd level from 3 through 19.</p>"
+			},
+			{
+				"name": "Uncanny Dodge",
+				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>"
+			},
+			{
+				"name": "Rugged",
+				"description": "<p>Your Constitution score goes up by 1 at each of Levels 6, 9, 12, 15 and 18.</p>"
+			},
+			{
+				"name": "The Notebook",
+				"description": "<p>At Level 10, once per session, you may spend a full action checking your notes (a notebook, PDA or similar record) to cut the number of Challenges left in a Complex Task by your starting action dice. If that leaves 0 or fewer Challenges, the task is complete at once. At Level 20 you can use this twice per session, but only once per Complex Task.</p>"
+			},
+			{
+				"name": "Lifeline",
+				"description": "<p>At Level 14, when you or an adjacent teammate has at least 1 vitality point and takes enough damage to go below 0 vitality, that character instead drops to exactly 0 vitality and becomes flat-footed. When you have at least 1 wound point and take enough damage to go below 0 wounds, you instead drop to exactly 0 wounds and become sprawled. Either way, the extra damage is lost. This works against lethal damage from any source, including attacks, falls and poison. There's no limit per round, but you can use it only a number of times per session equal to your class level.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

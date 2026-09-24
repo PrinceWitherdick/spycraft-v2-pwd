@@ -1,0 +1,295 @@
+{
+	"_id": "1197f21b4f0a6fc3",
+	"_key": "!items!1197f21b4f0a6fc3",
+	"name": "Advocate",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A driven idealist who gets results through persistence and a wide web of supporters. The Advocate grinds through long tasks, calls on contacts and backers for help, and outlasts opponents in contests of will.</p>",
+		"source": "Spycraft 2.0 Rulebook p32",
+		"tier": "base",
+		"abbreviation": "Adv",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 4,
+		"classSkills": [
+			"bluff",
+			"bureaucracy",
+			"cultures",
+			"impress",
+			"intimidate",
+			"manipulate",
+			"medicine",
+			"networking",
+			"notice",
+			"profession",
+			"resolve",
+			"science"
+		],
+		"coreAbility": "Persistent",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 0,
+				"will": 2,
+				"defense": 0,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "",
+				"abilities": "—                          Absolute certainty, persistent"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 0,
+				"will": 3,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "1R",
+				"abilities": "Behind the scenes I (DC 10)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 3,
+				"defense": 1,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "1R",
+				"abilities": "Networks"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 4,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "1R, 1T",
+				"abilities": "By any means"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 1,
+				"will": 4,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "1R, 1T",
+				"abilities": "Networks"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 5,
+				"defense": 2,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "1R, 1T",
+				"abilities": "Small steps"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 5,
+				"defense": 3,
+				"initiative": 7,
+				"wealth": 5,
+				"gear": "2R, 1T",
+				"abilities": "Networks"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 6,
+				"defense": 3,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "2R, 1T",
+				"abilities": "By any means"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 6,
+				"defense": 4,
+				"initiative": 9,
+				"wealth": 6,
+				"gear": "2R, 1T, 1V",
+				"abilities": "Networks, small steps"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 7,
+				"defense": 4,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "2R, 1T, 1V",
+				"abilities": "Crusade 1/session"
+			},
+			{
+				"bab": 8,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 7,
+				"defense": 4,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "2R, 1T, 1V",
+				"abilities": "Behind the scenes II (DC 20), networks"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 8,
+				"defense": 5,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "2R, 2T, 1V",
+				"abilities": "By any means, small steps"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 8,
+				"defense": 5,
+				"initiative": 12,
+				"wealth": 8,
+				"gear": "2R, 2T, 1V",
+				"abilities": "Networks"
+			},
+			{
+				"bab": 10,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 9,
+				"defense": 6,
+				"initiative": 13,
+				"wealth": 9,
+				"gear": "3R, 2T, 1V",
+				"abilities": "True believer 1/session"
+			},
+			{
+				"bab": 11,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 9,
+				"defense": 6,
+				"initiative": 14,
+				"wealth": 9,
+				"gear": "3R, 2T, 1V",
+				"abilities": "Networks, small steps"
+			},
+			{
+				"bab": 12,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 10,
+				"defense": 6,
+				"initiative": 15,
+				"wealth": 10,
+				"gear": "3R, 2T, 1V",
+				"abilities": "By any means"
+			},
+			{
+				"bab": 12,
+				"fortitude": 8,
+				"reflex": 5,
+				"will": 10,
+				"defense": 7,
+				"initiative": 15,
+				"wealth": 10,
+				"gear": "3R, 2T, 2V",
+				"abilities": "Networks"
+			},
+			{
+				"bab": 13,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 11,
+				"defense": 7,
+				"initiative": 16,
+				"wealth": 11,
+				"gear": "3R, 2T, 2V",
+				"abilities": "Small steps"
+			},
+			{
+				"bab": 14,
+				"fortitude": 8,
+				"reflex": 6,
+				"will": 11,
+				"defense": 8,
+				"initiative": 17,
+				"wealth": 11,
+				"gear": "3R, 3T, 2V",
+				"abilities": "Behind the scenes III (DC 30), networks"
+			},
+			{
+				"bab": 15,
+				"fortitude": 9,
+				"reflex": 6,
+				"will": 12,
+				"defense": 8,
+				"initiative": 18,
+				"wealth": 12,
+				"gear": "3R, 3T, 2V",
+				"abilities": "By any means, crusade 2/session"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Absolute Certainty",
+				"description": "<p>At Level 1, add your class level to your Wisdom when you work out your stress damage thresholds. Also, each time you win an opposed Resolve check (such as one made within a standard skill check), every opposed skill check you make against that opponent gets a +2 morale bonus until the scene ends.</p>"
+			},
+			{
+				"name": "Persistent",
+				"description": "<p>Once per Complex Task, before its first Challenge, you may spend and roll 1 action die. You may take 10 on a number of that task's Challenges equal to the result, and taking 10 on those checks doesn't double the time they take.</p>"
+			},
+			{
+				"name": "Behind the Scenes",
+				"description": "<p>Usable only while you're in a city. Starting at Level 2, you can spend 1 hour briefing your supporters on your needs; afterward, 1 Request check with a DC of 20 or less succeeds automatically and costs no action dice. You can do this a number of times per mission equal to your starting action dice. At Level 11 the limit rises to DC 30 or less, and at Level 19 to DC 40 or less.</p>"
+			},
+			{
+				"name": "Networks",
+				"description": "<p>At every odd level from 3 through 19, pick one reward: 1 extra Gear feat, or a new associate-grade contact.</p>"
+			},
+			{
+				"name": "By Any Means",
+				"description": "<p>At Level 4, pick 1 skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed. A cross-class skill picked this way counts as an Advocate class skill for you from then on. You pick another skill for this benefit at each of Levels 8, 12, 16 and 20, never the same skill twice.</p>"
+			},
+			{
+				"name": "Small Steps",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Backers:</strong> Your Spending Cash rises by 1 (maximum 10).</li><li><strong>Charm:</strong> Once per session, you improve 1 non-villain NPC's disposition toward you by 1 grade, with no skill check.</li><li><strong>Cover-Up (city):</strong> Once per session, pick 1 event from that session (such as a kidnapping, a murder or a political move) that could expose you, your allies or your organization. After you spend 4 hours contacting your supporters, every Analysis, Investigation, Search and Request check made to learn about that event has its DC raised by your class level.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Inner Drive:</strong> Your maximum vitality points rise by your class level, and your maximum wound points rise by your Charisma modifier (minimum +1).</li><li><strong>Media Personality:</strong> Skill checks with the Remote tag cost you only a –4 penalty.</li><li><strong>Professional Recognition:</strong> Any NPC with 8 or more ranks in Profession and a focus matching one of your Profession focuses automatically has a disposition toward you 1 grade better.</li></ul>"
+			},
+			{
+				"name": "Crusade",
+				"description": "<p>At Level 10, once per session, when you would make an opposed check with an Advocate class skill, you may skip the roll and set your result at 1 more than your opponent's. The result can't be an error or a threat. At Level 20 you can do this twice per session.</p>"
+			},
+			{
+				"name": "True Believer",
+				"description": "<p>At Level 14, once per session, you may spend a free action rallying others to a cause. The initial audience is you, your teammates, any special characters who are willing, and as many as 10 standard characters with a disposition of Neutral or better toward you. Each round you keep talking (a free action), you sway another 10 standard characters, up to a total of 10 × your class level. For a number of minutes equal to your Charisma score, every standard character you're swaying has a disposition toward you 2 grades better (maximum Helpful). Every affected character is also immune to Morale checks and gains a +4 synergy bonus with checks using any skill you chose with By Any Means.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

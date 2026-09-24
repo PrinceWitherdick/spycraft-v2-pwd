@@ -1,0 +1,192 @@
+{
+	"_id": "513ce8027063a603",
+	"_key": "!items!513ce8027063a603",
+	"name": "Illuminatus",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A patient infiltrator who hides behind airtight cover identities, digs up other people's secrets and quietly undermines organizations from the inside while staying clear of blame.</p>",
+		"source": "Spycraft 2.0 Rulebook p76",
+		"tier": "expert",
+		"abbreviation": "Ilum",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 0,
+		"classSkills": [
+			"analysis",
+			"blend",
+			"bluff",
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"falsify",
+			"investigation",
+			"manipulate",
+			"networking",
+			"profession",
+			"search",
+			"senseMotive",
+			"sleightOfHand",
+			"streetwise"
+		],
+		"coreAbility": "Perfect Cover",
+		"prerequisites": "Blend 6, Bureaucracy 4, Superior Documentation",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 0,
+				"will": 2,
+				"defense": 2,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1R",
+				"abilities": "Perfect cover, plausible deniability I"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 0,
+				"will": 3,
+				"defense": 3,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "1R",
+				"abilities": "Permanent record"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 3,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "1R, 1T",
+				"abilities": "Usual suspects I"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 4,
+				"defense": 4,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "1R, 1T",
+				"abilities": "Bonus feat, terminally harmless"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 1,
+				"will": 4,
+				"defense": 5,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2R, 1T",
+				"abilities": "plausible deniability II"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 5,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2R, 1T, 1G",
+				"abilities": "Circumstantial evidence"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 5,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "2R, 1T, 1G",
+				"abilities": "Permanent record, usual suspects II"
+			},
+			{
+				"bab": 4,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 6,
+				"defense": 7,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "2R, 2T, 1G",
+				"abilities": "Bonus feat, filed in triplicate"
+			},
+			{
+				"bab": 4,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 6,
+				"defense": 8,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "2R, 2T, 1G",
+				"abilities": "plausible deniability III"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 7,
+				"defense": 9,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3R, 2T, 1G",
+				"abilities": "Shadow cabinet"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Perfect Cover",
+				"description": "<p>Choose 1 of your cover identities and, as a free action, spend and roll 1 action die; the result is added to that identity's Power Rating (maximum Power Rating 10) until the scene ends.</p>"
+			},
+			{
+				"name": "Plausible Deniability",
+				"description": "<p>You gain 1 extra skill point per level, which must be spent on ranks in Bureaucracy. In addition, every attempt to research you or your activities (including Analysis, Investigation and Knowledge checks) has its error range increased by 2 at Level 1, by 3 at Level 5 and by 4 at Level 9.</p>"
+			},
+			{
+				"name": "Permanent Record",
+				"description": "<p>At Level 2, whenever one of your Advantages or other options lowers a cover identity's Power Rating, it drops by an additional amount equal to your Wisdom modifier (minimum 1). At Level 7, each dossier you request or otherwise obtain gains +1 Power Rating.</p>"
+			},
+			{
+				"name": "Usual Suspects",
+				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>At Levels 4 and 8, you gain 1 extra Covert or Tradecraft feat.</p>"
+			},
+			{
+				"name": "Terminally Harmless",
+				"description": "<p>From Level 4, at the start of each combat and before Initiative is rolled, you may make a Blend/Stealth check; every opponent opposes it with a Sense Motive (Wis) check that has the Vision tag. An opponent who fails can't choose you as the target of an attack action until a number of rounds equal to your class level pass, or until you ready a weapon, take an attack action or make an Intimidate check in that combat, whichever happens first.</p>"
+			},
+			{
+				"name": "Circumstantial Evidence",
+				"description": "<p>From Level 6, a cover identity you are using also grants you the benefit of a legal immunity Resource pick, at a Power Rating matching the cover identity's.</p>"
+			},
+			{
+				"name": "Filed in Triplicate",
+				"description": "<p>From Level 8, every Bureaucracy check you make is rolled twice, and you keep whichever result you like better.</p>"
+			},
+			{
+				"name": "Shadow Cabinet",
+				"description": "<p>From Level 10, exposure penalties against you are halved (rounded up). In addition, once each session, you can lower 1 teammate's exposure penalty by 1 Reputation or $50,000 Net Worth, though it can't drop below 1 Reputation or $50,000 Net Worth.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

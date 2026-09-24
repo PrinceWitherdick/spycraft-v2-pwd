@@ -1,0 +1,186 @@
+{
+	"_id": "5554837a0b30bbc7",
+	"_key": "!items!5554837a0b30bbc7",
+	"name": "Brawler",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A close-quarters fighter who wins with fists, holds and whatever is lying within reach, and who is conditioned to take punishment as well as hand it out.</p>",
+		"source": "Spycraft 2.0 Rulebook p67",
+		"tier": "expert",
+		"abbreviation": "Brwl",
+		"vitalityDie": 12,
+		"skillPoints": 4,
+		"proficiencies": 0,
+		"classSkills": [
+			"athletics",
+			"drive",
+			"impress",
+			"intimidate",
+			"notice",
+			"resolve",
+			"senseMotive",
+			"sleightOfHand",
+			"streetwise"
+		],
+		"coreAbility": "Ferocious",
+		"prerequisites": "BAB +3, Intimidate 6, Improvised Weapon Basics",
+		"table": [
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 0,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 0,
+				"gear": "",
+				"abilities": "—                          Ferocious, whatever's handy +1"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 0,
+				"gear": "1W",
+				"abilities": "Cheap shot I (damage)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 1,
+				"gear": "1W",
+				"abilities": "Ploy"
+			},
+			{
+				"bab": 4,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 1,
+				"gear": "1W, 1S",
+				"abilities": "Bonus feat, shrug it off"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 1,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 1,
+				"gear": "1W, 1S",
+				"abilities": "Ploy, whatever's handy +2"
+			},
+			{
+				"bab": 6,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 2,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 2,
+				"gear": "1W, 1S",
+				"abilities": "Buff"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 4,
+				"will": 2,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 2,
+				"gear": "2W, 1S",
+				"abilities": "Cheap shot II (flat-footed), ploy"
+			},
+			{
+				"bab": 8,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 2,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 2,
+				"gear": "2W, 1S",
+				"abilities": "Bonus feat, fight club"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 4,
+				"will": 3,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 3,
+				"gear": "2W, 1S, 1V",
+				"abilities": "Ploy, whatever's handy +3"
+			},
+			{
+				"bab": 10,
+				"fortitude": 7,
+				"reflex": 5,
+				"will": 3,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 3,
+				"gear": "2W, 1S, 1V",
+				"abilities": "Juggernaut"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Ferocious",
+				"description": "<p>Whenever you spend 1 action die to boost a damage roll with an unarmed attack or an improvised weapon, you roll 2 dice instead of 1 and add both results (e.g. 1d6 becomes 2d6).</p>"
+			},
+			{
+				"name": "Whatever's Handy",
+				"description": "<p>While using an improvised weapon, you gain +1 to damage and +1 to Defense. The bonus rises to +2 at Level 5 and +3 at Level 9.</p>"
+			},
+			{
+				"name": "Cheap Shot",
+				"description": "<p>At Level 2, when you score a threat with an unarmed or melee attack and don't activate it as a critical hit, the attack deals maximum damage, as though every damage die rolled its highest face. Bonus dice added to the attack (such as action dice or sneak attack damage) are still rolled normally.</p><p>At Level 7, when you score a threat with an unarmed or improvised weapon attack and don't activate it as a critical hit, the target also becomes flat-footed after the attack.</p>"
+			},
+			{
+				"name": "Ploy",
+				"description": "<p>At Levels 3, 5, 7 and 9, choose 1 of the options below. Each option can be chosen only once.</p><ul><li><strong>Backhand:</strong> You may have an unarmed attack deal subdual damage; if you do, you gain a +4 morale bonus with Intimidate checks against that opponent for 1 minute.</li><li><strong>Beat Down:</strong> Each successful unarmed or melee attack you make also deals 1 point of stress damage to the target, on top of its other damage.</li><li><strong>Provoke:</strong> Skill checks you make as part of a Taunt or Trick action gain a +4 synergy bonus.</li><li><strong>Quake Strike:</strong> As a full action, you make 1 Trip action against every adjacent opponent. Your single roll is resisted by each opponent individually, and you end up sprawled automatically if any opponent scores a critical success or you suffer a critical failure.</li><li><strong>Smack Down:</strong> A Standard Unarmed Attack you make with no tricks applied gains the takedown quality.</li><li><strong>Stare Down:</strong> When you knock an opponent unconscious or kill them, you may take a Threaten action as a free action against another opponent within CQB Range, even if you haven't injured that opponent yet.</li><li><strong>Still Standing:</strong> You gain +8 with Fortitude saves to stay on your feet after being hit by an attack with the takedown quality, and +4 with skill checks to resist Bull Rush and Trip actions.</li><li><strong>Strut:</strong> Once you land a threat or critical hit with an unarmed or melee attack, your next half action may be spent showing off, which earns 1 bonus action die (without the usual XP bonus). The die disappears if it is still unspent when the combat ends.</li></ul>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>At Levels 4 and 8, you gain 1 extra Melee Combat or Unarmed Combat feat.</p>"
+			},
+			{
+				"name": "Shrug It Off",
+				"description": "<p>At Level 4, add your class level to your Constitution score when working out your subdual damage thresholds.</p>"
+			},
+			{
+				"name": "Buff",
+				"description": "<p>At Level 6, your Strength and Constitution scores each increase by 1.</p>"
+			},
+			{
+				"name": "Fight Club",
+				"description": "<p>At Level 8, once per combat as a free action, pick 1 Melee Combat or Unarmed Combat feat you have. Each of your teammates may take that feat as a temporary feat until the end of the combat.</p>"
+			},
+			{
+				"name": "Juggernaut",
+				"description": "<p>At Level 10, whenever you take lethal damage, you may turn up to half of the damage that gets past your damage reduction (rounded down) into subdual damage instead.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

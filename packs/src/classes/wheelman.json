@@ -1,0 +1,299 @@
+{
+	"_id": "89216a9ffebb35cc",
+	"_key": "!items!89216a9ffebb35cc",
+	"name": "Wheelman",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A combat driver, pilot and boat handler who does his best work at the controls of a fast vehicle, outmaneuvering anyone who tries to keep up. Dexterity is the defining attribute, and several Charisma-based skills round him out.</p>",
+		"source": "Spycraft 2.0 Rulebook p52",
+		"tier": "base",
+		"abbreviation": "Whl",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 5,
+		"classSkills": [
+			"acrobatics",
+			"athletics",
+			"drive",
+			"electronics",
+			"impress",
+			"intimidate",
+			"mechanics",
+			"notice",
+			"profession",
+			"security",
+			"streetwise",
+			"tactics"
+		],
+		"coreAbility": "Driven",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 0,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1V",
+				"abilities": "Custom ride, daredevil, driven"
+			},
+			{
+				"bab": 2,
+				"fortitude": 0,
+				"reflex": 3,
+				"will": 0,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "1V",
+				"abilities": "Manual adjustment (Mechanics)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 1,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1V, 1W",
+				"abilities": "Crash course"
+			},
+			{
+				"bab": 4,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 1,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1V, 1W",
+				"abilities": "Vehicle familiarity I (bonus)"
+			},
+			{
+				"bab": 5,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 1,
+				"defense": 3,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2V, 1W",
+				"abilities": "Crash course"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "2V, 1W, 1E",
+				"abilities": "Drivers only"
+			},
+			{
+				"bab": 7,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 2,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 4,
+				"gear": "2V, 1W, 1E",
+				"abilities": "Crash course"
+			},
+			{
+				"bab": 8,
+				"fortitude": 2,
+				"reflex": 6,
+				"will": 2,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2V, 2W, 1E",
+				"abilities": "Vehicle familiarity II (1/2 time)"
+			},
+			{
+				"bab": 9,
+				"fortitude": 3,
+				"reflex": 6,
+				"will": 3,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2V, 2W, 1E",
+				"abilities": "Crash course, drivers only"
+			},
+			{
+				"bab": 10,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 3,
+				"defense": 6,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "3V, 2W, 1E",
+				"abilities": "\"That's Impossible!\" 1/session"
+			},
+			{
+				"bab": 11,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 3,
+				"defense": 7,
+				"initiative": 7,
+				"wealth": 5,
+				"gear": "3V, 2W, 1E, 1T",
+				"abilities": "Crash course, manual adjustment (Electronics)"
+			},
+			{
+				"bab": 12,
+				"fortitude": 4,
+				"reflex": 8,
+				"will": 4,
+				"defense": 7,
+				"initiative": 7,
+				"wealth": 6,
+				"gear": "3V, 2W, 1E, 1T",
+				"abilities": "Drivers only, vehicle familiarity III (second vehicle)"
+			},
+			{
+				"bab": 13,
+				"fortitude": 4,
+				"reflex": 8,
+				"will": 4,
+				"defense": 8,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "3V, 2W, 2E, 1T",
+				"abilities": "Crash course"
+			},
+			{
+				"bab": 14,
+				"fortitude": 4,
+				"reflex": 9,
+				"will": 4,
+				"defense": 8,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "3V, 2W, 2E, 1T",
+				"abilities": "Soup her up"
+			},
+			{
+				"bab": 15,
+				"fortitude": 5,
+				"reflex": 9,
+				"will": 5,
+				"defense": 9,
+				"initiative": 9,
+				"wealth": 7,
+				"gear": "3V, 3W, 2E, 1T",
+				"abilities": "Crash course, drivers only"
+			},
+			{
+				"bab": 16,
+				"fortitude": 5,
+				"reflex": 10,
+				"will": 5,
+				"defense": 10,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "4V, 3W, 2E, 1T",
+				"abilities": "Vehicle familiarity IV (1 hour)"
+			},
+			{
+				"bab": 17,
+				"fortitude": 5,
+				"reflex": 10,
+				"will": 5,
+				"defense": 10,
+				"initiative": 10,
+				"wealth": 8,
+				"gear": "4V, 3W, 2E, 1T",
+				"abilities": "Crash course"
+			},
+			{
+				"bab": 18,
+				"fortitude": 6,
+				"reflex": 11,
+				"will": 6,
+				"defense": 11,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "4V, 3W, 2E, 2T",
+				"abilities": "Drivers only"
+			},
+			{
+				"bab": 19,
+				"fortitude": 6,
+				"reflex": 11,
+				"will": 6,
+				"defense": 11,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "4V, 3W, 2E, 2T",
+				"abilities": "Crash course, manual adjustment (Security)"
+			},
+			{
+				"bab": 20,
+				"fortitude": 6,
+				"reflex": 12,
+				"will": 6,
+				"defense": 12,
+				"initiative": 12,
+				"wealth": 9,
+				"gear": "4V, 3W, 3E, 2T",
+				"abilities": "\"That's Impossible!\" 2/session, vehicle familiarity V (third vehicle)"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Custom Ride",
+				"description": "<p>Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Vehicle mission gear picks.</p>"
+			},
+			{
+				"name": "Daredevil",
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>"
+			},
+			{
+				"name": "Driven",
+				"description": "<p>Each action die you spend to boost a Maneuver check or a Mechanics/Repair check rolls as 2 dice, and you add both results (e.g. a Level 1 Wheelman rolls 2d4 instead of 1d4).</p><p>To activate an error you suffer on a Maneuver or Mechanics/Repair check as a critical failure, the GC needs 1 extra action die.</p>"
+			},
+			{
+				"name": "Manual Adjustment",
+				"description": "<p>At Level 2, when you fail a Mechanics check that can be retried, you may spend 1 half action giving the device a frustrated whack. If the DC is no higher than your class level + 20, the failure becomes a success; if the check has several grades of success, you get only the lowest successful one. You may do this as many times per session as your starting action dice. It works even if the failed check was an error, but you must declare it before action dice are spent to activate a critical failure.</p><p>If more than one of your classes grants manual adjustment, total your levels in all of them before adding 20. At Level 11, you may also use this with Electronics checks, and at Level 19 with Security checks.</p>"
+			},
+			{
+				"name": "Crash Course",
+				"description": "<p>Each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19 grants your choice of 2 Drive skill focuses or vehicle fortes, or else 1 Chase feat.</p>"
+			},
+			{
+				"name": "Vehicle Familiarity",
+				"description": "<p>Starting at Level 4, you pick 1 specific vehicle or mount at the beginning of each mission and count as familiar with it. If it's part of your mission gear, you must first have operated it for a number of hours equal to twice the highest Caliber among the vehicle or mount and any vehicle weapons or gadgets installed on it. There's no time requirement if it comes from your Lifestyle or the Favored Gear feat. You can be familiar with only 1 vehicle or mount at a time. The familiar vehicle or mount receives +1 to its Defense and Damage saves; you receive the same +1 with Initiative and Maneuver checks made using it and with Electronics, Mechanics and Medicine checks made to repair or heal it.</p><p>At Level 8, the bonus becomes +2 and the time needed to become familiar is halved (rounded down). At Level 12, the bonus becomes +3 and you may be familiar with a second vehicle or mount. At Level 16, the bonus becomes +4 and becoming familiar takes just 1 hour. At Level 20, the bonus becomes +5 and you may be familiar with a third vehicle or mount.</p>"
+			},
+			{
+				"name": "Drivers Only",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Gunnery:</strong> Firing a vehicle-mounted weapon that normally takes 1 full action or 2 half actions takes you only 1 half action.</li><li><strong>Most Lethal:</strong> Activating a critical hit with a vehicle-mounted weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Pit Crew (city):</strong> A number of mechanics experts equal to your starting action dice can be called in once per mission, each a Tier II tool-pusher NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Rough Riding:</strong> Any mount or ground vehicle you control counts as having the off-road quality.</li><li><strong>Skill Mastery:</strong> Pick 1 Wheelman class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spare Keys:</strong> Once per mission, when a vehicle or mount you're familiar with is lost, killed or destroyed, you may reveal that you have an identical replacement. Fetching it takes 1d4 hours wherever you are, and you're familiar with it too.</li><li><strong>Trade-In:</strong> Once per mission, you may hand back a vehicle or mount you're familiar with, to your Faction or to a street buyer. You get back every mission gear pick spent on it, and must at once put in a request for a replacement vehicle or mount worth no more than those picks; unused picks are lost. The new one is ready at a location of your choice in 1 hour, and you're familiar with it. A vehicle or mount traded in from your Lifestyle or Possessions comes back to you at the end of the mission.</li><li><strong>Vehicular Instinct:</strong> Each attack you make with a vehicle-mounted weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within 1 range increment.</li></ul>"
+			},
+			{
+				"name": "That's Impossible!",
+				"description": "<p>At Level 10, once per session while operating any vehicle or mount, you may succeed at a Maneuver check with a DC of up to your class level + 20 without rolling. Alternatively, in a chase Conflict, you may spend the use to choose the That's Impossible! Strategy. At Level 20, you have 2 uses per session.</p>"
+			},
+			{
+				"name": "Soup Her Up",
+				"description": "<p>At Level 14, you may make improvements to vehicles you're familiar with, up to a total number of improvements across all of them equal to your class level. Each improvement adds 1 to a vehicle's Acceleration, Turning, Defense or Damage save, or adds 1/10 to its top speed (rounded up). Any one statistic can receive at most half of that vehicle's improvements (rounded down). The improvements only work while you're controlling the vehicle. Each one takes 30 minutes to make and 30 minutes to change. Mounts can't be improved.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

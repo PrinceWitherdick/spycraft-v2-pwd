@@ -1,0 +1,298 @@
+{
+	"_id": "a9bd7595f8435d04",
+	"_key": "!items!a9bd7595f8435d04",
+	"name": "Scientist",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>The team's field intellect, who brings current research and broad expertise to bear on almost any problem. Intelligence is the key attribute, with Wisdom a close second.</p>",
+		"source": "Spycraft 2.0 Rulebook p43",
+		"tier": "base",
+		"abbreviation": "Sci",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 2,
+		"classSkills": [
+			"analysis",
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"drive",
+			"electronics",
+			"falsify",
+			"mechanics",
+			"medicine",
+			"notice",
+			"profession",
+			"resolve",
+			"science",
+			"search",
+			"tactics"
+		],
+		"coreAbility": "Professor",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 0,
+				"will": 2,
+				"defense": 2,
+				"initiative": 0,
+				"wealth": 2,
+				"gear": "1G, 1E",
+				"abilities": "Intense study, professor"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 0,
+				"will": 3,
+				"defense": 3,
+				"initiative": 0,
+				"wealth": 3,
+				"gear": "2G, 1E",
+				"abilities": "Ph.D. (1 skill)"
+			},
+			{
+				"bab": 1,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 3,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 3,
+				"gear": "2G, 1E",
+				"abilities": "Bright idea 2/session"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 4,
+				"defense": 4,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2G, 1E, 1S",
+				"abilities": "Intense study"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 4,
+				"defense": 5,
+				"initiative": 1,
+				"wealth": 4,
+				"gear": "2G, 2E, 1S",
+				"abilities": "Research project"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 5,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "3G, 2E, 1S",
+				"abilities": "Brilliant +1"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 5,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 5,
+				"gear": "3G, 2E, 1S",
+				"abilities": "Bright idea 4/session"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 6,
+				"defense": 7,
+				"initiative": 2,
+				"wealth": 6,
+				"gear": "3G, 2E, 1S, 1R",
+				"abilities": "Intense study"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 6,
+				"defense": 8,
+				"initiative": 3,
+				"wealth": 6,
+				"gear": "3G, 2E, 2S, 1R",
+				"abilities": "Brilliant +2, research project"
+			},
+			{
+				"bab": 5,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 7,
+				"defense": 9,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3G, 3E, 2S, 1R",
+				"abilities": "Know it all 1/mission"
+			},
+			{
+				"bab": 5,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 7,
+				"defense": 9,
+				"initiative": 3,
+				"wealth": 7,
+				"gear": "3G, 3E, 2S, 1R",
+				"abilities": "Bright idea 6/session, Ph.D. (2 skills)"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 8,
+				"defense": 10,
+				"initiative": 4,
+				"wealth": 8,
+				"gear": "4G, 3E, 2S, 1R",
+				"abilities": "Brilliant +3, intense study"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 8,
+				"defense": 11,
+				"initiative": 4,
+				"wealth": 8,
+				"gear": "4G, 3E, 2S, 1R, 1V",
+				"abilities": "Research project"
+			},
+			{
+				"bab": 7,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 9,
+				"defense": 12,
+				"initiative": 4,
+				"wealth": 9,
+				"gear": "4G, 3E, 2S, 2R, 1V",
+				"abilities": "10-second solution 1/session"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 9,
+				"defense": 12,
+				"initiative": 5,
+				"wealth": 9,
+				"gear": "4G, 3E, 2S, 2R, 1V",
+				"abilities": "Bright idea 8/session, brilliant +4"
+			},
+			{
+				"bab": 8,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 10,
+				"defense": 13,
+				"initiative": 5,
+				"wealth": 10,
+				"gear": "4G, 3E, 3S, 2R, 1V",
+				"abilities": "Intense study"
+			},
+			{
+				"bab": 8,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 10,
+				"defense": 14,
+				"initiative": 5,
+				"wealth": 10,
+				"gear": "4G, 4E, 3S, 2R, 1V",
+				"abilities": "Research project"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 11,
+				"defense": 15,
+				"initiative": 6,
+				"wealth": 11,
+				"gear": "5G, 4E, 3S, 2R, 1V",
+				"abilities": "Brilliant +5"
+			},
+			{
+				"bab": 9,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 11,
+				"defense": 15,
+				"initiative": 6,
+				"wealth": 11,
+				"gear": "5G, 4E, 3S, 2R, 1V",
+				"abilities": "Bright idea 10/session, Ph.D. (3 skills)"
+			},
+			{
+				"bab": 10,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 12,
+				"defense": 16,
+				"initiative": 6,
+				"wealth": 12,
+				"gear": "5G, 4E, 3S, 2R, 2V",
+				"abilities": "Intense study, know it all 2/mission"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Intense Study",
+				"description": "<p>You gain 1 extra Basic Skill or Advanced Skill feat at each of Levels 1, 4, 8, 12, 16 and 20. You must meet the feat's prerequisites, but your career level counts as up to 2 higher when checking them.</p>"
+			},
+			{
+				"name": "Professor",
+				"description": "<p>At the start of each session, select Basic Skill feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate may use the selected feats as temporary feats.</p>"
+			},
+			{
+				"name": "Ph.D.",
+				"description": "<p>At Levels 2, 11 and 19, pick 1 Scientist class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this cap any further, though it still rises with your career level. You also gain a synergy bonus with Knowledge checks related to the skill, equal to half your ranks in it (rounded down).</p>"
+			},
+			{
+				"name": "Bright Idea",
+				"description": "<p>At Level 3, twice per session, you may roll an Intelligence- or Wisdom-based skill check twice and use whichever result you prefer. You gain 2 more uses per session at each of Levels 7, 11, 15 and 19 (10 per session at Level 19).</p>"
+			},
+			{
+				"name": "Research Project",
+				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Electronics Familiarity:</strong> All your Electronics checks get a +1 bonus.</li><li><strong>Faculty (city):</strong> A number of academic assistants equal to your starting action dice can be called in once per mission, each a Tier II academic NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Improvisation:</strong> As a full action, you can make any 1 Common Item out of whatever is at hand, with no Gear check. You may do this as many times per mission as your starting action dice.</li><li><strong>No Worries:</strong> When you make a skill check using Electronic gear, your error range drops by 2 (minimum 0).</li><li><strong>Professional Recognition:</strong> Any NPC who has 8 or more ranks in Science and a focus matching one of your Science focuses has his disposition toward you improved by 1 grade automatically.</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Scientist class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li></ul>"
+			},
+			{
+				"name": "Brilliant",
+				"description": "<p>Your Intelligence increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>"
+			},
+			{
+				"name": "Know It All",
+				"description": "<p>Starting at Level 10, you may pick any 2 Advanced Skill feats once per mission as a free action, and you have them as temporary feats until the mission ends. From Level 20, you can do this twice per mission.</p>"
+			},
+			{
+				"name": "10-Second Solution",
+				"description": "<p>At Level 14, once per session, you may declare before rolling that 1 Intelligence-based skill check is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it. The check also takes half the usual time (rounded down, minimum 1 full action). You can't use this on a check made as part of a Complex Task or Dramatic Conflict.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

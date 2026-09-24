@@ -1,0 +1,193 @@
+{
+	"_id": "11752540ded4d8c0",
+	"_key": "!items!11752540ded4d8c0",
+	"name": "Raptor",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A high-tech martial artist who combines melee and hurled-weapon skill with cutting-edge gear. An agile infiltrator and assassin.</p>",
+		"source": "Spycraft 2.0 Rulebook p79",
+		"tier": "expert",
+		"abbreviation": "Rptr",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"acrobatics",
+			"athletics",
+			"computers",
+			"drive",
+			"electronics",
+			"falsify",
+			"notice",
+			"science",
+			"security",
+			"sleightOfHand",
+			"sneak",
+			"tactics"
+		],
+		"coreAbility": "Nimble",
+		"prerequisites": "Sneak 6, Burglar, 1 Melee Combat feat",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 1,
+				"defense": 2,
+				"initiative": 0,
+				"wealth": 0,
+				"gear": "1G, 1V",
+				"abilities": "Nimble, secret weapon (Favored)"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 3,
+				"will": 2,
+				"defense": 3,
+				"initiative": 0,
+				"wealth": 0,
+				"gear": "2G, 1V",
+				"abilities": "Wuxia I"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 2,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "2G, 1V",
+				"abilities": "Cutting edge"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 2,
+				"defense": 4,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "2G, 1V, 1W",
+				"abilities": "Cyclone I, Wolf Pack Mastery"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 3,
+				"defense": 5,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "2G, 2V, 1W",
+				"abilities": "Secret weapon (Signature)"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 3,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "3G, 2V, 1W",
+				"abilities": "Armor grace"
+			},
+			{
+				"bab": 5,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 4,
+				"defense": 6,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "3G, 2V, 1W",
+				"abilities": "Outrider, wuxia II"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 6,
+				"will": 4,
+				"defense": 7,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "3G, 2V, 1W, 1S",
+				"abilities": "Cyclone II, Wolf Pack Supremacy"
+			},
+			{
+				"bab": 6,
+				"fortitude": 3,
+				"reflex": 6,
+				"will": 4,
+				"defense": 8,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "3G, 2V, 2W, 1S",
+				"abilities": "Secret weapon (Trademark)"
+			},
+			{
+				"bab": 7,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 5,
+				"defense": 9,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "3G, 3V, 2W, 1S",
+				"abilities": "Fleeting shadow"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Nimble",
+				"description": "<p>By spending 1 action die, once per round, you may perform a Feint action or a half-action Acrobatics check as a free action.</p>"
+			},
+			{
+				"name": "Secret Weapon",
+				"description": "<p>At Level 1, choose 1 type of melee or hurled weapon (such as a particular knife or grenade) as your secret weapon. You gain the @UUID[Compendium.spycraft-v2.feats.Item.73913f078d1594d9]{Favored Gear} feat for that weapon type. At Level 5, you gain @UUID[Compendium.spycraft-v2.feats.Item.b4201880a15a8168]{Signature Gear} for it. At Level 9, you gain @UUID[Compendium.spycraft-v2.feats.Item.3b894f36170b4981]{Trademark Gear} for it.</p>"
+			},
+			{
+				"name": "Wuxia",
+				"description": "<p>At Level 2, your height no longer limits your horizontal and vertical Acrobatics/Jump check results, and the distance you cover with a Jump check increases by 50%. At Level 7, Jump distance increases by a further 50% (100% in total), and you count as weighing only 1 lb. when determining whether a surface or object can support you.</p>"
+			},
+			{
+				"name": "Cutting Edge",
+				"description": "<p>From Level 3, one of your Gadget gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Gadget mission gear picks.</p>"
+			},
+			{
+				"name": "Cyclone",
+				"description": "<p>From Level 4, provided you aren't bound or held and are wielding one of your signature weapons, a full action lets you spin into a cyclone attack. The attack is centered on your own square, deals the weapon's normal damage and has a blast increment of 1 square; neither you nor your teammates are affected. You're flat-footed afterward. From Level 8, the attack gains the takedown quality and deals maximum damage in its first and second blast increments, with damage dropping off as normal farther out.</p>"
+			},
+			{
+				"name": "Wolf Pack Mastery",
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat.</p>"
+			},
+			{
+				"name": "Armor Grace",
+				"description": "<p>From Level 6, any partial armor you wear adds your starting action dice to its Defense modifier.</p>"
+			},
+			{
+				"name": "Outrider",
+				"description": "<p>Starting at Level 7, you may pick up 1 temporary Chase feat during the Intel Phase, once per mission; it lasts through the rest of that mission.</p>"
+			},
+			{
+				"name": "Wolf Pack Supremacy",
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2.feats.Item.bba0976665f7c9b7]{Wolf Pack Supremacy} feat.</p>"
+			},
+			{
+				"name": "Fleeting Shadow",
+				"description": "<p>From Level 10, if your attacker has been flat-footed at some point during the current round, add your base Reflex save to your Defense against that attack.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

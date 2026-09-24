@@ -1,0 +1,193 @@
+{
+	"_id": "f4ef3de69a918ec7",
+	"_key": "!items!f4ef3de69a918ec7",
+	"name": "Con Artist",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A smooth-talking swindler who reads people, tells them what they want to hear and walks off with what they have. On a team, the Con Artist is the natural front man, deceiver and information gatherer.</p>",
+		"source": "Spycraft 2.0 Rulebook p69",
+		"tier": "expert",
+		"abbreviation": "Cona",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"blend",
+			"bluff",
+			"bureaucracy",
+			"falsify",
+			"impress",
+			"investigation",
+			"manipulate",
+			"notice",
+			"search",
+			"senseMotive",
+			"sleightOfHand",
+			"streetwise"
+		],
+		"coreAbility": "Two-Faced",
+		"prerequisites": "Bluff 6, Mark, 1 Style feat",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 2,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1T",
+				"abilities": "Short con I (1/2 time), two-faced"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 3,
+				"will": 3,
+				"defense": 1,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "1T",
+				"abilities": "A sucker born every minute I"
+			},
+			{
+				"bab": 1,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 3,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1T, 1R",
+				"abilities": "No hard feelings"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 4,
+				"defense": 2,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1T, 1R",
+				"abilities": "Cool customer (mellow), shill"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 4,
+				"defense": 3,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2T, 1R",
+				"abilities": "Bait and switch, short con II (1/4 time)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 5,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "2T, 1R, 1S",
+				"abilities": "Shortest way to the heart"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 5,
+				"defense": 4,
+				"initiative": 4,
+				"wealth": 4,
+				"gear": "2T, 1R, 1S",
+				"abilities": "A sucker born every minute II, no hard feelings"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 6,
+				"will": 6,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2T, 2R, 1S",
+				"abilities": "Cool customer (standard scene), long con"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 6,
+				"will": 6,
+				"defense": 5,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2T, 2R, 1S",
+				"abilities": "Bait and switch, short con II (1/10 time)"
+			},
+			{
+				"bab": 5,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 7,
+				"defense": 6,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "3T, 2R, 1S",
+				"abilities": "100 moves ahead"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Short Con",
+				"description": "<p>When you make an Impress, Intimidate or Manipulate check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 1, +1 error range cuts the time to 1/2 standard. At Level 5, you may instead take +2 error range to cut it to 1/4 standard. At Level 9, you may instead take +3 error range to cut it to 1/10 standard.</p>"
+			},
+			{
+				"name": "Two-Faced",
+				"description": "<p>All of your Bluff checks are active checks.</p>"
+			},
+			{
+				"name": "A Sucker Born Every Minute",
+				"description": "<p>From Level 2, once you target a person with the @UUID[Compendium.spycraft-v2.feats.Item.ca92a4bcc109fb1d]{Mark} feat, your Bluff and Manipulate checks against them have a 1 lower error range until the mission ends. From Level 7, those checks against that person also get a 1 higher threat range for the rest of the mission.</p>"
+			},
+			{
+				"name": "No Hard Feelings",
+				"description": "<p>At Level 3, whenever a character's disposition toward you worsens, the shift is 1 grade smaller. At Level 7, no worsening of a character's disposition toward you is permanent: every negative disposition shift is undone at the end of each mission.</p>"
+			},
+			{
+				"name": "Cool Customer",
+				"description": "<p>From Level 4, once per session, when a scene begins you may put the mellow campaign quality into effect for that scene. If mellow already applies, stress damage is instead cut to 1/4 standard (rounded down, minimum 1).</p><p>From Level 8, the scene where you use this ability is also treated as a standard scene, and nothing can convert it into a dramatic scene.</p>"
+			},
+			{
+				"name": "Shill",
+				"description": "<p>From Level 4, when a cooperative Charisma-based skill check you take part in succeeds (whether you are a helper or the leader), activating a critical success with it costs 1 fewer action die (minimum 0). Uses per session: equal to your starting action dice.</p>"
+			},
+			{
+				"name": "Bait and Switch",
+				"description": "<p>From Level 5, you gain 1 bonus d4 action die each time an opponent's Investigation or Sense Motive check against you succeeds; the die disappears if you haven't spent it by the end of the scene.</p><p>From Level 9, that opponent also takes a –2 insight penalty with every attack and skill check against you for the rest of the scene.</p>"
+			},
+			{
+				"name": "Shortest Way to the Heart",
+				"description": "<p>At Level 6, during a seduction, before Strategies are chosen in each Conflict round, you may force your opponent to choose a different Strategy from the one they chose last round, unless they have no other Strategy available. When you do this, you must also choose a different Strategy from your own choice last round.</p>"
+			},
+			{
+				"name": "Long Con",
+				"description": "<p>From Level 8, whenever a Complex Task or Dramatic Conflict calls on you for a Charisma-based skill check, you may declare the result to be the check's DC + 1 (such a result is never an error or a threat). Against a target you have already seduced, you also reduce the starting Lead or the number of Challenges by your Wisdom bonus (minimum 1). In each Task or Conflict, the number of uses you get equals your Charisma modifier (minimum 1).</p>"
+			},
+			{
+				"name": "100 Moves Ahead",
+				"description": "<p>At Level 10, whenever an opponent targets you with an Investigation or Sense Motive check, their threat range decreases by 2 and the check becomes passive. If the check fails, you decide what it reveals about you and your activities, if anything, and none of it has to be true. This works even when you don't know you're being targeted.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

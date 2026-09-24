@@ -1,0 +1,306 @@
+{
+	"_id": "396fb5cd2a91a90b",
+	"_key": "!items!396fb5cd2a91a90b",
+	"name": "Snoop",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>A surveillance and intelligence specialist who gathers information with cutting-edge technology and unravels opponents' plans. Each Snoop relies on a different blend of Intelligence, Wisdom and Charisma.</p>",
+		"source": "Spycraft 2.0 Rulebook p48",
+		"tier": "base",
+		"abbreviation": "Snp",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 2,
+		"classSkills": [
+			"analysis",
+			"blend",
+			"bluff",
+			"bureaucracy",
+			"computers",
+			"cultures",
+			"electronics",
+			"investigation",
+			"manipulate",
+			"networking",
+			"notice",
+			"science",
+			"search",
+			"senseMotive",
+			"sleightOfHand"
+		],
+		"coreAbility": "Astute",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 1,
+				"will": 2,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1T, 1G",
+				"abilities": "Astute, flawless search"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 3,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "2T, 1G",
+				"abilities": "Intuition I"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 3,
+				"defense": 3,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2T, 1G",
+				"abilities": "Intercept communication 1/session"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 2,
+				"will": 4,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "2T, 1G, 1R",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 2,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 4,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2T, 2G, 1R",
+				"abilities": "Spookshow"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 3,
+				"will": 5,
+				"defense": 6,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "3T, 2G, 1R",
+				"abilities": "Black hat (1 feat)"
+			},
+			{
+				"bab": 3,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 5,
+				"defense": 6,
+				"initiative": 4,
+				"wealth": 4,
+				"gear": "3T, 2G, 1R",
+				"abilities": "Intercept communication 2/session"
+			},
+			{
+				"bab": 4,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 6,
+				"defense": 7,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "3T, 2G, 1R, 1E",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 4,
+				"reflex": 4,
+				"will": 6,
+				"defense": 8,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "3T, 2G, 2R, 1E",
+				"abilities": "\"Abort!\" 1/session, spookshow"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 7,
+				"defense": 9,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "3T, 3G, 2R, 1E",
+				"abilities": "Big brother 1/mission"
+			},
+			{
+				"bab": 5,
+				"fortitude": 5,
+				"reflex": 5,
+				"will": 7,
+				"defense": 9,
+				"initiative": 7,
+				"wealth": 5,
+				"gear": "3T, 3G, 2R, 1E",
+				"abilities": "Intercept communication 3/session, intuition II"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 8,
+				"defense": 10,
+				"initiative": 7,
+				"wealth": 6,
+				"gear": "4T, 3G, 2R, 1E",
+				"abilities": "Black hat (2 feats), bonus feat"
+			},
+			{
+				"bab": 6,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 8,
+				"defense": 11,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "4T, 3G, 2R, 1E, 1V",
+				"abilities": "Spookshow"
+			},
+			{
+				"bab": 7,
+				"fortitude": 6,
+				"reflex": 6,
+				"will": 9,
+				"defense": 12,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "4T, 3G, 2R, 2E, 1V",
+				"abilities": "Eye in the sky"
+			},
+			{
+				"bab": 7,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 9,
+				"defense": 12,
+				"initiative": 9,
+				"wealth": 7,
+				"gear": "4T, 3G, 2R, 2E, 1V",
+				"abilities": "\"Abort!\" 2/session, intercept communication 4/session"
+			},
+			{
+				"bab": 8,
+				"fortitude": 7,
+				"reflex": 7,
+				"will": 10,
+				"defense": 13,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "4T, 3G, 3R, 2E, 1V",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 8,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 10,
+				"defense": 14,
+				"initiative": 10,
+				"wealth": 8,
+				"gear": "4T, 4G, 3R, 2E, 1V",
+				"abilities": "Spookshow"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 11,
+				"defense": 15,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "5T, 4G, 3R, 2E, 1V",
+				"abilities": "Black hat (3 feats)"
+			},
+			{
+				"bab": 9,
+				"fortitude": 8,
+				"reflex": 8,
+				"will": 11,
+				"defense": 15,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "5T, 4G, 3R, 2E, 1V",
+				"abilities": "Intercept communication 5/session, intuition III"
+			},
+			{
+				"bab": 10,
+				"fortitude": 9,
+				"reflex": 9,
+				"will": 12,
+				"defense": 16,
+				"initiative": 12,
+				"wealth": 9,
+				"gear": "5T, 4G, 3R, 2E, 2V",
+				"abilities": "Big brother 2/session, bonus feat"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Astute",
+				"description": "<p>Each action die you spend to boost an Intelligence- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Snoop rolls 2d4 instead of 1d4).</p>"
+			},
+			{
+				"name": "Flawless Search",
+				"description": "<p>At Level 1, when you fail a Analysis or Search check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants flawless search, total your levels in all of them before adding 20.</p>"
+			},
+			{
+				"name": "Intuition",
+				"description": "<p>At Level 2, as a 1-minute action, you may ask the GC for a hint, and the GC gains no action dice for giving it. A refusal earns you 1 bonus action die instead. This works as many times per mission as your starting action dice. A refusal gives you 2 action dice from Level 11, and 3 action dice from Level 19.</p>"
+			},
+			{
+				"name": "Intercept Communication",
+				"description": "<p>At Level 3, once per session, choose 1 specific location you know of. With no skill check, you secretly intercept the next phone call, email or other message sent to or from it (you must still decipher it if it's encrypted), and you learn the address, phone number or frequency it came from. You gain 1 more use per session at each of Levels 7, 11, 15 and 19.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You gain 1 extra Covert or Gear feat at each of Levels 4, 8, 12, 16 and 20.</p>"
+			},
+			{
+				"name": "Spookshow",
+				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Current Dossier:</strong> Whenever you successfully build or request a dossier on a special character, you also get a full list of that character's current mission gear.</li><li><strong>Intelligence Analysis:</strong> Research you do on a computer takes half the usual time (rounded up, minimum 1 minute).</li><li><strong>No Worries:</strong> When you make a skill check using Tradecraft gear, your error range drops by 2 (minimum 0).</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Snoop class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spy vs. Spy:</strong> You may pick 1 Tradecraft gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Tradecraft mission gear picks.</li><li><strong>Subvert:</strong> Each round of a brainwash Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Wired for Sound:</strong> You can spend a full action on a Sleight of Hand/Conceal Item check to hide 1 object of up to 1 lb. on a person. Anyone inspecting that person misses the object, even on a successful inspection, unless the inspector also rolls a threat.</li></ul>"
+			},
+			{
+				"name": "Black Hat",
+				"description": "<p>From Level 6, you may pick 1 Tradecraft feat during the Intel Phase once per mission; you have it as a temporary feat until the mission ends. You gain 1 more use per mission at each of Levels 12 and 18.</p>"
+			},
+			{
+				"name": "\"Abort!\"",
+				"description": "<p>Starting at Level 9, you may cancel an action once per session when it results in an error for you or for a teammate who can see or hear you. The character instead takes any other action that needs at least as much time, and can't retry the cancelled action until the new one is done. Call it before the GC or an opposing player spends action dice activating the error as a critical failure. At Level 15, you may do this twice per session.</p>"
+			},
+			{
+				"name": "Big Brother",
+				"description": "<p>At Level 10, once per mission, you may bug a single area (a building, a park, a street and so on) so thoroughly that everything that happens there is monitored and recorded. The area can be any shape, up to 4,000 cubic ft. per class level. Setup takes 1 minute per 10-ft. × 10-ft. zone if you can physically enter the area, or 15 minutes per zone if you can't. Once it's in place, all visual, audio and electronic communication into or out of the area is recorded automatically and relayed to a location of your choice, where you can review it whenever you like.</p><p>Investigation, Search, Security and Sense Motive checks you make via the feed to scrutinize a person or event get a +2 gear bonus. Anyone hunting for your bugs faces a Notice or Search DC equal to your class level + 30, and taking them out takes as long as putting them in. At Level 20, you may use this twice per mission and the gear bonus rises to +4.</p>"
+			},
+			{
+				"name": "Eye in the Sky",
+				"description": "<p>At Level 14, you gain permanent, continuous and unlimited access to a Caliber V keyhole (satellite reconnaissance) resource.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

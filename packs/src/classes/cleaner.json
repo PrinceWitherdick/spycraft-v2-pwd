@@ -1,0 +1,193 @@
+{
+	"_id": "66abff1e8f130e08",
+	"_key": "!items!66abff1e8f130e08",
+	"name": "Cleaner",
+	"type": "class",
+	"img": "icons/svg/upgrade.svg",
+	"system": {
+		"description": "<p>A specialist in making problems go away: removing threats to an employer, erasing the evidence and leaving no sign of involvement. Prefers misdirection and persuasion, but kills quickly and cleanly when there is no other choice.</p>",
+		"source": "Spycraft 2.0 Rulebook p68",
+		"tier": "expert",
+		"abbreviation": "Clnr",
+		"vitalityDie": 10,
+		"skillPoints": 6,
+		"proficiencies": 0,
+		"classSkills": [
+			"analysis",
+			"blend",
+			"bluff",
+			"falsify",
+			"intimidate",
+			"investigation",
+			"manipulate",
+			"notice",
+			"search",
+			"security",
+			"sleightOfHand",
+			"tactics"
+		],
+		"coreAbility": "Face in the Crowd",
+		"prerequisites": "Falsify 6, Manipulate 4, Hustler",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 1,
+				"reflex": 0,
+				"will": 1,
+				"defense": 1,
+				"initiative": 2,
+				"wealth": 1,
+				"gear": "1T",
+				"abilities": "Face in the crowd, glib explanation (Advanced)"
+			},
+			{
+				"bab": 1,
+				"fortitude": 2,
+				"reflex": 0,
+				"will": 2,
+				"defense": 1,
+				"initiative": 3,
+				"wealth": 2,
+				"gear": "1T",
+				"abilities": "Priority request (Vehicle or Weapon)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 2,
+				"defense": 2,
+				"initiative": 4,
+				"wealth": 2,
+				"gear": "1T, 1W",
+				"abilities": "Status quo 1/mission"
+			},
+			{
+				"bab": 3,
+				"fortitude": 2,
+				"reflex": 1,
+				"will": 2,
+				"defense": 2,
+				"initiative": 5,
+				"wealth": 2,
+				"gear": "1T, 1W",
+				"abilities": "Red herrings, Executioner"
+			},
+			{
+				"bab": 3,
+				"fortitude": 3,
+				"reflex": 1,
+				"will": 3,
+				"defense": 3,
+				"initiative": 5,
+				"wealth": 3,
+				"gear": "2T, 1W",
+				"abilities": "Glib explanation (Grand), status quo 2/mission"
+			},
+			{
+				"bab": 4,
+				"fortitude": 3,
+				"reflex": 2,
+				"will": 3,
+				"defense": 4,
+				"initiative": 6,
+				"wealth": 3,
+				"gear": "2T, 1W, 1R",
+				"abilities": "Cleaning crew"
+			},
+			{
+				"bab": 5,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 4,
+				"defense": 4,
+				"initiative": 7,
+				"wealth": 4,
+				"gear": "2T, 1W, 1R",
+				"abilities": "Priority request (Gadget or Tradecraft), Status quo 3/mission"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 2,
+				"will": 4,
+				"defense": 5,
+				"initiative": 8,
+				"wealth": 4,
+				"gear": "2T, 2W, 1R",
+				"abilities": "Must complete the mission, Merciless"
+			},
+			{
+				"bab": 6,
+				"fortitude": 4,
+				"reflex": 3,
+				"will": 4,
+				"defense": 5,
+				"initiative": 9,
+				"wealth": 4,
+				"gear": "2T, 2W, 1R",
+				"abilities": "Glib explanation (Perfect), status quo 4/mission"
+			},
+			{
+				"bab": 7,
+				"fortitude": 5,
+				"reflex": 3,
+				"will": 5,
+				"defense": 6,
+				"initiative": 10,
+				"wealth": 5,
+				"gear": "3T, 2W, 1R",
+				"abilities": "Fatal attack"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Face in the Crowd",
+				"description": "<p>Notice and Search checks made to find you, or to uncover evidence that you were present, have their error range increased by half your class level (rounded up).</p>"
+			},
+			{
+				"name": "Glib Explanation",
+				"description": "<p>Level 1 grants the @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Hustler) feat and extends your @UUID[Compendium.spycraft-v2.feats.Item.59c7f732c89da3ab]{Hustler} feat to Intimidate checks. Level 5 adds @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Hustler), and Level 9 adds @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Hustler).</p>"
+			},
+			{
+				"name": "Priority Request",
+				"description": "<p>At Level 2, when you request items from the Vehicle or Weapon gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Gadget or Tradecraft gear tables.</p>"
+			},
+			{
+				"name": "Status Quo",
+				"description": "<p>At Level 3, once per mission, you may try to talk witnesses into dismissing what they saw. Target 1 special NPC, or a number of standard NPCs up to your career level; you must be speaking with them directly (in person, by phone or similar). Make a Manipulate (Int) check against a DC equal to the highest Wisdom score among the targets. The check has the Bribe, Crowd, Disposition and Language tags. On a success, the targets treat the event as ordinary and don't react to it for a number of days equal to your result minus the DC. On a critical success, they ignore the event completely, even when shown overwhelming evidence.</p><p>You gain 1 additional use per mission at each of Levels 5, 7 and 9.</p>"
+			},
+			{
+				"name": "Red Herrings",
+				"description": "<p>At Level 4, you may spend 1 full round tampering with a 5-ft. square. Skill checks made to examine that area or find physical clues in it have their DC increased by 15, and you may spend action dice to activate critical failures on those checks even when you aren't there.</p>"
+			},
+			{
+				"name": "Executioner",
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2.feats.Item.3f05463fcd4d5d19]{Executioner} feat.</p>"
+			},
+			{
+				"name": "Cleaning Crew",
+				"description": "<p>At Level 6, you and each teammate within 30 ft. of you gain a synergy bonus with Blend checks equal to half your class level (rounded down).</p>"
+			},
+			{
+				"name": "Must Complete the Mission",
+				"description": "<p>At Level 8, an injury that would normally leave you stunned leaves you nauseated instead. You also stay conscious at 0 or fewer wound points, though you still lose wound points while unstabilized and die at –10 wound points as normal.</p>"
+			},
+			{
+				"name": "Merciless",
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2.feats.Item.951a15371c291cc9]{Merciless} feat.</p>"
+			},
+			{
+				"name": "Fatal Attack",
+				"description": "<p>At Level 10, when attacking a vulnerable opponent you may spend 1 action die to make a fatal Standard Attack. If the target loses at least 1 vitality or wound point after damage reduction, they must immediately make a Fortitude save (DC 10 + the damage dealt) or be reduced to –9 wound points.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "ab0e87fd70c28bd1",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,298 @@
+{
+	"_id": "fb01086843279b91",
+	"_key": "!items!fb01086843279b91",
+	"name": "Intruder",
+	"type": "class",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"description": "<p>The team's specialist in stealth, theft and getting hold of whatever gear the job calls for. The Intruder breaks into secure places, adapts fast when plans go wrong, and always seems to have the right tool on hand.</p>",
+		"source": "Spycraft 2.0 Rulebook p39",
+		"tier": "base",
+		"abbreviation": "Itr",
+		"vitalityDie": 8,
+		"skillPoints": 8,
+		"proficiencies": 3,
+		"classSkills": [
+			"acrobatics",
+			"athletics",
+			"blend",
+			"bluff",
+			"drive",
+			"electronics",
+			"mechanics",
+			"notice",
+			"science",
+			"search",
+			"security",
+			"sleightOfHand",
+			"sneak",
+			"streetwise",
+			"tactics"
+		],
+		"coreAbility": "Dexterous",
+		"prerequisites": "",
+		"table": [
+			{
+				"bab": 0,
+				"fortitude": 0,
+				"reflex": 2,
+				"will": 0,
+				"defense": 2,
+				"initiative": 1,
+				"wealth": 1,
+				"gear": "1G",
+				"abilities": "Dexterous, gear prep"
+			},
+			{
+				"bab": 1,
+				"fortitude": 0,
+				"reflex": 3,
+				"will": 0,
+				"defense": 3,
+				"initiative": 1,
+				"wealth": 2,
+				"gear": "1G",
+				"abilities": "Evasion I (no damage with successful save)"
+			},
+			{
+				"bab": 2,
+				"fortitude": 1,
+				"reflex": 3,
+				"will": 1,
+				"defense": 3,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1G, 1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 1,
+				"defense": 4,
+				"initiative": 2,
+				"wealth": 2,
+				"gear": "1G, 1S",
+				"abilities": "Uncanny dodge I"
+			},
+			{
+				"bab": 3,
+				"fortitude": 1,
+				"reflex": 4,
+				"will": 1,
+				"defense": 5,
+				"initiative": 3,
+				"wealth": 3,
+				"gear": "2G, 1S",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 4,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 2,
+				"defense": 6,
+				"initiative": 4,
+				"wealth": 3,
+				"gear": "2G, 1S, 1T",
+				"abilities": "Criminal mind"
+			},
+			{
+				"bab": 5,
+				"fortitude": 2,
+				"reflex": 5,
+				"will": 2,
+				"defense": 6,
+				"initiative": 4,
+				"wealth": 4,
+				"gear": "2G, 1S, 1T",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 6,
+				"fortitude": 2,
+				"reflex": 6,
+				"will": 2,
+				"defense": 7,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2G, 2S, 1T",
+				"abilities": "Uncanny dodge II"
+			},
+			{
+				"bab": 6,
+				"fortitude": 3,
+				"reflex": 6,
+				"will": 3,
+				"defense": 8,
+				"initiative": 5,
+				"wealth": 4,
+				"gear": "2G, 2S, 1T",
+				"abilities": "Bonus feat, criminal mind"
+			},
+			{
+				"bab": 7,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 3,
+				"defense": 9,
+				"initiative": 6,
+				"wealth": 5,
+				"gear": "3G, 2S, 1T",
+				"abilities": "Wildcard gear 1/session"
+			},
+			{
+				"bab": 8,
+				"fortitude": 3,
+				"reflex": 7,
+				"will": 3,
+				"defense": 9,
+				"initiative": 7,
+				"wealth": 5,
+				"gear": "3G, 2S, 1T, 1W",
+				"abilities": "Bonus feat, evasion II (1/2 damage with failed save)"
+			},
+			{
+				"bab": 9,
+				"fortitude": 4,
+				"reflex": 8,
+				"will": 4,
+				"defense": 10,
+				"initiative": 7,
+				"wealth": 6,
+				"gear": "3G, 2S, 1T, 1W",
+				"abilities": "Criminal mind, uncanny dodge III"
+			},
+			{
+				"bab": 9,
+				"fortitude": 4,
+				"reflex": 8,
+				"will": 4,
+				"defense": 11,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "3G, 2S, 2T, 1W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 10,
+				"fortitude": 4,
+				"reflex": 9,
+				"will": 4,
+				"defense": 12,
+				"initiative": 8,
+				"wealth": 6,
+				"gear": "3G, 2S, 2T, 1W",
+				"abilities": "The great escape"
+			},
+			{
+				"bab": 11,
+				"fortitude": 5,
+				"reflex": 9,
+				"will": 5,
+				"defense": 12,
+				"initiative": 9,
+				"wealth": 7,
+				"gear": "3G, 3S, 2T, 1W",
+				"abilities": "Bonus feat, criminal mind"
+			},
+			{
+				"bab": 12,
+				"fortitude": 5,
+				"reflex": 10,
+				"will": 5,
+				"defense": 13,
+				"initiative": 10,
+				"wealth": 7,
+				"gear": "4G, 3S, 2T, 1W",
+				"abilities": "Uncanny dodge IV"
+			},
+			{
+				"bab": 12,
+				"fortitude": 5,
+				"reflex": 10,
+				"will": 5,
+				"defense": 14,
+				"initiative": 10,
+				"wealth": 8,
+				"gear": "4G, 3S, 2T, 1W",
+				"abilities": "Bonus feat"
+			},
+			{
+				"bab": 13,
+				"fortitude": 6,
+				"reflex": 11,
+				"will": 6,
+				"defense": 15,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "4G, 3S, 2T, 2W",
+				"abilities": "Criminal mind"
+			},
+			{
+				"bab": 14,
+				"fortitude": 6,
+				"reflex": 11,
+				"will": 6,
+				"defense": 15,
+				"initiative": 11,
+				"wealth": 8,
+				"gear": "4G, 3S, 2T, 2W",
+				"abilities": "Bonus feat, evasion III (take 10)"
+			},
+			{
+				"bab": 15,
+				"fortitude": 6,
+				"reflex": 12,
+				"will": 6,
+				"defense": 16,
+				"initiative": 12,
+				"wealth": 9,
+				"gear": "4G, 3S, 3T, 2W",
+				"abilities": "Uncanny dodge V, wildcard gear 2/session"
+			}
+		],
+		"abilities": [
+			{
+				"name": "Dexterous",
+				"description": "<p>When an action die you spend boosts a Dexterity-based skill check, the boost is doubled up: roll 2 dice of that type and add both (for example, 1d4 becomes 2d4). This costs only the 1 action die.</p>"
+			},
+			{
+				"name": "Gear Prep",
+				"description": "<p>At Level 1, you may choose 1 mission gear pick as though the mission's Caliber were 1 higher. On a Caliber V mission, you instead gain extra upgrades, up to your starting action dice, which you may apply to any of your mission gear picks.</p>"
+			},
+			{
+				"name": "Evasion",
+				"description": "<p>At Level 2, when you aren't flat-footed and an attack or event (such as an explosion or a grenade) allows a Reflex save to reduce its damage, you take no damage on a successful save. At Level 11, under the same conditions, you take only half damage (rounded down) on a failed save. At Level 19, you may take 10 with any Reflex save.</p>"
+			},
+			{
+				"name": "Bonus Feat",
+				"description": "<p>You pick up 1 extra Basic Combat or Covert feat at every odd level from 3 through 19.</p>"
+			},
+			{
+				"name": "Uncanny Dodge",
+				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>"
+			},
+			{
+				"name": "Criminal Mind",
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Booby Trap:</strong> Electronics or Mechanics checks to sabotage an item, and Security checks to set a trap, take you half the standard time (rounded down, minimum 1 half action).</li><li><strong>Improvisation:</strong> With a full action and no Gear check, you cobble together any 1 Common Item from whatever is at hand. Uses per mission: equal to your starting action dice.</li><li><strong>Master Thief:</strong> Once per session, when you would make an opposed check with an Intruder class skill in which you have 4 or more ranks, you may set your result at 1 more than your opponent's instead of rolling. The result can't be an error or a threat.</li><li><strong>Procure (city):</strong> In each mission's Intel Phase, you can keep 2 extra Reserve gear picks and/or Common Items in hand; this works even with a Wisdom modifier of +0 or less. Your Reserve gear picks arrive in half the standard delivery time (rounded up), and your Request checks treat the mission's Caliber as 1 higher (maximum Caliber IV).</li><li><strong>Skill Mastery:</strong> Pick 1 Intruder class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li><li><strong>Sprint:</strong> Your Speed rises by 10 ft.</li><li><strong>Stash It:</strong> You can hide 1 object weighing up to 1 lb. on your person by spending a full action on a Sleight of Hand/Conceal Item check. Even a successful search of you misses it unless the searcher also scores a threat.</li><li><strong>Tricky:</strong> If an adjacent opponent misses you with an attack by 5 or more, you can respond at once with a free Tire action against him (once per round). For that action you may use your Acrobatics (Dex) bonus instead of your Resolve (Con) bonus.</li></ul>"
+			},
+			{
+				"name": "Wildcard Gear",
+				"description": "<p>From Level 10, once per session, you can use a free action to produce 1 piece of Combat, Electronic or Tradecraft gear, or a Gadget with 1 Mechanism, with a Caliber no higher than the mission's. The item must be Tiny or smaller. It counts as having been requested during the Intel Phase along with your other mission gear, can't be found by any search before you reveal it, and leaves play with the rest of your mission gear when the mission ends. At Level 20, you can do this twice per session, and the item can be up to Small.</p>"
+			},
+			{
+				"name": "The Great Escape",
+				"description": "<p>From Level 14, when you're the Prey in a chase, a result 4 or more higher than your pursuer's lets you get away automatically, as though you had chosen the Victory Advantage.</p>"
+			}
+		]
+	},
+	"effects": [],
+	"folder": "b369929351176e88",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
