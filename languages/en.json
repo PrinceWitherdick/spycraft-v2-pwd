@@ -282,7 +282,8 @@
       "vitalityRoll": "Vitality for {name}, Career Level {level}",
       "maxCareerLevel": "Career Level can't go above {max}.",
       "maxClassLevel": "{name} has only {max} levels.",
-      "actionDiceHint": "Action dice left this session. Each session starts with {start}."
+      "actionDiceHint": "Action dice left this session. Each session starts with {start}.",
+      "dr": "DR"
     },
     "warnings": {
       "pointBuyRange": "{count} bought attribute score(s) are outside 8–18.",
@@ -739,6 +740,25 @@
       "gcRolled": "{name} rolls {total}.",
       "notYourTurn": "It isn't this character's turn to roll."
     },
+    "gearCategories": {
+      "E": "Electronic",
+      "G": "Gadget",
+      "R": "Resource",
+      "S": "Security",
+      "T": "Tradecraft",
+      "V": "Vehicle",
+      "W": "Weapon"
+    },
+    "pickSources": {
+      "none": "Not counted",
+      "mission": "Mission pick",
+      "team": "Team pick",
+      "request": "Request check",
+      "reputation": "Reputation / Net Worth",
+      "bundle": "Mission bundle",
+      "possession": "Possession",
+      "lifestyle": "Lifestyle"
+    },
     "weaponCategories": {
       "unarmed": "Unarmed",
       "blunt": "Blunt",
@@ -776,6 +796,64 @@
       "S": "Single-Shot",
       "B": "Burst",
       "F": "Full Auto"
+    },
+    "vehicleTypes": {
+      "personalGround": "Personal Ground Vehicle",
+      "mount": "Mount or Animal-Drawn",
+      "standardGround": "Standard Ground Vehicle",
+      "heavyGround": "Heavy Ground Vehicle",
+      "personalAir": "Personal Aircraft",
+      "rotaryWing": "Rotary-Wing Aircraft",
+      "performanceAir": "Performance Aircraft",
+      "serviceAir": "Service Aircraft",
+      "personalWater": "Personal Watercraft",
+      "standardWater": "Standard Watercraft",
+      "ship": "Ship",
+      "submarine": "Submarine"
+    },
+    "upgradeTargets": {
+      "weapon": "Weapon",
+      "armor": "Armor",
+      "vehicle": "Vehicle"
+    },
+    "armorSlots": {
+      "armor": "Armor",
+      "helmet": "Helmet",
+      "shield": "Shield",
+      "other": "Other protective gear"
+    },
+    "armorTypes": {
+      "P": "Partial",
+      "M": "Moderate",
+      "F": "Full"
+    },
+    "sizes": {
+      "N": "Nuisance",
+      "F": "Fine",
+      "D": "Diminutive",
+      "T": "Tiny",
+      "S": "Small",
+      "M": "Medium",
+      "L": "Large",
+      "H": "Huge",
+      "G": "Gargantuan",
+      "C": "Colossal",
+      "E": "Enormous",
+      "V": "Vast"
+    },
+    "damageTypes": {
+      "acid": "Acid",
+      "bang": "Bang",
+      "cold": "Cold",
+      "contagion": "Contagion",
+      "electric": "Electric",
+      "explosive": "Explosive",
+      "falling": "Falling",
+      "fire": "Fire",
+      "flash": "Flash",
+      "heat": "Heat",
+      "laser": "Laser",
+      "vacuum": "Vacuum"
     },
     "weaponQualities": {
       "ACC": {
@@ -1152,6 +1230,96 @@
         "name": "Wind-Powered",
         "hint": "The vehicle moves at the wind speed when running with the wind, about 1/4 of it against the wind (rounded down) and about 1.5× across it (rounded up), and its Acceleration Rating is the wind speed ÷ 15 (rounded down). Winds run 5–15 MPH (light), 16–30 (moderate), 31–50 (strong), 51–75 (severe) and 100 or more in a tornado, when only downwind travel is possible."
       }
+    },
+    "gearColumns": {
+      "caliber": "Caliber",
+      "weight": "Weight (lbs.)",
+      "quantity": "Quantity",
+      "complexity": "Complexity",
+      "year": "Year",
+      "streetValue": "Street value",
+      "powerRating": "Power Rating",
+      "cap": "Result cap",
+      "range": "Range",
+      "sizeHands": "Size/Hands",
+      "battery": "Battery",
+      "damageSave": "Damage save",
+      "reputation": "Reputation/Net Worth",
+      "damage": "Damage",
+      "errorThreat": "Error/Threat",
+      "ammo": "Ammo",
+      "recoil": "Recoil",
+      "qualities": "Qualities",
+      "subCategory": "Sub-category",
+      "upgrades": "Upgrades included",
+      "upgradeCost": "Upgrade cost",
+      "time": "Install time",
+      "damageReduction": "DR",
+      "resistances": "Resistances",
+      "defensePenalty": "Defense",
+      "armorCheckPenalty": "Armor check",
+      "speed": "Speed",
+      "noticeDc": "Notice/Search DC",
+      "cost": "Cost (upgrades)",
+      "availableFor": "Available for",
+      "location": "Location",
+      "group": "Group",
+      "size": "Size",
+      "occupancy": "Occupancy",
+      "accelerationTurning": "Acceleration/Turning",
+      "mph": "MPH",
+      "defenseSave": "Defense/Save",
+      "cargo": "Cargo",
+      "rangeFuel": "Range/Fuel",
+      "kit": "Kit",
+      "grade": "Grade",
+      "ammoCost": "Cost (upgrades/Common Items)",
+      "stockpiles": "Stockpiles",
+      "ground": "Ground",
+      "air": "Air",
+      "water": "Water",
+      "weaponCategory": "Weapon category",
+      "category": "Category",
+      "vehicleType": "Vehicle type",
+      "slot": "Slot",
+      "armorType": "Armor type",
+      "target": "For"
+    },
+    "gear": {
+      "statistics": "Statistics",
+      "owned": "On this agent",
+      "source": "Came from",
+      "sourceHint": "Where the item came from decides what it counts against, and whether it goes back at the end of the mission.",
+      "pickCategory": "Counts against",
+      "ownCategory": "Its own ({category})",
+      "chooseCategory": "Choose a category",
+      "carried": "Carried",
+      "worn": "Worn",
+      "portable": "Portable",
+      "perTeam": "One per team member",
+      "firstStockpile": "A first-stockpile choice",
+      "installedIn": "Installed in",
+      "housing": "Housing",
+      "housingHint": "An item the agent owns, or a Common Item by name. Its Size limits how many Mechanisms it holds.",
+      "forWeapon": "For weapon",
+      "notInstalled": "Not installed",
+      "installedSlot": "None: installed in another piece",
+      "includes": "Comes with",
+      "restricted": "Restricted",
+      "restrictedHint": "Only sold legally through government channels.",
+      "weaponSummary": "{proficiency} proficiency, {attribute}. Untrained {penalty}. Damage save {save}.",
+      "fireModes": "Fire modes: {modes}",
+      "locations": "Upgrade locations: optics {optics}, rail {rail}, underbarrel {underbarrel}",
+      "armorSummary": "DR {melee} against melee and hurled, {ranged} against everything else.",
+      "kitSummary": "Grade {grade}: {effect}",
+      "kitEffects": {
+        "1": "no penalty on checks that need it",
+        "2": "+1 gear bonus on checks that need it",
+        "3": "+1 gear bonus and +5 result cap on checks that need it"
+      },
+      "housingSummary": "{count} of {max} Mechanisms",
+      "vehicleSummary": "Speed {cruise}/{top} MPH, Defense {defense}, Damage save {save}",
+      "qualityUnknown": "Not a quality the book lists."
     }
   }
 }

@@ -868,3 +868,41 @@
 	flex: none;
 	width: 4rem;
 }
+
+/* ---------- Gear (M4) ---------- */
+
+.spycraft .spycraft-checkbox {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft .spycraft-gear-item__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 0.35rem 0.5rem;
+	align-items: end;
+}
+
+.spycraft .spycraft-gear-item__grid > label:not(.spycraft-checkbox) {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-qualities {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-qualities li {
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	cursor: help;
+}

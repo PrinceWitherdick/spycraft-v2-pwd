@@ -3,13 +3,17 @@ import { extname, join, relative } from "node:path";
 import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
 import {
+	ARMOR_SLOTS,
 	ATTRIBUTES,
 	CLASS_TIERS,
+	GEAR_CATEGORIES,
 	GRANT_TYPES,
 	INSIGHT_TARGETS,
 	PROFICIENCIES,
 	SAVES,
-	SKILLS
+	SKILLS,
+	UPGRADE_TARGETS,
+	VEHICLE_TYPES
 } from "../module/config.js";
 import { GC_DICE } from "../module/rules/action-dice.js";
 import { CHECK_MODIFIER_LABELS, TAKE_REFUSALS } from "../module/rules/checks.js";
@@ -19,7 +23,10 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
+import { ARMOR_TYPES, KIT_GRADES, PICK_SOURCES } from "../module/rules/gear.js";
+import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
+import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "wealth", "notes"];
@@ -79,8 +86,20 @@ describe("localization", () => {
 		...under("group.roles", GROUP_ROLES),
 		...under("group.needs", TEAM_NEEDS),
 		...under("group.teamRoller", TEAM_NEEDS),
+		...under("gearCategories", Object.keys(GEAR_CATEGORIES)),
+		...under("pickSources", ["none", ...PICK_SOURCES]),
 		...under("weaponCategories", Object.keys(WEAPON_CATEGORIES)),
 		...under("fireModes", Object.keys(FIRE_MODES)),
+		...under("vehicleTypes", VEHICLE_TYPES),
+		...under("upgradeTargets", UPGRADE_TARGETS),
+		...under("armorSlots", ARMOR_SLOTS),
+		...under("armorTypes", Object.keys(ARMOR_TYPES)),
+		...under("sizes", Object.keys(SIZES)),
+		...under("damageTypes", [...new Set(Object.values(DAMAGE_TYPES))]),
+		...under("gear.kitEffects", Object.keys(KIT_GRADES)),
+		...under("gearColumns", [...gearColumnLabels(), "caliber", "category", "weaponCategory", "slot", "armorType", "grade", "target",
+			"vehicleType", "ground", "air", "water", "stockpiles"]),
+		...under("gear", [...Object.values(GEAR_FLAGS).flat(), ...Object.values(GEAR_LINKS).flat().map((link) => link.label ?? link.key)]),
 		...Object.keys(WEAPON_QUALITIES).flatMap((code) => under(`weaponQualities.${code}`, ["name", "hint"])),
 		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"]))
 	];

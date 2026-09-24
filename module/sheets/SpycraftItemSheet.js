@@ -1,8 +1,26 @@
-import { CLASS_TIERS, FEAT_TREES, GRANT_TYPES, ORIGIN_TYPES, SKILLS, VITALITY_DICE } from "../config.js";
-import { t } from "../i18n.js";
+import {
+	ARMOR_SLOTS,
+	CALIBERS,
+	CATEGORY_LETTERS,
+	CLASS_TIERS,
+	FEAT_TREES,
+	GEAR_TYPES,
+	GRANT_TYPES,
+	ORIGIN_TYPES,
+	SKILLS,
+	UPGRADE_TARGETS,
+	VEHICLE_TYPES,
+	VITALITY_DICE
+} from "../config.js";
+import { signed, t } from "../i18n.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
+import { ARMOR_TYPES } from "../rules/gear.js";
 import { OPEN_KEYS } from "../rules/grants.js";
+import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../rules/weapons.js";
+import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
+import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -36,6 +54,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		class: { template: templatePath("item/class.hbs") },
 		feat: { template: templatePath("item/feat.hbs") },
 		grants: { template: templatePath("item/grants.hbs") },
+		gear: { template: templatePath("item/gear.hbs") },
 		description: { template: templatePath("item/description.hbs") },
 		abilities: { template: templatePath("item/abilities.hbs") }
 	};
@@ -57,6 +76,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		}
 		if (this.item.type !== "feat") delete parts.feat;
 		if (!ORIGIN_TYPES.includes(this.item.type)) delete parts.grants;
+		if (!GEAR_TYPES.includes(this.item.type)) delete parts.gear;
 		return parts;
 	}
 
@@ -77,7 +97,131 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) context.grants = this.#grantsContext();
+		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
 		return context;
+	}
+
+	/**
+	 * A gear item's columns as the tables print them, the numbers the rules
+	 * read from them, its qualities with their rules as tooltips, and on an
+	 * agent, where it came from and what it's attached to.
+	 */
+	#gearContext() {
+		const item = this.item;
+		const system = item.system;
+		const options = (values, label) => values.map((value) => ({ value, label: label(value) }));
+		const select = (key, label, values, optionLabel, number = false) => ({
+			name: `system.${key}`, label: `spycraft.gearColumns.${label}`, value: system[key], number, options: options(values, optionLabel)
+		});
+		const selects = [select("caliber", "caliber", [0, ...CALIBERS], (caliber) => (caliber ? caliberNumeral(caliber) : "—"), true)];
+		if (item.type === "gear") selects.push(select("category", "category", CATEGORY_LETTERS, categoryLabel));
+		if (item.type === "weapon") selects.push(select("category", "weaponCategory", Object.keys(WEAPON_CATEGORIES), (key) => t(`spycraft.weaponCategories.${key}`)));
+		if (item.type === "armor") {
+			selects.push(select("slot", "slot", ARMOR_SLOTS, (slot) => t(`spycraft.armorSlots.${slot}`)));
+			selects.push(select("armorType", "armorType", ["", ...Object.keys(ARMOR_TYPES)], (type) => (type ? t(`spycraft.armorTypes.${type}`) : "—")));
+		}
+		if (item.type === "kit") selects.push(select("grade", "grade", [1, 2, 3], (grade) => caliberNumeral(grade), true));
+		if (item.type === "upgrade") selects.push(select("target", "target", UPGRADE_TARGETS, (target) => t(`spycraft.upgradeTargets.${target}`)));
+		if (item.type === "upgrade" && system.target === "armor") {
+			selects.push(select("slot", "slot", ["", ...ARMOR_SLOTS], (slot) => t(slot ? `spycraft.armorSlots.${slot}` : "spycraft.gear.installedSlot")));
+		}
+		if (item.type === "vehicle") selects.push(select("vehicleType", "vehicleType", VEHICLE_TYPES, (type) => t(`spycraft.vehicleTypes.${type}`)));
+
+		const column = (entry) => {
+			const { key, number = false, step = 1, label = key } = typeof entry === "string" ? { key: entry } : entry;
+			return { key, number, step, label: `spycraft.gearColumns.${label}`, value: system[key] };
+		};
+		const columns = [...(item.type === "upgrade" ? UPGRADE_COLUMNS[system.target] : GEAR_COLUMNS[item.type]), ...GEAR_TAIL].map(column);
+
+		const catalog = item.type === "vehicle" ? VEHICLE_QUALITIES : WEAPON_QUALITIES;
+		const prefix = item.type === "vehicle" ? "vehicleQualities" : "weaponQualities";
+		const qualities = (system.qualityList ?? []).map(({ code, param }) => {
+			const known = code in catalog;
+			const name = known ? t(`spycraft.${prefix}.${code}.name`) : code;
+			return {
+				known,
+				label: param ? `${name} (${param})` : name,
+				hint: known ? t(`spycraft.${prefix}.${code}.hint`) : t("spycraft.gear.qualityUnknown")
+			};
+		});
+
+		const actor = item.parent;
+		return {
+			selects,
+			columns,
+			flags: (GEAR_FLAGS[item.type] ?? []).map((key) => ({ key, label: `spycraft.gear.${key}`, value: system[key] })),
+			variants: item.type === "upgrade" && system.target === "vehicle"
+				? ["ground", "air", "water"].map((key) => ({ key, label: `spycraft.gearColumns.${key}`, ...system[key] }))
+				: null,
+			summary: this.#gearSummary(),
+			restricted: system.restricted,
+			qualities,
+			includes: system.includes.join(", "),
+			owned: Boolean(actor),
+			wearable: isWearable(item),
+			stockpiles: item.type === "ammunition",
+			sourceOptions: pickSourceOptions(),
+			categoryOptions: [
+				{
+					value: "",
+					label: system.defaultCategory
+						? t("spycraft.gear.ownCategory", { category: categoryLabel(system.defaultCategory) })
+						: t("spycraft.gear.chooseCategory")
+				},
+				...categoryOptions()
+			],
+			links: actor ? (GEAR_LINKS[item.type] ?? []).map((link) => this.#linkContext(link)) : []
+		};
+	}
+
+	/**
+	 * A select for an owned item this one points at: the vehicle a weapon is
+	 * mounted on, an upgrade's item, ammunition's weapon, a Mechanism's
+	 * housing (which may be one of the agent's Common Items instead).
+	 * @param {{key: string, types: string[], label?: string, commonItems?: boolean, hint?: string}} link
+	 */
+	#linkContext({ key, types, label = key, commonItems = false, hint }) {
+		const actor = this.item.parent;
+		const value = this.item.system[key];
+		const owned = actor.items.filter((other) => other.id !== this.item.id && types.includes(other.type))
+			.map((other) => ({ value: other.id, label: other.name }));
+		const common = commonItems && actor.system.gear
+			? [...actor.system.gear.commonItems, ...actor.system.gear.missionItems].map((name) => ({ value: name, label: name }))
+			: [];
+		const choices = [{ value: "", label: t("spycraft.gear.notInstalled") }, ...owned, ...common];
+		// Keep a value that no longer matches anything, so it isn't lost silently.
+		if (value && !choices.some((choice) => choice.value === value)) choices.push({ value, label: value });
+		return { key, label: `spycraft.gear.${label}`, hint, value, options: choices };
+	}
+
+	/** Lines the rules derive from a gear item's columns. */
+	#gearSummary() {
+		const item = this.item;
+		const system = item.system;
+		switch (item.type) {
+			case "weapon": {
+				const category = WEAPON_CATEGORIES[system.category];
+				// A vehicle weapon's type sets its proficiency and untrained penalty (p299–300).
+				const attack = (system.category === "vehicle" && VEHICLE_WEAPON_TYPES[system.subCategory]) || category;
+				const lines = [t("spycraft.gear.weaponSummary", {
+					proficiency: t(`spycraft.proficiencies.${attack.proficiency}`),
+					attribute: t(`spycraft.attributesAbbr.${attack.attribute}`),
+					penalty: attack.untrained === null ? "—" : signed(attack.untrained),
+					save: category.save === null ? "—" : signed(category.save)
+				})];
+				if (system.fireModes.length) {
+					lines.push(t("spycraft.gear.fireModes", { modes: system.fireModes.map((mode) => t(`spycraft.fireModes.${mode}`)).join(", ") }));
+				}
+				if (system.locations) lines.push(t("spycraft.gear.locations", system.locations));
+				return lines;
+			}
+			case "armor": return [t("spycraft.gear.armorSummary", system.dr)];
+			case "kit": return [kitSummary(system.grade)];
+			case "vehicle": return system.cruise === null && system.defense === null ? [] : [t("spycraft.gear.vehicleSummary", {
+				cruise: system.cruise ?? "—", top: system.top ?? "—", defense: system.defense ?? "—", save: system.save === null ? "—" : signed(system.save)
+			})];
+			default: return [];
+		}
 	}
 
 	/**

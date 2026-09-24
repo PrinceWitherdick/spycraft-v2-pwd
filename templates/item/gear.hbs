@@ -1,0 +1,88 @@
+<section class="spycraft-page spycraft-gear-item">
+	<h2 class="spycraft-heading">{{localize "spycraft.gear.statistics"}}</h2>
+	<div class="spycraft-gear-item__grid">
+		{{#each gear.selects}}
+		<label>
+			<span>{{localize label}}</span>
+			<select name="{{name}}"{{#if number}} data-dtype="Number"{{/if}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{#each gear.columns}}
+		<label>
+			<span>{{localize label}}</span>
+			<input type="{{#if number}}number{{else}}text{{/if}}" name="system.{{key}}" value="{{value}}"{{#if number}} min="0" step="{{step}}"{{/if}} autocomplete="off">
+		</label>
+		{{/each}}
+		{{#each gear.flags}}
+		<label class="spycraft-checkbox">
+			<input type="checkbox" name="system.{{key}}" {{checked value}}> {{localize label}}
+		</label>
+		{{/each}}
+	</div>
+
+	{{#if gear.variants}}
+	<table class="spycraft-table">
+		<thead>
+			<tr>
+				<th scope="col"></th>
+				<th scope="col">{{localize "spycraft.gearColumns.streetValue"}}</th>
+				<th scope="col">{{localize "spycraft.gearColumns.time"}}</th>
+				<th scope="col">{{localize "spycraft.gearColumns.complexity"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each gear.variants}}
+			<tr>
+				<th scope="row">{{localize label}}</th>
+				<td><input type="text" name="system.{{key}}.streetValue" value="{{streetValue}}" autocomplete="off"></td>
+				<td><input type="text" name="system.{{key}}.time" value="{{time}}" autocomplete="off"></td>
+				<td><input type="text" name="system.{{key}}.complexity" value="{{complexity}}" autocomplete="off"></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{/if}}
+
+	{{#each gear.summary}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+	{{#if gear.restricted}}<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.gear.restrictedHint'}}"><i class="fa-solid fa-scale-balanced" inert></i> {{localize "spycraft.gear.restricted"}}</p>{{/if}}
+
+	{{#if gear.qualities.length}}
+	<ul class="spycraft-qualities">
+		{{#each gear.qualities}}
+		<li class="{{#unless known}}spycraft-warning-text{{/unless}}" data-tooltip="{{hint}}">{{label}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+
+	{{#if gear.includes.length}}
+	<p class="spycraft-hint">{{localize "spycraft.gear.includes"}}: {{gear.includes}}</p>
+	{{/if}}
+
+	{{#if gear.owned}}
+	<h2 class="spycraft-heading">{{localize "spycraft.gear.owned"}}</h2>
+	<div class="spycraft-gear-item__grid">
+		<label data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
+			<span>{{localize "spycraft.gear.source"}}</span>
+			<select name="system.pick.source">{{selectOptions gear.sourceOptions selected=system.pick.source valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		<label>
+			<span>{{localize "spycraft.gear.pickCategory"}}</span>
+			<select name="system.pick.category">{{selectOptions gear.categoryOptions selected=system.pick.category valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{#each gear.links}}
+		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>
+			<span>{{localize label}}</span>
+			<select name="system.{{key}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{#if gear.stockpiles}}
+		<label>
+			<span>{{localize "spycraft.gearColumns.stockpiles"}}</span>
+			<input type="number" name="system.stockpiles" value="{{system.stockpiles}}" min="0" step="1">
+		</label>
+		{{/if}}
+		<label class="spycraft-checkbox"><input type="checkbox" name="system.carried" {{checked system.carried}}> {{localize "spycraft.gear.carried"}}</label>
+		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
+	</div>
+	{{/if}}
+</section>
