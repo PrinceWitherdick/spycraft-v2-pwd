@@ -30,6 +30,24 @@
       "notes": "Notes",
       "placeholder": "This sheet is a placeholder while the system is being built."
     },
+    "warnings": {
+      "pointBuyRange": "{count} bought attribute score(s) are outside 8–18.",
+      "pointBuyOver": "Point buy is overspent: {spent} of {budget} points.",
+      "grantsUnchosen": "{count} origin benefit(s) still need a choice. Open the Talent or Specialty to choose.",
+      "increaseUnchosen": "{count} attribute increase(s) haven't been chosen on the Career tab.",
+      "missingClass": "Career Level {level} names a class the agent no longer has.",
+      "classTooEarly": "{name} can only be entered from Career Level {level}.",
+      "classOverMax": "{name} has more levels than its {max}.",
+      "firstClassNotBase": "Career Level 1 should be in a base class.",
+      "vitalityUnrolled": "{count} Career Level(s) still need a vitality roll.",
+      "wealthOver": "More Wealth is spent than the agent's {total}.",
+      "skillPointsOver": "Skill points are overspent: {spent} of {budget}.",
+      "ranksOverMax": "A skill has more than the {max} ranks allowed.",
+      "focusesOver": "More focuses and fortes are taken than earned.",
+      "proficienciesOver": "More weapon proficiencies are taken than the {allowed} allowed.",
+      "featPrerequisites": "{count} feat(s) have prerequisites the agent doesn't meet. Tick \"Prerequisites waived\" on a feat a class or Specialty granted by name.",
+      "classPrerequisites": "{name}'s prerequisites aren't met, so its abilities don't work until they are."
+    },
     "item": {
       "source": "Source",
       "sourceHint": "Book and page this entry comes from, e.g. \"Spycraft 2.0 Rulebook p174\".",

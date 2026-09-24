@@ -1,0 +1,377 @@
+/**
+ * Everything an agent's sheet shows that the player doesn't type in, worked
+ * out from what they do: bought attributes, the level-by-level record of
+ * classes, the classes' tables, origin grants, skill ranks and the Wealth
+ * split. The AgentModel gathers those into plain objects and calls
+ * `deriveAgent`, so the whole of Step 8 (p61–62) is testable without Foundry.
+ * Page numbers are PDF page indexes (printed page + 2).
+ */
+
+import { ATTRIBUTES, SAVES, SKILLS } from "../config.js";
+import {
+	LEVEL_ZERO_VITALITY,
+	abilityLevels,
+	classLevels,
+	classTotals,
+	coreAbilityClasses,
+	formatGearPicks,
+	legacyAbilities,
+	skillPointsForLevel,
+	tierRules,
+	vitalityForLevel
+} from "./classes.js";
+import { checkRanges, focusRanks, formatRanges } from "./checks.js";
+import {
+	ATTRIBUTE_INCREASE_LEVELS,
+	BONUS_FEAT_LEVELS,
+	BONUS_INTEREST_LEVELS,
+	BONUS_PROFICIENCY_LEVELS,
+	MAX_LEVEL,
+	XP_BY_LEVEL,
+	actionDice,
+	attributeModifier,
+	levelForXp,
+	maxSkillRank,
+	resultCap,
+	subplotLimit
+} from "./core-tables.js";
+import { checkPointBuy } from "./creation.js";
+import { totalGrants } from "./grants.js";
+import { checkPrerequisites } from "./prerequisites.js";
+import {
+	APPEARANCE_SKILLS,
+	ORIGIN_RESULT_CAP_LIMIT,
+	focusesEarned,
+	freeFocuses,
+	rankCost
+} from "./skills.js";
+import {
+	formatPossessions,
+	lifestyleBenefits,
+	missionCash,
+	possessionPicks,
+	wealthAllocated,
+	wealthScore
+} from "./wealth.js";
+
+/** A Medium character's base Speed, in feet (p327). */
+export const BASE_SPEED = 30;
+
+/** Every character has 2 Interests before Table 1.3 adds more (Table 1.3 notes, p29). */
+export const BASE_INTERESTS = 2;
+
+/** Defense starts at 10 (p62). */
+export const BASE_DEFENSE = 10;
+
+/**
+ * @typedef {object} ClassInput
+ * @property {string} name
+ * @property {string} tier            "base", "expert" or "master".
+ * @property {number} vitalityDie
+ * @property {number} skillPoints     Skill points per level before Int.
+ * @property {number} proficiencies   Weapon proficiencies at Career Level 1.
+ * @property {string[]} classSkills
+ * @property {object[]} table         One row per class level: bab, fortitude, reflex, will, defense, initiative, wealth, gear, abilities.
+ * @property {object[]} [requirements] An expert class's entry requirements, as parsePrerequisites returns them.
+ */
+
+/**
+ * @typedef {object} AgentInput
+ * @property {Record<string, {base: number, bonus: number}>} attributes
+ *   `base` is the score bought at creation; `bonus` covers everything else
+ *   (temporary effects, attribute damage, class abilities). Bonuses don't
+ *   add skill points or focuses (p19).
+ * @property {{class: string, vitality: number, attribute: string}[]} advancement
+ *   One entry per Career Level, in order: the class, the vitality roll, and
+ *   at Levels 4/8/12/16/20 the attribute raised.
+ * @property {Record<string, ClassInput>} classes    By id; every class the agent owns.
+ * @property {object[]} grants                       The Talent's and Specialty's grants.
+ * @property {Record<string, {ranks: number, misc: number, focuses?: string[], fortes?: string[]}>} skills
+ *   Only skills with ranks, a misc modifier or focuses need be listed.
+ * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated: number}} wealth
+ * @property {number} interestsTaken
+ * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean}[]} [feats]
+ *   The agent's feats, with their prerequisites as parsePrerequisites returns them.
+ * @property {string[]} [proficiencies]      Weapon proficiencies held.
+ * @property {string[]} [proficiencyFortes]  Proficiency fortes held; they count against the same allowance.
+ * @property {number} xp
+ */
+
+/**
+ * @param {string} key
+ * @param {object} [data]
+ * @returns {{key: string, data: object}}
+ */
+const warning = (key, data = {}) => ({ key, data });
+
+/**
+ * Work out an agent's derived values.
+ * @param {AgentInput} input
+ */
+export function deriveAgent(input) {
+	const warnings = [];
+	const advancement = input.advancement.slice(0, MAX_LEVEL);
+	const careerLevel = advancement.length;
+	const classOf = (id) => input.classes[id];
+
+	// Attributes: bought score, then the Talent, then Career Level increases (p17–19).
+	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
+	const grants = totalGrants(input.grants, careerLevel, { scores: bought });
+	const increaseAt = advancement.map((entry, index) =>
+		(ATTRIBUTE_INCREASE_LEVELS.includes(index + 1) && ATTRIBUTES.includes(entry.attribute) ? entry.attribute : null));
+	/** The lasting score at a Career Level, which is what skill points and focuses use (p19). */
+	const lastingScore = (key, level) => bought[key] + (grants.attributes[key] ?? 0)
+		+ increaseAt.slice(0, level).filter((raised) => raised === key).length;
+	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
+		const value = lastingScore(key, careerLevel) + input.attributes[key].bonus;
+		return [key, { value, mod: attributeModifier(value), talent: grants.attributes[key] ?? 0 }];
+	}));
+	const mod = (key) => attributes[key].mod;
+	const intModAt = (level) => attributeModifier(lastingScore("int", level));
+
+	const pointBuy = checkPointBuy(bought);
+	if (pointBuy.invalid.length) warnings.push(warning("spycraft.warnings.pointBuyRange", { count: pointBuy.invalid.length }));
+	if (pointBuy.remaining < 0) warnings.push(warning("spycraft.warnings.pointBuyOver", pointBuy));
+	if (grants.unchosen) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen }));
+	const increasesUnchosen = advancement.filter((entry, index) =>
+		ATTRIBUTE_INCREASE_LEVELS.includes(index + 1) && !increaseAt[index]).length;
+	if (increasesUnchosen) warnings.push(warning("spycraft.warnings.increaseUnchosen", { count: increasesUnchosen }));
+
+	// Career Levels, one at a time, since vitality, skill points and entry rules depend on order.
+	const running = new Map();
+	const flagged = new Set();
+	let unrolled = 0;
+	const levels = advancement.map((entry, index) => {
+		const level = index + 1;
+		const first = index === 0;
+		const cls = classOf(entry.class);
+		const row = {
+			careerLevel: level,
+			classId: entry.class,
+			roll: entry.vitality,
+			first,
+			increase: ATTRIBUTE_INCREASE_LEVELS.includes(level),
+			attribute: entry.attribute
+		};
+		if (!cls) {
+			if (!flagged.has(entry.class)) warnings.push(warning("spycraft.warnings.missingClass", { level }));
+			flagged.add(entry.class);
+			return { ...row, missing: true, vitality: null, skillPoints: 0 };
+		}
+		const classLevel = (running.get(entry.class) ?? 0) + 1;
+		running.set(entry.class, classLevel);
+
+		const rules = tierRules(cls.tier);
+		if (classLevel === 1 && level < rules.minCareerLevel) {
+			warnings.push(warning("spycraft.warnings.classTooEarly", { name: cls.name, level: rules.minCareerLevel }));
+		}
+		if (classLevel === rules.maxLevel + 1) {
+			warnings.push(warning("spycraft.warnings.classOverMax", { name: cls.name, max: rules.maxLevel }));
+		}
+		if (first && !rules.canBeFirst) warnings.push(warning("spycraft.warnings.firstClassNotBase"));
+
+		const vitality = vitalityForLevel({ die: cls.vitalityDie, roll: entry.vitality, conMod: mod("con"), first });
+		if (vitality === null) unrolled++;
+		return {
+			...row,
+			className: cls.name,
+			classLevel,
+			die: cls.vitalityDie,
+			vitality,
+			skillPoints: skillPointsForLevel({ perLevel: cls.skillPoints, intMod: intModAt(level), first })
+		};
+	});
+	if (unrolled) warnings.push(warning("spycraft.warnings.vitalityUnrolled", { count: unrolled }));
+
+	// Classes and their summed table rows (p66).
+	const byClass = classLevels(advancement);
+	const cores = coreAbilityClasses(advancement, (id) => classOf(id)?.tier);
+	const classes = Object.entries(input.classes).map(([id, cls]) => {
+		const level = byClass.get(id) ?? 0;
+		return {
+			id,
+			name: cls.name,
+			tier: cls.tier,
+			level,
+			core: cores.has(id),
+			// Each ability's key finds its description on the class (abilityKey).
+			abilities: abilityLevels((cls.table ?? []).slice(0, level))
+		};
+	});
+	const totals = classTotals(classes.map(({ id, level }) => ({ table: classOf(id).table, level })));
+	const legacy = legacyAbilities(classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table })));
+
+	// Step 8: derived values (p61–62).
+	// Origin bonuses to a target: the best insight bonus plus any untyped ones.
+	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0);
+	const save = (base, attribute, target) => ({
+		base, mod: mod(attribute), insight: insight(target), total: base + mod(attribute) + insight(target)
+	});
+	const vitalityMax = careerLevel === 0
+		? LEVEL_ZERO_VITALITY
+		: levels.reduce((sum, row) => sum + (row.vitality ?? 0), 0) + grants.vitality;
+
+	// Wealth (p217–219).
+	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28).
+	const lifestyle = lifestyleBenefits(input.wealth.lifestyle + grants.lifestyle);
+	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha"));
+	const allocated = wealthAllocated(input.wealth);
+	const unspentWealth = wealthTotal - allocated - input.wealth.liquidated;
+	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
+
+	// Skills (Chapter 2).
+	const maxRanks = maxSkillRank(careerLevel);
+	const classSkills = new Set(grants.classSkills);
+	for (const { id, level } of classes) if (level > 0) for (const key of classOf(id).classSkills ?? []) classSkills.add(key);
+	let spent = 0;
+	let focusOverflow = 0;
+	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
+		const { ranks = 0, misc = 0, focuses = [], fortes = [] } = input.skills[key] ?? {};
+		const isClass = classSkills.has(key);
+		const cost = rankCost(isClass);
+		spent += ranks * cost;
+		const skillInsight = insight(key);
+		const appearance = APPEARANCE_SKILLS.includes(key) ? lifestyle.appearance : 0;
+		const threatIncrease = grants.threat[key] ?? 0;
+		// A focus skill with no focus at all is untrained whatever its ranks, and
+		// counts only half of them, as the roll does (p100).
+		const focus = config.focus ? focusRanks(ranks, focuses.length > 0) : { ranks, untrained: ranks === 0 };
+		const flat = focus.ranks + skillInsight + misc + appearance;
+		const untrained = focus.untrained;
+		const ranges = formatRanges(checkRanges({ threatIncrease, untrained }));
+		const baseCap = resultCap(ranks);
+		const capIncrease = grants.resultCap[key] ?? 0;
+		const skill = {
+			classSkill: isClass,
+			cost,
+			// The parts of the bonus beyond ranks, attribute and misc, which the roll dialog lists.
+			insight: skillInsight,
+			appearance,
+			threatIncrease,
+			bonuses: config.attributes.map((attribute) => ({ attribute, total: flat + mod(attribute) })),
+			// An origin raises the cap to at most 60, and never lowers one already there (p21).
+			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
+			threatRange: ranges.threat,
+			untrained,
+			errorRange: ranges.error,
+			overMax: ranks > maxRanks
+		};
+		if (config.focus) {
+			const earned = focusesEarned(ranks, careerLevel) + (grants.focuses[key] ?? 0);
+			const used = focuses.length + fortes.length;
+			focusOverflow += Math.max(0, used - earned);
+			Object.assign(skill, { focusesEarned: earned, focusesUsed: used });
+		}
+		return [key, skill];
+	}));
+	const skillPoints = levels.reduce((sum, row) => sum + row.skillPoints, 0) + (careerLevel >= 1 ? grants.skillPoints : 0);
+	if (spent > skillPoints) warnings.push(warning("spycraft.warnings.skillPointsOver", { spent, budget: skillPoints }));
+	if (Object.values(skills).some((skill) => skill.overMax)) warnings.push(warning("spycraft.warnings.ranksOverMax", { max: maxRanks }));
+	const focusPool = freeFocuses(intModAt(1), careerLevel) + (grants.focuses.any ?? 0);
+	if (focusOverflow > focusPool) warnings.push(warning("spycraft.warnings.focusesOver"));
+
+	// Allowances from Table 1.3 (p29) and the origin.
+	const reached = (list) => list.filter((level) => level <= careerLevel).length;
+	const firstClass = levels[0] && !levels[0].missing ? classOf(levels[0].classId) : null;
+	const proficiencies = (firstClass?.proficiencies ?? 0) + reached(BONUS_PROFICIENCY_LEVELS) + grants.proficiencies;
+	const proficienciesTaken = (input.proficiencies ?? []).length + (input.proficiencyFortes ?? []).length;
+	if (proficienciesTaken > proficiencies) warnings.push(warning("spycraft.warnings.proficienciesOver", { allowed: proficiencies }));
+	const interests = BASE_INTERESTS + reached(BONUS_INTEREST_LEVELS) + grants.interests;
+	const feats = reached(BONUS_FEAT_LEVELS) + grants.feats.length;
+	const dice = actionDice(careerLevel);
+
+	// Prerequisites (p66, p173), against the agent as it stands now: a feat or
+	// class whose prerequisites lapse keeps working only once they're met again.
+	const owned = input.feats ?? [];
+	const facts = {
+		attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
+		bab: totals.bab,
+		defense: totals.defense,
+		careerLevel,
+		skills: Object.fromEntries(Object.keys(SKILLS).map((key) => [key, {
+			ranks: input.skills[key]?.ranks ?? 0,
+			focuses: [...(input.skills[key]?.focuses ?? []), ...(input.skills[key]?.fortes ?? [])]
+		}])),
+		proficiencies: input.proficiencies ?? [],
+		lifestyle: input.wealth.lifestyle + grants.lifestyle,
+		feats: owned.map(({ name, tree }) => ({ name, tree }))
+	};
+	const featChecks = Object.fromEntries(owned.map((feat, index) => {
+		const others = { ...facts, feats: facts.feats.filter((_, other) => other !== index) };
+		const result = checkPrerequisites(feat.requirements, others);
+		return [feat.id, { ...result, waived: Boolean(feat.waived) }];
+	}));
+	const unmetFeats = Object.values(featChecks).filter((check) => !check.met && !check.waived).length;
+	if (unmetFeats) warnings.push(warning("spycraft.warnings.featPrerequisites", { count: unmetFeats }));
+	for (const cls of classes) {
+		const source = classOf(cls.id);
+		if (!tierRules(cls.tier).hasPrerequisites || !source.requirements?.length) continue;
+		// What the class itself adds can't count toward entering it (p66).
+		const own = classTotals([{ table: source.table, level: cls.level }]);
+		cls.requirements = checkPrerequisites(source.requirements, {
+			...facts, bab: facts.bab - own.bab, defense: facts.defense - own.defense
+		});
+		if (cls.level > 0 && !cls.requirements.met) warnings.push(warning("spycraft.warnings.classPrerequisites", { name: cls.name }));
+	}
+
+	return {
+		careerLevel,
+		attributes,
+		pointBuy,
+		levels,
+		classes,
+		bab: totals.bab,
+		attack: { melee: totals.bab + mod("str"), unarmed: totals.bab + mod("str"), ranged: totals.bab + mod("dex") },
+		saves: Object.fromEntries(Object.entries(SAVES).map(([key, attribute]) => [key, save(totals[key], attribute, key)])),
+		defense: {
+			base: BASE_DEFENSE, class: totals.defense, mod: mod("dex"), origin: grants.defense,
+			total: BASE_DEFENSE + totals.defense + mod("dex") + grants.defense
+		},
+		initiative: {
+			base: totals.initiative, mod: mod("dex"), insight: insight("initiative"),
+			total: totals.initiative + mod("dex") + insight("initiative")
+		},
+		knowledge: careerLevel + mod("int") + insight("knowledge"),
+		knowledgeInsight: insight("knowledge"),
+		request: careerLevel + mod("cha"),
+		gearCheck: careerLevel + mod("wis"),
+		vitality: { max: vitalityMax },
+		wounds: { max: attributes.con.value + grants.wounds },
+		stressThreshold: attributes.wis.value,
+		subdualThreshold: attributes.con.value,
+		speed: BASE_SPEED + grants.speed,
+		actionDice: { count: dice.count + grants.actionDice, die: dice.die, insight: insight("actionDice") },
+		surprise: insight("surprise"),
+		gearPicks: formatGearPicks(totals.gear),
+		wealth: {
+			total: wealthTotal,
+			allocated,
+			unspent: unspentWealth,
+			appearance: lifestyle.appearance,
+			housing: lifestyle.housing,
+			vehicle: lifestyle.vehicle,
+			alternatives: lifestyle.alternatives ?? 0,
+			possessionPicks: formatPossessions(possessionPicks(input.wealth.possessions + grants.possessions)),
+			cash: missionCash(input.wealth.spendingCash)
+		},
+		skills,
+		skillPoints: { budget: skillPoints, spent, remaining: skillPoints - spent },
+		maxRanks,
+		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
+		allowances: {
+			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
+			interests: { allowed: interests, taken: input.interestsTaken },
+			feats: { allowed: feats, taken: owned.length },
+			subplots: subplotLimit(careerLevel)
+		},
+		origin: { feats: grants.feats, notes: grants.notes },
+		featChecks,
+		legacy,
+		// XP for the next Career Level, and whether it's been earned (levels come between missions, p29).
+		nextLevel: {
+			xp: XP_BY_LEVEL[careerLevel + 1] ?? null,
+			earned: levelForXp(input.xp) > careerLevel
+		},
+		warnings
+	};
+}

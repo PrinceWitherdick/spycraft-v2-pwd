@@ -1,0 +1,316 @@
+import { describe, expect, it } from "vitest";
+import { deriveAgent } from "../../module/rules/agent.js";
+import { parsePrerequisites } from "../../module/rules/prerequisites.js";
+
+/**
+ * Invented classes with easy numbers, so every expected value below can be
+ * worked out by hand. Row n of each table: BAB n, Fort n, Ref 0, Will 1,
+ * Def n, Init 1, Wealth n, gear "nW".
+ */
+function table(length) {
+	return Array.from({ length }, (_, index) => {
+		const level = index + 1;
+		return {
+			bab: level, fortitude: level, reflex: 0, will: 1, defense: level, initiative: 1, wealth: level,
+			gear: `${level}W`, abilities: level === 1 ? "Opening move" : ""
+		};
+	});
+}
+
+const CLASSES = {
+	operator: {
+		name: "Operator", tier: "base", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
+		classSkills: ["notice", "drive", "athletics"], table: table(20)
+	},
+	analyst: {
+		name: "Analyst", tier: "base", vitalityDie: 8, skillPoints: 8, proficiencies: 2,
+		classSkills: ["analysis"], table: table(20)
+	},
+	specialist: {
+		name: "Specialist", tier: "expert", vitalityDie: 8, skillPoints: 4, proficiencies: 0,
+		classSkills: ["tactics"], table: table(10)
+	}
+};
+
+// A Talent shaped like the book's: a swap, a class skill with a higher cap and a scaling save bonus.
+const TALENT = [
+	{ type: "attribute", key: "dex", value: 2 },
+	{ type: "attribute", key: "str", value: -2 },
+	{ type: "classSkill", key: "acrobatics" },
+	{ type: "resultCap", key: "acrobatics", value: 5 },
+	{ type: "insight", key: "reflex", value: 1, levels: "4/8/12/16/20" }
+];
+
+const ATTRIBUTES = { str: 10, dex: 14, con: 12, int: 12, wis: 10, cha: 15 };
+
+function agent(overrides = {}) {
+	return deriveAgent({
+		attributes: Object.fromEntries(Object.entries(ATTRIBUTES).map(([key, base]) => [key, { base, bonus: 0 }])),
+		advancement: [
+			{ class: "operator", vitality: 0, attribute: "" },
+			{ class: "operator", vitality: 6, attribute: "" },
+			{ class: "operator", vitality: 3, attribute: "" }
+		],
+		classes: CLASSES,
+		grants: TALENT,
+		skills: {
+			acrobatics: { ranks: 4, misc: 0 },
+			notice: { ranks: 6, misc: 0 },
+			bluff: { ranks: 2, misc: 0 },
+			cultures: { ranks: 4, misc: 0, focuses: ["Western Europe", "Eastern Asia"], fortes: [] },
+			drive: { ranks: 0, misc: 0, focuses: ["Ships", "Submarines"], fortes: [] }
+		},
+		wealth: { lifestyle: 2, possessions: 3, spendingCash: 2, liquidated: 0 },
+		interestsTaken: 3,
+		xp: 6000,
+		...overrides
+	});
+}
+
+describe("deriveAgent: a Level 3 Operator", () => {
+	const result = agent();
+
+	it("applies the Talent to the bought scores", () => {
+		expect(result.attributes.dex).toMatchObject({ value: 16, mod: 3 });
+		expect(result.attributes.str).toMatchObject({ value: 8, mod: -1 });
+		expect(result.pointBuy).toMatchObject({ spent: 31, remaining: 5, valid: true });
+	});
+
+	it("takes maximum vitality at Level 1 and the rolls after (p61)", () => {
+		// (10 + 1) + (6 + 1) + (3 + 1)
+		expect(result.vitality.max).toBe(22);
+		expect(result.wounds.max).toBe(12);
+	});
+
+	it("sums the class table into combat values (p61–62)", () => {
+		expect(result.bab).toBe(3);
+		expect(result.attack).toEqual({ melee: 2, unarmed: 2, ranged: 6 });
+		expect(result.saves.fortitude.total).toBe(4);
+		expect(result.saves.reflex).toEqual({ base: 0, mod: 3, insight: 1, total: 4 });
+		expect(result.saves.will.total).toBe(1);
+		expect(result.defense.total).toBe(16);
+		expect(result.initiative.total).toBe(4);
+	});
+
+	it("works out the special check bonuses (p62)", () => {
+		expect(result.knowledge).toBe(4);
+		expect(result.request).toBe(5);
+		expect(result.gearCheck).toBe(3);
+	});
+
+	it("spends skill points at class and cross-class cost", () => {
+		// (6 + 1) × 4 + 7 + 7
+		expect(result.skillPoints.budget).toBe(42);
+		// Acrobatics 4 (class via Talent) + Notice 6 + Bluff 2×2 + Cultures 4×2
+		expect(result.skillPoints.spent).toBe(22);
+		expect(result.maxRanks).toBe(6);
+	});
+
+	it("shows one bonus per key attribute, with the Talent's higher cap", () => {
+		expect(result.skills.acrobatics.bonuses).toEqual([{ attribute: "str", total: 3 }, { attribute: "dex", total: 7 }]);
+		expect(result.skills.acrobatics.resultCap).toBe(35);
+		expect(result.skills.acrobatics.classSkill).toBe(true);
+		expect(result.skills.bluff.classSkill).toBe(false);
+	});
+
+	it("applies the Appearance modifier and marks untrained skills (p94, p218)", () => {
+		expect(result.skills.networking.bonuses).toEqual([{ attribute: "wis", total: -1 }, { attribute: "cha", total: 1 }]);
+		expect(result.skills.networking.untrained).toBe(true);
+		expect(result.skills.networking.errorRange).toBe("1–3");
+	});
+
+	it("counts half the ranks of a focus skill with no focus, as the roll does (p100)", () => {
+		const unfocused = agent({ skills: { cultures: { ranks: 5, misc: 0, focuses: [], fortes: [] } } }).skills.cultures;
+		const focused = agent({ skills: { cultures: { ranks: 5, misc: 0, focuses: ["Western Europe"], fortes: [] } } }).skills.cultures;
+		expect(focused.bonuses[0].total - unfocused.bonuses[0].total).toBe(5 - 2);
+		expect(unfocused.untrained).toBe(true);
+		expect(focused.untrained).toBe(false);
+	});
+
+	it("counts focuses against what each skill earns, then the shared pool (p100)", () => {
+		expect(result.skills.cultures).toMatchObject({ focusesEarned: 2, focusesUsed: 2 });
+		expect(result.skills.drive).toMatchObject({ focusesEarned: 1, focusesUsed: 2 });
+		expect(result.focusPool).toEqual({ total: 1, used: 1, remaining: 0 });
+	});
+
+	it("sums Wealth and splits it (p217)", () => {
+		expect(result.wealth).toMatchObject({ total: 5, allocated: 4, unspent: 1, appearance: -1, cash: 400, possessionPicks: "1/III, 1/II, 3/I" });
+		// Merged into the stored Wealth statistics on the model, so no derived key may shadow one.
+		expect(Object.keys(result.wealth)).not.toContain("possessions");
+		expect(result.gearPicks).toBe("3W");
+	});
+
+	it("counts allowances from Table 1.3", () => {
+		expect(result.allowances.proficiencies.allowed).toBe(5);
+		expect(result.allowances.interests.allowed).toBe(3);
+		expect(result.allowances.feats.allowed).toBe(2);
+		expect(result.actionDice).toMatchObject({ count: 3, die: 4 });
+	});
+
+	it("marks the first base class's core ability", () => {
+		expect(result.classes.find((cls) => cls.id === "operator")).toMatchObject({ level: 3, core: true });
+		expect(result.classes.find((cls) => cls.id === "analyst")).toMatchObject({ level: 0, core: false });
+	});
+
+	it("never shadows a stored field when merged into the model", () => {
+		for (const attribute of Object.values(result.attributes)) {
+			for (const stored of ["base", "bonus"]) expect(Object.keys(attribute)).not.toContain(stored);
+		}
+		for (const skill of Object.values(result.skills)) {
+			for (const stored of ["ranks", "misc", "focuses", "fortes"]) expect(Object.keys(skill)).not.toContain(stored);
+		}
+		for (const stored of ["lifestyle", "possessions", "spendingCash", "liquidated"]) {
+			expect(Object.keys(result.wealth)).not.toContain(stored);
+		}
+		for (const stored of ["value", "awarded"]) expect(Object.keys(result.actionDice)).not.toContain(stored);
+	});
+
+	it("has nothing to warn about", () => {
+		expect(result.warnings).toEqual([]);
+	});
+
+	it("knows whether the XP earned allows another level", () => {
+		// Level 3 takes 6,000 XP and Level 4 12,000 (Table 1.3).
+		expect(result.nextLevel).toEqual({ xp: 12000, earned: false });
+		expect(agent({ xp: 12000 }).nextLevel.earned).toBe(true);
+	});
+});
+
+describe("deriveAgent: levelling", () => {
+	const five = (int) => [
+		{ class: "operator", vitality: 0, attribute: "" },
+		{ class: "operator", vitality: 5, attribute: "" },
+		{ class: "operator", vitality: 5, attribute: "" },
+		{ class: "operator", vitality: 5, attribute: int },
+		{ class: "analyst", vitality: 5, attribute: "" }
+	];
+
+	it("uses the Int of the level each skill point came from (p19, p66)", () => {
+		const attributes = Object.fromEntries(Object.entries({ ...ATTRIBUTES, int: 13 }).map(([key, base]) => [key, { base, bonus: 0 }]));
+		// Int 13 (+1) until Level 4 raises it to 14 (+2); the Analyst level gets 8 + 2.
+		const result = agent({ attributes, advancement: five("int") });
+		expect(result.skillPoints.budget).toBe(28 + 7 + 7 + 8 + 10);
+		expect(result.attributes.int.value).toBe(14);
+	});
+
+	it("doesn't give skill points for a temporary bonus", () => {
+		const attributes = Object.fromEntries(Object.entries(ATTRIBUTES).map(([key, base]) => [key, { base, bonus: key === "int" ? 4 : 0 }]));
+		const result = agent({ attributes });
+		expect(result.attributes.int.mod).toBe(3);
+		expect(result.skillPoints.budget).toBe(42);
+	});
+
+	it("sums a second class's table and makes its skills class skills", () => {
+		const result = agent({ advancement: five("dex") });
+		expect(result.bab).toBe(4 + 1);
+		expect(result.skills.analysis.classSkill).toBe(true);
+		expect(result.classes.find((cls) => cls.id === "analyst").core).toBe(false);
+	});
+
+	it("asks for the attribute increase at Level 4", () => {
+		const result = agent({ advancement: five("") });
+		expect(result.warnings.map(({ key }) => key)).toContain("spycraft.warnings.increaseUnchosen");
+	});
+
+	it("warns about an expert class taken before Level 5 (p29)", () => {
+		const result = agent({ advancement: [...agent().levels.map(() => ({ class: "operator", vitality: 4, attribute: "" })), { class: "specialist", vitality: 4, attribute: "" }] });
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.classTooEarly", data: { name: "Specialist", level: 5 } });
+	});
+
+	it("waits for vitality rolls", () => {
+		const result = agent({ advancement: [{ class: "operator", vitality: 0, attribute: "" }, { class: "operator", vitality: 0, attribute: "" }] });
+		expect(result.vitality.max).toBe(11);
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.vitalityUnrolled", data: { count: 1 } });
+	});
+
+	it("flags a level whose class is gone", () => {
+		const result = agent({ advancement: [{ class: "operator", vitality: 0, attribute: "" }, { class: "deleted", vitality: 4, attribute: "" }] });
+		expect(result.levels[1].missing).toBe(true);
+		expect(result.warnings.map(({ key }) => key)).toContain("spycraft.warnings.missingClass");
+	});
+
+	it("warns about overspending", () => {
+		const skills = { bluff: { ranks: 6, misc: 0 }, impress: { ranks: 6, misc: 0 }, sneak: { ranks: 6, misc: 0 }, search: { ranks: 7, misc: 0 } };
+		const keys = agent({ skills, wealth: { lifestyle: 5, possessions: 1, spendingCash: 1, liquidated: 0 } }).warnings.map(({ key }) => key);
+		expect(keys).toContain("spycraft.warnings.skillPointsOver");
+		expect(keys).toContain("spycraft.warnings.ranksOverMax");
+		expect(keys).not.toContain("spycraft.warnings.wealthOver");
+		expect(agent({ wealth: { lifestyle: 5, possessions: 2, spendingCash: 2, liquidated: 0 } }).warnings.map(({ key }) => key))
+			.toContain("spycraft.warnings.wealthOver");
+	});
+});
+
+describe("deriveAgent: prerequisites (p66, p173)", () => {
+	// Three Operator levels: BAB +3, base Defense +3, Str 8 after the Talent, Notice 6.
+	const feat = (id, name, tree, prerequisites, waived = false) => ({ id, name, tree, requirements: parsePrerequisites(prerequisites), waived });
+	const feats = [
+		feat("a", "Opening Basics", "meleeCombat", "BAB +3"),
+		feat("b", "Opening Mastery", "meleeCombat", "BAB +6, Opening Basics"),
+		feat("c", "Brute", "basicCombat", "Str 13, 1 Melee Combat feat", true),
+		feat("d", "Lookout", "covert", "Notice 6, 2 Melee Combat feats")
+	];
+	const result = agent({ feats });
+
+	it("checks each feat against the agent, not counting the feat itself", () => {
+		expect(result.featChecks.a).toMatchObject({ met: true, unmet: [], unknown: [], waived: false });
+		expect(result.featChecks.b.unmet).toEqual(["BAB +6"]);
+		expect(result.featChecks.d).toMatchObject({ met: true });
+	});
+
+	it("warns about unmet feats unless their prerequisites are waived", () => {
+		expect(result.featChecks.c).toMatchObject({ met: false, waived: true });
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.featPrerequisites", data: { count: 1 } });
+	});
+
+	it("doesn't let an expert class count its own numbers toward entering it", () => {
+		const classes = { ...CLASSES, specialist: { ...CLASSES.specialist, requirements: parsePrerequisites("BAB +3, Notice 6") } };
+		const advancement = [
+			...Array.from({ length: 4 }, () => ({ class: "operator", vitality: 4, attribute: "" })),
+			{ class: "specialist", vitality: 4, attribute: "" }
+		];
+		const specialist = (overrides) => agent({ classes, advancement, ...overrides }).classes.find((cls) => cls.id === "specialist");
+		expect(specialist().requirements).toMatchObject({ met: true, unmet: [], unknown: [] });
+		const early = [...advancement.slice(0, 2), advancement[4]];
+		expect(specialist({ advancement: early }).requirements.unmet).toEqual(["BAB +3"]);
+	});
+});
+
+describe("deriveAgent: origin bonuses (p20–28)", () => {
+	it("stacks untyped bonuses on top of the best insight bonus", () => {
+		const grants = [
+			...TALENT,
+			{ type: "insight", key: "knowledge", value: 1 },
+			{ type: "insight", key: "knowledge", value: 1 },
+			{ type: "bonus", key: "knowledge", value: 1 },
+			{ type: "bonus", key: "knowledge", value: 1 }
+		];
+		// Career Level 3 + Int mod 1 + best insight 1 + two untyped 1s.
+		expect(agent({ grants }).knowledge).toBe(7);
+	});
+
+	it("raises Lifestyle and Possessions from the origin", () => {
+		const result = agent({ grants: [...TALENT, { type: "possessions", value: 2 }, { type: "lifestyle", value: 1 }] });
+		expect(result.wealth.possessionPicks).toBe(agent({ wealth: { lifestyle: 3, possessions: 5, spendingCash: 2, liquidated: 0 } }).wealth.possessionPicks);
+		expect(result.wealth.housing).toBe(6);
+	});
+});
+
+describe("deriveAgent: class abilities", () => {
+	it("lists each ability once, keyed so the sheet can find its description", () => {
+		const operator = agent().classes.find((cls) => cls.id === "operator");
+		expect(operator.abilities).toEqual([{ key: "opening move", text: "Opening move", levels: [1] }]);
+	});
+});
+
+describe("deriveAgent: Career Level 0 (Table 1.3 notes, p29)", () => {
+	const result = agent({ advancement: [], skills: {} });
+
+	it("has 6 vitality, 2d4 action dice, 2 Interests and no skill points", () => {
+		expect(result.careerLevel).toBe(0);
+		expect(result.vitality.max).toBe(6);
+		expect(result.actionDice).toMatchObject({ count: 2, die: 4 });
+		expect(result.allowances.interests.allowed).toBe(2);
+		expect(result.skillPoints.budget).toBe(0);
+		expect(result.allowances.proficiencies.allowed).toBe(0);
+	});
+});
