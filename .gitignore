@@ -5,8 +5,10 @@
 
 # Compiled compendium packs. Foundry rewrites and locks these while a world is
 # open, so only their sources in packs/src are kept; npm run pack builds them.
+# packs/text holds written descriptions the parse stage shares between entries.
 /packs/*
 !/packs/src/
+!/packs/text/
 
 node_modules/
 dist/

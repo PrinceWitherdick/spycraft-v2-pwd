@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { GEAR_TABLES, buildGearEntries, cellValue, gearDocuments, kitEntry, parseKits, quantityOf, readGearTable, tidyQualities } from "../../scripts/parse/gear.js";
+import { describe as describeEntry, findText, headingKeys, nameKeys, overrideFor, textIndex } from "../../scripts/parse/gear-text.js";
 import { marksOf, readTable, sectionCaliber, splitCells, stripMarks, tableSegments } from "../../scripts/parse/tables.js";
 
 /** A table-mode line: each cell padded to its column's width, after an indent. */
@@ -252,6 +253,54 @@ describe("parseKits (p215–217)", () => {
 
 	it("gives a kit its Grade as its Caliber", () => {
 		expect(kitEntry(parseKits(pages)[1]).system).toMatchObject({ caliber: 3, grade: 3, kit: "Widget Kit", portable: false, size: "Large" });
+	});
+});
+
+describe("description matching", () => {
+	const texts = new Map([
+		["gadgets", {
+			"§ Invented Rules": "<p>Invented rules.</p>",
+			"Gear Pick, Miniature": "<p>Invented shared text.</p>",
+			Widgets: "<p>Invented widget text.</p>"
+		}],
+		["weapons", {
+			"§ Rocket Launchers": "<p>Invented launcher rules.</p>",
+			"Invented Launcher (Nowhere)": "<p>Invented launcher text.</p>"
+		}],
+		["weapon-upgrades", { "Red Dot Sight": "<p>Invented sight text.</p>" }]
+	]);
+	const index = textIndex(texts);
+
+	it("matches plurals, qualifiers, country tags and turned-around names", () => {
+		expect(findText(index, "Widget, small (×2)", { files: ["gadgets"] }).heading).toBe("Widgets");
+		expect(findText(index, "Invented launcher", { files: ["weapons"] }).heading).toBe("Invented Launcher (Nowhere)");
+		expect(findText(index, "Sight, red dot", { files: ["weapon-upgrades"] }).heading).toBe("Red Dot Sight");
+		expect(findText(index, "Unknown gizmo", { files: ["gadgets"] })).toBeNull();
+	});
+
+	it("lists the keys a heading and a name are matched by", () => {
+		expect(headingKeys("Walther PP/PPK (Germany)")).toEqual(expect.arrayContaining(["walther pp", "walther ppk"]));
+		expect(headingKeys("WP (White Phosphorus)")).toEqual(expect.arrayContaining(["wp", "white phosphorus"]));
+		expect(headingKeys("Helmet, Fire (helmet)")).not.toContain("helmet");
+		expect(nameKeys("Bug, audio (×4)")).toEqual(expect.arrayContaining(["bug, audio", "bug", "bugs"]));
+	});
+
+	it("uses an override where the name can't be matched", () => {
+		expect(overrideFor("4.10", ["Upgraded"])).toBe("Gear Pick, Miniature");
+		const entry = { name: "Upgraded", type: "mechanism", table: "4.10", config: config("4.10"), caliberKey: 1, system: { caliber: 1 } };
+		expect(describeEntry(index, entry)).toEqual({ html: "<p>Invented shared text.</p>", heading: "gadgets: Gear Pick, Miniature" });
+	});
+
+	it("appends a weapon category's rules section", () => {
+		const entry = { name: "Invented launcher", type: "weapon", table: "4.59", config: config("4.59"), caliberKey: 3, system: { caliber: 3 } };
+		expect(describeEntry(index, entry).html).toBe("<p>Invented launcher text.</p><h3>Rocket Launchers</h3><p>Invented launcher rules.</p>");
+	});
+
+	it("writes a sentence from the row when nothing matches", () => {
+		const entry = { name: "Unknown launcher", type: "weapon", table: "4.59", config: config("4.59"), caliberKey: 2, system: { caliber: 2 } };
+		const { html, heading } = describeEntry(index, entry);
+		expect(heading).toBeNull();
+		expect(html).toMatch(/^<p>A Caliber II rocket launcher\.<\/p><h3>Rocket Launchers<\/h3>/);
 	});
 });
 

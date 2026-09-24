@@ -8,6 +8,8 @@ import { join } from "node:path";
 
 export const ROOT = join(import.meta.dirname, "..");
 export const PACKS_SRC = join(ROOT, "packs", "src");
+/** Written descriptions that several compendium entries share, by the book's heading. */
+export const PACKS_TEXT = join(ROOT, "packs", "text");
 export const EXTRACT = join(ROOT, ".extract");
 
 /**
@@ -17,6 +19,16 @@ export const EXTRACT = join(ROOT, ".extract");
  * @returns {string}
  */
 export const pagePath = (mode, page) => join(EXTRACT, mode, `${String(page).padStart(3, "0")}.txt`);
+
+/**
+ * Every written-text map in packs/text: `{ "<book heading>": "<p>…</p>" }`.
+ * @returns {Map<string, Record<string, string>>} By file name, without ".json".
+ */
+export function readText() {
+	if (!existsSync(PACKS_TEXT)) return new Map();
+	return new Map(readdirSync(PACKS_TEXT).filter((file) => file.endsWith(".json"))
+		.map((file) => [file.replace(/\.json$/, ""), JSON.parse(readFileSync(join(PACKS_TEXT, file), "utf8"))]));
+}
 
 /**
  * Every JSON document in a pack's sources, by file name.
