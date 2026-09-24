@@ -1,0 +1,21 @@
+{
+	"_id": "b932eae059970b7c",
+	"_key": "!items!b932eae059970b7c",
+	"name": "CQB Mastery",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your threat range with ranged attack checks against opponents within CQB Range rises by 1. While holding a readied ranged weapon, you may use the Threaten action against a target that hasn't been injured. If your Intimidate (Wis) check for it fails, the target gets no bonus on its next attack against you; on a critical failure, that bonus is reduced to +1 instead. Making a ranged attack into melee doesn't impose the usual -4 penalty on you or increase your error range.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +6, CQB Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

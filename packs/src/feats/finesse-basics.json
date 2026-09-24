@@ -1,0 +1,21 @@
+{
+	"_id": "0c14577a76c46fb4",
+	"_key": "!items!0c14577a76c46fb4",
+	"name": "Finesse Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Any 1-handed melee weapon you use can gain the finesse quality. Attacking with a 2-handed melee weapon that has the massive quality doesn't reduce your Initiative Count as it normally would.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

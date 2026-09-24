@@ -1,0 +1,21 @@
+{
+	"_id": "088d9daa5a03cbc8",
+	"_key": "!items!088d9daa5a03cbc8",
+	"name": "Cleave Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Once per round, when one of your melee attacks knocks an opponent unconscious or kills them, you may immediately make 1 \"cleave\" melee attack against a different opponent using the same weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p179",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

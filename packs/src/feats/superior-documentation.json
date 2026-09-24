@@ -1,0 +1,21 @@
+{
+	"_id": "068e02b837a93fc6",
+	"_key": "!items!068e02b837a93fc6",
+	"name": "Superior Documentation",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain a Possession (personal gear): 1 cover identity whose Caliber is no higher than 1/3 your career level (rounded up). Whenever you request a cover identity, its Power Rating is 1 higher (maximum 10). Bluff checks you make while posing under a cover identity also get a +1 gear bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Networking 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 31300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

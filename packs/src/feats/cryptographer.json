@@ -1,0 +1,21 @@
+{
+	"_id": "094556109986b1c9",
+	"_key": "!items!094556109986b1c9",
+	"name": "Cryptographer",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Whenever you break, write or request a code, treat its Power Rating as 2 lower.</p>",
+		"source": "Spycraft 2.0 Rulebook p210",
+		"tree": "tradecraft",
+		"prerequisites": "Science (Mathematics) 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

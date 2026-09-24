@@ -1,0 +1,21 @@
+{
+	"_id": "f88b5314affcd9c9",
+	"_key": "!items!f88b5314affcd9c9",
+	"name": "Sprint",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Your Speed increases by 10 ft.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "chase",
+		"prerequisites": "Dash",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 17100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

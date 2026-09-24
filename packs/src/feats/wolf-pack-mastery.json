@@ -1,0 +1,21 @@
+{
+	"_id": "a4497eaa0627f9e4",
+	"_key": "!items!a4497eaa0627f9e4",
+	"name": "Wolf Pack Mastery",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>An adjacent opponent is flanked whenever you and at least 1 teammate are both adjacent to him, whatever your positions. When you hit a flanked character, you deal 1 die of sneak attack damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "basicCombat",
+		"prerequisites": "Career Level 6, Wolf Pack Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 4200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

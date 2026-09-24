@@ -1,0 +1,21 @@
+{
+	"_id": "9ea32646853ecbd9",
+	"_key": "!items!9ea32646853ecbd9",
+	"name": "Always Get Your Man",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>As the Predator in a manhunt, you gain a +3 synergy bonus with all Investigation checks, and your maximum synergy bonus with checks made in that role becomes 5 + the number of Terrain feats you have. As the Predator in a chase, your Investigation skill grants a synergy bonus to all your Maneuver checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Investigation 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "3dfe39e851302ff5",
+	"_key": "!items!3dfe39e851302ff5",
+	"name": "Silver Tongue",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Your Manipulate skill grants a synergy bonus to your Bluff and Impress checks. Each time you win a seduction Conflict, your opponent takes 1 point of temporary Wisdom damage (this can't lower his Wisdom below 6). When you and your target have no language in common, your result cap with Impress/Persuasion checks drops by only 5 instead of the usual 20. Finally, Sense Motive checks made against you have their error range increased by your Charisma modifier.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Cha 13, Manipulate 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

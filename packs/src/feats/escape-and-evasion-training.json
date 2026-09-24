@@ -1,0 +1,21 @@
+{
+	"_id": "9578f5be252dd959",
+	"_key": "!items!9578f5be252dd959",
+	"name": "Escape and Evasion Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>As the Prey in a manhunt, you gain a +3 synergy bonus with all Blend checks, all your checks gain a synergy bonus from your Falsify skill, and your maximum synergy bonus with checks made in that role becomes 5 + the number of Terrain feats you have. As the Prey in a chase, your Bluff skill grants a synergy bonus to all your Maneuver checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Bluff 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

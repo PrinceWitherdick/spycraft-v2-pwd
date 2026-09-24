@@ -1,0 +1,21 @@
+{
+	"_id": "3144cfe243bab871",
+	"_key": "!items!3144cfe243bab871",
+	"name": "Tac-Squad Mastery",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>A Suppressive Fire action costs you only a half action, once per round.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "Tac-Squad Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

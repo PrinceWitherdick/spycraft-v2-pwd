@@ -1,0 +1,21 @@
+{
+	"_id": "73913f078d1594d9",
+	"_key": "!items!73913f078d1594d9",
+	"name": "Favored Gear",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>You gain 1 extra Possession (personal gear), whose Caliber can be no higher than 1/3 your career level (rounded up). At the start of each session, compare its Caliber to the current mission caliber:</p><ul><li><strong>Higher than the mission caliber:</strong> discard action dice equal to the difference, or lose access to the item for the rest of the mission.</li><li><strong>Lower than the mission caliber:</strong> gain action dice equal to the difference. You may spend these dice only to boost skill checks and activate threats with this item.</li></ul><p>Each time you gain a new level and apply its benefits, you may pick a different favored gear item.</p><p><em>Special:</em> You may take this feat more than once, gaining 1 more favored gear item each time. Bonus action dice earned from one favored item may be spent only on that item, never on another.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

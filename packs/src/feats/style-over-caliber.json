@@ -1,0 +1,21 @@
+{
+	"_id": "967e5cf2971016a2",
+	"_key": "!items!967e5cf2971016a2",
+	"name": "Style Over Caliber",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When you attack with any pistol, you may deal 1d10+2 damage in place of the weapon's standard damage. Only the standard damage is swapped out; everything else the attack carries, such as sneak attack damage, the takedown quality and other qualities and effects, still applies. When you use the Cheap Shot trick with a pistol, your attack check penalty is -2 instead of the usual -4, and a miss doesn't leave you flat-footed. Whenever you request a pistol or pistol ammunition, you get twice the usual number of shots.</p>",
+		"source": "Spycraft 2.0 Rulebook p185",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Handgun)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

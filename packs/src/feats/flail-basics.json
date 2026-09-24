@@ -1,0 +1,21 @@
+{
+	"_id": "12024b7b66a09e93",
+	"_key": "!items!12024b7b66a09e93",
+	"name": "Flail Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied flail, you get a +2 gear bonus on melee attack checks for the Cheap Shot trick and on skill checks for the Feint action.</p><p><strong>Punishing Stance (Stance):</strong> In this stance, every melee attack you make also deals 2 subdual damage on top of its normal damage.</p><p><strong>Double Twirl (Trick):</strong> If a Standard Attack action with a flail misses without an error, you may immediately make 1 final attack with the same flail against the same opponent.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

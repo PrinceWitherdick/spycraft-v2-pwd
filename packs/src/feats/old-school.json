@@ -1,0 +1,21 @@
+{
+	"_id": "e261bf12590b09f7",
+	"_key": "!items!e261bf12590b09f7",
+	"name": "Old School",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain a +4 bonus with all Charisma-based checks against a character who shares at least 1 class ability or 3 feats with you, as long as that character's career level or Threat Level is no higher than the mission's Threat Level.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 31000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

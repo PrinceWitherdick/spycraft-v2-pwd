@@ -1,0 +1,21 @@
+{
+	"_id": "5f83229c91946229",
+	"_key": "!items!5f83229c91946229",
+	"name": "Total Control",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>In the Intel Phase, any one member of your team may opt to raise the mission's Caliber by 1. In exchange, that character discards 2 action dice at the start of every session for the rest of the mission. You may also make Request checks for Caliber V gear options.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 18, Office Gossip",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 31400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

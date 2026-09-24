@@ -1,0 +1,21 @@
+{
+	"_id": "e52e9a075a004126",
+	"_key": "!items!e52e9a075a004126",
+	"name": "Swamp Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in swamp terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to hearing-based Notice checks. Ambushes you plan in swamp terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in swamp terrain is worked out as though your Speed were 10 ft. higher, and you gain a +2 insight bonus with saves to resist poisons.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

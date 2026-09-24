@@ -1,0 +1,21 @@
+{
+	"_id": "1225f7130dc921ed",
+	"_key": "!items!1225f7130dc921ed",
+	"name": "Berserker Mastery",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>Entering a berserker rage is a free action for you, and your rages can last up to 3d4+3 rounds. During a rage, your Strength and Constitution scores each rise by 5 instead of 3. While raging, you count as armed with a deadly weapon for Intimidate checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p185",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +6, Berserker Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 10000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "a9e4d8661376e112",
+	"_key": "!items!a9e4d8661376e112",
+	"name": "Tracking Basics",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>You can take 10 with Survival/Tracking checks without the usual doubling of the time required. Your Analysis skill grants a synergy bonus to your Survival/Tracking checks. When a Tracking check succeeds, you also learn whether the target had lost any vitality or wound points and what conditions it had when it left the trail.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

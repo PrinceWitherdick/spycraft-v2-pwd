@@ -1,0 +1,21 @@
+{
+	"_id": "657ea785d7046ba0",
+	"_key": "!items!657ea785d7046ba0",
+	"name": "Political Clout",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Once per mission, you can obtain 1 invitation Security pick with no Request check and no action dice spent. You have it immediately.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Bureaucracy 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 26900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

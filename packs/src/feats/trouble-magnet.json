@@ -1,0 +1,21 @@
+{
+	"_id": "1fe2916626fd73f2",
+	"_key": "!items!1fe2916626fd73f2",
+	"name": "Trouble Magnet",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>You may pursue 1 more Subplot at a time than normal, and you must always have at least 1 Subplot in play.</p><p><em>Special:</em> You may take this feat up to 2 times.</p>",
+		"source": "Spycraft 2.0 Rulebook p193",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

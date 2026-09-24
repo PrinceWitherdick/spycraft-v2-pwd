@@ -1,0 +1,21 @@
+{
+	"_id": "30b7ec18c013b583",
+	"_key": "!items!30b7ec18c013b583",
+	"name": "Breaking Points",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>When you're the Predator in a brainwashing or interrogation, the starting Lead is 1 lower, and you may pick any Predator Strategy even if you don't meet its requirements. During such a Conflict, you may also accept a 1-point increase to the error range of your Conflict skill check; if you do, the current round lasts half as long.</p>",
+		"source": "Spycraft 2.0 Rulebook p210",
+		"tree": "tradecraft",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 29900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

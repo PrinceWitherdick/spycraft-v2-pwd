@@ -1,0 +1,21 @@
+{
+	"_id": "70f3e8dc0f38e830",
+	"_key": "!items!70f3e8dc0f38e830",
+	"name": "Home Turf",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>Your home turf is the area within 5 blocks of your home if it's in an urban setting, or within 1 mile of it if it's in the wilderness. Inside that area, each of these skills has its result cap raised by 5 and its action die cost to activate critical successes lowered by 1 (minimum 0): Investigation, Notice, Search, Sneak, Streetwise and Survival. Also, whenever you have cover of up to 3/4 on your home turf, that cover improves by 1/4.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Search 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

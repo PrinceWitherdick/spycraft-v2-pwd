@@ -1,0 +1,21 @@
+{
+	"_id": "497916cbd16e6cd4",
+	"_key": "!items!497916cbd16e6cd4",
+	"name": "Kicking Supremacy",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>Your Dexterity score increases by 1, and you gain the tricks below.</p><p><strong>Hurricane Kick (Trick):</strong> Once per round, as 1 full action, make 5 Kick attacks, split among adjacent opponents however you like. Each takes a -2 penalty with damage (minimum 1). After the last one resolves, every opponent you hit is pushed 5 ft. away from you; if that square is occupied or blocked, they take 1d4 subdual damage instead.</p><p><strong>Thrust Kick (Trick):</strong> Take a Kick action. If it hits, you may immediately take a Bull Rush action against the same opponent as a free action.</p>",
+		"source": "Spycraft 2.0 Rulebook p188",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +12, Kicking Basics, Kicking Moves",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 11300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

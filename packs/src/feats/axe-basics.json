@@ -1,0 +1,21 @@
+{
+	"_id": "a7a1a719a3f5a629",
+	"_key": "!items!a7a1a719a3f5a629",
+	"name": "Axe Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>A readied axe in your hands gains the armor-piercing (2) quality. While holding it you also get a +1 gear bonus on skill checks for the Trip action and on melee attack checks for the Disarm action.</p><p><strong>Menacing Stance (Stance):</strong> In this stance, every melee attack you make also deals 2 stress damage on top of its normal damage.</p><p><strong>Chop! (Trick):</strong> As a full action, make a Standard Attack with an axe at +3 to the attack check and +3 damage. The attack has the takedown quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

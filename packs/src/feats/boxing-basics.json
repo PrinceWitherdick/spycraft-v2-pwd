@@ -1,0 +1,21 @@
+{
+	"_id": "9da1c6040c419b28",
+	"_key": "!items!9da1c6040c419b28",
+	"name": "Boxing Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain 2 additional wound points, plus the stance and trick below.</p><p><strong>Closed Stance (Stance):</strong> You can finish your movement in an opponent's square. While the two of you share a square, you count as adjacent to each other, you have DR 2/— against that opponent's attacks and a +2 bonus with your unarmed damage against them, and they can't take bonus 5-ft. steps.</p><p><strong>Double Jab (Trick):</strong> Spend a half action to make 2 unarmed Standard Attacks. Each attack check takes a -2 penalty, and each attack deals 2 fewer points of damage per die rolled (minimum 1 per die).</p>",
+		"source": "Spycraft 2.0 Rulebook p186",
+		"tree": "unarmedCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 10200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

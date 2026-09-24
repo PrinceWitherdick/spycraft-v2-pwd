@@ -1,0 +1,21 @@
+{
+	"_id": "399fcecd801e2961",
+	"_key": "!items!399fcecd801e2961",
+	"name": "This… is my Boom Stick!",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>While holding a readied shotgun, you may make melee attacks with it using the heavy club's statistics. You can fire a shotgun with 1 hand, taking a -2 penalty on all attack checks when you do. The DCs of any Damage or Fortitude saves caused by your shotgun attacks rise by 4. Each time you hit with a shotgun, the opponent is pushed 5 ft. away from you; if that square is occupied or blocked, they take 1d4 subdual damage instead.</p>",
+		"source": "Spycraft 2.0 Rulebook p185",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Shotgun)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

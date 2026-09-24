@@ -1,0 +1,21 @@
+{
+	"_id": "62007124a88b24fe",
+	"_key": "!items!62007124a88b24fe",
+	"name": "Research Contacts",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain 1 contact of associate grade, with a journalist, documentary or librarian theme of your choice (subject to GC approval). Networking/Contact checks that call on this contact take half the normal time (rounded down), and your error range with them drops by 2 (minimum 0). From then on, with GC approval, any new contact with a journalist, documentary or librarian theme that you gain through the Networking skill starts at associate grade rather than acquaintance.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Networking 3, Observer",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

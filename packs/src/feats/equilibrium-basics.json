@@ -1,0 +1,21 @@
+{
+	"_id": "0d1f2ae375c7fcc8",
+	"_key": "!items!0d1f2ae375c7fcc8",
+	"name": "Equilibrium Basics",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Whenever you take Total Defense, add a dodge bonus to Defense equal to how many Covert feats you have. Crossing a precarious surface at your full Speed or faster takes only 1 Acrobatics/Balance check. Whenever you fall, treat the distance as 20 ft. shorter (a 30 ft. fall deals damage as a 10 ft. fall).</p>",
+		"source": "Spycraft 2.0 Rulebook p196",
+		"tree": "covert",
+		"prerequisites": "Acrobatics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

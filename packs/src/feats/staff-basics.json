@@ -1,0 +1,21 @@
+{
+	"_id": "cafa3645ef66611f",
+	"_key": "!items!cafa3645ef66611f",
+	"name": "Staff Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied staff, you get a +3 gear bonus on Acrobatics/Jump checks.</p><p><strong>Whirling Stance (Stance):</strong> Characters with a lower career level than yours can't flank you.</p><p><strong>Thread the Needle (Trick):</strong> Make a Standard Attack with a staff. On a hit, the target takes the weapon's standard damage and is held until they escape, you let go, or you move more than 5 ft. away from them.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "414c1d2ee980b2af",
+	"_key": "!items!414c1d2ee980b2af",
+	"name": "Poison Basics",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain a Possession (personal gear): 1 item with the injector quality whose Caliber is no higher than 1/3 your career level (rounded up). Each time you request a poison, you receive 1 extra dose. You can't accidentally poison yourself while creating a poison or preparing one for use, and you gain a +2 bonus with saves to resist poisons.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Science (Pharmacology) 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 31100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

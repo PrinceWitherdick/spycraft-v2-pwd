@@ -1,0 +1,21 @@
+{
+	"_id": "203492ce9a76cf83",
+	"_key": "!items!203492ce9a76cf83",
+	"name": "Jinx",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>You pay 1 action die less (minimum 0) to activate an opponent's error as a critical failure. This discount applies once per session for each Chance feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "Career Level 3, Black Cat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

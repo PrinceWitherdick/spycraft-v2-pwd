@@ -1,0 +1,21 @@
+{
+	"_id": "442280a6e930be3c",
+	"_key": "!items!442280a6e930be3c",
+	"name": "Venomous Dialogue",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Once per scene, when your Taunt action succeeds, you may replace its normal result with a more crushing one: the target can't make any attacks until he is attacked or the current scene ends, whichever comes first.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Cha 15, Manipulate 18, Undermine",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 28000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

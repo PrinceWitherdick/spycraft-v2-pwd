@@ -1,0 +1,21 @@
+{
+	"_id": "6e459b558bb98f5d",
+	"_key": "!items!6e459b558bb98f5d",
+	"name": "Rock and Roll!",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>On an Autofire or Strafe action, each volley you fire uses only 2 shots, and the most volleys you can fire equals half the ammunition left in the weapon (rounded down). You can fire a rifle or machine gun with 1 hand, taking a -2 penalty on all attack checks when you do. Whenever you request a weapon capable of Autofire mode, or ammunition for one, you get twice the usual number of shots.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Rifle) or Proficiency (Tactical)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

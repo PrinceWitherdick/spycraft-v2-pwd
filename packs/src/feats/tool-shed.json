@@ -1,0 +1,21 @@
+{
+	"_id": "dbf3645b428a89dc",
+	"_key": "!items!dbf3645b428a89dc",
+	"name": "Tool Shed",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Once per mission, you may spend a 1-hour action at home to turn up any 1 Grade III kit. You lose the kit when the mission ends.</p><p><em>Special:</em> You may take this feat more than once. Each time, you can turn up 1 more Grade III kit at home per mission.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Home Sweet Home",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 21100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

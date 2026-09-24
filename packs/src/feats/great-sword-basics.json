@@ -1,0 +1,21 @@
+{
+	"_id": "9bed276492d0ae27",
+	"_key": "!items!9bed276492d0ae27",
+	"name": "Great Sword Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied 2-handed sword, you get a +2 gear bonus to Defense against melee attacks and on skill checks to resist a Trip action.</p><p><strong>Power Stance (Stance):</strong> While in this stance, your Initiative Count is raised by your Strength score, but you can move no more than 10 ft. per round.</p><p><strong>Hack! (Trick):</strong> As a full action, make a Standard Attack with a 2-handed sword at +1 to the attack check and +4 damage, with your threat range increased by 1 for this attack.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

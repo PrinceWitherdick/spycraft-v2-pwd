@@ -1,0 +1,21 @@
+{
+	"_id": "8e7f27161eba9d3e",
+	"_key": "!items!8e7f27161eba9d3e",
+	"name": "Submission Supremacy",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You may use the Cheap Shot trick on the same opponent more than once per scene, choosing a different penalty each time. You also gain the grapple tricks below.</p><p><strong>Death Grip (Grapple Trick):</strong> You may take a Coup de Grace action against an opponent you are pinning.</p><p><strong>Breathtaking Hold (Grapple Trick):</strong> As a free action, make an opponent you are pinning start to suffocate. The suffocation continues until you let go, they escape the pin, or they die.</p>",
+		"source": "Spycraft 2.0 Rulebook p190",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +12, Submission Basics, Submission Moves",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 12400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

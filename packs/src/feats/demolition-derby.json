@@ -1,0 +1,21 @@
+{
+	"_id": "8fa8856c936bbe2f",
+	"_key": "!items!8fa8856c936bbe2f",
+	"name": "Demolition Derby",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A vehicle you're operating gains a +2 bonus with Damage saves. Collision damage suffered by a vehicle you're operating decreases by 1 point per die (minimum 1 point per die).</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Career Level 3, Baby It",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

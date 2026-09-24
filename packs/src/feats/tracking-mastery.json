@@ -1,0 +1,21 @@
+{
+	"_id": "601bb945b67a68fc",
+	"_key": "!items!601bb945b67a68fc",
+	"name": "Tracking Mastery",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>You can take 20 with Survival/Tracking checks even when your error range is higher than 1. While following any physical trail, you gain a +5 insight bonus with skill checks to determine surprise. Any Complex Analysis/Forensics Task you face requires 1 fewer Challenge (minimum 1).</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 9, Tracking Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

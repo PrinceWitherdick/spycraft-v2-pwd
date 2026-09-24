@@ -1,0 +1,21 @@
+{
+	"_id": "9778cda3b70decfa",
+	"_key": "!items!9778cda3b70decfa",
+	"name": "Well-Rounded",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Your result cap rises by 5 with every skill in which you have 0 ranks. Boosting a skill check with 1 or more action dice also raises the cap on that check by 10 (maximum 60). Ranks 1 through 3 in any skill cost you 1 skill point each, even in a cross-class skill.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "advancedSkill",
+		"prerequisites": "Training",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

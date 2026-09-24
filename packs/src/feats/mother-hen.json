@@ -1,0 +1,21 @@
+{
+	"_id": "4a5af343a7bd4c83",
+	"_key": "!items!4a5af343a7bd4c83",
+	"name": "Mother Hen",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Each of your Possessions (personal gear) gains +4 to its Damage save bonus. When a Possession you're touching takes damage, you may attempt a Reflex save against a DC equal to the damage; on a success, you take 1/2 of that damage yourself (rounded up) instead of the item. Your DR reduces the damage you take normally, except when the item is armor you're wearing.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Clean and Polished",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

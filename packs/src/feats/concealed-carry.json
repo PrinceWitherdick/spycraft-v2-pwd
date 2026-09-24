@@ -1,0 +1,21 @@
+{
+	"_id": "fb7a4002846c1484",
+	"_key": "!items!fb7a4002846c1484",
+	"name": "Concealed Carry",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>When you're frisked, every item you have stashed on your person counts as 2 Size categories smaller.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "covert",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 17800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

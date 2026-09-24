@@ -1,0 +1,21 @@
+{
+	"_id": "8d19ecfaa48a9352",
+	"_key": "!items!8d19ecfaa48a9352",
+	"name": "Trap Master",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Every lock, sensor and trap among your Possessions and mission gear gains +2 to its Power Rating. Traps you install deal 1 extra point of damage per damage die.</p>",
+		"source": "Spycraft 2.0 Rulebook p200",
+		"tree": "gear",
+		"prerequisites": "Extra Gear (Security)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 21300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

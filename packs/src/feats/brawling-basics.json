@@ -1,0 +1,21 @@
+{
+	"_id": "f69495ccc9430479",
+	"_key": "!items!f69495ccc9430479",
+	"name": "Brawling Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain a +2 bonus with Initiative checks, plus the stance and grapple trick below.</p><p><strong>Coiled Stance (Stance):</strong> Against opponents whose Reflex save bonus is lower than yours, your unarmed attack checks gain a +2 bonus, and you may take a second bonus 5-ft. step each round.</p><p><strong>Head Butt (Grapple Trick):</strong> Whenever you deal unarmed damage to an opponent you are holding or pinning, you may also deal flash damage equal to twice that amount. When you are pinned yourself, you may spend 1 full action to deal flash damage to your grappler equal to twice your standard unarmed damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p187",
+		"tree": "unarmedCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 10500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

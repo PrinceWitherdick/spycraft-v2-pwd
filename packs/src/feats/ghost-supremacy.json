@@ -1,0 +1,21 @@
+{
+	"_id": "5502b57fa2ab3c92",
+	"_key": "!items!5502b57fa2ab3c92",
+	"name": "Ghost Supremacy",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>You may make Sneak/Hide checks even where there's no obvious place to hide, such as open ground. You suffer no penalty with Sneak/Hide checks made while moving faster than your full Speed. When you're hidden and have 1/2 scenery cover against an opponent, you count as invisible to that opponent.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Sneak 15, Ghost Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

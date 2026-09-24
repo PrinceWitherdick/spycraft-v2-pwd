@@ -1,0 +1,21 @@
+{
+	"_id": "54f981a736b627cc",
+	"_key": "!items!54f981a736b627cc",
+	"name": "Autofire Mastery",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Once per round per opponent, when your ranged attack hits an opponent, all your teammates get +2 on ranged attack checks against that opponent for 1 full round. Using the Burst or Two-Shot Burst trick also no longer increases your error range.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +3, Autofire Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

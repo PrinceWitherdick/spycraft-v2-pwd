@@ -1,0 +1,21 @@
+{
+	"_id": "c1fb4ab0f1ce7b9a",
+	"_key": "!items!c1fb4ab0f1ce7b9a",
+	"name": "Fan Service",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>When you take the Diversion or Feint action, you may use your Impress (Cha) skill and its synergy bonuses instead of the usual skill. You may also take either action as a full action to affect every opponent within the action's range at once. It's all or one: you can't single out some of those opponents and skip others. Each affected opponent resists with a separate check.</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Cha 15, Impress 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "d2ab2a0712436cf3",
+	"_key": "!items!d2ab2a0712436cf3",
+	"name": "Fortunate",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>As a free action, you may ask the GC for 1 extra d4 action die. When you do, the GC (or an opponent of the GC's choosing) also gains 1 extra d4 action die. These dice disappear if they're still unspent when the scene ends. You get one use per session for each Chance feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

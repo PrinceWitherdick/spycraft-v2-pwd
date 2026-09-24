@@ -1,0 +1,21 @@
+{
+	"_id": "7e04b4c11b66c0d3",
+	"_key": "!items!7e04b4c11b66c0d3",
+	"name": "Living Cipher",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>When you write or crack a code without a computer, you count as using a computer whose Power Rating equals your Intelligence modifier. When you do use a computer for this, treat its Power Rating as 1 higher (maximum 10).</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Int 15",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

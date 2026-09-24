@@ -1,0 +1,21 @@
+{
+	"_id": "1c9411f784ec30a2",
+	"_key": "!items!1c9411f784ec30a2",
+	"name": "Actor",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Bluff and Impress gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p200",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 21500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

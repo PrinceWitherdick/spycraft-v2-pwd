@@ -1,0 +1,21 @@
+{
+	"_id": "3b894f36170b4981",
+	"_key": "!items!3b894f36170b4981",
+	"name": "Trademark Gear",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Pick 1 item you've applied Signature Gear to. Skill checks and damage rolls with it gain another +1 morale bonus (+2 in total). Whenever you spend action dice to boost one of those rolls, roll 2 dice for each action die spent and add both to the result.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Career Level 12, Signature Gear",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 21200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

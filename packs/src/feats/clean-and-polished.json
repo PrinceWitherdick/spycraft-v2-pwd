@@ -1,0 +1,21 @@
+{
+	"_id": "c9e55de25d4623a8",
+	"_key": "!items!c9e55de25d4623a8",
+	"name": "Clean and Polished",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Opponents must spend 1 more action die than normal to activate an error involving one of your Possessions (personal gear). A Possession that spends more than 24 hours away from your person loses this benefit until you spend 1 hour cleaning and adjusting it.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

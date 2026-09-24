@@ -1,0 +1,21 @@
+{
+	"_id": "ce763b96384ccb4e",
+	"_key": "!items!ce763b96384ccb4e",
+	"name": "Pack Rat",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Your Possessions rise by 2, to a maximum of 10.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "89e41a90777598f4",
+	"_key": "!items!89e41a90777598f4",
+	"name": "Whip Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied whip, you get a +2 gear bonus on Acrobatics/Jump checks and on skill checks for the Trip action.</p><p><strong>Intense Stance (Stance):</strong> If you make no attack checks for 1 full round while in this stance, you get +2 on all melee attack checks and damage for the full round that follows.</p><p><strong>Entwine (Trick):</strong> Make a Standard Attack with a whip. On a hit, the target takes the weapon's standard damage and is held until they escape, you let go, or you move more than 10 ft. away from them. At the end of each round the target stays held, you may move them into an unoccupied square adjacent to them.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 7100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "aeb7d1d55aa19bc3",
+	"_key": "!items!aeb7d1d55aa19bc3",
+	"name": "Cleave Mastery",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Cleave attacks are no longer capped at one per round: whenever a melee attack of yours drops a foe to unconscious or dead, you get 1 immediate \"cleave\" melee attack, using that same weapon, against some other opponent, with no limit on how often this happens each round. Your threat range with melee attacks against standard characters also rises by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p179",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +6, Cleave Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

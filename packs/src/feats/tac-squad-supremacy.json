@@ -1,0 +1,21 @@
+{
+	"_id": "085fad61e22fa350",
+	"_key": "!items!085fad61e22fa350",
+	"name": "Tac-Squad Supremacy",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Every opponent who is both within your CQB Range and in your line of sight counts as flanked.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "Tac-Squad Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "e89e73943a7fd316",
+	"_key": "!items!e89e73943a7fd316",
+	"name": "Speed Demon",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Mechanics and Drive gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p201",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 22900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "2f28002456ab6843",
+	"_key": "!items!2f28002456ab6843",
+	"name": "Great Fortitude",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>You gain 3 wound points, and your base Fortitude save bonus rises by 3.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

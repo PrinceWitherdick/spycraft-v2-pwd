@@ -1,0 +1,21 @@
+{
+	"_id": "ad1ee6a8e7d10219",
+	"_key": "!items!ad1ee6a8e7d10219",
+	"name": "Extra Gear",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Pick 1 gear category when you take this feat: Electronics, Gadgets, Resources, Security, Tradecraft, Vehicles or Weapons. In every Intel Phase you receive 1 extra gear pick in that category.</p><p><em>Special:</em> You may take this feat more than once. Each time, pick a category you haven't chosen before.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

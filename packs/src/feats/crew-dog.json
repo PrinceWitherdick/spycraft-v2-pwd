@@ -1,0 +1,21 @@
+{
+	"_id": "09c237470a9093bc",
+	"_key": "!items!09c237470a9093bc",
+	"name": "Crew Dog",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Once per scene, while you're aboard a vehicle that needs a crew of 3 or more, you gain 1 extra d6 action die. It may only be spent to boost a result tied directly to the vehicle, such as a Mechanics/Repair check on the vehicle or an attack check with one of its weapons. You may instead give the die to another member of the crew, who is bound by the same limits. The die is lost when you leave the vehicle or when the scene ends, whichever comes first.</p>",
+		"source": "Spycraft 2.0 Rulebook p193",
+		"tree": "chase",
+		"prerequisites": "Tactics 3, Daredevil",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

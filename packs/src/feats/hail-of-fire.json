@@ -1,0 +1,21 @@
+{
+	"_id": "cfce8586d96df8bb",
+	"_key": "!items!cfce8586d96df8bb",
+	"name": "Hail of Fire",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When you take a final attack with Follow-Up Shot, you may raise that feat's attack and skill check penalty to -4 to gain 1 more final attack with a firearm or heavy weapon (2 final attacks in total).</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +12, Follow-Up Shot, 2 Ranged Combat feats",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

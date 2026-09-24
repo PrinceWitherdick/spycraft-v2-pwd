@@ -1,0 +1,21 @@
+{
+	"_id": "fa200831fbeb13c5",
+	"_key": "!items!fa200831fbeb13c5",
+	"name": "Night Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>Your visual range penalties for dawn, dusk and night are halved (rounded down). When you plan an ambush at night or in darkness, your opponents take a –2 penalty with checks to determine surprise. Your smell range becomes 3 ft. × your Wisdom score. As long as you aren't deafened, you never count as blinded when targeting a character within 10 ft. of you.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Notice 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

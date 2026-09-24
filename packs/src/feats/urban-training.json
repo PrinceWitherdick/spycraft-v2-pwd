@@ -1,0 +1,21 @@
+{
+	"_id": "06b9b72eee17ef3d",
+	"_key": "!items!06b9b72eee17ef3d",
+	"name": "Urban Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in urban terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. When you make a Survival check to track someone in a city of 10,000 or more people, your Streetwise skill grants a synergy bonus to it. Ambushes you plan in urban terrain impose a –2 penalty on each opponent's checks to determine surprise.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Streetwise 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

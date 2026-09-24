@@ -1,0 +1,21 @@
+{
+	"_id": "439d8d317dd0a01b",
+	"_key": "!items!439d8d317dd0a01b",
+	"name": "Mobile Offense",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>When you take a Standard Move action, you gain 1 free-action final attack, usable at any point along the move. This works once per round.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "BAB +1, Combat Mobility",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

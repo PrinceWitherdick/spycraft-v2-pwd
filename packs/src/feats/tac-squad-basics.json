@@ -1,0 +1,21 @@
+{
+	"_id": "7f26fc5f482b3c38",
+	"_key": "!items!7f26fc5f482b3c38",
+	"name": "Tac-Squad Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Each round, you get one of the following: a Threaten action for a free action, or an Intimidate/Coercion check for a half action.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

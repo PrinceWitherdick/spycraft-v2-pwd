@@ -1,0 +1,21 @@
+{
+	"_id": "8d2895fcfe43e8d2",
+	"_key": "!items!8d2895fcfe43e8d2",
+	"name": "Toughness",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Add your base Fortitude save bonus to your vitality points.</p><p><em>Special:</em> You may take this feat up to 3 times.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

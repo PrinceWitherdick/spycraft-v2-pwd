@@ -1,0 +1,21 @@
+{
+	"_id": "55c7896008257f74",
+	"_key": "!items!55c7896008257f74",
+	"name": "Improvised Weapon Mastery",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>When a Gear check to find an improvised weapon succeeds, you pick which type of improvised weapon turns up, and it's always in a square adjacent to you. Once per combat, you may make a Gear check to find an improvised weapon without spending an action die.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +3, Improvised Weapon Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

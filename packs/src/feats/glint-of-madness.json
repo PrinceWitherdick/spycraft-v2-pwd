@@ -1,0 +1,21 @@
+{
+	"_id": "8a41ef8ec3b98c60",
+	"_key": "!items!8a41ef8ec3b98c60",
+	"name": "Glint of Madness",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You can use the Threaten action against an opponent even if you haven't injured him. Whenever one of your attacks drops an opponent to 0 or fewer wound points, you may immediately take a Threaten action as a free action. Every successful Threaten action you take deals extra stress damage equal to your Charisma modifier (if positive).</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Intimidate 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "528cd04fe3bee125",
+	"_key": "!items!528cd04fe3bee125",
+	"name": "Whack",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>When an attack of yours that deals subdual damage hits a flat-footed opponent, the target remains flat-footed. When you hit with an attack that deals subdual sneak attack damage (such as damage converted with the Bludgeon feat), it deals 1 extra point of damage per die.</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Bludgeon, Sneak Attack 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

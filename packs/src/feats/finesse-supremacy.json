@@ -1,0 +1,21 @@
+{
+	"_id": "bcf6e3acd42b0314",
+	"_key": "!items!bcf6e3acd42b0314",
+	"name": "Finesse Supremacy",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>You add 1 more to your threat range with melee attacks (2 in total with Finesse Mastery). Activating a critical hit with a melee attack also costs you 1 fewer action die (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +12, Finesse Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

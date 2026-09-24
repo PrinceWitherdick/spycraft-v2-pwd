@@ -1,0 +1,21 @@
+{
+	"_id": "362ff6291930e232",
+	"_key": "!items!362ff6291930e232",
+	"name": "Fortune Favors the Bold",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Whenever you gain action dice from any source, including the dice you receive at the start of each session, each die is 1 type larger than normal (a d4 becomes a d6, a d8 becomes a d10, and so on). A die that would go above d12 is replaced by 2 separate d6 action dice.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "Career Level 3, Fortunate",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

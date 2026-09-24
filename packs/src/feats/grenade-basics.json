@@ -1,0 +1,21 @@
+{
+	"_id": "fc47e4acdfbcad6d",
+	"_key": "!items!fc47e4acdfbcad6d",
+	"name": "Grenade Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When you throw a grenade, its range increment rises by 5 ft. and its error range drops by 2 (minimum 1). The attack check penalty for the Bounce trick is 2 lower for you. Whenever you request grenades, in any quantity, you receive 1 extra.</p>",
+		"source": "Spycraft 2.0 Rulebook p183",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Hurled)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

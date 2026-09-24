@@ -1,0 +1,21 @@
+{
+	"_id": "9a66d0277e1003c4",
+	"_key": "!items!9a66d0277e1003c4",
+	"name": "Bail Out!",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>When you succeed with a Reflex save to reduce crash damage, you take only 1 point of damage per die. If the save fails, the damage still drops by 1 point per die (minimum 1 point per die). As the Prey in a chase, you can also try the Long Gone strategy whenever you like; if you do, you crash automatically when that Conflict round ends.</p>",
+		"source": "Spycraft 2.0 Rulebook p193",
+		"tree": "chase",
+		"prerequisites": "Acrobatics 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

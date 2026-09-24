@@ -1,0 +1,21 @@
+{
+	"_id": "ec4ae98e56e2103a",
+	"_key": "!items!ec4ae98e56e2103a",
+	"name": "Equilibrium Supremacy",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Fighting Defensively grants you a dodge bonus to Defense of half your Covert feat count (rounded up). Opponents don't hinder your movement: you may pass through squares next to them or occupied by them, and even stop in an opponent's square; if that opponent has no allies adjacent to him, he becomes flanked.</p>",
+		"source": "Spycraft 2.0 Rulebook p196",
+		"tree": "covert",
+		"prerequisites": "Acrobatics 12, Equilibrium Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "e0aaa70c6ddabd68",
+	"_key": "!items!e0aaa70c6ddabd68",
+	"name": "Local Hero",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>Your home turf is the area within 5 blocks of your home if it's in an urban setting, or within 1 mile of it if it's in the wilderness. Inside that area, you may use your Networking skill to oppose any Investigation, Notice, Sneak, Streetwise or Survival check aimed at you, and your Request checks get a bonus equal to the number of Terrain feats you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Networking 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

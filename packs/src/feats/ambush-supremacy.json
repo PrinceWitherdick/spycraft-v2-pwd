@@ -1,0 +1,21 @@
+{
+	"_id": "40da8ebd11527236",
+	"_key": "!items!40da8ebd11527236",
+	"name": "Ambush Supremacy",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>You can inflict 1 more die of sneak attack damage (2 dice in total). A 1-hour ambush can be readied in just 1 minute at the cost of +2 error range. Activating a threat on a Tactics/Ambush check costs you 1 fewer action die (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "covert",
+		"prerequisites": "Tactics 18, Ambush Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 17600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

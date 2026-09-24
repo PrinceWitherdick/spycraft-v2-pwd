@@ -1,0 +1,21 @@
+{
+	"_id": "09ed93f116a2a8b9",
+	"_key": "!items!09ed93f116a2a8b9",
+	"name": "Explosive Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Mines and other explosives you place are harder to find (+4 to the DC to locate them) and harder to escape (+2 to the Reflex save DC to avoid their damage). Your error range with attack checks to set a mine or other explosive drops by 2 (minimum 1).</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Proficiency (Explosives)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

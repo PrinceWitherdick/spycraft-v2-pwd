@@ -1,0 +1,21 @@
+{
+	"_id": "93bd2dde428a1893",
+	"_key": "!items!93bd2dde428a1893",
+	"name": "Sword Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>After you hit an opponent with a 1-handed sword that lacks the finesse quality, you may immediately move to the square on the opponent's far side, if it's unoccupied. If a weapon you're wielding ever has the finesse quality, you lose every benefit of this feat, stance and trick included, until the weapon no longer has it.</p><p><strong>Unbeatable Stance (Stance):</strong> You get a +1 morale bonus on attack checks against any opponent your melee weapons have already damaged in this combat.</p><p><strong>Impale (Trick):</strong> Make a Standard Attack with a 1-handed sword that lacks the finesse quality. It deals 1 extra point of damage for every 2 points by which your attack result beats the opponent's Defense.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 7000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

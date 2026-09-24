@@ -1,0 +1,21 @@
+{
+	"_id": "278fb8f0933b8e2c",
+	"_key": "!items!278fb8f0933b8e2c",
+	"name": "Get Radical!",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Your Maneuver checks involving a stunt have their DC reduced by 5 and their error range reduced by 1. When you jump a vehicle with a Maneuver check, its jump distance increases by 50% (rounded up). Your vehicle takes only half falling damage (rounded down).</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

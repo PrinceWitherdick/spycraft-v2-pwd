@@ -1,0 +1,21 @@
+{
+	"_id": "de426b57884cbb32",
+	"_key": "!items!de426b57884cbb32",
+	"name": "Contempt",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Once per round, you may attack a standard character with a final attack that costs only a free action. Your uses per combat equal your starting action dice.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Career Level 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

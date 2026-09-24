@@ -1,0 +1,21 @@
+{
+	"_id": "7da04a25bd59e67d",
+	"_key": "!items!7da04a25bd59e67d",
+	"name": "Offensive Driving",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Maneuver check penalties you suffer from a Predator chase Strategy are halved (rounded down). Once per chase, a single Crisis can be ignored with no skill check or save needed.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

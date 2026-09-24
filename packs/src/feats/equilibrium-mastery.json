@@ -1,0 +1,21 @@
+{
+	"_id": "a74a3c044770a8cd",
+	"_key": "!items!a74a3c044770a8cd",
+	"name": "Equilibrium Mastery",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Skill checks you make to resist a Trip action gain a dodge bonus of 1 per Covert feat you have. On narrow or uneven surfaces, your Acrobatics/Balance checks ignore the Vision tag and get DC -5 and error range -1. Making an Acrobatics/Tumble check doesn't slow you below your full Speed.</p>",
+		"source": "Spycraft 2.0 Rulebook p196",
+		"tree": "covert",
+		"prerequisites": "Acrobatics 6, Equilibrium Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "dca93043770aa854",
+	"_key": "!items!dca93043770aa854",
+	"name": "Driving Instincts",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>In a chase, after everyone has picked a Strategy and before the reveal, you may call out the one you think your opponent chose. If you're right, his next Maneuver check takes a penalty equal to your number of Chase feats.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "1 Chase feat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

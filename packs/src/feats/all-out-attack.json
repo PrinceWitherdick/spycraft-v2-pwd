@@ -1,0 +1,21 @@
+{
+	"_id": "9be4b58b86678985",
+	"_key": "!items!9be4b58b86678985",
+	"name": "All-Out Attack",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Before a melee attack, you may take a penalty on the attack check of any amount up to your Strength modifier + 2. The attack deals bonus damage equal to double the penalty you took. If you miss, you're flat-footed.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "meleeCombat",
+		"prerequisites": "Str 13",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "f0b9b6b6e7608401",
+	"_key": "!items!f0b9b6b6e7608401",
+	"name": "Card Shark",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Your Streetwise skill grants a synergy bonus to your Profession checks. Knowledge checks about gambling rules, notable gamblers (including their winnings and debts), and casinos and other gaming venues count as active checks for you. Each action die you spend to boost a Streetwise/Gambling check adds 2 dice to the result instead of 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "style",
+		"prerequisites": "Streetwise 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

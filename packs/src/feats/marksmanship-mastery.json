@@ -1,0 +1,21 @@
+{
+	"_id": "d4fe5ad447039e71",
+	"_key": "!items!d4fe5ad447039e71",
+	"name": "Marksmanship Mastery",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>The attack check bonus you get from the Aim action rises by 1. Your range increment with firearms and heavy weapons grows by 50% (rounded up to the nearest 5 ft.), and your range increment with hurled weapons doubles.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +3, Marksmanship Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

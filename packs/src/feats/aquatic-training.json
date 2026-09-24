@@ -1,0 +1,21 @@
+{
+	"_id": "78b6401c3ce22990",
+	"_key": "!items!78b6401c3ce22990",
+	"name": "Aquatic Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in aquatic terrain or underwater, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. You can hold your breath for extra rounds equal to your Athletics ranks. Ambushes you plan in aquatic terrain or underwater impose a –2 penalty on each opponent's checks to determine surprise. Whenever being partly submerged gives you cover of up to 3/4, that cover improves by 1/4.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Athletics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

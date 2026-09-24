@@ -1,0 +1,21 @@
+{
+	"_id": "6adbd2ca3d28c0ee",
+	"_key": "!items!6adbd2ca3d28c0ee",
+	"name": "Expert Disarm",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Your attack checks made as part of a Disarm action gain +2. If you lose a Disarm attack check, you don't become flat-footed and your opponent gets no bonus Disarm action against you. Activating a critical hit on a Disarm action costs you 1 fewer action die (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Combat Expertise",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

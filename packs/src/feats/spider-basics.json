@@ -1,0 +1,21 @@
+{
+	"_id": "e159b2277eb6e1fe",
+	"_key": "!items!e159b2277eb6e1fe",
+	"name": "Spider Basics",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Opponents gain no bonus to attack you while you're climbing. You ignore penalties from the Hands-On and Vision tags and the penalty for climbing without a kit. If combat starts while you're climbing, add your Covert feat count as a bonus to your Initiative check.</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Athletics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

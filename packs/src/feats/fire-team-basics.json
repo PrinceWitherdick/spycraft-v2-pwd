@@ -1,0 +1,21 @@
+{
+	"_id": "ab6c66e0d3e37418",
+	"_key": "!items!ab6c66e0d3e37418",
+	"name": "Fire-Team Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>A Cover Fire action costs you only a free action, once per round.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

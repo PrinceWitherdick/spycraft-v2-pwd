@@ -1,0 +1,21 @@
+{
+	"_id": "ca92a4bcc109fb1d",
+	"_key": "!items!ca92a4bcc109fb1d",
+	"name": "Mark",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>As a free action, choose 1 character in your line of sight and name 3 skills: you learn that character's total bonus with each of them. You get 1 use of this per session for each Style feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Sense Motive 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 26200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

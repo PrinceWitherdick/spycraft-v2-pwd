@@ -1,0 +1,21 @@
+{
+	"_id": "9a12426e2b76d4e4",
+	"_key": "!items!9a12426e2b76d4e4",
+	"name": "Fortune's Fool",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Whenever an opponent spends an action die to activate one of your errors as a critical failure, you may swap 1 of your own action dice (of any type) for the action die the opponent just spent.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "Better Luck Next Time",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

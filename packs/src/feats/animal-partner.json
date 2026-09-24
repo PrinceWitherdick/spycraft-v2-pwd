@@ -1,0 +1,21 @@
+{
+	"_id": "5824bddbfa0b0544",
+	"_key": "!items!5824bddbfa0b0544",
+	"name": "Animal Partner",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain an animal whose XP reward is no more than 35 + 5 × the total number of Style and Terrain feats you have, picked from the sample animals. With GC approval you may instead build a custom animal using the normal NPC creation rules.</p><p>The animal is a special character with any 2 'trained' qualities. Its statistics use a Threat Level equal to your career level – 2, and its listed vitality grade goes up one step (for example, III becomes IV). A Medium or larger animal gains the @UUID[Compendium.spycraft-v2.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat; a Small or smaller animal gains the evasion I class ability. It has no action dice of its own, but you may spend yours on its behalf. Its disposition toward you is Helpful, and it never attacks you on purpose.</p><p>If the animal dies, you lose Reputation equal to your career level, or Net Worth equal to that number × $50,000, whichever applies to you. At the start of the next mission you create a replacement animal under these same rules.</p><p><em>Special:</em> You may take this feat more than once. Each time, you gain another animal partner built the same way.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "style",
+		"prerequisites": "Survival 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 24700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

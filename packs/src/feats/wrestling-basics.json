@@ -1,0 +1,21 @@
+{
+	"_id": "8b9e5980e73f299f",
+	"_key": "!items!8b9e5980e73f299f",
+	"name": "Wrestling Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain a +1 bonus to Defense against adjacent opponents. You also gain the stance and trick below.</p><p><strong>Open Stance (Stance):</strong> Once per round, if an attack from an opponent within your Reach misses you, you may pull them into your square and immediately take a Grapple or Trip action against them as a free action. You can't take Run actions in this stance.</p><p><strong>Brush (Trick):</strong> Make an unarmed Standard Attack. On a hit, it deals 1d6 subdual damage in place of your standard damage, and the target's Initiative Count drops by the subdual damage dealt.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "unarmedCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 13000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

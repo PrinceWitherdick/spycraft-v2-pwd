@@ -1,0 +1,21 @@
+{
+	"_id": "6a55bd9512867fad",
+	"_key": "!items!6a55bd9512867fad",
+	"name": "CQB Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>You get +1 on ranged attack checks and damage against targets within CQB Range. While holding a readied ranged weapon, you get a +2 gear bonus on skill checks for the Threaten action. Making a ranged attack out of melee doesn't impose the usual -4 penalty on you or increase your error range.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

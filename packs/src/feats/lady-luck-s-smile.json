@@ -1,0 +1,21 @@
+{
+	"_id": "77509961e7cd542b",
+	"_key": "!items!77509961e7cd542b",
+	"name": "Lady Luck's Smile",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Your action dice explode on either of their two highest natural results (5 or 6 on a d6, 9 or 10 on a d10, and so on).</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "Career Level 9, Fortune Favors the Bold",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

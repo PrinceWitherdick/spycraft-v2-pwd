@@ -1,0 +1,21 @@
+{
+	"_id": "8646e2bd3950a493",
+	"_key": "!items!8646e2bd3950a493",
+	"name": "Gorgeous",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Your Charisma increases by 1. All your Impress and Networking checks get a +2 synergy bonus. On the other hand, all your Blend/Stealth and Falsify/Disguise checks, and any Blend check you make as the Prey in a manhunt, take a –1 synergy penalty.</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Cha 13, Impress 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

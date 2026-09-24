@@ -1,0 +1,21 @@
+{
+	"_id": "131f10a320f8a1dd",
+	"_key": "!items!131f10a320f8a1dd",
+	"name": "Cleave Supremacy",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Before each \"cleave\" attack, you may move 5 ft., as long as your total movement doesn't exceed your Speed. Activating a critical hit with a melee attack against a standard character also costs you 1 fewer action die (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p179",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +12, Cleave Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

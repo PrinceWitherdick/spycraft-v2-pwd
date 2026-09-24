@@ -1,0 +1,21 @@
+{
+	"_id": "f89896891301ae41",
+	"_key": "!items!f89896891301ae41",
+	"name": "Vital Points Supremacy",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>Your successful unarmed attacks gain 1 die of sneak attack damage. You also gain the tricks below.</p><p><strong>Bar the Gates (Trick):</strong> Make an unarmed Standard Attack. A hit forces a Fortitude save (DC 10 + the damage dealt); on a failure, the target is paralyzed for 1d4 rounds.</p><p><strong>Black Palm (Trick):</strong> Make an unarmed Standard Attack with your error range increased by 2. On a hit, spending 1 action die infects the target with an exotic poison:</p><ul><li><strong>Primary phase:</strong> onset instant, save DC 20, 1d2 Con.</li><li><strong>Secondary phase:</strong> onset 12 hours, save DC 20, drained (1 level).</li></ul><p>A character can suffer from only 1 Black Palm poison at a time. While affected, they are immune to further Black Palm effects until they heal all its damage, the drained condition included.</p>",
+		"source": "Spycraft 2.0 Rulebook p190",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +12, Vital Points Basics, Vital Points Moves",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 12800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "8ab4fa3c6a408c12",
+	"_key": "!items!8ab4fa3c6a408c12",
+	"name": "Zeroed",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>According to all public records, you're dead. Physical evidence that you're alive can only be uncovered by a suitable Analysis/Examine Media, Analysis/Forensics, Investigation/Canvass Area or Investigation/Research check that results in a threat or critical success. The error range of every Analysis and Investigation check targeting you increases by the number of Covert feats you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Blend 12, Traceless",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

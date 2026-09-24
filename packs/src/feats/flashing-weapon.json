@@ -1,0 +1,21 @@
+{
+	"_id": "fc63a9ebd7ab04d4",
+	"_key": "!items!fc63a9ebd7ab04d4",
+	"name": "Flashing Weapon",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>When you take a final attack with Darting Weapon, you may raise that feat's attack and skill check penalty to -4 to gain 1 more final attack, melee or hurled (2 final attacks in total).</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +12, Darting Weapon, 2 Melee Combat feats",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

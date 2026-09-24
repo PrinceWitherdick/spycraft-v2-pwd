@@ -1,0 +1,21 @@
+{
+	"_id": "b84bd03c9b2f5651",
+	"_key": "!items!b84bd03c9b2f5651",
+	"name": "Dash",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Taking the Run action lets you cover up to 5 times your Speed, and your running jumps go 25% farther (rounded up). In a chase on foot, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open), and skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Athletics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

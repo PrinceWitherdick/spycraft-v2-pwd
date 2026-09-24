@@ -1,0 +1,21 @@
+{
+	"_id": "ba0957f782bfe34c",
+	"_key": "!items!ba0957f782bfe34c",
+	"name": "Military Contacts",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain 1 contact of associate grade, with a military or mercenary theme of your choice (subject to GC approval). Networking/Contact checks that call on this contact take half the normal time (rounded down), and your error range with them drops by 2 (minimum 0). From then on, with GC approval, any new contact with a military or mercenary theme that you gain through the Networking skill starts at associate grade rather than acquaintance.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Networking 3, Officer",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 26500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

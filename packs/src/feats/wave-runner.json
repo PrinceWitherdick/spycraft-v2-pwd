@@ -1,0 +1,21 @@
+{
+	"_id": "7e2c6812358f9940",
+	"_key": "!items!7e2c6812358f9940",
+	"name": "Wave Runner",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>For holding your breath, treat your Constitution as higher by the number of Chase feats you have. At the controls of a water vehicle, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open), and in a chase, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "chase",
+		"prerequisites": "Drive focus (water), Daredevil",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 17200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

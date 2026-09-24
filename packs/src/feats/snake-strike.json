@@ -1,0 +1,21 @@
+{
+	"_id": "6f968427dc024dbd",
+	"_key": "!items!6f968427dc024dbd",
+	"name": "Snake Strike",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>As a free action, you may draw 1 weapon you haven't used yet this combat and take a Feint action; you can do this once against each opponent per combat. If the Feint succeeds, your next successful attack against that opponent with the drawn weapon also deals 1 die of sneak attack damage. This bonus expires at the end of the current round.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "BAB +6, Quick Draw",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "44c45cbf47882fbc",
+	"_key": "!items!44c45cbf47882fbc",
+	"name": "Tactical Advantage",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>When numerical advantage is counted, you and each of your teammates count as exactly 2 characters. Several teammates with this feat don't stack, and it does nothing for a character who already counts as 2 or more characters through another feat or ability. The DC of any Joint Action you take part in drops by 10 (minimum 0), and you may lead a Joint Action as a half action.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "Tactics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

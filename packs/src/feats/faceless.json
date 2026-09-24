@@ -1,0 +1,21 @@
+{
+	"_id": "f942e0040b65a335",
+	"_key": "!items!f942e0040b65a335",
+	"name": "Faceless",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Your Sneak skill grants a synergy bonus with your Blend checks. Any class ability, skill check, Request check or other character option used to research your past, or to work out where you are or what you intend or want, takes three times as long.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Blend 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

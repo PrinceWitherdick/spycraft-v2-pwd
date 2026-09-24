@@ -1,0 +1,21 @@
+{
+	"_id": "f6512c398c891b92",
+	"_key": "!items!f6512c398c891b92",
+	"name": "Autofire Supremacy",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>On an Autofire action, you score 1 extra hit for every 3 points by which your attack result beats the target's Defense. On a Strafe action, the cumulative Defense bonus each target receives is +1 instead of the usual +2.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +9, Autofire Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

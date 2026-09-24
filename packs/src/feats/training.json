@@ -1,0 +1,21 @@
+{
+	"_id": "176c73b7ef7343a5",
+	"_key": "!items!176c73b7ef7343a5",
+	"name": "Training",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>You gain 5 skill points. Every point you spend from this pool buys 1 full rank, even in a skill that is normally cross-class for you.</p><p><em>Special:</em> You may take this feat more than once, gaining 5 more skill points with the same benefit each time.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "advancedSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

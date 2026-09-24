@@ -1,0 +1,21 @@
+{
+	"_id": "2b7d5a0e4e950ef1",
+	"_key": "!items!2b7d5a0e4e950ef1",
+	"name": "Vital Points Moves",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain the tricks below.</p><p><strong>Nerve Jam (Trick):</strong> Make an unarmed Standard Attack with a -4 penalty with the attack check and your threat range increased by 1. On a threat or critical hit, the target is stunned for 1 full round.</p><p><strong>One Finger (Trick):</strong> Make an unarmed Standard Attack against a flat-footed opponent with a -4 penalty with the attack check and your threat range increased by 4.</p><p><strong>Spike (Trick):</strong> Make an unarmed Standard Attack with your threat range increased by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p190",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 12700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

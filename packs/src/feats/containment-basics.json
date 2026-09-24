@@ -1,0 +1,21 @@
+{
+	"_id": "f2931211a4d4b866",
+	"_key": "!items!f2931211a4d4b866",
+	"name": "Containment Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>When you or a teammate benefits from a successful Ambush check, those benefits last through the surprise round and the first 3 rounds of combat.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

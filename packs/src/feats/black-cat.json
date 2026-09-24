@@ -1,0 +1,21 @@
+{
+	"_id": "885031b420e9674c",
+	"_key": "!items!885031b420e9674c",
+	"name": "Black Cat",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Once per scene as a free action, choose opponents you can see, up to the number of Chance feats you have. Until the end of the scene, the error range of every check those opponents make increases by 2. A character can be affected by only 1 Black Cat feat at a time.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

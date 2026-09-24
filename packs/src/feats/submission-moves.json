@@ -1,0 +1,21 @@
+{
+	"_id": "5b7af6ced97a7af1",
+	"_key": "!items!5b7af6ced97a7af1",
+	"name": "Submission Moves",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain the grapple tricks below.</p><p><strong>Bone Grind (Grapple Trick):</strong> Deal 1 point of temporary Strength or Dexterity damage (your choice) to 1 opponent you are holding or pinning. This can't lower the attribute below half its normal score (rounded up).</p><p><strong>Joint Lock (Grapple Trick):</strong> 1 opponent you are holding or pinning takes a -4 penalty with all skill checks to escape.</p><p><strong>Reversal (Grapple Trick):</strong> When you are pinned, you may become held instead and leave your opponent pinned.</p>",
+		"source": "Spycraft 2.0 Rulebook p190",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 12300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "5dc7787ff940f633",
+	"_key": "!items!5dc7787ff940f633",
+	"name": "Forensic Genius",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Any Complex Analysis Task you undertake requires 2 fewer Challenges (minimum 1). Your Analysis skill also grants a synergy bonus to your Search checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Analysis 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

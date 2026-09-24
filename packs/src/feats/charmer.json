@@ -1,0 +1,21 @@
+{
+	"_id": "f127b1a1cc06f851",
+	"_key": "!items!f127b1a1cc06f851",
+	"name": "Charmer",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>When the target NPC's disposition toward you is Neutral, Intrigued or Friendly, you can make a 1-minute Impress/Influence check as a full action, and a 10-minute Impress/Influence check takes you only 1 minute.</p>",
+		"source": "Spycraft 2.0 Rulebook p204",
+		"tree": "style",
+		"prerequisites": "Cha 13",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

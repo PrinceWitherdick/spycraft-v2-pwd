@@ -1,0 +1,21 @@
+{
+	"_id": "0c6cb3257974ab14",
+	"_key": "!items!0c6cb3257974ab14",
+	"name": "Snap Shot",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Once per round, when one of your ranged attacks knocks an opponent unconscious or kills them, you may immediately make 1 \"snap shot\" ranged attack against a different opponent using the same weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

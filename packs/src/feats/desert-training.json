@@ -1,0 +1,21 @@
+{
+	"_id": "6ef699726bcb0170",
+	"_key": "!items!6ef699726bcb0170",
+	"name": "Desert Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in desert and plains terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. You need only half the normal amount of water each day. Ambushes you plan in desert or plains impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in desert or plains terrain is worked out as though your Speed were 10 ft. higher, and you gain 5 points of heat damage resistance.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

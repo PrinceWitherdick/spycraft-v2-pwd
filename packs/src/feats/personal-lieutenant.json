@@ -1,0 +1,21 @@
+{
+	"_id": "015eda12b954eca6",
+	"_key": "!items!015eda12b954eca6",
+	"name": "Personal Lieutenant",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You create 1 special character to act as your personal lieutenant. The lieutenant's career level is half yours (rounded down, minimum 0), and its attributes are bought with 32 points. It is built with an Origin, classes, skill points, feats and Wealth, yet it receives none of the following: Wealth, mission gear, core abilities, contacts, Interests and Subplots. None of its character options can ever shift mission Caliber. It always starts with 1 action die and can never gain more. For every 2 levels you gain after taking this feat, your lieutenant gains 1 level. A personal lieutenant can never take the Animal Partner or Personal Lieutenant feats.</p><p>Your lieutenant always counts as one of your teammates, and its disposition toward you is Helpful.</p><p>If your lieutenant dies, you lose Reputation equal to your career level, or Net Worth equal to that number × $50,000, whichever applies to you. At the start of the next mission you create a new lieutenant NPC under these same rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Career Level 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 26700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

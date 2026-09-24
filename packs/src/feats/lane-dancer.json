@@ -1,0 +1,21 @@
+{
+	"_id": "45e2b778cfa166ca",
+	"_key": "!items!45e2b778cfa166ca",
+	"name": "Lane Dancer",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>At the controls of a ground or personal ground vehicle, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open). In a chase in a ground vehicle, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Drive focus (ground), Daredevil",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

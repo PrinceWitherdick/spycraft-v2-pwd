@@ -1,0 +1,21 @@
+{
+	"_id": "6dab7c823b37e406",
+	"_key": "!items!6dab7c823b37e406",
+	"name": "Firefighter Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>You make Fortitude saves against extreme heat only half as often as normal. Stress damage you take from fire is halved (rounded down), and so is each visual range penalty you suffer from smoke. You also gain a +4 insight bonus with Reflex saves to avoid catching fire and with Fortitude saves against smoke inhalation.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Science (Engineering) 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

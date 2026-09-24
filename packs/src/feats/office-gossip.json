@@ -1,0 +1,21 @@
+{
+	"_id": "b662bf50db5c27ae",
+	"_key": "!items!b662bf50db5c27ae",
+	"name": "Office Gossip",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Once per mission for each Tradecraft feat you have, you may make a Request check with no action die spent. Taking 10 with Request checks is also allowed for you.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 12, Career Agent",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "5721a73caec07c0e",
+	"_key": "!items!5721a73caec07c0e",
+	"name": "Personal Stash",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>While you're in your home, your Gear checks gain a bonus equal to the number of Gear feats you have. Also, one Gear check per session made at home costs you no Reserve Common Item.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Pack Rat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "78698f0f1ba92d70",
+	"_key": "!items!78698f0f1ba92d70",
+	"name": "Horde Supremacy",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>You and each of your teammates gain a +2 morale bonus to damage with attacks made within CQB Range. Whenever an opponent in your line of sight would have its Initiative Count increased, it rises by only half that amount (rounded down).</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Horde Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

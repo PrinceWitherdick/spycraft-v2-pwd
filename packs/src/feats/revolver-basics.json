@@ -1,0 +1,21 @@
+{
+	"_id": "68f3c1784569fa83",
+	"_key": "!items!68f3c1784569fa83",
+	"name": "Revolver Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>A readied revolver in your hands can fire in Burst mode. While you hold a readied revolver loaded with just 1 shot, you get a +4 gear bonus on all Intimidate checks. Once per round, you may fully reload a revolver as a free action.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Handgun)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

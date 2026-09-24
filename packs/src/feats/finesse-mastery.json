@@ -1,0 +1,21 @@
+{
+	"_id": "3f9a1082e25a08db",
+	"_key": "!items!3f9a1082e25a08db",
+	"name": "Finesse Mastery",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>You add 1 to your threat range with melee attacks.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +6, Finesse Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

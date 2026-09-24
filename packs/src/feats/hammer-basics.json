@@ -1,0 +1,21 @@
+{
+	"_id": "8571daca10ef2eae",
+	"_key": "!items!8571daca10ef2eae",
+	"name": "Hammer Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>A readied hammer in your hands gains the armor-piercing (2) quality, and you get a +2 gear bonus on Intimidate checks while holding it.</p><p><strong>Driving Stance (Stance):</strong> Every melee hit you land in this stance pushes the opponent 5 ft. away from you; if that square is occupied or blocked, the opponent takes 1d4 subdual damage instead. When the opponent is pushed, you may follow by moving 5 ft. toward them.</p><p><strong>Crush! (Trick):</strong> As a full action, make a Standard Attack with a hammer at +2 to the attack check and +5 damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

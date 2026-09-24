@@ -1,0 +1,21 @@
+{
+	"_id": "ba5119c5b95b00d2",
+	"_key": "!items!ba5119c5b95b00d2",
+	"name": "Duct Tape and Bubblegum",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>While you're piloting or riding in a vehicle, it gains a bonus with Damage saves equal to half your Mechanics ranks (rounded up). A vehicle can benefit from only 1 Duct Tape and Bubblegum feat at a time.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Mechanics 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

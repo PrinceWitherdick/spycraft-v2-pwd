@@ -1,0 +1,21 @@
+{
+	"_id": "98f7f833d3790ff5",
+	"_key": "!items!98f7f833d3790ff5",
+	"name": "Tough Luck",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Each opponent you target with your Black Cat feat must spend 1 more action die than normal to activate each threat he scores.</p>",
+		"source": "Spycraft 2.0 Rulebook p193",
+		"tree": "chance",
+		"prerequisites": "Career Level 9, Jinx",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

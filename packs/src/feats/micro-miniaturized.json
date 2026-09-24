@@ -1,0 +1,21 @@
+{
+	"_id": "9b7780c76c47699b",
+	"_key": "!items!9b7780c76c47699b",
+	"name": "Micro-Miniaturized",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Whenever you build or request a gadget, each of its Mechanisms counts as 1 Size category smaller, and the gadget may hold 1 more Mechanism than normal.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Extra Gear (Gadgets)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

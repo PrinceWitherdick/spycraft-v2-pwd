@@ -1,0 +1,21 @@
+{
+	"_id": "b0ffe4501f3186af",
+	"_key": "!items!b0ffe4501f3186af",
+	"name": "Bandage",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Medicine is always a class skill for you, and your Medicine/First Aid and Medicine/Stabilize checks lose the Gear (First Aid Kit) tag. If you do have a first aid kit when one of those checks succeeds, add your career level to the patient's career level to work out how many vitality points a special character regains. In combat, your error range with Medicine checks rises by only half the usual amount: +1 for First Aid and Stabilize, +3 for Surgery.</p>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

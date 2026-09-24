@@ -1,0 +1,21 @@
+{
+	"_id": "27351cd9ea88fdfc",
+	"_key": "!items!27351cd9ea88fdfc",
+	"name": "Fencing Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied 1-handed sword that has the finesse quality, you get a +2 gear bonus on skill checks for the Feint action and on melee attack checks for the Disarm action.</p><p><strong>Side Stance (Stance):</strong> Your next attack against an opponent you've successfully Feinted gains 1 die of sneak attack damage. While in this stance, your Defense drops by 1 and you can move no more than 20 ft. per round.</p><p><strong>Remiss (Trick):</strong> If a Standard Attack action with a 1-handed finesse sword misses without an error, you may immediately make 1 final attack with the same weapon against the same opponent.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

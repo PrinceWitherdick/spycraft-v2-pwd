@@ -1,0 +1,21 @@
+{
+	"_id": "59c7f732c89da3ab",
+	"_key": "!items!59c7f732c89da3ab",
+	"name": "Hustler",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Falsify and Manipulate gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p200",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 22100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

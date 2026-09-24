@@ -1,0 +1,21 @@
+{
+	"_id": "47abdfe84a2c0d2b",
+	"_key": "!items!47abdfe84a2c0d2b",
+	"name": "I Can Swim",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>From the level at which you take this feat onward, you don't have to spend skill points when you receive them. Instead, as a free action right before any skill check, you may spend banked skill points on ranks in the skill you're about to use, up to your normal maximum rank. Any points still unspent must be spent before you gain your next level.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

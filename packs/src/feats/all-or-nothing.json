@@ -1,0 +1,21 @@
+{
+	"_id": "5c69704f8fadd058",
+	"_key": "!items!5c69704f8fadd058",
+	"name": "All or Nothing",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Once per session, before you roll, you may widen both the roll's threat range and its error range by 5. Should the roll produce an error, your opponent can activate it as a critical failure or miss, even when the result would otherwise have succeeded.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

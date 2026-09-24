@@ -1,0 +1,21 @@
+{
+	"_id": "c1ca1c4ea5bdd7f2",
+	"_key": "!items!c1ca1c4ea5bdd7f2",
+	"name": "Mark of Turmoil",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>You gain a +1 bonus with every melee damage roll. When checking the prerequisites of Melee Combat feats, your base attack bonus and career level each count as 3 higher. Any character with 2 or more Melee Combat feats begins with a disposition toward you 2 grades worse than normal.</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "Career Level 1 only",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

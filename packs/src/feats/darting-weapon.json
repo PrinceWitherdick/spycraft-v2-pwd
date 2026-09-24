@@ -1,0 +1,21 @@
+{
+	"_id": "db9305d7439d4894",
+	"_key": "!items!db9305d7439d4894",
+	"name": "Darting Weapon",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>When your Initiative Count begins, you may gain 1 final attack, either melee or hurled. If you do, all your attack and skill checks, the final attack included, take a -2 penalty for 1 full round.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BAB +3, 1 Melee Combat feat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

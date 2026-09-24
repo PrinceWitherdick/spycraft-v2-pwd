@@ -1,0 +1,21 @@
+{
+	"_id": "3972786a5715eab9",
+	"_key": "!items!3972786a5715eab9",
+	"name": "Forest Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in forest terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. When you set traps there, your Survival skill grants a synergy bonus to the Security/Installation checks. Ambushes you plan in forest terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in forest terrain is worked out as though your Speed were 10 ft. higher, and while you're in a forest, clubs and spears count as Common Items for you.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "98d308c6b0a245e6",
+	"_key": "!items!98d308c6b0a245e6",
+	"name": "Mingling Basics",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>You may always use Dexterity as the key attribute for Blend/Stealth checks. Stealth checks you make in public gain a synergy bonus that equals the Size Rating of the crowd. Failing that check doesn't make you flat-footed.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Blend 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "cb8ab5a8a5fd301b",
+	"_key": "!items!cb8ab5a8a5fd301b",
+	"name": "Candidate",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>Raise each of your 2 lowest attributes by 1. If attributes are tied, you choose which of them rise.</p>",
+		"source": "Spycraft 2.0 Rulebook p210",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 1 only",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

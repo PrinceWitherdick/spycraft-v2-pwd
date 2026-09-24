@@ -1,0 +1,21 @@
+{
+	"_id": "6f5c886f5fb374e0",
+	"_key": "!items!6f5c886f5fb374e0",
+	"name": "Hold Out",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>When you're the Prey in a brainwashing or interrogation, the starting Lead is 1 higher, and you may pick any Prey Strategy even if you don't meet its requirements. During such a Conflict, you may also accept a 1-point increase to the error range of your Conflict skill check; if you do, the current round lasts twice as long.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

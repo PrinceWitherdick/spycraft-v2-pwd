@@ -1,0 +1,21 @@
+{
+	"_id": "b6c54694aab2f74b",
+	"_key": "!items!b6c54694aab2f74b",
+	"name": "Gunslinger's Eye",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>As a free action, you may size up any character to learn their ranged attack bonus, Initiative bonus and how many Ranged Combat feats they have. The target may spend 1 action die for each of these details to keep it hidden. Each session you get as many uses as you have Ranged Combat feats, and you can't use it on the same character more than once per mission.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "2 Ranged Combat feats",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

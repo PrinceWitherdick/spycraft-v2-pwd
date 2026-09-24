@@ -1,0 +1,21 @@
+{
+	"_id": "d7c21b9e42b40b8f",
+	"_key": "!items!d7c21b9e42b40b8f",
+	"name": "Flawless Identity",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain a number of specific, named alternate identities equal to your starting action dice. Each comes with full background documentation equal to a cover identity with a Power Rating of 6. You define the identities when you take this feat and can replace them only during a mission's Intel Phase. Each identity has 1 Profession focus and 2 Interests, chosen when the identity is created, which you can use only while you're in that identity.</p><p>Getting into character takes 1 minute and 1 action die; dropping back to your own identity takes 1 free action. While in character, your real personality is buried but still directs what you do. You keep all your feats and skill ranks, but may choose to suppress or lower any of them to suit the role. You answer questions as the identity would, and denying knowledge of things you did out of character or as another identity doesn't count as lying. Each identity sincerely remembers harmless, hard-to-check activities that fill the gaps in its history, and instinctively avoids situations and actions that could expose it (such as ones needing skills the identity doesn't have). While you're in character, only a successful brainwashing attempt can uncover your true personality, and even that only proves you aren't who you claim to be.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "c82c57319a1ed714",
+	"_key": "!items!c82c57319a1ed714",
+	"name": "Mingling Mastery",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>On Blend/Stealth checks, each penalty for balancing, moving or speaking is halved (rounded down). Your Stealth checks lose the Disposition tag. When you're in a crowd of 500 or more people, a successful Stealth check makes you invisible rather than hidden.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Blend 9, Mingling Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

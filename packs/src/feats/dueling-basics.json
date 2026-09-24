@@ -1,0 +1,21 @@
+{
+	"_id": "4a7d40b380059c0c",
+	"_key": "!items!4a7d40b380059c0c",
+	"name": "Dueling Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>During your Initiative Count, you may pick 1 opponent you're aware of; you get a +2 dodge bonus to Defense against that opponent's attacks for 1 full round. If you don't pick anyone, you instead get a +1 dodge bonus against all attacks for 1 full round. Also, once per round, you may make a melee attack against an opponent up to 5 ft. beyond your Reach, but you're flat-footed if that attack misses.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BDB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

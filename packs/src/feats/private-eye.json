@@ -1,0 +1,21 @@
+{
+	"_id": "150902dee5523c9d",
+	"_key": "!items!150902dee5523c9d",
+	"name": "Private Eye",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Investigation and Security gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p201",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 22400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

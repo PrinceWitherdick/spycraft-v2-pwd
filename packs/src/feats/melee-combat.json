@@ -1,0 +1,12 @@
+{
+	"_id": "575bdaebed37d23c",
+	"_key": "!folders!575bdaebed37d23c",
+	"name": "Melee Combat",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

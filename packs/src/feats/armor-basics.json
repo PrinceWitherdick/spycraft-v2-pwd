@@ -1,0 +1,21 @@
+{
+	"_id": "86f1186643107e5e",
+	"_key": "!items!86f1186643107e5e",
+	"name": "Armor Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Pick one armor type: partial, moderate or full. Armor of that type works better for you while you wear it:</p><ul><li><strong>Partial:</strong> +1 DR against melee weapons, Defense penalty reduced by 2 (minimum 0), ACP reduced by 1 (minimum 0), and the armor's Notice/Search DC rises by 4.</li><li><strong>Moderate:</strong> +1 DR against ranged weapons, ACP reduced by 2 (minimum 0), and Speed penalty reduced by 5 ft.</li><li><strong>Full:</strong> +2 DR against both melee and ranged weapons, and ACP reduced by 1 (minimum 0).</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

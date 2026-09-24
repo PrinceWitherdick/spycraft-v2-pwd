@@ -1,0 +1,21 @@
+{
+	"_id": "b4201880a15a8168",
+	"_key": "!items!b4201880a15a8168",
+	"name": "Signature Gear",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Pick 1 item you gained through Favored Gear. Skill checks and damage rolls you make with it gain a +1 morale bonus. A critical failure can't destroy the item, though damage still can.</p><p><em>Special:</em> You may take this feat more than once, each time for a different Favored Gear item.</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Career Level 6, Favored Gear",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

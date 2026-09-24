@@ -1,0 +1,21 @@
+{
+	"_id": "1500c1ac5e7c8437",
+	"_key": "!items!1500c1ac5e7c8437",
+	"name": "Quick Draw",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Up to twice each round, a Draw Weapon, Holster Weapon, Pick Up Weapon or Reload action costs you only a free action.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "993ca9e630663336",
+	"_key": "!items!993ca9e630663336",
+	"name": "Guts",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>You gain +4 on Forced March, Power Lifting and Speed Push checks, and you ignore every penalty from the fatigued condition. When you're sent to the Table of Ouch, your roll is 1d10 + the damage you took. In a campaign using the revolving door quality, if you're killed you come back 2d10 rounds into the next dramatic scene instead of waiting for the next mission.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "dcb1b127170b25c1",
+	"_key": "!items!dcb1b127170b25c1",
+	"name": "Practice Makes Perfect",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Pick 1 Mark of a Professional feat you have. On checks with the skills it covers, any natural roll under 10 that isn't an error counts as a 10. When you do suffer an error with those skills, opponents must spend 1 more action die than normal to activate it as a critical failure.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 15, Mark of a Professional",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

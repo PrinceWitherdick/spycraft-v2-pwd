@@ -1,0 +1,21 @@
+{
+	"_id": "d5e5d20907d23ae6",
+	"_key": "!items!d5e5d20907d23ae6",
+	"name": "Horde Mastery",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>You and every teammate can each take one Pummel action per round as a half action, and all of you gain a +1 morale bonus on skill checks made as part of a Grapple action.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Horde Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

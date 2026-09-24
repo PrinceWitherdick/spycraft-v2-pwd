@@ -1,0 +1,21 @@
+{
+	"_id": "db75f1f9984dbf1c",
+	"_key": "!items!db75f1f9984dbf1c",
+	"name": "Stone Cold",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You always count as armed for Intimidate checks. Each time one of your attacks drops an opponent to 0 or fewer wound points, you gain a +1 bonus with Intimidate checks for the rest of the current combat (cumulative, maximum +4). You also gain a +1 bonus with Will saves made during combat.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Intimidate 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

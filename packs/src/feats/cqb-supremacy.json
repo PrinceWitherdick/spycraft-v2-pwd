@@ -1,0 +1,21 @@
+{
+	"_id": "250b0eda64aeb1c3",
+	"_key": "!items!250b0eda64aeb1c3",
+	"name": "CQB Supremacy",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Against an opponent within CQB Range who has up to 3/4 cover, your ranged attacks treat that cover as 1/4 less. While holding a readied ranged weapon, you get +5 on Initiative checks. And if a skill check for a Threaten action fails while you hold a readied ranged weapon, the weapon lets you immediately take 1 final attack against the target of that Threaten action.</p>",
+		"source": "Spycraft 2.0 Rulebook p183",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +12, CQB Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

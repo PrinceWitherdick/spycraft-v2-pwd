@@ -1,0 +1,21 @@
+{
+	"_id": "e002b19a88717ef0",
+	"_key": "!items!e002b19a88717ef0",
+	"name": "Techie",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Computers and Electronics gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p201",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 22600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

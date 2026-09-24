@@ -1,0 +1,21 @@
+{
+	"_id": "5003d2c5994b9d5f",
+	"_key": "!items!5003d2c5994b9d5f",
+	"name": "Everyday Genius",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>As a full action, pick any Basic Skill feat you don't have (virtual Basic Skill feats don't qualify). You have it as a temporary feat until the session ends. Each mission, you may do this once for every Advanced Skill feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 15, Unfair Advantage",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

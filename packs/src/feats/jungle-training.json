@@ -1,0 +1,21 @@
+{
+	"_id": "fe6edaabe15042d8",
+	"_key": "!items!fe6edaabe15042d8",
+	"name": "Jungle Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in jungle terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to Sneak/Hide checks you make in any non-urban terrain. Ambushes you plan in jungle terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in jungle terrain is worked out as though your Speed were 10 ft. higher.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

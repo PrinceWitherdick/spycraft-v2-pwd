@@ -1,0 +1,21 @@
+{
+	"_id": "4f1a2b81209cb5d6",
+	"_key": "!items!4f1a2b81209cb5d6",
+	"name": "Iron Will",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Your base Will save bonus rises by 3. For working out your subdual and stress damage thresholds, treat your Constitution and Wisdom as 3 points higher each.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

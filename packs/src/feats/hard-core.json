@@ -1,0 +1,21 @@
+{
+	"_id": "e3edd87c133f38c4",
+	"_key": "!items!e3edd87c133f38c4",
+	"name": "Hard Core",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>When the target NPC's disposition toward you is Aloof, Unfriendly or Hostile, you can make a 1-minute Impress/Influence check as a full action, and a 10-minute Impress/Influence check takes you only 1 minute.</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Cha 13",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

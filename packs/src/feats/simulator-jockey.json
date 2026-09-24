@@ -1,0 +1,21 @@
+{
+	"_id": "608ae5bfe68e3733",
+	"_key": "!items!608ae5bfe68e3733",
+	"name": "Simulator Jockey",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Your attack and skill checks made through a drone don't suffer the usual penalty, and you may take the Regroup action while operating a drone.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "chase",
+		"prerequisites": "Drive 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 17000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

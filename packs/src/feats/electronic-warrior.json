@@ -1,0 +1,21 @@
+{
+	"_id": "f0a3f945cbffaf0d",
+	"_key": "!items!f0a3f945cbffaf0d",
+	"name": "Electronic Warrior",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Every item among your Possessions and mission gear gains +2 to its Signal Rating. Electronic items among your Possessions and mission gear also have their range increment raised by 25% (rounded up).</p>",
+		"source": "Spycraft 2.0 Rulebook p199",
+		"tree": "gear",
+		"prerequisites": "Extra Gear (Electronics)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 20100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

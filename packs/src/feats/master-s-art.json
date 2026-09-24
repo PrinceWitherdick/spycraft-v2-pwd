@@ -1,0 +1,21 @@
+{
+	"_id": "fec908be314d4e2a",
+	"_key": "!items!fec908be314d4e2a",
+	"name": "Master's Art",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>Your unarmed damage increases by +1d6, and your base unarmed threat range becomes 17–20. The attribute you chose for Martial Arts now adds to your unarmed attack bonus and damage on top of your Strength modifier, and to your Defense and Initiative on top of your Dexterity modifier. The same attribute modifier can end up counting twice.</p>",
+		"source": "Spycraft 2.0 Rulebook p189",
+		"tree": "unarmedCombat",
+		"prerequisites": "Career Level 15, Martial Arts, 2 Unarmed Combat feats",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 11500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

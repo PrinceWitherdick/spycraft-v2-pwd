@@ -1,0 +1,21 @@
+{
+	"_id": "5ff9875b2572afcd",
+	"_key": "!items!5ff9875b2572afcd",
+	"name": "Mount Up",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>When your Defense and Reflex save bonuses are better than a mount's, the mount you're riding uses yours. While mounted, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open), and in a chase, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Survival 3, Daredevil",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "b559cc71d3424b8a",
+	"_key": "!items!b559cc71d3424b8a",
+	"name": "Talented",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Pick 1 Basic Skill feat, whether or not you have it. Both of its skills are always class skills for you. Whenever you buy 1 rank in either skill, you also gain 1 rank in the other, up to your maximum rank in each. Your result cap with both skills rises by 5.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "advancedSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

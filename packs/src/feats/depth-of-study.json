@@ -1,0 +1,21 @@
+{
+	"_id": "4dfce40a7f51ed3c",
+	"_key": "!items!4dfce40a7f51ed3c",
+	"name": "Depth of Study",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>You gain 2 extra skill focuses, 2 skill fortes, or 1 of each.</p><p><em>Special:</em> You may take this feat more than once, each time gaining 2 more focuses or fortes.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

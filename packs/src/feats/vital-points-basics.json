@@ -1,0 +1,21 @@
+{
+	"_id": "44755cf3e0db2871",
+	"_key": "!items!44755cf3e0db2871",
+	"name": "Vital Points Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain 6 points of sneak attack damage resistance. You also gain the stance and trick below.</p><p><strong>Guard Stance (Stance):</strong> Hurled, melee and unarmed attacks against you have their threat ranges reduced by 2 (minimum 20). You can't take Run actions or make Acrobatics/Tumble checks in this stance.</p><p><strong>Atemi (Trick):</strong> Make an unarmed Standard Attack. On a hit, it deals 1d6 subdual damage in place of your standard damage. On a threat or critical hit, the target also takes 1 point of temporary Strength, Dexterity or Wisdom damage (your choice) until the end of the current scene. This can't lower the attribute below half its normal score (rounded up).</p>",
+		"source": "Spycraft 2.0 Rulebook p190",
+		"tree": "unarmedCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 12600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

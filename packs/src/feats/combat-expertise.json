@@ -1,0 +1,21 @@
+{
+	"_id": "37956d9c65d05cae",
+	"_key": "!items!37956d9c65d05cae",
+	"name": "Combat Expertise",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>During your Initiative Count, as a free action, you may take a penalty to all your attack and skill checks of any amount up to your base Defense bonus. For 1 full round you gain a dodge bonus to Defense equal to that penalty (maximum +6).</p>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "BDB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

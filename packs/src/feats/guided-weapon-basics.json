@@ -1,0 +1,21 @@
+{
+	"_id": "a9f33bc4ff8c9408",
+	"_key": "!items!a9f33bc4ff8c9408",
+	"name": "Guided Weapon Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your guided attacks have double the range increment and 1 lower error range (minimum 1). When you request a guided weapon or ammunition for one, you get twice the usual number of shots. When you miss with a guided attack, roll deviation twice and use whichever result you prefer.</p>",
+		"source": "Spycraft 2.0 Rulebook p183",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Guided)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

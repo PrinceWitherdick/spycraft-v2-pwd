@@ -1,0 +1,21 @@
+{
+	"_id": "1d9e4b67c24a27d2",
+	"_key": "!items!1d9e4b67c24a27d2",
+	"name": "Knife Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>Drawing a knife is a free action for you, and every knife you carry counts as readied.</p><p><strong>Circling Stance (Stance):</strong> When you make a melee attack in this stance while at least 1 adjacent square is unoccupied, the target's dodge bonus to Defense is halved (rounded up) against it. Once the attack is resolved, you shift into an empty adjacent square you pick; this move is automatic.</p><p><strong>Between the Ribs (Trick):</strong> As a full action, make a Standard Attack with a knife; a hit deals 1 die of sneak attack damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

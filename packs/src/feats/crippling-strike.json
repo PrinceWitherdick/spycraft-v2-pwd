@@ -1,0 +1,21 @@
+{
+	"_id": "075651e103344a9c",
+	"_key": "!items!075651e103344a9c",
+	"name": "Crippling Strike",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>When your Cheap Shot trick succeeds against a vulnerable opponent, the opponent suffers an extra -1 penalty with each affected attack and skill check, or an extra -5 ft. penalty to Speed, whichever applies.</p>",
+		"source": "Spycraft 2.0 Rulebook p196",
+		"tree": "covert",
+		"prerequisites": "Sneak Attack 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 17900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

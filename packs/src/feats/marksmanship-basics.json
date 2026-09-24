@@ -1,0 +1,21 @@
+{
+	"_id": "12fde9d1af77bcc2",
+	"_key": "!items!12fde9d1af77bcc2",
+	"name": "Marksmanship Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Whenever you take the Aim action, you may also Brace as a free action. You can Brace even with no obvious surface to brace against, and while braced your Reflex save penalty is only -1 instead of the usual -4.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

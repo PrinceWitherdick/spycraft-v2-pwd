@@ -1,0 +1,21 @@
+{
+	"_id": "86d8b27382884620",
+	"_key": "!items!86d8b27382884620",
+	"name": "Mountain Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in mountain terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to Athletics/Climb checks made to scale a natural surface. Ambushes you plan in mountain terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in mountain terrain is worked out as though your Speed were 10 ft. higher, and you gain 5 points of falling damage resistance.</p>",
+		"source": "Spycraft 2.0 Rulebook p209",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 29300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

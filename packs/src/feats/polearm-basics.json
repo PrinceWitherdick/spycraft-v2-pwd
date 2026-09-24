@@ -1,0 +1,21 @@
+{
+	"_id": "1b17dd9332da62d0",
+	"_key": "!items!1b17dd9332da62d0",
+	"name": "Polearm Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied polearm, you get a +1 gear bonus to Defense, and you can attack adjacent opponents with it without the usual -5 penalty.</p><p><strong>Striking Stance (Stance):</strong> Once per round, when an opponent moves into a square adjacent to you, you may make 1 final melee attack against them. While in this stance you can move no more than 5 ft. per round.</p><p><strong>Fend (Trick):</strong> After any Standard Attack action with a polearm, hit or miss, you may immediately move 5 ft.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "0e1762a156051a3e",
+	"_key": "!items!0e1762a156051a3e",
+	"name": "Club Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied club, you can switch its damage between lethal and subdual without penalty. You also ignore the usual -2 attack check penalty for using an improvised club.</p><p><strong>Furious Stance (Stance):</strong> At the end of every round you spend in this stance, raise your Initiative Count by the number of melee attacks you made that round.</p><p><strong>Out of the Park (Trick):</strong> As a full action, make a Standard Attack with a club at +2 to the attack check and +2 damage, with your threat range increased by 2 for this attack.</p>",
+		"source": "Spycraft 2.0 Rulebook p179",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

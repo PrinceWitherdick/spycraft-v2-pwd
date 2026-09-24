@@ -1,0 +1,21 @@
+{
+	"_id": "c65b11cbb6794399",
+	"_key": "!items!c65b11cbb6794399",
+	"name": "Spear Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied spear, you get a +2 gear bonus on skill checks for the Bull Rush and Trip actions.</p><p><strong>Gripping Stance (Stance):</strong> You can wield 2-handed weapons in 1 hand, taking a -2 penalty on attack checks when you do.</p><p><strong>Spear Charge (Trick):</strong> As a full action, make a Standard Attack with a spear. Right before the attack you may move up to your Speed, and at least 10 ft. of that movement must be toward the target. The attack check takes a -2 penalty, but your threat range increases by 3 and you get +3 damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Exotic Edged)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

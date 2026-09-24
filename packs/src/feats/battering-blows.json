@@ -1,0 +1,21 @@
+{
+	"_id": "602ab88dd985b266",
+	"_key": "!items!602ab88dd985b266",
+	"name": "Battering Blows",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p><strong>Clobber (Grapple Trick):</strong> While holding a readied melee weapon, make an Athletics (Str) check at -2 (1-handed weapon) or -4 (2-handed weapon). On a success, you deal your standard unarmed damage and then the weapon's standard damage. You deal the weapon's damage once more if you have Darting Weapon, and once more again if you also have Flashing Weapon. Each time the target takes the weapon's damage, it is subject to the takedown quality. You then move the target into any unoccupied adjacent square you choose. Whether the check succeeds or fails, the grapple ends at once and you can't use attack actions against that opponent for the rest of the round.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "meleeCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 4600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

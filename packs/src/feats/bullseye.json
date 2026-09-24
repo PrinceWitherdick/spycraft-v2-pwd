@@ -1,0 +1,21 @@
+{
+	"_id": "afa45ea07e901bd1",
+	"_key": "!items!afa45ea07e901bd1",
+	"name": "Bullseye",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Before a ranged Standard Attack that uses only 1 shot, you may take a penalty on the attack check of any amount up to your Dexterity modifier + 2, gaining the same amount as bonus damage. If you miss, you're flat-footed.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "Dex 13",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

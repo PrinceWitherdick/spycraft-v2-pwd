@@ -1,0 +1,21 @@
+{
+	"_id": "ced3bf03873b1fdc",
+	"_key": "!items!ced3bf03873b1fdc",
+	"name": "Unfair Advantage",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Any insight bonus you receive on a skill check is 1 higher (+1).</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 6, 1 Basic Skill feat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "dfcf3abd9fd936af",
+	"_key": "!items!dfcf3abd9fd936af",
+	"name": "Attention to Detail",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>You may take 20 on a skill check whose error range is as wide as 1-2 (normally only checks with an error range of 1 allow it). When you take 20, your result cap doesn't apply. All of your secret checks also gain the Cross-Check tag.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

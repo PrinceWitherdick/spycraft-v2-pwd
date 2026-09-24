@@ -1,0 +1,21 @@
+{
+	"_id": "c73fdfe20648628a",
+	"_key": "!items!c73fdfe20648628a",
+	"name": "Mingling Supremacy",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Balancing, moving and speaking impose no penalty on your Blend/Stealth checks, and the penalties for your team and for sparse or barren terrain are halved (rounded down). When you're in a crowd of 50 or more people, a successful Stealth check makes you invisible rather than hidden.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Blend 15, Mingling Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

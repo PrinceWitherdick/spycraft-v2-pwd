@@ -1,0 +1,21 @@
+{
+	"_id": "1268f3b2cd8b6410",
+	"_key": "!items!1268f3b2cd8b6410",
+	"name": "Unlocked Potential",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Pick 1 skill. It is always a class skill for you, and your maximum rank in it rises by 3 (to your career level + 6). No other feat, ability or effect can raise this skill's maximum rank further. At Level 1 and at every new level, you must raise the chosen skill to its highest allowed rank before you spend skill points on any other skill.</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 1 only",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 24400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

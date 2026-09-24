@@ -1,0 +1,21 @@
+{
+	"_id": "74e27b0b6a05501b",
+	"_key": "!items!74e27b0b6a05501b",
+	"name": "Bludgeon",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>You may switch an attack's damage from lethal to subdual, or from subdual to lethal, without taking the usual -4 attack check penalty. When you switch lethal damage to subdual, your sneak attack damage may become subdual as well.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "covert",
+		"prerequisites": "Sneak Attack 1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 17700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

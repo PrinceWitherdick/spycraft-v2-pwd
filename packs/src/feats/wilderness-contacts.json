@@ -1,0 +1,21 @@
+{
+	"_id": "26f9ef4f449c04e3",
+	"_key": "!items!26f9ef4f449c04e3",
+	"name": "Wilderness Contacts",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain 1 contact of associate grade, with a wilderness theme of your choice (subject to GC approval). Networking/Contact checks that call on this contact take half the normal time (rounded down), and your error range with them drops by 2 (minimum 0). From then on, with GC approval, any new contact with a wilderness theme that you gain through the Networking skill starts at associate grade rather than acquaintance.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Networking 3, Survivalist",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 28200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "5fb352c1d261acea",
+	"_key": "!items!5fb352c1d261acea",
+	"name": "Sharpshooter Mastery",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your braced ranged attacks have their threat range increased by 1. The attack check penalty for the Called Shot trick is 3 lower for you (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +9, Sharpshooter Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

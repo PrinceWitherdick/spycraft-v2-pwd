@@ -1,0 +1,21 @@
+{
+	"_id": "4a81f1513182e3f7",
+	"_key": "!items!4a81f1513182e3f7",
+	"name": "Baby It",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>If a vehicle you're operating takes a critical hit, once per scene you may have it ignore the hit's effects for the rest of the scene. If the vehicle hasn't been repaired by then, the critical hit result takes effect at the start of the next scene. This doesn't stop the vehicle from suffering the same critical hit result again later.</p>",
+		"source": "Spycraft 2.0 Rulebook p193",
+		"tree": "chase",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

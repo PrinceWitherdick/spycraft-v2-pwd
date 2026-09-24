@@ -1,0 +1,21 @@
+{
+	"_id": "2efd317775b1cd4e",
+	"_key": "!items!2efd317775b1cd4e",
+	"name": "Sharpshooter Supremacy",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your aimed ranged attacks have their threat range increased by 2. Activating a critical hit with a ranged attack also costs you 1 fewer action die (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +15, Sharpshooter Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

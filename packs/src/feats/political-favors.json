@@ -1,0 +1,21 @@
+{
+	"_id": "1b4a22405c9fff83",
+	"_key": "!items!1b4a22405c9fff83",
+	"name": "Political Favors",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Once per mission, you can obtain 1 extradition Resource (Power Rating 6) with no Request check. You have it immediately.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Bureaucracy 12, Political Clout",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

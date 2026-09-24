@@ -1,0 +1,21 @@
+{
+	"_id": "de16c10b4bd0de72",
+	"_key": "!items!de16c10b4bd0de72",
+	"name": "Rolling Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>The Stand Up action is a free action for you and doesn't leave you flat-footed. You also gain the stance and trick below.</p><p><strong>Forward Stance (Stance):</strong> Each time you hit an opponent, your Initiative Count rises by 1. The only move actions you can take in this stance are Acrobatics/Jump checks and your bonus 5-ft. step.</p><p><strong>Roll (Trick):</strong> Move 5 ft., then take a Kick or unarmed Standard Attack action with a +1 bonus with its damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p189",
+		"tree": "unarmedCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 11600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

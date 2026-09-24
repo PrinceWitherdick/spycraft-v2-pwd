@@ -1,0 +1,21 @@
+{
+	"_id": "59ce4eddf29c9726",
+	"_key": "!items!59ce4eddf29c9726",
+	"name": "Polyglot",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain 2 more Cultures skill focuses. Your Cultures skill also grants a synergy bonus to all your Impress and Networking checks, even when the target comes from a region you have no focus for.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Cultures 4",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

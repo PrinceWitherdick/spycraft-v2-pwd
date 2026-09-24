@@ -1,0 +1,21 @@
+{
+	"_id": "991b5b346c0b57e9",
+	"_key": "!items!991b5b346c0b57e9",
+	"name": "Improvised Weapon Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>You get +3 on Gear checks to find improvised weapons, and you take no gear penalty on attack checks or damage when fighting with an improvised weapon.</p>",
+		"source": "Spycraft 2.0 Rulebook p181",
+		"tree": "meleeCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "c2f7428d77da031f",
+	"_key": "!items!c2f7428d77da031f",
+	"name": "Lucky Break",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Once per scene, when an attack or skill check aimed at you would hit or succeed by a margin of 1 or less, you may make it fail instead.</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

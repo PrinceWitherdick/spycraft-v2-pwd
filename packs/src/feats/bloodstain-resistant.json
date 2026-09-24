@@ -1,0 +1,21 @@
+{
+	"_id": "adc2a383efb20ec1",
+	"_key": "!items!adc2a383efb20ec1",
+	"name": "Bloodstain Resistant",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>While you're dressed to match your Lifestyle, your Defense gains a bonus equal to your Lifestyle appearance modifier, if that modifier is positive. You don't get this bonus while wearing armor whose Notice/Search DC is 'obvious.'</p>",
+		"source": "Spycraft 2.0 Rulebook p203",
+		"tree": "style",
+		"prerequisites": "Impress 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 24800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "2d2f6166923b3a59",
+	"_key": "!items!2d2f6166923b3a59",
+	"name": "One Hand on the Wheel",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Driving one-handed costs you no Maneuver check penalty. Each scene, you may also make one Maneuver check as a free action per Chase feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "chase",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "72e6b882535fd056",
+	"_key": "!items!72e6b882535fd056",
+	"name": "Armor Supremacy",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Armor Basics and Armor Mastery now apply to every armor type. Any armor you wear also gains +1 DR against melee and ranged attacks, and while armored you take no sneak attack damage.</p>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "BDB +6, Armor Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

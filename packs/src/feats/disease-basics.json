@@ -1,0 +1,21 @@
+{
+	"_id": "cb11e8d4fd589c38",
+	"_key": "!items!cb11e8d4fd589c38",
+	"name": "Disease Basics",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain 1 disease sample as a Possession (personal gear). Each option below becomes available at the listed career level:</p><ul><li><strong>Level 1+:</strong> chicken pox, cold, E. coli, minor infection</li><li><strong>Level 4+:</strong> influenza (flu)</li><li><strong>Level 7+:</strong> pneumonia</li><li><strong>Level 10+:</strong> dengue fever, moderate infection</li><li><strong>Level 13+:</strong> measles</li><li><strong>Level 16+:</strong> hantavirus, typhus fever</li><li><strong>Level 19+:</strong> Marburg hemorrhagic fever</li></ul><p>You can't accidentally infect yourself while creating a disease or preparing one for use, and you gain a +2 bonus with saves to resist diseases.</p>",
+		"source": "Spycraft 2.0 Rulebook p210",
+		"tree": "tradecraft",
+		"prerequisites": "Science (Genetics) 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

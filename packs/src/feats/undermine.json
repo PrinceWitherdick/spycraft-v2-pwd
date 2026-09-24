@@ -1,0 +1,21 @@
+{
+	"_id": "abab2aab1258243b",
+	"_key": "!items!abab2aab1258243b",
+	"name": "Undermine",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>A successful Taunt action from you also strips the target of the ability to spend action dice and gives him a morale penalty on Initiative and skill checks equal to your Charisma modifier. Both effects last 1 round for each Style feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Manipulate 9, Silver Tongue",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "bedda134cd080e42",
+	"_key": "!items!bedda134cd080e42",
+	"name": "Spider Supremacy",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Your climbing speed is your full Speed going up and twice your full Speed going down. Taking damage while climbing doesn't call for an extra Athletics/Climb check. Carrying a climbing kit lowers your Climb check DC by 5 and your error range by 1. If combat starts while you're climbing, opponents' skill checks to determine the surprise round take a morale penalty equal to your Covert feat count.</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Athletics 12, Spider Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

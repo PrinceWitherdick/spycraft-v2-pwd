@@ -1,0 +1,21 @@
+{
+	"_id": "8d5cfef952286172",
+	"_key": "!items!8d5cfef952286172",
+	"name": "The Dice are Hot",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>Your Streetwise/Gambling checks have no result cap, and your Gambling checks gain a synergy bonus equal to the number of action dice you currently hold. Your Lifestyle also increases by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

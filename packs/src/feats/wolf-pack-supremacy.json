@@ -1,0 +1,21 @@
+{
+	"_id": "bba0976665f7c9b7",
+	"_key": "!items!bba0976665f7c9b7",
+	"name": "Wolf Pack Supremacy",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Your threat range rises by 1 when you attack a flanked opponent. When you hit a flanked character, you deal 1 extra die of sneak attack damage (2 dice in total).</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "basicCombat",
+		"prerequisites": "Career Level 12, Wolf Pack Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 4300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

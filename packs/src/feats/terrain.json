@@ -1,0 +1,12 @@
+{
+	"_id": "e71f9cc302ad65b1",
+	"_key": "!folders!e71f9cc302ad65b1",
+	"name": "Terrain",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 1200000,
+	"color": null,
+	"flags": {}
+}

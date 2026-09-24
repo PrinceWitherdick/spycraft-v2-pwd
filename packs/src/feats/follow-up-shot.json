@@ -1,0 +1,21 @@
+{
+	"_id": "d6040f7cbd2a787a",
+	"_key": "!items!d6040f7cbd2a787a",
+	"name": "Follow-Up Shot",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When your Initiative Count begins, you may take 1 final attack using a firearm or heavy weapon. Doing so imposes a -2 penalty on all your attack and skill checks, the final attack included, for 1 full round.</p>",
+		"source": "Spycraft 2.0 Rulebook p183",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +3, 1 Ranged Combat feat",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

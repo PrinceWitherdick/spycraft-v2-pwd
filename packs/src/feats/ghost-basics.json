@@ -1,0 +1,21 @@
+{
+	"_id": "24a67c193bcdf05f",
+	"_key": "!items!24a67c193bcdf05f",
+	"name": "Ghost Basics",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>As part of a Hide/Sneak check, you may move up to double your Speed in feet. Your Acrobatics skill grants a synergy bonus with Sneak/Hide checks to slip past a security sensor, and your Sense Motive skill grants a synergy bonus with Hide checks to evade a living opponent. You suffer no penalty with Hide checks made while moving up to your full Speed.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Sneak 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

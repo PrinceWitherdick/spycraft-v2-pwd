@@ -1,0 +1,21 @@
+{
+	"_id": "c23fa17a4f5b072e",
+	"_key": "!items!c23fa17a4f5b072e",
+	"name": "Sharpshooter Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When you make a ranged attack against an opponent with up to 3/4 cover, that cover counts as 1/4 less against your attack. When a target's Size gives it a bonus to Defense, that bonus is halved (rounded down) against your ranged attacks.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

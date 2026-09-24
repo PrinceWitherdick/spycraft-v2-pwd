@@ -1,0 +1,21 @@
+{
+	"_id": "ff79eedbf5334943",
+	"_key": "!items!ff79eedbf5334943",
+	"name": "Ambush Mastery",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Your Sense Motive skill grants a synergy bonus with your Tactics/Ambush checks, and your threat range with Tactics/Ambush checks increases by 1. You may also rush a 1-minute ambush into 1 round, raising your error range by 2.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "covert",
+		"prerequisites": "Tactics 9, Ambush Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 17500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

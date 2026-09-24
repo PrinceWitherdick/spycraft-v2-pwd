@@ -1,0 +1,21 @@
+{
+	"_id": "02b6c644abf9e1ae",
+	"_key": "!items!02b6c644abf9e1ae",
+	"name": "Steel Rain",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Drawing a hurled weapon is a free action for you, and every hurled weapon you carry counts as readied. You may use the Burst trick, and take the Cover Fire and Suppressive Fire actions, with hurled weapons. You also get a +4 gear bonus on Stash Item checks for hurled weapons. None of this applies to a weapon with a blast increment, or to a weapon loaded with ammunition that has one.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Hurled)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

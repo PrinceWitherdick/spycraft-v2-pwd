@@ -1,0 +1,21 @@
+{
+	"_id": "cabe20777f6f08f0",
+	"_key": "!items!cabe20777f6f08f0",
+	"name": "Dueling Supremacy",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>You get a +2 dodge bonus to Defense. Every melee weapon hit you land on an opponent raises your Initiative Count by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BDB +4, Dueling Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

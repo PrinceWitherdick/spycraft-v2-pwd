@@ -1,0 +1,21 @@
+{
+	"_id": "7f78439afd206f14",
+	"_key": "!items!7f78439afd206f14",
+	"name": "Berserker Basics",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>As a full action, you can fly into a berserker rage that lasts 2d4+2 rounds. While it lasts, you are enraged and your Strength and Constitution scores each rise by 3. You can end the rage early by spending 1 half action to calm down. When the rage ends, you are exhausted for a number of minutes equal to the rounds you spent enraged. The number of rages you get each session is equal to your starting action dice.</p>",
+		"source": "Spycraft 2.0 Rulebook p185",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +1",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 9900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "369ff3fbcf811561",
+	"_key": "!items!369ff3fbcf811561",
+	"name": "Marksmanship Supremacy",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your CQB Range reaches 60 ft. Your range increment with firearms and heavy weapons doubles and with hurled weapons triples; these replace the range increases from Marksmanship Mastery.</p>",
+		"source": "Spycraft 2.0 Rulebook p184",
+		"tree": "rangedCombat",
+		"prerequisites": "BAB +6, Marksmanship Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

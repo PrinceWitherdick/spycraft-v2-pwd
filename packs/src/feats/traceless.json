@@ -1,0 +1,21 @@
+{
+	"_id": "18abd7d443369027",
+	"_key": "!items!18abd7d443369027",
+	"name": "Traceless",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Your Blend skill grants a synergy bonus with all Falsify checks. The DC of every skill check made to detect your presence or passage increases by the number of Covert feats you have. If you've already left and this raises the DC to 20 or more, only a character with the Tracking Basics feat can follow your trail. Any Complex Analysis Task examining your actions requires 2 more Challenges (maximum 10).</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Blend 6, Faceless",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "397871c3c3ad2743",
+	"_key": "!items!397871c3c3ad2743",
+	"name": "Superior Cover",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>When you have cover during your Initiative Count, you may take a -2 penalty to all attack and skill checks for 1 full round. In return you gain DR equal to your cover's Reflex save bonus, lasting 1 full round or until you lose the cover, whichever comes first.</p>",
+		"source": "Spycraft 2.0 Rulebook p177",
+		"tree": "basicCombat",
+		"prerequisites": "BDB +3, Battle Hardened",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "01fce8f95639e6a6",
+	"_key": "!items!01fce8f95639e6a6",
+	"name": "Misfortune",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>When your attack check against a player character or special character scores a threat that you leave unactivated rather than turning it into a critical hit, you can pay 1 action die; the target must then discard 1 action die. Against an NPC, the GC discards the die. You get one use per session for each Chance feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "Career Level 6, Lucky Break",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

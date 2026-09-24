@@ -1,0 +1,21 @@
+{
+	"_id": "510ada3d28587497",
+	"_key": "!items!510ada3d28587497",
+	"name": "Combat Mobility",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>You can take Standard Move actions away from adjacent opponents in combat. A Standard Move taken with a Total Defense action can carry you up to twice your Speed. When you Run, you may turn a number of times equal to your Dexterity modifier (minimum 1), with no turn sharper than 90 degrees.</p>",
+		"source": "Spycraft 2.0 Rulebook p174",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

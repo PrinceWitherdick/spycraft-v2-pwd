@@ -1,0 +1,21 @@
+{
+	"_id": "22abafcdeb17dd6b",
+	"_key": "!items!22abafcdeb17dd6b",
+	"name": "Political Immunity",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>Once per mission, you can obtain 1 legal immunity Resource (Power Rating 6) with no Request check. You have it immediately.</p>",
+		"source": "Spycraft 2.0 Rulebook p206",
+		"tree": "style",
+		"prerequisites": "Bureaucracy 18, Political Favors",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

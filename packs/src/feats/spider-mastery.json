@@ -1,0 +1,21 @@
+{
+	"_id": "5887c4d2b3b7e6f7",
+	"_key": "!items!5887c4d2b3b7e6f7",
+	"name": "Spider Mastery",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>You climb upward at up to half your full Speed and downward at your full Speed. You can try to catch yourself during a fall along any surface with a DC no higher than 40. Each die of falling damage you take deals 1 less point (minimum 1).</p>",
+		"source": "Spycraft 2.0 Rulebook p198",
+		"tree": "covert",
+		"prerequisites": "Athletics 6, Spider Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 19500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "9495247ae8f5652c",
+	"_key": "!items!9495247ae8f5652c",
+	"name": "Death Ride",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Your DR equals the number of Chase feats you have whenever you're at the controls of a vehicle or on a mount's back. Dropping to 0 or fewer wound points in that situation doesn't take you down right away: you stay alive and conscious until the vehicle or mount stops moving or is destroyed or killed (after which your injuries take their normal effect), or until your wound points hit a negative total at least equal to your Constitution score, which kills you at once.</p>",
+		"source": "Spycraft 2.0 Rulebook p194",
+		"tree": "chase",
+		"prerequisites": "Career Level 9, Con 15, Demolition Derby",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 15500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

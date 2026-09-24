@@ -1,0 +1,21 @@
+{
+	"_id": "9fbe2cf00d52f55f",
+	"_key": "!items!9fbe2cf00d52f55f",
+	"name": "Kicking Moves",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>You gain the tricks below.</p><p><strong>Back Flip (Trick):</strong> Take a Kick or unarmed Standard Attack action. On a hit, you may shift 5 ft., and your Defense gains a +1 dodge bonus lasting 1 full round; on a miss, you are flat-footed.</p><p><strong>Guillotine Kick (Trick):</strong> Take a Kick action with a -4 penalty with the attack check and your threat range increased by 1. A hit forces a Fortitude save (DC 10 + the damage dealt); on a failure, the target is sent reeling.</p><p><strong>Power Kick (Trick):</strong> Take a Kick action that has the armor-piercing (2) and takedown qualities.</p>",
+		"source": "Spycraft 2.0 Rulebook p188",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 11200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

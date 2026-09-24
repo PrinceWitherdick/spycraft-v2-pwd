@@ -1,0 +1,21 @@
+{
+	"_id": "aab890799a71b104",
+	"_key": "!items!aab890799a71b104",
+	"name": "Two-Weapon Basics",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Using only 1 hand for a skill check with the Hands-On tag costs you just -2. At the start of your Initiative Count, if you're armed with two different 1-handed weapons, you may gain 1 final attack with whichever of them you've attacked with fewer times this round (you choose on a tie). If you do, you take -2 on all attack and skill checks, the final attack included, for 1 full round.</p>",
+		"source": "Spycraft 2.0 Rulebook p178",
+		"tree": "basicCombat",
+		"prerequisites": "BAB +3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 3800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+{
+	"_id": "4aba69417700b0c7",
+	"_key": "!items!4aba69417700b0c7",
+	"name": "Flamethrower Basics",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your flamethrower attacks ignore the imprecise quality and use only half the normal number of shots (rounded up). You may also apply the Bounce trick to flamethrower attacks.</p>",
+		"source": "Spycraft 2.0 Rulebook p183",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Tactical)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 8000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

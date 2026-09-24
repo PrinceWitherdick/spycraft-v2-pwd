@@ -1,0 +1,21 @@
+{
+	"_id": "1e449a037f7c2ed6",
+	"_key": "!items!1e449a037f7c2ed6",
+	"name": "Diplomat",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Networking and Sense Motive gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p200",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 21800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

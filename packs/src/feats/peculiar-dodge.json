@@ -1,0 +1,21 @@
+{
+	"_id": "aa0be2ad694992cd",
+	"_key": "!items!aa0be2ad694992cd",
+	"name": "Peculiar Dodge",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>When an attack hits you, you may spend and roll 1 action die (it can't explode) before any threat from the attack is activated. An odd result turns the hit into a miss. This works once per session for each Chance feat you have, and at most once against any single hit.</p>",
+		"source": "Spycraft 2.0 Rulebook p192",
+		"tree": "chance",
+		"prerequisites": "Career Level 12, Misfortune",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 14700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

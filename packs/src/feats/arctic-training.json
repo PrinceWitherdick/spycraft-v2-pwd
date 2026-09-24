@@ -1,0 +1,21 @@
+{
+	"_id": "64e05a893e8f4f17",
+	"_key": "!items!64e05a893e8f4f17",
+	"name": "Arctic Training",
+	"type": "feat",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>While you're in arctic terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to Acrobatics/Climb checks made to keep your footing on natural surfaces. Ambushes you plan in arctic terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in arctic terrain is worked out as though your Speed were 10 ft. higher, and you gain 5 points of cold damage resistance.</p>",
+		"source": "Spycraft 2.0 Rulebook p208",
+		"tree": "terrain",
+		"prerequisites": "Survival 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e71f9cc302ad65b1",
+	"sort": 28500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

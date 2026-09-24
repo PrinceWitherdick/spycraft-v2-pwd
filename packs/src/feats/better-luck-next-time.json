@@ -1,0 +1,21 @@
+{
+	"_id": "a6ba3d34d5a4fcd1",
+	"_key": "!items!a6ba3d34d5a4fcd1",
+	"name": "Better Luck Next Time",
+	"type": "feat",
+	"img": "icons/sundries/gaming/dice-pair-white-green.webp",
+	"system": {
+		"description": "<p>When you spend a single action die to boost a skill check or save and that action die shows a natural 1, the die comes back to you once the action is resolved.</p>",
+		"source": "Spycraft 2.0 Rulebook p191",
+		"tree": "chance",
+		"prerequisites": "All or Nothing",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "18d73ccda11ec11f",
+	"sort": 13400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

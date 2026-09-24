@@ -1,0 +1,21 @@
+{
+	"_id": "9d94a8aa36bf9daf",
+	"_key": "!items!9d94a8aa36bf9daf",
+	"name": "Survivalist",
+	"type": "feat",
+	"img": "icons/tools/scribal/ink-quill-red.webp",
+	"system": {
+		"description": "<p>Your skill checks and Knowledge checks with Athletics and Survival gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+		"source": "Spycraft 2.0 Rulebook p201",
+		"tree": "basicSkill",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "94c3c89bfe4e2fed",
+	"sort": 22500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

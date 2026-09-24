@@ -1,0 +1,21 @@
+{
+	"_id": "522ef9329e4d4a87",
+	"_key": "!items!522ef9329e4d4a87",
+	"name": "Trick Shot",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>When you hit with a non-grenade hurled weapon that deals lethal damage, you may leave the opponent held instead of dealing damage. The only way to break free is a half-action Athletics (Str) check against a DC equal to the attack's damage. If a character is affected this way more than once in the same round, they make a single Athletics (Str) check against all of it, with a base DC set by the combined damage of every successful attack using this ability that round. You may also take the Strafe action with any non-grenade hurled weapon; each hit deals half damage (rounded up), and the action uses just 1 shot no matter how many targets you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p185",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Hurled)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 9800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

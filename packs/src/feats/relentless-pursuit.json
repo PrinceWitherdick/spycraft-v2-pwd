@@ -1,0 +1,21 @@
+{
+	"_id": "12bc4b0d038aea02",
+	"_key": "!items!12bc4b0d038aea02",
+	"name": "Relentless Pursuit",
+	"type": "feat",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>The Lead starts 2 lower when you're the Predator in a chase or manhunt, and every Strategy grants you the Lead Advantage.</p>",
+		"source": "Spycraft 2.0 Rulebook p195",
+		"tree": "chase",
+		"prerequisites": "Offensive Driving",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "2edfe2af2d8fc3df",
+	"sort": 16900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

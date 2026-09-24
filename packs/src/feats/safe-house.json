@@ -1,0 +1,21 @@
+{
+	"_id": "64a9c1762f725aa6",
+	"_key": "!items!64a9c1762f725aa6",
+	"name": "Safe House",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>As a scene begins, you may announce that a safe house is available to you. If you're in a city of at least 10,000 people, it lies within 10 miles; if not, it's in the closest city of that size, at a spot the GC picks. Treat it as a home at your Lifestyle – 2. You get 1 use of this per mission for each Tradecraft feat you have, and every safe house is gone once the mission ends.</p>",
+		"source": "Spycraft 2.0 Rulebook p211",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 3, Lifestyle 3",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 31200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

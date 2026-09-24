@@ -1,0 +1,21 @@
+{
+	"_id": "5768316ad19a73d3",
+	"_key": "!items!5768316ad19a73d3",
+	"name": "Lightning Reflexes",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Your base Reflex save bonus rises by 3. When you make an Initiative check, roll twice and use whichever result you like.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

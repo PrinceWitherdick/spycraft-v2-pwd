@@ -1,0 +1,21 @@
+{
+	"_id": "3d291927421d656b",
+	"_key": "!items!3d291927421d656b",
+	"name": "Too Ugly To Die",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain DR 2/—, but take a –4 synergy penalty with all Blend and Networking checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p207",
+		"tree": "style",
+		"prerequisites": "Career Level 3, Hard Core",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 27800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

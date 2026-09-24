@@ -1,0 +1,21 @@
+{
+	"_id": "d72d74be8d516973",
+	"_key": "!items!d72d74be8d516973",
+	"name": "Garrote Basics",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>With a readied garrote, your threat range on skill checks for the Grapple action rises by 2, and any opponent you successfully hold is automatically mute.</p><p><strong>Stalking Stance (Stance):</strong> You get +3 on Sneak checks made during combat, but you can move no more than 20 ft. per round.</p><p><strong>Tighten the Noose (Grapple Trick):</strong> When you score a threat or critical hit against an opponent you're holding, the target immediately starts making Fortitude saves as though it had already been holding its breath for a number of rounds equal to twice its Constitution score. This goes on until you let go, the target breaks free of the hold, or the target dies.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "Proficiency (Blunt)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 6100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

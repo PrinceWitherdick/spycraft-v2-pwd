@@ -1,0 +1,21 @@
+{
+	"_id": "951a15371c291cc9",
+	"_key": "!items!951a15371c291cc9",
+	"name": "Merciless",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>Once per round, you may take a Coup de Grace action against a helpless character as a free action.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Career Level 15, Executioner",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

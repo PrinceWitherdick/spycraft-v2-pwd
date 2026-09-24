@@ -1,0 +1,21 @@
+{
+	"_id": "9f1c4b8b71f04801",
+	"_key": "!items!9f1c4b8b71f04801",
+	"name": "Career Agent",
+	"type": "feat",
+	"img": "icons/sundries/documents/document-bound-white.webp",
+	"system": {
+		"description": "<p>You gain a +1 insight bonus with Fortitude, Reflex and Will saves. At the end of each mission, you also gain an extra +1 Reputation or +$50,000 Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p210",
+		"tree": "tradecraft",
+		"prerequisites": "Career Level 6",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "424d5708015aa35e",
+	"sort": 30200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

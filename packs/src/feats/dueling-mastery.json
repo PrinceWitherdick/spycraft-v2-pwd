@@ -1,0 +1,21 @@
+{
+	"_id": "deb695d7ae24f29a",
+	"_key": "!items!deb695d7ae24f29a",
+	"name": "Dueling Mastery",
+	"type": "feat",
+	"img": "icons/svg/sword.svg",
+	"system": {
+		"description": "<p>While you hold a readied melee weapon, you get +1 to Defense. Whenever an adjacent opponent attacks you and misses, that opponent's Initiative Count drops by 2. You can also attack with a melee weapon without losing the benefits of an unarmed combat stance.</p>",
+		"source": "Spycraft 2.0 Rulebook p180",
+		"tree": "meleeCombat",
+		"prerequisites": "BDB +2, Dueling Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "575bdaebed37d23c",
+	"sort": 5300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

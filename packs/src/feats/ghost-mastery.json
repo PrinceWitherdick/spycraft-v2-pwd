@@ -1,0 +1,21 @@
+{
+	"_id": "9a6bb42872b39c81",
+	"_key": "!items!9a6bb42872b39c81",
+	"name": "Ghost Mastery",
+	"type": "feat",
+	"img": "icons/svg/invisible.svg",
+	"system": {
+		"description": "<p>A Sneak/Hide check made while moving faster than your full Speed suffers a -4 penalty rather than the usual -8. A distracted observer suffers an extra -4 penalty with his Notice/Awareness or Search/Perception check against you. When you're hidden and have 3/4 scenery cover against an opponent, you count as invisible to that opponent.</p>",
+		"source": "Spycraft 2.0 Rulebook p197",
+		"tree": "covert",
+		"prerequisites": "Sneak 9, Ghost Basics",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "e3bfb02f4e3a6a6d",
+	"sort": 18700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

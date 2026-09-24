@@ -1,0 +1,21 @@
+{
+	"_id": "c61d1a806afc7845",
+	"_key": "!items!c61d1a806afc7845",
+	"name": "Photographic Memory",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>You can make Knowledge checks as active checks. Your Knowledge checks gain a +2 insight bonus and have a threat range of 19-20. You can take 10 on a Knowledge check by spending 1 round, or take 20 by spending 1 minute.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 1 only",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

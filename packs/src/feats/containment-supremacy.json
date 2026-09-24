@@ -1,0 +1,21 @@
+{
+	"_id": "b58793fd943ca869",
+	"_key": "!items!b58793fd943ca869",
+	"name": "Containment Supremacy",
+	"type": "feat",
+	"img": "icons/svg/combat.svg",
+	"system": {
+		"description": "<p>Every opponent in your line of sight has its Speed halved (rounded up to the nearest 5 ft.).</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+		"source": "Spycraft 2.0 Rulebook p176",
+		"tree": "basicCombat",
+		"prerequisites": "Containment Mastery",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "d1a0ff89f9a04fd4",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

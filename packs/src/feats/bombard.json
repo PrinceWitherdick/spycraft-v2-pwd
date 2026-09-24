@@ -1,0 +1,21 @@
+{
+	"_id": "529980df5a4f878b",
+	"_key": "!items!529980df5a4f878b",
+	"name": "Bombard",
+	"type": "feat",
+	"img": "icons/svg/target.svg",
+	"system": {
+		"description": "<p>Your indirect attacks have double the range increment and 1 lower error range (minimum 1), and the DC to reduce the damage they deal rises by 2. When you miss with an indirect attack, roll deviation twice and use whichever result you prefer.</p>",
+		"source": "Spycraft 2.0 Rulebook p182",
+		"tree": "rangedCombat",
+		"prerequisites": "Proficiency (Indirect Fire)",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "be339f95f3621229",
+	"sort": 7500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

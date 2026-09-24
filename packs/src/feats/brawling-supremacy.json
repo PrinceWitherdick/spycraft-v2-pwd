@@ -1,0 +1,21 @@
+{
+	"_id": "d83f095b3d0787da",
+	"_key": "!items!d83f095b3d0787da",
+	"name": "Brawling Supremacy",
+	"type": "feat",
+	"img": "icons/skills/melee/unarmed-punch-fist.webp",
+	"system": {
+		"description": "<p>When 2 or more of your non-final unarmed attacks hit one opponent during the same round, you gain 1 final attack against that opponent, which you make at once. You also gain the tricks below.</p><p><strong>One-Two (Trick):</strong> When your unarmed Standard Attack hits with a result that beats the target's Defense by 4 or more, you deal double damage.</p><p><strong>Sleeper Hold (Grapple Trick):</strong> As a free action, choose 1 opponent you are holding or pinning. They must make a Fortitude save (DC 15, +1 per consecutive round you have used this ability) or fall asleep for a number of minutes equal to your Strength modifier + 1d6.</p>",
+		"source": "Spycraft 2.0 Rulebook p187",
+		"tree": "unarmedCombat",
+		"prerequisites": "BAB +12, Brawling Basics, Brawling Moves",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "6a2f16e22bdcf438",
+	"sort": 10700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

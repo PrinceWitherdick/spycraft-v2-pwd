@@ -1,0 +1,21 @@
+{
+	"_id": "e9985525a060bf83",
+	"_key": "!items!e9985525a060bf83",
+	"name": "Mark of a Professional",
+	"type": "feat",
+	"img": "icons/tools/scribal/lens-blue.webp",
+	"system": {
+		"description": "<p>Pick 1 False Start feat you have. Checks with the skills it covers have their error range reduced by 1 (minimum 1), and unopposed checks with those skills take 1/2 the normal time (minimum 1 round).</p><p><em>Special:</em> You may take this feat more than once, each time for a different False Start feat you have.</p>",
+		"source": "Spycraft 2.0 Rulebook p202",
+		"tree": "advancedSkill",
+		"prerequisites": "Career Level 9, False Start",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "a9ef08e5877292ba",
+	"sort": 23700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

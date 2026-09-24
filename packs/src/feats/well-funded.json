@@ -1,0 +1,21 @@
+{
+	"_id": "da8f076a573d11d9",
+	"_key": "!items!da8f076a573d11d9",
+	"name": "Well-Funded",
+	"type": "feat",
+	"img": "icons/svg/item-bag.svg",
+	"system": {
+		"description": "<p>Once per mission while at home, you can produce an extra $200 × your Wealth. You may also take 10 on a Bureaucracy/Bribe check even when its error range is wider than 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p200",
+		"tree": "gear",
+		"prerequisites": "Silver Spoon",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "351438c732036254",
+	"sort": 21400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

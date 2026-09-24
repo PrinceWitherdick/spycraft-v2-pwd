@@ -1,0 +1,21 @@
+{
+	"_id": "1d57d422a913c28c",
+	"_key": "!items!1d57d422a913c28c",
+	"name": "High-Tech Contacts",
+	"type": "feat",
+	"img": "icons/skills/social/diplomacy-handshake.webp",
+	"system": {
+		"description": "<p>You gain 1 contact of associate grade, with a computer or technological theme of your choice (subject to GC approval). Networking/Contact checks that call on this contact take half the normal time (rounded down), and your error range with them drops by 2 (minimum 0). From then on, with GC approval, any new contact with a computer or technological theme that you gain through the Networking skill starts at associate grade rather than acquaintance.</p>",
+		"source": "Spycraft 2.0 Rulebook p205",
+		"tree": "style",
+		"prerequisites": "Networking 3, Techie",
+		"waived": false
+	},
+	"effects": [],
+	"folder": "dab19dd38366de21",
+	"sort": 25900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
