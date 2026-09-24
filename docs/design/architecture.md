@@ -21,7 +21,8 @@ The system id appears in `module/system-id.js` only. ESLint rejects it anywhere 
 **Actors:**
 - `agent`: a player character.
 - `npc`: a Game Control character. Standard or special, graded I–X by Threat Level.
-- `vehicle`: a vehicle, which a driver can be linked to.
+- `vehicle`: a vehicle on the map, which a driver can be linked to. It has the same columns as the
+  vehicle item, so a picked vehicle can become a token (M5).
 - Later, perhaps `organization` (five Power Ratings, for Infiltration and Faction gear limits) and a
   GC mission ledger.
 
@@ -30,8 +31,9 @@ The system id appears in `module/system-id.js` only. ESLint rejects it anywhere 
   Career Level is the sum.
 - `talent` and `specialty`: the two halves of an origin, each carrying its grants as data.
 - `feat`: with its tree, place in the chain, and prerequisites as structured data.
-- `weapon`, `armor`, `gear`: gear keeps the category code (E/G/R/S/T/V/W) and Caliber.
-- Likely later: `upgrade`, `gadget-mechanism`, `subplot`, `interest`, `contact`.
+- Gear (M4): `weapon`, `armor`, `gear` (Electronic, Resource, Security and Tradecraft picks), `kit`,
+  `mechanism` (gadget Mechanisms), `upgrade`, `ammunition` and `vehicle`. See "Gear (M4)" below.
+- Likely later: `subplot`, `interest`, `contact`.
 
 **Skills are not items.** The 30 skills are fixed (see `module/config.js`), so ranks, focuses and
 fortes live on the agent as `system.skills.<key>`. The **~100 checks** are a data table in
@@ -79,7 +81,6 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 **Known simplifications:**
 - A skill is a class skill if any class the agent has levels in lists it (p30). The book's stricter
   reading (p66) prices each point by the class it came from.
-- The Charisma adjustment to gear picks waits for M4.
 
 ## Rolls and the critical workflow (M2)
 
@@ -161,6 +162,90 @@ through the `spycraft-v2.changeCheck` user query (`CONFIG.queries`), rather than
   the leader's card (`cooperative` in the card state), where it restacks with the leader's own
   synergy.
 - **Secrecy.** Results from secret or passive cards show only as "Rolled" on the group card.
+
+## Gear (M4)
+
+**Rules** (pure, in `module/rules/`):
+- `gear-codes.js` reads the codes the pick tables print: street values (an `R` marks restricted
+  items), ammo codes, qualities, error/threat, Complexity, Size/Hands, weights, armor DR and
+  resistances, and the vehicle columns.
+- `weapons.js` holds Table 4.77 (each category's proficiency, key attribute, untrained penalty,
+  Damage save and fire modes), the vehicle weapon types that replace it for vehicle weapons
+  (p299–300), Table 4.80 (upgrade locations), and the weapon and vehicle quality catalogs with
+  their opposite pairs. A vehicle weapon stores its type in `subCategory`.
+- `gear.js` holds the gear system: mission picks with the Charisma adjustment, team picks, Common
+  Items, the Reserve, Possessions against Table 4.2, upgrades and trades, kits and the Gear tags,
+  Request and Gear checks, Reputation and Net Worth, liquidation, carrying capacity (Tables
+  4.3–4.4), worn armor and gadget housings (Table 4.66).
+
+**Items keep the columns as printed.** A weapon stores `errorThreat: "1–2/19–20"`, `ammo: "20M8,
+30M5"` and `qualities: "AP (2), TRP (+2)"`. `prepareDerivedData` reads the numbers the rules need
+(`errorRange`, `threatRange`, `qualityList`, `fireModes`, `locations`...). Derived names never
+shadow a stored column: the parsed Size letter is `sizeCategory`, because vehicles store `size`
+as printed ("L (2×3)").
+
+**How an agent owns gear.** Every gear item carries `pick`:
+- `source`: `mission`, `team`, `request`, `reputation`, `bundle`, `possession`, `lifestyle`, or
+  blank for gear that counts against nothing (found in the field, say).
+- `category`: the category its pick counts against, when that isn't the item's own. A kit, for
+  example, can come from any category (p217).
+
+The agent records the rest of the Intel Phase in `system.gear`:
+- Reserve picks per category and Reserve Common Items;
+- extra Reserve picks and Items from Caliber rises, which the Wisdom limit doesn't count;
+- the category given to a team pick;
+- picks traded for upgrades;
+- personal and mission Common Items, by name.
+
+**`deriveLoadout`** (`module/rules/gear.js`), called from `deriveAgent`, works out:
+- mission picks against the class codes and Charisma. Spending beyond a category's class picks
+  draws on the Charisma bonus when the allegiance allows that category (p221). Upgrades,
+  ammunition and vehicle weapons cost upgrades, not picks (p214, p301);
+- mission gear above the mission's Caliber (the team pick may be 1 higher);
+- Possessions fitted into Table 4.2's picks, a lower Caliber using a higher pick when it must;
+- Common Items and the Reserve against their limits;
+- upgrades per category against those that came with items plus traded picks. Upgrades and
+  vehicle weapons spend them;
+- weight, load and worn armor. DR and resistances stack; only the worst Defense and armor check
+  penalty from armor or load applies (p220); a shield's Defense bonus adds. A helmet's armor check
+  penalty applies to Vision checks instead (p235). Table 4.14's helmets, shields and other
+  protective gear have a `slot` and are worn like armor; its true upgrades (trauma plates,
+  tailoring and so on) have none, and change the piece they're installed in (p286–288);
+- the best kit of each kind;
+- Mechanisms per gadget housing against Table 4.66, when the housing is an owned item with a Size.
+
+`deriveAgent` puts armor and load into Defense, Reflex saves and Speed, and exposes
+`armorCheckPenalty` and a helmet's `visionPenalty` for the roll dialog.
+
+**Rolls:**
+- The check dialog has a **Gear** choice. Left on "the agent's own", a check with a Gear tag uses
+  the best owned kit of those the check names (Security's Disable takes an electronics,
+  mechanics, lockpicking or demolitions kit), or assumes other gear (a computer, a weapon) is at
+  hand. Without the gear, a Gear check takes −4 and a Gear Only check fails. A kit adds +1
+  (Grade II) and +5 to the cap (Grade III) (p103, p215).
+- Checks with the ACP tag take the armor check penalty, and checks with the Vision tag a helmet's.
+  A group check's preview counts both, and the agent's own kit, when it picks a team's roller.
+- **Request checks** and **Gear checks** roll from the Gear tab (`module/actions/gear.js`). They
+  spend the Reserve and, for Requests, action dice; roll the delivery time from Table 4.5; and post
+  a card.
+
+**The GC's panel:**
+- **New mission** sets the Caliber.
+- **Raise Caliber** also gives every player's agent, logged in or not, 1 Reserve pick and 3
+  Reserve Common Items (p223).
+- **End mission** deletes every agent's mission-sourced items, with whatever is installed in,
+  loaded into or housed in them. Possessions attached to them stay, detached. It then clears the
+  agents' Intel Phase record (p224), after the GM confirms.
+- Changing the Caliber re-derives every agent, since mission gear is checked against it.
+
+**Known simplifications:**
+- Split picks ("Any 2 Caliber I picks") and trading a pick down aren't tracked. Give the second
+  item no source.
+- Ammunition shows its cost per stockpile but isn't counted against the upgrade budget.
+- Upgrades are checked per category, not per item they came with.
+- A gadget housing that's a Common Item or armor has no Size on record, so its Mechanisms aren't
+  counted. Kits print their Size as a word, which is read.
+- Carrying capacity assumes a Medium agent.
 
 ## Combat (M5)
 

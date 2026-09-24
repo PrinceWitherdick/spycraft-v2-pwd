@@ -38,11 +38,16 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 - The parse stage (`npm run parse`), which reads `.extract/` into `packs/src/`, keeps written text
   on re-runs. `npm run overlap` checks the descriptions are in our own words.
 
-## M4: Gear
-- Pick allocation per mission (class codes, Charisma adjustment, Reserve picks, team picks).
-- Weapons, armor, vehicles and gear compendiums from Tables 4.9–4.62, with quality and ammo-code
-  parsers.
-- Kits, upgrades, and gadget housings with mechanisms.
+## M4: Gear (built; to be checked in a Foundry world)
+- Pick allocation per mission on a Gear tab: class codes, the Charisma adjustment, Reserve picks
+  and Items, team picks, upgrade trades, Common Items, and Possessions against Table 4.2.
+- Weapons, armor, vehicles and gear compendiums from Tables 4.9–4.62, with parsers for qualities,
+  ammo codes and the other table codes. Descriptions in our own words.
+- Kits, upgrades, ammunition, and gadget housings with Mechanisms.
+- Kits and the Gear tags on skill checks; armor and load on Defense, Reflex, Speed and ACP checks.
+- Request and Gear checks. New mission, Caliber rises and end of mission on the GC's panel.
+
+The simplifications left for later are listed under "Gear (M4)" in `docs/design/architecture.md`.
 
 ## M5: Combat
 - Fluid Initiative combat tracker.
