@@ -19,6 +19,15 @@
 	</section>
 
 	<section class="spycraft-gc-dice__row">
+		<button type="button" data-action="newMission" data-tooltip="{{localize 'spycraft.dice.newMissionHint'}}">
+			<i class="fa-solid fa-flag" inert></i> {{localize "spycraft.dice.newMission"}}
+		</button>
+		<button type="button" data-action="endMission" data-tooltip="{{localize 'spycraft.dice.endMissionHint'}}">
+			<i class="fa-solid fa-box-archive" inert></i> {{localize "spycraft.dice.endMission"}}
+		</button>
+	</section>
+
+	<section class="spycraft-gc-dice__row">
 		<label for="spycraft-gc-threat-level" data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</label>
 		<input id="spycraft-gc-threat-level" type="number" name="threatLevel" value="{{#if threatLevel.set}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
 		<label class="spycraft-gc-dice__toggle" data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">

@@ -9,6 +9,7 @@ import {
 	spendGcDice,
 	startSession
 } from "../actions/action-dice.js";
+import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
 import { postNote } from "../chat/cards.js";
 import { CALIBERS } from "../config.js";
 import { t } from "../i18n.js";
@@ -37,6 +38,8 @@ export class GcDicePanel extends SingletonApp {
 			adjust: GcDicePanel.#onAdjust,
 			hint: GcDicePanel.#onHint,
 			raiseCaliber: GcDicePanel.#onRaiseCaliber,
+			newMission: GcDicePanel.#onNewMission,
+			endMission: GcDicePanel.#onEndMission,
 			startSession: GcDicePanel.#onStartSession,
 			award: GcDicePanel.#onAward,
 			adjustAgent: GcDicePanel.#onAdjustAgent,
@@ -87,12 +90,29 @@ export class GcDicePanel extends SingletonApp {
 		await adjustGcDice(GC_GAINS.hint);
 	}
 
-	/** Raise the mission Caliber by one, which earns the GC 2 dice (p400). */
+	/**
+	 * Raise the mission Caliber by one, which earns the GC 2 dice (p400) and
+	 * gives each agent 1 Reserve pick and 3 Reserve Common Items (p223).
+	 */
 	static async #onRaiseCaliber() {
 		const caliber = getSetting(SETTINGS.missionCaliber);
 		if (caliber >= MAX_CALIBER) return;
 		await setSetting(SETTINGS.missionCaliber, caliber + 1);
-		await adjustGcDice(GC_GAINS.caliberStep);
+		await Promise.all([
+			adjustGcDice(GC_GAINS.caliberStep),
+			grantCaliberRise(1),
+			postNote(null, t("spycraft.dice.caliberRisen", { caliber: caliberNumeral(caliber + 1) }))
+		]);
+	}
+
+	/** Set the Caliber for a new mission (p429). */
+	static async #onNewMission() {
+		await newMission();
+	}
+
+	/** Return every agent's mission gear (p224). */
+	static async #onEndMission() {
+		await endMission();
 	}
 
 	/** Refill every logged-in player's agent and the GC's pool. */

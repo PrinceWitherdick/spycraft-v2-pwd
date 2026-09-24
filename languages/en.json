@@ -681,7 +681,14 @@
       "threatLevelHint": "Leave blank for the team's default ({default}). The GC may shift it by up to 2 ({min}–{max}). Agents get 1 extra die per 2 points it's above the team's average level.",
       "dramatic": "Dramatic scene",
       "dramaticHint": "In a dramatic scene the GC's dice explode on a 1 as well as on their maximum.",
-      "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}"
+      "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}",
+      "newMission": "New mission",
+      "newMissionHint": "Set the Caliber for a new mission. The previous mission's gear should be returned first.",
+      "endMission": "End mission",
+      "endMissionConfirm": "Return all mission gear? This deletes {count} mission item(s) from the agents and clears their Reserve, team picks and this mission's Common Items.",
+      "endMissionDone": "Mission gear returned: {count} item(s) removed.",
+      "caliberRisen": "Caliber rose to {caliber}. Each agent gains 1 Reserve pick in any category and 3 Reserve Common Items.",
+      "endMissionHint": "Return every agent's mission gear and clear their Reserve, team picks and this mission's Common Items."
     },
     "group": {
       "appTitle": "Group Check",

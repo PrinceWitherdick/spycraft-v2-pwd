@@ -1,23 +1,28 @@
 import { postCard, renderCard } from "../chat/cards.js";
-import { CATEGORY_LETTERS } from "../config.js";
+import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
+import { AgentModel } from "../data-models/agent.js";
 import { signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
 import {
 	DELIVERY_TIMES,
 	GEAR_CHECK_TARGET,
+	MISSION_SOURCES,
+	PERSONAL_SOURCES,
 	REQUEST_CASH_PER_POINT,
+	caliberRiseReserve,
 	deliveryTime,
 	requestCalibers
 } from "../rules/gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { SETTINGS, getSetting } from "../settings.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { agentDice, spendAgentDice } from "./action-dice.js";
 import { formDialog } from "./check.js";
 
 /**
- * The gear system in play (p221–222): Request checks and Gear checks in the
- * field.
+ * The gear system in play (p221–224): Request checks and Gear checks in the
+ * field, extra Reserve when the Caliber rises, and returning mission gear
+ * when the mission ends.
  */
 
 /** The gear dialogs' window icon. */
@@ -147,4 +152,97 @@ export async function gearCheck(actor) {
 		success
 	});
 	return postCard(actor, content, { rolls: [roll] });
+}
+
+/** @returns {Actor[]} Every agent a player owns, whether or not they're logged in. */
+const playerAgents = () => game.actors.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner);
+
+/**
+ * The Caliber rose by some steps: each player's agent gains 1 Reserve pick
+ * and 3 Reserve Common Items per step (p223), logged in or not.
+ * @param {number} steps
+ */
+export async function grantCaliberRise(steps) {
+	const { picks, items } = caliberRiseReserve(steps);
+	if (!picks && !items) return;
+	await Actor.implementation.updateDocuments(playerAgents().map((actor) => ({
+		_id: actor.id,
+		"system.gear.reserve.bonusPicks": actor.system.gear.reserve.bonusPicks + picks,
+		"system.gear.reserve.bonusItems": actor.system.gear.reserve.bonusItems + items
+	})));
+}
+
+/** The fields an owned item points with at the item it's installed in, loaded into or housed in. */
+const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing"];
+
+/**
+ * An agent's mission gear (p224): what came from mission, team, Request,
+ * Reputation and bundle picks, and what's installed in, loaded into or housed
+ * in it, since upgrades stay with their item (p214). Personal gear attached
+ * to it stays, and is detached.
+ * @param {Actor} actor
+ * @returns {{ids: string[], detach: object[]}} Items to delete, and updates for the ones to detach.
+ */
+function missionGearOf(actor) {
+	const ids = new Set(actor.items.filter((item) => MISSION_SOURCES.includes(item.system.pick?.source)).map((item) => item.id));
+	const attachedTo = (item) => ATTACHMENT_FIELDS.filter((field) => ids.has(item.system[field]));
+	// Follow the attachments down: a face shield in a helmet that came with a returned vest goes too.
+	let more;
+	do {
+		more = actor.items.filter((item) => !ids.has(item.id) && !PERSONAL_SOURCES.includes(item.system.pick?.source) && attachedTo(item).length);
+		for (const item of more) ids.add(item.id);
+	} while (more.length);
+	const detach = actor.items.filter((item) => !ids.has(item.id) && attachedTo(item).length)
+		.map((item) => ({ _id: item.id, ...Object.fromEntries(attachedTo(item).map((field) => [`system.${field}`, ""])) }));
+	return { ids: [...ids], detach };
+}
+
+/** The Intel Phase leftovers an agent records, reset to their defaults at the end of a mission. */
+const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems"];
+
+/** @returns {object} The update that resets MISSION_GEAR_FIELDS. */
+function clearedGear() {
+	const gear = AgentModel.schema.getField("gear");
+	return Object.fromEntries(MISSION_GEAR_FIELDS.map((key) => [`system.gear.${key}`, gear.getField(key).getInitialValue({})]));
+}
+
+/**
+ * End the mission (p224): every agent loses their mission gear and this
+ * mission's Common Items, Reserve, team pick and upgrade trades. Possessions
+ * and personal Common Items stay. The GM confirms first.
+ * @returns {Promise<number|null>} Items removed, or null if cancelled.
+ */
+export async function endMission() {
+	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
+	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
+	const confirmed = await foundry.applications.api.DialogV2.confirm({
+		window: { title: t("spycraft.dice.endMission") },
+		content: `<p>${t("spycraft.dice.endMissionConfirm", { count })}</p>`
+	});
+	if (!confirmed) return null;
+	await Promise.all(gear.map(async ({ actor, ids, detach }) => {
+		if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+		if (detach.length) await actor.updateEmbeddedDocuments("Item", detach);
+	}));
+	const cleared = clearedGear();
+	await Actor.implementation.updateDocuments(gear.map(({ actor }) => ({ _id: actor.id, ...cleared })));
+	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
+	return count;
+}
+
+/**
+ * Start a new mission at a Caliber the GM chooses (p429).
+ * @returns {Promise<number|null>} The Caliber set, or null if cancelled.
+ */
+export async function newMission() {
+	const current = getSetting(SETTINGS.missionCaliber);
+	const label = t("spycraft.dice.newMission");
+	const form = await formDialog("new-mission", {
+		caliberOptions: CALIBERS.map((caliber) => ({ value: caliber, label: caliberNumeral(caliber) })),
+		caliber: current
+	}, label, { label, icon: "fa-solid fa-flag", okIcon: "fa-solid fa-flag" });
+	if (!form) return null;
+	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
+	await setSetting(SETTINGS.missionCaliber, caliber);
+	return caliber;
 }
