@@ -1,0 +1,37 @@
+{
+	"_id": "32e0bb5cadf8af8c",
+	"_key": "!items!32e0bb5cadf8af8c",
+	"name": "Disguised gadget",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Adds the Mechanism's Power Rating to the gadget's Knowledge DC.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "8",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

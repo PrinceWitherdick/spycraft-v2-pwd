@@ -1,0 +1,37 @@
+{
+	"_id": "18967a21b11d1309",
+	"_key": "!items!18967a21b11d1309",
+	"name": "Vehicle defense system",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Deploys a defensive obstacle such as a spike dropper, oil slick or smokescreen. Outside a chase, every moving vehicle behind yours within 25 ft. × the Mechanism's Power Rating must succeed at a Maneuver check against the Crisis DC on the Maneuvering Room table. In a chase, if you're the Prey with a Lead no greater than the Mechanism's Power Rating, each Predator makes that same check when you deploy it. Either way, failure means a crash.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "5",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "3 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "02045f3e0d73400f",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

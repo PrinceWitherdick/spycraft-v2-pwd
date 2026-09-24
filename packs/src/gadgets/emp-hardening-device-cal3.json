@@ -1,0 +1,37 @@
+{
+	"_id": "d9cf4ec5533fbe44",
+	"_key": "!items!d9cf4ec5533fbe44",
+	"name": "EMP hardening (device)",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Fully protects 1 electronic device or vehicle against electro-magnetic pulse effects.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "02045f3e0d73400f",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,37 @@
+{
+	"_id": "2335e02045d0a174",
+	"_key": "!items!2335e02045d0a174",
+	"name": "Speed boost",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Raises your Speed by the Mechanism's Power Rating × 5 ft. If you have an alternate movement mode such as flying or swimming, you may apply it to that mode instead.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "2",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "10 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

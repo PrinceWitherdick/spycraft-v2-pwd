@@ -1,0 +1,37 @@
+{
+	"_id": "380cf29430396efd",
+	"_key": "!items!380cf29430396efd",
+	"name": "Silence",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You, or 1 item of up to Medium Size, make no sound at all, whether speaking or moving; even a stamped foot is silent. Observers without line of sight to you take a penalty on Notice and Search checks equal to twice the Mechanism's Power Rating, and their error range with those checks increases by its Power Rating.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "3",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "10 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

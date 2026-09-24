@@ -1,0 +1,37 @@
+{
+	"_id": "e639b9f0b3493b13",
+	"_key": "!items!e639b9f0b3493b13",
+	"name": "Self-destruct, remnants",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Destroys the Housing and all its other Mechanisms. You can trigger it instantly as a free action when using a Mechanism, or set it to go off at a chosen time within 5 minutes. The remnants model produces a harmless flash that anyone within 30 ft. notices if they can see it or a surface it lights up; identifying the gadget from what's left takes a Complex Analysis/Forensics Task with 3 Challenges, against the Housing's Notice/Search DC.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

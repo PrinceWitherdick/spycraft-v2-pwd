@@ -1,0 +1,37 @@
+{
+	"_id": "9fcead5eba69d2dc",
+	"_key": "!items!9fcead5eba69d2dc",
+	"name": "Incinerator, high-grade",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Flash-burns everything inside the Housing or a designated hidden compartment, and fireproofs that space's interior. Objects destroyed this way leave no forensic evidence.</p><ul><li><strong>Low-grade:</strong> destroys objects with a Damage save bonus of +5 or less and breaks those of +6 to +10.</li><li><strong>High-grade:</strong> destroys objects with a Damage save bonus of +10 or less and breaks those of +11 to +20.</li></ul><p>A character or animal caught in the effect makes a Fortitude save (DC 18 low-grade, DC 24 high-grade). On a failure the body is destroyed; on a success it takes 5d6 fire damage (low-grade) or 10d6 (high-grade). Doing this to a living character or animal counts as murder and costs the acting character 10 Reputation or $500,000 Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "3 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

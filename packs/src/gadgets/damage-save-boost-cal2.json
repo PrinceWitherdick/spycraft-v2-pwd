@@ -1,0 +1,37 @@
+{
+	"_id": "c834ba98fc1f1692",
+	"_key": "!items!c834ba98fc1f1692",
+	"name": "Damage save boost",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Raises the Housing's Damage save bonus as shown in its table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "+2",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

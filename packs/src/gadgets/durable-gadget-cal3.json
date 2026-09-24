@@ -1,0 +1,37 @@
+{
+	"_id": "d1b4c4be9beb5759",
+	"_key": "!items!d1b4c4be9beb5759",
+	"name": "Durable gadget",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Adds the Mechanism's Power Rating to the gadget's Damage save bonus.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "6",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "02045f3e0d73400f",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

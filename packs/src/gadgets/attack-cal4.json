@@ -1,0 +1,37 @@
+{
+	"_id": "1b5a10b5639b43e9",
+	"_key": "!items!1b5a10b5639b43e9",
+	"name": "Attack",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Makes an attack of any 1 damage type other than stress or subdual, chosen when you request the Mechanism, dealing 1d6 damage per Power Rating. It normally works as a standard ranged attack with the listed range increment. When you request the gadget you may instead make it a cone blast (reduce the Power Rating by 1) or a radius blast (reduce it by 2), using the listed blast increment. Using a blast Attack Mechanism destroys the gadget.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "40/+3",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "6",
+		"cap": "",
+		"range": "25 ft./10 ft.",
+		"sizeHands": "—/1h",
+		"battery": "1 use",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

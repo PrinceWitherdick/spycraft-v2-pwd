@@ -1,0 +1,37 @@
+{
+	"_id": "d0204d8b48daa5ea",
+	"_key": "!items!d0204d8b48daa5ea",
+	"name": "Chemical transfer",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Lets you apply 1 chemical sample stored in the gadget to 1 target character or surface. The sample is used up; loading a new one, of the same chemical or another, takes 3 full actions. Samples must be acquired separately.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+1",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "1 person",
+		"sizeHands": "—/1h",
+		"battery": "3 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

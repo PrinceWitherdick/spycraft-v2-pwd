@@ -1,0 +1,37 @@
+{
+	"_id": "b8cd2d6182bde922",
+	"_key": "!items!b8cd2d6182bde922",
+	"name": "Media-safe (gadget)",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Hides the Housing and Mechanisms, or the gadget's user, from audio, video and photographic recording, reducing the result cap of all recording skill checks.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "–10",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

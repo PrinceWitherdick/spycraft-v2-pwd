@@ -1,0 +1,37 @@
+{
+	"_id": "a7e997030751b65d",
+	"_key": "!items!a7e997030751b65d",
+	"name": "Defense boost",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Raises your Defense by the Mechanism's Power Rating.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "4",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "1 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "6b84ca20127df69b",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

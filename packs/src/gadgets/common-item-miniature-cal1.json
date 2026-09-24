@@ -1,0 +1,37 @@
+{
+	"_id": "a4a9b0207776013a",
+	"_key": "!items!a4a9b0207776013a",
+	"name": "Common Item, miniature",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Builds 1 Common Item of up to the Mechanism's Caliber into the Housing; you gain the item with the same Gadget pick. It can be at most 1 Size category larger than the Housing.</p><p>At the GC's discretion the item keeps its function and statistics and follows its normal rules, but its complexity rises by 15/+2 and its weight and battery life are halved (round up).</p><p>Concealing or readying the item takes 1 full action. While it's readied, the Housing can't be used and the gadget's Knowledge DC is halved (round up).</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "f9361fa99bf9ce3f",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

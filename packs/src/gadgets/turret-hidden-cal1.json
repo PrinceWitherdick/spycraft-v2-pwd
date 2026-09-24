@@ -1,0 +1,37 @@
+{
+	"_id": "50f1606ad146c2d5",
+	"_key": "!items!50f1606ad146c2d5",
+	"name": "Turret, hidden",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>The vehicle gains extra hardpoints equal to the Mechanism's Power Rating. They're normally concealed and benefit from the vehicle's gadget Knowledge DC, but become obvious once used.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "1",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "f9361fa99bf9ce3f",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

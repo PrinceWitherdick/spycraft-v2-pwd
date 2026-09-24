@@ -1,0 +1,37 @@
+{
+	"_id": "94809f1860acf88b",
+	"_key": "!items!94809f1860acf88b",
+	"name": "Proteus modification",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>The Housing can change into a second Housing of the same Size, gained with the same pick. The second Housing's Caliber must match the Mechanism's Caliber (a Caliber III version allows a Caliber III alternate Housing); Common Items count as Caliber I. The second Housing keeps its function and statistics, but its complexity rises by 15/+2. Switching Housings takes 2 full rounds, and damage to any one Housing applies to all of them.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "f9361fa99bf9ce3f",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

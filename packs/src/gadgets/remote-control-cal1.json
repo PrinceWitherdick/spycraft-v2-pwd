@@ -1,0 +1,37 @@
+{
+	"_id": "97f395898b462898",
+	"_key": "!items!97f395898b462898",
+	"name": "Remote control",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You can activate and operate the Housing and its Mechanisms from a remote with the Signal Power Rating and range increment shown in its table entry. At Caliber III the Housing also gains a walking Speed of 20 ft.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "4",
+		"cap": "",
+		"range": "100 ft.",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "f9361fa99bf9ce3f",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

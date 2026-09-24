@@ -1,0 +1,37 @@
+{
+	"_id": "dd1863876bfb478a",
+	"_key": "!items!dd1863876bfb478a",
+	"name": "Skill boost",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Raises 1 skill bonus, chosen when you request the gadget, by the Mechanism's Power Rating, and raises your result cap with that skill as shown in its table entry.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "2",
+		"cap": "+5",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "10 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "f9361fa99bf9ce3f",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

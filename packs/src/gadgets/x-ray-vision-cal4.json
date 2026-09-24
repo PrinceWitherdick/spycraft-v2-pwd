@@ -1,0 +1,37 @@
+{
+	"_id": "7426c454b6896400",
+	"_key": "!items!7426c454b6896400",
+	"name": "X-ray vision",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You can see through scenery and people whose combined Damage save bonus is no more than the Mechanism's Power Rating × 8, choosing which of them within that limit to see through.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "50/+4",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "3",
+		"cap": "",
+		"range": "per vision",
+		"sizeHands": "—/1h",
+		"battery": "4 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

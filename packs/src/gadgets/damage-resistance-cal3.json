@@ -1,0 +1,37 @@
+{
+	"_id": "8f638f33e347b29f",
+	"_key": "!items!8f638f33e347b29f",
+	"name": "Damage resistance",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You gain damage resistance against 1 damage type equal to the Mechanism's Power Rating.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "8",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "02045f3e0d73400f",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

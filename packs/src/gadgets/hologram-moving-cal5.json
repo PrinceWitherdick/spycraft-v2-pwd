@@ -1,0 +1,37 @@
+{
+	"_id": "980b32dd9f9a096d",
+	"_key": "!items!980b32dd9f9a096d",
+	"name": "Hologram, moving",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Projects an incorporeal image. When requested it holds 1 ready image of your choice (up to Large Size) and includes a commercial-grade camera: a still camera for the static model, a video camera for the moving model. Every image recorded after the first lowers the Mechanism's Power Rating by 1. Realizing the image is a hologram takes a Notice/Awareness or Search/Perception check against DC 5 × the Mechanism's Power Rating.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "55/+3",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "5",
+		"cap": "",
+		"range": "20 ft.",
+		"sizeHands": "—/2h",
+		"battery": "10 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "6b84ca20127df69b",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,37 @@
+{
+	"_id": "31e8945cbbf4b8c3",
+	"_key": "!items!31e8945cbbf4b8c3",
+	"name": "Gear pick, miniature",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Builds 1 non-vehicle gear pick of any category, up to the Mechanism's Caliber, into the Housing; you gain the pick with the same Gadget pick. It can be at most 1 Size category larger than the Housing.</p><p>At the GC's discretion the pick keeps its function and statistics and follows its normal rules, but its complexity rises by 15/+2 and its weight and battery life are halved (round up).</p><p>Concealing or readying the pick takes full actions equal to its Caliber. While it's readied, the Housing can't be used and the gadget's Knowledge DC is halved (round up). If the Housing is smaller than the pick, the pick's recoil value (if any) rises by 5.</p><p>If the pick covers several items (such as 10 shuriken from 1 weapon pick), you may put each miniaturized item in its own Housing.</p><p>Once a miniature gear pick is installed, these exclusive Mechanisms become available:</p><ul><li><strong>Ahead of its Time:</strong> Each Caliber lets you choose gear introduced up to 1 decade after the game's era (a Caliber II version in a 1920s game allows gear from the 1940s).</li><li><strong>Battery Life Boost:</strong> Extends the miniature pick's battery life or fuel range by the amount in its table entry.</li><li><strong>Power Rating Boost:</strong> Increases the miniature pick's Power Rating by the amount in its table entry.</li><li><strong>Result Cap Boost:</strong> Raises the miniature pick's result cap modifier as shown in its table entry.</li><li><strong>Upgraded:</strong> Adds up to 3 upgrades suited to a miniature gear pick already built into the Housing.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "/+0",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "02045f3e0d73400f",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

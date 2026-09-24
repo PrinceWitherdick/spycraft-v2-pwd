@@ -1,0 +1,37 @@
+{
+	"_id": "e5a8934a1f24ebf8",
+	"_key": "!items!e5a8934a1f24ebf8",
+	"name": "Sensor mask",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Partly or fully hides you, or suspicious gear you carry, from 2 kinds of security sensor chosen from these types: metal detector, x-ray sensor, chemical sniffer, heat sensor, electric eye, motion sensor, noise sensor, vibration sensor and pressure plate. When a security device of a chosen type targets you, to find or attack you, its Power Rating drops by this Mechanism's Power Rating (minimum 0).</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "",
+		"streetValue": "12/$600,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "8",
+		"cap": "",
+		"range": "self",
+		"sizeHands": "—/1h",
+		"battery": "10 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "d2a8370019102ab9",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

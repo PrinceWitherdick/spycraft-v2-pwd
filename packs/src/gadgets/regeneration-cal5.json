@@ -1,0 +1,37 @@
+{
+	"_id": "84f3e76b38a0a566",
+	"_key": "!items!84f3e76b38a0a566",
+	"name": "Regeneration",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>1 person recovers from 1 critical injury. Using it takes 1 full minute and concentration.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "60/+5",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "1 person",
+		"sizeHands": "—/1h",
+		"battery": "2 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "6b84ca20127df69b",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,37 @@
+{
+	"_id": "5481d5d35f5be38c",
+	"_key": "!items!5481d5d35f5be38c",
+	"name": "EMP",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Every electronic device or piece of magnetic media in range that has no Power Rating shorts out automatically. For each device that does have a Power Rating, roll 1d10; if the roll equals or beats that Power Rating, the device shorts out too.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "40/+3",
+		"year": "",
+		"streetValue": "15/$750,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "10d6 blast",
+		"sizeHands": "—/1h",
+		"battery": "1 use",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "d2a8370019102ab9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

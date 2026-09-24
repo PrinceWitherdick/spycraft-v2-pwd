@@ -1,0 +1,37 @@
+{
+	"_id": "b08a18583b4e67c3",
+	"_key": "!items!b08a18583b4e67c3",
+	"name": "Skill check",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>Makes 1 specific skill check, chosen when you request the gadget, with a skill bonus of Power Rating × 4 and no result cap. An automatic lockpick might make Security/Disable checks, for instance, or a fume sponge that absorbs chemical traces might make Analysis/Forensics checks to reveal who recently visited a place and what they did there. If the skill check has the gear (GER) or gear only (GRO) tags, the Mechanism's check ignores them.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "40/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "5",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "3 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "6b84ca20127df69b",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,37 @@
+{
+	"_id": "24bcb3e914c31ce6",
+	"_key": "!items!24bcb3e914c31ce6",
+	"name": "Incorporeal",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You become largely intangible. Physical attacks against you are touch attacks, and one that hits passes through you and deals no damage. Attacks and skill checks that need no physical contact target you normally, and incorporeal characters can target each other normally.</p><p>You can move freely through solid surfaces and objects, and can 'walk' or 'climb' through any material as if it were ground, stairs or ladders, but you can't float or fly above a physical surface. You must still hold your breath whenever your nose and mouth are obstructed. You ignore falling damage, but when you 'land' you sink into the surface a number of feet equal to the falling damage ignored.</p><p>If you stop being incorporeal while sharing space with a character or object:</p><ul><li>A limb inside an object leaves you entangled until you pull it free or become incorporeal again. A limb removed this way is lost for good and can't be reattached.</li><li>If your head or torso is inside an object, you drop immediately to –20 wound points.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "5 min.",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "6b84ca20127df69b",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

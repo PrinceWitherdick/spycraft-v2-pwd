@@ -1,0 +1,37 @@
+{
+	"_id": "5879fcff18392d2e",
+	"_key": "!items!5879fcff18392d2e",
+	"name": "Flight",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>You fly at a Speed of 60 ft. (30 ft. while climbing). You can't hover: in flight you must move at least 30 ft. each round. Turning more than 45 degrees takes a successful Acrobatics/Tumble check (DC 25), and you can never turn more than 90 degrees. While flying, your dodge bonus to Defense is halved (round down), you can't take Aim or Brace actions, and your Acceleration and Turning Ratings are each 4.</p>",
+		"source": "Spycraft 2.0 Rulebook p231",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "—/1h",
+		"battery": "1 hour",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "164359baf10bc3c6",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,37 @@
+{
+	"_id": "d7fdbc6ca0237826",
+	"_key": "!items!d7fdbc6ca0237826",
+	"name": "Healing",
+	"type": "mechanism",
+	"img": "icons/tools/tech/mouse-computer.webp",
+	"system": {
+		"description": "<p>1 person recovers wound points equal to the Mechanism's Power Rating, plus 1d8 vitality points per Power Rating. Using it takes 1 full minute and has the Concentration tag.</p>",
+		"source": "Spycraft 2.0 Rulebook p230",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "40/+3",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"powerRating": "1",
+		"cap": "",
+		"range": "1 person",
+		"sizeHands": "—/1h",
+		"battery": "3 uses",
+		"damageSave": "",
+		"housing": ""
+	},
+	"effects": [],
+	"folder": "eacb375d22d5f543",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
