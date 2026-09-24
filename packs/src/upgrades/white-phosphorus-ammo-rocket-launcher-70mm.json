@@ -1,0 +1,38 @@
+{
+	"_id": "d0b7da8a4d6f127e",
+	"_key": "!items!d0b7da8a4d6f127e",
+	"name": "White phosphorus ammo (Rocket launcher, 70mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>",
+		"source": "Spycraft 2.0 Rulebook p250",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Rocket launcher, 70mm",
+		"damage": "3d6 fire (AP 20)",
+		"errorThreat": "1–3/—",
+		"qualities": "BLS (15 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 9100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

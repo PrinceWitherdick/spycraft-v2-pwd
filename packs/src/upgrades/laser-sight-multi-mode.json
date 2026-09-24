@@ -1,0 +1,64 @@
+{
+	"_id": "497135d736bcd290",
+	"_key": "!items!497135d736bcd290",
+	"name": "Laser sight, multi-mode",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Houses both a standard and an infrared laser sight. Switching between them takes 1 free action.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "",
+		"streetValue": "$2,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 3,
+		"availableFor": "any firearm",
+		"location": "rail",
+		"time": "30 min.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 2700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

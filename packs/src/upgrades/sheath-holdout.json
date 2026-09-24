@@ -1,0 +1,64 @@
+{
+	"_id": "e3a557f6a757d161",
+	"_key": "!items!e3a557f6a757d161",
+	"name": "Sheath, holdout",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>A fake wallet, ankle rig or other easily hidden sheath. Readying a weapon from it takes 1 full action. Notice and Search checks to find a weapon in it have their DCs increased by 4.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any 1-handed hurled weapon",
+		"location": "",
+		"time": "N/A",
+		"group": "Melee and Hurled Weapon Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9d7bf5079150f074",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

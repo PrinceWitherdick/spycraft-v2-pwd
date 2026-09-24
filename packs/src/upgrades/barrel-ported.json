@@ -1,0 +1,64 @@
+{
+	"_id": "79afbbaa1e2952d0",
+	"_key": "!items!79afbbaa1e2952d0",
+	"name": "Barrel, ported",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Vents cut into the barrel tip bleed off muzzle blast, lowering the firearm's Recoil by 3.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any firearm except a holdout pistol or backup revolver",
+		"location": "barrel",
+		"time": "1 hr.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

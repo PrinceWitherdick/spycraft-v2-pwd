@@ -1,0 +1,64 @@
+{
+	"_id": "8a1717fceaed1454",
+	"_key": "!items!8a1717fceaed1454",
+	"name": "Trauma plates",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>A pair of ceramic or metal plate inserts, each about 10 in. × 12 in., that slide into a number of armors (those the armor table marks as accepting trauma plates). Fitting them takes 30 seconds and doesn't need a Modify check.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 4,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1970s",
+		"streetValue": "$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "armor",
+		"cost": 2,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "+1/+1",
+		"resistances": "",
+		"defensePenalty": "–1",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "–2",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

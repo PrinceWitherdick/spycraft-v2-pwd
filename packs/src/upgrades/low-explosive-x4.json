@@ -1,0 +1,38 @@
+{
+	"_id": "97006ad1a141109e",
+	"_key": "!items!97006ad1a141109e",
+	"name": "Low-explosive (×4)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Its damage is explosive, with a blast increment set by its blast quality. It can never make a target fail more than 1 Damage save, even when the target fails by 10 or more.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 4,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any bow or crossbow",
+		"damage": "2d8+1",
+		"errorThreat": "+2/—",
+		"qualities": "",
+		"cost": "3/9",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "9aaf6cc321abfb93",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "f43798aa5bc144c8",
+	"_key": "!items!f43798aa5bc144c8",
+	"name": "Slug, non-lethal",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A single heavy lead projectile with no special rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "14/+0",
+		"year": "",
+		"streetValue": "$50",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any shotgun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "2/6",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "65d4d8a88433716b",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

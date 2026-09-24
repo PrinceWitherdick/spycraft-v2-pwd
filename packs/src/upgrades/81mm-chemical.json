@@ -1,0 +1,38 @@
+{
+	"_id": "925032d3945a87af",
+	"_key": "!items!925032d3945a87af",
+	"name": "81mm chemical",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>On impact it releases 1 sample of the contagion loaded into it, which spreads as a gas (see Gas Spread and Dispersal). You acquire the contagion separately. Street value is largely up to the seller.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 9.1,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "per plot",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "per contagion",
+		"errorThreat": "—/—",
+		"qualities": "BLS (20 ft.)",
+		"cost": "2/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "50e8d5ebaad9550d",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

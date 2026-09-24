@@ -1,0 +1,64 @@
+{
+	"_id": "dc22a7be5ce18bb9",
+	"_key": "!items!dc22a7be5ce18bb9",
+	"name": "Camouflage",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>Camouflage paint on an armor or protective gear item, giving it the camouflage (CMF) vehicle quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$30",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "armor",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

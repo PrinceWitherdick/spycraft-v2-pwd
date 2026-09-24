@@ -1,0 +1,38 @@
+{
+	"_id": "c65acb42e29b88d9",
+	"_key": "!items!c65acb42e29b88d9",
+	"name": "Cluster ammo (Artillery, 155mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Scatters hundreds of bomblets over the target area. Every square within the listed blast radius of the impact point is attacked by 1 fragmentation grenade, using the heavy weapon attack's bonus.</p><p>A character who succeeds at the Reflex save for his square isn't safe yet: the GC rolls 1d20, and on 8 or less he dives into another square that's also hit, where he gets no second Reflex save.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$1,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Artillery, 155mm",
+		"damage": "special",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (200 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

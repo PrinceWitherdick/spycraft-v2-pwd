@@ -1,0 +1,64 @@
+{
+	"_id": "5b6ebc40e6ef8a5b",
+	"_key": "!items!5b6ebc40e6ef8a5b",
+	"name": "Control increase (stage II), kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>Adjustments to the suspension, hydraulics, braking or other handling systems. Each stage raises the vehicle's Turning Rating by 1. Stage II also gives the vehicle the uncomfortable quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 2,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Control Modifications",
+		"ground": {
+			"streetValue": "25%",
+			"time": "1 wk/×3",
+			"complexity": "30/+2"
+		},
+		"air": {
+			"streetValue": "125%",
+			"time": "1 month/×3",
+			"complexity": "60/+5"
+		},
+		"water": {
+			"streetValue": "125%",
+			"time": "1 month/×3",
+			"complexity": "55/+4"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "b9b20d199c226391",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

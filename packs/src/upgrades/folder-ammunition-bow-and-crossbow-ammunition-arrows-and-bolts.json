@@ -1,0 +1,12 @@
+{
+	"_id": "9aaf6cc321abfb93",
+	"_key": "!folders!9aaf6cc321abfb93",
+	"name": "Bow and Crossbow Ammunition (Arrows and Bolts)",
+	"type": "Item",
+	"folder": "63d6e48e737965b3",
+	"description": "",
+	"sorting": "a",
+	"sort": 100000,
+	"color": null,
+	"flags": {}
+}

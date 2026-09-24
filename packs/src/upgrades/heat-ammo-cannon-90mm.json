@@ -1,0 +1,38 @@
+{
+	"_id": "af78b2e2921a3878",
+	"_key": "!items!af78b2e2921a3878",
+	"name": "HEAT ammo (Cannon, 90mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A shaped charge that focuses its force forward, giving better armor penetration but a weaker blast than HE of the same size. Related rounds such as HEDP and HESH use this entry too. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$700",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 90mm",
+		"damage": "4d6 (AP 40)",
+		"errorThreat": "1–2/19–20",
+		"qualities": "BLS (5 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 3000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

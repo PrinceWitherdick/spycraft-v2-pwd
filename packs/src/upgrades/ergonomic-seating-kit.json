@@ -1,0 +1,64 @@
+{
+	"_id": "67bacf9c4d4d8e14",
+	"_key": "!items!67bacf9c4d4d8e14",
+	"name": "Ergonomic seating, kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>Replacement seats that give the vehicle the comfortable quality. It can go in any non-personal vehicle that doesn't have the ejection seats quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "General Modifications",
+		"ground": {
+			"streetValue": "$1,000",
+			"time": "8 hrs",
+			"complexity": "12/+0"
+		},
+		"air": {
+			"streetValue": "$1,000",
+			"time": "8 hrs",
+			"complexity": "12/+0"
+		},
+		"water": {
+			"streetValue": "$1,000",
+			"time": "8 hrs",
+			"complexity": "12/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7185af429c404bd",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

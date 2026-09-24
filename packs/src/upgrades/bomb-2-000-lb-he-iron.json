@@ -1,0 +1,43 @@
+{
+	"_id": "09c01a0317bcbb71",
+	"_key": "!items!09c01a0317bcbb71",
+	"name": "Bomb, 2,000-lb. HE iron",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"system": {
+		"description": "<p>A vehicle bomb is a metal-cased shell dropped from a fixed-wing aircraft, not a prepared explosive. It's fire-and-forget: the aircraft has to fly straight at and over the target so its momentum carries the bomb in. A few bombs are laser- or GPS-guided.</p><p>Bomb attacks use the Indirect proficiency with Intelligence; the untrained penalty is –14. Each Standard Attack takes 1 full action. Bombs drop only in Single-Shot mode, and no ability or other effect can change that. A miss deviates (see Deviation), and every bomb attack is subject to hang time (see Hang Time).</p><p>The bomb's range increment in feet equals the aircraft's current MPH. For example, a bomb released at 600 MPH has a 600-ft. range increment.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1950",
+		"streetValue": "R$3,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "vehicle",
+		"damage": "8d10 (AP 40)",
+		"errorThreat": "1–4/—",
+		"ammo": "1S1",
+		"recoil": "",
+		"range": "per MPH",
+		"sizeHands": "",
+		"qualities": "BLS (100 ft.), HDM, IMP, INA (–30), ONE",
+		"subCategory": "bomb",
+		"upgrades": 0,
+		"upgradeCost": 5,
+		"time": "1 hr",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "86f39c58ff0fe000",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

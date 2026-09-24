@@ -1,0 +1,38 @@
+{
+	"_id": "76f6f364a5c69f78",
+	"_key": "!items!76f6f364a5c69f78",
+	"name": "Smoke ammo (Artillery, 105mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Artillery, 105mm",
+		"damage": "",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (25 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

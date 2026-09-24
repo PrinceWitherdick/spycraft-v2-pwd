@@ -1,0 +1,64 @@
+{
+	"_id": "c5be3c091a255ad5",
+	"_key": "!items!c5be3c091a255ad5",
+	"name": "Security package (stage II), kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>Ballistic panels behind the bodywork and polycarbonate in place of the normal safety glass. Each stage raises the vehicle's Damage save bonus by +4.</p><ul><li><strong>Stage I:</strong> the vehicle gains the redundant systems (crew) quality, but its Acceleration Rating drops by 1 and its top MPH by 10% (rounded down).</li><li><strong>Stage II:</strong> the vehicle gains the redundant systems (engine, fuel) quality, but its Acceleration Rating drops by a further 1 and its top MPH by a further 5% (rounded down).</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 2,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Structural Modifications",
+		"ground": {
+			"streetValue": "$5,000 per 5-ft. sq.",
+			"time": "1 wk/×2",
+			"complexity": "25/+1"
+		},
+		"air": {
+			"streetValue": "N/A",
+			"time": "N/A",
+			"complexity": "N/A"
+		},
+		"water": {
+			"streetValue": "$10,000 per 5-ft. sq.",
+			"time": "2 wks/×2",
+			"complexity": "30/+2"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "85ed19bcbf078926",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

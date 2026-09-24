@@ -1,0 +1,38 @@
+{
+	"_id": "2e9518b98cf4d2b5",
+	"_key": "!items!2e9518b98cf4d2b5",
+	"name": "Non-lethal ammo (Grenade launcher, 40mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Rubber-coated balls, a beanbag or compacted metal powder that delivers impact with little penetration. It deals only subdual damage. If an attack with it suffers an error, an opponent may spend 2 action dice to make it deal lethal damage instead. An attack that deals more than 10 damage gains the takedown quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$55",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Grenade launcher, 40mm",
+		"damage": "5d6 subdual",
+		"errorThreat": "1–4/20",
+		"qualities": "",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 5700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

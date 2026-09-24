@@ -1,0 +1,12 @@
+{
+	"_id": "65d4d8a88433716b",
+	"_key": "!folders!65d4d8a88433716b",
+	"name": "Shotgun Ammunition (Shells)",
+	"type": "Item",
+	"folder": "63d6e48e737965b3",
+	"description": "",
+	"sorting": "a",
+	"sort": 300000,
+	"color": null,
+	"flags": {}
+}

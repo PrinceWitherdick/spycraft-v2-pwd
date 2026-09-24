@@ -1,0 +1,64 @@
+{
+	"_id": "b7e1791a481a97df",
+	"_key": "!items!b7e1791a481a97df",
+	"name": "Full auto, kit",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>The semi-automatic weapon is converted so it can fire in Burst and Full Auto modes. Its error range increases by 2.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "R$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 2,
+		"availableFor": "any SMG, semi-automatic rifle, or assault rifle not capable of Burst or Full Auto fire",
+		"location": "",
+		"time": "1 hr.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

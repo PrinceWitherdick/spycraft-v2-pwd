@@ -1,0 +1,64 @@
+{
+	"_id": "1da7613311f402b3",
+	"_key": "!items!1da7613311f402b3",
+	"name": "Reworked action III",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Each of these upgrades improves the weapon's internal mechanism one step:</p><ul><li>With the unreliable quality, it loses it.</li><li>With the dependable quality, it loses it and its error range drops by 1.</li><li>With neither, it gains dependable.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 3,
+		"availableFor": "any firearm",
+		"location": "",
+		"time": "3 days",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 3800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

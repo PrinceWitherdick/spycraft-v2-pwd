@@ -1,0 +1,38 @@
+{
+	"_id": "710a939b596dc2e3",
+	"_key": "!items!710a939b596dc2e3",
+	"name": "Smoke ammo (Cannon, 90mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$400",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 90mm",
+		"damage": "",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (20 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 3100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

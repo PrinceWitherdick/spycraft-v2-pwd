@@ -1,0 +1,38 @@
+{
+	"_id": "89ecad49e5e82fd2",
+	"_key": "!items!89ecad49e5e82fd2",
+	"name": "Carl Gustav high explosive",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 8.8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "R$120",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any rocket launcher",
+		"damage": "4d10 (AP 20)",
+		"errorThreat": "—/20",
+		"qualities": "BLS (10 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "b36b83079d9d25a9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

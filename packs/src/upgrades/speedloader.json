@@ -1,0 +1,64 @@
+{
+	"_id": "68cdc0aba316f366",
+	"_key": "!items!68cdc0aba316f366",
+	"name": "Speedloader",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Holds 1 full reload for a revolver, letting you fully Reload it with 1 half action. Refilling a speedloader takes the same time as reloading an ordinary revolver.</p>",
+		"source": "Spycraft 2.0 Rulebook p275",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$25",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any revolver",
+		"location": "",
+		"time": "N/A",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 6100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

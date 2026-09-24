@@ -1,0 +1,64 @@
+{
+	"_id": "b98d43c1132dec78",
+	"_key": "!items!b98d43c1132dec78",
+	"name": "Muzzle brake, handgun/SMG",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Fitted to the barrel tip, it vents muzzle blast upward and lowers the firearm's Recoil by 2. Removing it takes 1 full action.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any firearm with the TBR quality",
+		"location": "barrel",
+		"time": "1 full action",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

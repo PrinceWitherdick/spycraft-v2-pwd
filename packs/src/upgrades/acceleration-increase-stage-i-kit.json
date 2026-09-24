@@ -1,0 +1,64 @@
+{
+	"_id": "a12e960add55d5e6",
+	"_key": "!items!a12e960add55d5e6",
+	"name": "Acceleration increase (stage I), kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>A reliable tune-up of the fuel system, or a turbocharger, supercharger or new transmission. Each stage raises the vehicle's Acceleration Rating by 1. Stage II also lowers the vehicle's top MPH by 10% (rounded down).</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Engine Modifications",
+		"ground": {
+			"streetValue": "15%",
+			"time": "4 hrs",
+			"complexity": "12/+0"
+		},
+		"air": {
+			"streetValue": "30%",
+			"time": "3 days/×2",
+			"complexity": "20/+1"
+		},
+		"water": {
+			"streetValue": "20%",
+			"time": "8 hrs/×2",
+			"complexity": "15/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f4445195c345f8e6",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

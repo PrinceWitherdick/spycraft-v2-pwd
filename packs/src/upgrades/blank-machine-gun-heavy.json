@@ -1,0 +1,38 @@
+{
+	"_id": "87bcadcbdbc3e6c0",
+	"_key": "!items!87bcadcbdbc3e6c0",
+	"name": "Blank (Machine gun, heavy)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Fires no projectile, only noise and flash, but can still hurt up close. It deals full damage to a target in your square, 1/2 damage (rounded down) to an adjacent target, 1/4 damage (rounded down) to a target within 10 ft., and nothing farther away. Blank attacks always lose the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, heavy",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

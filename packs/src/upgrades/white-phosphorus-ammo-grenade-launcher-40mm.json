@@ -1,0 +1,38 @@
+{
+	"_id": "87f31548e72d5be7",
+	"_key": "!items!87f31548e72d5be7",
+	"name": "White phosphorus ammo (Grenade launcher, 40mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$125",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Grenade launcher, 40mm",
+		"damage": "3d6 fire (AP 20)",
+		"errorThreat": "1–4/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 6000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

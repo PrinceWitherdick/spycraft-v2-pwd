@@ -1,0 +1,38 @@
+{
+	"_id": "1fc17486773f522f",
+	"_key": "!items!1fc17486773f522f",
+	"name": "Frangible, hot-loaded (Machine gun, general purpose)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Built to break up rather than punch through hard surfaces. The weapon's maximum range drops by 2 increments, anything hit has its damage reduction doubled, and the attack always loses the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$1,250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, general purpose",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+3",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 6900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

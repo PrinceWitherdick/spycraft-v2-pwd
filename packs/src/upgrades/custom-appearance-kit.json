@@ -1,0 +1,64 @@
+{
+	"_id": "c81be5f7b0cba179",
+	"_key": "!items!c81be5f7b0cba179",
+	"name": "Custom appearance, kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>A striking custom look meant either to impress or to intimidate. Choose one when it's installed: the vehicle grants a +1 gear bonus with Impress checks or with Intimidate checks made using it, but not both.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Appearance Modifications",
+		"ground": {
+			"streetValue": "$5,000/×2",
+			"time": "48 hrs/×2",
+			"complexity": "12/+0"
+		},
+		"air": {
+			"streetValue": "N/A",
+			"time": "N/A",
+			"complexity": "N/A"
+		},
+		"water": {
+			"streetValue": "$7,500/×2",
+			"time": "48 hrs/×2",
+			"complexity": "12/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "519338ddc22e3251",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

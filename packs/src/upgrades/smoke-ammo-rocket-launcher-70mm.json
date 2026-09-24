@@ -1,0 +1,38 @@
+{
+	"_id": "14f9b54dfb08260c",
+	"_key": "!items!14f9b54dfb08260c",
+	"name": "Smoke ammo (Rocket launcher, 70mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
+		"source": "Spycraft 2.0 Rulebook p250",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Rocket launcher, 70mm",
+		"damage": "",
+		"errorThreat": "1–3/—",
+		"qualities": "BLS (15 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 9000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

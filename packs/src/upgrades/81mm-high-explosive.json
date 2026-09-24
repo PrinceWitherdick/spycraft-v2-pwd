@@ -1,0 +1,38 @@
+{
+	"_id": "359840cc4dac8f57",
+	"_key": "!items!359840cc4dac8f57",
+	"name": "81mm high explosive",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 9.1,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "5d10",
+		"errorThreat": "—/20",
+		"qualities": "BLS (20 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "50e8d5ebaad9550d",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

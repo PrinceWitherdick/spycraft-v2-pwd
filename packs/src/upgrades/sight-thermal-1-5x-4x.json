@@ -1,0 +1,64 @@
+{
+	"_id": "81d688a7fbfcbe90",
+	"_key": "!items!81d688a7fbfcbe90",
+	"name": "Sight, thermal (1.5×–4×)",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>This optic sees heat. It negates vision penalties for darkness against people, creatures and objects warmer than their surroundings, but only for heat sources between 60° and 120°; outside that band everything shows as cold or white-hot. It can't read warmth through heat-shielded scenery or through anything more than 2 inches thick.</p><p>If it also has magnification, it works like a telescopic sight of the same power.</p>",
+		"source": "Spycraft 2.0 Rulebook p275",
+		"caliber": 0,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "32/+2",
+		"year": "",
+		"streetValue": "$12,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 2,
+		"availableFor": "any firearm",
+		"location": "optics",
+		"time": "30 min.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 5800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

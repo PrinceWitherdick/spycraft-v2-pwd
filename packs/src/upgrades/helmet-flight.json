@@ -1,0 +1,64 @@
+{
+	"_id": "1c1725434ab79080",
+	"_key": "!items!1c1725434ab79080",
+	"name": "Helmet, flight",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>A pilot's helmet with a built-in microphone, speakers and the right plugs, plus mounting points for an oxygen mask.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 2,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1950s",
+		"streetValue": "$500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "helmet",
+		"worn": false,
+		"target": "armor",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "1/1",
+		"resistances": "BN8",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "obvious",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "31c3cbff89dfbe3e",
+	"_key": "!items!31c3cbff89dfbe3e",
+	"name": "37mm flash/bang",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Works like a flash-bang hand grenade.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "4d10 flash & bang",
+		"errorThreat": "—/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "2/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "cb987323f3a6fc20",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

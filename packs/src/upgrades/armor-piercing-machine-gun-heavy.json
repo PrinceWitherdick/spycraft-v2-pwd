@@ -1,0 +1,38 @@
+{
+	"_id": "a68c261f9d586c7f",
+	"_key": "!items!a68c261f9d586c7f",
+	"name": "Armor-piercing (Machine gun, heavy)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Attacks with this ammunition gain the armor-piercing (3) quality. If the attack is already armor-piercing, its rating rises by 2 instead (AP (4) becomes AP (6), for example).</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, heavy",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "AP (3) or AP (+2)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

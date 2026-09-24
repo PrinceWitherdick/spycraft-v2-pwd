@@ -1,0 +1,12 @@
+{
+	"_id": "b36b83079d9d25a9",
+	"_key": "!folders!b36b83079d9d25a9",
+	"name": "Rocket Launcher Ammunition",
+	"type": "Item",
+	"folder": "63d6e48e737965b3",
+	"description": "",
+	"sorting": "a",
+	"sort": 600000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "9b7bd968a3cfeb33",
+	"_key": "!items!9b7bd968a3cfeb33",
+	"name": "Tactical glasses",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>Their DR applies only against attacks aimed at your eyes or head.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "1980s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "other",
+		"worn": false,
+		"target": "armor",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "2/2",
+		"resistances": "FL4",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "20D",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

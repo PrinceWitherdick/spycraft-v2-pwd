@@ -1,0 +1,38 @@
+{
+	"_id": "d82d7b8399427aee",
+	"_key": "!items!d82d7b8399427aee",
+	"name": "Chemical ammo (Artillery, 105mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>On impact it releases 1 sample of the contagion loaded into it, which spreads as a gas (see Gas Spread and Dispersal). You acquire the contagion separately. Street value is largely up to the seller.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "per plot",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Artillery, 105mm",
+		"damage": "per contagion",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (25 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

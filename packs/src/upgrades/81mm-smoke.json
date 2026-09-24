@@ -1,0 +1,38 @@
+{
+	"_id": "00e41a10b4720a31",
+	"_key": "!items!00e41a10b4720a31",
+	"name": "81mm smoke",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 10.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any mortar",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "BLS (20 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "50e8d5ebaad9550d",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

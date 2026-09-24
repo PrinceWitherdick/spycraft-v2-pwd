@@ -1,0 +1,38 @@
+{
+	"_id": "36bbac670866fa5b",
+	"_key": "!items!36bbac670866fa5b",
+	"name": "40mm tear gas",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Riot-control ammunition. On impact it fills the target square with 1 sample of basic blister contagion, except that each of its phases inflicts the blinded condition.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "special",
+		"errorThreat": "—/—",
+		"qualities": "BLS (5 ft.)",
+		"cost": "2/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "cb987323f3a6fc20",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,12 @@
+{
+	"_id": "86f39c58ff0fe000",
+	"_key": "!folders!86f39c58ff0fe000",
+	"name": "Vehicle Weapons",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 300000,
+	"color": null,
+	"flags": {}
+}

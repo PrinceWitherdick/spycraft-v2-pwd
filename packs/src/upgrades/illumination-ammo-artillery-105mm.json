@@ -1,0 +1,38 @@
+{
+	"_id": "32ae8981ed08bcdb",
+	"_key": "!items!32ae8981ed08bcdb",
+	"name": "Illumination ammo (Artillery, 105mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Deals no damage. Its “damage” result is how many rounds it burns and its “blast increment” is the radius it lights; inside that area it counts as daylight for visual range (see Lighting).</p><p>If you attack with it, the weapon's range increment is halved (rounded down), and a hit deals fire damage equal to twice the burn duration, with the armor-piercing (30) quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Artillery, 105mm",
+		"damage": "4d10 (special)",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (800 ft., special)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

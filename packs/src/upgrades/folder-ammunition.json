@@ -1,0 +1,12 @@
+{
+	"_id": "63d6e48e737965b3",
+	"_key": "!folders!63d6e48e737965b3",
+	"name": "Ammunition",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 600000,
+	"color": null,
+	"flags": {}
+}

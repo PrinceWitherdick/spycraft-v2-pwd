@@ -1,0 +1,64 @@
+{
+	"_id": "182afe75321a24bc",
+	"_key": "!items!182afe75321a24bc",
+	"name": "Detonator, radio (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Fires when it receives a coded radio signal on its set frequency.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "22/+1",
+		"year": "1975",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "1–4/—",
+		"sizeHands": "N/—",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

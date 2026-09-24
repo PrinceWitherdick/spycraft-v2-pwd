@@ -1,0 +1,64 @@
+{
+	"_id": "0b2d815a1c5d77f9",
+	"_key": "!items!0b2d815a1c5d77f9",
+	"name": "Duckbill",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>This muzzle device spreads a shotgun's pellets into a flat fan. Your target gets no dodge bonus to Defense against shotgun attacks using shot, flechette or rock salt ammunition.</p><p>Firing any other ammunition through it wrecks the shot: the attack automatically fails, the duckbill is destroyed, and the gun makes a Damage save against the most damage that ammunition could inflict.</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any pump-action or semi-automatic shotgun",
+		"location": "barrel",
+		"time": "10 min.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

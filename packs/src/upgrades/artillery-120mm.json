@@ -1,0 +1,43 @@
+{
+	"_id": "7813a675806ece23",
+	"_key": "!items!7813a675806ece23",
+	"name": "Artillery, 120mm",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"system": {
+		"description": "<p>Against a target in line of sight, use the Vehicle Weapons proficiency with Dexterity. Against any other target, use the Indirect proficiency with Intelligence. The untrained penalty is –12 either way.</p><p>Each Standard Attack takes 1 full action. An artillery gun fires only in Single-Shot mode, and no ability or other effect can change that. A miss deviates (see Deviation), and indirect attacks are subject to hang time (see Hang Time).</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1920",
+		"streetValue": "R$60,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "vehicle",
+		"damage": "",
+		"errorThreat": "",
+		"ammo": "1S30",
+		"recoil": "",
+		"range": "3,000 ft.",
+		"sizeHands": "",
+		"qualities": "IMP, INA (–20), IND, SLD (50)",
+		"subCategory": "artillery",
+		"upgrades": 0,
+		"upgradeCost": 4,
+		"time": "1 day",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "86f39c58ff0fe000",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

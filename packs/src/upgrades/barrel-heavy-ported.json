@@ -1,0 +1,64 @@
+{
+	"_id": "8b4790634e7acca8",
+	"_key": "!items!8b4790634e7acca8",
+	"name": "Barrel, heavy/ported",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Fitted to a rifle, this barrel adds 10% to its range increment (rounded to the nearest 5 ft.) and lowers its Recoil by 1, but adds 15% to its weight (rounded up).</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$300",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 2,
+		"availableFor": "any rifle or shotgun",
+		"location": "barrel",
+		"time": "2 hrs.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "32f04b8e3b314e87",
+	"_key": "!items!32f04b8e3b314e87",
+	"name": "Full metal jacket (FMJ)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$20",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any pistol, revolver, rifle, SMG, or machine gun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "1/3",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1e86240a7e6b3748",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "479325fd9ea62031",
+	"_key": "!items!479325fd9ea62031",
+	"name": "High explosive ammo (Cannon, 90mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 90mm",
+		"damage": "7d6 (AP 15)",
+		"errorThreat": "1–2/20",
+		"qualities": "BLS (15 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 2900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

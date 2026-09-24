@@ -1,0 +1,64 @@
+{
+	"_id": "9c8bf5ff4875f54b",
+	"_key": "!items!9c8bf5ff4875f54b",
+	"name": "Snow tires",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>The vehicle gains the off-road quality, but only in snow, and its Turning Rating drops by 1.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Tire Modifications",
+		"ground": {
+			"streetValue": "$100 per tire",
+			"time": "15 min per tire",
+			"complexity": "10/+0"
+		},
+		"air": {
+			"streetValue": "N/A",
+			"time": "N/A",
+			"complexity": "N/A"
+		},
+		"water": {
+			"streetValue": "N/A",
+			"time": "N/A",
+			"complexity": "N/A"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a79aa6e1069c38fb",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

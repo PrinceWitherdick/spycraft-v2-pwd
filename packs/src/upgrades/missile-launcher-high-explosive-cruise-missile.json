@@ -1,0 +1,43 @@
+{
+	"_id": "21477ea51549cb4b",
+	"_key": "!items!21477ea51549cb4b",
+	"name": "Missile launcher, high explosive cruise missile",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"system": {
+		"description": "<p>A vehicle missile launcher may be built into the vehicle or hung under a wing or the body.</p><p>Its attacks use the Guided proficiency with Intelligence; the untrained penalty is –14. Each Standard Attack takes 1 full action. In every other way, follow the special rules for personal missile launchers.</p><p><strong>Cruise missiles</strong> take up 2 hardpoints each. They aren't subject to hang time; instead they travel long distances the way vehicles do, and can be attacked on the way. A cruise missile in flight has Defense 20 and a +7 Damage save.</p>",
+		"source": "Spycraft 2.0 Rulebook p250",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "40/+3",
+		"year": "1960",
+		"streetValue": "R$1,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "vehicle",
+		"damage": "8d10 (AP 40)",
+		"errorThreat": "1–2/20",
+		"ammo": "1S1",
+		"recoil": "",
+		"range": "150 miles",
+		"sizeHands": "",
+		"qualities": "BLS (50 ft.), GUI (GPS), HDM, IMP, INA (–10), SLD (60), TRO",
+		"subCategory": "missileLauncher",
+		"upgrades": 0,
+		"upgradeCost": 10,
+		"time": "12 hrs",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "86f39c58ff0fe000",
+	"sort": 5300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

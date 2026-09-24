@@ -1,0 +1,38 @@
+{
+	"_id": "c10cd9734b966a4d",
+	"_key": "!items!c10cd9734b966a4d",
+	"name": "Tracer",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>When you take an Autofire action, your attack checks gain a +2 gear bonus, but Notice or Search checks to locate you as the shooter succeed automatically.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "14/+0",
+		"year": "",
+		"streetValue": "$40",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any rifle or machine gun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "2/6",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1e86240a7e6b3748",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

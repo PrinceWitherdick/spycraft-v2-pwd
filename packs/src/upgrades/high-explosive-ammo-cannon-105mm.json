@@ -1,0 +1,38 @@
+{
+	"_id": "9ac6b7def7c1e5fd",
+	"_key": "!items!9ac6b7def7c1e5fd",
+	"name": "High explosive ammo (Cannon, 105mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>An explosive charge in a metal casing whose fragments add to the damage, or a fragmentation warhead that relies on shrapnel. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$650",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 105mm",
+		"damage": "5d8 (AP 25)",
+		"errorThreat": "1–2/20",
+		"qualities": "BLS (20 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 3400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

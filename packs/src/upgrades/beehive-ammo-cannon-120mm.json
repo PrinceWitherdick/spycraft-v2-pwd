@@ -1,0 +1,38 @@
+{
+	"_id": "9b5bfee891410b59",
+	"_key": "!items!9b5bfee891410b59",
+	"name": "Beehive ammo (Cannon, 120mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Fires a swarm of small projectiles that is devastating against people. It works like a directional mine, spreading in a cone from the weapon (see Directional Mines).</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 120mm",
+		"damage": "7d10",
+		"errorThreat": "1–2/—",
+		"qualities": "BLS (60 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 3700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "198417781fdbd039",
+	"_key": "!items!198417781fdbd039",
+	"name": "Frangible (Machine gun, heavy)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Built to break up rather than punch through hard surfaces. The weapon's maximum range drops by 2 increments, anything hit has its damage reduction doubled, and the attack always loses the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$375",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, heavy",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

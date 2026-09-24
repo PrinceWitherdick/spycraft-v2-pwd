@@ -1,0 +1,64 @@
+{
+	"_id": "dbd06e5998eaa5ef",
+	"_key": "!items!dbd06e5998eaa5ef",
+	"name": "Sight, Advanced Combat",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>This optic gives you the benefits of both a red dot sight and a 4× telescopic sight.</p>",
+		"source": "Spycraft 2.0 Rulebook p275",
+		"caliber": 0,
+		"weight": 0.6,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "",
+		"streetValue": "$1,100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 2,
+		"availableFor": "any firearm",
+		"location": "optics",
+		"time": "30 min.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 4400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

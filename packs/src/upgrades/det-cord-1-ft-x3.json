@@ -1,0 +1,64 @@
+{
+	"_id": "7cc89a862d027335",
+	"_key": "!items!7cc89a862d027335",
+	"name": "Det cord, 1 ft. (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Flexible plastic cord, 1/4 in. thick, filled with PETN. It's usually used to set off other explosives, and it can be braided like rope that holds up to 175 lbs.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 10,
+		"quantity": 3,
+		"complexity": "17/+0",
+		"year": "1960",
+		"streetValue": "$125/spool",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 0,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "3d4",
+		"errorThreat": "1–3/—",
+		"sizeHands": "N/—",
+		"qualities": "BLS (1 ft.)",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

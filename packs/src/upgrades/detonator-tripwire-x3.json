@@ -1,0 +1,64 @@
+{
+	"_id": "e257f8748c20da5b",
+	"_key": "!items!e257f8748c20da5b",
+	"name": "Detonator, tripwire (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Up to 3 taut hair-thin wires, each no longer than 50 ft., can be attached. Any pull over 2 lbs. fires it.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "10/+0",
+		"year": "1930",
+		"streetValue": "R$25",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "1–2/—",
+		"sizeHands": "D/—",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

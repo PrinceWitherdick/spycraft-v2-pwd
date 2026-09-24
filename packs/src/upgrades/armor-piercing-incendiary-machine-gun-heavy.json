@@ -1,0 +1,38 @@
+{
+	"_id": "bc497e5ab8da4b25",
+	"_key": "!items!bc497e5ab8da4b25",
+	"name": "Armor-piercing incendiary (Machine gun, heavy)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>An armor-piercing round with a delayed fuse and a small incendiary charge. When an attack with it scores a critical hit, you may spend 1 more action die to change the attack's damage from lethal to fire.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$1,250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, heavy",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+4",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "a28d770aca5d7045",
+	"_key": "!items!a28d770aca5d7045",
+	"name": "Suppressor, SMG (fixed)",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>For detection, a suppressed weapon is only as loud as a character speaking normally, or a whisper if it fires subsonic ammunition (see Character Detection). While the suppressor is fitted, Notice and Search checks to find the weapon have their DCs reduced by 4.</p>",
+		"source": "Spycraft 2.0 Rulebook p275",
+		"caliber": 0,
+		"weight": 0.6,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "R$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any SMG",
+		"location": "barrel",
+		"time": "1 hr.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 6700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

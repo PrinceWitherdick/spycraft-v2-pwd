@@ -1,0 +1,64 @@
+{
+	"_id": "93f605b85e36de7e",
+	"_key": "!items!93f605b85e36de7e",
+	"name": "Prongs",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>The weapon gains hook (+1), or its existing hook quality rises by 1 (maximum +4). With a Caliber III–V weapon pick, it gains hook (+2) or its hook rises by 2 instead (maximum +4).</p>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "25%",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "any edged or exotic edged weapon",
+		"location": "",
+		"time": "3 days",
+		"group": "Melee and Hurled Weapon Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "9d7bf5079150f074",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

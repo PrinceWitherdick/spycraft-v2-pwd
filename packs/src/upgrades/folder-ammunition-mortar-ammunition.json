@@ -1,0 +1,12 @@
+{
+	"_id": "50e8d5ebaad9550d",
+	"_key": "!folders!50e8d5ebaad9550d",
+	"name": "Mortar Ammunition",
+	"type": "Item",
+	"folder": "63d6e48e737965b3",
+	"description": "",
+	"sorting": "a",
+	"sort": 500000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "cc118faa6d3b10a5",
+	"_key": "!items!cc118faa6d3b10a5",
+	"name": "Grenade launcher, 30mm",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"system": {
+		"description": "<p>Vehicle grenade launcher attacks use the Vehicle Weapons proficiency with Dexterity. In every other way, follow the special rules for personal grenade launchers.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1975",
+		"streetValue": "R$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "vehicle",
+		"damage": "",
+		"errorThreat": "",
+		"ammo": "30B2",
+		"recoil": "",
+		"range": "275 ft.",
+		"sizeHands": "",
+		"qualities": "IMP, INA (–8)",
+		"subCategory": "grenadeLauncher",
+		"upgrades": 0,
+		"upgradeCost": 2,
+		"time": "4 hrs",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "86f39c58ff0fe000",
+	"sort": 3300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

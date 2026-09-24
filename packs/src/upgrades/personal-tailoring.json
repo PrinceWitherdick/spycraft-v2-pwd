@@ -1,0 +1,64 @@
+{
+	"_id": "aadb28107f008550",
+	"_key": "!items!aadb28107f008550",
+	"name": "Personal tailoring",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>Fits any partial, moderate or full armor exactly to 1 wearer's measurements. Anyone whose height or weight differs from that wearer's by more than 5% doesn't gain the upgrade's benefits.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "100%",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "armor",
+		"cost": 2,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "+1",
+		"armorCheckPenalty": "+1",
+		"speed": "",
+		"noticeDc": "+4",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

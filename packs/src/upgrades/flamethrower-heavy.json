@@ -1,0 +1,43 @@
+{
+	"_id": "8406cb4065c1be51",
+	"_key": "!items!8406cb4065c1be51",
+	"name": "Flamethrower, heavy",
+	"type": "weapon",
+	"img": "icons/weapons/artillery/mount-weapon-cannon-steel.webp",
+	"system": {
+		"description": "<p>Vehicle flamethrower attacks use the Vehicle Weapons proficiency with Dexterity. In every other way, follow the special rules for personal flamethrowers.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1960",
+		"streetValue": "R$15,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "vehicle",
+		"damage": "5d6 (fire)",
+		"errorThreat": "1–3/—",
+		"ammo": "30S430",
+		"recoil": "",
+		"range": "60 ft.",
+		"sizeHands": "",
+		"qualities": "IMP, INA (–8), SLD (30)",
+		"subCategory": "flamethrower",
+		"upgrades": 0,
+		"upgradeCost": 3,
+		"time": "1 hr",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "86f39c58ff0fe000",
+	"sort": 2900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

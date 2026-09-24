@@ -1,0 +1,64 @@
+{
+	"_id": "53f954b5f9e3a9f2",
+	"_key": "!items!53f954b5f9e3a9f2",
+	"name": "Top speed increase (stage I), kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>Weight savings, engine or exhaust tuning, re-chipping, or a deep rebuild of the engine, transmission or other major parts. Each stage raises the vehicle's top MPH by 10% (rounded up). Stage II also cuts its fuel range by 2 hours (minimum 1).</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Engine Modifications",
+		"ground": {
+			"streetValue": "15%",
+			"time": "8 hrs/×2",
+			"complexity": "12/+0"
+		},
+		"air": {
+			"streetValue": "30%",
+			"time": "3 days/×2",
+			"complexity": "20/+1"
+		},
+		"water": {
+			"streetValue": "20%",
+			"time": "8 hrs/×2",
+			"complexity": "15/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f4445195c345f8e6",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

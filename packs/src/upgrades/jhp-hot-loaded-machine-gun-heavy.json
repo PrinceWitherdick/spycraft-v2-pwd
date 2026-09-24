@@ -1,0 +1,38 @@
+{
+	"_id": "d32ea179850cb49d",
+	"_key": "!items!d32ea179850cb49d",
+	"name": "JHP, hot-loaded (Machine gun, heavy)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A bullet with a hollow nose that expands in the target. A hit deals +1d4 damage, but the target's damage reduction is doubled, and the attack always loses the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$1,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, heavy",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+3",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 8400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

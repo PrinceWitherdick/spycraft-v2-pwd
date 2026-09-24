@@ -1,0 +1,38 @@
+{
+	"_id": "04ce24e3937f7a1a",
+	"_key": "!items!04ce24e3937f7a1a",
+	"name": "40mm non-lethal",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Rubber-coated balls, a beanbag or compacted metal powder that delivers impact with little penetration. It deals only subdual damage. If an attack with it suffers an error, an opponent may spend 2 action dice to make it deal lethal damage instead. An attack that deals more than 10 damage gains the takedown quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 0.5,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$55",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "5d6 subdual",
+		"errorThreat": "—/20",
+		"qualities": "",
+		"cost": "2/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "cb987323f3a6fc20",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "853f8028da23dcc9",
+	"_key": "!items!853f8028da23dcc9",
+	"name": "Sight, telescopic (16.1+×)",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>When you make an aimed shot through this sight, you ignore the range penalties for certain increments, depending on its magnification:</p><ul><li>1.5×–4×: the 2nd increment</li><li>4.1×–8×: the 2nd and 4th</li><li>8.1×–16×: the 3rd, 5th and 7th</li><li>16.1× or more: the 4th, 6th, 8th and 10th</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p275",
+		"caliber": 0,
+		"weight": 1,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 4,
+		"availableFor": "any firearm",
+		"location": "optics",
+		"time": "30 min.",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 5600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "17e0b62130cab1f6",
+	"_key": "!items!17e0b62130cab1f6",
+	"name": "Helmet, athletic",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>A sports helmet of the kind worn for American football, whitewater rafting and similar activities. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 3,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1950s",
+		"streetValue": "$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "helmet",
+		"worn": false,
+		"target": "armor",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "1/1",
+		"resistances": "BN2, FA2",
+		"defensePenalty": "",
+		"armorCheckPenalty": "–1",
+		"speed": "",
+		"noticeDc": "obvious",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

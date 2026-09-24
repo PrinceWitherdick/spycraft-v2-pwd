@@ -1,0 +1,38 @@
+{
+	"_id": "6c25bdc97dafe762",
+	"_key": "!items!6c25bdc97dafe762",
+	"name": "Carl Gustav illumination",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Deals no damage. Its “damage” result is how many rounds it burns and its “blast increment” is the radius it lights; inside that area it counts as daylight for visual range (see Lighting).</p><p>If you attack with it, the weapon's range increment is halved (rounded down), and a hit deals fire damage equal to twice the burn duration, with the armor-piercing (30) quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 8.8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "R$60",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any rocket launcher",
+		"damage": "4d6 (special)",
+		"errorThreat": "—/—",
+		"qualities": "BLS (1,000 ft., special)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "b36b83079d9d25a9",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

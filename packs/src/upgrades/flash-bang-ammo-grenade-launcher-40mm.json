@@ -1,0 +1,38 @@
+{
+	"_id": "2113fe614b9f4750",
+	"_key": "!items!2113fe614b9f4750",
+	"name": "Flash-bang ammo (Grenade launcher, 40mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Works like a flash-bang hand grenade.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Grenade launcher, 40mm",
+		"damage": "4d10 (flash & bang)",
+		"errorThreat": "1–4/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 5300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

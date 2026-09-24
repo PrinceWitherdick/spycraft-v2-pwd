@@ -1,0 +1,38 @@
+{
+	"_id": "133e7a62798ce07b",
+	"_key": "!items!133e7a62798ce07b",
+	"name": "Carl Gustav HEAT",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>A shaped charge that focuses its force forward, giving better armor penetration but a weaker blast than HE of the same size. Related rounds such as HEDP and HESH use this entry too. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 8.8,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "",
+		"streetValue": "R$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any rocket launcher",
+		"damage": "2d10 (AP 45)",
+		"errorThreat": "—/19–20",
+		"qualities": "BLS (2.5 ft.)",
+		"cost": "1/—",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "b36b83079d9d25a9",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

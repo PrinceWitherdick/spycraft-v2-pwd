@@ -1,0 +1,38 @@
+{
+	"_id": "a8e45a7352d93cf2",
+	"_key": "!items!a8e45a7352d93cf2",
+	"name": "FMJ, hot-loaded (Machine gun, general purpose)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$750",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, general purpose",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

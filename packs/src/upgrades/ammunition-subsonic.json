@@ -1,0 +1,64 @@
+{
+	"_id": "37148499ec9de09b",
+	"_key": "!items!37148499ec9de09b",
+	"name": "Ammunition, subsonic",
+	"type": "upgrade",
+	"img": "icons/weapons/guns/gun-barrel.webp",
+	"system": {
+		"description": "<p>Less powder is loaded into 1 stockpile of FMJ, JHP or frangible bullets. Attacks with it deal the damage below. For detection, a weapon firing subsonic ammunition is as loud as a character screaming (see Character Detection).</p><p>Calibers missing from the table, or marked unavailable, can't be made subsonic. Those marked naturally subsonic already are, so the upgrade can't be applied to them.</p><table><tr><th>Caliber</th><th>Subsonic damage</th></tr><tr><td>4.6×30mm</td><td>1d6 (AP 2)</td></tr><tr><td>5.7×28mm</td><td>1d6+1 (AP 2)</td></tr><tr><td>.25 ACP</td><td>Unavailable</td></tr><tr><td>.32 ACP</td><td>Unavailable</td></tr><tr><td>.357 SIG</td><td>2d4+1</td></tr><tr><td>.380 ACP</td><td>Unavailable</td></tr><tr><td>9×18mm Makarov</td><td>Unavailable</td></tr><tr><td>9×18mm Improved</td><td>1d8+1</td></tr><tr><td>9mmP</td><td>1d10</td></tr><tr><td>.38 Super</td><td>1d10</td></tr><tr><td>.40 S&amp;W</td><td>1d10+1</td></tr><tr><td>10mm ACP</td><td>1d12</td></tr><tr><td>.45 ACP</td><td>Naturally subsonic</td></tr><tr><td>.50 Action Express</td><td>4d4</td></tr><tr><td>.17 HMR</td><td>1d6</td></tr><tr><td>.22 LR</td><td>Naturally subsonic</td></tr><tr><td>.22 Magnum</td><td>1d4+2</td></tr><tr><td>.32 S&amp;W</td><td>Naturally subsonic</td></tr><tr><td>.357 Magnum</td><td>3d4</td></tr><tr><td>.38 Special</td><td>Naturally subsonic</td></tr><tr><td>.41 Magnum</td><td>1d12</td></tr><tr><td>.44 Magnum</td><td>1d12+1</td></tr><tr><td>.44-40</td><td>3d4</td></tr><tr><td>.45 Long Colt</td><td>Naturally subsonic</td></tr><tr><td>.454 Casull</td><td>2d8</td></tr><tr><td>.455 British Service</td><td>Naturally subsonic</td></tr><tr><td>.500 Magnum</td><td>2d8+1</td></tr></table>",
+		"source": "Spycraft 2.0 Rulebook p274",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "15/+0",
+		"year": "",
+		"streetValue": "$2/bullet",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "FMJ, frangible, or JHP ammo",
+		"location": "",
+		"time": "10 min./bullet",
+		"group": "Firearm Upgrades",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "f41febdd62042efa",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

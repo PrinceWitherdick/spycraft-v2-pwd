@@ -1,0 +1,38 @@
+{
+	"_id": "bf69e39fd97b2429",
+	"_key": "!items!bf69e39fd97b2429",
+	"name": "Jacketed hollow point (JHP) (Machine gun, general purpose)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A bullet with a hollow nose that expands in the target. A hit deals +1d4 damage, but the target's damage reduction is doubled, and the attack always loses the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$250",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, general purpose",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,38 @@
+{
+	"_id": "573aca0ab100e79a",
+	"_key": "!items!573aca0ab100e79a",
+	"name": "HEAT ammo (Grenade launcher, 30mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A shaped charge that focuses its force forward, giving better armor penetration but a weaker blast than HE of the same size. Related rounds such as HEDP and HESH use this entry too. It uses the damage and qualities in its weapon's listing, with no further rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$80",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Grenade launcher, 30mm",
+		"damage": "2d10 (AP 25)",
+		"errorThreat": "1–4/19–20",
+		"qualities": "BLS (5 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 5100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

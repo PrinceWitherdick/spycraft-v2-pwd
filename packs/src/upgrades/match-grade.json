@@ -1,0 +1,38 @@
+{
+	"_id": "52604a3e615729f8",
+	"_key": "!items!52604a3e615729f8",
+	"name": "Match grade",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Factory-tested precision ammunition. If you know the range to your target to within 30 ft., you may spend 1 full action working out the shot. After that, each aimed and braced Standard Attack you make against that target gains a bonus to the attack check equal to your Wisdom modifier (if positive), until the range changes by more than 30 ft.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$150",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any pistol, revolver, rifle, or machine gun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "3/9",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1e86240a7e6b3748",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

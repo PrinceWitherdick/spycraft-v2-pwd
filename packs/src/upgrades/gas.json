@@ -1,0 +1,38 @@
+{
+	"_id": "42c210dbfa8cd272",
+	"_key": "!items!42c210dbfa8cd272",
+	"name": "Gas",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Riot-control ammunition. On impact it fills the target square with 1 sample of basic blister contagion, except that each of its phases inflicts the blinded condition.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "14/+0",
+		"year": "",
+		"streetValue": "R$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any shotgun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "3/9",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "65d4d8a88433716b",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

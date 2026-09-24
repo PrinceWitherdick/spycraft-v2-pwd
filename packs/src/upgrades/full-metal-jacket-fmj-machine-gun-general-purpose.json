@@ -1,0 +1,38 @@
+{
+	"_id": "628f43f54054e070",
+	"_key": "!items!628f43f54054e070",
+	"name": "Full metal jacket (FMJ) (Machine gun, general purpose)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Ordinary “ball” ammunition with no special rules.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, general purpose",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

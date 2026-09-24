@@ -1,0 +1,38 @@
+{
+	"_id": "a9a7a867f6f8d918",
+	"_key": "!items!a9a7a867f6f8d918",
+	"name": "Blank",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Fires no projectile, only noise and flash, but can still hurt up close. It deals full damage to a target in your square, 1/2 damage (rounded down) to an adjacent target, 1/4 damage (rounded down) to a target within 10 ft., and nothing farther away. Blank attacks always lose the armor-piercing quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.2,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$30",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any pistol, revolver, rifle, SMG, or machine gun",
+		"damage": "",
+		"errorThreat": "—/—",
+		"qualities": "",
+		"cost": "1/3",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "1e86240a7e6b3748",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

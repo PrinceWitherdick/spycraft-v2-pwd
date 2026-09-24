@@ -1,0 +1,38 @@
+{
+	"_id": "adb8e439a5666db5",
+	"_key": "!items!adb8e439a5666db5",
+	"name": "Sabot (Machine gun, general purpose)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A dense penetrator dart in a sabot that drops away after firing. Attacks gain the armor-piercing (10) quality, or an existing armor-piercing rating rises by 5 (AP (4) becomes AP (9), for example).</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$2,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Machine gun, general purpose",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "+5",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 7400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

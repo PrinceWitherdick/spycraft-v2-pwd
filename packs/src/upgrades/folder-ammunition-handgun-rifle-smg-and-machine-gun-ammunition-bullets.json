@@ -1,0 +1,12 @@
+{
+	"_id": "1e86240a7e6b3748",
+	"_key": "!folders!1e86240a7e6b3748",
+	"name": "Handgun, Rifle, SMG, and Machine Gun Ammunition (Bullets)",
+	"type": "Item",
+	"folder": "63d6e48e737965b3",
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

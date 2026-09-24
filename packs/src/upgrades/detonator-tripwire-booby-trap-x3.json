@@ -1,0 +1,64 @@
+{
+	"_id": "5b0a2d28fc0d839c",
+	"_key": "!items!5b0a2d28fc0d839c",
+	"name": "Detonator, tripwire (booby trap) (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Like a standard tripwire detonator, but it goes off when a set weight is removed.</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "15/+0",
+		"year": "1940",
+		"streetValue": "R$40",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "1–3/—",
+		"sizeHands": "D/—",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

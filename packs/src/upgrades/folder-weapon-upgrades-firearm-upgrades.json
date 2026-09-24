@@ -1,0 +1,12 @@
+{
+	"_id": "f41febdd62042efa",
+	"_key": "!folders!f41febdd62042efa",
+	"name": "Firearm Upgrades",
+	"type": "Item",
+	"folder": "6f99e67c57bdaa41",
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "2e4140b6799a3e0a",
+	"_key": "!items!2e4140b6799a3e0a",
+	"name": "Detonator, blasting cap (electric) (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Triggered by direct current. Whenever you take electrical damage while carrying one, the cap makes a Damage save; on a failure it explodes with you at Ground Zero (see Blast).</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "15/+0",
+		"year": "1880",
+		"streetValue": "R$150/6 caps",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "1d6",
+		"errorThreat": "1–3/—",
+		"sizeHands": "F/—",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

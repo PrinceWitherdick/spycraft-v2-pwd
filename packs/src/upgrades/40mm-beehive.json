@@ -1,0 +1,38 @@
+{
+	"_id": "d1301931b871681b",
+	"_key": "!items!d1301931b871681b",
+	"name": "40mm beehive",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>Fires a swarm of small projectiles that is devastating against people. It works like a directional mine, spreading in a cone from the weapon (see Directional Mines).</p>",
+		"source": "Spycraft 2.0 Rulebook p277",
+		"caliber": 0,
+		"weight": 0.3,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "",
+		"streetValue": "R$200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "any grenade launcher",
+		"damage": "5d8",
+		"errorThreat": "—/—",
+		"qualities": "BLS (20 ft.)",
+		"cost": "2/—",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "cb987323f3a6fc20",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

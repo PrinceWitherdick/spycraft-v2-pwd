@@ -1,0 +1,12 @@
+{
+	"_id": "5cee07bb42092bd3",
+	"_key": "!folders!5cee07bb42092bd3",
+	"name": "Vehicle Upgrades",
+	"type": "Item",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

@@ -1,0 +1,64 @@
+{
+	"_id": "b515204422ee0a89",
+	"_key": "!items!b515204422ee0a89",
+	"name": "Detonator, blasting cap, non-electric (×3)",
+	"type": "upgrade",
+	"img": "icons/weapons/ammunition/explosive-charge-timer.webp",
+	"system": {
+		"description": "<p>Triggered by fire, heat or shock. While you carry one, the cap makes a Damage save whenever you take fire damage, and a Damage save against half the damage (rounded down) whenever you take collision or falling damage. On a failure it explodes with you at Ground Zero (see Blast).</p>",
+		"source": "Spycraft 2.0 Rulebook p276",
+		"caliber": 0,
+		"weight": 0.1,
+		"quantity": 3,
+		"complexity": "12/+0",
+		"year": "1865",
+		"streetValue": "R$100/6 caps",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "weapon",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "Explosive Detonators",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "1d8",
+		"errorThreat": "1–2/—",
+		"sizeHands": "F/—",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "290260521d5efc46",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

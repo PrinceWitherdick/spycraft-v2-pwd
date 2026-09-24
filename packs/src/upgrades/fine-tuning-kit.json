@@ -1,0 +1,64 @@
+{
+	"_id": "e3dc072629834d45",
+	"_key": "!items!e3dc072629834d45",
+	"name": "Fine-tuning, kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>A thorough overhaul in which every doubtful part, from bearings to brake pads, is inspected and replaced as needed. The vehicle gains the dependable quality.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "General Modifications",
+		"ground": {
+			"streetValue": "50%",
+			"time": "48 hrs/×2",
+			"complexity": "+5/+0"
+		},
+		"air": {
+			"streetValue": "50%",
+			"time": "72 hrs/×2",
+			"complexity": "+5/+0"
+		},
+		"water": {
+			"streetValue": "50%",
+			"time": "48 hrs/×2",
+			"complexity": "+5/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7185af429c404bd",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

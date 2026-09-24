@@ -1,0 +1,64 @@
+{
+	"_id": "b86bf9cedba67978",
+	"_key": "!items!b86bf9cedba67978",
+	"name": "Emergency service package (basic), kit",
+	"type": "upgrade",
+	"img": "icons/tools/smithing/anvil.webp",
+	"system": {
+		"description": "<p>Fits out a standard, personal or commercial ground vehicle, a helicopter or a standard watercraft for emergency services use.</p><p><strong>Basic:</strong> a police-band radio, a siren, a public address system, a searchlight, emergency strobes, a heavier-duty battery and electrical system, a mounting bracket for a laptop and GPS receiver (neither included), and a reinforced bumper and suspension. The bumper and suspension raise a ground vehicle's Turning Rating by 1 but do nothing for helicopters or watercraft.</p><p><strong>Police:</strong> everything in the basic package, plus a dashboard radar gun, a commercial video camera that records for 24 hours, a locking rack for a shotgun or assault rifle (weapon not included), a clear plastic barrier between the front and rear seats that provides DR 9/—, and rear doors with no inside handles.</p>",
+		"source": "Spycraft 2.0 Rulebook p247",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "",
+		"worn": false,
+		"target": "vehicle",
+		"cost": 1,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "General Modifications",
+		"ground": {
+			"streetValue": "$6,000",
+			"time": "16 hrs",
+			"complexity": "18/+0"
+		},
+		"air": {
+			"streetValue": "$3,000",
+			"time": "16 hrs",
+			"complexity": "12/+0"
+		},
+		"water": {
+			"streetValue": "$3,000",
+			"time": "8 hrs",
+			"complexity": "12/+0"
+		},
+		"damageReduction": "",
+		"resistances": "",
+		"defensePenalty": "",
+		"armorCheckPenalty": "",
+		"speed": "",
+		"noticeDc": "",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "a7185af429c404bd",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

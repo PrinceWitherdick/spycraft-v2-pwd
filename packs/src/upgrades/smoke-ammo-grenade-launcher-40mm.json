@@ -1,0 +1,38 @@
+{
+	"_id": "6d4e20695c41edcd",
+	"_key": "!items!6d4e20695c41edcd",
+	"name": "Smoke ammo (Grenade launcher, 40mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$40",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Grenade launcher, 40mm",
+		"damage": "",
+		"errorThreat": "1–4/—",
+		"qualities": "BLS (10 ft.)",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 5800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

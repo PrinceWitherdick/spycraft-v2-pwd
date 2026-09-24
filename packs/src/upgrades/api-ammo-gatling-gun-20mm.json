@@ -1,0 +1,38 @@
+{
+	"_id": "05f27138975884c7",
+	"_key": "!items!05f27138975884c7",
+	"name": "API ammo (Gatling gun, 20mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>An armor-piercing round with a delayed fuse and a small incendiary charge. When an attack with it scores a critical hit, you may spend 1 more action die to change the attack's damage from lethal to fire.</p>",
+		"source": "Spycraft 2.0 Rulebook p249",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Gatling gun, 20mm",
+		"damage": "6d6 (AP 15)",
+		"errorThreat": "1–5/19–20",
+		"qualities": "",
+		"cost": "+1",
+		"firstStockpile": true,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 4200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

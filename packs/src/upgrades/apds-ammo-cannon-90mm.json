@@ -1,0 +1,38 @@
+{
+	"_id": "67af5fb6fb02b4d2",
+	"_key": "!items!67af5fb6fb02b4d2",
+	"name": "APDS ammo (Cannon, 90mm)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/explosive-shell-artillery.webp",
+	"system": {
+		"description": "<p>A dense penetrator dart wrapped in a light sabot that falls away shortly after it leaves the muzzle. Attacks gain the armor-piercing quality at the rating shown in parentheses in the ammunition's listing.</p>",
+		"source": "Spycraft 2.0 Rulebook p248",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "R$650",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "Cannon, 90mm",
+		"damage": "5d6 (AP 40)",
+		"errorThreat": "1–2/18–20",
+		"qualities": "",
+		"cost": "+2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "4538ec906cefee8c",
+	"sort": 2700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

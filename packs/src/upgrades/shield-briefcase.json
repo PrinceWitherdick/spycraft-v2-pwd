@@ -1,0 +1,64 @@
+{
+	"_id": "a90fe4348d875d70",
+	"_key": "!items!a90fe4348d875d70",
+	"name": "Shield, briefcase",
+	"type": "upgrade",
+	"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+	"system": {
+		"description": "<p>A shield grants a personal cover bonus to Defense, and you add the same bonus to Athletics checks to resist a Bull Rush.</p><p>You can also strike with a shield as a melee weapon: 1d4 subdual damage, error range 1–2, no threat range and the inaccurate (–2) quality. After you attack with it, you lose its DR for 1 full round.</p>",
+		"source": "Spycraft 2.0 Rulebook p235",
+		"caliber": 0,
+		"weight": 8,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1980s",
+		"streetValue": "$450",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"slot": "shield",
+		"worn": false,
+		"target": "armor",
+		"cost": 2,
+		"availableFor": "",
+		"location": "",
+		"time": "",
+		"group": "",
+		"ground": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"air": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"water": {
+			"streetValue": "",
+			"time": "",
+			"complexity": ""
+		},
+		"damageReduction": "3/1",
+		"resistances": "",
+		"defensePenalty": "+1",
+		"armorCheckPenalty": "–2",
+		"speed": "",
+		"noticeDc": "30D",
+		"damage": "",
+		"errorThreat": "",
+		"sizeHands": "",
+		"qualities": "",
+		"installedIn": ""
+	},
+	"effects": [],
+	"folder": "d8899945ded024b4",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
