@@ -1,0 +1,409 @@
+import { describe, expect, it } from "vitest";
+import {
+	actionDiceFormula,
+	awardedDiceXp,
+	gcDie,
+	gcSessionDice,
+	threatLevelDice,
+	threatLevelRange
+} from "../../module/rules/action-dice.js";
+import {
+	assembleCheck,
+	assembleKnowledgeCheck,
+	automaticSynergy,
+	benefitsFromDirected,
+	bestSynergy,
+	canTake,
+	checkMode,
+	checkRanges,
+	cooperativeBonus,
+	focusRanks,
+	formatRange,
+	formatRanges,
+	helperDc,
+	maxHelpers,
+	multitaskingPenalty,
+	rankOpposed,
+	resolveCheck,
+	takeTimeMultiplier,
+	teamRollers
+} from "../../module/rules/checks.js";
+import { stackModifiers, synergyBonus } from "../../module/rules/modifiers.js";
+
+describe("stackModifiers (p94, p98)", () => {
+	it("keeps only the best bonus and worst penalty of a named type", () => {
+		const { total, modifiers } = stackModifiers([
+			{ type: "synergy", value: 1 },
+			{ type: "synergy", value: 2 },
+			{ type: "gear", value: -1 },
+			{ type: "gear", value: -3 },
+			{ type: "gear", value: 2 }
+		]);
+		expect(total).toBe(2 - 3 + 2);
+		expect(modifiers.map((modifier) => modifier.applied)).toEqual([false, true, false, true, true]);
+	});
+
+	it("stacks every unnamed modifier", () => {
+		expect(stackModifiers([{ value: 2 }, { value: 3 }, { value: -1 }]).total).toBe(4);
+	});
+
+	it("folds discretionary modifiers into one within ±4", () => {
+		// Two −2 circumstances make one −4 (p94); they can't go past it.
+		expect(stackModifiers([{ type: "discretionary", value: -2 }, { type: "discretionary", value: -2 }]).total).toBe(-4);
+		expect(stackModifiers([{ type: "discretionary", value: -3 }, { type: "discretionary", value: -3 }]).total).toBe(-4);
+		expect(stackModifiers([{ type: "discretionary", value: 3 }, { type: "discretionary", value: -1 }]).total).toBe(2);
+	});
+
+	it("holds named types to their ranges", () => {
+		expect(stackModifiers([{ type: "insight", value: 8 }]).total).toBe(6);
+		expect(stackModifiers([{ type: "gear", value: 6 }]).total).toBe(4);
+		expect(stackModifiers([{ type: "synergy", value: -7 }]).total).toBe(-5);
+		expect(stackModifiers([{ type: "size", value: 16 }]).total).toBe(16);
+	});
+
+	it("reports each type's net contribution and drops zeroes", () => {
+		const { byType, modifiers } = stackModifiers([{ type: "morale", value: 2 }, { type: "morale", value: -1 }, { value: 0 }]);
+		expect(byType).toEqual({ morale: 1 });
+		expect(modifiers).toHaveLength(2);
+	});
+});
+
+describe("synergyBonus (p94)", () => {
+	it.each([[0, 0], [4, 0], [5, 1], [7, 1], [14, 2], [25, 5], [40, 5]])("%i ranks give +%i", (ranks, bonus) => {
+		expect(synergyBonus(ranks)).toBe(bonus);
+	});
+
+	it("picks the best of a check's synergy skills", () => {
+		expect(bestSynergy({ athletics: 5, sneak: 10, survival: 3 }, ["athletics", "sneak", "survival"])).toEqual({ skill: "sneak", value: 2 });
+		expect(bestSynergy({}, ["athletics"])).toEqual({ skill: null, value: 0 });
+	});
+});
+
+describe("checkRanges (p94, p98, p100)", () => {
+	it("starts at a threat of 20 and an error of 1", () => {
+		expect(checkRanges()).toEqual({ threat: 20, error: 1 });
+	});
+
+	it("widens the error range by 2 untrained, unless a Hail Mary cancels it", () => {
+		expect(checkRanges({ untrained: true }).error).toBe(3);
+		expect(checkRanges({ untrained: true, hailMary: true }).error).toBe(1);
+	});
+
+	it("widens the error range by 3 when multi-tasking", () => {
+		expect(checkRanges({ multitasking: true, baseError: 2 }).error).toBe(5);
+	});
+
+	it("never takes the error range below 0", () => {
+		expect(checkRanges({ errorIncrease: -2 }).error).toBe(0);
+	});
+
+	it("can push the threat range beyond 20", () => {
+		expect(checkRanges({ threatIncrease: 1 }).threat).toBe(19);
+		expect(checkRanges({ threatIncrease: -2 }).threat).toBe(22);
+	});
+
+	it("writes ranges the book's way", () => {
+		expect(formatRange(19, 20)).toBe("19–20");
+		expect(formatRange(20, 20)).toBe("20");
+		expect(formatRange(22, 20)).toBe("—");
+		expect(formatRange(1, 0)).toBe("—");
+		expect(formatRanges(checkRanges({ threatIncrease: 2, untrained: true }))).toEqual({ threat: "18–20", error: "1–3" });
+		expect(formatRanges(checkRanges())).toEqual({ threat: "20", error: "1" });
+	});
+});
+
+describe("multitaskingPenalty (p100)", () => {
+	it.each([[0, -5], [5, -4], [10, -3], [15, -2], [30, -2]])("%i Resolve ranks give %i", (ranks, penalty) => {
+		expect(multitaskingPenalty(ranks)).toBe(penalty);
+	});
+});
+
+describe("focusRanks (p100)", () => {
+	it("uses full ranks with the focus", () => {
+		expect(focusRanks(7, true)).toEqual({ ranks: 7, untrained: false });
+	});
+
+	it("halves ranks without it and counts as untrained", () => {
+		expect(focusRanks(7, false)).toEqual({ ranks: 3, untrained: true });
+	});
+});
+
+describe("canTake (p99–100)", () => {
+	const base = { take: 10, allowed: true, error: 1 };
+
+	it("allows an ordinary check", () => {
+		expect(canTake(base)).toEqual({ allowed: true, reason: null, needsApproval: false });
+	});
+
+	it("flags checks that need the GC's approval", () => {
+		expect(canTake({ ...base, allowed: "gc" }).needsApproval).toBe(true);
+	});
+
+	it.each([
+		[{ allowed: false }, "check"],
+		[{ error: 2 }, "error"],
+		[{ tags: ["CNC"] }, "concentration"],
+		[{ mode: "passive" }, "passive"],
+		[{ opposed: true }, "opposed"],
+		[{ cooperative: true }, "cooperative"]
+	])("refuses %o (%s)", (change, reason) => {
+		expect(canTake({ ...base, ...change })).toMatchObject({ allowed: false, reason });
+	});
+
+	it("takes twice or twenty times as long; a forte spares taking 10 the doubling", () => {
+		expect(takeTimeMultiplier(10)).toBe(2);
+		expect(takeTimeMultiplier(10, true)).toBe(1);
+		expect(takeTimeMultiplier(20, true)).toBe(20);
+		expect(takeTimeMultiplier(0)).toBe(1);
+	});
+});
+
+describe("resolveCheck (p91, p98–99)", () => {
+	const roll = (input) => resolveCheck({ bonus: 0, cap: null, threat: 20, error: 1, ...input });
+
+	it("succeeds on meeting the DC", () => {
+		expect(roll({ natural: 12, bonus: 3, dc: 15 })).toMatchObject({ result: 15, success: true });
+		expect(roll({ natural: 11, bonus: 3, dc: 15 }).success).toBe(false);
+	});
+
+	it("caps the result (the book's Analysis example, p91)", () => {
+		// 8 ranks cap at 40; a 19 with 8 ranks and +14 more would be 41.
+		expect(roll({ natural: 19, bonus: 22, cap: 40 })).toMatchObject({ raw: 41, result: 40, capped: true });
+	});
+
+	it("adds action dice on top of the cap", () => {
+		expect(roll({ natural: 19, bonus: 22, cap: 40, boost: 6 }).result).toBe(46);
+	});
+
+	it("lifts the cap on a threat", () => {
+		expect(roll({ natural: 20, bonus: 25, cap: 40, dc: 30 })).toMatchObject({ result: 45, capped: false, threat: true });
+	});
+
+	it("lifts the cap for a Hail Mary", () => {
+		expect(roll({ natural: 15, bonus: 30, cap: 40, noCap: true }).result).toBe(45);
+	});
+
+	it("threatens only on a success; a natural 20 can still fail", () => {
+		expect(roll({ natural: 20, bonus: 0, dc: 25 })).toMatchObject({ success: false, threat: false });
+		expect(roll({ natural: 19, bonus: 10, threat: 19, dc: 25 }).threat).toBe(true);
+	});
+
+	it("treats a threat as possible while the DC is unknown", () => {
+		expect(roll({ natural: 20 })).toMatchObject({ success: null, threat: true });
+	});
+
+	it("can't threaten when taking 10 or 20", () => {
+		expect(roll({ natural: 20, take: 20, dc: 10 }).threat).toBe(false);
+	});
+
+	it("errs only on a failure; a natural 1 can still succeed", () => {
+		expect(roll({ natural: 1, bonus: 20, dc: 15 })).toMatchObject({ success: true, error: false });
+		expect(roll({ natural: 3, bonus: 2, error: 3, dc: 15 }).error).toBe(true);
+		expect(roll({ natural: 4, bonus: 2, error: 3, dc: 15 }).error).toBe(false);
+	});
+
+	it("counts any negative result as an error", () => {
+		expect(roll({ natural: 2, bonus: -5, dc: 5 }).error).toBe(true);
+	});
+
+	it("scores a Triumph at 75 unless it fails", () => {
+		expect(roll({ natural: 20, bonus: 55, dc: 50 }).triumph).toBe(true);
+		expect(roll({ natural: 20, bonus: 50, cap: 60, boost: 10, dc: 50 }).triumph).toBe(true);
+		expect(roll({ natural: 19, bonus: 55, cap: 60, dc: 50 }).triumph).toBe(false);
+	});
+});
+
+describe("assembleCheck", () => {
+	const skill = { ranks: 6, misc: 1, insight: 2, resultCap: 30, focusSkill: false };
+
+	it("adds ranks, attribute, insight, misc and the best synergy", () => {
+		const check = assembleCheck({ skill, attributeMod: 3, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak" } });
+		expect(check.bonus).toBe(6 + 3 + 2 + 1 + 2);
+		expect(check).toMatchObject({ cap: 30, threat: 20, error: 1, boostable: true, hailMaryCost: 0 });
+	});
+
+	it("gives passive checks no synergy and no boosts (p91)", () => {
+		const check = assembleCheck({ skill, attributeMod: 0, ranksBySkill: { sneak: 10 }, choices: { mode: "passive", synergy: "sneak", extraSynergy: 2 } });
+		expect(check.bonus).toBe(9);
+		expect(check.boostable).toBe(false);
+	});
+
+	it("makes a passive check active for 4 dice, and prices every Hail Mary (p65)", () => {
+		const check = assembleCheck({ skill: { ...skill, ranks: 0 }, attributeMod: 0, choices: { mode: "passive", hailMary: { active: true, noCap: true, untrained: true } } });
+		expect(check).toMatchObject({ mode: "active", cap: null, hailMaryCost: 8, boostable: true });
+	});
+
+	it("doesn't charge for the untrained Hail Mary on a trained check", () => {
+		const trained = assembleCheck({ skill, attributeMod: 0, choices: { hailMary: { untrained: true } } });
+		expect(trained).toMatchObject({ hailMaryCost: 0, error: 1 });
+		const focus = { ...skill, focusSkill: true };
+		expect(assembleCheck({ skill: focus, attributeMod: 0, choices: { hasFocus: true, hailMary: { untrained: true } } }).hailMaryCost).toBe(0);
+		expect(assembleCheck({ skill: focus, attributeMod: 0, choices: { hasFocus: false, hailMary: { untrained: true } } })).toMatchObject({ hailMaryCost: 1, error: 1 });
+	});
+
+	it("halves ranks without the focus and counts as untrained", () => {
+		const check = assembleCheck({ skill: { ...skill, focusSkill: true, insight: 0, misc: 0 }, attributeMod: 0, choices: { hasFocus: false } });
+		expect(check).toMatchObject({ bonus: 3, untrained: true, error: 3, cap: 30 });
+	});
+
+	it("applies multi-tasking as a synergy penalty that beats a synergy bonus, and costs a die more to activate", () => {
+		const check = assembleCheck({ skill: { ...skill, insight: 0, misc: 0 }, attributeMod: 0, ranksBySkill: { sneak: 10 }, choices: { synergy: "sneak", multitasking: true, resolveRanks: 5 } });
+		// Best synergy bonus +2 and worst synergy penalty −4 both count.
+		expect(check.bonus).toBe(6 + 2 - 4);
+		expect(check).toMatchObject({ error: 4, threatCost: 2 });
+	});
+
+	it("can't boost when taking 10", () => {
+		expect(assembleCheck({ skill, attributeMod: 0, choices: { take: 10 } }).boostable).toBe(false);
+	});
+
+	it("uses the check's own base error range", () => {
+		expect(assembleCheck({ skill, attributeMod: 0, check: { error: 3 } }).error).toBe(3);
+	});
+});
+
+describe("assembleKnowledgeCheck (p101)", () => {
+	it("is Career Level + Int, with one synergy, passive and uncapped", () => {
+		const check = assembleKnowledgeCheck({ careerLevel: 5, intMod: 2, insight: 1, synergyRanks: 10 });
+		expect(check).toMatchObject({ bonus: 10, mode: "passive", cap: null, threat: 20, error: 1, boostable: false });
+	});
+
+	it("may be negative", () => {
+		expect(assembleKnowledgeCheck({ careerLevel: 0, intMod: -1 }).bonus).toBe(-1);
+	});
+});
+
+describe("opposed, cooperative, team and directed checks (p93–94)", () => {
+	it("ranks opposed results, breaking ties by bonus, then roll-off", () => {
+		const places = rankOpposed([
+			{ id: "a", result: 20, bonus: 5 },
+			{ id: "b", result: 24, bonus: 3 },
+			{ id: "c", result: 20, bonus: 7 },
+			{ id: "d", result: 20, bonus: 7, rollOff: 12 }
+		]);
+		expect(places.map((place) => place.map((side) => side.id))).toEqual([["b"], ["d"], ["c"], ["a"]]);
+	});
+
+	it("lets equal results tie in a race", () => {
+		const places = rankOpposed([{ id: "a", result: 20, bonus: 5 }, { id: "b", result: 20, bonus: 1 }], { breakTies: false });
+		expect(places).toHaveLength(1);
+	});
+
+	it("sets helper DCs", () => {
+		expect(helperDc({ dc: 30, leaderResult: 40 })).toBe(15);
+		expect(helperDc({ dc: null, leaderResult: 32 })).toBe(22);
+		expect(helperDc({ dc: null, leaderResult: 18 })).toBe(15);
+	});
+
+	it("sums helpers: synergy up to +5, +1 per critical, and ruin on a critical failure", () => {
+		const success = { success: true };
+		expect(cooperativeBonus([success, success, { success: true, critical: true }, { success: false }])).toEqual({ synergy: 3, unnamed: 1, ruined: false });
+		expect(cooperativeBonus(Array(7).fill(success)).synergy).toBe(5);
+		expect(cooperativeBonus([{ success: false, criticalFailure: true }]).ruined).toBe(true);
+	});
+
+	it("limits helpers by the check's entry", () => {
+		expect(maxHelpers(false, 3)).toBe(0);
+		expect(maxHelpers(true, 3)).toBe(Infinity);
+		expect(maxHelpers(5, 3)).toBe(5);
+		expect(maxHelpers("cha", 3)).toBe(3);
+		expect(maxHelpers("cha", -1)).toBe(0);
+		expect(maxHelpers("special", 3)).toBeNull();
+	});
+
+	it("picks the team's roller by highest or lowest bonus", () => {
+		const team = [{ id: "a", bonus: 4 }, { id: "b", bonus: 9 }, { id: "c", bonus: 4 }];
+		expect(teamRollers(team, "best").map((member) => member.id)).toEqual(["b"]);
+		expect(teamRollers(team, "worst").map((member) => member.id)).toEqual(["a", "c"]);
+		expect(teamRollers([], "best")).toEqual([]);
+	});
+
+	it("helps a directed check's watchers only with a 4-rank gap (the book's Analysis example)", () => {
+		// A tutor with 8 ranks teaching watchers with 0, 3 and 7.
+		expect([0, 3, 7].map((ranks) => benefitsFromDirected(8, ranks))).toEqual([true, true, false]);
+	});
+});
+
+describe("action dice (p63–65, p399–400, p453–454)", () => {
+	it("explodes every die and adds a per-die bonus", () => {
+		expect(actionDiceFormula({ count: 1, die: 6 })).toBe("1d6x");
+		expect(actionDiceFormula({ count: 2, die: 8, bonus: 1 })).toBe("2d8x + 2");
+		expect(actionDiceFormula({ count: 1, die: 4, bonus: -1 })).toBe("1d4x - 1");
+	});
+
+	it("rolls at most 2 dice per die spent", () => {
+		expect(actionDiceFormula({ count: 2, die: 6, perDie: 2 })).toBe("4d6x");
+		expect(actionDiceFormula({ count: 1, die: 6, perDie: 3 })).toBe("2d6x");
+	});
+
+	it("adds 1 die per 2 points the Threat Level is above the team's level", () => {
+		expect(threatLevelDice(7, 4)).toBe(1);
+		expect(threatLevelDice(8, 4)).toBe(2);
+		expect(threatLevelDice(3, 4)).toBe(0);
+	});
+
+	it("caps award XP at 25 × Career Level (the book's examples, p65)", () => {
+		expect(awardedDiceXp(2, 3)).toBe(50);
+		expect(awardedDiceXp(4, 3)).toBe(75);
+	});
+
+	it("gives the GC 1 die per character and 2 per Caliber (the book's example, p399)", () => {
+		expect(gcSessionDice({ characters: 5, caliber: 4 })).toBe(13);
+	});
+
+	it("sizes the GC's die by NPC type, a step up per story-critical, at most d12", () => {
+		expect(gcDie("standard")).toBe(4);
+		expect(gcDie("henchman")).toBe(8);
+		expect(gcDie("minion", 1)).toBe(8);
+		expect(gcDie("mastermind", 3)).toBe(12);
+	});
+});
+
+describe("automaticSynergy (p94)", () => {
+	const row = {
+		synergy: ["streetwise", "science", "computers"],
+		synergyWhen: { streetwise: "in a city" },
+		synergyFocus: { science: ["Chemistry"] }
+	};
+	const ranks = { streetwise: 15, science: 10, computers: 5 };
+
+	it("leaves conditional synergy to the player", () => {
+		expect(automaticSynergy(row, ranks)).toBe("computers");
+	});
+
+	it("applies focus-limited synergy only with the focus", () => {
+		expect(automaticSynergy(row, ranks, { science: ["Genetics"] })).toBe("computers");
+		expect(automaticSynergy(row, ranks, { science: ["Chemistry"] })).toBe("science");
+	});
+
+	it("gives none without a check", () => {
+		expect(automaticSynergy(null, ranks)).toBeNull();
+	});
+});
+
+describe("checkMode (Table 2.9)", () => {
+	it("keeps a mode the check allows, else takes its first", () => {
+		expect(checkMode({ modes: ["active", "secret"] }, "secret")).toBe("secret");
+		expect(checkMode({ modes: ["passive"] }, "active")).toBe("passive");
+	});
+
+	it("lets an untyped check take any mode", () => {
+		expect(checkMode(null, "secret")).toBe("secret");
+		expect(checkMode(null)).toBe("active");
+	});
+});
+
+describe("Hail Mary: active (p65)", () => {
+	it("costs nothing on a check that's already active", () => {
+		const skill = { ranks: 4, resultCap: 30 };
+		expect(assembleCheck({ skill, attributeMod: 0, choices: { mode: "active", hailMary: { active: true } } }).hailMaryCost).toBe(0);
+	});
+});
+
+describe("threatLevelRange (p425)", () => {
+	it("allows 2 either side of the default, within 1–20", () => {
+		expect(threatLevelRange(5)).toEqual({ min: 3, max: 7 });
+		expect(threatLevelRange(1)).toEqual({ min: 1, max: 3 });
+		expect(threatLevelRange(20)).toEqual({ min: 18, max: 20 });
+	});
+});
