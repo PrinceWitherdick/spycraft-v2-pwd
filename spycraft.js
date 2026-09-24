@@ -1,4 +1,5 @@
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
+import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDice } from "./module/dice.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
@@ -70,7 +71,23 @@ Hooks.once("init", () => {
 	game.system.api = {
 		rules: { ...coreTables, ...checkRules, ...actionDiceRules, deriveAgent, CHECKS },
 		rollSkillCheck,
-		rollKnowledgeCheck
+		rollKnowledgeCheck,
+		openGcDice: () => GcDicePanel.open()
+	};
+});
+
+// The GC's action dice panel sits with the Token tools, for GMs.
+Hooks.on("getSceneControlButtons", (controls) => {
+	if (!controls.tokens) return;
+	const tools = controls.tokens.tools;
+	tools.spycraftGcDice = {
+		name: "spycraftGcDice",
+		title: "spycraft.dice.panelTitle",
+		icon: "fa-solid fa-dice",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: game.user.isGM,
+		onChange: () => GcDicePanel.open()
 	};
 });
 
@@ -81,4 +98,10 @@ Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
 	if (!(key in updates)) return;
 	Object.assign(updates, actor.system.healthUpdate(attribute, updates[key]));
 	delete updates[key];
+});
+
+// Keep the panel's numbers current as pools change.
+Hooks.on(`${SYSTEM_ID}.gcActionDice`, () => GcDicePanel.refresh());
+Hooks.on("updateActor", (actor, change) => {
+	if (actor.type === "agent" && foundry.utils.hasProperty(change, "system.actionDice")) GcDicePanel.refresh();
 });

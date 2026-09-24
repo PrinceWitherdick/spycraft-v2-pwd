@@ -11,6 +11,7 @@ import {
 	SAVES,
 	SKILLS
 } from "../module/config.js";
+import { GC_DICE } from "../module/rules/action-dice.js";
 import { CHECK_MODIFIER_LABELS, TAKE_REFUSALS } from "../module/rules/checks.js";
 import { CHECK_MODES, CHECKS } from "../module/rules/checks-table.js";
 import { CLASS_TABLE_NUMBERS } from "../module/rules/classes.js";
@@ -70,7 +71,8 @@ describe("localization", () => {
 		...under("check.modes", CHECK_MODES),
 		...under("check.types", Object.keys(MODIFIER_TYPES)),
 		...under("check.modifiers", CHECK_MODIFIER_LABELS),
-		...under("check.cantTake", TAKE_REFUSALS)
+		...under("check.cantTake", TAKE_REFUSALS),
+		...under("dice.gcDie", Object.keys(GC_DICE))
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

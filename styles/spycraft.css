@@ -718,3 +718,76 @@
 	width: auto;
 	font-size: 0.85rem;
 }
+
+/* The GC's action dice panel. */
+
+.spycraft-gc-dice .spycraft-gc-dice__pool,
+.spycraft-gc-dice .spycraft-gc-dice__row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool {
+	justify-content: center;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool button {
+	flex: none;
+	width: 2rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool .spycraft-stat {
+	min-width: 6rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__row button,
+.spycraft-gc-dice .spycraft-gc-dice__row select {
+	flex: 1;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents li {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents img {
+	flex: none;
+	border: none;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents button {
+	flex: none;
+	width: auto;
+	min-width: 1.75rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__row input[name="threatLevel"] {
+	flex: none;
+	width: 3.5rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-left: auto;
+}

@@ -1,0 +1,152 @@
+import {
+	activeAgents,
+	adjustAgentDice,
+	adjustGcDice,
+	awardDie,
+	gcDice,
+	missionThreatLevel,
+	rollActionDice,
+	spendGcDice,
+	startSession
+} from "../actions/action-dice.js";
+import { postNote } from "../chat/cards.js";
+import { CALIBERS } from "../config.js";
+import { t } from "../i18n.js";
+import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../rules/action-dice.js";
+import { caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SingletonApp } from "./SingletonApp.js";
+
+/** The highest mission Caliber. */
+const MAX_CALIBER = Math.max(...CALIBERS);
+
+/**
+ * The GC's action dice (p399–400) and the agents' pools, in one small window:
+ * start a session, note hints and Caliber rises, award dice, and roll a GC die
+ * of whatever size the use calls for.
+ */
+export class GcDicePanel extends SingletonApp {
+	static DEFAULT_OPTIONS = {
+		id: `${SYSTEM_ID}-gc-dice`,
+		classes: ["spycraft", "spycraft-gc-dice"],
+		tag: "section",
+		window: { title: "spycraft.dice.panelTitle", icon: "fa-solid fa-dice", resizable: true },
+		position: { width: 360, height: "auto" },
+		actions: {
+			adjust: GcDicePanel.#onAdjust,
+			hint: GcDicePanel.#onHint,
+			raiseCaliber: GcDicePanel.#onRaiseCaliber,
+			startSession: GcDicePanel.#onStartSession,
+			award: GcDicePanel.#onAward,
+			adjustAgent: GcDicePanel.#onAdjustAgent,
+			rollDie: GcDicePanel.#onRollDie
+		}
+	};
+
+	static PARTS = {
+		main: { template: templatePath("apps/gc-dice.hbs") }
+	};
+
+	/** @override */
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		const caliber = getSetting(SETTINGS.missionCaliber);
+		const agents = activeAgents();
+		const threatLevel = missionThreatLevel(agents);
+		const teamLevels = agents.map((actor) => actor.system.careerLevel);
+		const range = threatLevelRange(threatLevel.default);
+		return Object.assign(context, {
+			dice: gcDice(),
+			caliber: caliberNumeral(caliber),
+			canRaise: caliber < MAX_CALIBER,
+			threatLevel,
+			threatLevelMin: range.min,
+			threatLevelMax: range.max,
+			dramatic: getSetting(SETTINGS.dramaticScene),
+			agents: agents.map((actor) => ({
+				id: actor.id,
+				name: actor.name,
+				img: actor.img,
+				value: actor.system.actionDice.value,
+				start: `${sessionDice({ count: actor.system.actionDice.count, threatLevel: threatLevel.value, teamLevels })}d${actor.system.actionDice.die}`,
+				awarded: actor.system.actionDice.awarded
+			})),
+			dieOptions: [
+				...Object.entries(GC_DICE).map(([key, die]) => ({ value: die, label: t(`spycraft.dice.gcDie.${key}`, { die }) })),
+				...DIE_STEPS.filter((die) => !Object.values(GC_DICE).includes(die)).map((die) => ({ value: die, label: `d${die}` }))
+			]
+		});
+	}
+
+	static async #onAdjust(_event, target) {
+		await adjustGcDice(Number(target.dataset.change));
+	}
+
+	static async #onHint() {
+		await adjustGcDice(GC_GAINS.hint);
+	}
+
+	/** Raise the mission Caliber by one, which earns the GC 2 dice (p400). */
+	static async #onRaiseCaliber() {
+		const caliber = getSetting(SETTINGS.missionCaliber);
+		if (caliber >= MAX_CALIBER) return;
+		await setSetting(SETTINGS.missionCaliber, caliber + 1);
+		await adjustGcDice(GC_GAINS.caliberStep);
+	}
+
+	/** Refill every logged-in player's agent and the GC's pool. */
+	static async #onStartSession() {
+		const agents = activeAgents();
+		// Players choose their agents' names, so escape them before they go into the dialog's HTML.
+		const names = agents.map((actor) => foundry.utils.escapeHTML(actor.name)).join(", ") || "—";
+		const confirmed = await foundry.applications.api.DialogV2.confirm({
+			window: { title: t("spycraft.dice.startSession") },
+			content: `<p>${t("spycraft.dice.startSessionConfirm", { names })}</p>`
+		});
+		if (confirmed) await startSession(agents);
+	}
+
+	static async #onAward(_event, target) {
+		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId);
+		if (actor) await awardDie(actor);
+	}
+
+	static async #onAdjustAgent(_event, target) {
+		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId);
+		if (actor) await adjustAgentDice(actor, Number(target.dataset.change));
+	}
+
+	/**
+	 * Spend a GC die of the chosen size and roll it for the GM (p399). It
+	 * explodes on its maximum, and in a dramatic scene on a 1 too (p426).
+	 */
+	static async #onRollDie() {
+		const die = Number(this.element.querySelector("[name=die]")?.value) || GC_DICE.standard;
+		if (!(await spendGcDice(1))) return;
+		const dramatic = getSetting(SETTINGS.dramaticScene);
+		const roll = await rollActionDice({ count: 1, die, dramatic });
+		const key = dramatic ? "spycraft.dice.gcRolledDramatic" : "spycraft.dice.gcRolled";
+		await postNote(null, t(key, { die, total: roll.total }), { rolls: [roll], mode: "gm" });
+	}
+
+	/** Set the mission's Threat Level, within 2 of the team's default; blank goes back to the default (p425). */
+	static async #onThreatLevel(event) {
+		const value = Math.trunc(Number(event.target.value));
+		if (event.target.value === "" || !Number.isFinite(value)) return setSetting(SETTINGS.threatLevel, 0);
+		const { min, max } = threatLevelRange(missionThreatLevel(activeAgents()).default);
+		await setSetting(SETTINGS.threatLevel, Math.clamp(value, min, max));
+	}
+
+	/** Mark the current scene dramatic or standard (p426). */
+	static async #onDramatic(event) {
+		await setSetting(SETTINGS.dramaticScene, event.target.checked);
+	}
+
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		this.element.querySelector("[name=threatLevel]")?.addEventListener("change", GcDicePanel.#onThreatLevel);
+		this.element.querySelector("[name=dramatic]")?.addEventListener("change", GcDicePanel.#onDramatic);
+	}
+}

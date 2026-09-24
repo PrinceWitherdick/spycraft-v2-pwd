@@ -1,0 +1,56 @@
+<div class="spycraft-page">
+	<section class="spycraft-gc-dice__pool">
+		<button type="button" data-action="adjust" data-change="-1" aria-label="{{localize 'spycraft.dice.remove'}}"><i class="fa-solid fa-minus" inert></i></button>
+		<div class="spycraft-stat">
+			<span class="spycraft-stat__label">{{localize "spycraft.dice.gc"}}</span>
+			<span class="spycraft-stat__value">{{dice}}</span>
+		</div>
+		<button type="button" data-action="adjust" data-change="1" aria-label="{{localize 'spycraft.dice.add'}}"><i class="fa-solid fa-plus" inert></i></button>
+	</section>
+
+	<section class="spycraft-gc-dice__row">
+		<span>{{localize "spycraft.dice.caliber" caliber=caliber}}</span>
+		<button type="button" data-action="raiseCaliber" {{#unless canRaise}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.raiseCaliberHint'}}">
+			<i class="fa-solid fa-arrow-up" inert></i> {{localize "spycraft.dice.raiseCaliber"}}
+		</button>
+		<button type="button" data-action="hint" data-tooltip="{{localize 'spycraft.dice.hintHint'}}">
+			<i class="fa-solid fa-lightbulb" inert></i> {{localize "spycraft.dice.hint"}}
+		</button>
+	</section>
+
+	<section class="spycraft-gc-dice__row">
+		<label for="spycraft-gc-threat-level" data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</label>
+		<input id="spycraft-gc-threat-level" type="number" name="threatLevel" value="{{#if threatLevel.set}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
+		<label class="spycraft-gc-dice__toggle" data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">
+			<input type="checkbox" name="dramatic" {{checked dramatic}}> {{localize "spycraft.dice.dramatic"}}
+		</label>
+	</section>
+
+	<section class="spycraft-gc-dice__row">
+		<select name="die" aria-label="{{localize 'spycraft.dice.dieSize'}}">
+			{{selectOptions dieOptions valueAttr="value" labelAttr="label"}}
+		</select>
+		<button type="button" data-action="rollDie"><i class="fa-solid fa-dice" inert></i> {{localize "spycraft.dice.rollGcDie"}}</button>
+	</section>
+
+	<section>
+		<h2 class="spycraft-heading">{{localize "spycraft.dice.agents"}}</h2>
+		{{#if agents.length}}
+		<ul class="spycraft-gc-dice__agents">
+			{{#each agents}}
+			<li data-actor-id="{{id}}">
+				<img src="{{img}}" alt="" width="28" height="28">
+				<span class="spycraft-gc-dice__name">{{name}} <span class="spycraft-muted">({{start}})</span></span>
+				<button type="button" data-action="adjustAgent" data-change="-1" aria-label="{{localize 'spycraft.dice.remove'}}"><i class="fa-solid fa-minus" inert></i></button>
+				<strong>{{value}}</strong>
+				<button type="button" data-action="adjustAgent" data-change="1" aria-label="{{localize 'spycraft.dice.add'}}"><i class="fa-solid fa-plus" inert></i></button>
+				<button type="button" data-action="award" data-tooltip="{{localize 'spycraft.dice.awardHint' awarded=awarded}}"><i class="fa-solid fa-gift" inert></i> {{localize "spycraft.dice.award"}}</button>
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.dice.noAgents"}}</p>
+		{{/if}}
+		<button type="button" data-action="startSession"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.dice.startSession"}}</button>
+	</section>
+</div>
