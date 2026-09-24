@@ -10,11 +10,12 @@
  *
  * Options:
  *   --min <n>    list texts sharing n or more words in a row (default 12)
+ *   --file <f>   check only packs/text/<f>.json
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { EXTRACT, PACKS_SRC, readPack } from "./files.js";
+import { EXTRACT, PACKS_SRC, ROOT, readPack, readText } from "./files.js";
 
 const PAGES = join(EXTRACT, "pages");
 /** Runs shorter than this are stock phrases ("equal to your starting action dice"). */
@@ -55,7 +56,7 @@ export function longestShared(text, grams) {
 }
 
 function main() {
-	const { values } = parseArgs({ options: { min: { type: "string", default: "12" } } });
+	const { values } = parseArgs({ options: { min: { type: "string", default: "12" }, file: { type: "string" } } });
 	const min = Number(values.min);
 	if (!existsSync(PAGES)) {
 		console.error("No extracted pages. Run npm run extract first (docs/extraction.md).");
@@ -66,7 +67,7 @@ function main() {
 	for (let i = 0; i + GRAM <= book.length; i++) grams.add(book.slice(i, i + GRAM).join(" "));
 
 	const flagged = [];
-	for (const pack of readdirSync(PACKS_SRC)) {
+	for (const pack of values.file ? [] : readdirSync(PACKS_SRC)) {
 		for (const doc of readPack(pack).values()) {
 			if (!doc.system) continue;
 			const texts = [[doc.name, doc.system.description], ...(doc.system.abilities ?? []).map((ability) => [`${doc.name} / ${ability.name}`, ability.description])];
@@ -75,6 +76,21 @@ function main() {
 				if (shared.length >= min) flagged.push({ name: `${pack}: ${name}`, ...shared });
 			}
 		}
+	}
+	// Written text the parse stage shares between entries (docs/extraction.md).
+	for (const [file, entries] of readText()) {
+		if (values.file && file !== values.file) continue;
+		for (const [name, text] of Object.entries(entries)) {
+			const shared = longestShared(text, grams);
+			if (shared.length >= min) flagged.push({ name: `text/${file}: ${name}`, ...shared });
+		}
+	}
+	// Rules summaries in the localization, such as the weapon and vehicle qualities' tooltips.
+	const strings = (node, path) => (typeof node === "string" ? [[path, node]]
+		: Object.entries(node ?? {}).flatMap(([key, value]) => strings(value, path ? `${path}.${key}` : key)));
+	for (const [key, text] of values.file ? [] : strings(JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8")), "")) {
+		const shared = longestShared(text, grams);
+		if (shared.length >= min) flagged.push({ name: `en.json: ${key}`, ...shared });
 	}
 	flagged.sort((a, b) => b.length - a.length);
 	for (const { name, length, run } of flagged) console.log(`${length}\t${name}\n\t${run}`);
