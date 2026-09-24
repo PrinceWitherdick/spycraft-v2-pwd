@@ -1,0 +1,41 @@
+{
+	"_id": "e43f2265c88a73f9",
+	"_key": "!items!e43f2265c88a73f9",
+	"name": "Stunt biplane",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber II performance aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p242",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1920s",
+		"streetValue": "$180,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "performanceAir",
+		"size": "L (2×4, W4)",
+		"occupancy": "2",
+		"accelerationTurning": "5/7",
+		"mph": "140/180",
+		"defenseSave": "9/+7",
+		"upgrades": 0,
+		"cargo": "50 lbs.",
+		"rangeFuel": "3/V",
+		"qualities": "DUC",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "70ac3ab0872e3624",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "bc70f3ab2300b766",
+	"_key": "!items!bc70f3ab2300b766",
+	"name": "Yacht (excessive)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1920s",
+		"streetValue": "$5 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "C (4×20, D 6 ft.)",
+		"occupancy": "4+8",
+		"accelerationTurning": "2/0",
+		"mph": "25/35",
+		"defenseSave": "6/+15",
+		"upgrades": 1,
+		"cargo": "7 tons",
+		"rangeFuel": "8 days/D",
+		"qualities": "FSS, LUX, LVQ, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "a971112e39a475ef",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

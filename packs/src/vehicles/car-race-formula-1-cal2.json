@@ -1,0 +1,43 @@
+{
+	"_id": "a22e89bf3b7e5dbf",
+	"_key": "!items!a22e89bf3b7e5dbf",
+	"name": "Car, race (Formula 1)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1970s",
+		"streetValue": "$750,000",
+		"includes": [
+			"1 Nomex underwear and 1 racing helmet"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×4)",
+		"occupancy": "1",
+		"accelerationTurning": "8/9",
+		"mph": "200/250",
+		"defenseSave": "9/+4",
+		"upgrades": 0,
+		"cargo": "",
+		"rangeFuel": "0.5/A",
+		"qualities": "APP (30), HOT, UNC, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

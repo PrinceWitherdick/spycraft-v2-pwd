@@ -1,0 +1,43 @@
+{
+	"_id": "50db6a5932cff942",
+	"_key": "!items!50db6a5932cff942",
+	"name": "ATV, sport (×2)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A three-, four- or six-wheeled vehicle for sport and off-road travel. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 2,
+		"complexity": "15/+0",
+		"year": "1980s",
+		"streetValue": "$4,500",
+		"includes": [
+			"2 racing helmets"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×1)",
+		"occupancy": "1+1",
+		"accelerationTurning": "3/2",
+		"mph": "30/55",
+		"defenseSave": "10/+6",
+		"upgrades": 0,
+		"cargo": "100 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "OPN (no cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

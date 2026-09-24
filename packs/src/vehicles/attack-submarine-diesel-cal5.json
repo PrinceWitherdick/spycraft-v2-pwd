@@ -1,0 +1,41 @@
+{
+	"_id": "2ddb39b910204275",
+	"_key": "!items!2ddb39b910204275",
+	"name": "Attack submarine, diesel",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber V submarine.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1940s",
+		"streetValue": "R$400million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "C (5×35, 1,500 ft.)",
+		"occupancy": "30",
+		"accelerationTurning": "3/0",
+		"mph": "10/30",
+		"defenseSave": "6/+25",
+		"upgrades": 4,
+		"cargo": "5 tons",
+		"rangeFuel": "50 days/E",
+		"qualities": "CAP, FSS, LVQ, LSP (125 man-days), LOB (radar M, sonar T, thermal S), LVQ, SEN (radar 3, sonar 8), TRO, WPN (8 × heavy torpedo tube)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "9680976cf6edc645",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "886060ab2a9ee58f",
+	"_key": "!items!886060ab2a9ee58f",
+	"name": "Cigarette boat",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1970s",
+		"streetValue": "$120,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "L (2×8, D 3 ft.)",
+		"occupancy": "1+4",
+		"accelerationTurning": "5/7",
+		"mph": "45/135",
+		"defenseSave": "9/+6",
+		"upgrades": 0,
+		"cargo": "200 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "HOT, OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "61771a0c79be0e83",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

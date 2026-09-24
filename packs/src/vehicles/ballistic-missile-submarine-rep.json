@@ -1,0 +1,41 @@
+{
+	"_id": "d3dba2b5b738ff1f",
+	"_key": "!items!d3dba2b5b738ff1f",
+	"name": "Ballistic missile submarine",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A submarine bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "37/+2",
+		"year": "1960s",
+		"streetValue": "R$3.8 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "E (8×115, 1,200 ft.)",
+		"occupancy": "155",
+		"accelerationTurning": "0/0",
+		"mph": "10/30",
+		"defenseSave": "0/+32",
+		"upgrades": 5,
+		"cargo": "35 tons",
+		"rangeFuel": "9 years/N",
+		"qualities": "CAP, FSS, LVQ, SEN (radar 4, sonar 9), LOB (radar H, sonar S, thermal T), TRO, WPN (4 × heavy torpedo tube, 24 × ICBM)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1f7f6698aa6e2da3",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

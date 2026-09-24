@@ -1,0 +1,41 @@
+{
+	"_id": "65fe1600167833e5",
+	"_key": "!items!65fe1600167833e5",
+	"name": "Car, race (rally)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1980s",
+		"streetValue": "$500,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+1",
+		"accelerationTurning": "7/7",
+		"mph": "70/145",
+		"defenseSave": "9/+9",
+		"upgrades": 1,
+		"cargo": "50 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "APP (10), ORD, UNC",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

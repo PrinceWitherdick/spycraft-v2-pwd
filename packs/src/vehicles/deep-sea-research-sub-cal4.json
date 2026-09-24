@@ -1,0 +1,41 @@
+{
+	"_id": "4a80fcd3703bef1a",
+	"_key": "!items!4a80fcd3703bef1a",
+	"name": "Deep-sea research sub",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV submarine.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1960s",
+		"streetValue": "$10 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "H (2×5, 15,000 ft.)",
+		"occupancy": "1+2",
+		"accelerationTurning": "0/3",
+		"mph": "1/3",
+		"defenseSave": "8/+25",
+		"upgrades": 0,
+		"cargo": "500 lbs.",
+		"rangeFuel": "10/B",
+		"qualities": "DEP, LSP (9 man-days), UNF, SEN (sonar 3)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "558ec323f54b079f",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

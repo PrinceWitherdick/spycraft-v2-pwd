@@ -1,0 +1,41 @@
+{
+	"_id": "a6faf85c6606617f",
+	"_key": "!items!a6faf85c6606617f",
+	"name": "Landing craft",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1940s",
+		"streetValue": "$5 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "C (4×25, D 4 ft.)",
+		"occupancy": "5+200",
+		"accelerationTurning": "2/0",
+		"mph": "10/15",
+		"defenseSave": "6/+20",
+		"upgrades": 2,
+		"cargo": "60 tons",
+		"rangeFuel": "14/D",
+		"qualities": "CMF (sea), FMP (2), GEV, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "a971112e39a475ef",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

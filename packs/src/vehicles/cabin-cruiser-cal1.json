@@ -1,0 +1,41 @@
+{
+	"_id": "3d129fbcc6416e20",
+	"_key": "!items!3d129fbcc6416e20",
+	"name": "Cabin cruiser",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1930s",
+		"streetValue": "$60,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "L (2×6, D 3 ft.)",
+		"occupancy": "1+5",
+		"accelerationTurning": "1/1",
+		"mph": "25/45",
+		"defenseSave": "9/+8",
+		"upgrades": 1,
+		"cargo": "400 lbs.",
+		"rangeFuel": "5/G",
+		"qualities": "OPN (1/2 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "7117001a0609d441",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

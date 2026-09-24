@@ -1,0 +1,41 @@
+{
+	"_id": "9ddc347ffd6cca27",
+	"_key": "!items!9ddc347ffd6cca27",
+	"name": "Truck, armored",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A commercial truck chassis fitted out to carry cash and valuables. Its engine is far more powerful than its weight needs, so it can escape trouble relatively quickly.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1930s",
+		"streetValue": "$80,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "H (2×5)",
+		"occupancy": "1+2",
+		"accelerationTurning": "3/2",
+		"mph": "45/85",
+		"defenseSave": "8/+20",
+		"upgrades": 1,
+		"cargo": "1 ton",
+		"rangeFuel": "6/D",
+		"qualities": "HAR (1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5cbee0a621bc85f4",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

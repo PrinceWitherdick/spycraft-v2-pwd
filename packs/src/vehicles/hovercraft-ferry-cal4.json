@@ -1,0 +1,41 @@
+{
+	"_id": "6bcad768c8cabd33",
+	"_key": "!items!6bcad768c8cabd33",
+	"name": "Hovercraft, ferry",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1960s",
+		"streetValue": "$8 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (15×25, D N/A)",
+		"occupancy": "3+175",
+		"accelerationTurning": "1/0",
+		"mph": "45/75",
+		"defenseSave": "2/+14",
+		"upgrades": 0,
+		"cargo": "60 tons",
+		"rangeFuel": "4/V",
+		"qualities": "GEV, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "a971112e39a475ef",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

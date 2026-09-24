@@ -1,0 +1,41 @@
+{
+	"_id": "6bb2ae5720c4769e",
+	"_key": "!items!6bb2ae5720c4769e",
+	"name": "Cruiser",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1960s",
+		"streetValue": "R$1 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "E (11×110, D 35 ft.)",
+		"occupancy": "375",
+		"accelerationTurning": "1/0",
+		"mph": "25/40",
+		"defenseSave": "0/+25",
+		"upgrades": 4,
+		"cargo": "1,200 tons",
+		"rangeFuel": "18 days/D",
+		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, JAM (8), PDC (2), SEN (radar 5, sonar 5), WPN (2 × 120mm artillery, 2 × heavy torpedo tube, 2 × heavy anti-air radar-guided missile launcher, 2 × heavy anti-surface radar-guided missile launcher, 2 × cruise missile launcher)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

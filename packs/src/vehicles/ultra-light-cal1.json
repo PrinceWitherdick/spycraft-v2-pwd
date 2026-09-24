@@ -1,0 +1,41 @@
+{
+	"_id": "68aaaae97dc5373a",
+	"_key": "!items!68aaaae97dc5373a",
+	"name": "Ultra-light",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber I personal aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p241",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+1",
+		"year": "1970s",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalAir",
+		"size": "L (1×2, W5)",
+		"occupancy": "1+1",
+		"accelerationTurning": "1/6",
+		"mph": "70/100",
+		"defenseSave": "9/+3",
+		"upgrades": 1,
+		"cargo": "25 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "FLM, OPN (no cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "0a7ac7fcd8cf6856",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "3d4a86a6b0e9c920",
+	"_key": "!items!3d4a86a6b0e9c920",
+	"name": "Car, antique",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>An early motor car from before the 1940s, such as the Ford Model A. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1910s",
+		"streetValue": "$75,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+4",
+		"accelerationTurning": "1/1",
+		"mph": "25/45",
+		"defenseSave": "9/+6",
+		"upgrades": 3,
+		"cargo": "100 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "HOT, TRO",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

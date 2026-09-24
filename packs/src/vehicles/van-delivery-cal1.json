@@ -1,0 +1,41 @@
+{
+	"_id": "7580f8c2af7a78bc",
+	"_key": "!items!7580f8c2af7a78bc",
+	"name": "Van, delivery",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1930s/40s",
+		"streetValue": "$24,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×4)",
+		"occupancy": "1+1",
+		"accelerationTurning": "2/3",
+		"mph": "55/90",
+		"defenseSave": "9/+8",
+		"upgrades": 1,
+		"cargo": "3,000 lbs.",
+		"rangeFuel": "6/G",
+		"qualities": "",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 2300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

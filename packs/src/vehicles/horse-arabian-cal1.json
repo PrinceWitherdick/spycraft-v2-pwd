@@ -1,0 +1,41 @@
+{
+	"_id": "914ba795955fb22b",
+	"_key": "!items!914ba795955fb22b",
+	"name": "Horse, Arabian",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$50,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "L (1×2)",
+		"occupancy": "1",
+		"accelerationTurning": "NPC",
+		"mph": "5/45",
+		"defenseSave": "NPC",
+		"upgrades": 0,
+		"cargo": "NPC",
+		"rangeFuel": "",
+		"qualities": "HOT, OPN (no cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

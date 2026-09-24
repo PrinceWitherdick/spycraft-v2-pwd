@@ -1,0 +1,41 @@
+{
+	"_id": "ea9fbfd895ee57c2",
+	"_key": "!items!ea9fbfd895ee57c2",
+	"name": "Carriage, 2-horse",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$17,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "L (2×2)",
+		"occupancy": "1+4",
+		"accelerationTurning": "0/1",
+		"mph": "3/6",
+		"defenseSave": "9/+7",
+		"upgrades": 0,
+		"cargo": "100 lbs.",
+		"rangeFuel": "",
+		"qualities": "LUX",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

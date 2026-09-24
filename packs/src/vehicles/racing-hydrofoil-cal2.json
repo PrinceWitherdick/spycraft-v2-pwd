@@ -1,0 +1,41 @@
+{
+	"_id": "a34dc3d621cd2fac",
+	"_key": "!items!a34dc3d621cd2fac",
+	"name": "Racing hydrofoil",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1970s",
+		"streetValue": "$1,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "H (3×6, D 3 ft.)",
+		"occupancy": "1",
+		"accelerationTurning": "6/8",
+		"mph": "180/220",
+		"defenseSave": "8/+5",
+		"upgrades": 0,
+		"cargo": "25 lbs.",
+		"rangeFuel": "1/J",
+		"qualities": "APP (20), UNF, HOB (sonar G, thermal E)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "61771a0c79be0e83",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

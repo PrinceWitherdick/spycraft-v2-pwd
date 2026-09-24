@@ -1,0 +1,43 @@
+{
+	"_id": "de900e7df083f6ea",
+	"_key": "!items!de900e7df083f6ea",
+	"name": "Submersible sled",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1940s",
+		"streetValue": "$2,500",
+		"includes": [
+			"2 wetsuits and 2 SCUBA tanks"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×2)",
+		"occupancy": "1+1",
+		"accelerationTurning": "1/4",
+		"mph": "5/20",
+		"defenseSave": "10/+7",
+		"upgrades": 0,
+		"cargo": "100 lbs.",
+		"rangeFuel": "3/B",
+		"qualities": "OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

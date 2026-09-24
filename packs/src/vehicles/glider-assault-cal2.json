@@ -1,0 +1,41 @@
+{
+	"_id": "019104827570d9f1",
+	"_key": "!items!019104827570d9f1",
+	"name": "Glider, assault",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A military troop-carrying glider, now mostly seen in museums. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1940s",
+		"streetValue": "$250,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "H (2×10, W17)",
+		"occupancy": "2+13",
+		"accelerationTurning": "0/2",
+		"mph": "120/150",
+		"defenseSave": "8/+7",
+		"upgrades": 1,
+		"cargo": "750 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "CMF (any one), DUC, FLM (no blast), UNP, LOB (radar L, thermal S)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "355dee43b0f655ba",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

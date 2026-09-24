@@ -1,0 +1,43 @@
+{
+	"_id": "826a5ca0efd70be7",
+	"_key": "!items!826a5ca0efd70be7",
+	"name": "Gondola",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$12,000",
+		"includes": [
+			"2 Common Items"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "L (1×3, D 2 ft.)",
+		"occupancy": "1+4",
+		"accelerationTurning": "PC/0",
+		"mph": "PC",
+		"defenseSave": "9/+6",
+		"upgrades": 0,
+		"cargo": "200 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "MUS, OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

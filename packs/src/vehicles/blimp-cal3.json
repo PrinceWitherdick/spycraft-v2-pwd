@@ -1,0 +1,41 @@
+{
+	"_id": "400dd3b48412fc7a",
+	"_key": "!items!400dd3b48412fc7a",
+	"name": "Blimp",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A non-rigid airship, used mainly for advertising and as an aerial camera platform. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1920s",
+		"streetValue": "$1,750,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "E (10×38)",
+		"occupancy": "1+6",
+		"accelerationTurning": "0/0",
+		"mph": "30/50",
+		"defenseSave": "0/+4",
+		"upgrades": 0,
+		"cargo": "700 lbs.",
+		"rangeFuel": "12/V",
+		"qualities": "CAP, DUC, SEN (radar 1), VTL",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "0a17d29db5203130",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

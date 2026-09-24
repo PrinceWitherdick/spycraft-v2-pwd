@@ -1,0 +1,41 @@
+{
+	"_id": "6687c0c9f59f97fd",
+	"_key": "!items!6687c0c9f59f97fd",
+	"name": "Recon plane, high-speed",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A performance aircraft bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p242",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "37/+2",
+		"year": "1960s",
+		"streetValue": "R$450,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "performanceAir",
+		"size": "C (2×20, W11)",
+		"occupancy": "1+1",
+		"accelerationTurning": "5/2",
+		"mph": "2,200/3,500",
+		"defenseSave": "6/+10",
+		"upgrades": 1,
+		"cargo": "50 lbs.",
+		"rangeFuel": "2/U",
+		"qualities": "EJS, JAM (5), PVI (–6), UNF, SEN (radar 5, thermal 9), LSP (1 man-day)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "219fc9ac61a332d8",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

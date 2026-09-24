@@ -1,0 +1,41 @@
+{
+	"_id": "541793f3bf60d479",
+	"_key": "!items!541793f3bf60d479",
+	"name": "Coastal patrol ship",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber V ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1950s",
+		"streetValue": "R$60 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (5×34, D 8 ft.)",
+		"occupancy": "28+11",
+		"accelerationTurning": "3/1",
+		"mph": "30/45",
+		"defenseSave": "2/+18",
+		"upgrades": 4,
+		"cargo": "30 tons",
+		"rangeFuel": "10 days/D",
+		"qualities": "CHF, CMF (sea), FMP (4), FSS, LVQ, SEN (radar 5, sonar 3, thermal 4), WPN (2 × 25mm machine gun)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "178b68aa5d5b05d9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "7ae060142f3ce16f",
+	"_key": "!items!7ae060142f3ce16f",
+	"name": "Bomber, warbird",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A restored World War II bomber. Its statistics include no weapons, since most surviving examples are unarmed display aircraft; in service it carried up to 13 heavy machine guns, singly and in pairs.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1930s",
+		"streetValue": "$20,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "C (2×25, W21)",
+		"occupancy": "10",
+		"accelerationTurning": "0/1",
+		"mph": "220/300",
+		"defenseSave": "6/+15",
+		"upgrades": 3,
+		"cargo": "500 lbs.",
+		"rangeFuel": "5/V",
+		"qualities": "CMF (any one), DUC, HDP (4), WPN",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "43fc2470775d12a3",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

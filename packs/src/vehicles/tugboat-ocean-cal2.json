@@ -1,0 +1,41 @@
+{
+	"_id": "69b4f0e723e85e46",
+	"_key": "!items!69b4f0e723e85e46",
+	"name": "Tugboat, ocean",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+0",
+		"year": "1880s",
+		"streetValue": "$1.5 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (7×27, D 18 ft.)",
+		"occupancy": "7+7",
+		"accelerationTurning": "0/0",
+		"mph": "10/15",
+		"defenseSave": "2/+18",
+		"upgrades": 0,
+		"cargo": "25 tons",
+		"rangeFuel": "20 days/D",
+		"qualities": "DEP, FSS, LVQ, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "716443f0c8924d9e",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

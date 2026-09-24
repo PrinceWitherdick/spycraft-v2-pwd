@@ -1,0 +1,41 @@
+{
+	"_id": "0aaf30ece9d13e51",
+	"_key": "!items!0aaf30ece9d13e51",
+	"name": "Helicopter, service",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber III rotary-wing aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p241",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1960s",
+		"streetValue": "$4,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "rotaryWing",
+		"size": "H (2×9, R8)",
+		"occupancy": "2+8",
+		"accelerationTurning": "2/5",
+		"mph": "140/190",
+		"defenseSave": "8/+10",
+		"upgrades": 0,
+		"cargo": "200 lbs.",
+		"rangeFuel": "3/V",
+		"qualities": "DUC, SEN (radar 1), UNF, VTL",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "af4bd4d6b6a1d33a",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

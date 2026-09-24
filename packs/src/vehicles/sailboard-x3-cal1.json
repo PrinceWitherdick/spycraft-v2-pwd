@@ -1,0 +1,43 @@
+{
+	"_id": "8e10917a81503ebe",
+	"_key": "!items!8e10917a81503ebe",
+	"name": "Sailboard (×3)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 3,
+		"complexity": "12/+0",
+		"year": "1980s",
+		"streetValue": "$1,500",
+		"includes": [
+			"3 flotation vests"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×2, D 1 ft.)",
+		"occupancy": "1",
+		"accelerationTurning": "PC/5",
+		"mph": "PC",
+		"defenseSave": "10/+4",
+		"upgrades": 0,
+		"cargo": "25 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "OPN (no cover), WND",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

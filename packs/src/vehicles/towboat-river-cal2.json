@@ -1,0 +1,41 @@
+{
+	"_id": "0e6bd67c93dc5563",
+	"_key": "!items!0e6bd67c93dc5563",
+	"name": "Towboat, river",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1920s",
+		"streetValue": "$450,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "C (4×12, D 6 ft.)",
+		"occupancy": "4+2",
+		"accelerationTurning": "0/0",
+		"mph": "8/12",
+		"defenseSave": "6/+16",
+		"upgrades": 0,
+		"cargo": "1.5 tons",
+		"rangeFuel": "6 days/D",
+		"qualities": "DEP, LVQ",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "716443f0c8924d9e",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

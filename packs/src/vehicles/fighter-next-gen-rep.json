@@ -1,0 +1,41 @@
+{
+	"_id": "c856f8d3bbfcfa4f",
+	"_key": "!items!c856f8d3bbfcfa4f",
+	"name": "Fighter, next-gen",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A top-of-the-line early 21st-century air combat jet, such as the F-22 Raptor or EF-2000 Eurofighter. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p242",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "42/+3",
+		"year": "1990s",
+		"streetValue": "R$200,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "performanceAir",
+		"size": "H (2×12, W9)",
+		"occupancy": "1",
+		"accelerationTurning": "10/9",
+		"mph": "1,100/1,400",
+		"defenseSave": "8/+12",
+		"upgrades": 3,
+		"cargo": "25 lbs.",
+		"rangeFuel": "3/J",
+		"qualities": "CHF, CMF (sky), EJS, HDP (9), LOB (radar L, thermal L), SEN (radar 8, thermal 7), UNF, WPN (20mm Gatling)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "219fc9ac61a332d8",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "280363c16d078b5f",
+	"_key": "!items!280363c16d078b5f",
+	"name": "Assault boat",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1960s",
+		"streetValue": "$10,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "L (2×4, D 1 ft.)",
+		"occupancy": "1+11",
+		"accelerationTurning": "4/2",
+		"mph": "20/50",
+		"defenseSave": "9/+6",
+		"upgrades": 0,
+		"cargo": "1,800 lbs.",
+		"rangeFuel": "8/G",
+		"qualities": "LOB (radar F, sonar S), OPN (no cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "7117001a0609d441",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

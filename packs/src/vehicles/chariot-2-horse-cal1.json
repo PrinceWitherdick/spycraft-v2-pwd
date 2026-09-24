@@ -1,0 +1,41 @@
+{
+	"_id": "22dbf9a7277d0c80",
+	"_key": "!items!22dbf9a7277d0c80",
+	"name": "Chariot, 2-horse",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$7,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "L (2×1)",
+		"occupancy": "1+2",
+		"accelerationTurning": "1/2",
+		"mph": "5/20",
+		"defenseSave": "9/+5",
+		"upgrades": 0,
+		"cargo": "125 lbs.",
+		"rangeFuel": "",
+		"qualities": "OPN (1/2 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

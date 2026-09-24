@@ -1,0 +1,43 @@
+{
+	"_id": "53d7dc1424453a5a",
+	"_key": "!items!53d7dc1424453a5a",
+	"name": "Jet-ski",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1980s",
+		"streetValue": "$8,000",
+		"includes": [
+			"2 flotation vests"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×2, D 1 ft.)",
+		"occupancy": "1+1",
+		"accelerationTurning": "7/8",
+		"mph": "30/60",
+		"defenseSave": "10/+6",
+		"upgrades": 0,
+		"cargo": "50 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "OPN (no cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

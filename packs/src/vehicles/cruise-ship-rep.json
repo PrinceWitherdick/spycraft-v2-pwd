@@ -1,0 +1,41 @@
+{
+	"_id": "8917fa8c7ec33c78",
+	"_key": "!items!8917fa8c7ec33c78",
+	"name": "Cruise ship",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1880s",
+		"streetValue": "$425 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "V (20×180, D 25 ft.)",
+		"occupancy": "720+2,500",
+		"accelerationTurning": "0/0",
+		"mph": "25/35",
+		"defenseSave": "0/+16",
+		"upgrades": 0,
+		"cargo": "500 tons",
+		"rangeFuel": "21 days/F",
+		"qualities": "CAP, FSS, LVQ, TRO, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

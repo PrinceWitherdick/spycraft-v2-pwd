@@ -1,0 +1,43 @@
+{
+	"_id": "c027e1098fd31cc5",
+	"_key": "!items!c027e1098fd31cc5",
+	"name": "Hovercraft, personal",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1980s",
+		"streetValue": "$11,000",
+		"includes": [
+			"2 flotation vests"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×2, D —)",
+		"occupancy": "1+1",
+		"accelerationTurning": "1/2",
+		"mph": "45/60",
+		"defenseSave": "10/+6",
+		"upgrades": 0,
+		"cargo": "50 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "GEV, OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

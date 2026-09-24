@@ -1,0 +1,41 @@
+{
+	"_id": "daf51c13bd98240f",
+	"_key": "!items!daf51c13bd98240f",
+	"name": "Fishing boat, charter",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1930s",
+		"streetValue": "$150,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "H (3×12, D 6 ft.)",
+		"occupancy": "1+12",
+		"accelerationTurning": "0/0",
+		"mph": "20/35",
+		"defenseSave": "8/+7",
+		"upgrades": 1,
+		"cargo": "1,500 lbs.",
+		"rangeFuel": "6/G",
+		"qualities": "OPN (3/4 cover), SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "61771a0c79be0e83",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

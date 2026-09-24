@@ -1,0 +1,41 @@
+{
+	"_id": "e2b90389d3c9bc8b",
+	"_key": "!items!e2b90389d3c9bc8b",
+	"name": "Tank, historic",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber IV heavy ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1930s",
+		"streetValue": "R$1,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "L (2×4)",
+		"occupancy": "5",
+		"accelerationTurning": "0/0",
+		"mph": "15/25",
+		"defenseSave": "9/+26",
+		"upgrades": 1,
+		"cargo": "250 lbs.",
+		"rangeFuel": "5/D",
+		"qualities": "CMF (any one), FMP (1), HAR (1), PVI (–8), TRK, WPN (105mm cannon)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78ba9e1b9a5a8db1",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

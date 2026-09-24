@@ -1,0 +1,41 @@
+{
+	"_id": "207a3b886bbc984b",
+	"_key": "!items!207a3b886bbc984b",
+	"name": "Freighter, tramp",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber III ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1880s",
+		"streetValue": "$1.2 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (6×30, D 12 ft.)",
+		"occupancy": "12+6",
+		"accelerationTurning": "0/0",
+		"mph": "8/12",
+		"defenseSave": "2/+18",
+		"upgrades": 0,
+		"cargo": "750 tons",
+		"rangeFuel": "21 days/F",
+		"qualities": "CAP, FSS, LVQ, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78398811d8036fd3",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

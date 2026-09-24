@@ -1,0 +1,41 @@
+{
+	"_id": "2f86343f49ac286d",
+	"_key": "!items!2f86343f49ac286d",
+	"name": "Pickup truck, rally",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1980s",
+		"streetValue": "$600,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×4)",
+		"occupancy": "1+1",
+		"accelerationTurning": "2/5",
+		"mph": "65/100",
+		"defenseSave": "9/+11",
+		"upgrades": 1,
+		"cargo": "1,500 lbs.",
+		"rangeFuel": "8/G",
+		"qualities": "APP (20), ENV (desert), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

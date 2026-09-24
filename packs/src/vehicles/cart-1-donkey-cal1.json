@@ -1,0 +1,41 @@
+{
+	"_id": "5971a990aacac8f4",
+	"_key": "!items!5971a990aacac8f4",
+	"name": "Cart, 1-donkey",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$1,200",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "M (1×1)",
+		"occupancy": "1+1",
+		"accelerationTurning": "0/1",
+		"mph": "2/5",
+		"defenseSave": "10/+5",
+		"upgrades": 0,
+		"cargo": "100 lbs.",
+		"rangeFuel": "",
+		"qualities": "OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

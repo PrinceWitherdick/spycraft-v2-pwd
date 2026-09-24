@@ -1,0 +1,41 @@
+{
+	"_id": "bd59979341e4dce5",
+	"_key": "!items!bd59979341e4dce5",
+	"name": "Car, full-size sedan",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1960s",
+		"streetValue": "$28,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+4",
+		"accelerationTurning": "4/3",
+		"mph": "65/110",
+		"defenseSave": "9/+8",
+		"upgrades": 1,
+		"cargo": "250 lbs.",
+		"rangeFuel": "7/G",
+		"qualities": "",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

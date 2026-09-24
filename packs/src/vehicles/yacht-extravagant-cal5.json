@@ -1,0 +1,41 @@
+{
+	"_id": "4102e51e5bae488c",
+	"_key": "!items!4102e51e5bae488c",
+	"name": "Yacht (extravagant)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber V ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1920s",
+		"streetValue": "$50 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (7×35, D 8 ft.)",
+		"occupancy": "10+12",
+		"accelerationTurning": "1/0",
+		"mph": "10/15",
+		"defenseSave": "2/+18",
+		"upgrades": 5,
+		"cargo": "20 tons",
+		"rangeFuel": "12 days/D",
+		"qualities": "CAP, FSS, LUX, LVQ, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "178b68aa5d5b05d9",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

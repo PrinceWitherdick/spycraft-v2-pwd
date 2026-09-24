@@ -1,0 +1,41 @@
+{
+	"_id": "6d4c3ad6d8fac520",
+	"_key": "!items!6d4c3ad6d8fac520",
+	"name": "Transport, heavy",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber V service aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1960s",
+		"streetValue": "$165,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "G (5×50, W44)",
+		"occupancy": "6",
+		"accelerationTurning": "0/1",
+		"mph": "550/575",
+		"defenseSave": "2/+13",
+		"upgrades": 3,
+		"cargo": "140 tons",
+		"rangeFuel": "7/J",
+		"qualities": "DUC, SEN (radar 2)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "c2a4ae1bce76f2b9",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

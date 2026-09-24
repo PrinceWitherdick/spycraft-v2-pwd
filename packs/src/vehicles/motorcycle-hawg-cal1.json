@@ -1,0 +1,41 @@
+{
+	"_id": "56a718279f680321",
+	"_key": "!items!56a718279f680321",
+	"name": "Motorcycle, hawg",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I personal ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1960s",
+		"streetValue": "$14,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×2)",
+		"occupancy": "1+1",
+		"accelerationTurning": "7/7",
+		"mph": "55/115",
+		"defenseSave": "10/+7",
+		"upgrades": 1,
+		"cargo": "50 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "OPN (no cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

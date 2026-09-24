@@ -1,0 +1,41 @@
+{
+	"_id": "a53cff4bc8012bc8",
+	"_key": "!items!a53cff4bc8012bc8",
+	"name": "Snow tractor",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A truck-sized tracked vehicle for snowy regions. Many are articulated: the front section holds the driver, the engine and half the passengers, and the rear holds the cargo and the other passengers.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "$125,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×4)",
+		"occupancy": "1+11",
+		"accelerationTurning": "1/6",
+		"mph": "25/35",
+		"defenseSave": "8/+10",
+		"upgrades": 2,
+		"cargo": "1,500 lbs.",
+		"rangeFuel": "6/D",
+		"qualities": "ENV (arctic), TRK, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

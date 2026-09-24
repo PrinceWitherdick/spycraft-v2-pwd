@@ -1,0 +1,43 @@
+{
+	"_id": "cc7089547ba36d71",
+	"_key": "!items!cc7089547ba36d71",
+	"name": "Van, ambulance",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Comes with the basic emergency service package already installed; its effects are included in the vehicle's statistics (see Emergency Service Package). Most ambulances also carry a Grade III first aid kit.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "$140,000",
+		"includes": [
+			"1 Basic emergency service package"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+3",
+		"accelerationTurning": "2/3",
+		"mph": "65/110",
+		"defenseSave": "9/+9",
+		"upgrades": 1,
+		"cargo": "800 lbs.",
+		"rangeFuel": "6/G",
+		"qualities": "",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

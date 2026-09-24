@@ -1,0 +1,41 @@
+{
+	"_id": "d28fe26c8bf27a1b",
+	"_key": "!items!d28fe26c8bf27a1b",
+	"name": "Dirigible, cargo",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A rigid-framed airship; modern ones are lifted with helium. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "2000s",
+		"streetValue": "$15,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "E (40×170)",
+		"occupancy": "12",
+		"accelerationTurning": "0/0",
+		"mph": "55/75",
+		"defenseSave": "0/+6",
+		"upgrades": 0,
+		"cargo": "175 tons",
+		"rangeFuel": "5 days/V",
+		"qualities": "CAP, DUC, LVQ, VTL, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "c2a4ae1bce76f2b9",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

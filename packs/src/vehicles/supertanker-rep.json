@@ -1,0 +1,41 @@
+{
+	"_id": "b53e646ac9206389",
+	"_key": "!items!b53e646ac9206389",
+	"name": "Supertanker",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1970s",
+		"streetValue": "$400 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "V (40×270, D 120 ft.)",
+		"occupancy": "16+10",
+		"accelerationTurning": "0/0",
+		"mph": "30/40",
+		"defenseSave": "0/+25",
+		"upgrades": 0,
+		"cargo": "",
+		"rangeFuel": "60 days/F",
+		"qualities": "CAP, FLM, FSS, LVQ, TRO, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

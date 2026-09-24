@@ -1,0 +1,41 @@
+{
+	"_id": "461d18db64755649",
+	"_key": "!items!461d18db64755649",
+	"name": "Battleship",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1930s",
+		"streetValue": "R$2 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "V (22×175, D 40 ft.)",
+		"occupancy": "1,500+100",
+		"accelerationTurning": "0/0",
+		"mph": "15/40",
+		"defenseSave": "0/+30",
+		"upgrades": 5,
+		"cargo": "10,000 tons",
+		"rangeFuel": "60 days/F",
+		"qualities": "CAP, CHF, CMF (sea), CRW, HAR (2), FSS, LVQ, PDC (4), RDD (engine), SEN (radar 6, sonar 4), WPN (9 × 420mm artillery, 12 × 120mm artillery, 4 × heavy anti-surface radar-guided missile launcher, 8 × cruise missile launcher)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "be4efbd63754679a",
+	"_key": "!items!be4efbd63754679a",
+	"name": "Limousine, SUV",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1990s",
+		"streetValue": "$105,000",
+		"includes": [
+			"1 set of designer clothes and 1 bottle of champagne"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "H (2×6)",
+		"occupancy": "1+17",
+		"accelerationTurning": "2/0",
+		"mph": "55/90",
+		"defenseSave": "8/+7",
+		"upgrades": 0,
+		"cargo": "400 lbs.",
+		"rangeFuel": "3/G",
+		"qualities": "LUX",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

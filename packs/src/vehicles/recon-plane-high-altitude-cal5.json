@@ -1,0 +1,41 @@
+{
+	"_id": "4f56e73b54ed5722",
+	"_key": "!items!4f56e73b54ed5722",
+	"name": "Recon plane, high-altitude",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber V service aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1960s",
+		"streetValue": "R$400,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "H (2×13, W20)",
+		"occupancy": "1",
+		"accelerationTurning": "4/1",
+		"mph": "460/520",
+		"defenseSave": "8/+9",
+		"upgrades": 1,
+		"cargo": "25 lbs.",
+		"rangeFuel": "12/J",
+		"qualities": "EJS, LSP (18 man-hours), SEN (radar 9, thermal 9), UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "c2a4ae1bce76f2b9",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

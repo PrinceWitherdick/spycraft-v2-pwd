@@ -1,0 +1,41 @@
+{
+	"_id": "80784efd6c222917",
+	"_key": "!items!80784efd6c222917",
+	"name": "Motorcycle, classic",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I personal ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1920s",
+		"streetValue": "$20,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×1)",
+		"occupancy": "1+1",
+		"accelerationTurning": "6/9",
+		"mph": "45/80",
+		"defenseSave": "10/+7",
+		"upgrades": 2,
+		"cargo": "50 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "OPN (no cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

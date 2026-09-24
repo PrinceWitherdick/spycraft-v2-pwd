@@ -1,0 +1,41 @@
+{
+	"_id": "7d57e2a1b3843f5d",
+	"_key": "!items!7d57e2a1b3843f5d",
+	"name": "Bicycle, street",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I personal ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1800s/1930s",
+		"streetValue": "$100",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×1)",
+		"occupancy": "1",
+		"accelerationTurning": "PD/5",
+		"mph": "PD",
+		"defenseSave": "10/+5",
+		"upgrades": 0,
+		"cargo": "PD",
+		"rangeFuel": "PD",
+		"qualities": "MUS, OPN (no cover)",
+		"perTeam": true
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

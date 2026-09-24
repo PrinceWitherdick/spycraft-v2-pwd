@@ -1,0 +1,41 @@
+{
+	"_id": "e1ba683b1f8beca0",
+	"_key": "!items!e1ba683b1f8beca0",
+	"name": "Mini-sub",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II submarine.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1970s",
+		"streetValue": "R$150 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "H (2×13, 500 ft.)",
+		"occupancy": "2+7",
+		"accelerationTurning": "0/4",
+		"mph": "2/5",
+		"defenseSave": "8/+20",
+		"upgrades": 2,
+		"cargo": "500 lbs.",
+		"rangeFuel": "6/B",
+		"qualities": "DEP, LOB (sonar M), LSP (3 man-days), WPN (1 × light torpedo tube)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "b03dfa9f8081367f",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

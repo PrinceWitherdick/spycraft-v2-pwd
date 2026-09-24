@@ -1,0 +1,41 @@
+{
+	"_id": "75dd9a6b886de122",
+	"_key": "!items!75dd9a6b886de122",
+	"name": "Trailer, flatbed",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>The cab of a semi truck. It can tow up to 3 semi-trailers, each of which adjusts its statistics as shown in the trailer's table entry. Every attack on the vehicle must target either the cab or 1 trailer.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "1920s",
+		"streetValue": "$30,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "H (2×11)",
+		"occupancy": "0",
+		"accelerationTurning": "—/—",
+		"mph": "—/—",
+		"defenseSave": "8/+15",
+		"upgrades": 0,
+		"cargo": "35 tons",
+		"rangeFuel": "",
+		"qualities": "UNP",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "29c5274a0d97885a",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

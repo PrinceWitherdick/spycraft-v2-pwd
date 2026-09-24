@@ -1,0 +1,41 @@
+{
+	"_id": "4acb42744d2e0bcf",
+	"_key": "!items!4acb42744d2e0bcf",
+	"name": "Sailboat, ocean",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "",
+		"streetValue": "$1,500,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "C (5×20, D 12 ft.)",
+		"occupancy": "4+10",
+		"accelerationTurning": "/0",
+		"mph": "10/25",
+		"defenseSave": "6/+8",
+		"upgrades": 0,
+		"cargo": "85 tons",
+		"rangeFuel": "N/A",
+		"qualities": "FLM (no blast), LUX, LVQ, SEN (radar 1), LOB (sonar L, thermal M), WND",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "61771a0c79be0e83",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

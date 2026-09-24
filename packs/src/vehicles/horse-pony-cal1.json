@@ -1,0 +1,41 @@
+{
+	"_id": "074abcb17de5b491",
+	"_key": "!items!074abcb17de5b491",
+	"name": "Horse, pony",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "$800",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "M (1×1)",
+		"occupancy": "1",
+		"accelerationTurning": "NPC",
+		"mph": "5/20",
+		"defenseSave": "NPC",
+		"upgrades": 0,
+		"cargo": "NPC",
+		"rangeFuel": "",
+		"qualities": "OPN (no cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

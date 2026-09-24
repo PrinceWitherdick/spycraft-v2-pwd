@@ -1,0 +1,41 @@
+{
+	"_id": "f8863054c1d19067",
+	"_key": "!items!f8863054c1d19067",
+	"name": "Car, sports (classic)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1960s",
+		"streetValue": "$75,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+1",
+		"accelerationTurning": "6/5",
+		"mph": "55/180",
+		"defenseSave": "9/+7",
+		"upgrades": 1,
+		"cargo": "100 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "HOT, UNC",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

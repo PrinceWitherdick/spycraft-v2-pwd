@@ -1,0 +1,41 @@
+{
+	"_id": "24c8ce2a4827d9ed",
+	"_key": "!items!24c8ce2a4827d9ed",
+	"name": "Freighter, container",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber V ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1960s",
+		"streetValue": "$4.5 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (10×55, D 18 ft.)",
+		"occupancy": "15+10",
+		"accelerationTurning": "0/0",
+		"mph": "15/20",
+		"defenseSave": "2/+20",
+		"upgrades": 0,
+		"cargo": "4,000 tons",
+		"rangeFuel": "45 days/F",
+		"qualities": "CAP, FSS, LVQ, SEN (radar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "178b68aa5d5b05d9",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

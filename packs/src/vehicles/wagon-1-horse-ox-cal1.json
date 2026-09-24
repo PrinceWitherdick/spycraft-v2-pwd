@@ -1,0 +1,41 @@
+{
+	"_id": "49b045abc5f0dd92",
+	"_key": "!items!49b045abc5f0dd92",
+	"name": "Wagon, 1-horse/ox",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$4,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "L (2×2)",
+		"occupancy": "1+1",
+		"accelerationTurning": "0/0",
+		"mph": "2/5",
+		"defenseSave": "9/+6",
+		"upgrades": 0,
+		"cargo": "1 ton",
+		"rangeFuel": "",
+		"qualities": "OPN (1/4 cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 1600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

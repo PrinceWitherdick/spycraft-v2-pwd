@@ -1,0 +1,41 @@
+{
+	"_id": "c1fcb6e890ef4d63",
+	"_key": "!items!c1fcb6e890ef4d63",
+	"name": "Rescue sub",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV submarine.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "32/+2",
+		"year": "1970s",
+		"streetValue": "$110 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "H (2×10, 5,000 ft.)",
+		"occupancy": "2+24",
+		"accelerationTurning": "0/1",
+		"mph": "2/5",
+		"defenseSave": "8/+25",
+		"upgrades": 1,
+		"cargo": "250 lbs.",
+		"rangeFuel": "18/B",
+		"qualities": "DEP, LSP (16 man-days), UNF, SEN (sonar 3)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "558ec323f54b079f",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

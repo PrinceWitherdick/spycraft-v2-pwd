@@ -1,0 +1,41 @@
+{
+	"_id": "d6abeb2b6739114c",
+	"_key": "!items!d6abeb2b6739114c",
+	"name": "Motor home, bus",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "$80,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "H (2×8)",
+		"occupancy": "1+6",
+		"accelerationTurning": "0/0",
+		"mph": "55/80",
+		"defenseSave": "8/+9",
+		"upgrades": 2,
+		"cargo": "500 lbs.",
+		"rangeFuel": "12/D",
+		"qualities": "LVQ",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

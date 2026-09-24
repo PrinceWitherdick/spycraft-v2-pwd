@@ -1,0 +1,41 @@
+{
+	"_id": "e01e33526aff2731",
+	"_key": "!items!e01e33526aff2731",
+	"name": "Attack submarine, nuclear",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A submarine bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p246",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "42/+3",
+		"year": "1960s",
+		"streetValue": "R$1.8 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "submarine",
+		"size": "G (7×72, 1,500 ft.)",
+		"occupancy": "130",
+		"accelerationTurning": "2/0",
+		"mph": "15/35",
+		"defenseSave": "2/+30",
+		"upgrades": 5,
+		"cargo": "25 tons",
+		"rangeFuel": "15 years/N",
+		"qualities": "CAP, FSS, LVQ, SEN (radar 4, sonar 9), LOB (radar L, sonar S, thermal T), TRO, WPN (4 × heavy torpedo tube, 2 × cruise missile launcher)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1f7f6698aa6e2da3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "466709e807ead4af",
+	"_key": "!items!466709e807ead4af",
+	"name": "Hovercraft, assault",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber V ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1970s",
+		"streetValue": "$24 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (10×17, D N/A)",
+		"occupancy": "5+180",
+		"accelerationTurning": "1/1",
+		"mph": "35/45",
+		"defenseSave": "2/+16",
+		"upgrades": 3,
+		"cargo": "70 tons",
+		"rangeFuel": "8/V",
+		"qualities": "CHF, CMF (sea), FMP (2), GEV, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "178b68aa5d5b05d9",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

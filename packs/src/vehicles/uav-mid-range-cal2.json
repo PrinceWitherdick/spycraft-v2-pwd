@@ -1,0 +1,41 @@
+{
+	"_id": "799d656ad29792c2",
+	"_key": "!items!799d656ad29792c2",
+	"name": "UAV, mid-range",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A medium-range fixed-wing drone. It is radio-controlled with a Signal Rating of 4 and a maximum range of 40 miles.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1990s",
+		"streetValue": "$4,500,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "L (1×5, W10)",
+		"occupancy": "0",
+		"accelerationTurning": "2/2",
+		"mph": "100/135",
+		"defenseSave": "9/+7",
+		"upgrades": 0,
+		"cargo": "",
+		"rangeFuel": "24/V",
+		"qualities": "CMF (sky), DRN (radio), HDP (1), SEN (radar 1, thermal 5)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "355dee43b0f655ba",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "b0e498f3f9cedbfa",
+	"_key": "!items!b0e498f3f9cedbfa",
+	"name": "Amphib. assault ship",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber III ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1950s",
+		"streetValue": "R$340 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "V (40×170, D 35 ft.)",
+		"occupancy": "1,100+1,600",
+		"accelerationTurning": "1/1",
+		"mph": "15/25",
+		"defenseSave": "0/+22",
+		"upgrades": 2,
+		"cargo": "8,000 tons",
+		"rangeFuel": "19 days/F",
+		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, PDC (3), SEN (radar 5)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78398811d8036fd3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "98767b6a8dea03b4",
+	"_key": "!items!98767b6a8dea03b4",
+	"name": "Snowmobile",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I personal ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1950s",
+		"streetValue": "$8,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×1)",
+		"occupancy": "1+1",
+		"accelerationTurning": "3/4",
+		"mph": "30/60",
+		"defenseSave": "10/+6",
+		"upgrades": 1,
+		"cargo": "50 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "ENV (arctic), OPN (no cover), TRK",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

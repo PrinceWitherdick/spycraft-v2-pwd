@@ -1,0 +1,41 @@
+{
+	"_id": "cafddff36c88dce0",
+	"_key": "!items!cafddff36c88dce0",
+	"name": "UAV, high-endurance",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A fixed-wing drone hardened against harsh weather. It is radio-controlled with a Signal Rating of 5 and a maximum range of 100 miles.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "32/+2",
+		"year": "2000s",
+		"streetValue": "$48,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "H (1×9, W24)",
+		"occupancy": "0",
+		"accelerationTurning": "2/1",
+		"mph": "375/450",
+		"defenseSave": "8/+8",
+		"upgrades": 1,
+		"cargo": "",
+		"rangeFuel": "42/J",
+		"qualities": "CMF (sky), DRN (radio), SEN (radar 2, thermal 7)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "0a17d29db5203130",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

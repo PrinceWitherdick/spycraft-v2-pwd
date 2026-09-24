@@ -1,0 +1,43 @@
+{
+	"_id": "36be064324e86e6c",
+	"_key": "!items!36be064324e86e6c",
+	"name": "Car, police cruiser",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Usually a converted full-size sedan, sometimes with a modified engine and transmission. It comes with the police emergency service package already installed; its effects are included in the vehicle's statistics (see Emergency Service Package).</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1960s",
+		"streetValue": "$35,000",
+		"includes": [
+			"1 Police emergency service package"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+4",
+		"accelerationTurning": "6/6",
+		"mph": "70/145",
+		"defenseSave": "9/+8",
+		"upgrades": 2,
+		"cargo": "250 lbs.",
+		"rangeFuel": "7/G",
+		"qualities": "",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

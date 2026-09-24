@@ -1,0 +1,41 @@
+{
+	"_id": "d878fe30baf74dcf",
+	"_key": "!items!d878fe30baf74dcf",
+	"name": "APC, wheeled",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A lightly armored military vehicle built to carry infantry into combat. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1950s",
+		"streetValue": "R$900,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "L (2×5)",
+		"occupancy": "2+8",
+		"accelerationTurning": "1/2",
+		"mph": "35/50",
+		"defenseSave": "9/+20",
+		"upgrades": 2,
+		"cargo": "500 lbs.",
+		"rangeFuel": "15/D",
+		"qualities": "CMF (any one), FMP (1), HAR (1), ORD, PVI (–6)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "cc7ecc467691fb94",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

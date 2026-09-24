@@ -1,0 +1,41 @@
+{
+	"_id": "93f0e313f2b5130a",
+	"_key": "!items!93f0e313f2b5130a",
+	"name": "Houseboat",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber II standard watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1920s",
+		"streetValue": "$200,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardWater",
+		"size": "C (3×16, D 4 ft.)",
+		"occupancy": "1+7",
+		"accelerationTurning": "0/0",
+		"mph": "10/30",
+		"defenseSave": "6/+7",
+		"upgrades": 2,
+		"cargo": "800 lbs.",
+		"rangeFuel": "5/G",
+		"qualities": "LVQ",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "61771a0c79be0e83",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

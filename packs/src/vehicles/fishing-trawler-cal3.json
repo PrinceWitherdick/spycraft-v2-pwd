@@ -1,0 +1,41 @@
+{
+	"_id": "8f58bc1a121d538f",
+	"_key": "!items!8f58bc1a121d538f",
+	"name": "Fishing trawler",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber III ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1910s",
+		"streetValue": "$800,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "C (5×25, D 12 ft.)",
+		"occupancy": "7+10",
+		"accelerationTurning": "0/1",
+		"mph": "15/20",
+		"defenseSave": "6/+12",
+		"upgrades": 1,
+		"cargo": "225 tons",
+		"rangeFuel": "21 days/D",
+		"qualities": "DEP, LVQ, SEN (radar 1, sonar 1)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78398811d8036fd3",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "a3c7774151361e6f",
+	"_key": "!items!a3c7774151361e6f",
+	"name": "Bicycle, mountain",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I personal ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "1970s",
+		"streetValue": "$600",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalGround",
+		"size": "M (1×1)",
+		"occupancy": "1",
+		"accelerationTurning": "PD/6",
+		"mph": "PD",
+		"defenseSave": "10/+5",
+		"upgrades": 0,
+		"cargo": "PD",
+		"rangeFuel": "PD",
+		"qualities": "MUS, OPN (no cover), ORD",
+		"perTeam": true
+	},
+	"effects": [],
+	"folder": "ee6a5823c1c53407",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

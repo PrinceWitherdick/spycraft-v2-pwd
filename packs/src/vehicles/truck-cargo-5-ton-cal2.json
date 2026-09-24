@@ -1,0 +1,41 @@
+{
+	"_id": "6be13a11074ebf81",
+	"_key": "!items!6be13a11074ebf81",
+	"name": "Truck, cargo, 5-ton",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II heavy ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1920s",
+		"streetValue": "$40,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "H (2×5)",
+		"occupancy": "1+2",
+		"accelerationTurning": "0/2",
+		"mph": "30/60",
+		"defenseSave": "8/+16",
+		"upgrades": 1,
+		"cargo": "5 tons",
+		"rangeFuel": "5/D",
+		"qualities": "",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "319d0dbd38a37c40",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

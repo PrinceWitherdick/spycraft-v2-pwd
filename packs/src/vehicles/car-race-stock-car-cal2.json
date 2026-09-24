@@ -1,0 +1,41 @@
+{
+	"_id": "7e47829e0397c673",
+	"_key": "!items!7e47829e0397c673",
+	"name": "Car, race (stock car)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1970s",
+		"streetValue": "$180,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1",
+		"accelerationTurning": "5/7",
+		"mph": "180/220",
+		"defenseSave": "9/+8",
+		"upgrades": 3,
+		"cargo": "",
+		"rangeFuel": "1/G",
+		"qualities": "APP (40), HOT, UNC, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

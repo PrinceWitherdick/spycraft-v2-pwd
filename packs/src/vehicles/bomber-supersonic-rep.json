@@ -1,0 +1,41 @@
+{
+	"_id": "d0ea5494285496ce",
+	"_key": "!items!d0ea5494285496ce",
+	"name": "Bomber, supersonic",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A performance aircraft bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p242",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "35/+2",
+		"year": "1980s",
+		"streetValue": "R$200,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "performanceAir",
+		"size": "C (29×3, W27)",
+		"occupancy": "4+2",
+		"accelerationTurning": "4/5",
+		"mph": "675/900",
+		"defenseSave": "6/+11",
+		"upgrades": 3,
+		"cargo": "300 lbs.",
+		"rangeFuel": "11/J",
+		"qualities": "CHF, DUC, EJS, HDP (30), JAM (4), LOB (radar H), SEN (radar 5)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "219fc9ac61a332d8",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "819ead24c3cfa25b",
+	"_key": "!items!819ead24c3cfa25b",
+	"name": "Sailing ship, schooner",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber III ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$15 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (6×32, D 16 ft.)",
+		"occupancy": "18+12",
+		"accelerationTurning": "/0",
+		"mph": "6/18",
+		"defenseSave": "2/+13",
+		"upgrades": 0,
+		"cargo": "300 tons",
+		"rangeFuel": "N/A",
+		"qualities": "CAP, DEP, FLM (no blast), LVQ, LOB (sonar H, thermal M), WND",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78398811d8036fd3",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

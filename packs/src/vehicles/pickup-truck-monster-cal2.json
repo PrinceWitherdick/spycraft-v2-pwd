@@ -1,0 +1,41 @@
+{
+	"_id": "e88830f73b3a0bea",
+	"_key": "!items!e88830f73b3a0bea",
+	"name": "Pickup truck, monster",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber II standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1980s",
+		"streetValue": "$60,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "H (4×4)",
+		"occupancy": "1+1",
+		"accelerationTurning": "2/1",
+		"mph": "35/70",
+		"defenseSave": "8/+10",
+		"upgrades": 1,
+		"cargo": "1,500 lbs.",
+		"rangeFuel": "2/G",
+		"qualities": "ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "06f6ac620ccb70d2",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

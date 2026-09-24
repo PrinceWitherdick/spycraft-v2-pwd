@@ -1,0 +1,41 @@
+{
+	"_id": "54ce9621218d90e4",
+	"_key": "!items!54ce9621218d90e4",
+	"name": "Fighter, multi-role",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A comparatively cheap combat jet suited to many kinds of mission, such as the F-16C Fighting Falcon or Jaguar. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p242",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "36/+2",
+		"year": "1970s",
+		"streetValue": "R$27,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "performanceAir",
+		"size": "H (2×10, W7)",
+		"occupancy": "1",
+		"accelerationTurning": "6/8",
+		"mph": "650/1,500",
+		"defenseSave": "8/+11",
+		"upgrades": 1,
+		"cargo": "25 lbs.",
+		"rangeFuel": "4/J",
+		"qualities": "CHF, CMF (sky), EJS, HDP (7), SEN (heat, radar), WPN (20mm Gatling)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "8da957fce14454cc",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

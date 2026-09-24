@@ -1,0 +1,43 @@
+{
+	"_id": "ec9ba6a45fe550f8",
+	"_key": "!items!ec9ba6a45fe550f8",
+	"name": "Kayak (×2)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 2,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$1,800",
+		"includes": [
+			"2 flotation vests"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×2, D 1 ft.)",
+		"occupancy": "1",
+		"accelerationTurning": "PC/4",
+		"mph": "PC",
+		"defenseSave": "10/+5",
+		"upgrades": 0,
+		"cargo": "50 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "MUS, OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

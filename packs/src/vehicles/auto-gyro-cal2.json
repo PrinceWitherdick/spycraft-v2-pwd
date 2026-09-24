@@ -1,0 +1,41 @@
+{
+	"_id": "6162882c8299f948",
+	"_key": "!items!6162882c8299f948",
+	"name": "Auto-gyro",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber II personal aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p241",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "30/+2",
+		"year": "1920s",
+		"streetValue": "$20,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalAir",
+		"size": "L (1×3, R4)",
+		"occupancy": "1+1",
+		"accelerationTurning": "1/4",
+		"mph": "65/95",
+		"defenseSave": "9/+6",
+		"upgrades": 0,
+		"cargo": "50 lbs.",
+		"rangeFuel": "2/G",
+		"qualities": "OPN (1/4 cover), UNF, VTL",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "d599fdd2134ef0a3",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

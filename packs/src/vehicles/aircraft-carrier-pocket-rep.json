@@ -1,0 +1,41 @@
+{
+	"_id": "5a14f725bd7a9851",
+	"_key": "!items!5a14f725bd7a9851",
+	"name": "Aircraft carrier, pocket",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "37/+2",
+		"year": "1940s",
+		"streetValue": "R$1.5 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "V (25×120, D 30 ft.)",
+		"occupancy": "725+375",
+		"accelerationTurning": "0/0",
+		"mph": "20/35",
+		"defenseSave": "0/+25",
+		"upgrades": 4,
+		"cargo": "5,000 tons",
+		"rangeFuel": "16 days/F",
+		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, PDC (3), SEN (radar 6, sonar 3), TRO",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

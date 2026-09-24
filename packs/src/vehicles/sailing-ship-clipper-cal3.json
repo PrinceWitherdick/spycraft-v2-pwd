@@ -1,0 +1,41 @@
+{
+	"_id": "7ecb4c8f5a2fdc95",
+	"_key": "!items!7ecb4c8f5a2fdc95",
+	"name": "Sailing ship, clipper",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber III ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "",
+		"streetValue": "$25 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "G (7×42, D 20 ft.)",
+		"occupancy": "30+20",
+		"accelerationTurning": "/0",
+		"mph": "10/20",
+		"defenseSave": "2/+15",
+		"upgrades": 0,
+		"cargo": "800 tons",
+		"rangeFuel": "N/A",
+		"qualities": "CAP, DEP, FLM (no blast), LVQ, LOB (sonar H, thermal M), WND",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "78398811d8036fd3",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,41 @@
+{
+	"_id": "c6399f3881c7077e",
+	"_key": "!items!c6399f3881c7077e",
+	"name": "Hovercraft, passenger",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber IV ship.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1960s",
+		"streetValue": "$2.8 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "C (7×18, D N/A)",
+		"occupancy": "5+200",
+		"accelerationTurning": "2/1",
+		"mph": "20/35",
+		"defenseSave": "6/+12",
+		"upgrades": 0,
+		"cargo": "3 tons",
+		"rangeFuel": "8/G",
+		"qualities": "GEV, UNF",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "a971112e39a475ef",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

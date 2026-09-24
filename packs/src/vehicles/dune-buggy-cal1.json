@@ -1,0 +1,41 @@
+{
+	"_id": "a8b8355c1012b26e",
+	"_key": "!items!a8b8355c1012b26e",
+	"name": "Dune buggy",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber I standard ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1950s",
+		"streetValue": "$20,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+1",
+		"accelerationTurning": "3/5",
+		"mph": "45/90",
+		"defenseSave": "9/+8",
+		"upgrades": 2,
+		"cargo": "200 lbs.",
+		"rangeFuel": "4/G",
+		"qualities": "ENV (desert), OPN (1/4 cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

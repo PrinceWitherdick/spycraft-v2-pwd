@@ -1,0 +1,41 @@
+{
+	"_id": "51f2f533e2775401",
+	"_key": "!items!51f2f533e2775401",
+	"name": "Car, classic",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A mid-century car, from Depression-era sedans such as the Packard to 1950s touring cars such as the Studebaker Hawk. It has no special rules beyond its statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p239",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "17/+0",
+		"year": "1950s",
+		"streetValue": "$40,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "standardGround",
+		"size": "L (2×3)",
+		"occupancy": "1+4",
+		"accelerationTurning": "3/2",
+		"mph": "55/110",
+		"defenseSave": "9/+9",
+		"upgrades": 1,
+		"cargo": "200 lbs.",
+		"rangeFuel": "5/G",
+		"qualities": "DEP, HOT",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "ef78ac7dc6f19b94",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

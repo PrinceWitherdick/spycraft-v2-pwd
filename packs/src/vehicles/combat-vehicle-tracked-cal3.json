@@ -1,0 +1,41 @@
+{
+	"_id": "3a16a1233954fa39",
+	"_key": "!items!3a16a1233954fa39",
+	"name": "Combat vehicle, tracked",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>Military vehicles on a tracked chassis that aren't meant for front-line fighting, such as mobile artillery and combat engineering vehicles. They have no special rules beyond their statistics.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 3,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1940s",
+		"streetValue": "R$2,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "H (3×6)",
+		"occupancy": "4",
+		"accelerationTurning": "0/2",
+		"mph": "20/30",
+		"defenseSave": "8/+20",
+		"upgrades": 1,
+		"cargo": "700 lbs.",
+		"rangeFuel": "10/D",
+		"qualities": "CMF (any one), FMP (1), HAR (1), PVI (–8), TRK",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "cc7ecc467691fb94",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,43 @@
+{
+	"_id": "160c75b36bc1e423",
+	"_key": "!items!160c75b36bc1e423",
+	"name": "Canoe (×2)",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A Caliber I personal watercraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p244",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 2,
+		"complexity": "10/+0",
+		"year": "",
+		"streetValue": "$1,000",
+		"includes": [
+			"6 flotation vests"
+		],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalWater",
+		"size": "M (1×3, D 2 ft.)",
+		"occupancy": "3",
+		"accelerationTurning": "PC/0",
+		"mph": "PC",
+		"defenseSave": "10/+5",
+		"upgrades": 0,
+		"cargo": "150 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "MUS, OPN (1/4 cover)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "5ee078eced2f273c",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

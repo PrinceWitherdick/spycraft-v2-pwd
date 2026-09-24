@@ -1,0 +1,41 @@
+{
+	"_id": "1539007e2f014b12",
+	"_key": "!items!1539007e2f014b12",
+	"name": "Frigate",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1950s",
+		"streetValue": "R$550 million",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "E (9×90, D 25 ft.)",
+		"occupancy": "300",
+		"accelerationTurning": "2/0",
+		"mph": "25/40",
+		"defenseSave": "0/+20",
+		"upgrades": 0,
+		"cargo": "800 tons",
+		"rangeFuel": "12 days/D",
+		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, JAM (6), PDC (1), SEN (radar 7, sonar 9), WPN (1 × 75mm artillery, 2 × heavy torpedo tube, 1 × heavy anti-surface radar-guided missile launcher, 1 × heavy anti-air guided missile launcher)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

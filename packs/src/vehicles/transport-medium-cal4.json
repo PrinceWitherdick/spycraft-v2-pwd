@@ -1,0 +1,41 @@
+{
+	"_id": "d0212dcecfbbdc58",
+	"_key": "!items!d0212dcecfbbdc58",
+	"name": "Transport, medium",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber IV service aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p243",
+		"caliber": 4,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "27/+1",
+		"year": "1950s",
+		"streetValue": "$30,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "serviceAir",
+		"size": "C (3×20, W27)",
+		"occupancy": "5",
+		"accelerationTurning": "4/3",
+		"mph": "325/400",
+		"defenseSave": "6/+12",
+		"upgrades": 1,
+		"cargo": "20 tons",
+		"rangeFuel": "8/V",
+		"qualities": "DUC, SEN (radar 2)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "43fc2470775d12a3",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

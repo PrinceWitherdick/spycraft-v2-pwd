@@ -1,0 +1,41 @@
+{
+	"_id": "f9c6f51d38a55537",
+	"_key": "!items!f9c6f51d38a55537",
+	"name": "Tank, light",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A Caliber V heavy ground vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1950s",
+		"streetValue": "R$3,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "L (2×4)",
+		"occupancy": "4",
+		"accelerationTurning": "2/2",
+		"mph": "25/40",
+		"defenseSave": "9/+30",
+		"upgrades": 2,
+		"cargo": "200 lbs.",
+		"rangeFuel": "10/D",
+		"qualities": "CMF (any one), FMP (1), HAR (1), PVI (–6), SEN (thermal 3), TRK, WPN (105mm cannon, GPMG)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "89c5b7801297db19",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

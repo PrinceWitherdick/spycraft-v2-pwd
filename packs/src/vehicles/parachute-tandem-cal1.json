@@ -1,0 +1,41 @@
+{
+	"_id": "02c89bd74377d8f8",
+	"_key": "!items!02c89bd74377d8f8",
+	"name": "Parachute, tandem",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/plane.webp",
+	"system": {
+		"description": "<p>A Caliber I personal aircraft.</p>",
+		"source": "Spycraft 2.0 Rulebook p241",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "20/+1",
+		"year": "1930s",
+		"streetValue": "$3,500",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "personalAir",
+		"size": "L (1×1, W4)",
+		"occupancy": "1+1",
+		"accelerationTurning": "0/0",
+		"mph": "",
+		"defenseSave": "9/+1",
+		"upgrades": 0,
+		"cargo": "150 lbs.",
+		"rangeFuel": "N/A",
+		"qualities": "FLM (no blast), VTL, UNP, LOB (radar S, thermal F), OPN (no cover)",
+		"perTeam": true
+	},
+	"effects": [],
+	"folder": "0a7ac7fcd8cf6856",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

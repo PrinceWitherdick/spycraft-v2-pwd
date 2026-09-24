@@ -1,0 +1,41 @@
+{
+	"_id": "f6d960cd963b9aac",
+	"_key": "!items!f6d960cd963b9aac",
+	"name": "Truck, mine",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/car-automobile-classic.webp",
+	"system": {
+		"description": "<p>A huge dump truck for hauling tons of rock and ore. It isn't legal to drive on public roads.</p>",
+		"source": "Spycraft 2.0 Rulebook p240",
+		"caliber": 2,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "22/+1",
+		"year": "1940s",
+		"streetValue": "$2,000,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "heavyGround",
+		"size": "C (5×9)",
+		"occupancy": "1+1",
+		"accelerationTurning": "0/0",
+		"mph": "10/35",
+		"defenseSave": "6/+18",
+		"upgrades": 0,
+		"cargo": "230 tons",
+		"rangeFuel": "16/D",
+		"qualities": "ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "319d0dbd38a37c40",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

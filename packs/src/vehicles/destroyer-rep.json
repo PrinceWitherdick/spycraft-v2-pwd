@@ -1,0 +1,41 @@
+{
+	"_id": "ba678d007597e64a",
+	"_key": "!items!ba678d007597e64a",
+	"name": "Destroyer",
+	"type": "vehicle",
+	"img": "icons/environment/vehicles/boat-fishing-masted.webp",
+	"system": {
+		"description": "<p>A ship bought only with Reputation or Net Worth.</p>",
+		"source": "Spycraft 2.0 Rulebook p245",
+		"caliber": 5,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "25/+1",
+		"year": "1960s",
+		"streetValue": "R$8 billion",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "ship",
+		"size": "E (13×100, D 30 ft.)",
+		"occupancy": "300",
+		"accelerationTurning": "1/0",
+		"mph": "20/35",
+		"defenseSave": "0/+22",
+		"upgrades": 5,
+		"cargo": "1,000 tons",
+		"rangeFuel": "9 days/D",
+		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, JAM (7), PDC (2), SEN (radar 8, sonar 8), WPN (1 × 120mm artillery, 2 × heavy torpedo tube, 2 × heavy anti-surface radar-guided missile launcher, 2 × cruise missile launcher)",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "3507d9e4b48be1a1",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

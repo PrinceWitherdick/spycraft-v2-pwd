@@ -1,0 +1,41 @@
+{
+	"_id": "fdbdb3cc3f4a1a91",
+	"_key": "!items!fdbdb3cc3f4a1a91",
+	"name": "Dog sled, 8-dog",
+	"type": "vehicle",
+	"img": "icons/svg/mountain.svg",
+	"system": {
+		"description": "<p>A Caliber I mount or animal-drawn vehicle.</p>",
+		"source": "Spycraft 2.0 Rulebook p238",
+		"caliber": 1,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "12/+0",
+		"year": "",
+		"streetValue": "$5,000",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"vehicleType": "mount",
+		"size": "M (1×2)",
+		"occupancy": "1+1",
+		"accelerationTurning": "1/1",
+		"mph": "5/15",
+		"defenseSave": "10/+4",
+		"upgrades": 0,
+		"cargo": "75 lbs.",
+		"rangeFuel": "",
+		"qualities": "ENV (arctic), OPN (no cover), ORD",
+		"perTeam": false
+	},
+	"effects": [],
+	"folder": "1239b7bbb038c683",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
