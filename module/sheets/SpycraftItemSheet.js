@@ -13,6 +13,7 @@ import {
 	VITALITY_DICE
 } from "../config.js";
 import { signed, t } from "../i18n.js";
+import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { ARMOR_TYPES } from "../rules/gear.js";
@@ -93,7 +94,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			enrichedDescription: await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description, {
 				secrets: item.isOwner,
 				relativeTo: item
-			})
+			}),
+			// The book's own words, if the GM read them in from their copy (module/importer/).
+			bookText: await bookTextFor(item)
 		});
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
 		if (item.type === "feat") Object.assign(context, this.#featContext());

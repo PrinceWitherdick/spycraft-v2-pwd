@@ -24,7 +24,11 @@ export const SETTINGS = Object.freeze({
 	// The mission ledger: objectives, complications, NPCs and rewards (module/apps/MissionLedger.js).
 	mission: "mission",
 	// Missions already rewarded, newest last.
-	missionLog: "missionLog"
+	missionLog: "missionLog",
+	// Where the book text the importer read was saved (module/importer/).
+	bookText: "bookText",
+	// Set once the world has been given the Import Book macro (module/importer/macro.js).
+	bookMacroSeeded: "bookMacroSeeded"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -35,6 +39,9 @@ export const CAMPAIGN_HOOK = `${SYSTEM_ID}.campaign`;
 
 /** Hook fired when the mission ledger changes. */
 export const MISSION_HOOK = `${SYSTEM_ID}.mission`;
+
+/** Hook fired on every client when the world's book text changes (module/importer/). */
+export const BOOK_TEXT_HOOK = `${SYSTEM_ID}.bookText`;
 
 /** Called during init. */
 export function registerSettings() {
@@ -94,6 +101,14 @@ export function registerSettings() {
 		}
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
+	game.settings.register(SYSTEM_ID, SETTINGS.bookText, {
+		scope: "world",
+		config: false,
+		type: String,
+		default: "",
+		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 }
 
 /**

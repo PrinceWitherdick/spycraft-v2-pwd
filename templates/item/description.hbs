@@ -5,4 +5,10 @@
 	{{else}}
 	<div class="editor-content">{{{enrichedDescription}}}</div>
 	{{/if}}
+	{{#if bookText}}
+	<details class="spycraft-book-text">
+		<summary>{{localize "spycraft.importer.fromTheBook" page=bookText.page}}</summary>
+		<div class="spycraft-book-text__body">{{bookText.text}}</div>
+	</details>
+	{{/if}}
 </section>

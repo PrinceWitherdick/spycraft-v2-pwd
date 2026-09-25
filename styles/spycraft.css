@@ -2174,3 +2174,19 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	white-space: nowrap;
 }
 
+.spycraft .spycraft-book-text {
+	margin-top: 0.75rem;
+	border-top: 1px solid var(--spycraft-rule);
+	padding-top: 0.5rem;
+}
+
+.spycraft .spycraft-book-text summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.spycraft .spycraft-book-text__body {
+	margin-top: 0.375rem;
+	white-space: pre-line;
+}
+

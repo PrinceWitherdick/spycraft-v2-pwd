@@ -5,6 +5,9 @@ import { awardMission, chargeExposure } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
+import { BookImportApp } from "./module/importer/BookImportApp.js";
+import { importBookText, registerBookText } from "./module/importer/book-text.js";
+import { registerImportMacro } from "./module/importer/macro.js";
 import * as campaignRules from "./module/rules/campaign-qualities.js";
 import * as dispositionRules from "./module/rules/disposition.js";
 import * as missionRules from "./module/rules/mission.js";
@@ -41,7 +44,7 @@ import * as initiativeRules from "./module/rules/initiative.js";
 import { deriveNpc, npcXp } from "./module/rules/npc.js";
 import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
-import { CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from "./module/settings.js";
+import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from "./module/settings.js";
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
@@ -127,14 +130,26 @@ Hooks.once("init", () => {
 	registerConflicts();
 	registerConflictTracker();
 	registerCampaign();
+	registerBookText();
+	// After the old text is forgotten, so the window reads the new.
+	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
+	registerImportMacro();
 
-	// Game Control tools (M8): the season's campaign qualities.
+	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
 		name: "spycraft.campaign.menuName",
 		label: "spycraft.campaign.menuLabel",
 		hint: "spycraft.campaign.menuHint",
 		icon: "fa-solid fa-masks-theater",
 		type: CampaignQualitiesApp,
+		restricted: true
+	});
+	game.settings.registerMenu(SYSTEM_ID, "importerMenu", {
+		name: "spycraft.importer.menuName",
+		label: "spycraft.importer.menuLabel",
+		hint: "spycraft.importer.menuHint",
+		icon: "fa-solid fa-book-open",
+		type: BookImportApp,
 		restricted: true
 	});
 
@@ -159,6 +174,8 @@ Hooks.once("init", () => {
 		setDisposition,
 		chargeExposure,
 		awardMission,
+		importBookText,
+		openBookImport: () => BookImportApp.open(),
 		openLedger: () => MissionLedger.open(),
 		openCampaign: () => CampaignQualitiesApp.open()
 	};

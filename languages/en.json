@@ -3684,6 +3684,32 @@
         }
       }
     },
+    "importer": {
+      "title": "Rulebook Importer",
+      "menuName": "Rulebook importer",
+      "menuLabel": "Read my rulebook",
+      "menuHint": "Optional: read the book's own text for compendium entries from your copy of the PDF.",
+      "macroName": "Import Book",
+      "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text from your PDF so item sheets can show it under \"From the book\".",
+      "have": "{count} entries have the book's text, saved at {path}.",
+      "none": "This world has no text from the book.",
+      "served": "The text is saved in the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
+      "choose": "Choose your PDF of the rulebook's second printing ({pages} pages).",
+      "private": "The PDF is read in this browser and never uploaded. Only the text for compendium entries is saved.",
+      "pdf": "Rulebook PDF",
+      "start": "Read the book",
+      "forget": "Forget the text",
+      "running": "The importer is already reading.",
+      "noPermission": "Reading the book needs permission to upload files and change settings.",
+      "unreadable": "Couldn't open {name} as a PDF.",
+      "mismatchTitle": "Not the second printing?",
+      "pageMismatch": "This PDF has {pages} pages; the second printing has {expected}. Read it anyway?",
+      "landmarkMismatch": "{count} of {total} pages checked don't look like the second printing. Read it anyway?",
+      "reading": "Reading page {page} of {last}…",
+      "saveFailed": "Couldn't save the book's text to the Data folder.",
+      "done": "Found the book's text for {found} of {total} entries.",
+      "fromTheBook": "From the book (p{page})"
+    },
     "organization": {
       "warnings": {
         "goals": "{count} goals, but the Goals Rating is {rating}.",

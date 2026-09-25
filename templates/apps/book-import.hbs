@@ -1,0 +1,15 @@
+<div class="spycraft-page">
+	<p>{{localize "spycraft.importer.intro"}}</p>
+	{{#if path}}
+	<p class="spycraft-hint--good">{{localize "spycraft.importer.have" count=count path=path}}</p>
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.importer.none"}}</p>
+	{{/if}}
+	<p class="hint">{{localize "spycraft.importer.served" folder=folder}}</p>
+	{{#if canImport}}
+	<footer class="form-footer">
+		{{#if path}}<button type="button" data-action="forget"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.importer.forget"}}</button>{{/if}}
+		<button type="button" data-action="import"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.importer.start"}}</button>
+	</footer>
+	{{/if}}
+</div>
