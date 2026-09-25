@@ -1,0 +1,41 @@
+<div class="spycraft-page">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			<p class="spycraft-header__type"><select name="system.vehicleType" aria-label="{{localize 'spycraft.gearColumns.vehicleType'}}">{{selectOptions typeOptions selected=system.vehicleType localize=true}}</select></p>
+		</div>
+		<div class="spycraft-header__stats">
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.vehicle.failedSavesHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.vehicle.failedSaves"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1"></span>
+				<span class="spycraft-badge">{{state}}</span>
+			</label>
+		</div>
+	</header>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.vehicle.driving"}}</h2>
+		<p>
+			{{#if driver}}
+			{{localize "spycraft.vehicle.driver" name=driver}}{{#if driverDex includeZero=true}} <span class="spycraft-muted">({{localize "spycraft.attributesAbbr.dex"}} {{driverDex}})</span>{{/if}}
+			<button type="button" class="spycraft-icon-button" data-action="clearDriver" aria-label="{{localize 'spycraft.vehicle.clearDriver'}}"><i class="fa-solid fa-xmark" inert></i></button>
+			{{else}}
+			<span class="spycraft-muted">{{localize "spycraft.vehicle.noDriver"}}</span>
+			{{/if}}
+		</p>
+		<label><input type="checkbox" name="system.moving" {{checked system.moving}}> {{localize "spycraft.vehicle.moving"}}</label>
+		<p class="spycraft-hint">{{localize "spycraft.vehicle.defenseHint"}}</p>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.vehicle.statistics"}}</h2>
+		<div class="spycraft-npc__grid">
+			{{#each columns}}
+			<label>{{label}} <input type="{{#if number}}number{{else}}text{{/if}}" name="system.{{key}}" value="{{value}}"{{#if number}} min="0" step="1"{{/if}}></label>
+			{{/each}}
+		</div>
+	</section>
+
+	{{> spycraft-notes}}
+</div>

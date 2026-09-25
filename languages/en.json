@@ -1878,6 +1878,17 @@
       "hour": "hours",
       "day": "days",
       "week": "weeks"
+    },
+    "vehicle": {
+      "driving": "Driving",
+      "driver": "Driven by {name}",
+      "noDriver": "No driver. Drop an actor on the sheet.",
+      "clearDriver": "Clear the driver",
+      "moving": "Moving",
+      "defenseHint": "While it moves, the driver's Dex modifier adds to its Defense, and so does any lead in Acceleration or Turning over an attacker.",
+      "statistics": "Statistics",
+      "failedSaves": "Failed saves",
+      "failedSavesHint": "Damage saves it has failed, which break and then destroy it by Size."
     }
   }
 }
