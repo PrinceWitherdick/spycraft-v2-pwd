@@ -363,6 +363,8 @@
       "wornTwice": "Only one armor, one helmet and one shield can be worn at a time.",
       "encumbered": "The agent's load slows them down. See Carrying on the Gear tab.",
       "housingsOver": "{count} gadget housing(s) hold more Mechanisms than their Size allows.",
+      "startingScoreOver": "Small screen: no starting score may be above {max}, the Talent included.",
+      "allegianceCampaign": "This campaign's qualities make every agent {allegiance}.",
       "toolsOver": "{count} mission gear items are above what your organization's Tools allow."
     },
     "class": {
@@ -560,7 +562,9 @@
         "size": "Size",
         "quality": "NPC quality",
         "conflict": "Dramatic Conflict",
+        "disposition": "Disposition",
         "campaign": "Campaign",
+        "organization": "Organization",
         "ammo": "Ammunition",
         "finalAttack": "Final attack"
       },
@@ -579,7 +583,8 @@
         "passive": "You can't take {take} with a passive check.",
         "opposed": "You can't take {take} in an opposed check.",
         "cooperative": "You can't take {take} in a cooperative check.",
-        "shaken": "A shaken character can't take {take}."
+        "shaken": "A shaken character can't take {take}.",
+        "campaign": "The campaign's tense quality forbids taking 10."
       },
       "multitasking": "Multi-tasking",
       "multitaskingHint": "−5 synergy (1 less per 5 Resolve ranks, never better than −2), error range +3, and a threat costs 1 more die.",

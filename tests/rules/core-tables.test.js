@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
 	actionDice,
 	attributeModifier,
-	levelForXp,
 	maxSkillRank,
 	pointBuyCost,
 	POINT_BUY_BUDGET,
@@ -48,13 +47,10 @@ describe("Career Level progression (Table 1.3)", () => {
 		expect(XP_BY_LEVEL[20]).toBe(1000000);
 	});
 
-	it("finds the level an XP total has earned", () => {
-		expect(levelForXp(0)).toBe(0);
-		expect(levelForXp(999)).toBe(0);
-		expect(levelForXp(1000)).toBe(1);
-		expect(levelForXp(34999)).toBe(5);
-		expect(levelForXp(35000)).toBe(6);
-		expect(levelForXp(5000000)).toBe(20);
+	it("rises with each level", () => {
+		expect(XP_BY_LEVEL[0]).toBe(0);
+		expect(XP_BY_LEVEL[6]).toBe(35000);
+		expect(XP_BY_LEVEL.every((xp, level) => level === 0 || xp > XP_BY_LEVEL[level - 1])).toBe(true);
 	});
 
 	it.each([

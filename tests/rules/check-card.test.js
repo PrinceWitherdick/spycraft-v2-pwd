@@ -51,6 +51,18 @@ describe("changeCard (p63–64)", () => {
 		expect(changeCard(activated, { type: "error", dice: 2 }).errorDice).toBe(3);
 	});
 
+	it("holds an error to 2 dice in all under comedy of errors (p408)", () => {
+		const limited = card({ natural: 1, errorLimit: 2 });
+		expect(changeCard(limited, { type: "error", dice: 3 })).toBeNull();
+		const activated = changeCard(limited, { type: "error", dice: 1 });
+		expect(changeCard(activated, { type: "error", dice: 2 })).toBeNull();
+		const full = changeCard(activated, { type: "error", dice: 1 });
+		expect(full.errorDice).toBe(2);
+		expect(cardOutcome(full).canActivateError).toBe(false);
+		// A price above the limit can't be paid at all.
+		expect(cardOutcome(card({ natural: 1, errorLimit: 2, errorCost: 3 })).canActivateError).toBe(false);
+	});
+
 	it("sets or clears the DC", () => {
 		expect(changeCard(card(), { type: "dc", dc: 25 }).dc).toBe(25);
 		expect(changeCard(card({ dc: 25 }), { type: "dc", dc: null }).dc).toBeNull();

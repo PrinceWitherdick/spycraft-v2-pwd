@@ -328,7 +328,7 @@ export function deriveNpc(input) {
 			ranks,
 			misc: 0,
 			focuses,
-			fortes: new Set(),
+			fortes: [],
 			available,
 			// Skills the skilled quality names are the NPC's class skills (p454).
 			classSkill: Boolean(skilled),

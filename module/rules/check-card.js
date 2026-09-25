@@ -32,6 +32,7 @@ import { stackModifiers } from "./modifiers.js";
  * @property {boolean} [noCriticals]  Saves and Initiative checks, which can't threaten or err (p325, p349).
  * @property {boolean} [noCritical]   The roller's threats can't be activated: a standard NPC without the treacherous quality (p331).
  * @property {number} [errorCost=1]   Dice the opponent must spend to activate an error (p303–304).
+ * @property {number|null} [errorLimit] Most dice that may go into the error in all: 2 under comedy of errors (p408).
  * @property {boolean} [threatActivated] A threat activated for no dice (a laser, p340).
  * @property {boolean} [errorActivated]  An error activated for no dice (an unreliable weapon, p304).
  * @property {object} [attack]        An attack's weapon, target and damage (module/actions/attack.js).
@@ -73,6 +74,13 @@ export function cardModifiers(state) {
 }
 
 /**
+ * How many more dice may go into a card's error (comedy of errors, p408).
+ * @param {CardState} state
+ * @returns {number} Infinity with no limit.
+ */
+export const errorDiceLeft = (state) => (state.errorLimit == null ? Infinity : Math.max(0, state.errorLimit - state.errorDice));
+
+/**
  * A card's outcome and what may happen next.
  * @param {CardState} state
  */
@@ -101,8 +109,8 @@ export function cardOutcome(state) {
 		// The roller turns a threat into a critical with 1 die or more (p64, p98), and may add more after. A
 		// standard NPC's threats stay threats unless it's treacherous (p331).
 		canActivateThreat: (outcome.threat || freeDice > 0) && !criticalFailure && !state.noCritical,
-		// The opponent decides on an error before the roller boosts (p64), and may add more after.
-		canActivateError: criticalFailure || (outcome.error && !critical && !state.boosts.length)
+		// The opponent decides on an error before the roller boosts (p64), and may add more after, up to any limit.
+		canActivateError: criticalFailure ? errorDiceLeft(state) > 0 : outcome.error && !critical && !state.boosts.length && errorDiceLeft(state) >= (state.errorCost ?? 1)
 	};
 }
 
@@ -193,7 +201,7 @@ export function changeCard(state, change) {
 			return { ...state, threatDice: state.threatDice + change.dice, threatActivated: true };
 		}
 		case "error": {
-			if (!outcome.canActivateError || !Number.isInteger(change.dice)) return null;
+			if (!outcome.canActivateError || !Number.isInteger(change.dice) || change.dice > errorDiceLeft(state)) return null;
 			if (outcome.criticalFailure) return change.dice > 0 ? { ...state, errorDice: state.errorDice + change.dice } : null;
 			if (change.dice < (state.errorCost ?? 1) || change.dice < 0) return null;
 			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "" };

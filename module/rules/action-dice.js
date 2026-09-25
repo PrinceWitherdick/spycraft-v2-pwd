@@ -24,11 +24,14 @@ export const AWARD_XP = 25;
  * @param {number} [options.bonus=0] Bonus to each action die's result.
  * @param {number} [options.perDie=1] Dice rolled per die spent: 2 for a "doubled" ability, never more (p65).
  * @param {boolean} [options.dramatic=false] GC dice in a dramatic scene, which also explode on a 1 (p426).
+ * @param {"max"|"both"|"none"} [options.explode="max"] How the dice explode: the bleak campaign quality
+ *   stops player characters' dice exploding and spirited makes them explode on a 1 as well (p408, p410).
  * @returns {string} e.g. "2d6x + 2".
  */
-export function actionDiceFormula({ count, die, bonus = 0, perDie = 1, dramatic = false }) {
+export function actionDiceFormula({ count, die, bonus = 0, perDie = 1, dramatic = false, explode = "max" }) {
 	const rolled = count * Math.min(MAX_DICE_PER_SPEND, Math.max(1, perDie));
-	const dice = `${rolled}d${die}${dramatic ? DRAMATIC_EXPLODE : "x"}`;
+	const mode = dramatic ? "both" : explode;
+	const dice = `${rolled}d${die}${mode === "both" ? DRAMATIC_EXPLODE : mode === "none" ? "" : "x"}`;
 	const total = bonus * rolled;
 	if (!total) return dice;
 	return `${dice} ${total < 0 ? "-" : "+"} ${Math.abs(total)}`;

@@ -41,18 +41,6 @@ export const XP_BY_LEVEL = Object.freeze([
 ]);
 
 /**
- * The highest Career Level an XP total has earned. Levels are only taken
- * between missions and never two at once, so this is a ceiling, not the level.
- * @param {number} xp
- * @returns {number}
- */
-export function levelForXp(xp) {
-	let level = 0;
-	while (level < MAX_LEVEL && xp >= XP_BY_LEVEL[level + 1]) level++;
-	return level;
-}
-
-/**
  * A character's starting action dice each session (Table 1.3, p29).
  * @param {number} level Career Level, 0–20.
  * @returns {{count: number, die: number}} e.g. {count: 3, die: 4} for 3d4.

@@ -6,6 +6,7 @@
  */
 
 import { MULTITASKING_THREAT_COST, THREAT_COST } from "./action-dice.js";
+import { campaignPenalty } from "./campaign-qualities.js";
 import { TRIUMPH_RESULT } from "./core-tables.js";
 import { stackModifiers, synergyBonus } from "./modifiers.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
@@ -153,6 +154,7 @@ export function checkMode(row, chosen) {
  * @property {string} [mode]                "active", "secret" or "passive".
  * @property {boolean} [opposed=false]
  * @property {boolean} [cooperative=false]
+ * @property {boolean} [noTake10=false]     The tense campaign quality forbids taking 10 (p410).
  */
 
 /**
@@ -160,12 +162,13 @@ export function checkMode(row, chosen) {
  * also rules it out, but that's the GC's call.
  * @param {TakeOptions} options
  * @returns {{allowed: boolean, reason: string|null, needsApproval: boolean}}
- *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative".
+ *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative", "campaign".
  */
-export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false }) {
+export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false }) {
 	const refuse = (reason) => ({ allowed: false, reason, needsApproval: false });
 	if (take !== 10 && take !== 20) return refuse("check");
 	if (!allowed) return refuse("check");
+	if (take === 10 && noTake10) return refuse("campaign");
 	if (mode === "passive") return refuse("passive");
 	if (opposed) return refuse("opposed");
 	if (cooperative) return refuse("cooperative");
@@ -179,11 +182,12 @@ export function canTake({ take, allowed, error, tags = [], mode = "active", oppo
  * twenty times. A forte spares taking 10 the doubling (p99–100).
  * @param {0|10|20} take
  * @param {boolean} [forte=false]
+ * @param {number} [take10Time=2] Comedy of errors makes taking 10 take 4 times as long (p408).
  * @returns {number}
  */
-export function takeTimeMultiplier(take, forte = false) {
+export function takeTimeMultiplier(take, forte = false, take10Time = 2) {
 	if (take === 20) return 20;
-	if (take === 10) return forte ? 1 : 2;
+	if (take === 10) return forte ? 1 : take10Time;
 	return 1;
 }
 
@@ -194,11 +198,11 @@ export const FORTE_BONUS = 1;
 export const CHECK_MODIFIER_LABELS = Object.freeze([
 	"ranks", "careerLevel", "attribute", "insight", "misc", "appearance", "forte", "synergy", "extraSynergy",
 	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "quality", "unnamed", "helpers", "helperCriticals",
-	"conditions", "save", "initiative", "cover", "conflict"
+	"conditions", "save", "initiative", "cover", "conflict", "disposition", "campaign", "organization"
 ]);
 
 /** Reasons canTake gives for refusing, and "shaken", which the roll dialog checks itself (p344). */
-export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "passive", "opposed", "cooperative", "shaken"]);
+export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "passive", "opposed", "cooperative", "shaken", "campaign"]);
 
 /**
  * @typedef {object} SkillInput
@@ -228,6 +232,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [unnamed=0]
  * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
+ * @property {number} [organization=0]    The extra investment in an organization's Economy check (Table 2.39, p152).
  * @property {boolean} [multitasking=false]
  * @property {number} [resolveRanks=0]     For the multi-tasking penalty.
  * @property {{untrained?: boolean, noCap?: boolean, active?: boolean}} [hailMary]
@@ -235,7 +240,12 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [conditions=0]   Conditions' penalties with the check (checkConditions in module/rules/conditions.js).
  * @property {number} [capPenalty=0]   Conditions lowering the result cap, never below 0 (p342).
  * @property {"zero"|"half"|null} [skillRule] Incompetent drops the bonus to +0, baffled halves it rounding up (p342, p344).
+ * @property {{noCap?: boolean, allActive?: boolean, halvePenalties?: boolean}} [campaign] What the omni-competent
+ *   campaign quality does (p410): no result caps, every check active, and each penalty halved.
  */
+
+/** Modifiers that are penalties when negative, which omni-competent halves (p410); a low attribute isn't one. */
+const PENALTY_LABELS = Object.freeze(["multitasking", "discretionary", "gear", "kit", "armor", "morale", "quality", "unnamed", "conflict", "conditions"]);
 
 /**
  * Put a skill check together: the modifiers and how they stack, the ranges,
@@ -255,14 +265,20 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  */
 export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = {}, choices = {} }) {
 	const hailMary = choices.hailMary ?? {};
+	const campaign = choices.campaign ?? {};
+	const chosenMode = campaign.allActive ? "active" : (choices.mode ?? "active");
 	// Four dice make a passive or secret check active (p65); an active check has nothing to buy.
-	const buyActive = Boolean(hailMary.active) && (choices.mode ?? "active") !== "active";
-	const mode = buyActive ? "active" : (choices.mode ?? "active");
+	const buyActive = Boolean(hailMary.active) && chosenMode !== "active";
+	const mode = buyActive ? "active" : chosenMode;
 	const focus = skill.focusSkill ? focusRanks(skill.ranks, choices.hasFocus ?? true) : { ranks: skill.ranks, untrained: skill.ranks === 0 };
 	// The one-die Hail Mary only does something on an untrained check.
 	const buyUntrained = Boolean(hailMary.untrained) && focus.untrained;
 
 	const synergy = mode === "passive" || !choices.synergy ? 0 : synergyBonus(ranksBySkill[choices.synergy] ?? 0);
+	// Omni-competent halves the check's penalties (p410).
+	const halve = (modifier) => (PENALTY_LABELS.includes(modifier.label)
+		? { ...modifier, value: campaignPenalty(modifier.value, campaign) }
+		: modifier);
 	const stacked = stackModifiers([
 		{ label: "ranks", value: focus.ranks },
 		{ label: "attribute", value: attributeMod },
@@ -282,8 +298,11 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "quality", value: choices.quality ?? 0 },
 		{ label: "unnamed", value: choices.unnamed ?? 0 },
 		{ label: "conflict", value: choices.conflict ?? 0 },
-		{ label: "conditions", value: choices.conditions ?? 0 }
-	]);
+		{ label: "conditions", value: choices.conditions ?? 0 },
+		// A target's disposition (p459), diplomatic's +1 included.
+		{ label: "disposition", value: choices.disposition ?? 0 },
+		{ label: "organization", value: choices.organization ?? 0 }
+	].map(halve));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;
 	let modifiers = stacked.modifiers;
@@ -294,7 +313,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	}
 
 	const { threat, error } = checkRanges({
-		threatIncrease: skill.threatIncrease ?? 0,
+		threatIncrease: (skill.threatIncrease ?? 0) + (choices.threatIncrease ?? 0),
 		errorIncrease: choices.errorIncrease ?? 0,
 		untrained: focus.untrained,
 		hailMary: buyUntrained,
@@ -310,7 +329,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		untrained: focus.untrained,
 		bonus,
 		modifiers,
-		cap: hailMary.noCap ? null : Math.max(0, skill.resultCap + (choices.capBonus ?? 0) + (choices.capPenalty ?? 0)),
+		cap: hailMary.noCap || campaign.noCap ? null : Math.max(0, skill.resultCap + (choices.capBonus ?? 0) + (choices.capPenalty ?? 0)),
 		threat,
 		error,
 		hailMaryCost,
@@ -365,6 +384,7 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
  * @property {number} [boost=0]     Action dice added after the roll.
  * @property {0|10|20} [take=0]
  * @property {boolean} [noCap=false] A Hail Mary lifted the cap (p65).
+ * @property {number} [triumphAt=75] The result that makes a Triumph; common and rare spectacle move it (p408, p410).
  */
 
 /**
@@ -392,7 +412,7 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
  * @param {CheckInput} input
  * @returns {CheckOutcome}
  */
-export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false }) {
+export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false, triumphAt = TRIUMPH_RESULT }) {
 	const raw = natural + bonus;
 	const threatRolled = !take && natural >= threat;
 	const capApplies = cap != null && !noCap && !threatRolled;
@@ -406,7 +426,7 @@ export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, bo
 		success,
 		threat: threatRolled && success !== false,
 		error: success !== true && (natural <= error || result < 0),
-		triumph: result >= TRIUMPH_RESULT && success !== false
+		triumph: result >= triumphAt && success !== false
 	};
 }
 

@@ -344,8 +344,8 @@ describe("deriveAgent: Career Level 0 (Table 1.3 notes, p29)", () => {
 describe("deriveAgent: conditions and injuries (p333–344)", () => {
 	it("lowers Str and Dex while fatigued, with everything that follows from them", () => {
 		const result = agent({ conditions: ["fatigued"] });
-		expect(result.attributes.dex).toMatchObject({ value: 14, mod: 2, conditions: -2 });
-		expect(result.attributes.str).toMatchObject({ value: 6, mod: -2 });
+		expect(result.attributes.dex).toMatchObject({ value: 14, mod: 2, conditions: -2, permanent: 16, permanentMod: 3 });
+		expect(result.attributes.str).toMatchObject({ value: 6, mod: -2, permanent: 8, permanentMod: -1 });
 		expect(result.defense.total).toBe(15);
 		expect(result.saves.reflex.total).toBe(3);
 	});
@@ -375,7 +375,7 @@ describe("deriveAgent: conditions and injuries (p333–344)", () => {
 
 	it("lowers an attribute for an internal rupture or brain damage (Table 5.5)", () => {
 		const result = agent({ injuries: [{ key: "internalRupture", attribute: "dex" }, { key: "brokenLimb" }] });
-		expect(result.attributes.dex).toMatchObject({ value: 14, conditions: -2 });
+		expect(result.attributes.dex).toMatchObject({ value: 14, conditions: -2, permanent: 16 });
 	});
 
 	it("gives the same combat profile NPCs have, with no DR of its own", () => {

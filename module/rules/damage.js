@@ -259,12 +259,13 @@ export function healthConditions({ vitality, wounds, woundsMax, size = "M" }) {
  * whether the save is needed, and the injury's severity, but not the DC (p303).
  * @param {number} amount   Damage suffered, after DR.
  * @param {number} [keen=0]
+ * @param {{injury: number, severe: number}} [thresholds] Where bulletproof and gritty move the two (p408–409).
  * @returns {{dc: number, severe: boolean, injury: number}|null} `injury` is what the Table of Ouch roll adds.
  */
-export function massiveDamageSave(amount, keen = 0) {
+export function massiveDamageSave(amount, keen = 0, thresholds = MASSIVE_DAMAGE) {
 	const counted = amount + Math.max(0, keen);
-	if (amount <= 0 || counted < MASSIVE_DAMAGE.injury) return null;
-	return { dc: Math.floor(amount / 2), severe: counted >= MASSIVE_DAMAGE.severe, injury: counted };
+	if (amount <= 0 || counted < thresholds.injury) return null;
+	return { dc: Math.floor(amount / 2), severe: counted >= thresholds.severe, injury: counted };
 }
 
 /**

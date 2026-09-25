@@ -9,6 +9,7 @@
  * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { campaignStress } from "./campaign-qualities.js";
 import { criticalEffect } from "./combat.js";
 import {
 	BLAST_STRESS,
@@ -74,7 +75,20 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES } from "./npc-qualities.js";
  * @property {number} [toughUsed=0]
  * @property {number} [tough=0]
  * @property {number} [damageSave=0]       The Damage save's total.
+ * @property {number} [stressScale=1]      Mellow halves stress damage and tense doubles it (p409–410).
+ * @property {{injury: number, severe: number}} [massiveDamage] Where bulletproof or gritty put the massive damage
+ *   save (p408–409); the book's 25 and 50 otherwise.
  */
+
+/**
+ * Stress after mellow (half, rounded down, at least 1) or tense (double) (p409–410).
+ * @param {HitTarget} target
+ * @param {number} amount
+ * @returns {number}
+ */
+function scaleStress(target, amount) {
+	return campaignStress(amount, { stress: target.stressScale ?? 1 });
+}
 
 /**
  * @typedef {object} Dice
@@ -203,7 +217,7 @@ async function shotStress(target, { type, lost, sneak }, roll) {
 	let stress = stressFromDamage(type, lost) * (target.animal && type === "fire" ? 2 : 1);
 	if (type === "explosive") stress += await roll(BLAST_STRESS);
 	if (sneak) stress += SNEAK_ATTACK_STRESS;
-	return stress;
+	return scaleStress(target, stress);
 }
 
 /**
@@ -423,10 +437,11 @@ export async function planSpecialHit(target, hit, dice) {
 				continue;
 			}
 			if (kind.track === "stress") {
-				state.stress += reduction.amount;
-				added.stress += reduction.amount;
+				const stress = scaleStress(target, reduction.amount);
+				state.stress += stress;
+				added.stress += stress;
 				stressCritical ||= critical;
-				plan.lines.push(message("spycraft.damage.stressLine", { amount: reduction.amount }));
+				plan.lines.push(message("spycraft.damage.stressLine", { amount: stress }));
 				continue;
 			}
 
@@ -451,7 +466,7 @@ export async function planSpecialHit(target, hit, dice) {
 			added.stress += stress;
 
 			if (!reduction.negated) {
-				const massive = massiveDamageSave(reduction.amount, hit.keen ?? 0);
+				const massive = massiveDamageSave(reduction.amount, hit.keen ?? 0, target.massiveDamage);
 				if (massive) {
 					plan.saves.push({
 						key: "fortitude", dc: massive.dc, reason: message("spycraft.damage.massive", { amount: reduction.amount }),
@@ -467,7 +482,7 @@ export async function planSpecialHit(target, hit, dice) {
 
 	// Critical injuries the hit brings go in with it (Table 5.5, p334).
 	for (const request of injuries) {
-		const stress = await injure(state, plan, request, target.scores, dice);
+		const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice));
 		sufferStress(state, plan, stress);
 		added.stress += stress;
 	}
@@ -501,7 +516,7 @@ export async function planSpecialHit(target, hit, dice) {
 export async function planInjury(target, request, dice) {
 	const plan = emptyPlan();
 	const state = specialState(target);
-	const stress = await injure(state, plan, request, target.scores, dice);
+	const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
 }
@@ -521,7 +536,7 @@ export async function planDazzle(target, consequence, margin, dice) {
 	plan.add.push(...effect.add);
 	plan.lines.push(effect.line);
 	const state = specialState(target);
-	const stress = target.construct ? 0 : await dice.roll(effect.stress);
+	const stress = target.construct ? 0 : scaleStress(target, await dice.roll(effect.stress));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
 }
@@ -591,7 +606,7 @@ export async function planStandardHit(target, hit, { roll }) {
 			plan.add.push(...effect.add);
 			for (const { id } of effect.add) statuses.add(id);
 			plan.lines.push(effect.line);
-			if (!target.construct) await damageSave(await roll(effect.stress), "stress");
+			if (!target.construct) await damageSave(scaleStress(target, await roll(effect.stress)), "stress");
 		}
 	};
 
@@ -614,7 +629,8 @@ export async function planStandardHit(target, hit, { roll }) {
 			}
 			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
 			const stress = await shotStress(target, { type, lost: reduction.amount, sneak: hit.sneak && index === 0 }, roll);
-			const added = reduction.amount + reduction.bruise + stress;
+			const damage = kind.track === "stress" ? scaleStress(target, reduction.amount) : reduction.amount;
+			const added = damage + reduction.bruise + stress;
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
 			if (added || criticalDice) await damageSave(added, type, { criticalDice, blast: hit.blast });
 			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));

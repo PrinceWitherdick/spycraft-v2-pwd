@@ -20,17 +20,13 @@ import {
 	tierRules,
 	vitalityForLevel
 } from "./classes.js";
+import { FRAGILE_VITALITY, NO_CAMPAIGN, stepDie } from "./campaign-qualities.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import {
-	ATTRIBUTE_INCREASE_LEVELS,
-	BONUS_FEAT_LEVELS,
-	BONUS_INTEREST_LEVELS,
-	BONUS_PROFICIENCY_LEVELS,
 	MAX_LEVEL,
 	XP_BY_LEVEL,
 	actionDice,
 	attributeModifier,
-	levelForXp,
 	maxSkillRank,
 	resultCap,
 	subplotLimit
@@ -41,6 +37,7 @@ import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, 
 import { buildUpTracks } from "./damage.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
+import { crossroadsBenefits } from "./mission.js";
 import { checkPrerequisites } from "./prerequisites.js";
 import {
 	APPEARANCE_SKILLS,
@@ -87,7 +84,7 @@ export const BASE_INTERESTS = 2;
  *   at Levels 4/8/12/16/20 the attribute raised.
  * @property {Record<string, ClassInput>} classes    By id; every class the agent owns.
  * @property {object[]} grants                       The Talent's and Specialty's grants.
- * @property {Record<string, {ranks: number, misc: number, focuses?: string[], fortes?: string[]}>} skills
+ * @property {Record<string, {ranks: number, misc: number, focuses?: string[], fortes?: {focus: string, detail: string}[]}>} skills
  *   Only skills with ranks, a misc modifier or focuses need be listed.
  * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated: number}} wealth
  * @property {number} interestsTaken
@@ -104,6 +101,8 @@ export const BASE_INTERESTS = 2;
  * @property {number} [stress=0]      Stress damage built up (p341).
  * @property {number} [subdual=0]     Subdual damage built up (p341).
  * @property {{key: string, attribute?: string}[]} [injuries] Critical injuries still healing (Table 5.5, p334).
+ * @property {import("./campaign-qualities.js").CampaignEffects} [campaign] The campaign qualities in play (p407–410).
+ * @property {string} [crossroads]    The highest Crossroads Title earned, "" for none (Table 1.16, p56).
  */
 
 /** An agent with nothing recorded about gear yet. */
@@ -136,6 +135,8 @@ const halveIf = (half, value) => (half ? Math.floor(value / 2) : value);
  */
 export function deriveAgent(input) {
 	const warnings = [];
+	const campaign = input.campaign ?? NO_CAMPAIGN;
+	const increaseLevels = campaign.levels.attributes;
 	const advancement = input.advancement.slice(0, MAX_LEVEL);
 	const careerLevel = advancement.length;
 	const classOf = (id) => input.classes[id];
@@ -148,23 +149,32 @@ export function deriveAgent(input) {
 	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
 	const grants = totalGrants(input.grants, careerLevel, { scores: bought });
 	const increaseAt = advancement.map((entry, index) =>
-		(ATTRIBUTE_INCREASE_LEVELS.includes(index + 1) && ATTRIBUTES.includes(entry.attribute) ? entry.attribute : null));
+		(increaseLevels.includes(index + 1) && ATTRIBUTES.includes(entry.attribute) ? entry.attribute : null));
 	/** The lasting score at a Career Level, which is what skill points and focuses use (p19). */
 	const lastingScore = (key, level) => bought[key] + (grants.attributes[key] ?? 0)
 		+ increaseAt.slice(0, level).filter((raised) => raised === key).length;
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
-		const value = lastingScore(key, careerLevel) + input.attributes[key].bonus + temporary[key];
-		return [key, { value, mod: attributeModifier(value), talent: grants.attributes[key] ?? 0, conditions: temporary[key] }];
+		const permanent = lastingScore(key, careerLevel) + input.attributes[key].bonus;
+		const value = permanent + temporary[key];
+		// The record sheet keeps the score before conditions and injuries beside the temporary one (p501).
+		return [key, {
+			value, mod: attributeModifier(value), permanent, permanentMod: attributeModifier(permanent),
+			talent: grants.attributes[key] ?? 0, conditions: temporary[key]
+		}];
 	}));
 	const mod = (key) => attributes[key].mod;
 	const intModAt = (level) => attributeModifier(lastingScore("int", level));
 
-	const pointBuy = checkPointBuy(bought);
+	const pointBuy = checkPointBuy(bought, campaign.pointBuy);
 	if (pointBuy.invalid.length) warnings.push(warning("spycraft.warnings.pointBuyRange", { count: pointBuy.invalid.length }));
 	if (pointBuy.remaining < 0) warnings.push(warning("spycraft.warnings.pointBuyOver", pointBuy));
+	// Small screen: no starting score above 18, the Talent included (p410).
+	const overStart = campaign.maxStartingScore == null ? 0
+		: ATTRIBUTES.filter((key) => bought[key] + (grants.attributes[key] ?? 0) > campaign.maxStartingScore).length;
+	if (overStart) warnings.push(warning("spycraft.warnings.startingScoreOver", { max: campaign.maxStartingScore }));
 	if (grants.unchosen) warnings.push(warning("spycraft.warnings.grantsUnchosen", { count: grants.unchosen }));
 	const increasesUnchosen = advancement.filter((entry, index) =>
-		ATTRIBUTE_INCREASE_LEVELS.includes(index + 1) && !increaseAt[index]).length;
+		increaseLevels.includes(index + 1) && !increaseAt[index]).length;
 	if (increasesUnchosen) warnings.push(warning("spycraft.warnings.increaseUnchosen", { count: increasesUnchosen }));
 
 	// Career Levels, one at a time, since vitality, skill points and entry rules depend on order.
@@ -180,7 +190,7 @@ export function deriveAgent(input) {
 			classId: entry.class,
 			roll: entry.vitality,
 			first,
-			increase: ATTRIBUTE_INCREASE_LEVELS.includes(level),
+			increase: increaseLevels.includes(level),
 			attribute: entry.attribute
 		};
 		if (!cls) {
@@ -200,7 +210,11 @@ export function deriveAgent(input) {
 		}
 		if (first && !rules.canBeFirst) warnings.push(warning("spycraft.warnings.firstClassNotBase"));
 
-		const vitality = vitalityForLevel({ die: cls.vitalityDie, roll: entry.vitality, conMod: mod("con"), first });
+		const vitality = vitalityForLevel({
+			die: cls.vitalityDie, roll: entry.vitality, conMod: mod("con"), first,
+			// Fragile: a fixed few points a level after the first (p409).
+			fixed: campaign.fragile ? FRAGILE_VITALITY[cls.vitalityDie] ?? null : null
+		});
 		if (vitality === null) unrolled++;
 		return {
 			...row,
@@ -241,7 +255,8 @@ export function deriveAgent(input) {
 	// Wealth (p217–219).
 	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28).
 	const lifestyle = lifestyleBenefits(input.wealth.lifestyle + grants.lifestyle);
-	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha"));
+	// Big budget adds 4 to every player character's Wealth (p408).
+	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha")) + campaign.startingWealth;
 	const allocated = wealthAllocated(input.wealth);
 	const unspentWealth = wealthTotal - allocated - input.wealth.liquidated;
 	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
@@ -257,7 +272,8 @@ export function deriveAgent(input) {
 		chaMod: mod("cha"),
 		allegiance: input.allegiance ?? "faction",
 		missionCaliber: input.missionCaliber ?? 1,
-		possessions: input.wealth.possessions + grants.possessions
+		possessions: input.wealth.possessions + grants.possessions,
+		toolLimits: input.toolLimits ?? null
 	});
 	warnings.push(...loadout.warnings);
 	const { protection } = loadout;
@@ -270,7 +286,8 @@ export function deriveAgent(input) {
 	let focusOverflow = 0;
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const { ranks = 0, misc = 0, focuses = [], fortes = [] } = input.skills[key] ?? {};
-		const isClass = classSkills.has(key);
+		// Jack-of-all-trades makes every skill a class skill (p409).
+		const isClass = campaign.allClassSkills || classSkills.has(key);
 		const cost = rankCost(isClass);
 		spent += ranks * cost;
 		const skillInsight = insight(key);
@@ -316,12 +333,20 @@ export function deriveAgent(input) {
 	// Allowances from Table 1.3 (p29) and the origin.
 	const reached = (list) => list.filter((level) => level <= careerLevel).length;
 	const firstClass = levels[0] && !levels[0].missing ? classOf(levels[0].classId) : null;
-	const proficiencies = (firstClass?.proficiencies ?? 0) + reached(BONUS_PROFICIENCY_LEVELS) + grants.proficiencies;
+	// Campaign qualities may speed these up or slow them down (p409–410).
+	const proficiencies = (firstClass?.proficiencies ?? 0) + reached(campaign.levels.proficiencies) + grants.proficiencies;
 	const proficienciesTaken = (input.proficiencies ?? []).length + (input.proficiencyFortes ?? []).length;
 	if (proficienciesTaken > proficiencies) warnings.push(warning("spycraft.warnings.proficienciesOver", { allowed: proficiencies }));
-	const interests = BASE_INTERESTS + reached(BONUS_INTEREST_LEVELS) + grants.interests;
-	const feats = reached(BONUS_FEAT_LEVELS) + grants.feats.length;
+	const interests = BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests;
+	const feats = reached(campaign.levels.feats) + grants.feats.length;
 	const dice = actionDice(careerLevel);
+	const crossroads = crossroadsBenefits(input.crossroads ?? "");
+	// Bleak and spirited change every player character's dice (p408, p410); a Crossroads Title adds some (p56).
+	const diceCount = Math.max(0, dice.count + grants.actionDice + crossroads.dice + campaign.sessionDice);
+	if (campaign.allegiance && campaign.allegiance !== "hybrid" && input.allegiance && input.allegiance !== campaign.allegiance) {
+		warnings.push(warning("spycraft.warnings.allegianceCampaign", { allegiance: campaign.allegiance }));
+	}
+	const nextXp = XP_BY_LEVEL[careerLevel + 1] == null ? null : Math.floor(XP_BY_LEVEL[careerLevel + 1] * campaign.xpScale);
 
 	// Prerequisites (p66, p173), against the agent as it stands now: a feat or
 	// class whose prerequisites lapse keeps working only once they're met again.
@@ -333,7 +358,8 @@ export function deriveAgent(input) {
 		careerLevel,
 		skills: Object.fromEntries(Object.keys(SKILLS).map((key) => [key, {
 			ranks: input.skills[key]?.ranks ?? 0,
-			focuses: [...(input.skills[key]?.focuses ?? []), ...(input.skills[key]?.fortes ?? [])]
+			// A forte is part of a focus already held, so it adds no focus of its own (p100).
+			focuses: [...(input.skills[key]?.focuses ?? [])]
 		}])),
 		proficiencies: input.proficiencies ?? [],
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
@@ -388,7 +414,13 @@ export function deriveAgent(input) {
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
 		speed: protection.speed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + protection.speed)),
 		conditionEffects: conditions,
-		actionDice: { count: dice.count + grants.actionDice, die: dice.die, insight: insight("actionDice") },
+		actionDice: {
+			count: diceCount,
+			die: stepDie(dice.die, campaign.dieSteps),
+			insight: insight("actionDice"),
+			explode: campaign.explode
+		},
+		crossroadsXp: crossroads.xp,
 		surprise: insight("surprise"),
 		gearPicks: formatGearPicks(totals.gear),
 		wealth: {
@@ -412,16 +444,17 @@ export function deriveAgent(input) {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },
 			feats: { allowed: feats, taken: owned.length },
-			subplots: subplotLimit(careerLevel)
+			subplots: subplotLimit(careerLevel) + campaign.subplots
 		},
 		origin: { feats: grants.feats, notes: grants.notes },
 		featChecks,
 		loadout,
 		legacy,
 		// XP for the next Career Level, and whether it's been earned (levels come between missions, p29).
+		// Fast and slow growth halve or double it (p409–410).
 		nextLevel: {
-			xp: XP_BY_LEVEL[careerLevel + 1] ?? null,
-			earned: levelForXp(input.xp) > careerLevel
+			xp: nextXp,
+			earned: nextXp != null && input.xp >= nextXp
 		},
 		warnings
 	};

@@ -146,10 +146,13 @@ export function classTotals(classes) {
  * @param {number} level.roll      What the die rolled; 0 while not yet rolled.
  * @param {number} level.conMod
  * @param {boolean} level.first    Whether this is Career Level 1.
+ * @param {number|null} [level.fixed] What a later level gives instead of the roll and Con, as the fragile
+ *   campaign quality sets (p409).
  * @returns {number|null} Null for a later level whose die hasn't been rolled.
  */
-export function vitalityForLevel({ die, roll, conMod, first }) {
+export function vitalityForLevel({ die, roll, conMod, first, fixed = null }) {
 	if (first) return Math.max(1, die + conMod);
+	if (fixed != null) return fixed;
 	if (!roll) return null;
 	return Math.max(1, Math.min(roll, die) + conMod);
 }

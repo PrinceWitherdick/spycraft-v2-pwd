@@ -17,11 +17,13 @@ import { pointBuyCost, POINT_BUY_BUDGET } from "./core-tables.js";
 /**
  * Check the scores bought at creation against the point-buy table (Table 1.1,
  * p17). These are the scores before the Talent's adjustment and before any
- * Career Level increases.
+ * Career Level increases. The small screen campaign quality spends only 32
+ * (p410).
  * @param {Record<string, number>} scores
+ * @param {number} [budget=36]
  * @returns {PointBuy}
  */
-export function checkPointBuy(scores) {
+export function checkPointBuy(scores, budget = POINT_BUY_BUDGET) {
 	let spent = 0;
 	const invalid = [];
 	for (const [key, score] of Object.entries(scores)) {
@@ -29,6 +31,6 @@ export function checkPointBuy(scores) {
 		if (cost === null) invalid.push(key);
 		else spent += cost;
 	}
-	const remaining = POINT_BUY_BUDGET - spent;
-	return { spent, budget: POINT_BUY_BUDGET, remaining, invalid, valid: invalid.length === 0 && remaining >= 0 };
+	const remaining = budget - spent;
+	return { spent, budget, remaining, invalid, valid: invalid.length === 0 && remaining >= 0 };
 }
