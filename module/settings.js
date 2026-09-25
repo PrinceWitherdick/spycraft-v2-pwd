@@ -14,8 +14,15 @@ export const SETTINGS = Object.freeze({
 	threatLevel: "threatLevel",
 	dramaticScene: "dramaticScene",
 	// Fluid Initiative, or the static variant (p327).
-	initiativeMode: "initiativeMode"
+	initiativeMode: "initiativeMode",
+	// Dramatic Conflicts by id (module/actions/conflict.js), kept by the active GM.
+	conflicts: "conflicts",
+	// The GM's own record of Strategies picked but not yet revealed. It's per client, so no player can read it.
+	conflictPicks: "conflictPicks"
 });
+
+/** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
+export const CONFLICT_HOOK = `${SYSTEM_ID}.conflicts`;
 
 /** Called during init. */
 export function registerSettings() {
@@ -48,6 +55,14 @@ export function registerSettings() {
 		}),
 		onChange: () => ui.combat?.render()
 	});
+	game.settings.register(SYSTEM_ID, SETTINGS.conflicts, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: () => Hooks.callAll(CONFLICT_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
 }
 
 /**

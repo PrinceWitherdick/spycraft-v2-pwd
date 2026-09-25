@@ -1797,3 +1797,245 @@ body.theme-light .spycraft.application:not(.theme-dark),
 .spycraft-fluid-press {
 	color: var(--color-level-warning, #d68b00);
 }
+
+/* ---------- Dramatic Conflicts (M7) ---------- */
+
+.spycraft-conflicts .spycraft-hint--good {
+	color: var(--color-level-success, #2e7d32);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__tabs button {
+	flex: none;
+	width: auto;
+}
+
+.spycraft-conflicts .spycraft-conflict__tabs button.active {
+	border-color: currentColor;
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__header p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__time {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+}
+
+.spycraft-conflicts .spycraft-conflict__lead {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__end {
+	font-size: 0.8em;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	opacity: 0.8;
+}
+
+.spycraft-conflicts .spycraft-conflict__track {
+	display: grid;
+	grid-template-columns: repeat(11, 1fr);
+	flex: 1;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__track li {
+	padding: 0.2rem 0;
+	text-align: center;
+	border-left: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__track li:first-child {
+	border-left: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__track li.here {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+	background: var(--spycraft-faint);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__nudge {
+	display: flex;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__sides {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0.75rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+}
+
+.spycraft-conflicts .spycraft-conflict__side--predator {
+	background: var(--spycraft-faint);
+}
+
+.spycraft-conflicts .spycraft-conflict__side p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__modifiers,
+.spycraft-conflicts .spycraft-conflict__options,
+.spycraft-conflicts .spycraft-conflict__picker ul,
+.spycraft-conflicts .spycraft-conflict__applied,
+.spycraft-conflicts .spycraft-conflict__prompts ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__modifiers li {
+	display: flex;
+	gap: 0.35rem;
+	align-items: baseline;
+}
+
+.spycraft-conflicts .spycraft-conflict__modifiers li > span:first-child {
+	flex: 1;
+}
+
+.spycraft-conflicts .spycraft-conflict__total {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	max-height: 18rem;
+	overflow-y: auto;
+}
+
+.spycraft-conflicts .spycraft-conflict__options li {
+	display: flex;
+	flex-direction: column;
+}
+
+.spycraft-conflicts .spycraft-conflict__options button {
+	justify-content: flex-start;
+	text-align: left;
+}
+
+.spycraft-conflicts .spycraft-conflict__options li.blocked {
+	opacity: 0.5;
+}
+
+.spycraft-conflicts .spycraft-conflict__buttons,
+.spycraft-conflicts .spycraft-conflict__controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__buttons button,
+.spycraft-conflicts .spycraft-conflict__controls button,
+.spycraft-conflicts .spycraft-conflict__controls select {
+	flex: none;
+	width: auto;
+}
+
+.spycraft-conflicts .spycraft-conflict__picker li,
+.spycraft-conflicts .spycraft-conflict__applied li {
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__picker input[type="number"] {
+	width: 3rem;
+	margin-right: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__prompts li {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	gap: 0.5rem;
+	align-items: center;
+	padding: 0.2rem 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-conflicts .spycraft-conflict__fields summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__field {
+	margin: 0.2rem 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__result {
+	font-size: 1.1em;
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__concede {
+	align-self: flex-start;
+	width: auto;
+}
+
+.spycraft-dialog .spycraft-new-conflict__candidates {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	max-height: 16rem;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.spycraft-dialog .spycraft-new-conflict__candidates li {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-dialog .spycraft-new-conflict__candidates img {
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft-dialog .spycraft-new-conflict__candidates span {
+	flex: 1;
+}
+
+.spycraft-dialog .spycraft-new-conflict__candidates select {
+	width: auto;
+}
+
+.spycraft-card .spycraft-conflict-card__advantages {
+	margin: 0.25rem 0 0;
+	padding-left: 1rem;
+}

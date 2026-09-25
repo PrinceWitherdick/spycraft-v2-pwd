@@ -1,0 +1,22 @@
+<div class="spycraft spycraft-card spycraft-conflict-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags"><span class="spycraft-tag">{{type}}</span> <span class="spycraft-muted">{{name}}</span></p>
+	</header>
+
+	{{#if lines.length}}
+	<ul class="spycraft-card__outcome">
+		{{#each lines}}
+		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{text}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+
+	{{#if advantages.length}}
+	<ul class="spycraft-conflict-card__advantages">
+		{{#each advantages}}
+		<li><strong>{{name}} ×{{count}}</strong>: {{text}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

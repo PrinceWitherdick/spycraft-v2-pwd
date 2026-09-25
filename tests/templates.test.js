@@ -37,6 +37,11 @@ import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
 import { NATURAL_ATTACKS, NPC_QUALITIES, QUALITY_RESTRICTIONS, SEEK_TARGETS, TERRAINS, VILLAIN_RANKS } from "../module/rules/npc-qualities.js";
 import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
+import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
+import {
+	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
+	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
+} from "../module/rules/conflicts.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
@@ -52,6 +57,21 @@ const NPC_WARNINGS = [
 // What a failed save can do (module/actions/damage.js), and why Press may be refused (module/actions/initiative.js).
 const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind"];
 const PRESS_REFUSALS = ["static", "pressed", "count"];
+
+// Dramatic Conflicts (module/actions/conflict.js, module/apps/ConflictTracker.js): the round's steps, the
+// checks an Advantage calls for, their results, the tracker's fields and the modifiers it names.
+const CONFLICT_STEPS = ["choose", "roll", "advantages", "prompts", "outside", "paused"];
+const CONFLICT_PROMPTS = ["crisis", "trace", "probe", "conspiracy", "profile"];
+const CONFLICT_FIELDS = [
+	"room", "ships", "smashSide", "smashPoints", "approach", "access", "security", "priorBackDoor", "silhouettes", "backDoor",
+	"contactMinutes", "force", "risk", "repeat", "situation", "hope", "duress", "incentive", "moneyDoublings", "clues", "radius",
+	"authority", "notoriety", "publicity", "fakeOuts", "label", "roller", "bonus", "acceleration", "turning", "top", "chaseClass", "mode",
+	"computer", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
+];
+const CONFLICT_MODIFIERS = [
+	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues",
+	...Object.keys(MANHUNT_MODIFIERS)
+];
 
 const root = join(import.meta.dirname, "..");
 const systemManifest = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
@@ -160,13 +180,49 @@ describe("localization", () => {
 		...under("npc.villains", ["standard", ...VILLAIN_RANKS]),
 		...under("npc.equipmentKinds", EQUIPMENT_KINDS),
 		...under("npc.rewardParts", ["base", "gear", "qualities", "floored", "total", "mission"]),
-		...under("npc.derivedQualities", ["feat", "specialty", "talented", "attributes", "skilled"])
+		...under("npc.derivedQualities", ["feat", "specialty", "talented", "attributes", "skilled"]),
+		// Dramatic Conflicts (M7).
+		...under("conflict.types", CONFLICT_KEYS),
+		...under("conflict.roles", ROLES),
+		...under("conflict.steps", CONFLICT_STEPS),
+		...under("conflict.strategies", STRATEGIES.map((row) => row.key)),
+		...under("conflict.advantages", ADVANTAGES),
+		...under("conflict.advantageText.any", ADVANTAGES),
+		...CONFLICT_KEYS.flatMap((type) => under(`conflict.endings.${type}`, ROLES)),
+		...Object.entries(CONFLICT_TYPES).filter(([, def]) => def.twist.length).map(([type]) => `spycraft.conflict.advantageText.${type}.twist`),
+		...Object.keys(CRISIS).map((type) => `spycraft.conflict.advantageText.${type}.crisis`),
+		...under("conflict.crisisFailed", Object.keys(CRISIS)),
+		...under("conflict.promptFailed", ["trace", "probe"]),
+		...under("conflict.prompts", CONFLICT_PROMPTS),
+		...under("conflict.status", ["pass", "fail", "skip", "waiting"]),
+		...under("conflict.conspiracy", ["pass", "fail", "skip"]),
+		...under("conflict.profile", ["pass", "fail"]),
+		...under("conflict.arrival", ["before", "same", "minutes", "tensOfMinutes", "hours", "manyHours", "days"]),
+		...under("conflict.durations", ["days", "hours", "minutes", "rounds", "seconds"]),
+		...under("conflict.notes", ["smashDefense", "coverBlown", "profileTooLate", "extraction"]),
+		...under("conflict.fields", CONFLICT_FIELDS),
+		...under("conflict.modifiers", CONFLICT_MODIFIERS),
+		...under("conflict.room", ROOM_GRADES),
+		...under("conflict.approaches", Object.values(APPROACHES).flatMap((table) => Object.keys(table))),
+		...under("conflict.access", ACCESS),
+		...under("conflict.force", ["mental", "physical"]),
+		...under("conflict.risk", Object.keys(INTERROGATION_RISK)),
+		...["situation", "hope", "duress", "incentive"].flatMap((group) => under(`conflict.${group}`, Object.keys(INTERROGATION_MODIFIERS[group]))),
+		...under("conflict.radius", Object.keys(MANHUNT_RADIUS)),
+		...under("conflict.authority", Object.keys(PUBLICITY.authority)),
+		...under("conflict.notoriety", Object.keys(PUBLICITY.notoriety)),
+		...under("conflict.chaseClasses", Object.keys(CHASE_DISTANCE)),
+		...under("conflict.modes", Object.keys(CHASE_MODES)),
+		...under("conflict.stats", REQUIREMENT_STATS),
+		...under("conflict.requires.software", SOFTWARE)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
 	const prefixes = new Set([
 		"spycraft.agent.tabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
-		"spycraft.npc.naturalAttacks"
+		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
+		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
+		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

@@ -1,0 +1,206 @@
+{{#*inline "fieldRow"}}
+<div class="form-group spycraft-conflict__field">
+	<label>{{label}}</label>
+	<div class="form-fields">
+		{{#if select}}
+		<select data-path="{{path}}" data-kind="select">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		{{else if checkbox}}
+		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}}>
+		{{else if number}}
+		<input type="number" step="1" data-path="{{path}}" data-kind="number" {{#if nullable}}data-nullable="1"{{/if}} value="{{value}}">
+		{{else if list}}
+		<input type="text" data-path="{{path}}" data-kind="list" value="{{value}}" placeholder="3, 2">
+		{{else}}
+		<input type="text" data-path="{{path}}" data-kind="text" value="{{value}}">
+		{{/if}}
+	</div>
+	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+</div>
+{{/inline}}
+
+<div class="spycraft-page spycraft-conflict">
+	<nav class="spycraft-conflict__tabs">
+		{{#each tabs}}
+		<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}">{{name}} <span class="spycraft-muted">({{type}})</span></button>
+		{{/each}}
+		{{#if isGM}}<button type="button" data-action="newConflict"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.conflict.new"}}</button>{{/if}}
+	</nav>
+
+	{{#if conflict}}
+	{{#with conflict}}
+	<header class="spycraft-conflict__header">
+		<div>
+			<h2 class="spycraft-heading">{{name}}</h2>
+			<p class="spycraft-muted">{{type}} · {{localize "spycraft.conflict.roundOf" round=round}} · {{step}}</p>
+		</div>
+		<div class="spycraft-conflict__time spycraft-muted">
+			<span data-tooltip="{{localize 'spycraft.conflict.roundLengthHint'}}"><i class="fa-solid fa-hourglass-half" inert></i> {{duration}}</span>
+			<span data-tooltip="{{localize 'spycraft.conflict.elapsedHint'}}"><i class="fa-solid fa-clock" inert></i> {{elapsed}}</span>
+		</div>
+	</header>
+
+	<section class="spycraft-conflict__lead" aria-label="{{localize 'spycraft.conflict.lead'}}">
+		<span class="spycraft-conflict__end">{{localize "spycraft.conflict.roles.predator"}}</span>
+		<ol class="spycraft-conflict__track">
+			{{#each track}}<li class="{{#if here}}here{{/if}}">{{value}}</li>{{/each}}
+		</ol>
+		<span class="spycraft-conflict__end">{{localize "spycraft.conflict.roles.prey"}}</span>
+		{{#if @root.isGM}}{{#if active}}
+		<span class="spycraft-conflict__nudge">
+			<button type="button" class="spycraft-icon-button" data-action="lead" data-change="-1" aria-label="{{localize 'spycraft.conflict.leadDown'}}"><i class="fa-solid fa-minus" inert></i></button>
+			<button type="button" class="spycraft-icon-button" data-action="lead" data-change="1" aria-label="{{localize 'spycraft.conflict.leadUp'}}"><i class="fa-solid fa-plus" inert></i></button>
+		</span>
+		{{/if}}{{/if}}
+	</section>
+
+	{{#if suggested}}
+	<p class="spycraft-hint">{{localize "spycraft.conflict.suggestedLead" lead=suggested}}
+		<button type="button" data-action="useSuggestedLead">{{localize "spycraft.conflict.useSuggested"}}</button></p>
+	{{/if}}
+	{{#if impervious}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.conflict.impervious"}}</p>{{/if}}
+	{{#each info}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+
+	{{#if ended}}<p class="spycraft-hint spycraft-conflict__result">{{winnerText}}</p>{{/if}}
+
+	<div class="spycraft-conflict__sides">
+		{{#each sides}}
+		<section class="spycraft-conflict__side {{#if isPredator}}spycraft-conflict__side--predator{{/if}}">
+			<h3 class="spycraft-heading">{{role}}: {{label}}</h3>
+			<p class="spycraft-muted">{{localize "spycraft.conflict.rolls"}}: {{roller}}{{#if members}} · {{members}}{{/if}}</p>
+
+			{{#if strategy}}
+			<p><strong>{{strategy}}</strong> ({{strategyModifier}}){{#if check}} · {{check}}{{/if}}</p>
+			{{#if modifiers.length}}
+			<ul class="spycraft-conflict__modifiers">
+				{{#each modifiers}}<li><span>{{label}}</span> <strong>{{value}}</strong>{{#if error}} <span class="spycraft-muted">{{localize "spycraft.conflict.errorShort" error=error}}</span>{{/if}}</li>{{/each}}
+				<li class="spycraft-conflict__total"><span>{{localize "spycraft.conflict.total"}}</span> <strong>{{total}}</strong>{{#if error}} <span class="spycraft-muted">{{localize "spycraft.conflict.errorShort" error=error}}</span>{{/if}}</li>
+			</ul>
+			{{/if}}
+			{{else if @root.conflict.isChoose}}
+			<p class="spycraft-muted">{{#if picked}}<i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.picked"}}{{else}}{{localize "spycraft.conflict.choosing"}}{{/if}}</p>
+			{{/if}}
+
+			{{#if roll}}
+			<p class="spycraft-conflict__roll">{{localize "spycraft.conflict.result"}} <strong>{{roll}}</strong>
+				{{#if critical}}<span class="spycraft-hint--good">{{localize "spycraft.conflict.critical"}}</span>{{/if}}
+				{{#if criticalFailure}}<span class="spycraft-hint--bad">{{localize "spycraft.conflict.criticalFailure"}}</span>{{/if}}
+				{{#if rollOff}}<span class="spycraft-muted">{{localize "spycraft.conflict.rollOffResult" value=rollOff}}</span>{{/if}}
+			</p>
+			{{/if}}
+			{{#if canRoll}}
+			<div class="spycraft-conflict__buttons">
+				<button type="button" data-action="roll" data-side="{{key}}"><i class="fa-solid fa-dice-d20" inert></i> {{localize "spycraft.conflict.roll"}}</button>
+				{{#each twists}}<button type="button" data-action="roll" data-side="{{../key}}" data-twist="{{index}}" data-tooltip="{{localize 'spycraft.conflict.twistHint'}}"><i class="fa-solid fa-shuffle" inert></i> {{label}}</button>{{/each}}
+			</div>
+			{{/if}}
+
+			{{#if options}}
+			<ul class="spycraft-conflict__options">
+				{{#each options}}
+				<li class="{{#if blocked}}blocked{{/if}}">
+					<button type="button" data-action="pick" data-side="{{../key}}" data-strategy="{{key}}" {{#if blocked}}disabled{{/if}}
+						data-tooltip="{{#if requires}}{{requires}}{{else}}{{localize 'spycraft.conflict.noRequirements'}}{{/if}}">
+						{{name}} <strong>{{modifier}}</strong>{{#if unknown}} <i class="fa-solid fa-circle-question" inert></i>{{/if}}
+					</button>
+					<span class="spycraft-muted">{{#if skill}}{{skill}} · {{/if}}{{advantages}}</span>
+				</li>
+				{{/each}}
+			</ul>
+			{{/if}}
+
+			{{#if fields.length}}
+			<details class="spycraft-conflict__fields">
+				<summary>{{localize "spycraft.conflict.sideSetup"}}</summary>
+				{{#each fields}}{{> fieldRow}}{{/each}}
+			</details>
+			{{else if covers}}
+			<p class="spycraft-muted">{{localize "spycraft.conflict.fields.covers"}}: {{covers}}</p>
+			{{/if}}
+
+			{{#if canConcede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> {{localize "spycraft.conflict.concede"}}</button>{{/if}}
+		</section>
+		{{/each}}
+	</div>
+
+	{{#if outcome}}<p class="spycraft-hint">{{outcome}} · {{localize "spycraft.conflict.advantageCount" count=advantageCount}}</p>{{/if}}
+
+	{{#if picker}}
+	<section class="spycraft-conflict__picker">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.chooseAdvantages"}} (<span class="spycraft-conflict__chosen">0</span>/{{advantageCount}})</h3>
+		<ul>
+			{{#each picker}}
+			<li>
+				<input type="number" name="{{key}}" min="0" max="{{../advantageCount}}" step="1" value="0" aria-label="{{name}}">
+				<strong>{{name}}</strong> <span class="spycraft-muted">{{text}}</span>
+			</li>
+			{{/each}}
+		</ul>
+		{{#if smash}}<label><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
+		<button type="button" data-action="applyAdvantages"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
+	</section>
+	{{else if isAdvantages}}
+	<p class="spycraft-placeholder">{{localize "spycraft.conflict.winnerChoosing"}}</p>
+	{{/if}}
+
+	{{#if applied.length}}
+	<ul class="spycraft-conflict__applied">
+		{{#each applied}}<li><strong>{{name}} ×{{count}}</strong> <span class="spycraft-muted">{{text}}</span></li>{{/each}}
+	</ul>
+	{{/if}}
+
+	{{#if prompts.length}}
+	<section class="spycraft-conflict__prompts">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.promptsTitle"}}</h3>
+		<ul>
+			{{#each prompts}}
+			<li>
+				<span><strong>{{kind}}</strong>: {{name}} · {{localize "spycraft.check.dc"}} {{dc}}{{#if arrival}} · {{arrival}}{{/if}}</span>
+				<span>{{#if roll}}{{roll}} · {{/if}}{{statusLabel}}</span>
+				<span class="spycraft-conflict__buttons">
+					{{#if canRoll}}
+					{{#if saves}}{{#each saves}}<button type="button" data-action="promptRoll" data-prompt="{{../id}}" data-save="{{key}}">{{label}}</button>{{/each}}
+					{{else}}<button type="button" data-action="promptRoll" data-prompt="{{id}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+					{{/if}}
+					{{#if canSkip}}<button type="button" data-action="promptSkip" data-prompt="{{id}}">{{localize "spycraft.conflict.skip"}}</button>{{/if}}
+					{{#if isGM}}
+					<button type="button" class="spycraft-icon-button" data-action="promptSet" data-prompt="{{id}}" data-status="pass" aria-label="{{localize 'spycraft.conflict.status.pass'}}"><i class="fa-solid fa-check" inert></i></button>
+					<button type="button" class="spycraft-icon-button" data-action="promptSet" data-prompt="{{id}}" data-status="fail" aria-label="{{localize 'spycraft.conflict.status.fail'}}"><i class="fa-solid fa-xmark" inert></i></button>
+					{{/if}}
+				</span>
+			</li>
+			{{/each}}
+		</ul>
+	</section>
+	{{/if}}
+
+	{{#if @root.isGM}}
+	<section class="spycraft-conflict__controls">
+		{{#if isChoose}}<button type="button" data-action="reveal" {{#unless canReveal}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.conflict.revealHint'}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.conflict.reveal"}}</button>{{/if}}
+		{{#if needsRollOff}}<button type="button" data-action="rollOff"><i class="fa-solid fa-scale-balanced" inert></i> {{localize "spycraft.conflict.rollOff"}}</button>{{/if}}
+		{{#if canResolve}}<button type="button" data-action="resolve"><i class="fa-solid fa-gavel" inert></i> {{localize "spycraft.conflict.resolve"}}</button>{{/if}}
+		{{#if canResolvePrompts}}<button type="button" data-action="resolvePrompts"><i class="fa-solid fa-gavel" inert></i> {{localize "spycraft.conflict.resolvePrompts"}}</button>{{/if}}
+		{{#if canChase}}<button type="button" data-action="startChase"><i class="fa-solid fa-car-side" inert></i> {{localize "spycraft.conflict.startChase"}}</button>{{/if}}
+		{{#if canNext}}<button type="button" data-action="nextRound"><i class="fa-solid fa-forward-step" inert></i> {{#if isPaused}}{{localize "spycraft.conflict.passPause"}}{{else}}{{localize "spycraft.conflict.nextRound"}}{{/if}}</button>{{/if}}
+	</section>
+
+	{{#if setupFields.length}}
+	<details class="spycraft-conflict__fields" open>
+		<summary>{{localize "spycraft.conflict.setup"}}</summary>
+		{{#each setupFields}}{{> fieldRow}}{{/each}}
+	</details>
+	{{/if}}
+
+	<section class="spycraft-conflict__controls">
+		{{#if active}}
+		<select name="endWinner" aria-label="{{localize 'spycraft.conflict.winner'}}">{{selectOptions endOptions valueAttr="value" labelAttr="label"}}</select>
+		<button type="button" data-action="end"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.conflict.end"}}</button>
+		{{/if}}
+		<button type="button" data-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "spycraft.conflict.delete"}}</button>
+		<span class="spycraft-muted">{{localize "spycraft.conflict.source" page=page}}</span>
+	</section>
+	{{/if}}
+	{{/with}}
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.conflict.none"}}</p>
+	{{/if}}
+</div>
