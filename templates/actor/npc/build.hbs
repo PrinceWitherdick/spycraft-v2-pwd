@@ -1,0 +1,201 @@
+<section class="tab spycraft-tab {{tabs.build.cssClass}}" data-tab="build" data-group="primary">
+	{{#each choiceLists}}
+	<datalist id="{{@root.rootId}}-choice-{{key}}">
+		{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+	</datalist>
+	{{/each}}
+
+	<section class="spycraft-panel">
+		<div class="spycraft-npc__grid">
+			<label>{{localize "spycraft.npc.category"}} <select name="system.category">{{selectOptions categoryOptions selected=system.category localize=true}}</select></label>
+			{{#unless system.special}}
+			<label data-tooltip="{{localize 'spycraft.npc.groupHint'}}"><input type="checkbox" name="system.group" {{checked system.group}}> {{localize "spycraft.npc.group"}}</label>
+			{{/unless}}
+			<label data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}
+				<input type="number" name="system.threatLevel" value="{{system.threatLevel}}" min="0" max="20" step="1" placeholder="{{missionLevel}}">
+			</label>
+			<label data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}} <select name="system.tier" data-dtype="Number">{{selectOptions tierOptions selected=system.tier localize=true}}</select></label>
+			{{#if hasCommander}}
+			<label data-tooltip="{{localize 'spycraft.npc.commanderHint'}}"><input type="checkbox" name="system.commander" {{checked system.commander}}> {{localize "spycraft.npc.commander"}}</label>
+			{{/if}}
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.grades"}}</h2>
+		<table class="spycraft-table spycraft-npc-grades">
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					<th scope="col">{{localize "spycraft.npc.grade"}}</th>
+					<th scope="col">{{localize "spycraft.npc.bonus"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each grades}}
+				<tr>
+					<th scope="row">{{label}}</th>
+					<td><select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions options selected=grade}}</select></td>
+					<td class="spycraft-strong">{{bonus}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.attributes"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.npc.attributesHint"}}</p>
+		<div class="spycraft-npc__grid">
+			{{#each attributes}}
+			<label>{{label}} <input type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="2" max="30" step="1">
+				<span class="spycraft-muted">{{#if talent}}{{talent}} → {{value}} {{/if}}{{mod}}</span>
+			</label>
+			{{/each}}
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.qualities"}}</h2>
+		<table class="spycraft-table spycraft-npc-qualities">
+			<tbody>
+				{{#each qualities}}
+				<tr data-index="{{index}}">
+					<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
+					<td>
+						{{#if rankLabel}}
+						<label>{{rankLabel}} <input type="number" name="system.qualities.{{index}}.rank" value="{{rank}}" min="{{minRank}}" {{#if maxRank}}max="{{maxRank}}"{{/if}} step="1"></label>
+						{{/if}}
+					</td>
+					<td>
+						{{#if choice}}
+						<input type="text" name="system.qualities.{{index}}.choice" value="{{value}}" {{#if list}}list="{{@root.rootId}}-choice-{{list}}"{{/if}} placeholder="{{localize 'spycraft.npc.choice'}}" aria-label="{{label}}: {{localize 'spycraft.npc.choice'}}">
+						{{/if}}
+						{{#if attack}}<span class="spycraft-muted">{{attack}}</span>{{/if}}
+					</td>
+					<td class="spycraft-strong">{{xp}}</td>
+					<td class="spycraft-row-buttons">
+						{{#if canMakeWeapon}}
+						<button type="button" class="spycraft-icon-button" data-action="makeWeapon" data-tooltip="{{localize 'spycraft.npc.makeWeaponHint'}}" aria-label="{{localize 'spycraft.npc.makeWeapon'}}"><i class="fa-solid fa-paw" inert></i></button>
+						{{/if}}
+						<button type="button" class="spycraft-icon-button" data-action="deleteQuality" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+					</td>
+				</tr>
+				{{/each}}
+				{{#each derivedQualities}}
+				<tr class="spycraft-muted">
+					<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
+					<td colspan="2">{{localize "spycraft.npc.fromItems"}}</td>
+					<td class="spycraft-strong">{{xp}}</td>
+					<td></td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{#if editable}}
+		<p class="spycraft-button-row">
+			<select data-new-quality aria-label="{{localize 'spycraft.npc.addQuality'}}">{{selectOptions qualityOptions}}</select>
+			<button type="button" class="spycraft-button" data-action="addQuality"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.npc.addQuality"}}</button>
+		</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.skilled"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.npc.skilledHint"}}</p>
+		<table class="spycraft-table spycraft-npc-skilled">
+			<tbody>
+				{{#each skilled}}
+				<tr data-index="{{index}}">
+					<td><select name="system.skilled.{{index}}.skill" aria-label="{{localize 'spycraft.agent.skill'}}">{{selectOptions @root.skillOptions selected=skill}}</select></td>
+					<td><select name="system.skilled.{{index}}.grade" data-dtype="Number" aria-label="{{localize 'spycraft.npc.grade'}}">{{selectOptions @root.gradeOptions selected=grade}}</select></td>
+					<td>{{#if focusSkill}}<input type="text" name="system.skilled.{{index}}.focus" value="{{focus}}" placeholder="{{localize 'spycraft.npc.focus'}}" aria-label="{{localize 'spycraft.npc.focus'}}">{{/if}}</td>
+					<td class="spycraft-strong">{{bonus}}</td>
+					<td class="spycraft-row-buttons">
+						<button type="button" class="spycraft-icon-button" data-action="deleteSkilled" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{#if editable}}
+		<p class="spycraft-button-row">
+			<button type="button" class="spycraft-button" data-action="addSkilled"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.npc.addSkill"}}</button>
+		</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.equipment"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.npc.equipmentHint"}}</p>
+		<table class="spycraft-table spycraft-npc-equipment">
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					{{#each caliberLabels}}<th scope="col">{{this}}</th>{{/each}}
+					<th scope="col">{{localize "spycraft.npc.xp"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each equipment}}
+				<tr>
+					<th scope="row" data-tooltip="{{startLabel}}">{{label}}</th>
+					{{#each counts}}
+					<td><input type="number" name="system.equipment.{{../kind}}.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{../label}} {{caliber}}"></td>
+					{{/each}}
+					<td class="spycraft-strong">{{xp}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<label data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <input type="number" name="system.equipment.ammo" value="{{system.equipment.ammo}}" min="0" step="1"></label>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.items"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.npc.itemsHint"}}</p>
+		<ul class="spycraft-item-list">
+			{{#each ownedItems}}
+			<li class="spycraft-item" data-item-id="{{id}}">
+				<img src="{{img}}" alt="" width="24" height="24">
+				<a data-action="editItem">{{name}}</a>
+				<span class="spycraft-muted">{{typeLabel}}</span>
+				<button type="button" class="spycraft-icon-button" data-action="deleteItem" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+			</li>
+			{{/each}}
+		</ul>
+		{{#if originNotes.length}}
+		<ul class="spycraft-hint">
+			{{#each originNotes}}<li>{{this}}</li>{{/each}}
+		</ul>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.reward"}}</h2>
+		<div class="spycraft-stats">
+			{{#each reward}}
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value">{{value}}</span>
+			</div>
+			{{/each}}
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.xpAdjustment" value="{{system.xpAdjustment}}" min="-10" max="10" step="1"></span>
+			</label>
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.statBlock"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.npc.statBlockHint"}}</p>
+		<p class="spycraft-npc__statblock">{{statBlock}}</p>
+		<p class="spycraft-button-row">
+			<button type="button" class="spycraft-button" data-action="copyStatBlock"><i class="fa-solid fa-copy" inert></i> {{localize "spycraft.npc.copy"}}</button>
+			{{#if editable}}
+			<button type="button" class="spycraft-button" data-action="importStatBlock"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.npc.import"}}</button>
+			{{/if}}
+		</p>
+	</section>
+</section>

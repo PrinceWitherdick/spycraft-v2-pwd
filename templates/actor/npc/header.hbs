@@ -1,0 +1,49 @@
+<div class="spycraft-agent-top">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			<p class="spycraft-header__type">
+				{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span>
+			</p>
+		</div>
+		<div class="spycraft-header__stats">
+			<div class="spycraft-stat" data-tooltip="{{header.xpHint}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.npc.xp"}}</span>
+				<span class="spycraft-stat__value">{{system.xp.total}}</span>
+			</div>
+			{{#if system.special}}
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.vitality"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1">
+					<span class="spycraft-stat__of">/ {{system.vitality.max}}</span>
+				</span>
+			</label>
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.wounds"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.wounds.value" value="{{system.wounds.value}}" step="1">
+					<span class="spycraft-stat__of">/ {{system.wounds.max}}</span>
+				</span>
+			</label>
+			{{else}}
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.npc.stats.damageSave"}}</span>
+				<span class="spycraft-stat__value">{{header.damageSave}}</span>
+			</div>
+			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.npc.sceneDamage"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.sceneDamage" value="{{system.sceneDamage}}" min="0" step="1"></span>
+			</label>
+			{{/if}}
+		</div>
+	</header>
+	{{#if header.warnings.length}}
+	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.npc.warnings.title'}}">
+		{{#each header.warnings}}
+		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

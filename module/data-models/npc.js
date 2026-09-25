@@ -1,22 +1,180 @@
-import { countField, htmlField } from "./fields.js";
+import { currentThreatLevel } from "../actions/threat-level.js";
+import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
+import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
+import { NPC_QUALITIES } from "../rules/npc-qualities.js";
+import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
+import { countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
 
+/** Store keys for an item count per Caliber, "c1" to "c5". */
+export const CALIBER_KEYS = Object.freeze(CALIBERS.map((caliber) => `c${caliber}`));
+
 /**
- * A Game Control character. NPCs are built from grades (I–X) that Table 7.11
- * turns into numbers for the mission's Threat Level, not from classes.
- * Milestone M6 in docs/ROADMAP.md.
+ * A grade I–X; Wealth may also be 0, "None" (p445).
+ * @param {object} [options]
+ * @param {number} [options.initial=5]
+ * @param {number} [options.min=1]
+ */
+function gradeField({ initial = 5, min = MIN_GRADE } = {}) {
+	return new fields.NumberField({ required: true, nullable: false, integer: true, min, max: MAX_GRADE, initial });
+}
+
+/**
+ * A Game Control character (p443–454): a standard NPC, special NPC or
+ * animal, stored the way the book writes a stat block. Its grades, quality
+ * entries, skilled skills and gear by Caliber are all that's typed; the
+ * bonuses at the Threat Level, Size, Speed, DR, health, GC die and XP reward
+ * are worked out by `deriveNpc` (module/rules/npc.js). Owned feats, Talent
+ * and Specialty items count as those qualities.
  */
 export class NpcModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
 		return {
-			// Standard NPCs fall to one failed Damage save; special NPCs track
-			// vitality and wounds like agents (Injury, p333 onward).
-			special: new fields.BooleanField({ initial: false }),
-			threatLevel: countField({ initial: 1, max: 20 }),
-			// TODO(M6): grades for Initiative, Attack, Defense, Resilience,
-			// Damage Save and Competence; NPC qualities; XP value.
-			notes: htmlField()
+			category: new fields.StringField({ required: true, initial: "standard", choices: NPC_CATEGORIES }),
+			// A type met in numbers, such as a squad (p445): it starts with a vehicle and may take group qualities.
+			group: new fields.BooleanField({ initial: true }),
+			// 0 follows the mission's Threat Level; anything else holds the NPC at that one.
+			threatLevel: countField({ initial: 0, max: 20 }),
+			tier: new fields.NumberField({
+				required: true, nullable: false, integer: true, initial: DEFAULT_TIER,
+				choices: Object.keys(TIER_OFFSETS).map(Number)
+			}),
+			// This member leads its squad, with the commander quality (p449).
+			commander: new fields.BooleanField({ initial: false }),
+			grades: new fields.SchemaField(Object.fromEntries(NPC_GRADES.map((key) => [
+				key, key === "wealth" ? gradeField({ initial: 0, min: 0 }) : gradeField()
+			]))),
+			// Scores the GC set with the superior and inferior attribute qualities.
+			attributes: new fields.SchemaField(Object.fromEntries(ATTRIBUTES.map((key) => [
+				key, new fields.SchemaField({ base: countField({ initial: NPC_ATTRIBUTE, max: 30 }) })
+			]))),
+			// Quality entries (module/rules/npc-qualities.js).
+			qualities: new fields.ArrayField(new fields.SchemaField({
+				key: new fields.StringField({ required: true, blank: false, initial: "aquatic" }),
+				rank: signedField(1),
+				choice: textField()
+			})),
+			// The skilled quality (p452): one entry per skill.
+			skilled: new fields.ArrayField(new fields.SchemaField({
+				skill: new fields.StringField({ required: true, initial: "notice", choices: Object.keys(SKILLS) }),
+				grade: gradeField(),
+				focus: textField()
+			})),
+			// Weapons, gear picks and vehicles by Caliber, and extra ammunition stockpiles (p445–447).
+			equipment: new fields.SchemaField({
+				...Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, new fields.SchemaField(Object.fromEntries(
+					CALIBER_KEYS.map((key) => [key, countField({ initial: key === "c1" ? 1 : 0 })])
+				))])),
+				ammo: countField()
+			}),
+			xpAdjustment: new fields.NumberField({
+				required: true, nullable: false, integer: true, initial: 0, min: -XP_ADJUSTMENT_LIMIT, max: XP_ADJUSTMENT_LIMIT
+			}),
+			// Special NPCs only; damage taken is stored, as for agents.
+			vitality: new fields.SchemaField({ damage: countField() }),
+			wounds: new fields.SchemaField({ damage: countField() }),
+			// Standard NPCs and animals: damage this scene, which sets the Damage save's DC, and failures tough absorbed (p334).
+			sceneDamage: countField(),
+			toughUsed: countField(),
+			stress: countField(),
+			subdual: countField(),
+			injuries: injuriesField(),
+			notes: htmlField(),
+			// Where a compendium NPC comes from, e.g. "Spycraft 2.0 Rulebook p455" (OGL §8).
+			source: textField()
 		};
+	}
+
+	/**
+	 * NPCs from milestone M5 stored a special flag, a GC die kind, and typed
+	 * tough, treacherous and DR. Their qualities say those now. Their Threat
+	 * Level only labelled the typed bonuses, so they follow the mission's.
+	 * @override
+	 */
+	static migrateData(source) {
+		if (typeof source.special === "boolean" && !source.category) source.category = source.special ? "special" : "standard";
+		if (source.stats && !source.grades) source.threatLevel = 0;
+		if (!Array.isArray(source.qualities) && ("kind" in source || "tough" in source || "dr" in source)) {
+			const qualities = [];
+			if (["minion", "henchman", "mastermind"].includes(source.kind)) qualities.push({ key: source.kind, rank: 1, choice: "" });
+			if (source.tough > 0) qualities.push({ key: "tough", rank: source.tough, choice: "" });
+			if (source.treacherous) qualities.push({ key: "treacherous", rank: 1, choice: "" });
+			if (source.dr > 0) qualities.push({ key: "damageReduction", rank: source.dr, choice: "" });
+			source.qualities = qualities;
+		}
+		return super.migrateData(source);
+	}
+
+	/**
+	 * The update that sets a special NPC's current vitality or wounds (module/data-models/fields.js).
+	 * @param {"vitality"|"wounds"} track
+	 * @param {number} value
+	 * @returns {object}
+	 */
+	healthUpdate(track, value) {
+		return healthUpdate(this, track, value);
+	}
+
+	/**
+	 * An animal's Int starts at 2 rather than 10, and it starts with no gear
+	 * (p447): follow the category while those are still the defaults.
+	 */
+	async _preUpdate(changes, options, user) {
+		const allowed = await super._preUpdate(changes, options, user);
+		if (allowed === false) return false;
+		const category = changes.system?.category;
+		if (!category || category === this.category) return allowed;
+		const toAnimal = category === "animal";
+		if (toAnimal || this.category === "animal") {
+			const int = this._source.attributes.int.base;
+			const [from, to] = toAnimal ? [NPC_ATTRIBUTE, ANIMAL_INT] : [ANIMAL_INT, NPC_ATTRIBUTE];
+			if (int === from && !foundry.utils.hasProperty(changes, "system.attributes.int.base")) {
+				foundry.utils.setProperty(changes, "system.attributes.int.base", to);
+			}
+			const equipment = this._source.equipment;
+			const start = (count) => EQUIPMENT_KINDS.every((kind) => CALIBER_KEYS.every((key) => equipment[kind][key] === (key === "c1" ? count : 0)));
+			if (start(toAnimal ? 1 : 0) && !foundry.utils.hasProperty(changes, "system.equipment")) {
+				for (const kind of EQUIPMENT_KINDS) foundry.utils.setProperty(changes, `system.equipment.${kind}.c1`, toAnimal ? 0 : 1);
+			}
+		}
+		return allowed;
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		const items = this.parent.items;
+		const origins = items.filter((item) => ORIGIN_TYPES.includes(item.type));
+		// Item counts by kind, one per Caliber.
+		this.equipmentCounts = Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, CALIBER_KEYS.map((key) => this.equipment[kind][key])]));
+		const derived = deriveNpc({
+			category: this.category,
+			group: this.group,
+			threatLevel: this.threatLevel || currentThreatLevel(),
+			tier: this.tier,
+			commander: this.commander,
+			grades: this.grades,
+			attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, this.attributes[key].base])),
+			qualities: this.qualities.filter((entry) => NPC_QUALITIES[entry.key]),
+			skilled: this.skilled,
+			equipment: { ...this.equipmentCounts, ammo: this.equipment.ammo },
+			grants: origins.flatMap((item) => item.system.grants),
+			feats: items.filter((item) => item.type === "feat").length,
+			specialty: origins.some((item) => item.type === "specialty"),
+			talent: origins.some((item) => item.type === "talent"),
+			xpAdjustment: this.xpAdjustment,
+			vitality: this.vitality,
+			wounds: this.wounds,
+			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
+			conditions: [...(this.parent.statuses ?? [])],
+			stress: this.stress,
+			subdual: this.subdual,
+			injuries: this.injuries
+		});
+		const { attributes, vitality, wounds, ...rest } = derived;
+		for (const key of ATTRIBUTES) Object.assign(this.attributes[key], attributes[key]);
+		Object.assign(this.vitality, vitality);
+		Object.assign(this.wounds, wounds);
+		Object.assign(this, rest);
 	}
 }

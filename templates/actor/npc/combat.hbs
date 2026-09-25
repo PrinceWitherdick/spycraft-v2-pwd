@@ -1,0 +1,19 @@
+<section class="tab spycraft-tab {{tabs.combat.cssClass}}" data-tab="combat" data-group="primary">
+	<section class="spycraft-panel">
+		<div class="spycraft-stats">
+			{{#each combatStats}}
+			<div class="spycraft-stat"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value">{{value}}</span>
+			</div>
+			{{/each}}
+		</div>
+		{{#if reminders.length}}
+		<ul class="spycraft-npc__reminders">
+			{{#each reminders}}<li><strong>{{label}}.</strong> {{hint}}</li>{{/each}}
+		</ul>
+		{{/if}}
+	</section>
+
+	{{> spycraft-combat}}
+</section>

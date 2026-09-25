@@ -3,9 +3,11 @@ import { extname, join, relative } from "node:path";
 import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
 import {
+	AGENT_DETAILS,
 	ARMOR_SLOTS,
 	ATTRIBUTES,
 	CLASS_TIERS,
+	CONTACT_GRADES,
 	GEAR_CATEGORIES,
 	GEAR_TYPES,
 	GRANT_TYPES,
@@ -28,9 +30,28 @@ import { ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_SOURCES } from "..
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
+import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES } from "../module/rules/combat.js";
+import { CONDITIONS } from "../module/rules/conditions.js";
+import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
+import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
+import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
+import { NATURAL_ATTACKS, NPC_QUALITIES, QUALITY_RESTRICTIONS, SEEK_TARGETS, TERRAINS, VILLAIN_RANKS } from "../module/rules/npc-qualities.js";
+import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
-const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "notes"];
+const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
+const NpcSheetTabs = ["combat", "skills", "build", "notes"];
+
+// Warnings deriveNpc can give (module/rules/npc.js, module/rules/npc-qualities.js).
+const NPC_WARNINGS = [
+	"unknownQuality", "tooManyEntries", "overMax", "repeatedChoice", "villainRanks", "attributeRange", "animalInt",
+	"animalSkill", "animalOrigin", "animalGear", "tooManySkills", "tooManyFeats", "commanderQuality",
+	...QUALITY_RESTRICTIONS.map((key) => `restriction.${key}`)
+];
+
+// What a failed save can do (module/actions/damage.js), and why Press may be refused (module/actions/initiative.js).
+const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind"];
+const PRESS_REFUSALS = ["static", "pressed", "count"];
 
 const root = join(import.meta.dirname, "..");
 const systemManifest = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
@@ -73,6 +94,9 @@ describe("localization", () => {
 		...under("wealth", WEALTH_STATS),
 		...under("classTable", CLASS_TABLE_NUMBERS),
 		...under("agent.tabs", AgentSheetTabs),
+		...under("agent.details", AGENT_DETAILS),
+		...under("agent.contactGrades", CONTACT_GRADES),
+		...under("agent", ["vitality", "wounds", "unarmed", "melee", "ranged"]),
 		...under("grants.types", Object.keys(GRANT_TYPES)),
 		...under("grants.describe", describedGrants),
 		...under("grants.keys", OPEN_KEYS),
@@ -106,11 +130,44 @@ describe("localization", () => {
 		...under("gear", [...Object.values(GEAR_FLAGS).flat(), ...Object.values(GEAR_LINKS).flat().map((link) => link.label ?? link.key)]),
 		...Object.keys(WEAPON_QUALITIES).flatMap((code) => under(`weaponQualities.${code}`, ["name", "hint"])),
 		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"])),
-		...under("request", ["minutes", "hours"])
+		...under("request", ["minutes", "hours"]),
+		// Combat (M5).
+		...under("check.modifiers", ATTACK_MODIFIER_LABELS),
+		...under("conditions", Object.keys(CONDITIONS)),
+		...under("cover", COVER_LEVELS),
+		...under("attack.actions", ATTACK_ACTIONS),
+		...under("attack.tricks", ATTACK_TRICKS),
+		...under("attack.criticalMisses", Object.values(CRITICAL_MISSES).flat().map((row) => row.key)),
+		...under("damageTypes", Object.keys(DAMAGE_KINDS)),
+		...under("damage.item", ["intact", "broken", "destroyed"]),
+		...under("injuries", TABLE_OF_OUCH.map((row) => row.key)),
+		...under("time", SUBDUAL_THRESHOLDS.map((row) => row.knockout)),
+		...under("combat.events", Object.keys(FLUID_EVENTS)),
+		...under("combat.cantPress", PRESS_REFUSALS),
+		...under("save.consequences", SAVE_CONSEQUENCES),
+		...under("settings.initiativeMode", INITIATIVE_MODES),
+		...under("npc.tabs", NpcSheetTabs),
+		...under("npc.categories", NPC_CATEGORIES),
+		...under("npc.gradeNames", NPC_GRADES),
+		...under("npc.tiers", Object.keys(TIER_OFFSETS)),
+		...under("npc.qualityNames", Object.keys(NPC_QUALITIES)),
+		...under("npc.qualityHints", Object.keys(NPC_QUALITIES)),
+		...under("npc.ranks", [...new Set(Object.values(NPC_QUALITIES).map((def) => def.rank).filter(Boolean))]),
+		...under("npc.warnings", NPC_WARNINGS),
+		...under("npc.terrains", TERRAINS),
+		...under("npc.seekTargets", SEEK_TARGETS),
+		...under("npc.naturalAttacks", Object.keys(NATURAL_ATTACKS)),
+		...under("npc.villains", ["standard", ...VILLAIN_RANKS]),
+		...under("npc.equipmentKinds", EQUIPMENT_KINDS),
+		...under("npc.rewardParts", ["base", "gear", "qualities", "floored", "total", "mission"]),
+		...under("npc.derivedQualities", ["feat", "specialty", "talented", "attributes", "skilled"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
-	const prefixes = new Set(["spycraft.agent.tabs"]);
+	const prefixes = new Set([
+		"spycraft.agent.tabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
+		"spycraft.npc.naturalAttacks"
+	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {
 		expect(typeof lookup(key)).toBe("string");
