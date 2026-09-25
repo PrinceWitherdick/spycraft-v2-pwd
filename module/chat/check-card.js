@@ -7,9 +7,9 @@ import {
 	spendRollerDice
 } from "../actions/action-dice.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
-import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard } from "../rules/check-card.js";
+import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft } from "../rules/check-card.js";
 import { formatRanges } from "../rules/checks.js";
-import { criticalMissOptions, hitsFor, resolveAttack } from "../rules/combat.js";
+import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
@@ -81,16 +81,28 @@ function attackContext(state, outcome) {
 	const cover = attack.target?.cover ?? 0;
 	const defense = state.dc == null ? null : state.dc - cover;
 	const result = resolveAttack({ ...state, bonus: outcome.bonus, defense, cover, boost: outcome.boost });
-	const hits = outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
+	// A Strafe's one result against each target in its chain (p363).
+	const strafed = attack.targets?.length
+		? strafeHits(outcome.result, attack.targets).map((entry, index) => ({
+			hit: entry.hit,
+			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc })
+		}))
+		: null;
+	const hits = strafed ? strafed.filter((entry) => entry.hit).length : outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
 	const damage = attack.damage;
 	return {
 		action: t(`spycraft.attack.actions.${attack.action}`),
 		trick: attack.trick && attack.trick !== "none" ? t(`spycraft.attack.tricks.${attack.trick}`) : "",
-		volleys: attack.action === "autofire" ? t("spycraft.attack.volleysTag", { count: attack.volleys }) : "",
+		volleys: attack.action === "autofire" ? t("spycraft.attack.volleysTag", { count: attack.volleys })
+			: attack.action === "strafe" ? t("spycraft.attack.squaresTag", { count: attack.volleys }) : "",
+		final: attack.finalFrom ? t(`spycraft.attack.finalFrom.${attack.finalFrom}`) : "",
+		ammo: attack.ammoName ?? "",
 		target: attack.target?.name ?? "",
 		defense,
 		cover: cover ? signed(cover) : "",
-		hits: hits > 1 || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
+		strafed,
+		hits: hits > 1 || strafed || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
+		reminders: (attack.reminders ?? []).map((key) => t(`spycraft.ammo.reminders.${key}`)),
 		coverHit: result.coverHit,
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
 			formula: damage.formula,
@@ -101,7 +113,9 @@ function attackContext(state, outcome) {
 			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1)
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
 			: [],
-		shots: attack.shots ? t("spycraft.attack.shots", { count: attack.shots }) : ""
+		shots: !attack.shots ? ""
+			: attack.ammo ? t("spycraft.attack.shotsLeft", { count: attack.shots, left: attack.ammo.left, capacity: attack.ammo.capacity })
+				: t("spycraft.attack.shots", { count: attack.shots })
 	};
 }
 
@@ -136,7 +150,8 @@ function renderCheckCard(state) {
 		cap: state.cap,
 		capped: outcome.capped,
 		result: outcome.result,
-		dc: state.dc,
+		// A Strafe shows each target's Defense instead of one (p363).
+		dc: state.attack?.targets?.length ? null : state.dc,
 		dcLabel: state.attack ? "spycraft.attack.defenseOutcome" : "spycraft.check.success",
 		failLabel: state.attack ? "spycraft.attack.missOutcome" : "spycraft.check.failure",
 		success: outcome.success,
@@ -299,12 +314,15 @@ async function spendOn(message, { payer, count, change }) {
  * @param {Actor} actor
  */
 async function boost(message, actor) {
-	const { die, bonus, dramatic } = rollerDice(actor);
+	const { die, bonus, dramatic, explode } = rollerDice(actor);
+	const state = cardState(message);
 	await spendOn(message, {
 		payer: actor,
 		count: 1,
 		change: async () => {
-			const roll = await rollActionDice({ count: 1, die, bonus, dramatic, perDie: cardState(message)?.perDie ?? 1 });
+			const roll = await rollActionDice({
+				count: 1, die, bonus, dramatic, explode, perDie: state?.perDie ?? 1
+			});
 			await showDice(roll, message);
 			return { type: "boost", total: roll.total };
 		}
@@ -362,7 +380,7 @@ async function onAction(message, button) {
 			const opponent = game.user.isGM ? null : opposingAgent(actor);
 			if (!game.user.isGM && !opponent) return warn("spycraft.check.noOpponent");
 			const outcome = cardOutcome(state);
-			const dice = await askDice({ title: t("spycraft.check.activateError"), min: outcome.criticalFailure ? 1 : state.errorCost ?? 1 });
+			const dice = await askDice({ title: t("spycraft.check.activateError"), min: outcome.criticalFailure ? 1 : state.errorCost ?? 1, max: errorDiceLeft(state) });
 			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc") } });
 			return;
 		}

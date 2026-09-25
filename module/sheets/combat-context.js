@@ -37,7 +37,7 @@ function buildUp(value, score, level, table) {
  * A weapon's row in an attacks table: its attack bonus, or why it can't be used.
  * @param {Actor} actor
  * @param {Item} item
- * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, untrained: boolean}}
+ * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, rollable: boolean, untrained: boolean}}
  */
 export function weaponRow(actor, item) {
 	const attack = attackLabel(actor, item);
@@ -47,6 +47,8 @@ export function weaponRow(actor, item) {
 		img: item.img,
 		attack: attack.allowed ? attack.label : t("spycraft.loadout.cannotAttack"),
 		allowed: attack.allowed,
+		// Only the actor's owners attack with it; an observer sees the button greyed out.
+		rollable: attack.allowed && actor.isOwner,
 		untrained: !attack.trained
 	};
 }
@@ -64,6 +66,7 @@ export function combatContext(actor) {
 			details: [item.system.damage, item.system.errorThreat, item.system.range, item.system.qualities].filter(Boolean).join(" · ")
 		})),
 		unarmed: attackLabel(actor, null).label,
+		owner: actor.isOwner,
 		saves: Object.keys(SAVES).map((key) => ({ key, label: t(`spycraft.saves.${key}`), total: signed(system.saves[key].total) })),
 		...statusContext(actor)
 	};

@@ -30,7 +30,8 @@ import { ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_SOURCES } from "..
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
-import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES } from "../module/rules/combat.js";
+import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, FINAL_ATTACK } from "../module/rules/combat.js";
+import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
@@ -55,7 +56,12 @@ const NPC_WARNINGS = [
 ];
 
 // What a failed save can do (module/actions/damage.js), and why Press may be refused (module/actions/initiative.js).
-const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind"];
+const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind", "coverFire"];
+
+// Rules the ammunition leaves to the table, and loads it can't take (module/actions/ammo.js).
+const AMMO_REMINDERS = [
+	...new Set(Object.values(AMMO_KINDS).map((effects) => effects.reminder).filter(Boolean)), "hotUnavailable", "subsonicUnavailable"
+];
 const PRESS_REFUSALS = ["static", "pressed", "count"];
 
 // Dramatic Conflicts (module/actions/conflict.js, module/apps/ConflictTracker.js): the round's steps, the
@@ -146,7 +152,11 @@ describe("localization", () => {
 		...under("loadout.groups", GEAR_TYPES),
 		...under("gear.kitEffects", Object.keys(KIT_GRADES)),
 		...under("gearColumns", [...gearColumnLabels(), "caliber", "category", "weaponCategory", "slot", "armorType", "grade", "target",
-			"vehicleType", "ground", "air", "water", "stockpiles"]),
+			"vehicleType", "ground", "air", "water", "stockpiles", "ammoKind", "ammoLoad"]),
+		...under("ammo.kinds", Object.keys(AMMO_KINDS)),
+		...under("ammo.loads", ["none", ...AMMO_LOADS.filter(Boolean)]),
+		...under("ammo.reminders", AMMO_REMINDERS),
+		...under("attack.finalFrom", Object.keys(FINAL_ATTACK)),
 		...under("gear", [...Object.values(GEAR_FLAGS).flat(), ...Object.values(GEAR_LINKS).flat().map((link) => link.label ?? link.key)]),
 		...Object.keys(WEAPON_QUALITIES).flatMap((code) => under(`weaponQualities.${code}`, ["name", "hint"])),
 		...Object.keys(VEHICLE_QUALITIES).flatMap((code) => under(`vehicleQualities.${code}`, ["name", "hint"])),

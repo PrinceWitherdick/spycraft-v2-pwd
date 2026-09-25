@@ -13,6 +13,7 @@ import {
 	VITALITY_DICE
 } from "../config.js";
 import { signed, t } from "../i18n.js";
+import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { ARMOR_TYPES } from "../rules/gear.js";
 import { OPEN_KEYS } from "../rules/grants.js";
@@ -126,6 +127,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push(select("slot", "slot", ["", ...ARMOR_SLOTS], (slot) => t(slot ? `spycraft.armorSlots.${slot}` : "spycraft.gear.installedSlot")));
 		}
 		if (item.type === "vehicle") selects.push(select("vehicleType", "vehicleType", VEHICLE_TYPES, (type) => t(`spycraft.vehicleTypes.${type}`)));
+		if (item.type === "ammunition") {
+			// Blank reads the kind from the name, which the select shows in its first option (p322–323).
+			selects.push(select("kind", "ammoKind", ["", ...Object.keys(AMMO_KINDS)], (kind) => (kind
+				? t(`spycraft.ammo.kinds.${kind}`)
+				: t("spycraft.ammo.fromName", { kind: t(`spycraft.ammo.kinds.${system.ammoKind}`) }))));
+			selects.push(select("load", "ammoLoad", AMMO_LOADS, (load) => t(`spycraft.ammo.loads.${load || "none"}`)));
+		}
 
 		const column = (entry) => {
 			const { key, number = false, step = 1, label = key } = typeof entry === "string" ? { key: entry } : entry;
@@ -160,6 +168,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			owned: Boolean(actor),
 			wearable: isWearable(item),
 			stockpiles: item.type === "ammunition",
+			ammo: actor ? this.#ammoContext() : null,
 			sourceOptions: pickSourceOptions(),
 			categoryOptions: [
 				{
@@ -178,9 +187,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	 * A select for an owned item this one points at: the vehicle a weapon is
 	 * mounted on, an upgrade's item, ammunition's weapon, a Mechanism's
 	 * housing (which may be one of the agent's Common Items instead).
-	 * @param {{key: string, types: string[], label?: string, commonItems?: boolean, hint?: string}} link
+	 * @param {{key: string, types: string[], label?: string, commonItems?: boolean, hint?: string, none?: string}} link
 	 */
-	#linkContext({ key, types, label = key, commonItems = false, hint }) {
+	#linkContext({ key, types, label = key, commonItems = false, hint, none = "spycraft.gear.notInstalled" }) {
 		const actor = this.item.parent;
 		const value = this.item.system[key];
 		const owned = actor.items.filter((other) => other.id !== this.item.id && types.includes(other.type))
@@ -188,10 +197,36 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const common = commonItems && actor.system.gear
 			? [...actor.system.gear.commonItems, ...actor.system.gear.missionItems].map((name) => ({ value: name, label: name }))
 			: [];
-		const choices = [{ value: "", label: t("spycraft.gear.notInstalled") }, ...owned, ...common];
+		const choices = [{ value: "", label: t(none) }, ...owned, ...common];
 		// Keep a value that no longer matches anything, so it isn't lost silently.
 		if (value && !choices.some((choice) => choice.value === value)) choices.push({ value, label: value });
 		return { key, label: `spycraft.gear.${label}`, hint, value, options: choices };
+	}
+
+	/**
+	 * An owned weapon's ammo code and what's left of it, or owned ammunition's
+	 * reloads left (module/rules/ammo.js). A blank count means full, so each
+	 * input shows the full count as its placeholder.
+	 */
+	#ammoContext() {
+		const item = this.item;
+		const system = item.system;
+		if (item.type === "ammunition") {
+			const weapon = item.parent.items.get(system.weapon);
+			const option = weapon?.type === "weapon" ? chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice) : null;
+			return { reloads: system.reloads, fullReloads: stockpileReloads(option, system.stockpiles), partials: system.partials.join(", ") };
+		}
+		if ((item.type !== "weapon") || !system.ammoOptions.length) return null;
+		const option = chosenAmmo(system.ammoOptions, system.ammoChoice);
+		return {
+			choices: system.ammoOptions.length > 1 ? system.ammoOptions.map(({ code }, index) => ({ value: index, label: code })) : null,
+			weapon: true,
+			shots: system.shots,
+			capacity: option.shots,
+			reloads: system.reloads,
+			fullReloads: option.reloads,
+			partials: system.partials.join(", ")
+		};
 	}
 
 	/** Lines the rules derive from a gear item's columns. */

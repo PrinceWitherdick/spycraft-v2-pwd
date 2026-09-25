@@ -5,7 +5,7 @@
 			{{#each combat.weapons}}
 			<tr data-item-id="{{id}}">
 				<td class="spycraft-attacks__roll">
-					<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless allowed}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+					<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
 				</td>
 				<th scope="row">
 					<a data-action="editItem">{{name}}</a>
@@ -16,7 +16,7 @@
 			{{/each}}
 			<tr>
 				<td class="spycraft-attacks__roll">
-					<button type="button" class="spycraft-roll" data-action="rollAttack" data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}}"><i class="fa-solid fa-hand-fist" inert></i></button>
+					<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless combat.owner}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}}"><i class="fa-solid fa-hand-fist" inert></i></button>
 				</td>
 				<th scope="row">{{localize "spycraft.attack.unarmed"}} <span class="spycraft-muted">{{localize "spycraft.attack.unarmedHint"}}</span></th>
 				<td class="spycraft-strong">{{combat.unarmed}}</td>

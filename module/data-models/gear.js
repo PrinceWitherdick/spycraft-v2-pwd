@@ -1,4 +1,5 @@
 import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
+import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo } from "../rules/ammo.js";
 import { ARMOR_TYPES, PICK_SOURCES } from "../rules/gear.js";
 import {
 	parseAmmo,
@@ -55,6 +56,16 @@ function armorColumnFields() {
 		speed: textField(),
 		noticeDc: textField()
 	};
+}
+
+/** A count of ammunition left, where null means full (module/rules/ammo.js). */
+function ammoLeftField() {
+	return new fields.NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null });
+}
+
+/** Partly used magazines, belts or drums set aside, by the shots left in each (module/rules/ammo.js). */
+function partialsField() {
+	return new fields.ArrayField(new fields.NumberField({ required: true, nullable: false, integer: true, min: 1 }));
 }
 
 /** A weight in pounds, which may be a fraction. */
@@ -227,7 +238,21 @@ export class WeaponModel extends GearItemModel {
 			upgradeCost: countField(),
 			time: textField(),
 			// On an agent: the vehicle it's installed in.
-			installedIn: textField()
+			installedIn: textField(),
+			// On an agent: which ammo code the pick came with (p225), the shots in the weapon and
+			// the reloads left in the stockpile that came with it (null is full), with its partly
+			// used magazines, and the owned ammunition item loaded now ("" for that first stockpile).
+			ammoChoice: countField(),
+			shots: ammoLeftField(),
+			reloads: ammoLeftField(),
+			partials: partialsField(),
+			loadedAmmo: textField(),
+			// On an agent: a new id each time the weapon is reloaded or refilled, so an attack card
+			// deleted later gives its shots back only to the magazine they came from.
+			magazine: textField(),
+			// On an agent: an owned ammunition item saying what the first stockpile is, when it isn't
+			// standard, e.g. a pistol's non-lethal rounds or a launcher's HE (p322).
+			stockpileAmmo: textField()
 		};
 	}
 
@@ -235,6 +260,22 @@ export class WeaponModel extends GearItemModel {
 	get defaultCategory() {
 		// Vehicle weapons are Vehicle gear (Table 4.77 note, p301).
 		return this.category === "vehicle" ? "V" : "W";
+	}
+
+	/**
+	 * A different ammo code is a different weapon model, so it comes full.
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const system = changes.system ?? {};
+		const changed = (key) => (key in system) && (system[key] !== this._source[key]);
+		if (changed("ammo") || changed("ammoChoice")) {
+			// A form sends every field, so only counts typed along with the change stand.
+			if (!changed("shots")) system.shots = null;
+			if (!changed("reloads")) system.reloads = null;
+			system.partials = [];
+		}
+		return super._preUpdate(changes, options, user);
 	}
 
 	/** @override */
@@ -249,6 +290,7 @@ export class WeaponModel extends GearItemModel {
 		this.errorRange = ranges.error;
 		this.threatRange = ranges.threat;
 		this.ammoOptions = parseAmmo(this.ammo);
+		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials });
 		this.recoilValue = parseNumber(this.recoil);
 		this.proficiency = category.proficiency;
 		this.attribute = category.attribute;
@@ -373,7 +415,14 @@ export class AmmunitionModel extends GearItemModel {
 			firstStockpile: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: stockpiles held, and the weapon they're for.
 			stockpiles: countField({ initial: 1 }),
-			weapon: textField()
+			weapon: textField(),
+			// Reloads left across those stockpiles, or null for all of them, and partly used
+			// magazines set aside (module/rules/ammo.js).
+			reloads: ammoLeftField(),
+			partials: partialsField(),
+			// What it does to an attack (p322–323): "" reads it from the name.
+			kind: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(AMMO_KINDS)] }),
+			load: new fields.StringField({ required: true, blank: true, initial: "", choices: AMMO_LOADS })
 		};
 	}
 
@@ -388,6 +437,10 @@ export class AmmunitionModel extends GearItemModel {
 		const [upgrades, commonItems] = parsePair(this.cost);
 		this.costParts = { upgrades, commonItems };
 		this.qualityList = parseQualities(this.qualities);
+		// The kind and load chosen, or else what the name says (p322–323).
+		const named = ammoKind(this.parent?.name, this.availableFor);
+		this.ammoKind = this.kind || named.kind;
+		this.ammoLoad = this.load || named.load;
 	}
 }
 

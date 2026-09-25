@@ -1,3 +1,4 @@
+import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { awardMission, chargeExposure } from "./module/actions/mission.js";
@@ -117,6 +118,7 @@ Hooks.once("init", () => {
 	registerGroupCard();
 	registerDamageCard();
 	registerAttacks();
+	registerAmmo();
 	registerDamage();
 	registerInitiative();
 	registerFluidInitiativeApp();

@@ -6,6 +6,8 @@
 			<span class="spycraft-tag">{{attack.action}}</span>
 			{{#if attack.trick}}<span class="spycraft-tag">{{attack.trick}}</span>{{/if}}
 			{{#if attack.volleys}}<span class="spycraft-tag">{{attack.volleys}}</span>{{/if}}
+			{{#if attack.final}}<span class="spycraft-tag">{{attack.final}}</span>{{/if}}
+			{{#if attack.ammo}}<span class="spycraft-tag">{{attack.ammo}}</span>{{/if}}
 			{{/if}}
 			{{#if role}}<span class="spycraft-tag">{{role}}</span>{{/if}}
 			{{#if mode}}<span class="spycraft-tag">{{mode}}</span>{{/if}}
@@ -56,7 +58,9 @@
 			{{#if success}}{{localize dcLabel dc=dc}}{{else}}{{localize failLabel dc=dc}}{{/if}}
 		</li>
 		{{/if}}
+		{{#each attack.strafed}}<li class="{{#if hit}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}">{{line}}</li>{{/each}}
 		{{#if attack.hits}}<li class="spycraft-outcome--good"><i class="fa-solid fa-crosshairs" inert></i> {{attack.hits}}</li>{{/if}}
+		{{#each attack.reminders}}<li class="spycraft-muted spycraft-card__option"><i class="fa-solid fa-circle-info" inert></i> {{this}}</li>{{/each}}
 		{{#if attack.coverHit}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.attack.coverHit"}}</li>{{/if}}
 		{{#if critical}}<li class="spycraft-outcome--good"><i class="fa-solid fa-star" inert></i> {{localize "spycraft.check.critical" dice=criticalDice}}</li>{{/if}}
 		{{#if threat}}<li class="spycraft-outcome--good"><i class="fa-regular fa-star" inert></i> {{#if pending}}{{localize "spycraft.check.threatIfSuccess"}}{{else}}{{localize "spycraft.check.threat"}}{{/if}}</li>{{/if}}

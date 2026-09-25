@@ -1416,7 +1416,9 @@
       "vehicleType": "Vehicle type",
       "slot": "Slot",
       "armorType": "Armor type",
-      "target": "For"
+      "target": "For",
+      "ammoKind": "Ammunition",
+      "ammoLoad": "Load"
     },
     "gear": {
       "statistics": "Statistics",
@@ -1452,7 +1454,10 @@
       },
       "housingSummary": "{count} of {max} Mechanisms",
       "vehicleSummary": "Speed {cruise}/{top} MPH, Defense {defense}, Damage save {save}",
-      "qualityUnknown": "Not a quality the book lists."
+      "qualityUnknown": "Not a quality the book lists.",
+      "stockpileAmmo": "Came loaded with",
+      "stockpileAmmoHint": "What the stockpile it came with is, when it isn't standard rounds: link an ammunition item, which may hold no stockpiles of its own (p322).",
+      "standardAmmo": "Standard rounds"
     },
     "loadout": {
       "mission": "Mission gear",
@@ -1649,6 +1654,114 @@
         "dud": "Dud round: a half action to clear, and aim and brace are lost",
         "jam": "Jammed: a full action to clear, and aim and brace are lost",
         "chamberExplosion": "The weapon blows up: 2d6 lethal, and Fortitude DC 20 or blinded for 1d4 rounds"
+      },
+      "shotsLeft": "{count} shots, {left}/{capacity} left",
+      "ammoLoaded": "{loaded}/{capacity} shots loaded ({code})",
+      "fireOptions": "Strafe and final attacks",
+      "squares": "Squares",
+      "squaresHint": "Strafe: adjacent 5-ft. squares, up to a third of the shots left (at most 10), 3 shots each. Empty squares between targets count.",
+      "squareOf": "{name}'s square",
+      "squareHint": "Its place along the strafed chain: the 1st has +2 Defense, the 2nd +4, and so on.",
+      "squaresTag": "{count} squares",
+      "finalFrom": {
+        "coverFire": "After Cover Fire (1 action die)",
+        "suppressiveFire": "Through Suppressive Fire (−4)"
+      },
+      "finalFromLabel": "Final attack from",
+      "finalFromHint": "A final attack uses 1 shot and gets nothing from Aim.",
+      "calculated": "Calculated shot",
+      "calculatedHint": "Match grade: with the range known to within 30 ft. and a full action spent calculating, an aimed and braced Standard Attack adds your Wisdom modifier.",
+      "strafeHit": "{name} (square {square}): hit against Defense {dc}",
+      "strafeMiss": "{name} (square {square}): miss against Defense {dc}",
+      "strafeNoTargets": "Target the tokens to strafe first.",
+      "strafeTooFar": "The shots left cover only {squares} squares.",
+      "criticalTarget": "Which target takes the critical hit?",
+      "criticalNoTarget": "No target this Strafe hit is open to that critical: each one's threat range or activation price is higher. The hits deal normal damage.",
+      "coverFireNoTarget": "Target the opponent to keep under cover fire.",
+      "coverFireRange": "Cover Fire reaches only half the weapon's maximum range ({feet} ft.).",
+      "coverFireNote": "{name} keeps {target} under cover fire with {weapon} (5 shots).",
+      "suppressiveFireNote": "{name} lays suppressive fire into a square with {weapon} (5 shots). For a round, anyone moving through it takes −4 with attacks and skill checks, and {name} may make a final attack at −4 on each, 1 shot apiece.",
+      "coverFireReason": "Cover fire from {name}'s {weapon}",
+      "coverFireFinal": "Failed by 5 or more: {name} may spend 1 action die on a final attack (Final attack, after Cover Fire)."
+    },
+    "ammo": {
+      "column": "Ammo",
+      "included": "Stockpile it came with",
+      "source": "{name}: {shots} shots left",
+      "reload": "Reload",
+      "reloadTitle": "Reload {weapon}",
+      "loadFrom": "Load from",
+      "reloadHint": "Reload is a half action. A magazine, belt or drum swaps for a full one (or the fullest part-used one) and the one taken out is kept; a single-fed weapon takes up to 3 shots. Loading different ammunition puts what was loaded back in its own stockpile.",
+      "reloaded": "{name} reloads {weapon} ({ammo}): {count} shots loaded.",
+      "full": "{weapon} is already full.",
+      "noReloads": "{weapon} has nothing left to reload with.",
+      "notEnough": "{weapon} has {loaded} shots loaded; this attack needs {needed}.",
+      "choice": "Ammo code",
+      "shotsLoaded": "Shots loaded",
+      "reloadsLeft": "Reloads left",
+      "blankFull": "Leave blank for full.",
+      "shotsLine": "{shots} shots",
+      "reloadsOf": {
+        "magazine": "{count} mags",
+        "supply": "{count} loose",
+        "belt": "{count} belts",
+        "drum": "{count} drums"
+      },
+      "includedAs": "{name} (came with it)",
+      "refunded": "{weapon}: {count} shots given back.",
+      "partUsed": "{count} part-used",
+      "partials": "Part-used",
+      "partialsHint": "Partly used magazines, belts or drums set aside, by the shots left in each. Reload takes a full one first.",
+      "fromName": "From the name: {kind}",
+      "kinds": {
+        "standard": "Standard (FMJ, slug)",
+        "armorPiercing": "Armor-piercing",
+        "apds": "APDS",
+        "api": "Armor-piercing incendiary",
+        "beehive": "Beehive",
+        "blank": "Blank",
+        "chemical": "Chemical",
+        "cluster": "Cluster",
+        "flashBang": "Flash-bang",
+        "flechette": "Flechette",
+        "frangible": "Frangible",
+        "gas": "Gas",
+        "heat": "HEAT",
+        "highExplosive": "High explosive",
+        "illumination": "Illumination",
+        "jhp": "Jacketed hollow point",
+        "lowExplosive": "Low-explosive",
+        "matchGrade": "Match grade",
+        "nonLethal": "Non-lethal",
+        "rockSalt": "Rock salt",
+        "sabotBullet": "Sabot (bullets)",
+        "sabotShell": "Sabot (shells)",
+        "shot": "Shot",
+        "smoke": "Smoke",
+        "tracer": "Tracer",
+        "whitePhosphorus": "White phosphorus"
+      },
+      "loads": {
+        "none": "Standard load",
+        "hot": "Hot-loaded",
+        "subsonic": "Subsonic"
+      },
+      "reminders": {
+        "api": "Armor-piercing incendiary: on a critical hit, 1 more action die turns the damage to fire.",
+        "beehive": "Beehive: works like a directional mine, in a cone from the weapon (p312).",
+        "chemical": "Chemical: releases 1 sample of the loaded contagion, which spreads like gas (p346).",
+        "cluster": "Cluster: each square in the blast radius is attacked by a fragmentation grenade at this attack's bonus; a character who saves still moves into another hit square on 8 or less on a d20.",
+        "flashBang": "Flash-bang: works like a flash-bang grenade (p252).",
+        "gas": "Gas: fills the square with 1 sample of basic blister contagion whose phases all blind (p340).",
+        "illumination": "Illumination: lights its blast radius as day for its burn in rounds; a hit deals fire damage of twice the burn, AP 30.",
+        "lowExplosive": "Low-explosive: a target fails at most 1 Damage save however badly it fails (p224).",
+        "nonLethal": "Non-lethal: if this attack errs, an opponent may spend 2 action dice to make its damage lethal.",
+        "shot": "Shot: counts as having Sharpshooting Basics for this attack, and others in the target's square take half its damage.",
+        "smoke": "Smoke: fills its blast area with smoke (p346).",
+        "tracer": "Tracer: Notice and Search checks to find the shooter succeed automatically.",
+        "whitePhosphorus": "White phosphorus: can't be put out while it has air, and also works like smoke of its size.",
+        "hotUnavailable": "This weapon's cartridge isn't on Table 4.81, so it can't be hot-loaded; its usual damage is used.",
+        "subsonicUnavailable": "This weapon's cartridge can't be made subsonic (Table 4.81); its usual damage is used."
       }
     },
     "combat": {
@@ -1849,7 +1962,8 @@
       "againstMelee": "Melee (first number)",
       "againstRanged": "Everything else (second number)",
       "ignoreDr": "Ignore DR",
-      "ignoreDrHint": "For harm that armor doesn't stop."
+      "ignoreDrHint": "For harm that armor doesn't stop.",
+      "drDoubled": "DR doubled"
     },
     "injuries": {
       "bleeding": "Bleeding",
@@ -2216,7 +2330,8 @@
         "takedown": "sprawled",
         "bleed": "bleeding",
         "stun": "stunned and deafened",
-        "blind": "blinded"
+        "blind": "blinded",
+        "coverFire": "suppressed for a round"
       }
     },
     "settings": {

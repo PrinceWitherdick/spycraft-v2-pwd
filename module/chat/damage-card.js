@@ -48,6 +48,7 @@ function renderDamageCard(state) {
 		ap: state.ap ? `AP ${state.ap}` : "",
 		critical: state.criticalDice > 0 ? t("spycraft.damage.criticalTag", { dice: state.criticalDice }) : "",
 		calledShot: state.calledShot,
+		drDoubled: (state.drMultiplier ?? 1) > 1,
 		applied: state.applied.map((entry) => entry.name).join(", ")
 	});
 }
@@ -92,6 +93,7 @@ function hitFrom(message, state, { half = false, critical = "wounds" } = {}) {
 		critical,
 		calledShot: state.calledShot,
 		ignoreDr: state.ignoreDr,
+		drMultiplier: state.drMultiplier ?? 1,
 		blast: state.blast,
 		qualities: state.qualities,
 		keen: state.keen,
@@ -137,8 +139,8 @@ async function boostHit(message, index) {
 	if (!actor || !hit || hit.boosted || !message.isOwner) return;
 	const spent = await spendRollerDice(actor, 1);
 	if (spent === false) return;
-	const { die, bonus, dramatic } = rollerDice(actor);
-	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, perDie: state.perDie ?? 1 });
+	const { die, bonus, dramatic, explode } = rollerDice(actor);
+	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, explode, perDie: state.perDie ?? 1 });
 	await showDice(roll, message);
 	const fresh = damageState(message);
 	if (!fresh?.hits[index] || fresh.hits[index].boosted) {
@@ -196,7 +198,7 @@ function controlsFor(state, message) {
 	}
 	const canApply = (actor) => game.user.isGM || (actor?.isOwner && message.isOwner);
 	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);
-	if (target && canApply(target) && !hitAlready(target)) {
+	if (target && targetKind(target) && canApply(target) && !hitAlready(target)) {
 		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
 		// Two dice or more on a critical may buy a critical injury instead of wounds (p331).
 		if (state.criticalDice >= 2 && targetKind(target) === "special") {

@@ -40,7 +40,11 @@ export const GEAR_FLAGS = { kit: ["portable"], ammunition: ["firstStockpile"], v
 
 /** Owned-item links: which field points at which kind of owned item (or Common Item). */
 export const GEAR_LINKS = {
-	weapon: [{ key: "installedIn", types: ["vehicle"] }],
+	weapon: [
+		{ key: "installedIn", types: ["vehicle"] },
+		// What the stockpile it came with is, when it isn't standard (p322).
+		{ key: "stockpileAmmo", types: ["ammunition"], hint: "spycraft.gear.stockpileAmmoHint", none: "spycraft.gear.standardAmmo" }
+	],
 	// An armor upgrade may go in a helmet or other protective gear that's itself from Table 4.14.
 	upgrade: [{ key: "installedIn", types: ["weapon", "armor", "vehicle", "upgrade"] }],
 	ammunition: [{ key: "weapon", types: ["weapon"], label: "forWeapon" }],

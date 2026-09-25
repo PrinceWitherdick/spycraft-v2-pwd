@@ -1,0 +1,277 @@
+import { flagState, postNote } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import {
+	AMMO_KINDS,
+	ammoColumns,
+	ammoState,
+	cartridgeOf,
+	chosenAmmo,
+	loadDamage,
+	reload,
+	sourceShots,
+	stockpileReloads
+} from "../rules/ammo.js";
+import { formDialog } from "./check.js";
+
+/**
+ * An agent's ammunition in play (module/rules/ammo.js): the shots in each
+ * weapon, reloading from the stockpile it came with or from ammunition items
+ * linked to it, the shots given back when an attack's card is deleted,
+ * refilling at the end of a mission, and what the round loaded does to an
+ * attack. NPCs don't count shots.
+ */
+
+/** Flag on a note for shots fired without an attack card (Cover Fire, Suppressive Fire). */
+export const AMMO_FLAG = "ammo";
+
+/**
+ * Whether an attack with this weapon counts shots.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export function tracksAmmo(actor, weapon) {
+	return (actor?.type === "agent") && Boolean(weapon?.system.ammoState?.tracked);
+}
+
+/**
+ * @param {Item} weapon
+ * @returns {import("../rules/ammo.js").AmmoOption|null}
+ */
+const optionOf = (weapon) => chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice);
+
+/**
+ * An owned ammunition item as a stockpile: its stored reloads, or all its
+ * stockpiles' worth of the linked weapon's code (p322), and its part-used magazines.
+ * @param {Item} ammunition
+ * @param {Item} weapon
+ * @returns {import("../rules/ammo.js").AmmoSource}
+ */
+function ammunitionSource(ammunition, weapon) {
+	const stored = ammunition.system.reloads;
+	return {
+		reloads: stored ?? stockpileReloads(optionOf(weapon), ammunition.system.stockpiles),
+		partials: [...(ammunition.system.partials ?? [])]
+	};
+}
+
+/**
+ * The name of the stockpile a weapon came with: the ammunition item saying
+ * what it is, or plain "stockpile it came with".
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @returns {string}
+ */
+function includedName(actor, weapon) {
+	const described = weapon.system.stockpileAmmo ? actor.items.get(weapon.system.stockpileAmmo) : null;
+	return described ? t("spycraft.ammo.includedAs", { name: described.name }) : t("spycraft.ammo.included");
+}
+
+/**
+ * Where a weapon can reload from: the stockpile that came with it, then each
+ * ammunition item linked to it.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @returns {{id: string, name: string, source: import("../rules/ammo.js").AmmoSource, shots: number}[]}
+ *   `id` is "" for the first stockpile; `shots` counts loose shots and those in magazines.
+ */
+export function reloadSources(actor, weapon) {
+	const state = weapon.system.ammoState;
+	const entry = (id, name, source) => ({ id, name, source, shots: sourceShots(state, source) });
+	const linked = actor.items.filter((item) => (item.type === "ammunition") && (item.system.weapon === weapon.id))
+		.map((item) => entry(item.id, item.name, ammunitionSource(item, weapon)));
+	return [entry("", includedName(actor, weapon), { reloads: state.reloads, partials: state.partials }), ...linked];
+}
+
+/**
+ * The ammunition item a weapon fires now: the one loaded, or the one saying
+ * what its first stockpile is.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @returns {Item|null}
+ */
+export function loadedAmmoItem(actor, weapon) {
+	const id = weapon?.system.loadedAmmo || weapon?.system.stockpileAmmo;
+	const item = id ? actor?.items.get(id) : null;
+	return item?.type === "ammunition" ? item : null;
+}
+
+/**
+ * The name of what a weapon has loaded, or "" for plain rounds.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @returns {string}
+ */
+export function loadedAmmoName(actor, weapon) {
+	return loadedAmmoItem(actor, weapon)?.name ?? "";
+}
+
+/**
+ * The update that saves a stockpile: the weapon's own, or an ammunition item's.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {string} id
+ * @param {import("../rules/ammo.js").AmmoSource} source
+ * @returns {object|null} An embedded Item update, or null for an item that's gone.
+ */
+function sourceUpdate(actor, weapon, id, source) {
+	if (id && !actor.items.has(id)) return null;
+	return { _id: id || weapon.id, "system.reloads": source.reloads, "system.partials": source.partials };
+}
+
+/**
+ * Take the Reload action (p361) with a weapon: pick what to load when there's
+ * a choice, reload it, put what came out back in its stockpile, and note it
+ * in the chat log.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @returns {Promise<void>}
+ */
+export async function reloadWeapon(actor, weapon) {
+	if (!weapon?.isOwner) return warn("spycraft.dice.notOwner", { name: weapon?.name ?? actor.name });
+	if (!tracksAmmo(actor, weapon)) return;
+	const all = reloadSources(actor, weapon);
+	const sources = all.filter((entry) => entry.shots > 0);
+	if (!sources.length) return warn("spycraft.ammo.noReloads", { weapon: weapon.name });
+	const currentId = weapon.system.loadedAmmo;
+	let chosen = sources[0];
+	if (sources.length > 1) {
+		const form = await formDialog("reload", {
+			sources: sources.map(({ id, name, shots }) => ({ value: id, label: t("spycraft.ammo.source", { name, shots }) })),
+			selected: sources.some((entry) => entry.id === currentId) ? currentId : sources[0].id
+		}, t("spycraft.ammo.reloadTitle", { weapon: weapon.name }), { label: t("spycraft.ammo.reload"), icon: "fa-solid fa-rotate", okIcon: "fa-solid fa-rotate", width: 360 });
+		if (!form) return;
+		chosen = sources.find((entry) => entry.id === (form.source ?? "")) ?? sources[0];
+	}
+
+	const state = weapon.system.ammoState;
+	const same = chosen.id === currentId;
+	// What's loaded goes back to its own stockpile; one that's gone takes it with it.
+	const current = same ? null : (all.find((entry) => entry.id === currentId)?.source ?? { reloads: 0, partials: [] });
+	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current });
+	if (!result) return warn("spycraft.ammo.full", { weapon: weapon.name });
+
+	const updates = new Map([[weapon.id, {
+		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID()
+	}]]);
+	const merge = (update) => {
+		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });
+	};
+	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
+	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
+	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
+	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
+}
+
+/**
+ * What an attack card or note records about the shots it fired, so deleting
+ * it gives them back.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {number} shots
+ * @returns {{actor: string, weapon: string, source: string, magazine: string, shots: number}}
+ */
+export function firedRecord(actor, weapon, shots) {
+	return { actor: actor.uuid, weapon: weapon.id, source: weapon.system.loadedAmmo, magazine: weapon.system.magazine, shots };
+}
+
+/**
+ * Give an attack's shots back when its card is deleted, as long as the weapon
+ * still has the same magazine in it: once it's been reloaded, the magazine
+ * the shots came from is in the stockpile, and topping up the new one would
+ * make shots from nothing. Clearing the whole chat log keeps them spent.
+ * Runs for the user who deleted the card.
+ * @param {ChatMessage} message
+ * @param {object} options
+ * @param {string} userId
+ */
+async function onDeleteMessage(message, options, userId) {
+	if (userId !== game.user.id || options?.deleteAll) return;
+	const record = flagState(message, "check")?.attack?.fired ?? flagState(message, AMMO_FLAG);
+	if (!record?.shots) return;
+	const actor = fromUuidSync(record.actor);
+	const weapon = actor?.items.get(record.weapon);
+	if (!weapon?.isOwner || !tracksAmmo(actor, weapon) || weapon.system.loadedAmmo !== record.source) return;
+	if ((weapon.system.magazine ?? "") !== (record.magazine ?? "")) return;
+	const state = weapon.system.ammoState;
+	const shots = Math.min(state.capacity, state.loaded + record.shots);
+	if (shots === state.loaded) return;
+	await weapon.update({ "system.shots": shots });
+	ui.notifications.info(t("spycraft.ammo.refunded", { weapon: weapon.name, count: shots - state.loaded }));
+}
+
+/**
+ * The item updates that refill an agent's weapons and ammunition for the next
+ * mission, and let go of ammunition that's gone.
+ * @param {Actor} actor
+ * @param {Set<string>} [deleted] Ids of items just deleted.
+ * @returns {object[]}
+ */
+export function refillUpdates(actor, deleted = new Set()) {
+	return actor.items.filter((item) => !deleted.has(item.id)).flatMap((item) => {
+		const system = item.system;
+		if (item.type === "weapon" && ((system.shots !== null) || (system.reloads !== null) || system.loadedAmmo || system.partials.length)) {
+			return [{
+				_id: item.id, "system.shots": null, "system.reloads": null, "system.partials": [], "system.loadedAmmo": "", "system.magazine": foundry.utils.randomID()
+			}];
+		}
+		if (item.type === "ammunition" && (system.reloads !== null || system.partials.length)) {
+			return [{ _id: item.id, "system.reloads": null, "system.partials": [] }];
+		}
+		return [];
+	});
+}
+
+/**
+ * What's left in a weapon, for a sheet: "12/30", or "" for one that isn't tracked.
+ * @param {Item} weapon
+ * @returns {string}
+ */
+export function shotsLabel(weapon) {
+	const state = weapon.system.ammoState ?? ammoState(null);
+	return state.tracked ? `${state.loaded}/${state.capacity}` : "";
+}
+
+/**
+ * @typedef {object} AmmoProfile  What the round in a weapon does to an attack with it (p322–323).
+ * @property {Item|null} item        The ammunition item, if the round isn't plain.
+ * @property {string} kind           A key of AMMO_KINDS.
+ * @property {string} load           "", "hot" or "subsonic".
+ * @property {object} effects        The AMMO_KINDS entry.
+ * @property {string|null} damage    Damage in place of the weapon's: the round's own column, or Table 4.81's.
+ * @property {string|null} errorThreat The round's own error/threat column.
+ * @property {string|null} qualities The round's own qualities column, added to the weapon's.
+ * @property {string[]} reminders    Rules left to the table, as keys of spycraft.ammo.reminders.
+ */
+
+/**
+ * What the round an agent's weapon has loaded does to an attack.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {AmmoProfile}
+ */
+export function ammoProfile(actor, weapon) {
+	const item = actor?.type === "agent" ? loadedAmmoItem(actor, weapon) : null;
+	const kind = item?.system.ammoKind ?? "standard";
+	const load = item?.system.ammoLoad ?? "";
+	const effects = AMMO_KINDS[kind] ?? AMMO_KINDS.standard;
+	const columns = ammoColumns(item?.system);
+	const loaded = loadDamage(load, cartridgeOf(weapon?.name));
+	const reminders = [effects.reminder, loaded.allowed ? null : `${load}Unavailable`].filter(Boolean);
+	return {
+		item,
+		kind,
+		load,
+		effects,
+		// A round that prints its own damage wins; then a hot-load or subsonic one from Table 4.81.
+		damage: columns.damage ?? loaded.damage,
+		errorThreat: columns.errorThreat,
+		qualities: columns.qualities,
+		reminders
+	};
+}
+
+/** Called during init. */
+export function registerAmmo() {
+	Hooks.on("deleteChatMessage", onDeleteMessage);
+}

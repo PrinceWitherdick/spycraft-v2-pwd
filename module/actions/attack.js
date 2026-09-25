@@ -1,35 +1,54 @@
-import { postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { postNote } from "../chat/cards.js";
+import { cardState, postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { signed, t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
+import { ammoAp, blankFraction, fireShots, matchGradeBonus, rockSalt, scaledIncrement, shotDamage } from "../rules/ammo.js";
 import { combatProfile } from "../rules/character.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
 	ATTACK_ACTIONS,
 	ATTACK_TRICKS,
+	AUTOFIRE,
 	COVER,
+	FINAL_ATTACK,
+	STRAFE,
 	assembleAttack,
+	attackDefense,
 	attackKind,
 	attributeDamage,
+	coverFireDc,
 	drAgainst,
 	hitsFor,
 	isTactical,
 	maxIncrements,
+	maxSquares,
+	maxVolleys,
 	parseRange,
 	rangePenalty,
 	recoilPenalty,
+	shotsUsed,
+	strafeHits,
 	strengthToDamage,
 	threatCost,
 	unarmedDamage,
 	vehicleDefense
 } from "../rules/combat.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
-import { qualityValue } from "../rules/gear-codes.js";
+import { parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-codes.js";
 import { FLUID_EVENTS, massiveFluid } from "../rules/initiative.js";
 import { ALL_THUMBS_ERROR } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
 import { attackBasics } from "../rules/weapons.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { spendRollerDice } from "./action-dice.js";
+import { AMMO_FLAG, ammoProfile, firedRecord, tracksAmmo } from "./ammo.js";
+import { activeCampaign } from "./campaign.js";
 import { coverOptions, formDialog, modifierFields, num } from "./check.js";
+import { addStatus } from "./conditions.js";
+import { targetKind } from "./damage.js";
 import { firstUntrainedUse, markUntrained } from "./initiative.js";
+import { rollSave } from "./save.js";
 
 /**
  * Attacks (p329–363): a dialog for the target and the options Table 5.15
@@ -40,16 +59,22 @@ import { firstUntrainedUse, markUntrained } from "./initiative.js";
 /** The weapon key for unarmed attacks, for the untrained-once-a-round rule. */
 const UNARMED = "unarmed";
 
+/** GM query that suppresses a final attack's target the attacker doesn't own. */
+const SUPPRESS_QUERY = `${SYSTEM_ID}.suppress`;
+
+/** Message flag marking a final attack's card whose target has been suppressed. */
+const SUPPRESSED_FLAG = "suppressed";
+
 /** A 5-ft. square; a Medium character's Reach (p329). */
 const SQUARE = 5;
 
 /**
- * The first token this user targets, and its actor.
- * @returns {{token: Token, actor: Actor}|null}
+ * The tokens this user targets, with their actors; the first is the target
+ * of any attack but a Strafe, which takes them all.
+ * @returns {{token: Token, actor: Actor}[]}
  */
-function currentTarget() {
-	const token = game.user.targets.first();
-	return token?.actor ? { token, actor: token.actor } : null;
+function currentTargets() {
+	return [...game.user.targets].filter((token) => token.actor).map((token) => ({ token, actor: token.actor }));
 }
 
 /**
@@ -83,9 +108,10 @@ function tokenOf(actor) {
  * @param {object} options
  * @param {Actor} options.attacker
  * @param {boolean} [options.ignoreDodge=false]
+ * @param {boolean} [options.halveDodgeSize=false] Flechette halves dodge and Size bonuses, rounded down (p322).
  * @returns {number}
  */
-export function defenseAgainst(target, { attacker, ignoreDodge = false }) {
+export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDodgeSize = false }) {
 	if (target.type === "vehicle") {
 		const system = target.system;
 		const driver = system.driver ? fromUuidSync(system.driver) : null;
@@ -100,8 +126,7 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false }) {
 		});
 	}
 	const defense = target.system.defense;
-	if (!defense) return 10;
-	return defense.total - (ignoreDodge ? defense.dodge ?? 0 : 0);
+	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize }) : 10;
 }
 
 /**
@@ -140,6 +165,27 @@ function basicsFor(actor, weapon) {
 const combatOf = (actor) => actor?.system.combat ?? combatProfile();
 
 /**
+ * A weapon's range increment and how many increments it reaches (p303,
+ * p349): the weapon's increment, or 5 ft. × (Str modifier + 1, at least 2)
+ * for a thrown melee weapon; special ammunition's scaling and frangible's 2
+ * increments less (p322); gunmen's doubled increments (p409).
+ * @param {object|undefined} system The weapon's system data.
+ * @param {string} category
+ * @param {object} input
+ * @param {number} input.thrown    Hands a thrown melee weapon takes; 0 if not thrown.
+ * @param {number} input.strMod
+ * @param {object} input.effects   The loaded round's effects (ammoProfile).
+ * @returns {{increment: number|null, limit: number}}
+ */
+function weaponRange(system, category, { thrown, strMod, effects }) {
+	const range = parseRange(system?.range);
+	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(range.increment, effects.rangeScale ?? 1);
+	const increment = base ? base * activeCampaign().rangeIncrements : base;
+	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
+	return { increment, limit };
+}
+
+/**
  * Ask for, roll and post an attack.
  * @param {Actor} actor
  * @param {object} [options]
@@ -147,6 +193,7 @@ const combatOf = (actor) => actor?.system.combat ?? combatProfile();
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
+	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
 	const weapon = weaponId ? actor.items.get(weaponId) : null;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
@@ -154,23 +201,43 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 	const basics = basicsFor(actor, weapon);
 	if (!basics.allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
 	const modes = system?.fireModes ?? [];
-	const has = (code) => (system?.qualityList ?? []).some((quality) => quality.code === code);
-	const target = currentTarget();
-	const distance = distanceBetween(tokenOf(actor), target?.token);
+	// The round loaded may print its own error/threat and qualities, and has rules of its own (p322–323).
+	const profile = ammoProfile(actor, weapon);
+	const effects = profile.effects;
+	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const has = (code) => qualityList.some((quality) => quality.code === code);
+	const ammoRanges = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
+	// An agent's shots are counted (p225, p356); an empty weapon can't Autofire, Strafe or burst.
+	const ammo = tracksAmmo(actor, weapon) ? system.ammoState : null;
+	const loaded = ammo ? ammo.loaded : Infinity;
+	const volleyLimit = ammo ? maxVolleys(ammo.loaded, has("GAT")) : AUTOFIRE.maxVolleys;
+	const squareLimit = ammo ? maxSquares(ammo.loaded) : STRAFE.maxSquares;
+	const targets = currentTargets();
+	const target = targets[0] ?? null;
+	const from = tokenOf(actor);
+	const distance = distanceBetween(from, target?.token);
 	// Reach quality adds its feet (p304).
-	const reach = SQUARE + (has("RCH") && basics.trained ? qualityValue(system.qualityList, "RCH") ?? 0 : 0);
+	const reach = SQUARE + (has("RCH") && basics.trained ? qualityValue(qualityList, "RCH") ?? 0 : 0);
 	const armor = combatOf(target?.actor);
+	const firearm = kind === "firearm";
 	const actions = ATTACK_ACTIONS.filter((action) => {
-		if (action === "autofire") return modes.includes("F");
+		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
+		if (action === "strafe") return firearm && modes.includes("F") && squareLimit > 0;
+		if (action === "suppressiveFire" || action === "coverFire") return firearm && loaded >= shotsUsed({ action });
+		if (action === "finalAttack") return firearm && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
 		return true;
 	});
 	const tricks = ATTACK_TRICKS.filter((trick) => {
-		if (trick === "burst") return modes.includes("B");
+		if (trick === "burst") return modes.includes("B") && loaded >= shotsUsed({ trick });
 		if (trick === "bounce") return kind === "hurled";
 		return true;
 	});
 	const strength = actor.system.attributes.str.value;
+	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
+	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
+		.sort((a, b) => a.distance - b.distance)
+		.map((entry, index) => ({ ...entry, square: index + 1 }));
 
 	const form = await formDialog("attack", {
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
@@ -189,15 +256,39 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 		helmet: armor.helmet,
 		coverOptions: coverOptions(),
 		modifierFields: modifierFields(["discretionary", "gear", "morale", "unnamed"]),
-		untrained: !basics.trained
+		untrained: !basics.trained,
+		ammoLine: ammo ? t("spycraft.attack.ammoLoaded", { loaded: ammo.loaded, capacity: ammo.capacity, code: ammo.code }) : "",
+		ammoName: profile.item?.name ?? "",
+		maxVolleys: Math.max(1, volleyLimit),
+		firearm,
+		strafe: actions.includes("strafe"),
+		maxSquares: Math.max(1, squareLimit),
+		squares: Math.max(1, Math.min(squareLimit, chain.length || 1)),
+		chain: chain.map((entry) => ({ id: entry.token.id, name: entry.token.name, square: entry.square })),
+		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
+		matchGrade: Boolean(effects.matchGrade)
 	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), { icon: "fa-solid fa-crosshairs" });
 	if (!form) return null;
 
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
 	const trick = action === "standardAttack" && tricks.includes(form.trick) ? form.trick : "none";
-	const mode = action === "autofire" ? "F" : trick === "burst" ? "B" : "S";
-	const volleys = action === "autofire" ? Math.max(1, Math.min(10, Math.trunc(num(form.volleys)) || 1)) : 1;
+	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
 	const feet = num(form.distance);
+	// Cover Fire and Suppressive Fire make no attack check of their own (p358, p363).
+	if (action === "coverFire" || action === "suppressiveFire") {
+		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo });
+	}
+	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
+	const strafed = action === "strafe" ? chain.map((entry) => ({
+		...entry, square: Math.max(1, Math.trunc(num(form[`square-${entry.token.id}`])) || entry.square)
+	})).sort((a, b) => a.square - b.square) : [];
+	if (action === "strafe" && !strafed.length) return warn("spycraft.attack.strafeNoTargets");
+	const lastSquare = Math.max(0, ...strafed.map((entry) => entry.square));
+	if (lastSquare > squareLimit) return warn("spycraft.attack.strafeTooFar", { squares: squareLimit });
+	const volleys = action === "autofire" ? Math.max(1, Math.min(volleyLimit, Math.trunc(num(form.volleys)) || 1))
+		: action === "strafe" ? Math.max(lastSquare, Math.min(squareLimit, Math.trunc(num(form.squares)) || 1))
+			: 1;
+	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, form.finalFrom) ? form.finalFrom : null;
 	const adjacent = feet > 0 ? feet <= reach : kind === "melee" || kind === "unarmed";
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
 	const conditions = actor.system.conditionEffects ?? {};
@@ -209,14 +300,20 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 		+ (ranged ? targetEffects.attackers.ranged + (adjacent ? 0 : targetEffects.attackers.rangedFar)
 			: targetEffects.attackers.melee + (adjacent ? targetEffects.attackers.adjacentMelee : 0))) : 0;
 
-	// Range: the weapon's increment, or 5 ft. × (Str modifier + 1, at least 2) for a thrown melee weapon (p303, p349).
 	const strMod = actor.system.attributes.str.mod;
-	const range = parseRange(system?.range);
-	const increment = thrown ? SQUARE * Math.max(2, strMod + 1) : range.increment;
-	const reachRange = ranged && feet > 0 ? rangePenalty(feet, increment) : { penalty: 0, increments: 1 };
-	if (ranged && increment && reachRange.increments > maxIncrements(category, thrown ? null : range.thrown, strMod)) {
-		warn("spycraft.attack.outOfRange");
-	}
+	const campaign = activeCampaign();
+	const { increment, limit: reachLimit } = weaponRange(system, category, { thrown, strMod, effects });
+	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment) : { penalty: 0, increments: 1 });
+	const reachRange = incrementsTo(feet);
+	if (ranged && increment && reachRange.increments > reachLimit) warn("spycraft.attack.outOfRange");
+
+	// Special ammunition's own bonuses (p323).
+	const aim = Boolean(form.aim) && action !== "finalAttack";
+	const ammoModifiers = [
+		{ value: effects.attack ?? 0 },
+		{ type: "gear", value: action === "autofire" ? effects.autofireGear ?? 0 : 0 },
+		{ value: matchGradeBonus({ calculated: Boolean(form.calculated), aim, brace: Boolean(form.brace), action, wisMod: actor.system.attributes.wis.mod }) }
+	].filter((modifier) => modifier.value);
 
 	const twoHands = Boolean(form.twoHands) && system?.hands === 1;
 	const assembled = assembleAttack({
@@ -224,16 +321,18 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
 		basics,
 		kind,
-		qualities: system?.qualityList ?? [],
-		errorRange: system?.errorRange ?? null,
-		threatRange: system?.threatRange ?? null,
+		qualities: qualityList,
+		errorRange: ammoRanges.error ?? system?.errorRange ?? null,
+		threatRange: ammoRanges.threat ?? system?.threatRange ?? null,
 		action,
 		trick,
 		volleys,
 		options: {
 			npc: actor.type !== "agent",
 			range: reachRange.penalty,
-			recoil: kind === "firearm" ? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: Boolean(form.brace), twoHands }) : 0,
+			recoil: kind === "firearm"
+				? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: Boolean(form.brace), twoHands, strafe: action === "strafe" })
+				: 0,
 			intoMelee: Boolean(form.intoMelee),
 			outOfMelee: Boolean(form.outOfMelee),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
@@ -242,7 +341,8 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 			convert: Boolean(form.convert),
 			reachAdjacent: adjacent,
 			strength,
-			aim: Boolean(form.aim),
+			// A final attack gets nothing from Aim (p358, p363).
+			aim,
 			brace: Boolean(form.brace),
 			flanking: Boolean(form.flanking),
 			target: targetBonus,
@@ -254,20 +354,64 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 			gear: num(form.gear),
 			morale: num(form.morale),
 			unnamed: num(form.unnamed),
-			threatIncrease: num(form.threatIncrease),
+			// Subtle costs every attack 1; violent widens every threat range by 2 (p410).
+			campaign: campaign.attack,
+			threatIncrease: num(form.threatIncrease) + campaign.attackThreat,
 			// All thumbs widens the error range of every attack made with a weapon (p448).
-			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
+			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0),
+			ammo: ammoModifiers,
+			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0
 		}
 	});
 
-	const damage = damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands, strength });
+	const fired = ammo ? fireShots(ammo.loaded, assembled.shots) : null;
+	if (fired && !fired.enough) return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: assembled.shots });
+
+	const damageAt = (distance) => damageFor(actor, {
+		weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities: qualityList, feet: distance, increments: incrementsTo(distance).increments
+	});
+	const damage = damageAt(feet);
 	const cover = COVER[num(form.cover)]?.defense ?? 0;
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
-	const defense = target ? defenseAgainst(target.actor, { attacker: actor, ignoreDodge }) + (conditions.targetDefense ?? 0) : null;
-	const vehicleTarget = target?.actor.type === "vehicle";
-	// Threats against a henchman or mastermind need a higher roll and cost more to activate (p449–450).
-	const villain = target?.actor.system.criticalDefense ?? { threat: 0, criticalCost: 0 };
-	const heavyArmor = vehicleTarget ? qualityValue(target.actor.system.qualityList ?? [], "HAR") ?? 0 : 0;
+	const defenseOf = (actorTarget) => defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize) })
+		+ (conditions.targetDefense ?? 0);
+	/**
+	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
+	 * cost more (p449–450), a vehicle's Size and heavy armor raise the price (p226, p296), and bulletproof and
+	 * gritty change it against a player or special character (p408–409).
+	 * @param {Actor|undefined} actorTarget
+	 * @param {string[]} types The damage types that reach it.
+	 */
+	const criticalAgainst = (actorTarget, types) => {
+		const villain = actorTarget?.system.criticalDefense ?? { threat: 0, criticalCost: 0 };
+		const vehicle = actorTarget?.type === "vehicle";
+		const heavyArmor = vehicle ? qualityValue(actorTarget.system.qualityList ?? [], "HAR") ?? 0 : 0;
+		const injuryCost = targetKind(actorTarget) === "special" ? campaign.criticalInjuryCost : 0;
+		return {
+			threat: Math.min(BASE_THREAT, assembled.threat + villain.threat),
+			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null })
+				+ heavyArmor + villain.criticalCost + injuryCost)
+		};
+	};
+	// Distance-bound rounds (blank, shot, rock salt) deal each Strafe target damage at its own distance (p322–323).
+	const perTargetDamage = Boolean(effects.blank || effects.shot || effects.rockSalt);
+	// Strafe checks one result against each target, each with 2 more Defense per square along the chain (p363).
+	const strafeTargets = strafed.map((entry) => {
+		const own = perTargetDamage && entry.distance > 0 ? damageAt(entry.distance) : null;
+		return {
+			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover,
+			...criticalAgainst(entry.actor, (own ?? damage).types),
+			...(own ? { damage: own } : {})
+		};
+	});
+	const defense = action === "strafe"
+		? Math.min(...strafeHits(-Infinity, strafeTargets).map((entry) => entry.dc)) - cover
+		: target ? defenseOf(target.actor) : null;
+	// A Strafe's card offers the critical at the easiest target's range and price; the damage roll then lands it
+	// only on a target whose own range and price it meets.
+	const critical = action === "strafe"
+		? { threat: Math.min(...strafeTargets.map((entry) => entry.threat)), threatCost: Math.min(...strafeTargets.map((entry) => entry.threatCost)) }
+		: criticalAgainst(target?.actor, damage.types);
 
 	// Fluid Initiative this attack costs (Table 5.2, p304, p349, p357, p360).
 	const weaponKey = weapon?.id ?? UNARMED;
@@ -283,6 +427,10 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 	const manual = qualityValue(system?.qualityList ?? [], "MAC");
 	if (manual) fluid.push({ event: "manualAction", value: -Math.abs(manual) });
 
+	// Cover Fire's final attack costs 1 action die (p358).
+	if (finalFrom && FINAL_ATTACK[finalFrom].dice && (await spendRollerDice(actor, FINAL_ATTACK[finalFrom].dice)) === false) return null;
+	// The shots are gone once the attack is made, before its card posts.
+	if (fired && assembled.shots) await weapon.update({ "system.shots": fired.loaded });
 	const roll = await new Roll("1d20").evaluate();
 	const message = await postCheckCard(actor, {
 		actor: actor.uuid,
@@ -290,7 +438,7 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 		bonus: assembled.bonus,
 		modifiers: assembled.modifiers,
 		cap: null,
-		threat: Math.min(BASE_THREAT, assembled.threat + villain.threat),
+		threat: critical.threat,
 		error: assembled.error,
 		errorCost: assembled.errorCost,
 		natural: roll.total,
@@ -298,8 +446,7 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 		dc: defense == null ? null : defense + cover,
 		mode: "active",
 		boostable: true,
-		// Against a vehicle or item the price grows with its Size and heavy armor (p226, p296).
-		threatCost: threatCost({ types: damage.types, itemSize: vehicleTarget ? target.actor.system.sizeCategory || "M" : null }) + heavyArmor + villain.criticalCost,
+		threatCost: critical.threatCost,
 		// A standard NPC's threats stay threats unless it's treacherous (p331).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.treacherous,
 		perDie: form.doubled ? 2 : 1,
@@ -313,33 +460,120 @@ export async function rollAttack(actor, { weapon: weaponId = null } = {}) {
 			kind,
 			gatling: has("GAT"),
 			shots: assembled.shots,
-			target: target ? { uuid: target.actor.uuid, name: target.token.name, cover } : null,
+			ammo: fired ? { left: fired.loaded, capacity: ammo.capacity } : null,
+			// Deleting the card gives these shots back (module/actions/ammo.js).
+			fired: fired && assembled.shots ? firedRecord(actor, weapon, assembled.shots) : null,
+			ammoName: profile.item?.name ?? "",
+			target: action === "strafe" ? null : target ? { uuid: target.actor.uuid, name: target.token.name, cover } : null,
+			targets: action === "strafe" ? strafeTargets : null,
+			finalFrom,
 			damage,
+			reminders: profile.reminders,
 			fluid,
 			damageMessage: null
 		}
 	}, roll);
 	if (fluid.some((entry) => entry.event === "untrained")) await markUntrained(actor, weaponKey);
+	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).
+	if (finalFrom === "suppressiveFire" && target) await suppress(target.actor, message);
 	return message;
+}
+
+/**
+ * Give a target the suppressed status for a round, asking the GM when this
+ * user doesn't own it.
+ * @param {Actor} target
+ * @param {ChatMessage} message The final attack's card.
+ */
+async function suppress(target, message) {
+	if (target.isOwner) {
+		await addStatus(target, "suppressed", { rounds: 1 });
+		await message.setFlag(SYSTEM_ID, SUPPRESSED_FLAG, true);
+		return;
+	}
+	await askActiveGm(SUPPRESS_QUERY, { messageId: message.id });
+}
+
+/**
+ * The GM's side of `suppress`: the card must be a final attack from
+ * suppressive fire by one of the asking user's characters, and each card
+ * suppresses once.
+ * @param {{messageId: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onSuppressQuery({ messageId }, { user }) {
+	const message = game.messages.get(messageId);
+	const state = cardState(message);
+	const attack = state?.attack;
+	const attacker = state && fromUuidSync(state.actor);
+	if (attack?.finalFrom !== "suppressiveFire" || !attack.target || !attacker?.testUserPermission(user, "OWNER")) return false;
+	if (message.getFlag(SYSTEM_ID, SUPPRESSED_FLAG)) return false;
+	const target = fromUuidSync(attack.target.uuid);
+	if (!target) return false;
+	// Marked first, so a second query arriving meanwhile finds it done.
+	await message.setFlag(SYSTEM_ID, SUPPRESSED_FLAG, true);
+	await addStatus(target, "suppressed", { rounds: 1 });
+	return true;
+}
+
+/**
+ * Cover Fire or Suppressive Fire (p358, p363): 5 shots with no attack check.
+ * Cover Fire makes its target save against Will or be suppressed, and a
+ * failure by 5 or more opens a final attack; Suppressive Fire lets the
+ * shooter make a final attack at −4 on anyone moving through the square.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {"coverFire"|"suppressiveFire"} action
+ * @param {object} input
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function layDownFire(actor, weapon, action, { target, feet, category, strMod, effects, ammo }) {
+	const shots = shotsUsed({ action });
+	const fired = ammo ? fireShots(ammo.loaded, shots) : null;
+	if (fired && !fired.enough) return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: shots });
+	if (action === "coverFire") {
+		if (!target) return warn("spycraft.attack.coverFireNoTarget");
+		// Only within half the weapon's maximum range (p358), as the round and the campaign stretch or shorten it.
+		const { increment, limit } = weaponRange(weapon.system, category, { thrown: 0, strMod, effects });
+		const reach = increment ? increment * limit : null;
+		if (reach && feet > reach / 2) return warn("spycraft.attack.coverFireRange", { feet: Math.floor(reach / 2) });
+	}
+	if (fired) await weapon.update({ "system.shots": fired.loaded });
+	const note = await postNote(actor, t(`spycraft.attack.${action}Note`, { name: actor.name, weapon: weapon.name, target: target?.token.name ?? "" }), {
+		flags: ammo ? { [AMMO_FLAG]: firedRecord(actor, weapon, shots) } : undefined
+	});
+	if (action !== "coverFire") return note;
+	return rollSave(target.actor, "will", {
+		dc: coverFireDc(attackBonus(actor, weapon)),
+		reason: t("spycraft.attack.coverFireReason", { name: actor.name, weapon: weapon.name }),
+		consequence: { type: "coverFire", attacker: actor.uuid, name: actor.name }
+	});
 }
 
 /**
  * The damage a hit will deal, worked out when the attack is made (p331,
  * p341, p349, p357, p360): the weapon's or unarmed dice, the attribute
- * bonus, improvised and condition penalties, Pummel's doubling and
- * sneak attack dice.
+ * bonus, improvised and condition penalties, Pummel's doubling and sneak
+ * attack dice. Special ammunition then changes it (p322–323): its own dice,
+ * hollow points' +1d4, non-lethal and low-explosive damage types, a blank's
+ * and shot's loss with distance, rock salt, armor-piercing and DR.
  * @param {Actor} actor
  * @param {object} input
- * @returns {{formula: string, types: string[], ap: number|null, against: string, blast: boolean, qualities: string[],
- *   keen: number, subdualDcBonus: number, sneak: boolean, min: number|null, strength: number, muscle: boolean}}
+ * @param {import("./ammo.js").AmmoProfile} input.profile
+ * @param {object[]} input.qualities The weapon's qualities and the round's.
+ * @param {number} input.feet        Distance to the target, 0 if unknown.
+ * @param {number} input.increments  The range increment the target is in.
+ * @returns {object} What the damage card needs; see rollDamage.
  */
-function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands, strength }) {
+function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments }) {
 	const system = weapon?.system;
-	const qualities = system?.qualityList ?? [];
+	const effects = profile.effects;
 	const has = (code) => qualities.some((quality) => quality.code === code);
 	const proficientUnarmed = actor.type !== "agent" || actor.system.proficiencies.has("unarmed");
-	let spec = weapon ? parseDamage(system.damage) : { formula: "", types: [], ap: null, min: null };
-	let formula = spec.formula;
+	let spec = weapon ? parseDamage(profile.damage ?? system.damage) : { formula: "", types: [], ap: null, min: null };
+	// Shot loses a die per range increment after the second (p323).
+	let formula = effects.shot ? shotDamage(spec.formula, increments) : spec.formula;
 	let types = spec.types;
 	// Unarmed attacks, and knuckles that add their damage to them (p331, p303).
 	if (!weapon || has("NKL")) {
@@ -348,6 +582,10 @@ function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands,
 		types = weapon && spec.types.some((type) => type !== "lethal") ? spec.types : [unarmed.type];
 		if (!weapon) spec = { ...spec, types };
 	}
+	// Non-lethal rounds deal subdual, low-explosive ones explosive, rock salt by distance (p323).
+	const salt = effects.rockSalt ? rockSalt(feet > 0 ? feet : null) : null;
+	if (effects.types) types = [...effects.types];
+	if (salt) types = salt.types;
 	// Switching lethal and subdual (p347); Pummel is always subdual (p360).
 	if (form.convert && types.length === 1 && DAMAGE_KINDS[types[0]]?.convert) types = [types[0] === "subdual" ? "lethal" : "subdual"];
 	if (action === "pummel") types = ["subdual"];
@@ -367,29 +605,113 @@ function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands,
 	const strMod = actor.system.attributes.str.mod;
 
 	let text = formula;
+	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
 	if (text && flat) text = `${text} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
 	if (text && multiplier > 1) text = `(${text}) * ${multiplier}`;
 	if (text && sneak) text = `${text} + ${sneak}d6`;
+	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
+	if (text && effects.blank) {
+		const fraction = blankFraction(feet > 0 ? feet : null);
+		text = fraction === 1 ? text : fraction ? `floor((${text}) * ${fraction})` : "0";
+	}
+	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);
 	return {
 		formula: text,
 		types,
-		ap: spec.ap ?? (apQuality ? Number(apQuality.param) || null : null),
+		ap: ammoAp(ap, effects),
 		against: drAgainst(kind, types),
 		blast: has("BLS"),
 		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
 		keen,
 		subdualDcBonus: action === "pummel" ? Math.max(1, strMod) : 0,
 		sneak: sneak > 0,
-		min: spec.min,
+		min: effects.blank ? 0 : spec.min,
 		strength,
 		muscle: strengthToDamage(kind, types) || kind === "unarmed",
+		drMultiplier: effects.drMultiplier ?? 1,
+		takedownOver: effects.takedownOver ?? null,
+		// Rock salt's stress comes as a second card, one roll per hit (p323).
+		followUp: salt ? { formula: salt.stress, types: ["stress"] } : null,
 		trick
 	};
 }
 
 /**
+ * Ask which of several targets a Strafe's critical hit lands on (p363).
+ * @param {{uuid: string, name: string}[]} targets
+ * @returns {Promise<string|null>} The chosen target's uuid, or null if cancelled.
+ */
+async function askCriticalTarget(targets) {
+	const options = targets.map((entry) => `<option value="${entry.uuid}">${foundry.utils.escapeHTML(entry.name)}</option>`).join("");
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title: t("spycraft.attack.criticalTarget") },
+		content: `<div class="form-group"><label>${t("spycraft.attack.criticalTarget")}</label>`
+			+ `<div class="form-fields"><select name="target">${options}</select></div></div>`,
+		rejectClose: false
+	});
+	return form?.target ?? null;
+}
+
+/**
+ * Post a damage card for some rolled hits on one target.
+ * @param {object} state        The attack card's state.
+ * @param {object} input
+ * @param {string} input.formula
+ * @param {Roll[]} input.rolls
+ * @param {{uuid: string, name: string}|null} input.target
+ * @param {number} input.criticalDice
+ * @param {string} input.source The attack card's id.
+ * @param {{formula: string, types: string[]}} [input.as] A follow-up's own formula and types, such as rock salt's stress.
+ * @returns {Promise<ChatMessage|null>}
+ */
+function postHits(state, { formula, rolls, target, criticalDice, source, as = null }) {
+	const attack = state.attack;
+	// A Strafe target may carry damage of its own, worked out at its distance.
+	const damage = target?.damage ?? attack.damage;
+	const floor = as ? 0 : damage.min ?? 1;
+	const hits = rolls.map((roll) => ({ total: Math.max(floor, roll.total), boosted: false }));
+	// Non-lethal rounds gain takedown on a hit of more than 10 (p323).
+	const takedown = damage.takedownOver != null && hits.some((hit) => hit.total > damage.takedownOver);
+	const attacker = fromUuidSync(state.actor);
+	const card = {
+		attacker: state.actor,
+		attackerName: attacker?.name ?? "",
+		target: target?.uuid ?? null,
+		targetName: target?.name ?? "",
+		weapon: attack.ammoName ? `${attack.weapon.name} (${attack.ammoName})` : attack.weapon.name,
+		formula,
+		hits,
+		types: damage.types,
+		ap: damage.ap,
+		against: damage.against,
+		criticalDice,
+		calledShot: damage.trick === "calledShot",
+		blast: damage.blast,
+		qualities: [...damage.qualities, ...(takedown ? ["TKD"] : [])],
+		keen: damage.keen,
+		subdualDcBonus: damage.subdualDcBonus,
+		sneak: damage.sneak,
+		strength: damage.strength,
+		muscle: damage.muscle,
+		drMultiplier: damage.drMultiplier ?? 1,
+		perDie: state.perDie ?? 1,
+		source,
+		applied: []
+	};
+	// A follow-up is plain damage of its own, with none of the weapon's extras.
+	if (as) {
+		Object.assign(card, {
+			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1
+		});
+	}
+	return postDamageCard(attacker, card, rolls);
+}
+
+/**
  * Roll a hit's damage from its attack card: once per hit, each at least 1
- * (p331), and post the damage card.
+ * (p331), and post the damage card. A Strafe rolls once for each target it
+ * hit, with a critical landing on one of them (p363). Rock salt's stress
+ * follows on a card of its own (p323).
  * @param {ChatMessage} message
  * @param {object} state
  */
@@ -408,40 +730,48 @@ async function rollDamage(message, state) {
 		formula = form?.formula?.trim();
 		if (!formula || !Roll.validate(formula)) return;
 	}
-	const hits = Math.max(1, hitsFor({ margin: outcome.result - state.dc, ...attack }));
-	const rolls = [];
-	for (let index = 0; index < hits; index++) rolls.push(await new Roll(formula).evaluate());
-	const floor = attack.damage.min ?? 1;
 	// A laser's free activation still counts as a 1-die critical; dice spent on it count on top (p340).
 	const discount = state.threatCost < 1 && outcome.critical ? 1 : 0;
-	const damage = await postDamageCard(fromUuidSync(state.actor), {
-		attacker: state.actor,
-		attackerName: fromUuidSync(state.actor)?.name ?? "",
-		target: attack.target?.uuid ?? null,
-		targetName: attack.target?.name ?? "",
-		weapon: attack.weapon.name,
-		formula,
-		hits: rolls.map((roll) => ({ total: Math.max(floor, roll.total), boosted: false })),
-		types: attack.damage.types,
-		ap: attack.damage.ap,
-		against: attack.damage.against,
-		criticalDice: outcome.critical ? outcome.criticalDice + discount : 0,
-		calledShot: attack.damage.trick === "calledShot",
-		blast: attack.damage.blast,
-		qualities: attack.damage.qualities,
-		keen: attack.damage.keen,
-		subdualDcBonus: attack.damage.subdualDcBonus,
-		sneak: attack.damage.sneak,
-		strength: attack.damage.strength,
-		muscle: attack.damage.muscle,
-		perDie: state.perDie ?? 1,
-		source: message.id,
-		applied: []
-	}, rolls);
-	if (!damage) return;
-	// The attack card may be the GM's, rolled for this player's agent; then the GM records it.
-	if (!(await recordCheckChange(message, { type: "damage", message: damage.id }))) {
-		await damage.delete();
+	const criticalDice = outcome.critical ? outcome.criticalDice + discount : 0;
+	const roll = (text, count) => Promise.all(Array.from({ length: count }, () => new Roll(text).evaluate()));
+
+	// Who takes how many hits: each Strafe target hit once, or the one target.
+	let volleys;
+	if (attack.targets?.length) {
+		const struck = strafeHits(outcome.result, attack.targets).map((entry, index) => ({ ...attack.targets[index], ...entry }))
+			.filter((entry) => entry.hit);
+		if (!struck.length) return;
+		// The card offered the critical at the easiest target's range and price; it lands only where both are met
+		// (p449–450). A Triumph's free critical lands anywhere (p333).
+		const eligible = criticalDice
+			? struck.filter((entry) => outcome.triumph || (state.natural >= (entry.threat ?? state.threat) && state.threatDice >= (entry.threatCost ?? state.threatCost)))
+			: [];
+		if (criticalDice && !eligible.length) warn("spycraft.attack.criticalNoTarget");
+		const critical = eligible.length > 1 ? await askCriticalTarget(eligible) : eligible[0]?.uuid ?? null;
+		if (eligible.length > 1 && !critical) return;
+		volleys = struck.map((entry) => ({ target: entry, count: 1, criticalDice: entry.uuid === critical ? criticalDice : 0 }));
+	} else {
+		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin: outcome.result - state.dc, ...attack })), criticalDice }];
+	}
+
+	const posted = [];
+	for (const volley of volleys) {
+		const damage = volley.target?.damage ?? attack.damage;
+		const own = damage.formula || formula;
+		const rolls = await roll(own, volley.count);
+		posted.push(await postHits(state, { formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id }));
+		const followUp = damage.followUp;
+		if (followUp) {
+			const stress = await roll(followUp.formula, volley.count);
+			posted.push(await postHits(state, { formula: own, rolls: stress, target: volley.target, criticalDice: 0, source: message.id, as: followUp }));
+		}
+	}
+	const cards = posted.filter(Boolean);
+	if (!cards.length) return;
+	// The attack card may be the GM's, rolled for this player's agent; then the GM records it. If not, every card
+	// this roll posted goes, so none is left to apply twice.
+	if (!(await recordCheckChange(message, { type: "damage", message: cards[0].id }))) {
+		await Promise.all(cards.map((card) => card.delete()));
 		warn("spycraft.check.changeRefused");
 	}
 }
@@ -455,13 +785,25 @@ async function rollDamage(message, state) {
  */
 export function attackLabel(actor, weapon) {
 	const basics = basicsFor(actor, weapon);
+	return { label: signed(attackBonus(actor, weapon)), allowed: basics.allowed, trained: basics.trained };
+}
+
+/**
+ * An actor's standing attack bonus with a weapon: the base, the key
+ * attribute, any untrained penalty and Size (Table 4.77, p301).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {number}
+ */
+export function attackBonus(actor, weapon) {
+	const basics = basicsFor(actor, weapon);
 	const { baseAttack, sizeModifier } = combatOf(actor);
-	const bonus = baseAttack + (actor.system.attributes[basics.attribute]?.mod ?? 0) + basics.penalty + sizeModifier;
-	return { label: signed(bonus), allowed: basics.allowed, trained: basics.trained };
+	return baseAttack + (actor.system.attributes[basics.attribute]?.mod ?? 0) + basics.penalty + sizeModifier;
 }
 
 /** Called during init. */
 export function registerAttacks() {
+	CONFIG.queries[SUPPRESS_QUERY] = onSuppressQuery;
 	registerCardAction("damage", {
 		icon: "fa-solid fa-burst",
 		label: () => t("spycraft.attack.rollDamage"),

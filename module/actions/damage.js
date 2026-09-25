@@ -2,6 +2,7 @@ import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { COVER_FIRE } from "../rules/combat.js";
 import {
 	DAMAGE_KINDS,
 	SUBDUAL_THRESHOLDS,
@@ -15,6 +16,7 @@ import {
 } from "../rules/damage.js";
 import { planDazzle, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
 import { electricalFluid } from "../rules/initiative.js";
+import { activeCampaign } from "./campaign.js";
 import { addStatus, addStatuses, gainConditionOn, removeStatuses } from "./conditions.js";
 import { setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
@@ -75,7 +77,10 @@ function hitTarget(actor) {
 		sceneDamage: system.sceneDamage,
 		toughUsed: system.toughUsed,
 		tough: system.tough,
-		damageSave: system.damageSaveTotal
+		damageSave: system.damageSaveTotal,
+		// Campaign qualities (p408–410): mellow and tense, bulletproof and gritty.
+		stressScale: activeCampaign().stress,
+		massiveDamage: activeCampaign().massiveDamage
 	};
 }
 
@@ -259,6 +264,12 @@ async function resolveSave(message, state) {
 			break;
 		case "bleed":
 			await gainConditionOn(actor, "bleeding");
+			break;
+		case "coverFire":
+			// −4 with attacks and skills for a round; failing by 5 or more opens a final attack (p358).
+			await addStatus(actor, "suppressed", { rounds: 1 });
+			lines.push(t("spycraft.damage.nowCondition", { condition: t("spycraft.conditions.suppressed") }));
+			if (margin >= COVER_FIRE.failBy) lines.push(t("spycraft.attack.coverFireFinal", { name: consequence.name ?? "" }));
 			break;
 		case "stun":
 		case "blind": {

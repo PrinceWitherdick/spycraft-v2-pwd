@@ -2,6 +2,8 @@
 	<p class="hint">
 		{{#if target}}{{localize "spycraft.attack.against" target=target}}{{else}}{{localize "spycraft.attack.noTarget"}}{{/if}}
 		{{#if untrained}} · <strong>{{localize "spycraft.check.untrained"}}</strong>{{/if}}
+		{{#if ammoLine}} · {{ammoLine}}{{/if}}
+		{{#if ammoName}} · {{ammoName}}{{/if}}
 	</p>
 
 	<div class="form-group">
@@ -21,13 +23,29 @@
 
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.attack.trickOptions"}}</legend>
-		<label data-tooltip="{{localize 'spycraft.attack.volleysHint'}}">{{localize "spycraft.attack.volleys"}} <input type="number" name="volleys" value="1" min="1" max="10" step="1"></label>
+		<label data-tooltip="{{localize 'spycraft.attack.volleysHint'}}">{{localize "spycraft.attack.volleys"}} <input type="number" name="volleys" value="1" min="1" max="{{maxVolleys}}" step="1"></label>
 		<label>{{localize "spycraft.attack.surfaces"}} <input type="number" name="surfaces" value="1" min="0" step="1"></label>
 		<label>{{localize "spycraft.attack.targetArmor"}}
 			<select name="armor">{{selectOptions armorOptions selected=armor valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		<label><input type="checkbox" name="helmet" {{checked helmet}}> {{localize "spycraft.attack.targetHelmet"}}</label>
 	</fieldset>
+
+	{{#if firearm}}
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.attack.fireOptions"}}</legend>
+		{{#if strafe}}
+		<label data-tooltip="{{localize 'spycraft.attack.squaresHint'}}">{{localize "spycraft.attack.squares"}} <input type="number" name="squares" value="{{squares}}" min="1" max="{{maxSquares}}" step="1"></label>
+		{{#each chain}}
+		<label data-tooltip="{{localize 'spycraft.attack.squareHint'}}">{{localize "spycraft.attack.squareOf" name=name}} <input type="number" name="square-{{id}}" value="{{square}}" min="1" max="{{../maxSquares}}" step="1"></label>
+		{{/each}}
+		{{/if}}
+		<label data-tooltip="{{localize 'spycraft.attack.finalFromHint'}}">{{localize "spycraft.attack.finalFromLabel"}}
+			<select name="finalFrom">{{selectOptions finalOptions valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{#if matchGrade}}<label data-tooltip="{{localize 'spycraft.attack.calculatedHint'}}"><input type="checkbox" name="calculated"> {{localize "spycraft.attack.calculated"}}</label>{{/if}}
+	</fieldset>
+	{{/if}}
 
 	<div class="form-group">
 		<label for="spycraft-attack-distance">{{localize "spycraft.attack.distance"}}</label>
