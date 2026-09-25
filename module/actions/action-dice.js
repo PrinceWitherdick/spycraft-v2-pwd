@@ -14,7 +14,7 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
  */
 export function agentDice(actor) {
 	const dice = actor.system.actionDice;
-	return { value: dice.value, die: dice.die, bonus: dice.insight };
+	return { value: dice.value, die: dice.die, bonus: dice.insight, explode: dice.explode ?? "max" };
 }
 
 /**
@@ -63,12 +63,12 @@ export async function adjustAgentDice(actor, change) {
  * for an NPC, rolled as its type and qualities decide (p453–454). GC dice explode on a 1
  * too in a dramatic scene (p426).
  * @param {Actor} actor
- * @returns {{value: number, die: number, bonus: number, gc: boolean, dramatic: boolean}}
+ * @returns {{value: number, die: number, bonus: number, gc: boolean, dramatic: boolean, explode: string}}
  */
 export function rollerDice(actor) {
 	if (actor?.type === "agent") return { ...agentDice(actor), gc: false, dramatic: false };
 	const die = actor?.system?.gcDie ?? GC_DICE.standard;
-	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)) };
+	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)), explode: "max" };
 }
 
 /**
@@ -135,20 +135,22 @@ export async function refundRollerDice(actor, count) {
  * @param {object} options
  * @param {string} options.title
  * @param {number} [options.min=1]
+ * @param {number} [options.max]    The most that may be spent, if there's a limit.
  * @param {string} [options.hint]    A line of explanation above the input.
  * @param {{label: string, icon: string}} [options.ok]
- * @returns {Promise<number|null>} Null if cancelled or not a whole number of at least `min`.
+ * @returns {Promise<number|null>} Null if cancelled or not a whole number from `min` to `max`.
  */
-export async function askDice({ title, min = 1, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
+export async function askDice({ title, min = 1, max = Infinity, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
+	const limit = Number.isFinite(max) ? ` max="${max}"` : "";
 	const data = await foundry.applications.api.DialogV2.input({
 		window: { title },
 		content: `${hint ? `<p class="hint">${hint}</p>` : ""}<div class="form-group"><label>${t("spycraft.check.diceToSpend")}</label>`
-			+ `<div class="form-fields"><input type="number" name="dice" value="${min}" min="${min}" step="1" autofocus></div></div>`,
+			+ `<div class="form-fields"><input type="number" name="dice" value="${min}" min="${min}"${limit} step="1" autofocus></div></div>`,
 		ok,
 		rejectClose: false
 	});
 	const dice = Number(data?.dice);
-	return Number.isInteger(dice) && dice >= min ? dice : null;
+	return Number.isInteger(dice) && dice >= min && dice <= max ? dice : null;
 }
 
 /** @returns {number} The GC's dice left this session. */
@@ -186,10 +188,11 @@ export async function adjustGcDice(change) {
  * @param {number} [options.bonus=0]
  * @param {number} [options.perDie=1]       2 when an ability doubles the dice (p65).
  * @param {boolean} [options.dramatic=false] GC dice in a dramatic scene (p426).
+ * @param {string} [options.explode="max"] An agent's dice under bleak or spirited (p408, p410).
  * @returns {Promise<Roll>}
  */
-export function rollActionDice({ count, die, bonus = 0, perDie = 1, dramatic = false }) {
-	return new Roll(actionDiceFormula({ count, die, bonus, perDie, dramatic })).evaluate();
+export function rollActionDice({ count, die, bonus = 0, perDie = 1, dramatic = false, explode = "max" }) {
+	return new Roll(actionDiceFormula({ count, die, bonus, perDie, dramatic, explode })).evaluate();
 }
 
 /**
@@ -202,6 +205,9 @@ export function missionThreatLevel(agents) {
 	const set = getSetting(SETTINGS.threatLevel);
 	return { value: set || fallback, default: fallback, set: Boolean(set) };
 }
+
+/** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
+export const playerAgents = () => game.actors.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner);
 
 /** @returns {Actor[]} The agents owned by players who are logged in. */
 export function activeAgents() {
@@ -257,14 +263,14 @@ export const WOUNDS_PER_DIE = 2;
 export async function healWithDice(actor, count, track = "vitality") {
 	const cost = surchargedCost(actor, count);
 	if (cost === null || !canSpendAgentDice(actor, cost)) return;
-	const { value: dice, die, bonus } = agentDice(actor);
+	const { value: dice, die, bonus, explode } = agentDice(actor);
 	if (track === "wounds") {
 		const wounds = Math.min(actor.system.wounds.max, actor.system.wounds.value + WOUNDS_PER_DIE * count);
 		await actor.update({ "system.actionDice.value": dice - cost, ...actor.system.healthUpdate("wounds", wounds) });
 		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }));
 		return;
 	}
-	const roll = await rollActionDice({ count, die, bonus });
+	const roll = await rollActionDice({ count, die, bonus, explode });
 	await actor.update({
 		"system.actionDice.value": dice - cost,
 		...actor.system.healthUpdate("vitality", actor.system.vitality.value + roll.total)

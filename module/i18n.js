@@ -17,8 +17,15 @@ export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.
  */
 export const warn = (key, data) => ui.notifications.warn(t(key, data));
 
-/** "+3", "+0" or "−2". */
-export const signed = (value) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`);
+/**
+ * "+3", "+0" or "−2".
+ * @param {number} value
+ * @param {(size: number) => string|number} [format] How to write the size, e.g. `money`.
+ */
+export const signed = (value, format = (size) => size) => (value < 0 ? `−${format(Math.abs(value))}` : `+${format(value)}`);
+
+/** An amount of money: "$1,000". @param {number} value */
+export const money = (value) => `$${value.toLocaleString(game.i18n.lang)}`;
 
 /**
  * A skill check's name: "Skill / Check", or "Skill / Untyped".
@@ -29,6 +36,19 @@ export const signed = (value) => (value < 0 ? `−${Math.abs(value)}` : `+${valu
 export function checkTitle(skill, check) {
 	return `${t(`spycraft.skills.${skill}`)} / ${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")}`;
 }
+
+/**
+ * @param {string} key
+ * @returns {string} A campaign quality's name.
+ */
+export const qualityName = (key) => t(`spycraft.campaign.qualities.${key}.name`);
+
+/**
+ * A check named by a "skill.check" key, as checkTitle writes it.
+ * @param {string} key
+ * @returns {string} Empty for no key.
+ */
+export const checkName = (key) => (key ? checkTitle(...key.split(".")) : "");
 
 /**
  * A DC or other whole number typed into a form, or null when it's blank or not a number.

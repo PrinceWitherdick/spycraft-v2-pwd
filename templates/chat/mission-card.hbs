@@ -1,0 +1,21 @@
+<div class="spycraft spycraft-card spycraft-mission-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.mission.cardTitle" name=title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{localize "spycraft.mission.baseTag" xp=base}}</span>
+			<span class="spycraft-tag">{{localize "spycraft.dice.caliber" caliber=caliber}}</span>
+			<span class="spycraft-tag">{{localize "spycraft.mission.threatTag" value=threatLevel}}</span>
+		</p>
+	</header>
+	<table class="spycraft-group-card__table">
+		<tbody>
+			{{#each rows}}
+			<tr>
+				<th scope="row">{{name}}</th>
+				<td>{{localize "spycraft.mission.xpValue" xp=xp}}</td>
+				<td>{{reward}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</div>

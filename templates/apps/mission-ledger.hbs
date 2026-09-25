@@ -1,0 +1,212 @@
+<div class="spycraft-page spycraft-ledger__page">
+	<section class="spycraft-panel spycraft-ledger__mission">
+		<label class="spycraft-ledger__name">
+			<span>{{localize "spycraft.mission.name"}}</span>
+			<input type="text" name="name" value="{{ledger.name}}" placeholder="{{localize 'spycraft.mission.untitled'}}" autocomplete="off">
+		</label>
+		<label data-tooltip="{{localize 'spycraft.mission.scenesHint'}}">
+			<span>{{localize "spycraft.mission.scenes"}}</span>
+			<input type="number" name="scenes" value="{{ledger.scenes}}" min="1" step="1">
+		</label>
+		<label data-tooltip="{{localize 'spycraft.mission.dramaticHint'}}">
+			<span>{{localize "spycraft.mission.dramaticScenes"}}</span>
+			<input type="number" name="dramaticScenes" value="{{ledger.dramaticScenes}}" min="0" step="1">
+		</label>
+		<span class="spycraft-tag">{{localize "spycraft.dice.caliber" caliber=caliber}}</span>
+		<span class="spycraft-tag">{{localize "spycraft.mission.threatTag" value=threatLevel}}</span>
+	</section>
+
+	<section class="spycraft-panel spycraft-ledger__drop">
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.npcs"}} <span class="spycraft-muted">{{localize "spycraft.mission.npcsHint"}}</span></h2>
+		<table class="spycraft-table spycraft-rows">
+			<tbody>
+				{{#each npcs}}
+				<tr data-index="{{index}}" data-uuid="{{uuid}}">
+					<td><a data-action="openNpc">{{name}}</a></td>
+					<td>{{localize "spycraft.mission.xpValue" xp=xp}}</td>
+					<td><select name="npcs.{{index}}.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions @root.sceneOptions selected=scene}}</select></td>
+					<td><a class="spycraft-icon" data-action="deleteRow" data-list="npcs" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
+				</tr>
+				{{else}}
+				<tr><td class="spycraft-placeholder">{{localize "spycraft.mission.noNpcs"}}</td></tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.mission.objectives"}}
+			<a class="spycraft-icon" data-action="addRow" data-list="objectives" data-tooltip="{{localize 'spycraft.mission.addObjective'}}" aria-label="{{localize 'spycraft.mission.addObjective'}}"><i class="fa-solid fa-plus" inert></i></a>
+		</h2>
+		<table class="spycraft-table spycraft-rows">
+			<thead>
+				<tr>
+					<th>{{localize "spycraft.mission.objectiveType"}}</th>
+					<th>{{localize "spycraft.mission.grade"}}</th>
+					<th>{{localize "spycraft.mission.scene"}}</th>
+					<th data-tooltip="{{localize 'spycraft.mission.criticalHint'}}">{{localize "spycraft.mission.critical"}}</th>
+					<th data-tooltip="{{localize 'spycraft.mission.secondaryHint'}}">{{localize "spycraft.mission.secondary"}}</th>
+					<th>{{localize "spycraft.mission.label"}}</th>
+					<th>{{localize "spycraft.mission.xp"}}</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each objectives}}
+				<tr data-index="{{index}}">
+					<td><select name="objectives.{{index}}.type">{{selectOptions @root.objectiveTypes selected=type localize=true}}</select></td>
+					<td><select name="objectives.{{index}}.grade">{{selectOptions @root.gradeOptions selected=grade}}</select></td>
+					<td><select name="objectives.{{index}}.scene">{{selectOptions @root.sceneOptions selected=scene}}</select></td>
+					<td><input type="checkbox" name="objectives.{{index}}.critical" {{checked critical}}></td>
+					<td><input type="checkbox" name="objectives.{{index}}.secondary" {{checked secondary}}></td>
+					<td><input type="text" name="objectives.{{index}}.label" value="{{label}}" autocomplete="off"></td>
+					<td>+{{xp}}</td>
+					<td><a class="spycraft-icon" data-action="deleteRow" data-list="objectives" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
+				</tr>
+				{{else}}
+				<tr><td colspan="8" class="spycraft-placeholder">{{localize "spycraft.mission.noObjectives"}}</td></tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.complications"}}</h2>
+		<fieldset class="spycraft-ledger__exposure">
+			<legend>{{localize "spycraft.mission.exposureObjectives"}}</legend>
+			{{#each exposure}}
+			<label{{#if recommended}} data-tooltip="{{localize 'spycraft.mission.recommended'}}"{{/if}}>
+				<input type="checkbox" name="exposure.{{key}}" {{checked checked}}> {{label}} <span class="spycraft-muted">{{xp}}</span>
+			</label>
+			{{/each}}
+		</fieldset>
+
+		<h3 class="spycraft-subheading">
+			{{localize "spycraft.mission.gearRestrictionsTitle"}}
+			<a class="spycraft-icon" data-action="addRow" data-list="gearRestrictions" aria-label="{{localize 'spycraft.mission.addGearRestriction'}}"><i class="fa-solid fa-plus" inert></i></a>
+		</h3>
+		{{#each gearRestrictions}}
+		<div class="spycraft-ledger__row" data-index="{{index}}">
+			<select name="gearRestrictions.{{index}}.key">{{selectOptions @root.gearOptions selected=key}}</select>
+			<label><input type="checkbox" name="gearRestrictions.{{index}}.ignored" {{checked ignored}}> {{localize "spycraft.mission.ignored"}}</label>
+			<span>{{xp}}</span>
+			<a class="spycraft-icon" data-action="deleteRow" data-list="gearRestrictions" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+		</div>
+		{{/each}}
+
+		<h3 class="spycraft-subheading">
+			{{localize "spycraft.mission.securityTitle"}}
+			<a class="spycraft-icon" data-action="addRow" data-list="security" aria-label="{{localize 'spycraft.mission.addSecurity'}}"><i class="fa-solid fa-plus" inert></i></a>
+		</h3>
+		{{#each security}}
+		<div class="spycraft-ledger__row" data-index="{{index}}">
+			<select name="security.{{index}}.key">{{selectOptions @root.deviceOptions selected=key valueAttr="value" labelAttr="label"}}</select>
+			<label>{{localize "spycraft.mission.pr"}} <input type="number" name="security.{{index}}.pr" value="{{pr}}" min="0" step="1"></label>
+			{{#if perDie}}<label>{{localize "spycraft.mission.dice"}} <input type="number" name="security.{{index}}.dice" value="{{dice}}" min="1" max="10" step="1"></label>{{/if}}
+			<select name="security.{{index}}.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions @root.sceneOptions selected=scene}}</select>
+			<label><input type="checkbox" name="security.{{index}}.ignored" {{checked ignored}}> {{localize "spycraft.mission.ignored"}}</label>
+			<span>{{xp}}</span>
+			<a class="spycraft-icon" data-action="deleteRow" data-list="security" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			<p class="spycraft-muted spycraft-ledger__numbers">{{numbers}}</p>
+		</div>
+		{{/each}}
+
+		<div class="spycraft-ledger__row">
+			<label><input type="checkbox" name="timeLimit.on" {{checked timeLimit}}> {{localize "spycraft.mission.timeLimit"}}</label>
+			{{#if timeLimit}}
+			<select name="timeLimit.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions sceneOptions selected=timeLimit.scene}}</select>
+			<label><input type="checkbox" name="timeLimit.ignored" {{checked timeLimit.ignored}}> {{localize "spycraft.mission.ignored"}}</label>
+			{{/if}}
+		</div>
+
+		<h3 class="spycraft-subheading">{{localize "spycraft.mission.qualitiesTitle"}}</h3>
+		<ul class="spycraft-ledger__qualities">
+			{{#each qualities}}
+			<li{{#unless season}} data-index="{{index}}"{{/unless}}>
+				<strong>{{name}}</strong> <span class="spycraft-muted">{{how}}</span> <span>{{xp}}</span>
+				{{#unless season}}<a class="spycraft-icon" data-action="deleteRow" data-list="qualities" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/unless}}
+			</li>
+			{{else}}
+			<li class="spycraft-placeholder">{{localize "spycraft.mission.noQualities"}}</li>
+			{{/each}}
+		</ul>
+		<div class="spycraft-ledger__row">
+			<select data-new-quality aria-label="{{localize 'spycraft.mission.qualitiesTitle'}}">{{selectOptions qualityOptions valueAttr="value" labelAttr="label"}}</select>
+			<button type="button" data-action="addQuality" data-how="script" data-tooltip="{{localize 'spycraft.mission.scriptHint'}}"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.mission.script"}}</button>
+			<button type="button" data-action="addQuality" data-how="play" data-tooltip="{{localize 'spycraft.mission.inPlayHint'}}"><i class="fa-solid fa-dice" inert></i> {{localize "spycraft.mission.inPlay"}}</button>
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.mission.bundleHint"}}</span></h2>
+		<div class="spycraft-ledger__row">
+			{{#each bundle}}
+			<label>{{localize "spycraft.mission.bundlePicks" caliber=label}} <input type="number" name="bundle.c{{caliber}}" value="{{count}}" min="0" step="1"></label>
+			{{/each}}
+			<label>{{localize "spycraft.mission.commonItems"}} <input type="number" name="bundle.commonItems" value="{{ledger.bundle.commonItems}}" min="0" step="1"></label>
+		</div>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.baseXp"}} <span class="spycraft-stat__value">{{base}}</span></h2>
+		<ul class="spycraft-ledger__parts">
+			{{#each parts}}<li>{{label}} <strong>{{value}}</strong></li>{{/each}}
+		</ul>
+		{{#if sceneTotals.length}}
+		<p class="spycraft-muted">
+			{{#each sceneTotals}}<span class="{{#if over}}spycraft-hint--bad{{/if}}">{{localize "spycraft.mission.sceneTotal" scene=scene xp=xp}}</span> {{/each}}
+		</p>
+		{{/if}}
+		{{#each warnings}}<p class="spycraft-hint--bad">{{this}}</p>{{/each}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.mission.rewards"}}
+			<label class="spycraft-ledger__triumph" data-tooltip="{{localize 'spycraft.mission.triumphHint'}}"><input type="checkbox" name="triumph" {{checked ledger.triumph}}> {{localize "spycraft.mission.triumph"}}</label>
+		</h2>
+		{{#if agents.length}}
+		<table class="spycraft-table spycraft-ledger__agents">
+			<thead>
+				<tr>
+					<th>{{localize "spycraft.disposition.agent"}}</th>
+					<th data-tooltip="{{localize 'spycraft.mission.multiplierHint'}}">×</th>
+					<th data-tooltip="{{localize 'spycraft.mission.awardedHint'}}">{{localize "spycraft.mission.awarded"}}</th>
+					<th data-tooltip="{{localize 'spycraft.mission.subplotsHint'}}">{{localize "spycraft.mission.subplots"}}</th>
+					<th data-tooltip="{{localize 'spycraft.mission.adjustmentHint'}}">±</th>
+					<th>{{localize "spycraft.mission.xp"}}</th>
+					<th data-tooltip="{{accomplishmentHint}}">{{localize "spycraft.mission.accomplishmentTitle"}}</th>
+					<th>{{localize "spycraft.mission.standingReward"}}</th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each agents}}
+				<tr data-actor-id="{{id}}">
+					<td><img src="{{img}}" alt="" width="24" height="24"> {{name}} <span class="spycraft-muted">{{localize "spycraft.mission.level" level=careerLevel}}</span></td>
+					<td>×{{multiplier}}{{#if bonus}} <span class="spycraft-muted">+{{bonus}}</span>{{/if}}</td>
+					<td>{{awarded}}</td>
+					<td class="spycraft-ledger__subplots">
+						<input type="number" name="agents.{{id}}.active" value="{{active}}" placeholder="{{sheetSubplots.active}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.subplotsActive'}}">
+						<input type="number" name="agents.{{id}}.completed" value="{{completed}}" placeholder="{{sheetSubplots.completed}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.subplotsCompleted'}}">
+					</td>
+					<td><input type="number" name="agents.{{id}}.adjustment" value="{{adjustment}}" step="1"></td>
+					<td><strong>{{total}}</strong></td>
+					<td><select name="agents.{{id}}.accomplishment">{{selectOptions @root.accomplishmentOptions selected=accomplishment localize=true}}</select></td>
+					<td>{{reward}}</td>
+					<td><button type="button" data-action="exposure" data-tooltip="{{#if exposure}}{{exposure}}{{else}}{{localize 'spycraft.mission.exposureHint'}}{{/if}}"><i class="fa-solid fa-user-secret" inert></i></button></td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.mission.noAgents"}}</p>
+		{{/if}}
+	</section>
+
+	<footer class="form-footer">
+		<button type="button" data-action="clear"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.mission.clear"}}</button>
+		<button type="button" data-action="award"><i class="fa-solid fa-award" inert></i> {{localize "spycraft.mission.award"}}</button>
+	</footer>
+</div>

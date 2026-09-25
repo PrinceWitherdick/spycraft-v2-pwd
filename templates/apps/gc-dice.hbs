@@ -25,7 +25,14 @@
 		<button type="button" data-action="endMission" data-tooltip="{{localize 'spycraft.dice.endMissionHint'}}">
 			<i class="fa-solid fa-box-archive" inert></i> {{localize "spycraft.dice.endMission"}}
 		</button>
+		<button type="button" data-action="ledger" data-tooltip="{{localize 'spycraft.mission.ledgerHint'}}">
+			<i class="fa-solid fa-book-journal-whills" inert></i> {{localize "spycraft.mission.ledger"}}
+		</button>
 	</section>
+
+	{{#if campaign}}
+	<p class="spycraft-muted" data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{campaign}}</p>
+	{{/if}}
 
 	<section class="spycraft-gc-dice__row">
 		<button type="button" data-action="endScene" data-tooltip="{{localize 'spycraft.combat.endSceneHint'}}">

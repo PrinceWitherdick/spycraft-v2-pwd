@@ -1,0 +1,122 @@
+import { postNote } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import {
+	DEFAULT_DISPOSITION,
+	DISPOSITIONS,
+	dispositionCheck,
+	dispositionOrNeutral,
+	dispositionSteps,
+	joinsCombat,
+	shiftDisposition,
+	strongestDisposition
+} from "../rules/disposition.js";
+import { playerAgents } from "./action-dice.js";
+import { activeCampaign } from "./campaign.js";
+
+/**
+ * Disposition in play (p459–460): each NPC's feeling toward each agent lives
+ * on the NPC (`system.dispositions`), and checks an agent aims at a targeted
+ * NPC pick up its Intimacy or Fondness modifiers.
+ */
+
+/**
+ * Set an NPC's disposition toward an agent, no more than 2 grades from where
+ * it stood when the mission began (p459). The first change of a mission
+ * records that starting point.
+ * @param {Actor} npc
+ * @param {string} agentId
+ * @param {string} grade
+ * @param {object} [options]
+ * @param {boolean} [options.force=false] The GC setting it outright, past the limit.
+ * @returns {Promise<string|null>} The grade set, or null if nothing changed.
+ */
+export async function setDisposition(npc, agentId, grade, { force = false } = {}) {
+	if (!npc?.isOwner || npc.type !== "npc") return null;
+	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
+	const index = entries.findIndex((entry) => entry.actor === agentId);
+	const current = index >= 0 ? entries[index].grade : DEFAULT_DISPOSITION;
+	const start = index >= 0 && entries[index].start ? entries[index].start : current;
+	let target = dispositionOrNeutral(grade);
+	if (!force) {
+		const shifted = shiftDisposition({ grade: current, start, steps: dispositionSteps(current, target) });
+		if (shifted.limited) warn("spycraft.disposition.limited", { name: npc.name });
+		target = shifted.grade;
+	}
+	if (target === current) return null;
+	const entry = { actor: agentId, grade: target, start };
+	if (index >= 0) entries[index] = entry;
+	else entries.push(entry);
+	await npc.update({ "system.dispositions": entries });
+	return target;
+}
+
+/**
+ * A new mission starts every NPC's limit afresh (p459): the grades stay, and
+ * the next shift counts from them. GM only.
+ */
+export async function startMissionDispositions() {
+	if (!game.user.isGM) return;
+	const reset = (actor) => {
+		const entries = actor.system._source.dispositions ?? [];
+		if (!entries.some((entry) => entry.start)) return null;
+		return { "system.dispositions": entries.map((entry) => ({ ...entry, start: "" })) };
+	};
+	const updates = game.actors.filter((actor) => actor.type === "npc").flatMap((actor) => {
+		const change = reset(actor);
+		return change ? [{ _id: actor.id, ...change }] : [];
+	});
+	if (updates.length) await Actor.implementation.updateDocuments(updates);
+	const tokens = game.scenes.contents.flatMap((scene) => scene.tokens.filter((token) => !token.actorLink && token.actor?.type === "npc"));
+	await Promise.all(tokens.map((token) => {
+		const change = reset(token.actor);
+		return change ? token.actor.update(change) : null;
+	}));
+}
+
+/**
+ * The NPC this user has targeted, if one: a check aimed at it reads its disposition.
+ * @returns {Actor|null}
+ */
+export function targetedNpc() {
+	const actor = game.user.targets.first()?.actor;
+	return actor?.type === "npc" ? actor : null;
+}
+
+/**
+ * What a targeted NPC's disposition does to an agent's check (p459), with
+ * diplomatic's +1 (p408). Nothing against a villain, or for anyone but an agent.
+ * @param {Actor} roller
+ * @param {Actor|null} npc
+ * @param {string} skill
+ * @param {string|null} check
+ * @returns {{name: string, grade: string, modifier: number, threat: number, error: number, column: string}|null}
+ */
+export function dispositionFor(roller, npc, skill, check) {
+	if (roller?.type !== "agent" || !npc || npc.system.dispositionImmune) return null;
+	const grade = npc.system.dispositionToward(roller.id);
+	const effect = dispositionCheck(skill, check, grade, { bonus: activeCampaign().dispositionBonus });
+	return effect ? { ...effect, name: npc.name, grade } : null;
+}
+
+/**
+ * Roll whether an NPC joins a fight on its own (p459), toward whichever agent
+ * it feels most strongly about. GM only; the card is whispered.
+ * @param {Actor} npc
+ */
+export async function rollJoinCombat(npc) {
+	if (!game.user.isGM || npc?.type !== "npc") return;
+	if (npc.system.dispositionImmune) return warn("spycraft.disposition.villain", { name: npc.name });
+	const agents = playerAgents();
+	const grade = strongestDisposition(agents.map((agent) => npc.system.dispositionToward(agent.id)));
+	const toward = agents.filter((agent) => npc.system.dispositionToward(agent.id) === grade).map((agent) => agent.name).join(", ");
+	const roll = await new Roll("1d20").evaluate();
+	const joins = joinsCombat(grade, roll.total);
+	const key = joins ? "spycraft.disposition.joins" : "spycraft.disposition.staysOut";
+	await postNote(npc, t(key, {
+		name: npc.name,
+		grade: t(`spycraft.disposition.grades.${grade}`),
+		toward: toward || "—",
+		target: DISPOSITIONS[grade].combat.join,
+		roll: roll.total
+	}), { rolls: [roll], mode: "gm" });
+}

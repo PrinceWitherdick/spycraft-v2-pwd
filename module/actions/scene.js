@@ -21,6 +21,18 @@ export function actorsInPlay({ allScenes = false } = {}) {
 	return [...actors];
 }
 
+/**
+ * Work actors out again after something they read from elsewhere changed.
+ * @param {Iterable<Actor>} actors
+ */
+export function rederiveActors(actors) {
+	for (const actor of actors) {
+		actor.reset();
+		// Re-render only sheets already open; reading `actor.sheet` would build one for every actor.
+		actor.render();
+	}
+}
+
 /** End the scene. */
 export async function endScene() {
 	if (!game.user.isGM) return;

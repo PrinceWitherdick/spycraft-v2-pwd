@@ -1,7 +1,7 @@
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, missionThreatLevel } from "./action-dice.js";
-import { actorsInPlay } from "./scene.js";
+import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
  * The Threat Level NPCs are built at (p425, p454): the GC's setting, or the
@@ -34,11 +34,7 @@ export function refreshThreatLevel() {
 	const previous = currentThreatLevel();
 	current = value;
 	if (value === previous) return;
-	for (const actor of actorsInPlay({ allScenes: true }).filter((entry) => entry.type === "npc")) {
-		actor.reset();
-		// Re-render only sheets already open; reading `actor.sheet` would build one for every NPC.
-		actor.render();
-	}
+	rederiveActors(actorsInPlay({ allScenes: true }).filter((entry) => entry.type === "npc"));
 }
 
 /**

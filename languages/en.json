@@ -333,7 +333,13 @@
       "actionDiceHint": "Action dice left this session. Each session starts with {start}.",
       "dr": "DR",
       "drHint": "Damage reduction from worn armor: against melee, unarmed and hurled attacks / against everything else.",
-      "reflexArmorHint": "Includes the armor check penalty {acp}."
+      "reflexArmorHint": "Includes the armor check penalty {acp}.",
+      "campaignQualities": "Campaign qualities",
+      "campaignQualitiesHint": "The season's campaign qualities and this mission's. The GC sets them in the settings and the mission ledger.",
+      "noCampaignQualities": "None",
+      "liquidationMissions": "Targeted for {count} mission(s) in a row.",
+      "actionDiceAwarded": "The GC has awarded {count} this serial (25 XP each).",
+      "subplotAwarded": "Completion XP paid"
     },
     "warnings": {
       "pointBuyRange": "{count} bought attribute score(s) are outside 8–18.",
@@ -1860,7 +1866,8 @@
         "build": "Stat block",
         "combat": "Combat",
         "skills": "Skills",
-        "notes": "Notes"
+        "notes": "Notes",
+        "disposition": "Disposition"
       },
       "categories": {
         "standard": "Standard NPC",
@@ -2923,6 +2930,642 @@
         "seduction": {
           "predator": "The Prey's disposition toward the Predator becomes Helpful.",
           "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission."
+        }
+      }
+    },
+    "crossroads": {
+      "title": "Crossroads Title",
+      "hint": "The highest Crossroads Title earned (Table 1.16, p56). Weathered and Crafty add XP each mission; Seasoned and Hardened add dice each session.",
+      "none": "None",
+      "seasoned": "Seasoned",
+      "weathered": "Weathered",
+      "hardened": "Hardened",
+      "crafty": "Crafty",
+      "current": "Now: +{xp}% XP each mission and +{dice} action dice each session."
+    },
+    "campaign": {
+      "appTitle": "Campaign Qualities",
+      "menuName": "Campaign qualities",
+      "menuLabel": "Choose qualities",
+      "menuHint": "The season's campaign qualities (p407–410), which bend the rules to suit a genre.",
+      "intro": "Qualities ticked here are in play all season and change every mission's XP. A mission's own qualities go in the mission ledger.",
+      "genre": "Genre",
+      "applyGenre": "Add genre's",
+      "applyGenreHint": "Tick the qualities the book suggests for this genre, as well as any already ticked.",
+      "clear": "Clear",
+      "xp": "{xp} XP",
+      "gcDice": "{count} GC dice",
+      "gcDiceHint": "The GC may add this quality to a mission in its Intel Phase for these dice, without changing the XP.",
+      "seasonsOnly": "Seasons only",
+      "applied": "Applied",
+      "appliedHint": "The system applies what this quality does, or most of it.",
+      "reminder": "Reminder",
+      "reminderHint": "The system doesn't apply this quality; it's listed for the table to remember.",
+      "year": "Historical year",
+      "yearHint": "The year a historical season is set in, which scales money (Table 7.4, p409).",
+      "money": "Money ×{multiplier}",
+      "seasonXp": "Each mission {xp} XP",
+      "save": "Save",
+      "saved": "Campaign qualities saved ({count} in play).",
+      "conflict": "{a} and {b} can't both be in play.",
+      "inPlayHint": "Campaign qualities in play this mission.",
+      "dcShift": "The campaign moves this DC {change}.",
+      "dcShiftFloor": "The campaign moves this DC {change}, but no lower than {minimum}.",
+      "genres": {
+        "apocalyptic": "Apocalyptic",
+        "chopSockey": "Martial arts",
+        "conspiracy": "Conspiracy",
+        "espionage": "Espionage",
+        "horror": "Horror",
+        "lightHearted": "Light-hearted",
+        "military": "Military",
+        "nearFuture": "Near future",
+        "pulp": "Pulp",
+        "street": "Street",
+        "western": "Western"
+      },
+      "qualities": {
+        "bigBudget": {
+          "name": "Big budget",
+          "text": "Every gear pick is a Caliber higher, NPCs' too (a pick past V brings an extra Caliber I item instead). Player and special characters start with 4 more Wealth."
+        },
+        "blackAndWhite": {
+          "name": "Black and white",
+          "text": "Everyone is Good or Evil. Acting against the other side earns +2 at the GC's call, and a fine deed true to one's side earns an action die."
+        },
+        "bleak": {
+          "name": "Bleak",
+          "text": "Player characters start each session with 2 fewer action dice, and their dice never explode. Uses tied to starting dice are unchanged."
+        },
+        "blockbuster": {
+          "name": "Blockbuster",
+          "text": "Blast increments are tripled. A player character's successful save for half takes nothing instead, and interrupted blasts don't add damage."
+        },
+        "bloodbath": {
+          "name": "Bloodbath",
+          "text": "A player or special character's threat on a hit becomes a critical hit on its own unless the attacker pays 1 action die to stop it."
+        },
+        "bottomlessClip": {
+          "name": "Bottomless clip",
+          "text": "A weapon that carries 5 or more shots never runs dry."
+        },
+        "bulletproof": {
+          "name": "Bulletproof",
+          "text": "Activating a critical injury on a player or special character costs 1 more die. The massive damage save starts at 36 damage, and the −9 wounds risk at 61. Medicine DCs drop 5 and their error ranges 2."
+        },
+        "cakewalk": {
+          "name": "Cakewalk",
+          "text": "Every skill DC drops 5 (not below 10). In the Intel Phase each agent may pick up to their Int modifier in checks with 2 less error range and quick taking 10 this mission."
+        },
+        "catchPhrase": {
+          "name": "Catch phrase",
+          "text": "Once a session, after a threat, a character may spend a free action on their catch phrase for a morale bonus to Defense and Resist checks."
+        },
+        "theCircuit": {
+          "name": "The circuit",
+          "text": "Any feat choice a player character makes may go on a Chase feat."
+        },
+        "clandestine": {
+          "name": "Clandestine",
+          "text": "Any feat choice a player character makes may go on a Covert feat."
+        },
+        "comedyOfErrors": {
+          "name": "Comedy of errors",
+          "text": "Every skill DC rises 5. Checks keyed on a character's lowest attribute widen their error range by 2, no more than 2 dice may activate a skill error, and taking 10 takes 4 times as long. It applies to NPCs too."
+        },
+        "commonSpectacle": {
+          "name": "Common spectacle",
+          "text": "A skill check result of 60 is a Triumph, but a Triumph adds only 5% XP."
+        },
+        "corrupt": {
+          "name": "Corrupt",
+          "text": "The GC can't make bribed characters honorable, and honor code exposure costs half as much (rounded down)."
+        },
+        "diplomatic": {
+          "name": "Diplomatic",
+          "text": "A positive disposition's check bonus is 1 higher for player and special characters."
+        },
+        "eliteOps": {
+          "name": "Elite ops",
+          "text": "Any feat choice a player character makes may go on a Basic Skill feat."
+        },
+        "faction": {
+          "name": "Faction",
+          "text": "Every player character works for one organization: Faction gear rules, and Reputation only."
+        },
+        "fastAttributes": {
+          "name": "Fast attributes",
+          "text": "An attribute point every 3 Career Levels instead of 4."
+        },
+        "fastFeats": {
+          "name": "Fast feats",
+          "text": "A feat every 2 Career Levels instead of 3."
+        },
+        "fastGrowth": {
+          "name": "Fast growth",
+          "text": "Each level needs half the XP (rounded down), and up to 2 levels may be taken between missions."
+        },
+        "fastInterests": {
+          "name": "Fast Interests",
+          "text": "An Interest every 3 Career Levels instead of 4."
+        },
+        "fastProficiencies": {
+          "name": "Fast proficiencies",
+          "text": "A proficiency every Career Level instead of every 2."
+        },
+        "featPurchase": {
+          "name": "Feat purchase",
+          "text": "After a mission a player character may give up 1,000 XP × Career Level for a feat, keeping the XP their level needs."
+        },
+        "fragile": {
+          "name": "Fragile",
+          "text": "After Level 1, player and special characters gain only 2, 3 or 4 vitality a level, for a d8, d10 or d12 vitality die."
+        },
+        "freelance": {
+          "name": "Freelance",
+          "text": "Every player character works with a network of supporters: Freelance gear rules, and Net Worth only."
+        },
+        "gladiators": {
+          "name": "Gladiators",
+          "text": "CQB range reaches 20 ft. Everyone gains Defense against ranged attacks equal to their Melee and Unarmed feats, and nobody may break into a Stand Off."
+        },
+        "theGreatGame": {
+          "name": "The great game",
+          "text": "Any feat choice a player character makes may go on a Tradecraft feat."
+        },
+        "gritty": {
+          "name": "Gritty",
+          "text": "Activating a critical injury on a player or special character costs 1 die less. The massive damage save starts at 16 damage, and the −9 wounds risk at 26. Medicine DCs rise 5 and their error ranges 2."
+        },
+        "guerillaWarfare": {
+          "name": "Guerilla warfare",
+          "text": "Any feat choice a player character makes may go on a Terrain feat."
+        },
+        "gunmen": {
+          "name": "Gunmen",
+          "text": "CQB range reaches 60 ft. and range increments double. Aim and Brace last while nobody Runs or breaks line of sight."
+        },
+        "historical": {
+          "name": "Historical",
+          "text": "The season is set in one year: items not yet invented count as gadgets a Caliber higher, and money scales by Table 7.4."
+        },
+        "hybrid": {
+          "name": "Hybrid",
+          "text": "Each player character is either a Faction character or a Freelancer, with that one's gear rules and standing."
+        },
+        "jackOfAllTrades": {
+          "name": "Jack-of-all-trades",
+          "text": "Every skill is a class skill for every class. Skill points are unchanged."
+        },
+        "theMarket": {
+          "name": "The market",
+          "text": "Any feat choice a player character makes may go on a Gear feat."
+        },
+        "mellow": {
+          "name": "Mellow",
+          "text": "All stress damage is halved (rounded down, at least 1)."
+        },
+        "mercenary": {
+          "name": "Mercenary",
+          "text": "Any feat choice a player character makes may go on a Basic Combat feat."
+        },
+        "modular": {
+          "name": "Modular",
+          "text": "At creation a player may trade 2 attribute points for a feat, or a feat for 2 attribute points."
+        },
+        "omniCompetent": {
+          "name": "Omni-competent",
+          "text": "No result caps, every check is active, and each skill check penalty is halved (at least −1)."
+        },
+        "paranoid": {
+          "name": "Paranoid",
+          "text": "Player and special characters gain +4 morale on stealth checks for surprise; everyone takes −4 morale on checks to shift a disposition or talk someone into acting."
+        },
+        "rareSpectacle": {
+          "name": "Rare spectacle",
+          "text": "A Triumph needs a skill check result of 90."
+        },
+        "revolvingDoor": {
+          "name": "Revolving door",
+          "text": "A player character who dies in a standard scene, body intact, may return next mission for 200 Reputation or $10,000,000."
+        },
+        "routine": {
+          "name": "Routine",
+          "text": "No Crossroads Subplots."
+        },
+        "shoeStringBudget": {
+          "name": "Shoe string budget",
+          "text": "Every gear pick is a Caliber lower, NPCs' too (below I, it's lost). Each player character starts with a Debt Subplot."
+        },
+        "slowAttributes": {
+          "name": "Slow attributes",
+          "text": "An attribute point every 5 Career Levels instead of 4."
+        },
+        "slowFeats": {
+          "name": "Slow feats",
+          "text": "A feat every 4 Career Levels instead of 3."
+        },
+        "slowGrowth": {
+          "name": "Slow growth",
+          "text": "Each level needs twice the XP."
+        },
+        "slowInterests": {
+          "name": "Slow Interests",
+          "text": "An Interest every 5 Career Levels instead of 4."
+        },
+        "slowProficiencies": {
+          "name": "Slow proficiencies",
+          "text": "A proficiency every 4 Career Levels instead of every 2."
+        },
+        "smallScreen": {
+          "name": "Small screen",
+          "text": "Player characters buy attributes with 32 points, and none starts above 18, the Talent included."
+        },
+        "soap": {
+          "name": "Soap",
+          "text": "Each character may have 1 more Subplot at once."
+        },
+        "speedFrame": {
+          "name": "Speed-frame",
+          "text": "Complex Tasks need 1 fewer Challenge (at least 1), and each Lead Advantage in a Dramatic Conflict does 1 more."
+        },
+        "spirited": {
+          "name": "Spirited",
+          "text": "Player characters start each session with 2 more action dice, a die size bigger, and their dice explode on a 1 as well. Uses tied to starting dice are unchanged."
+        },
+        "strangeProvidence": {
+          "name": "Strange providence",
+          "text": "Any feat choice a player character makes may go on a Chance feat."
+        },
+        "styleOverSubstance": {
+          "name": "Style over substance",
+          "text": "Any feat choice a player character makes may go on a Style feat."
+        },
+        "subtle": {
+          "name": "Subtle",
+          "text": "Every attack check takes −1, NPCs' too."
+        },
+        "tense": {
+          "name": "Tense",
+          "text": "All stress damage is doubled, and nobody may take 10."
+        },
+        "thriller": {
+          "name": "Thriller",
+          "text": "Complex Tasks need 1 more Challenge, and each Lead result in a Dramatic Conflict does 1 less (not below 0)."
+        },
+        "violent": {
+          "name": "Violent",
+          "text": "Every attack's threat range widens by 2, NPCs' too."
+        },
+        "virtuous": {
+          "name": "Virtuous",
+          "text": "Honor code exposure costs twice as much."
+        },
+        "wireFu": {
+          "name": "Wire fu",
+          "text": "Player and special characters may move in any direction, even up walls or through the air; ending off solid ground they fall, taking half falling damage."
+        }
+      }
+    },
+    "disposition": {
+      "title": "Disposition",
+      "agent": "Agent",
+      "grade": "Disposition",
+      "intimacy": "Intimacy",
+      "intimacyHint": "Blend/Stealth, Bluff/Deception, Impress/Influence and Performance, Intimidate/Coercion and Domination, and Networking/Endorsement checks aimed at this NPC (p459).",
+      "fondness": "Fondness",
+      "fondnessHint": "Bribe, Cultures/Communication, Impress/Persuasion, Medicine/Therapy, Networking/Mediation, Sense Motive/Innuendo, Streetwise/Haggle and Tactics/Rally checks aimed at this NPC (p459).",
+      "loyalty": "Loyalty",
+      "loyaltyHint": "The d20 roll or less for this NPC to side with the agent in an unprompted choice.",
+      "combat": "Combat",
+      "combatHint": "The Impress/Persuasion DC to talk this NPC into a fight, then the d20 roll or less for it to join one on its own.",
+      "priority": "Priority",
+      "priorityHint": "What the time for Disposition-tagged checks aimed at this NPC is multiplied by (rounded up).",
+      "errorRange": "error +{value}",
+      "threatRange": "threat +{value}",
+      "startedAt": "(from {grade})",
+      "startHint": "Where this disposition began the mission. It may move no more than 2 grades from there this mission.",
+      "limitHint": "A disposition moves at most 2 grades a mission. Hold Shift while choosing to set it outright.",
+      "limited": "{name}'s disposition can't move more than 2 grades this mission.",
+      "rollJoin": "Roll to join a fight",
+      "joins": "{name} ({grade} toward {toward}) rolled {roll} against {target}: joins the fight.",
+      "staysOut": "{name} ({grade} toward {toward}) rolled {roll} against {target}: stays out of the fight.",
+      "villain": "{name} is a villain, and villains ignore disposition.",
+      "immune": "Villains ignore disposition (p459).",
+      "noAgents": "No player owns an agent yet.",
+      "triumphOnly": "Triumph",
+      "useOnCheck": "{name} is {grade}",
+      "useOnCheckHint": "Apply the targeted NPC's disposition toward this agent, if the check is one it affects.",
+      "grades": {
+        "helpful": "Helpful",
+        "supportive": "Supportive",
+        "friendly": "Friendly",
+        "intrigued": "Intrigued",
+        "neutral": "Neutral",
+        "aloof": "Aloof",
+        "unfriendly": "Unfriendly",
+        "hostile": "Hostile",
+        "adversarial": "Adversarial"
+      }
+    },
+    "mission": {
+      "appTitle": "Mission Ledger",
+      "ledger": "Mission ledger",
+      "ledgerHint": "Design the mission's XP reward, charge exposure, and pay the agents out (p428–442).",
+      "name": "Mission",
+      "untitled": "Untitled mission",
+      "scenes": "Scenes",
+      "scenesHint": "The mission's scenes, 3 on average. Each should produce about 500 XP and no more than 750.",
+      "dramaticScenes": "Dramatic scenes",
+      "dramaticHint": "Dramatic scenes scripted. The first is free, each more adds 100 XP, and none takes 50 off (p437).",
+      "threatTag": "TL {value}",
+      "npcs": "Antagonists",
+      "npcsHint": "Drag NPCs here. Each type counts once.",
+      "noNpcs": "No antagonists yet.",
+      "npcTwice": "{name} is already on the ledger; each NPC type counts once.",
+      "onlyNpcs": "Only NPCs can be antagonists on the ledger.",
+      "xp": "XP",
+      "xpValue": "{xp} XP",
+      "scene": "Scene",
+      "objectives": "Objectives",
+      "addObjective": "Add an objective",
+      "noObjectives": "No objectives yet.",
+      "objectiveType": "Type",
+      "grade": "Grade",
+      "critical": "Critical",
+      "criticalHint": "A critical objective: failing it brings exposure. The first is free, each more adds 25 XP, and none takes 50 off (p437).",
+      "secondary": "Secondary",
+      "secondaryHint": "Not needed to finish the mission. Secondary objectives should be no more than a fifth of the objectives' XP (p432).",
+      "label": "Details",
+      "complications": "Complications",
+      "exposureObjectives": "Exposure objectives",
+      "recommended": "The book recommends this for every mission.",
+      "gearRestrictionsTitle": "Gear restrictions",
+      "addGearRestriction": "Add a gear restriction",
+      "ignored": "Ignored",
+      "securityTitle": "Security",
+      "addSecurity": "Add a security device",
+      "pr": "PR",
+      "dice": "Dice",
+      "timeLimit": "Time limit (+50)",
+      "qualitiesTitle": "Campaign qualities",
+      "noQualities": "No campaign qualities in play.",
+      "qualitySeason": "season",
+      "qualityScripted": "scripted",
+      "qualityInPlay": "added in play",
+      "script": "Script",
+      "scriptHint": "Script the quality into the mission: it changes the XP reward (p437).",
+      "inPlay": "Add in play",
+      "inPlayHint": "Add the quality during the Intel Phase for its GC dice: no change to the XP reward (p400).",
+      "seasonsOnly": "That quality is for whole seasons only; choose it in the campaign qualities settings.",
+      "qualityTwice": "That quality is already in play.",
+      "noGcCost": "That quality can't be added during a mission for GC dice.",
+      "bundle": "Mission bundle",
+      "bundleHint": "Each pick takes 10 × its Caliber off the base XP, each Common Item 1 (p431).",
+      "bundlePicks": "Caliber {caliber} picks",
+      "commonItems": "Common Items",
+      "baseXp": "Base XP",
+      "sceneTotal": "Scene {scene}: {xp}",
+      "rewards": "Rewards",
+      "triumph": "Triumph scored",
+      "triumphHint": "Someone on the team scored a Triumph this mission: everyone gains 10% more XP (p99).",
+      "multiplierHint": "The base XP is multiplied by the lower of Career Level and Threat Level; after it, the Triumph and Crossroads bonus.",
+      "awarded": "Dice",
+      "awardedHint": "Action dice the GC awarded this agent this mission: 25 XP each, at most 25 × Career Level (p442).",
+      "subplots": "Subplots",
+      "subplotsHint": "Active Subplots (25 XP × TL each) and Subplots completed this mission (100 XP × TL each) (p55). Leave blank to count them from the agent's Dossier.",
+      "subplotsActive": "Active Subplots",
+      "subplotsCompleted": "Subplots completed",
+      "adjustmentHint": "Any other XP the GC adds or takes off.",
+      "accomplishmentTitle": "Accomplishment",
+      "accomplishmentHint": "The agent's Profession/Accomplishment check against DC {dc} (p148).",
+      "standingReward": "Reward",
+      "level": "CL {level}",
+      "exposureHint": "Charge this agent with an exposure infraction.",
+      "noAgents": "No player owns an agent yet.",
+      "clear": "Clear",
+      "clearConfirm": "Clear the ledger without paying anything out?",
+      "award": "Award",
+      "awardConfirm": "Pay this mission out to {count} agents? Their XP and Reputation or Net Worth rise, their awarded dice start again, and the ledger clears.",
+      "cardTitle": "Mission complete: {name}",
+      "baseTag": "Base {xp} XP",
+      "reputationValue": "{value} Reputation",
+      "netWorthValue": "{value} Net Worth",
+      "infraction": "Infraction",
+      "preventing": "Stopping something as bad",
+      "preventingHint": "Committed to stop an infraction at least as bad: half the penalty, rounded up (p437).",
+      "noExposure": "This mission has no exposure objectives.",
+      "exposureTitle": "Exposure: {name}",
+      "charge": "Charge",
+      "charged": "{name}: {infraction}, {loss}.",
+      "markedForDeath": "{name} is targeted for liquidation: rolled {roll} against {target}, a Marked for Death event comes (p442).",
+      "notMarked": "{name} is targeted for liquidation: rolled {roll} against {target}, no event this mission (p442).",
+      "standing": {
+        "burned": "Burned: no mission gear or resources until Reputation or Net Worth is above 0 (p442).",
+        "targeted": "Targeted for liquidation: burned, and a Marked for Death event may come at each mission's start (p442)."
+      },
+      "parts": {
+        "npcs": "Antagonists",
+        "objectives": "Objectives",
+        "bundle": "Mission bundle",
+        "criticalObjectives": "Critical objectives",
+        "dramaticScenes": "Dramatic scenes",
+        "exposure": "Exposure objectives",
+        "gear": "Gear restrictions",
+        "security": "Security",
+        "timeLimit": "Time limit",
+        "qualities": "Campaign qualities"
+      },
+      "warnings": {
+        "overScene": "Scene {scene} comes to {xp} XP, over the {limit} the book advises.",
+        "overAverage": "The mission comes to more than {limit} XP a scene.",
+        "secondary": "Secondary objectives are more than a fifth of the objectives' XP.",
+        "gearRestrictions": "The book advises no more than one gear restriction a mission."
+      },
+      "accomplishment": {
+        "none": "Not made",
+        "success": "Success",
+        "threat": "Threat",
+        "critical": "Critical success",
+        "error": "Error"
+      },
+      "objectiveTypes": {
+        "crucialSkillCheck": "Crucial skill check",
+        "aidAdvise": "Aid/Advise",
+        "acquire": "Acquire",
+        "capture": "Capture",
+        "confirm": "Confirm",
+        "contain": "Contain",
+        "defend": "Defend",
+        "destroy": "Destroy",
+        "distract": "Distract",
+        "evade": "Evade",
+        "infiltrate": "Infiltrate",
+        "investigate": "Investigate",
+        "neutralize": "Neutralize",
+        "observe": "Observe",
+        "recruit": "Recruit",
+        "repair": "Repair",
+        "rescue": "Rescue",
+        "sting": "Sting",
+        "test": "Test",
+        "transport": "Transport"
+      },
+      "gearRestrictions": {
+        "onePickPlayer": "−1 pick (player's choice)",
+        "onePickGc": "−1 pick (GC's choice)",
+        "twoPicksPlayer": "−2 picks (player's choice)",
+        "twoPicksGc": "−2 picks (GC's choice)",
+        "threePicksPlayer": "−3 picks (player's choice)",
+        "threePicksGc": "−3 picks (GC's choice)",
+        "weapons": "12 weapons only",
+        "gadgets": "12 Mechanisms only"
+      },
+      "deviceGroups": {
+        "locks": "Locks",
+        "sensors": "Sensors",
+        "traps": "Traps"
+      },
+      "devices": {
+        "badgeReader": "Badge/card reader",
+        "carDoorLock": "Car door lock",
+        "combinationLock": "Combination lock",
+        "deadBolt": "Dead bolt",
+        "doorHinge": "Door hinge",
+        "keypadLock": "Electronic keypad",
+        "printScanner": "Finger/palm print scanner",
+        "maglock": "Maglock",
+        "padlock": "Padlock",
+        "puzzleBox": "Puzzle box",
+        "retinalScanner": "Retinal/DNA scanner",
+        "safeLock": "Safe lock",
+        "signatureAnalyzer": "Signature analyzer",
+        "tumblerLock": "Tumbler lock",
+        "vaultLock": "Vault lock",
+        "voicePrintScanner": "Voice print scanner",
+        "chemicalSniffer": "Chemical sniffer",
+        "circuitWires": "Circuit wires",
+        "contactPlate": "Contact plate",
+        "heatSensor": "Heat sensor",
+        "metalDetector": "Metal detector",
+        "motionSensor": "Motion sensor",
+        "noiseSensor": "Noise sensor",
+        "pressurePlate": "Pressure plate",
+        "tripwire": "Tripwire",
+        "laserTripwire": "Laser tripwire",
+        "vibrationSensor": "Vibration sensor",
+        "videoCamera": "Video camera",
+        "xRayCheckpoint": "X-ray checkpoint",
+        "acidJet": "Acid jet",
+        "explosive": "Automated weapon, explosive",
+        "handgun": "Automated weapon, handgun",
+        "rifle": "Automated weapon, rifle",
+        "tactical": "Automated weapon, tactical",
+        "bearTrap": "Bear trap",
+        "cageTrap": "Cage trap",
+        "crushingWall": "Crushing wall",
+        "spikedCrushingWall": "Crushing wall, spiked",
+        "electrifiedSurface": "Electrified surface",
+        "fireJet": "Fire jet",
+        "floodingChamber": "Flooding chamber",
+        "gasVent": "Gas vent",
+        "buzzSaw": "Hydraulic buzz-saw",
+        "klaxon": "Klaxon",
+        "laserMesh": "Laser mesh",
+        "laserTurret": "Laser turret",
+        "netGun": "Net gun",
+        "pit": "Pit",
+        "spikedPit": "Pit, spiked",
+        "poisonDart": "Poison dart",
+        "springBlade": "Spring-loaded blade",
+        "springRam": "Spring-loaded ram",
+        "steamJet": "Steam jet",
+        "strobeFlash": "Strobe flash",
+        "ultrasonicSiren": "Ultrasonic siren"
+      },
+      "openDc": "Open DC {dc}",
+      "damageSave": "Damage save {bonus}",
+      "awareness": "Awareness {bonus}",
+      "detectDc": "Detect DC {dc}",
+      "disableDc": "Disable DC {dc}",
+      "exposure": {
+        "honorCode": "Honor code",
+        "incidents": "Avoid incidents",
+        "noise": "Avoid noise",
+        "critical": "Critical objectives",
+        "cooperation": "Cooperation",
+        "anonymity": "Anonymity"
+      },
+      "infractions": {
+        "honorCode": {
+          "theft": "Stole from a bystander",
+          "allowHarm": "Let bystanders or a responsibility come to harm",
+          "harm": "Harmed bystanders or a responsibility",
+          "allowBrutality": "Let someone use brutal force",
+          "kill": "Killed bystanders or destroyed a responsibility",
+          "brutality": "Used brutal force"
+        },
+        "incidents": {
+          "isolated": "Caused an isolated incident",
+          "localized": "Caused a local incident",
+          "citywide": "Caused a citywide incident",
+          "national": "Caused a national incident",
+          "international": "Caused an international incident"
+        },
+        "noise": {
+          "noticed10": "Seen acting suspiciously by up to 10 people",
+          "noticed100": "Seen acting suspiciously by 11–100 people",
+          "noticed500": "Seen acting suspiciously by up to 500 people",
+          "noticed1000": "Seen acting suspiciously by up to 1,000 people",
+          "noticedMore": "Seen acting suspiciously by more than 1,000 people",
+          "recordedCivilian": "Suspicious act recorded by a civilian",
+          "recordedLocalNews": "Suspicious act recorded by local news",
+          "recordedNationalNews": "Suspicious act recorded by national news",
+          "drawSmall": "Drew a Small or smaller weapon in public",
+          "drawMedium": "Drew a Medium weapon in public",
+          "drawLarge": "Drew a Large or bigger weapon in public",
+          "attackOneHanded": "Attacked with a 1-handed melee weapon in public",
+          "attackTwoHandedOrRanged": "Attacked with a 2-handed melee or ranged weapon in public",
+          "attackExplosive": "Attacked with an explosive or tactical weapon in public",
+          "breakVehicle": "Wrecked a public vehicle or item up to Large",
+          "breakBuilding": "Wrecked a public building or Huge or bigger item"
+        },
+        "critical": {
+          "failedGrade1": "Failed a grade I critical objective",
+          "failedGrade2": "Failed a grade II critical objective",
+          "failedGrade3": "Failed a grade III critical objective",
+          "failedGrade4": "Failed a grade IV critical objective",
+          "failedGrade5": "Failed a grade V critical objective"
+        },
+        "cooperation": {
+          "betrayTeammate": "Betrayed a teammate",
+          "attackTeammate": "Attacked a teammate",
+          "refuseAssignment": "Refused an assignment",
+          "betrayNetwork": "Betrayed their Faction or network",
+          "attackNetwork": "Attacked their Faction or network"
+        },
+        "anonymity": {
+          "identified10": "Identified by up to 10 people",
+          "identified100": "Identified by 11–100 people",
+          "identified500": "Identified by up to 500 people",
+          "identified1000": "Identified by up to 1,000 people",
+          "identifiedMore": "Identified by more than 1,000 people",
+          "identifiedOperative": "Identified by an enemy operative",
+          "identifiedOrganization": "Identified by an enemy organization or nation",
+          "linkedSuspicious": "Linked to suspicious activity",
+          "linkedCriminal": "Linked to criminal activity",
+          "teammateIdentified": "Got a teammate identified",
+          "teammateSuspicious": "Got a teammate linked to suspicious activity",
+          "teammateCriminal": "Got a teammate linked to criminal activity",
+          "networkIdentified": "Got their Faction or network identified",
+          "networkSuspicious": "Got their organization linked to suspicious activity",
+          "networkCriminal": "Got their organization linked to criminal activity",
+          "prototypeLost": "Let a prototype or unique item fall to the enemy",
+          "minorEvidence": "Left minor evidence behind",
+          "moderateEvidence": "Left moderate evidence behind",
+          "majorEvidence": "Left major evidence behind",
+          "jailedMinor": "Jailed for a minor crime",
+          "jailedFelony": "Jailed for a felony"
         }
       }
     },

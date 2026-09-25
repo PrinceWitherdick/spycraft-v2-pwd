@@ -18,11 +18,23 @@ export const SETTINGS = Object.freeze({
 	// Dramatic Conflicts by id (module/actions/conflict.js), kept by the active GM.
 	conflicts: "conflicts",
 	// The GM's own record of Strategies picked but not yet revealed. It's per client, so no player can read it.
-	conflictPicks: "conflictPicks"
+	conflictPicks: "conflictPicks",
+	// The season's campaign qualities and the historical year (module/actions/campaign.js).
+	campaign: "campaign",
+	// The mission ledger: objectives, complications, NPCs and rewards (module/apps/MissionLedger.js).
+	mission: "mission",
+	// Missions already rewarded, newest last.
+	missionLog: "missionLog"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
 export const CONFLICT_HOOK = `${SYSTEM_ID}.conflicts`;
+
+/** Hook fired when the campaign qualities in play change, the season's or the mission's. */
+export const CAMPAIGN_HOOK = `${SYSTEM_ID}.campaign`;
+
+/** Hook fired when the mission ledger changes. */
+export const MISSION_HOOK = `${SYSTEM_ID}.mission`;
 
 /** Called during init. */
 export function registerSettings() {
@@ -63,6 +75,25 @@ export function registerSettings() {
 		onChange: () => Hooks.callAll(CONFLICT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: { qualities: [], year: null },
+		onChange: () => Hooks.callAll(CAMPAIGN_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.mission, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: () => {
+			Hooks.callAll(MISSION_HOOK);
+			// The mission's own qualities are in play too.
+			Hooks.callAll(CAMPAIGN_HOOK);
+		}
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
 }
 
 /**

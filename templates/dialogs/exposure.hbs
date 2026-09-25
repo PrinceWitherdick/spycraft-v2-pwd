@@ -1,0 +1,23 @@
+<div class="spycraft-exposure-dialog">
+	{{#if groups.length}}
+	<div class="form-group">
+		<label for="spycraft-exposure-infraction">{{localize "spycraft.mission.infraction"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-exposure-infraction" name="infraction">
+				{{#each groups}}
+				<optgroup label="{{label}}">
+					{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+				</optgroup>
+				{{/each}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-exposure-preventing">{{localize "spycraft.mission.preventing"}}</label>
+		<div class="form-fields"><input id="spycraft-exposure-preventing" type="checkbox" name="preventing"></div>
+		<p class="hint">{{localize "spycraft.mission.preventingHint"}}</p>
+	</div>
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.mission.noExposure"}}</p>
+	{{/if}}
+</div>

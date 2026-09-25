@@ -15,11 +15,13 @@ import { endScene } from "../actions/scene.js";
 import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { CALIBERS } from "../config.js";
-import { t } from "../i18n.js";
+import { qualityName, t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../rules/action-dice.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { activeQualityKeys } from "../actions/campaign.js";
+import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /** The highest mission Caliber. */
@@ -48,7 +50,8 @@ export class GcDicePanel extends SingletonApp {
 			adjustAgent: GcDicePanel.#onAdjustAgent,
 			rollDie: GcDicePanel.#onRollDie,
 			endScene: GcDicePanel.#onEndScene,
-			dealDamage: GcDicePanel.#onDealDamage
+			dealDamage: GcDicePanel.#onDealDamage,
+			ledger: () => MissionLedger.open()
 		}
 	};
 
@@ -89,6 +92,8 @@ export class GcDicePanel extends SingletonApp {
 			threatLevelMin: range.min,
 			threatLevelMax: range.max,
 			dramatic: getSetting(SETTINGS.dramaticScene),
+			// The campaign qualities in play, the season's and the mission's (p407).
+			campaign: activeQualityKeys().map(qualityName).sort((a, b) => a.localeCompare(b, game.i18n.lang)).join(", "),
 			agents: agents.map((actor) => ({
 				id: actor.id,
 				name: actor.name,

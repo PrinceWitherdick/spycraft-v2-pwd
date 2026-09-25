@@ -1,4 +1,12 @@
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
+import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
+import { awardMission, chargeExposure } from "./module/actions/mission.js";
+import { setDisposition } from "./module/actions/disposition.js";
+import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
+import { MissionLedger } from "./module/apps/MissionLedger.js";
+import * as campaignRules from "./module/rules/campaign-qualities.js";
+import * as dispositionRules from "./module/rules/disposition.js";
+import * as missionRules from "./module/rules/mission.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { registerStatusEffects } from "./module/actions/conditions.js";
 import { registerConflicts, startConflict } from "./module/actions/conflict.js";
@@ -6,6 +14,7 @@ import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerInitiative } from "./module/actions/initiative.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { rollSave } from "./module/actions/save.js";
+import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
@@ -31,7 +40,7 @@ import * as initiativeRules from "./module/rules/initiative.js";
 import { deriveNpc, npcXp } from "./module/rules/npc.js";
 import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
-import { registerSettings } from "./module/settings.js";
+import { CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from "./module/settings.js";
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
@@ -115,12 +124,24 @@ Hooks.once("init", () => {
 	registerThreatLevel();
 	registerConflicts();
 	registerConflictTracker();
+	registerCampaign();
+
+	// Game Control tools (M8): the season's campaign qualities.
+	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
+		name: "spycraft.campaign.menuName",
+		label: "spycraft.campaign.menuLabel",
+		hint: "spycraft.campaign.menuHint",
+		icon: "fa-solid fa-masks-theater",
+		type: CampaignQualitiesApp,
+		restricted: true
+	});
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = {
 		rules: {
 			...coreTables, ...checkRules, ...actionDiceRules, ...combatRules, ...conditionRules, ...damageRules, ...initiativeRules,
-			...npcTables, deriveAgent, deriveNpc, npcXp, parseStatBlock, CHECKS, conflicts: conflictRules, STRATEGIES
+			...npcTables, deriveAgent, deriveNpc, npcXp, parseStatBlock, CHECKS, conflicts: conflictRules, STRATEGIES,
+		campaign: campaignRules, mission: missionRules, disposition: dispositionRules
 		},
 		rollSkillCheck,
 		rollKnowledgeCheck,
@@ -131,7 +152,13 @@ Hooks.once("init", () => {
 		openGcDice: () => GcDicePanel.open(),
 		openGroupCheck: () => GroupCheckApp.open(),
 		openConflicts: () => ConflictTracker.open(),
-		startConflict
+		startConflict,
+		activeCampaign,
+		setDisposition,
+		chargeExposure,
+		awardMission,
+		openLedger: () => MissionLedger.open(),
+		openCampaign: () => CampaignQualitiesApp.open()
 	};
 });
 
@@ -147,6 +174,15 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		button: true,
 		visible: game.user.isGM,
 		onChange: () => GcDicePanel.open()
+	};
+	tools.spycraftLedger = {
+		name: "spycraftLedger",
+		title: "spycraft.mission.appTitle",
+		icon: "fa-solid fa-book-journal-whills",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: game.user.isGM,
+		onChange: () => MissionLedger.open()
 	};
 	tools.spycraftGroupCheck = {
 		name: "spycraftGroupCheck",
@@ -179,16 +215,18 @@ Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
 });
 
 // Agents judge their mission gear by the Caliber, so work them out again when it changes.
-Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => {
-	for (const actor of game.actors.filter((entry) => entry.type === "agent")) {
-		actor.reset();
-		// Re-render only sheets already open; reading `actor.sheet` would build one for every agent.
-		actor.render();
-	}
-});
+Hooks.on(`${SYSTEM_ID}.missionCaliber`, () => rederiveActors(game.actors.filter((entry) => entry.type === "agent")));
 
 // Keep the panel's numbers current as pools change.
 Hooks.on(`${SYSTEM_ID}.gcActionDice`, () => GcDicePanel.refresh());
+// The panel lists the campaign qualities in play; the ledger's rewards follow the agents.
+Hooks.on(CAMPAIGN_HOOK, () => GcDicePanel.refresh());
+Hooks.on(MISSION_HOOK, () => MissionLedger.refresh());
+// Paying a mission out updates every agent at once, so the ledger redraws once for the lot.
+const refreshLedger = foundry.utils.debounce(() => MissionLedger.refresh(), 100);
+Hooks.on("updateActor", (actor) => {
+	if (actor.type === "agent" || actor.type === "npc") refreshLedger();
+});
 Hooks.on("updateActor", (actor, change) => {
 	if (actor.type === "agent" && foundry.utils.hasProperty(change, "system.actionDice")) GcDicePanel.refresh();
 });
