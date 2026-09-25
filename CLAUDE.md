@@ -64,5 +64,5 @@ These match `../mythic-bastionland-pwd`.
 
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
-- `docs/ROADMAP.md`: milestones M1–M8.
+- `docs/ROADMAP.md`: milestones M1–M9.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

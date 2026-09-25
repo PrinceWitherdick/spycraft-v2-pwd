@@ -76,6 +76,15 @@ what they do.
 - **Range bands:** Melee (reach), CQB (up to 30 ft.), Long.
 - **Burst** lands 2 hits at 5 over Defense and 3 at 10 over. **Autofire** fires up to 10 volleys at
   −1 each and lands 1 hit plus 1 per 4 over Defense.
+- **Strafe** (p362–363): 9+ shots, up to a third of them as adjacent squares (max 10), 3 shots per
+  square, error +2, recoil doubled. One check against each target, each +2 Defense per square along
+  the chain (empty squares count); each hit takes standard damage; a critical goes to one target.
+- **Cover Fire** (p358): 5 shots, full action, a target within half maximum range and not in melee.
+  Will save DC 10 + ranged attack bonus; failure is −4 on attacks and skill checks for a round; failing
+  by 5+ lets the attacker spend 1 action die on a final attack (same firearm, no Aim).
+- **Suppressive Fire** (p363): 5 shots into an empty square within maximum range, error +1. For a
+  round, a final attack at −4 (no Aim, 1 shot each) on each opponent moving through, who also takes
+  −4 on attacks and skill checks until the shooter's next Initiative Count.
 
 ## Damage: special characters (p333+)
 

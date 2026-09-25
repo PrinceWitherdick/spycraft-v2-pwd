@@ -8,9 +8,10 @@ Entertainment Group or Crafty Games.
 
 ## Status
 
-**Early foundation (M0).** The system loads, and agents, NPCs, vehicles and items open on
-placeholder sheets. The core math tables are encoded and tested. See [docs/ROADMAP.md](docs/ROADMAP.md)
-for what comes next.
+**Milestones M1–M9 are built but not yet checked in a Foundry world.** That covers agents,
+checks and action dice, the character and gear compendiums, combat, NPCs, Dramatic Conflicts, the
+Game Control tools (campaign qualities, the mission ledger, disposition, and an optional importer),
+and organizations. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 
@@ -32,6 +33,12 @@ or setting.
 
 Keep your PDF **outside** Foundry's `Data` folder, because Foundry serves everything in `Data` to
 connected players.
+
+If you like, the optional importer (the **Import Book** macro in a GM's hotbar slot 0, or
+**Game Settings → Rulebook importer**) reads your PDF in the
+browser and saves each compendium entry's text from the book under `Data/spycraft-v2-pwd-book/`.
+Item sheets then show it under "From the book". The PDF is never uploaded. The saved text is
+yours: it's served like anything else in `Data`, so keep it to your own table.
 
 ## Development
 

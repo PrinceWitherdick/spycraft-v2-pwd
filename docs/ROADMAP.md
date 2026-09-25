@@ -17,6 +17,10 @@ each one are in `docs/design/architecture.md`; the rules are in `docs/rules/`.
 - Skills: ranks, focuses, fortes, class/cross-class cost, max ranks, result caps.
 - Character-creation helpers: point-buy validation, skill-point budget.
 - Faction (Reputation) or Freelance (Net Worth), and Lifestyle / Possessions / Spending Cash.
+- Checked against the record sheet (p501–502): player name, temporary scores beside the lasting
+  ones, Size on Defense, weapon and armor weight, armor Special, the Vehicle and Vehicle Weapon
+  boxes, campaign qualities, and Possessions on the Wealth tab. Initiative rolls from the sheet.
+  Fortes are Forte boxes beside their focus, each naming the part studied.
 
 The simplifications left for later are listed under "Derived stats (M1)" in
 `docs/design/architecture.md`.
@@ -56,6 +60,11 @@ The simplifications left for later are listed under "Gear (M4)" in `docs/design/
 - Attack checks from a Combat tab: Standard Attack, Autofire, Kick and Pummel, with Burst, Called
   Shot, Cheap Shot and Bounce; range, recoil, cover, flanking, melee fire and the weapon qualities
   that change an attack. Criticals by target, and Table 5.4's critical misses.
+- An agent's shots counted per weapon, with Reload from the stockpile it came with or from linked
+  ammunition, part-used magazines kept, shots given back when an attack's card is deleted, and a
+  refill at the end of the mission. Special ammunition's effects (p322–323) and Table 4.81's
+  hot-loaded and subsonic damage.
+- Strafe against several targets, Cover Fire with its Will save, Suppressive Fire, and final attacks.
 - Damage cards: the 17 damage types, DR, armor-piercing and resistance, vitality and wounds, the
   Table of Ouch, stress and subdual with their saves, standard NPC and vehicle Damage saves.
 - 44 conditions and the defensive stances as status effects, feeding the agent's and NPC's numbers.
@@ -95,9 +104,50 @@ The simplifications left for later are listed under "NPCs (M6)" in `docs/design/
 The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
 `docs/design/architecture.md`.
 
-## M8: Game Control tools and importer
-- Mission XP ledger, campaign qualities as world settings, disposition tracking.
-- Optional in-app PDF importer for flavor text and art (the Mythic Bastionland pattern).
+## M8: Game Control tools and importer (built; to be checked in a Foundry world)
+- All 60 campaign qualities as data, with their XP, GC dice and seasons-only flag, which exclude
+  each other, and the eleven genres' suggestions. The season's qualities are a world setting,
+  edited from the settings menu; a mission's are scripted or added in play from the ledger. About
+  half apply themselves: Table 1.3's pace, XP per level, point buy, action dice, the Triumph, massive
+  damage, Medicine, DCs, stress, attacks, ranges, class skills, vitality, Wealth, gear Caliber,
+  Subplots and allegiance. The rest are reminders.
+- A mission ledger for the GC. It covers antagonists (dragged in), Table 7.6's objectives,
+  complications (critical objectives, dramatic scenes, exposure objectives, Table 7.8's gear
+  restrictions, Table 7.9's security devices at a Power Rating, a time limit, scripted qualities)
+  and the mission bundle, with the 750-a-scene check. Each agent's XP comes from awarded dice, the
+  Career Level or Threat Level multiplier, a Triumph, a Crossroads Title and Subplots (counted
+  from the agent's Dossier, each completion paid once). Reputation or
+  Net Worth comes from Caliber, the Threat Level's shift and the Accomplishment check. Exposure is
+  charged from Table 7.7, burned and liquidation standing is tracked, and an Award button pays out
+  and logs the mission.
+- Disposition: each NPC's grade toward each agent, on a Disposition tab (Table 7.14), held to 2
+  grades a mission. It applies to Intimacy and Fondness checks against a targeted NPC, and there is
+  a join-the-fight roll. Villains are immune.
+- The optional importer reads the user's PDF in the browser with Foundry's pdf.js and finds each
+  compendium entry's own text. The text is saved outside `systems/` and shown on item sheets. It
+  found every feat, class and Talent in the second printing.
+
+The simplifications left for later are listed under "Game Control (M8)" in
+`docs/design/architecture.md`.
+
+## M9: Organizations (built; to be checked in a Foundry world)
+- An organization actor with its five Power Ratings (p391–397): goals from Table 6.18 with their
+  means, turning points from Table 6.19, each Image facet's awareness from Table 6.20, Sites from
+  Table 6.21 and each category's Tools Caliber. The sheet checks the choices against the Ratings and
+  shows the total, the market value and Table 6.22's Agency pool.
+- Agents and NPCs belong to one organization at a time, dropped on its sheet or picked on their own.
+  Leaders and members see their bonus cover identity and legal immunity.
+- Tools limit a Faction agent's gear and Request checks. An operational Site gives +4 and half the
+  delivery time on its Request checks. Turning points add +2 to each die a member boosts their check
+  with. The leaders grant one member 2 action dice per goal once a session. Image changes Canvass
+  Area and Research checks aimed at a facet.
+- Dramatic Conflicts take a side's Ratings from its organization.
+- The Science (Economy) check founds or grows one from Table 2.39, and a subsidiary spins off at 5
+  in every Rating.
+- The four sample Agencies as a compendium.
+
+The simplifications left for later are listed under "Organizations (M9)" in
+`docs/design/architecture.md`.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

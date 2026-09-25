@@ -90,10 +90,23 @@ designation, but give them generic names if they're ever shipped.
 ## Disposition (Table 7.14)
 
 - Each NPC has a **disposition** toward each PC. From best to worst: Helpful, Supportive, Friendly,
-  Neutral, Aloof, Unfriendly, Hostile.
+  Intrigued, Neutral, Aloof, Unfriendly, Hostile, Adversarial. All start Neutral.
 - Each grade sets check modifiers (Intimacy / Fondness), Loyalty, Combat entry and Priority.
-- Disposition shifts by at most 2 grades per mission.
-- Contacts and snitches build on this system.
+  - **Intimacy checks** take the modifier and an error range increase: Blend/Stealth,
+    Bluff/Deception, Impress/Influence and Performance, Intimidate/Coercion and Domination,
+    Networking/Endorsement. Oddly, a friendly target is *harder* to deceive (−4 at Friendly).
+  - **Fondness checks** take the modifier and a threat range increase (good grades) or an error
+    range increase (bad): the Bribe checks, Cultures/Communication, Impress/Persuasion,
+    Medicine/Therapy, Networking/Mediation, Sense Motive/Innuendo, Streetwise/Haggle, Tactics/Rally.
+  - **Loyalty** is a d20 target to side with someone. **Combat** is an Impress/Persuasion DC to
+    recruit the NPC into a fight, and a d20 target for it to join on its own. **Priority**
+    multiplies the time of Disposition-tagged checks.
+- Disposition shifts by at most 2 grades per mission, and no NPC takes more than one automatic
+  shift from an ability each mission.
+- Villains are immune. PCs and villains have no disposition; shifting one gives the shifter ±2 or
+  ±4 with Intimacy and Fondness checks against them until the scene ends (p460).
+- Contacts and snitches build on this system: Table 7.15 caps what a snitch knows by the check's
+  margin and their Competence (grade III for anyone but a villain).
 
 ## Campaign qualities (p407+)
 
@@ -102,6 +115,34 @@ designation, but give them generic names if they're ever shipped.
 - They change core values: critical injury thresholds, DCs, action dice, feat and attribute
   progression, Caliber shifts, CQB range, historical cost multipliers, and so on.
 - **So core thresholds must be data-driven world settings, not constants.**
+- There are 60 in all: 16 on p408, 19 on p409 and 25 on p410. Scripted into a mission or season,
+  a quality changes the base XP by its listed amount. Added during the Intel Phase for its GC dice
+  (only those with a price, never seasons-only ones), it changes nothing.
+- Each genre (p411–424) suggests a handful: apocalyptic, martial arts ("chop sockey"), conspiracy,
+  espionage, horror, light-hearted, military, near future, pulp, street, western.
+- The system's list, with what each does and whether it applies itself, is
+  `module/rules/campaign-qualities.js`. The architecture notes list the readings and the
+  reminders.
+
+## Mission rewards in detail (p437–442)
+
+- **Complications:** the first critical objective and the first dramatic scene are free; each
+  more adds 25 or 100, and none of either takes 50 off. Exposure objectives add +0 (honor code,
+  cooperation), +25 (incidents, anonymity) or +50 (noise). Gear restrictions add 25–150. Table
+  7.9 security devices add PR × a multiplier. A time limit adds 50. An ignored complication counts
+  half, rounded up.
+- **Bundle:** −10 × Caliber per pick, −1 per Common Item.
+- **Exposure (Table 7.7):** each infraction costs Reputation or $50,000 of Net Worth per point,
+  at once; half, rounded up, if committed to stop something at least as bad.
+- **Standing (p442):** below 0 is burned (no mission gear). Below −20 or −$1,000,000 is targeted
+  for liquidation: at each mission's start, 1d20 ≤ 4 + consecutive missions brings Marked for
+  Death.
+- **Accomplishment (p148):** DC 15 + 2 × TL. It adds +1/+2/+4 Reputation or
+  $50,000/$100,000/$200,000 (success, threat, critical), or −2 / −$100,000 on an error.
+- **Triumph (p99):** +10% XP to the whole team, once a mission, after the multiplier.
+  **Crossroads Titles (Table 1.16, p56):** Weathered +5%, Crafty +10% XP. Seasoned +1 and
+  Hardened +2 action dice a session.
+- **Subplots (p55):** each active Subplot adds 25 XP × TL, and each completed one 100 × TL.
 
 ## Automation notes
 

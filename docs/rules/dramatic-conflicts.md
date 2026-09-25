@@ -67,8 +67,29 @@ Trace, Victory.
 
 ## Organizations (p391–397)
 
-- An organization has five **Power Ratings**: Goals, History, Image, Sites and Tools.
-- **Tools** raises per-category Caliber limits above II for Faction gear picks.
+- An organization has five **Power Ratings**: Goals, History, Image, Sites and Tools, each up to 10
+  (p152). A character or team belongs to, and benefits from, one organization at a time (p396).
+- **Goals** (p391, Table 6.18): up to the Goals Rating, from 20. Each supports one kind of GC event
+  or member check. Once a session the leaders may grant one member 2 action dice per goal, spent
+  only on those events and checks.
+- **History** (p392–393, Table 6.19): up to the History Rating turning points, from 20. Each gives
+  members +2 morale with each action die boosting one check. The table prints Enemies as
+  "Networking/Slander"; Slander is a Manipulate check (p140). Triumphant takes the check of the
+  Triumph that made it.
+- **Image** (p394–395, Table 6.20): each of 5 facets (goals, methods, leaders, members, Sites) is
+  Renowned, Prominent, On Record, Secretive or Mysterious, costing 2/1/0/1/2 Image. The level sets
+  the DC and error range modifiers of Canvass Area and Research checks aimed at the facet, and the
+  Power Rating of a bonus cover identity or legal immunity for leaders and members.
+- **Sites** (p395–396, Table 6.21): up to the Sites Rating, from 20. While operational, a Site gives
+  members +4 with its Request checks and halves the time.
+- **Tools** (p396): members reach Caliber II in each of the 7 categories, and each point raises 2
+  categories by one. A Faction character can't have gear outside it (p221).
+- **Table 6.22** (p396): an Agency's total Ratings, 11–20, 21–30, 31–40 or 41+, describe its reach.
+  The four sample Agencies (p396–397) total 18, 25, 32 and 43.
+- **Building one** (p152, Table 2.39): the Science (Economy) check. $100,000 a check plus up to
+  $100,000 extra for +4 to +10. The DC and error range come from the market value ($20,000 × the
+  total Ratings): 15 to found one, then 20/30/40/50. Success adds 1 to a Rating. At 5 in every
+  Rating a subsidiary spins off, costing each Rating 2.
 - Infiltration opposes the organization's Security.
 - **PI caution:** the rules for organizations are OGC. The book's named example organizations and
   Factions are not.
@@ -85,7 +106,8 @@ Trace, Victory.
 - 6.15 Profiling Delay (p387).
 
 Each conflict's Crisis DCs, skip costs and Twist skills are there too. The Organizations tables
-(6.18–6.22) aren't encoded: a side's Ratings are entered by hand.
+(6.18–6.22) are in `module/rules/organizations.js` (M9). A side's Ratings come from its organization
+and can be changed by hand.
 
 ## The tracker (M7)
 

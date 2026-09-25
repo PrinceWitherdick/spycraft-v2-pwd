@@ -25,8 +25,9 @@ The system id appears in `module/system-id.js` only. ESLint rejects it anywhere 
   read at the Threat Level, with qualities and an XP reward (M6).
 - `vehicle`: a vehicle on the map, with the vehicle item's columns, a driver (an actor dropped on
   its sheet), whether it's moving, and the Damage saves it has failed (M5).
-- Later, perhaps `organization` (five Power Ratings, for Infiltration and Faction gear limits) and a
-  GC mission ledger.
+- `organization`: a Faction, the Agency or any other organization, with its five Power Ratings and
+  what they unfold into. Agents and NPCs name the one they belong to (M9). The GC's mission ledger is
+  a world setting, not a document (M8).
 
 **Items:**
 - `class`: base, expert or master. Its levels live on the item. An agent can own several, and
@@ -49,7 +50,10 @@ flags, error range, tags, cooperation and retry. The roll dialog chooses a check
   increase;
 - `advancement`: one entry per Career Level, in order, holding the class's item id, the vitality
   roll and, at Levels 4/8/12/16/20, the attribute raised;
-- skill ranks, a misc modifier, and focuses and fortes as string sets;
+- skill ranks, a misc modifier, focuses as a string set, and fortes as `{focus, detail}` pairs:
+  the focus a forte belongs to and the part of it studied (p100), shown as the record sheet's Forte
+  box beside each focus. Free-text fortes from before migrate with no focus, for the player to
+  assign;
 - proficiencies, Interests, allegiance, Reputation or Net Worth, and the Wealth split;
 - vitality and wound `damage` taken, not their current values. The maximums are derived, so the
   current value (`max - damage`) follows them when a level, a class, Con or an origin changes.
@@ -317,11 +321,63 @@ expired ones are deleted.
   counts between 1 and 20 + the bonus.
 
 **Attacks** (`module/actions/attack.js`): the agent's Agent tab and the NPC's Combat tab roll with a weapon or unarmed against the
-user's target. The dialog asks for the action (Standard Attack, Autofire, Kick, Pummel), a trick
-(Burst, Called Shot, Cheap Shot, Bounce), cover, distance and the options Table 5.15 and Chapter 4
-give. The card is a check card with an `attack` part: the target's Defense plus cover is its DC,
-it has no cap, and it shows hits, cover hits and the critical miss effects the dice allow.
-Standard NPCs can't activate threats unless treacherous. A hit offers "Roll damage".
+user's target. Only the actor's owners may attack with it; the sheets grey the buttons out for
+anyone else. The dialog asks for the action, a trick (Burst, Called Shot, Cheap Shot, Bounce),
+cover, distance and the options Table 5.15 and Chapter 4 give. The card is a check card with an
+`attack` part: the target's Defense plus cover is its DC, it has no cap, and it shows hits, cover
+hits and the critical miss effects the dice allow. Standard NPCs can't activate threats unless
+treacherous. A hit offers "Roll damage". The actions:
+- Standard Attack, Autofire, Kick and Pummel.
+- **Strafe** (p362–363) takes every targeted token. The dialog sets each one's square along the
+  chain, nearest first, and the squares strafed; one check meets each target's Defense + 2 per
+  square, with recoil doubled. The card lists a hit or miss per target, and damage rolls once per
+  target hit. A critical lands on the one the attacker picks.
+- **Cover Fire** (p358) fires 5 shots, within half the weapon's maximum range, and posts the
+  target's Will save against 10 + the attacker's ranged attack bonus. The GM applies a failure from
+  the save's card: the target is `suppressed` (−4 with attacks and skills) for a round, and failing
+  by 5 or more says the attacker may make a final attack.
+- **Suppressive Fire** (p363) fires 5 shots into a square and says so in the chat log.
+- **Final attack**, after Cover Fire (1 action die) or through Suppressive Fire (−4, and the
+  target is suppressed for a round, by way of the GM when the attacker doesn't own it). It uses 1
+  shot and gets nothing from Aim.
+
+**Ammunition** (`module/rules/ammo.js`, `module/actions/ammo.js`): an agent's weapons count their
+shots; NPCs' don't.
+- A weapon stores the ammo code it was picked with (`ammoChoice`), the shots in it and the reloads
+  left in the stockpile it came with (`shots`, `reloads`; null is full, so a new weapon comes
+  loaded), partly used magazines from that stockpile (`partials`), the ammunition item loaded now
+  (`loadedAmmo`, "" for that first stockpile) and one saying what the first stockpile is when it
+  isn't standard rounds (`stockpileAmmo`, p322). Ammunition items linked to the weapon hold their
+  own `reloads`, their stockpiles' worth when null, and `partials`.
+- The attack dialog drops Autofire when the shots left allow no volley, Strafe below 9 shots,
+  Cover and Suppressive Fire below 5, and Burst below 3, and holds volleys and squares to what's
+  loaded. An attack needing more shots than are loaded is refused; otherwise the shots come off
+  before the card posts, and the card shows what's left. Deleting the card, or Cover or Suppressive
+  Fire's note, gives them back while the same ammunition is loaded; clearing the whole chat log
+  doesn't.
+- Reload (a button on the weapon's row) asks which stockpile to load from when there's more than
+  one. A magazine, belt or drum weapon takes a full one, or the fullest part-used one when none is
+  full, and the one taken out goes back to its stockpile (full as a reload, part-used as a
+  partial). A single-fed weapon takes up to 3 loose shots. Loading a different ammunition first
+  empties the weapon back into its own stockpile.
+- End mission refills every weapon and ammunition item the agents keep.
+
+**Special ammunition** (p322–323). An ammunition item's `kind` and `load` (hot-loaded or
+subsonic) come from its name unless chosen on its sheet. What's loaded changes the attack:
+- a round that prints its own damage, error/threat or qualities (launchers, mortars, cannons,
+  gatlings) replaces the weapon's; a hot-loaded or subsonic round takes Table 4.81's damage for
+  the cartridge named in the weapon's name;
+- armor-piercing adds AP 3 (or +2), sabot bullets AP 10 (or +5); blank, frangible and hollow-point
+  rounds lose AP; hollow-point and frangible double the target's DR; hollow points add 1d4;
+- non-lethal deals subdual and gains takedown over 10; low-explosive is explosive; rock salt is
+  lethal with 1d10 stress within 10 ft., subdual with 1d6 beyond, the stress on a card of its own;
+- a blank does full, half, a quarter or no damage by distance; shot loses 1d4 per increment after
+  the second and gives +1; flechette halves the target's dodge and Size bonuses to Defense;
+- sabot shells stretch the range increment by half and illumination halves it; frangible loses 2
+  increments of maximum range; a tracer gives +2 gear with Autofire; match grade's calculated shot
+  adds Wisdom to an aimed, braced Standard Attack;
+- what can't be applied (incendiary criticals, beehive cones, cluster bomblets, contagions, smoke,
+  illumination's light, a non-lethal error made lethal, shot's splash) shows on the card as a reminder.
 
 **Damage** (`module/actions/damage.js`, `module/chat/damage-card.js`): the damage card holds one
 total per hit, with a one-die boost each for lethal damage, and applies to the target or to
@@ -351,10 +407,15 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 - Delay moves the count outside the ±10 limit, as the book's own example does (p358).
 
 **Known simplifications:**
-- Blast areas, deviation, gas, fire spread, acid's persistence, contagions, grapples, stand offs,
-  Strafe, Suppressive Fire, Cover Fire and hang time are played by hand. Damage cards apply half
-  for a successful Reflex save against a blast.
-- Ammunition doesn't change a weapon's damage and isn't counted.
+- Blast areas, deviation, gas, fire spread, acid's persistence, contagions, grapples, stand offs
+  and hang time are played by hand. Damage cards apply half for a successful Reflex save against a
+  blast.
+- A Strafe uses one distance and one cover for the whole chain. Which opponents move through
+  suppressive fire is the GM's call; each final attack is made from the dialog.
+- Armor-piercing incendiary bullets are read as armor-piercing too, since they carry an
+  armor-piercing tip (p322).
+- A gatling's Autofire is held to 25 shots a volley. The book's limits (6 shots at least, a third
+  of the shots left in volleys) never bind, since 25 a volley is always the tighter one.
 - Bleeding's 1d4 lethal after attacking or moving, and cold and heat's attribute damage, are left
   to the GM; the round summary says so.
 - A standard NPC's stress and subdual feed its Damage save rather than thresholds of their own.
@@ -520,11 +581,154 @@ conflict, and a card gives the ending in our own words.
 - A chase run alongside combat isn't tied to the combat tracker's Initiative Counts.
 - Revelation's and the manhunt Chase's bonus dice go into the pool with no spending limits.
 
-## Campaign qualities (M8)
+## Game Control (M8)
 
-These are world settings that override the constants in `module/rules/`, such as critical injury
-thresholds and CQB range. Rules functions take an optional `options` argument with those overrides,
-rather than reading settings themselves, so they stay pure and testable.
+**Rules** (pure, in `module/rules/`):
+- `campaign-qualities.js`: the 60 qualities (p408–410) with their XP, GC dice, seasons-only flag,
+  `applied` (the system does what they say) and, for the "feat choice" qualities, the tree they
+  open. It also holds the pairs that exclude each other, the eleven genres' suggestions
+  (p411–424) and Table 7.4. `campaignEffects(keys)` folds the active qualities into one plain
+  `CampaignEffects` object, and the other rules modules take that object (or the part of it they
+  need) as an option instead of reading settings. `NO_CAMPAIGN` is the object with nothing in play,
+  and every default reproduces the book's own tables, as the tests check.
+- `mission.js`: Table 7.6's objective types, the scripted critical objectives and dramatic scenes
+  (p437), Table 7.7's exposure objectives and infractions, Table 7.8, Table 7.9 as Power Rating
+  multipliers, `missionXp` (base XP by part and by scene, with the 750 check), Crossroads Titles
+  (Table 1.16), `characterXp`, `standingReward` (Tables 7.5 and 7.10, the Accomplishment check),
+  standing (burned, targeted) and the ledger's stored shape.
+- `disposition.js`: Table 7.14, the Intimacy and Fondness checks as `skill.check` keys, the
+  2-grades-a-mission limit, loyalty and combat rolls, Priority, and Table 7.15's snitch knowledge.
+- `book-text.js`: the importer's reader (see below).
+
+**Where the campaign lives.** `module/actions/campaign.js` puts together the season's qualities
+(the `campaign` world setting, edited in `CampaignQualitiesApp` from the settings menu) and the
+mission's (the ledger's `qualities`, scripted for XP or added in play for GC dice, p400). The result
+is cached and worked out again when either setting changes. If the set in play changes, every
+actor, including unlinked tokens, is derived again.
+
+**What applies itself:**
+- *Agents* (`deriveAgent`'s `campaign`): Table 1.3's attribute, feat, Interest and proficiency
+  pace; XP per level; the point-buy budget and small screen's cap of 18; session dice and die size;
+  how dice explode (bleak, spirited); fragile vitality; big budget's Wealth; jack-of-all-trades'
+  class skills; soap's Subplots; and a warning when the agent's allegiance goes against Faction or
+  Freelance. Big budget and shoe string move the Caliber the agent's picks are judged at.
+- *Checks* (`campaignCheck`, `assembleCheck`'s `campaign` choice, `resolveCheck`'s `triumphAt`,
+  `canTake`'s `noTake10`, `campaignDc`): the Triumph threshold, omni-competent's no caps, active
+  checks and halved penalties, comedy of errors' error range on the lowest attribute and its 2-die
+  limit on activating a skill check's error (the card's `errorLimit`), Medicine's error range,
+  tense's ban on taking 10, and the DC shift on the DC typed into the dialog.
+- *Attacks and damage*: subtle's −1 and violent's threat range, gunmen's range increments,
+  bulletproof and gritty's critical cost against player and special characters and their
+  massive-damage thresholds (`HitTarget.massiveDamage`), and mellow and tense's stress
+  (`HitTarget.stressScale`).
+
+**The ledger** (`module/apps/MissionLedger.js`, `module/actions/mission.js`) is a GM window,
+opened from the GC panel or the Token tools. It follows the book's five steps: NPCs dragged in
+(each type once, at its mission XP, which a special NPC quadruples), objectives, complications and
+the bundle. It shows the base XP by part and by scene, and each agent's share. Exposure charges an
+agent's Reputation or Net Worth at once and is noted in the ledger. **Award** pays out: XP,
+Reputation or Net Worth (scaled by historical money), awarded dice back to 0, and the count of
+missions targeted for liquidation. It posts a card, adds the mission to the `missionLog` setting
+and clears the ledger. **New Mission** on the GC panel starts every NPC's disposition limit afresh
+and rolls Marked for Death for agents targeted for liquidation.
+
+**Disposition** is stored on each NPC (`system.dispositions`: agent id, grade, and the grade the
+mission started at) and edited on its Disposition tab. `setDisposition` holds a change to 2 grades
+from the mission's start unless the GM holds Shift. When an agent rolls a check with an NPC
+targeted, the dialog offers the NPC's disposition. If the check is an Intimacy or Fondness one, its
+modifier (plus diplomatic's +1) goes on the card as "Disposition", with the threat or error range
+change. Villains (henchmen and masterminds) have none.
+
+**Readings of the book to know about:**
+- "1 per 3 career levels" keeps each progression's first level: feats at 1 and then every 2 or 4,
+  Interests at 2, proficiencies at 3. Attribute points come at multiples of the new spacing.
+- Fragile's "2, 3 or 4 vitality a level" replaces the roll and the Con modifier.
+- Subplot XP is 25 or 100 × the mission's Threat Level, added after the multiplier. A Level 0
+  character's multiplier is taken as 1.
+- The ledger counts Subplots from the agent's Dossier (`subplotCounts`): named, open ones are
+  active, and completed ones not yet paid were completed this mission. Award marks them paid. A
+  number the GC types in the ledger stands instead, for a Subplot that wasn't in play.
+- Table 7.7 prints −3/−$100,000 for a failed grade III critical objective; it's read as
+  −$150,000, the $50,000-a-point pattern of every other row.
+- Critical objectives don't withhold the Caliber reward; failing one is charged as exposure.
+- Scene caps count only what's placed in a scene (NPCs, objectives, security, the time limit).
+  Mission-wide complications count toward the total's check against 750 a scene.
+- Qualities that pull one number opposite ways (bleak and spirited, mellow and tense, and so on)
+  can't both be in play, as Faction and Freelance can't.
+
+**Known simplifications:**
+- Reminders only: black and white, blockbuster, bloodbath, bottomless clip, catch phrase, the
+  feat-tree qualities, feat purchase, gladiators, historical items, hybrid, modular, paranoid,
+  revolving door, routine, speed-frame and thriller, wire fu, cakewalk's Intel-Phase picks, and
+  corrupt's bribes. Partly applied qualities leave these to the table: gunmen's 60 ft. CQB range
+  (the system has no CQB band), comedy of errors' 4× time to take 10 (check times aren't
+  tracked), and fast growth's 2 levels between missions. Big budget's extra item past Caliber V
+  and shoe string's lost picks below I aren't applied either.
+- A DC the GC sets on a card after the roll is taken as final; only the dialog's DC moves.
+- The ledger doesn't split XP among antagonists and objectives (p442's first option); it pays out
+  the whole reward at the end.
+- PCs' and villains' own "disposition" bonuses (p460), contacts' consultants and specialists, and
+  Triumphs' disposition shifts are left to the table.
+
+## Organizations (M9)
+
+**Rules** (pure, in `module/rules/organizations.js`): the five Ratings (p391), Tables 6.18–6.22,
+Table 2.39 and the market value (p152). `deriveOrganization` totals the Ratings, finds the Table
+6.22 pool, counts the Image and Tools spent and the goal dice, and warns when the choices outrun the
+Ratings. `imageCheck`, `memberPicks`, `toolLimit`, `turningPointBonus`, `requestSites`,
+`expansionCheck` and `spinOff` are what the rest of the system calls.
+
+**The `organization` actor** stores the Ratings, the goals with their means, the turning points
+(a Triumphant one names its check), each Image facet's awareness level, the Sites (with a name and
+an operational box), each category's Tools Caliber, the parent organization, and whether this
+session's goal dice have gone. Only the first goals, turning points and Sites up to each Rating
+count; the model derives them as `system.active`. Its sheet has Power (Ratings, goals, history),
+Assets (Image, Sites, Tools) and Members tabs. The GM grants goal dice, anyone with an agent rolls
+the Economy check, and the GM spins off a subsidiary from its header.
+
+**Membership.** An agent or NPC names its organization in `system.organization` (`id`, `leader`),
+so it belongs to one at a time (p396). It's set by dropping the character on the organization's
+sheet or from the membership panel on the agent's Dossier tab and the NPC's Build tab. That panel
+shows what the organization gives it. `module/actions/membership.js` looks organizations up.
+Members are derived again when their organization changes, and once the world is ready, since an
+agent can be prepared before its organization is loaded.
+
+**What applies itself:**
+- *Tools* (p221, p396): a Faction agent's mission gear above its category's Tools is marked like gear
+  above the mission's Caliber, with a warning, and a Request check can't ask for it.
+- *Sites* (p396): the Request dialog offers the organization's operational Sites. One that handles
+  the category adds +4 and halves the delivery time, rounded up, after any other divisor.
+- *Turning points* (p392): a member's boost on a check one supports adds +2 to each die.
+- *Goals* (p391): once a session the GM grants one agent member (or the GC's pool, for NPCs) 2
+  action dice per goal, with a card listing what they may be spent on. Starting a session clears
+  the flag.
+- *Image* (p394): the Investigation dialog asks whether a Canvass Area or Research check is aimed at
+  an organization, and at which facet. Table 6.20's DC modifier goes on the DC typed in, and its
+  error range change on the check. The sheets show each leader's and member's bonus cover identity
+  and legal immunity Power Ratings.
+- *Dramatic Conflicts*: a side takes its Ratings from an organization dragged onto it, or else from
+  its roller's organization. The Strategy requirements and the infiltration's Security read them.
+- *Economy checks* (p152): the dialog sets Table 2.39's DC, check modifier (the "Organization"
+  modifier on the card) and error range from the market value and the extra investment.
+
+**Readings of the book to know about:**
+- Table 6.19 prints Enemies as "Networking/Slander"; Slander is a Manipulate check (p140).
+- Table 6.20 splits each bonus pick as "leaders/members". The Leaders facet's level sets the leaders'
+  Power Rating and the Members facet's the members'.
+- Table 2.39's market-value brackets skip $260,000 and $760,000, which 13 and 38 Ratings reach. A
+  value past a bracket's top uses the next one.
+- Only Faction agents are held to the Tools, as p221 says. A Freelancer who belongs to an
+  organization isn't.
+
+**Known simplifications:**
+- Goal dice go into the member's ordinary pool; spending them only on the goals' events and checks
+  is left to the table.
+- The Economy check's outcome isn't applied: the GC raises (or lowers) a Rating on the sheet and
+  handles the money.
+- The bonus cover identity and legal immunity are shown, not created as items.
+- Once distributed, the book fixes Tools for good (p396); the sheet lets the GC change them.
+- Canvass Area checks aimed at a facet get the Image's DC only if the dialog has a DC. Otherwise
+  the roller is told to add it.
 
 ## Compendium data (M3, M4, M6)
 
@@ -588,15 +792,29 @@ keeps the written ones.
 
 ## The in-app importer (M8, optional)
 
-This follows Mythic Bastionland, which reads the user's own PDF in the browser with Foundry's
-bundled pdf.js:
-- `mythic-bastionland-pwd/module/book-art/pdf.js` loads pdf.js;
-- `module/rulebook/store.js` keeps a copy outside `systems/`;
-- `module/rules/book-art.js` holds the page map, with pure parsers.
+This follows Mythic Bastionland (`mythic-bastionland-pwd/module/book-art/pdf.js`): the GM picks
+their own PDF, and it's read in their browser with Foundry's bundled pdf.js. It's never uploaded.
+- `module/rules/book-text.js` (pure, tested with made-up pages):
+  - `pageLines` turns pdf.js's text items into lines, dropping the watermark and footer. It finds
+    each page's body font and size; a heading is text taller than the body, and a lead-in is a bold
+    "Name:" run.
+  - `findEntries` matches each compendium entry's name, or its base name before a comma
+    ("Acid, corrosive" is described as "Acid"), to a heading or lead-in near the page it cites. It
+    takes pages after the cited one first, since gear is described well after its table. A
+    heading's text runs to the next heading as large; a lead-in's runs to the next lead-in.
+- `module/importer/` checks the page count (502) and three landmark captions, then reads all the
+  pages (a few seconds). It saves `{entries: {"<pack>.<id>": {page, text}}}` as
+  `Data/spycraft-v2-pwd-book/book-text.json` and points the `bookText` world setting at it. It's
+  outside `systems/` so an update can't touch it. Every client fetches it once.
+- `SpycraftItemSheet` shows an entry's text under "From the book", found through its compendium id
+  or the `compendiumSource` of a copy.
 
-For Spycraft, the importer would:
-- add the book's full descriptions and flavor text to compendium entries (keyed by page and name);
-- optionally extract art;
-- check the page count (502) and a few landmark pages before parsing.
+On the second printing it found every feat, class and Talent, 39 of 40 Specialties, about
+three-quarters of the gear and weapons, and fewer vehicles and upgrades, which are mostly table
+rows with no text of their own. NPCs are left out: their text is the stat block the sheet already
+has.
 
-Nothing it produces is committed.
+Art isn't extracted. The book's pictures aren't tied to entries, so there's nothing to attach them to.
+
+Nothing the importer produces is committed. The dialog tells the GM that Foundry serves the Data
+folder.

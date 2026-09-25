@@ -112,6 +112,20 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
 **Code formats to parse:**
 - **SV:** an `R` prefix means restricted.
 - **Ammo:** `<shots><M|S|B|D><reloads>`, e.g. `30M5`. Ammunition comes in "stockpiles".
+  - For a magazine, belt or drum, each reload refills the weapon. For an internal supply (`S`) the
+    reloads are loose shots: a revolver's `6S36` holds 6 and comes with 36 more.
+  - Two tubes add up (`6+6S40`), and a belt may print a thousands comma (`1,000B1`).
+  - Reload (p361) is a half action: a magazine, belt or drum fills the weapon, and a single-fed
+    weapon takes up to 3 shots.
+  - Special ammunition (p322–323): AP +3 (or +2 to existing AP), sabot bullets AP 10 (or +5);
+    blank, frangible and JHP lose AP; frangible and JHP double the target's DR, and JHP adds 1d4;
+    frangible's maximum range is 2 increments shorter; non-lethal is subdual with takedown over 10;
+    a blank deals full damage in the same square, half adjacent, a quarter within 10 ft.; shot is
+    +1 to attack and loses 1d4 per increment after the second; flechette halves dodge and Size
+    bonuses to Defense; rock salt is lethal + 1d10 stress within 10 ft., else subdual + 1d6 stress;
+    sabot shells add 50% to the range increment; illumination halves it; a tracer gives +2 gear with
+    Autofire; match grade's calculated shot adds the Wis modifier to an aimed, braced attack.
+  - Table 4.81 (p318) gives hot-loaded and subsonic damage for pistol and revolver cartridges.
 - **Qualities:** three-letter codes, some with a parameter, such as `AP (3)`, `BLS (10 ft.)`,
   `NUL (2R/1U)`, `NFM (S/B/F)`. Weapons have about 40 qualities, vehicles about 45 (such as
   `APP (n)`, `HAR (n)`, `SEN (type PR)`). Some come in mutually exclusive pairs; gaining the
