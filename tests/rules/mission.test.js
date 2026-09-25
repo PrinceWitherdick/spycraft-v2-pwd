@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import {
+	EXPOSURE,
+	OBJECTIVE_TYPES,
+	accomplishmentDc,
+	characterXp,
+	complicationXp,
+	crossroadsBenefits,
+	exposurePenalty,
+	liquidationTarget,
+	missionXp,
+	scriptedXp,
+	securityDevice,
+	standing,
+	standingReward,
+	subplotCounts
+} from "../../module/rules/mission.js";
+
+describe("subplotCounts (p55)", () => {
+	const subplots = [
+		{ name: "Find my brother", completed: false },
+		{ name: "", completed: false },
+		{ name: "Clear my name", completed: true, awarded: false },
+		{ name: "Old debt", completed: true, awarded: true }
+	];
+
+	it("counts open Subplots as active and unpaid completed ones as completed this mission", () => {
+		expect(subplotCounts(subplots)).toEqual({ active: 1, completed: 1 });
+		expect(subplotCounts(undefined)).toEqual({ active: 0, completed: 0 });
+	});
+
+	it("takes a number the GC typed instead", () => {
+		expect(subplotCounts(subplots, { active: 0, completed: null })).toEqual({ active: 0, completed: 1 });
+		expect(subplotCounts(subplots, { completed: 2 })).toEqual({ active: 1, completed: 2 });
+	});
+});
+
+describe("objectives and complications (p433–441)", () => {
+	it("lists Table 7.6's twenty objective types", () => {
+		expect(OBJECTIVE_TYPES).toHaveLength(20);
+	});
+
+	it("prices scripted critical objectives and dramatic scenes", () => {
+		expect(scriptedXp("criticalObjectives", 0)).toBe(-50);
+		expect(scriptedXp("criticalObjectives", 1)).toBe(0);
+		expect(scriptedXp("criticalObjectives", 3)).toBe(50);
+		expect(scriptedXp("dramaticScenes", 0)).toBe(-50);
+		expect(scriptedXp("dramaticScenes", 1)).toBe(0);
+		expect(scriptedXp("dramaticScenes", 2)).toBe(100);
+	});
+
+	it("halves ignored complications, rounding up", () => {
+		expect(complicationXp(75, true)).toBe(38);
+		expect(complicationXp(75, false)).toBe(75);
+		expect(complicationXp(-50, true)).toBe(-50);
+	});
+
+	it("reads Table 7.9 at a Power Rating", () => {
+		expect(securityDevice("vaultLock", 4)).toMatchObject({ group: "locks", xp: 40, open: 30, save: 20, detect: null });
+		expect(securityDevice("motionSensor", 3)).toMatchObject({ group: "sensors", xp: 24, detect: 22, disable: 19, awareness: 6 });
+		expect(securityDevice("metalDetector", 2)).toMatchObject({ detect: null, disable: 16, awareness: null });
+		expect(securityDevice("laserTurret", 5)).toMatchObject({ group: "traps", xp: 50, detect: 25, disable: 30 });
+		expect(securityDevice("explosive", 2, { dice: 14 }).xp).toBe(160);
+		expect(securityDevice("nothing", 2)).toBeNull();
+	});
+});
+
+describe("missionXp", () => {
+	const mission = {
+		scenes: 3,
+		npcs: [{ xp: 132, scene: 1 }, { xp: 60, scene: 3 }],
+		objectives: [
+			{ type: "infiltrate", grade: 3, scene: 1, critical: true },
+			{ type: "investigate", grade: 2, scene: 2 },
+			{ type: "neutralize", grade: 5, scene: 3, critical: true }
+		],
+		dramaticScenes: 2,
+		exposure: ["honorCode", "noise", "anonymity"],
+		gearRestrictions: [{ key: "onePickGc" }],
+		security: [{ key: "maglock", pr: 3, scene: 1 }, { key: "videoCamera", pr: 2, scene: 1, ignored: true }],
+		timeLimit: { scene: 2 },
+		qualitiesXp: 75,
+		bundle: { calibers: [3, 2], commonItems: 4 }
+	};
+
+	it("adds up NPCs, objectives, complications and the bundle", () => {
+		const xp = missionXp(mission);
+		expect(xp.npcs).toBe(192);
+		expect(xp.objectives).toBe(250);
+		expect(xp.complications).toEqual({
+			criticalObjectives: 25,
+			dramaticScenes: 100,
+			exposure: 75,
+			gear: 50,
+			security: 21 + 6,
+			timeLimit: 50,
+			qualities: 75
+		});
+		expect(xp.bundle).toBe(-54);
+		expect(xp.complicationTotal).toBe(402);
+		expect(xp.total).toBe(192 + 250 + 402 - 54);
+		expect(xp.scenes).toEqual({ 1: 132 + 75 + 27, 2: 50 + 50, 3: 60 + 125 });
+		expect(xp.warnings.overScenes).toEqual([]);
+	});
+
+	it("flags a scene over 750", () => {
+		const xp = missionXp({ npcs: [{ xp: 700, scene: 2 }], objectives: [{ grade: 3, scene: 2 }] });
+		expect(xp.warnings.overScenes).toEqual([{ scene: 2, xp: 775 }]);
+		// No critical objective takes 50 off; the free dramatic scene doesn't.
+		expect(xp.total).toBe(725);
+	});
+
+	it("never goes below 0", () => {
+		expect(missionXp({ bundle: { calibers: [5, 5], commonItems: 0 } }).total).toBe(0);
+	});
+});
+
+describe("characterXp (p55, p99, p442)", () => {
+	it("multiplies by the lower of Career Level and Threat Level", () => {
+		expect(characterXp({ base: 500, careerLevel: 5, threatLevel: 8 }).total).toBe(2500);
+		expect(characterXp({ base: 500, careerLevel: 13, threatLevel: 11 }).total).toBe(5500);
+	});
+
+	it("adds awarded dice before multiplying, up to 25 × Career Level", () => {
+		const xp = characterXp({ base: 400, careerLevel: 2, threatLevel: 3, awardedDice: 5 });
+		expect(xp.dice).toBe(50);
+		expect(xp.total).toBe(900);
+	});
+
+	it("adds a Triumph's and a Title's share after, rounding up", () => {
+		const xp = characterXp({ base: 333, careerLevel: 3, threatLevel: 3, triumph: true, crossroads: 0.05 });
+		expect(xp.multiplied).toBe(999);
+		expect(xp.bonus).toBe(150);
+		expect(xp.total).toBe(1149);
+	});
+
+	it("adds Subplot XP at the Threat Level", () => {
+		expect(characterXp({ base: 0, careerLevel: 4, threatLevel: 4, subplots: { active: 1, completed: 1 } }).subplots).toBe(500);
+	});
+
+	it("treats Level 0 as a multiplier of 1", () => {
+		expect(characterXp({ base: 300, careerLevel: 0, threatLevel: 1 }).total).toBe(300);
+	});
+});
+
+describe("Crossroads Titles (Table 1.16, p56)", () => {
+	it("keeps the best of each column", () => {
+		expect(crossroadsBenefits("")).toEqual({ xp: 0, dice: 0 });
+		expect(crossroadsBenefits("seasoned")).toEqual({ xp: 0, dice: 1 });
+		expect(crossroadsBenefits("weathered")).toEqual({ xp: 0.05, dice: 1 });
+		expect(crossroadsBenefits("hardened")).toEqual({ xp: 0.05, dice: 2 });
+		expect(crossroadsBenefits("crafty")).toEqual({ xp: 0.1, dice: 2 });
+	});
+});
+
+describe("Reputation and Net Worth", () => {
+	it("pays by Caliber, Threat Level shift and Accomplishment (Tables 7.5, 7.10, p148)", () => {
+		expect(standingReward({ allegiance: "faction", caliber: 3 })).toMatchObject({ key: "reputation", total: 10 });
+		expect(standingReward({ allegiance: "faction", caliber: 4, threatShift: -2, accomplishment: "threat" }).total).toBe(15);
+		expect(standingReward({ allegiance: "freelance", caliber: 2, threatShift: 1, accomplishment: "error" })).toMatchObject({
+			key: "netWorth", base: 250000, shift: 50000, accomplishment: -100000, total: 200000
+		});
+		expect(accomplishmentDc(6)).toBe(27);
+	});
+
+	it("scales Net Worth, not Reputation, by historical money (Table 7.4, p409)", () => {
+		expect(standingReward({ allegiance: "freelance", caliber: 2, money: 0.25 })).toMatchObject({ base: 62500, total: 62500 });
+		expect(standingReward({ allegiance: "faction", caliber: 2, money: 0.25 }).total).toBe(5);
+		expect(exposurePenalty("noise", "recordedLocalNews", { money: 0.1 })).toEqual({ reputation: 4, netWorth: 20000 });
+	});
+
+	it("burns and targets characters (p442)", () => {
+		expect(standing(0, "reputation")).toBe("good");
+		expect(standing(-1, "reputation")).toBe("burned");
+		expect(standing(-21, "reputation")).toBe("targeted");
+		expect(standing(-1000001, "netWorth")).toBe("targeted");
+		expect(liquidationTarget(1)).toBe(5);
+		expect(liquidationTarget(3)).toBe(7);
+	});
+
+	it("prices exposure (Table 7.7)", () => {
+		expect(exposurePenalty("noise", "recordedLocalNews")).toEqual({ reputation: 4, netWorth: 200000 });
+		expect(exposurePenalty("honorCode", "harm", { honorExposure: 0.5 })).toEqual({ reputation: 3, netWorth: 150000 });
+		expect(exposurePenalty("honorCode", "theft", { honorExposure: 2 })).toEqual({ reputation: 4, netWorth: 200000 });
+		expect(exposurePenalty("anonymity", "identified10", { preventing: true })).toEqual({ reputation: 1, netWorth: 50000 });
+		expect(exposurePenalty("noise", "nothing")).toBeNull();
+		for (const [group, { infractions }] of Object.entries(EXPOSURE)) {
+			for (const [key, [reputation, netWorth]] of Object.entries(infractions)) {
+				// $50,000 a point, but for the Grade III row the book misprints (read as $150,000).
+				expect(netWorth, `${group}.${key}`).toBe(reputation * 50000);
+			}
+		}
+	});
+});
