@@ -62,15 +62,41 @@
 				</h3>
 				{{#if typed}}
 				<string-tags name="system.skills.{{key}}.focuses" value="{{focuses}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
-				{{else}}
-				<ul class="spycraft-tick-list">
+				{{/if}}
+				{{!-- Known and Forte boxes beside each focus, as the record sheet has them (p501). --}}
+				<ul class="spycraft-tick-list spycraft-focus-list">
 					{{#each rows}}
-					<li><label><input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}}> {{name}}</label></li>
+					<li class="spycraft-focus-row">
+						{{#if ../typed}}
+						<span class="spycraft-focus-row__name">{{name}}</span>
+						{{else}}
+						<label class="spycraft-focus-row__name"><input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}}> {{name}}</label>
+						{{/if}}
+						<label class="spycraft-focus-row__forte" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">
+							<input type="checkbox" data-forte-toggle="{{../key}}" value="{{name}}" {{checked forte}} {{#unless known}}disabled{{/unless}} aria-label="{{name}}: {{localize 'spycraft.agent.forte'}}">
+							{{localize "spycraft.agent.forte"}}
+						</label>
+						{{#each fortes}}
+						<span class="spycraft-forte">
+							<input type="text" data-forte-detail="{{../../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" aria-label="{{../name}}: {{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
+							{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteForte" data-skill="{{../../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+						</span>
+						{{/each}}
+						{{#if forte}}{{#if @root.editable}}<a class="spycraft-icon" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}{{/if}}
+					</li>
+					{{/each}}
+					{{#each loose}}
+					<li class="spycraft-focus-row">
+						<select data-forte-focus="{{../key}}" data-index="{{index}}" aria-label="{{localize 'spycraft.agent.forteFocus'}}" data-tooltip="{{localize 'spycraft.agent.forteFocusHint'}}">
+							{{selectOptions ../focusChoices selected=focus valueAttr="value" labelAttr="label"}}
+						</select>
+						<span class="spycraft-forte">
+							<input type="text" data-forte-detail="{{../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
+							{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteForte" data-skill="{{../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+						</span>
+					</li>
 					{{/each}}
 				</ul>
-				{{/if}}
-				<h4 class="spycraft-caption spycraft-caption--minor" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">{{localize "spycraft.agent.fortes"}}</h4>
-				<string-tags name="system.skills.{{key}}.fortes" value="{{fortes}}" placeholder="{{localize 'spycraft.agent.addForte'}}"></string-tags>
 			</section>
 			{{/each}}
 		</div>

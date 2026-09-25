@@ -10,10 +10,12 @@
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.allegiance"}}</span>
 			</label>
 			{{#if isFaction}}
+			{{#unless membership.id}}
 			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.agent.factionHint'}}">
 				<input type="text" name="system.faction" value="{{system.faction}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.faction"}}</span>
 			</label>
+			{{/unless}}
 			<label class="spycraft-line">
 				<input type="number" name="system.reputation" value="{{system.reputation}}" step="1">
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.reputation"}}</span>
@@ -24,14 +26,29 @@
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.netWorth"}}</span>
 			</label>
 			{{/if}}
+			{{#if dossier.standing}}
+			<p class="spycraft-line spycraft-line--wide spycraft-hint--bad">{{dossier.standing}}</p>
+			{{/if}}
+			<label class="spycraft-line" data-tooltip="{{dossier.crossroadsHint}}">
+				<select name="system.crossroads">
+					{{selectOptions dossier.crossroadsOptions selected=system.crossroads localize=true}}
+				</select>
+				<span class="spycraft-line__caption">{{localize "spycraft.crossroads.title"}}</span>
+			</label>
 			{{#each dossier.details}}
 			<label class="spycraft-line{{#if wide}} spycraft-line--wide{{/if}}">
 				<input type="text" name="system.details.{{key}}" value="{{value}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{label}}</span>
 			</label>
 			{{/each}}
+			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.agent.campaignQualitiesHint'}}">
+				<span class="spycraft-line__value">{{#if dossier.campaignQualities}}{{dossier.campaignQualities}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noCampaignQualities"}}</span>{{/if}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.campaignQualities"}}</span>
+			</div>
 		</div>
 	</section>
+
+	{{> spycraft-membership}}
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
@@ -59,7 +76,12 @@
 				{{#each dossier.subplots}}
 				<tr>
 					<td><input type="text" name="system.subplots.{{index}}.name" value="{{name}}" autocomplete="off" aria-label="{{localize 'spycraft.agent.subplot'}}"></td>
-					<td><input type="checkbox" name="system.subplots.{{index}}.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}"></td>
+					<td>
+						<input type="checkbox" name="system.subplots.{{index}}.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}">
+						{{!-- Array rows are saved whole, so the award mark rides along. --}}
+						<input type="hidden" name="system.subplots.{{index}}.awarded" value="{{#if awarded}}true{{else}}false{{/if}}" data-dtype="Boolean">
+						{{#if awarded}}<i class="fa-solid fa-coins spycraft-muted" data-tooltip="{{localize 'spycraft.agent.subplotAwarded'}}" aria-label="{{localize 'spycraft.agent.subplotAwarded'}}"></i>{{/if}}
+					</td>
 					<td>{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteRow" data-list="subplots" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}</td>
 				</tr>
 				{{else}}

@@ -1,22 +1,51 @@
+import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, weaponsOf } from "../actions/attack.js";
+import { activeQualityKeys } from "../actions/campaign.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { AGENT_DETAILS, ATTRIBUTES, CONTACT_GRADES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
-import { signed, t, warn } from "../i18n.js";
+import { qualityName, signed, t, warn } from "../i18n.js";
 import { canGainLevel } from "../rules/classes.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { LOADS, UPGRADE_CATEGORIES, liftLimits } from "../rules/gear.js";
+import { CROSSROADS_ORDER, crossroadsBenefits } from "../rules/mission.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes, healthFormData } from "./actor-sheets.js";
 import { combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant } from "./grant-labels.js";
+import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** The lists of rows the Dossier tab adds to and deletes from. */
 const ROW_LISTS = ["subplots", "contacts"];
+
+/** What a weapon's reloads are, by the kind of feed (p225). */
+const RELOAD_LABELS = Object.freeze({
+	magazine: "spycraft.ammo.reloadsOf.magazine",
+	supply: "spycraft.ammo.reloadsOf.supply",
+	belt: "spycraft.ammo.reloadsOf.belt",
+	drum: "spycraft.ammo.reloadsOf.drum"
+});
+
+/** Pick sources that make an item part of the agent's own Wealth rather than the mission's (p217–219). */
+const WEALTH_SOURCES = ["possession", "lifestyle"];
+
+/**
+ * A weight in pounds for a table cell, or a dash for none.
+ * @param {number} weight
+ * @returns {string}
+ */
+const pounds = (weight) => (weight ? t("spycraft.agent.pounds", { weight }) : "—");
+
+/**
+ * A weapon that belongs on a vehicle: a vehicle weapon, or one installed in a vehicle (p248, p299).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+const isVehicleWeapon = (item) => (item.system.category === "vehicle") || Boolean(item.system.installedIn);
 
 /**
  * A number for one of the sheet's boxes, with a true minus sign.
@@ -54,6 +83,10 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			gearCheck: AgentSheet.#onGearCheck,
 			addRow: AgentSheet.#onAddRow,
 			deleteRow: AgentSheet.#onDeleteRow,
+			reloadWeapon: AgentSheet.#onReloadWeapon,
+			rollInitiative: AgentSheet.#onRollInitiative,
+			addForte: AgentSheet.#onAddForte,
+			deleteForte: AgentSheet.#onDeleteForte,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -110,7 +143,10 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				label: t(`spycraft.attributes.${key}`),
 				abbr: t(`spycraft.attributesAbbr.${key}`),
 				...system.attributes[key],
-				modLabel: signed(system.attributes[key].mod),
+				permanentModLabel: signed(system.attributes[key].permanentMod),
+				// The record sheet's Temp Score and Temp Mod, while a condition or injury changes the score (p501).
+				tempValue: system.attributes[key].conditions ? system.attributes[key].value : "—",
+				tempModLabel: system.attributes[key].conditions ? signed(system.attributes[key].mod) : "—",
 				talentLabel: system.attributes[key].talent ? signed(system.attributes[key].talent) : "",
 				cost: pointBuyCost(system.attributes[key].base) ?? "—"
 			})),
@@ -139,9 +175,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			appearanceLabel: signed(system.wealth.appearance),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
+			possessionItems: actor.items.filter((item) => WEALTH_SOURCES.includes(item.system.pick?.source))
+				.sort((a, b) => a.sort - b.sort)
+				.map((item) => ({ id: item.id, name: item.name, img: item.img, caliber: item.system.caliber ? caliberNumeral(item.system.caliber) : "—" })),
 			isFaction: system.allegiance === "faction",
 			allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
 			dossier: this.#dossierContext(),
+			membership: membershipContext(actor),
 			enrichedNotes: await enrichNotes(actor)
 		});
 	}
@@ -235,19 +275,21 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				buildUp("spycraft.combat.stress", "stress", system.stressThreshold)
 			],
 			defenses: [
+				// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
 				row("spycraft.agent.defense", defense.total, [
 					part("spycraft.agent.class", defense.class),
 					part(abbr("dex"), defense.mod),
-					part("spycraft.agent.misc", defense.origin + defense.size + defense.conditions),
+					part("spycraft.agent.size", defense.size),
+					part("spycraft.agent.misc", defense.origin + defense.conditions),
 					part("spycraft.agent.armor", defense.armor)
 				], { base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
-					class: defense.class, mod: defense.mod, origin: defense.origin, armor: signed(defense.armor)
+					class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
 				}) }),
 				row("spycraft.agent.initiative", signed(initiative.total), [
 					part("spycraft.agent.class", initiative.base),
 					part(abbr("dex"), initiative.mod),
 					part("spycraft.agent.misc", initiative.insight + initiative.conditions)
-				])
+				], { action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") })
 			],
 			checks: [
 				check("spycraft.agent.knowledge", "int", system.knowledge, "rollKnowledge", "spycraft.check.rollKnowledge"),
@@ -260,7 +302,12 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					part("spycraft.agent.base", save.base),
 					part(abbr(attribute), save.mod),
 					part("spycraft.agent.misc", save.total - save.base - save.mod)
-				], { action: "rollSave", data: { save: key }, tooltip: t("spycraft.save.roll") });
+				], {
+					action: "rollSave",
+					data: { save: key },
+					// Reflex carries the armor check penalty (p225).
+					tooltip: save.armor ? `${t("spycraft.save.roll")}. ${t("spycraft.agent.reflexArmorHint", { acp: signed(save.armor) })}` : t("spycraft.save.roll")
+				});
 			}),
 			attacks: [["unarmed", "str"], ["melee", "str"], ["ranged", "dex"]].map(([key, attribute]) => row(
 				`spycraft.agent.${key}`, signed(system.attack[key]), [
@@ -268,53 +315,131 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					part(abbr(attribute), mod(attribute)),
 					part("spycraft.agent.misc", system.attack[key] - system.bab - mod(attribute))
 				],
-				// Unarmed is the one attack with no weapon to pick.
-				key === "unarmed" ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
+				// Unarmed is the one attack with no weapon to pick; only the agent's owners make it.
+				key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
 			)),
 			actionDice: {
 				start: system.actionDice.count,
 				die: `d${system.actionDice.die}`,
-				insight: system.actionDice.insight ? signed(system.actionDice.insight) : ""
+				insight: system.actionDice.insight ? signed(system.actionDice.insight) : "",
+				hint: [
+					t("spycraft.agent.actionDiceHint", { start: system.actionDice.count }),
+					system.actionDice.awarded ? t("spycraft.agent.actionDiceAwarded", { count: system.actionDice.awarded }) : ""
+				].filter(Boolean).join(" ")
 			},
 			speed: t("spycraft.agent.feet", { value: system.speed }),
 			surprise: system.surprise ? signed(system.surprise) : "",
 			combat,
-			weapons: weaponsOf(actor).map((item) => {
+			// The record sheet's weapon columns in its order (p501); vehicle weapons go with their vehicle.
+			weapons: weaponsOf(actor).filter((item) => !isVehicleWeapon(item)).map((item) => {
 				const weapon = item.system;
 				return {
 					...weaponRow(actor, item),
-					columns: [weapon.damage, weapon.errorThreat, weapon.range, weapon.recoil, weapon.sizeHands, weapon.qualities]
+					columns: [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight), weapon.qualities],
+					ammo: this.#ammoContext(item)
 				};
 			}),
 			armor: this.#itemsOf("armor").filter((item) => item.system.worn).map((item) => {
 				const armor = item.system;
+				// Special: the upgrades built into it (Table 4.14).
+				const special = actor.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id)
+					.map((other) => other.name).join(", ");
 				return {
 					id: item.id,
 					name: item.name,
-					columns: [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc]
+					columns: [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc,
+						pounds(armor.weight), special]
 				};
 			}),
-			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`
+			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`,
+			...this.#vehiclesContext()
 		};
 	}
 
 	/**
-	 * The focus skills' focuses (p99–100): a box for each one the book lists,
-	 * plus any others taken. Profession lists none, so it's typed in. Fortes
-	 * are one part of a focus, such as one country, so they're always typed.
+	 * A weapon's ammunition cell: its code and what's loaded, the shots in it,
+	 * and the reloads left across the stockpiles it can load from (p225, p322).
+	 * @param {Item} item
+	 * @returns {object|null} Null for a weapon with no ammo code.
+	 */
+	#ammoContext(item) {
+		const state = item.system.ammoState;
+		if (!state?.tracked) return null;
+		const sources = reloadSources(this.actor, item);
+		const reloads = sources.reduce((sum, entry) => sum + entry.source.reloads, 0);
+		// Partly used magazines set aside count separately (p361).
+		const partials = sources.reduce((sum, entry) => sum + entry.source.partials.length, 0);
+		const reloadsLabel = t(RELOAD_LABELS[state.feed] ?? RELOAD_LABELS.magazine, { count: reloads });
+		return {
+			code: state.code,
+			special: loadedAmmoName(this.actor, item),
+			loaded: state.loaded,
+			capacity: state.capacity,
+			empty: state.loaded === 0,
+			reloadsLabel: partials ? `${reloadsLabel} + ${t("spycraft.ammo.partUsed", { count: partials })}` : reloadsLabel,
+			noReloads: sources.every((entry) => entry.shots === 0),
+			sourcesHint: sources.map(({ name, shots }) => t("spycraft.ammo.source", { name, shots })).join("; ")
+		};
+	}
+
+	/**
+	 * The record sheet's Vehicle and Vehicle Weapon boxes (p502): each vehicle
+	 * the agent has, with the weapons installed in it, and any vehicle weapon
+	 * not installed yet.
+	 */
+	#vehiclesContext() {
+		const actor = this.actor;
+		const vehicleWeapons = weaponsOf(actor).filter(isVehicleWeapon);
+		const weaponContext = (item) => {
+			const weapon = item.system;
+			const blast = weapon.qualityList.find((quality) => quality.code === "BLS");
+			return {
+				...weaponRow(actor, item),
+				columns: [weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, blast ? (blast.param || "✓") : "—"],
+				ammo: this.#ammoContext(item)
+			};
+		};
+		const vehicles = this.#itemsOf("vehicle").map((item) => {
+			const vehicle = item.system;
+			return {
+				id: item.id,
+				name: item.name,
+				columns: [vehicle.size, vehicle.occupancy, vehicle.accelerationTurning, vehicle.mph, vehicle.defenseSave, vehicle.cargo,
+					vehicle.rangeFuel, vehicle.qualities],
+				weapons: vehicleWeapons.filter((weapon) => weapon.system.installedIn === item.id).map(weaponContext)
+			};
+		});
+		const mounted = new Set(vehicles.map((vehicle) => vehicle.id));
+		const uninstalled = vehicleWeapons.filter((weapon) => !mounted.has(weapon.system.installedIn)).map(weaponContext);
+		return { vehicles, uninstalledWeapons: uninstalled, hasVehicles: vehicles.length > 0 || uninstalled.length > 0 };
+	}
+
+	/**
+	 * The focus skills' focuses and fortes (p99–100), as the record sheet
+	 * sets them out: Known and Forte boxes beside each focus the book lists,
+	 * plus any others taken. Profession lists none, so its focuses are typed
+	 * in. A forte is one part of a focus, such as one country, which is typed
+	 * beside its box; a focus may have more than one. Fortes from before they
+	 * belonged to a focus wait below for one to be chosen.
 	 */
 	#focusContext() {
 		const skills = this.actor.system.skills;
 		return Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
 			const skill = skills[key];
+			const fortes = skill.fortes.map((forte, index) => ({ focus: forte.focus, detail: forte.detail, index }));
+			const names = [...new Set([...options, ...skill.focuses])];
 			return {
 				key,
 				label: t(`spycraft.skills.${key}`),
 				count: `${skill.focusesUsed}/${skill.focusesEarned}`,
 				typed: options.length === 0,
-				rows: [...new Set([...options, ...skill.focuses])].map((name) => ({ name, known: skill.focuses.has(name) })),
-				focuses: [...skill.focuses].join(","),
-				fortes: [...skill.fortes].join(",")
+				rows: names.map((name) => {
+					const own = fortes.filter((forte) => forte.focus === name);
+					return { name, known: skill.focuses.has(name), forte: own.length > 0, fortes: own };
+				}),
+				loose: fortes.filter((forte) => !names.includes(forte.focus)),
+				focusChoices: [{ value: "", label: t("spycraft.agent.chooseFocus") }, ...[...skill.focuses].map((name) => ({ value: name, label: name }))],
+				focuses: [...skill.focuses].join(",")
 			};
 		});
 	}
@@ -338,6 +463,17 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		};
 	}
 
+	/**
+	 * The Crossroads Title's tooltip, with what the title held gives (Table 1.16, p56).
+	 * @returns {string}
+	 */
+	#crossroadsHint() {
+		const hint = t("spycraft.crossroads.hint");
+		if (!this.actor.system.crossroads) return hint;
+		const { xp, dice } = crossroadsBenefits(this.actor.system.crossroads);
+		return `${hint} ${t("spycraft.crossroads.current", { xp: Math.round(xp * 100), dice })}`;
+	}
+
 	/** The Dossier tab: the description, Subplots against the active limit, and contacts. */
 	#dossierContext() {
 		const system = this.actor.system;
@@ -355,6 +491,15 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				active, limit, completed: system.subplots.filter((subplot) => subplot.completed).length
 			}),
 			subplotsOver: active > limit,
+			// Crossroads Titles (Table 1.16, p56), and where Reputation or Net Worth leaves the agent (p442).
+			crossroadsOptions: Object.fromEntries(["", ...CROSSROADS_ORDER].map((key) => [key, key ? `spycraft.crossroads.${key}` : "spycraft.crossroads.none"])),
+			crossroadsHint: this.#crossroadsHint(),
+			standing: [
+				system.standing === "good" ? "" : t(`spycraft.mission.standing.${system.standing}`),
+				system.liquidationMissions ? t("spycraft.agent.liquidationMissions", { count: system.liquidationMissions }) : ""
+			].filter(Boolean).join(" "),
+			// The record sheet's Campaign Qualities line (p502): the season's and this mission's, set by the GC.
+			campaignQualities: activeQualityKeys().map(qualityName).join(", "),
 			contacts: system.contacts.map((contact, index) => ({
 				index,
 				title: t("spycraft.agent.contactNumber", { number: index + 1 }),
@@ -477,7 +622,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			count: housing.count, max: housing.max ?? "?"
 		})].filter(Boolean).join(" · ");
 		switch (item.type) {
-			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item), system.qualities);
+			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item), system.qualities,
+				shotsLabel(item) && t("spycraft.ammo.shotsLine", { shots: shotsLabel(item) }));
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));
 			case "mechanism": return parts(system.powerRating && `PR ${system.powerRating}`, this.#ownedName(system.housing));
@@ -530,6 +676,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const classLine = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`).join(" / ");
 		return {
 			classLine,
+			// The record sheet's Player Name: whoever owns the agent, the GM aside.
+			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
 			speed: t("spycraft.agent.feet", { value: system.speed }),
 			careerLevel: system.careerLevel,
 			nextXp: system.nextLevel.xp?.toLocaleString(game.i18n.lang) ?? "—",
@@ -558,7 +706,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				untrained: skill.untrained,
 				overMax: skill.overMax,
 				focuses: config.focus ? [...skill.focuses].join(",") : "",
-				fortes: config.focus ? [...skill.fortes].join(",") : "",
 				focusCount: config.focus ? `${skill.focusesUsed}/${skill.focusesEarned}` : ""
 			};
 		});
@@ -592,6 +739,40 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		for (const input of this.element.querySelectorAll("[data-item-field]")) {
 			input.addEventListener("change", (event) => this.#onItemFieldChange(event));
 		}
+		// A focus's Forte box, what part of the focus it is, and which focus an older forte belongs to.
+		for (const input of this.element.querySelectorAll("[data-forte-toggle], [data-forte-detail], [data-forte-focus]")) {
+			input.addEventListener("change", (event) => this.#onForteChange(event));
+		}
+	}
+
+	/**
+	 * Change one focus skill's fortes, which the form can't save itself.
+	 * @param {string} skill
+	 * @param {(fortes: {focus: string, detail: string}[]) => {focus: string, detail: string}[]} change
+	 */
+	async #changeFortes(skill, change) {
+		const stored = this.actor.system._source.skills[skill]?.fortes;
+		if (!stored) return;
+		await this.actor.update({ [`system.skills.${skill}.fortes`]: change(stored.map((forte) => ({ ...forte }))) });
+	}
+
+	/**
+	 * A Forte box ticked or cleared, a forte's part typed, or an older forte given its focus.
+	 * @param {Event} event
+	 */
+	async #onForteChange(event) {
+		event.stopPropagation();
+		const input = event.currentTarget;
+		const { forteToggle, forteDetail, forteFocus, index } = input.dataset;
+		if (forteToggle) {
+			const focus = input.value;
+			return this.#changeFortes(forteToggle, (fortes) => (input.checked
+				? [...fortes, { focus, detail: "" }]
+				: fortes.filter((forte) => forte.focus !== focus)));
+		}
+		const skill = forteDetail ?? forteFocus;
+		const key = forteDetail ? "detail" : "focus";
+		return this.#changeFortes(skill, (fortes) => fortes.map((forte, other) => (other === Number(index) ? { ...forte, [key]: input.value } : forte)));
 	}
 
 	/**
@@ -621,7 +802,10 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const input = event.currentTarget;
 		const item = this.actor.items.get(input.closest("[data-item-id]")?.dataset.itemId);
 		if (!item) return;
-		await item.update({ [input.dataset.itemField]: input.type === "checkbox" ? input.checked : input.value });
+		let value = input.value;
+		if (input.type === "checkbox") value = input.checked;
+		else if (input.type === "number") value = input.value === "" ? null : Number(input.value);
+		await item.update({ [input.dataset.itemField]: value });
 	}
 
 	/**
@@ -702,6 +886,33 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onGearCheck() {
 		await gearCheck(this.actor);
+	}
+
+	/** Add another forte to a focus: a second country of the same region, say (p100). */
+	static async #onAddForte(_event, target) {
+		const { skill, focus } = target.dataset;
+		await this.#changeFortes(skill, (fortes) => [...fortes, { focus, detail: "" }]);
+	}
+
+	/** Remove one forte. */
+	static async #onDeleteForte(_event, target) {
+		const { skill, index } = target.dataset;
+		await this.#changeFortes(skill, (fortes) => fortes.filter((_, other) => other !== Number(index)));
+	}
+
+	/** Take the Reload action with a weapon (p361). */
+	static async #onReloadWeapon(_event, target) {
+		const weapon = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (weapon) await reloadWeapon(this.actor, weapon);
+	}
+
+	/**
+	 * Roll Initiative in the current combat, joining it if need be; the combat
+	 * decides between Fluid and static Initiative (module/documents/combat.js).
+	 * Foundry itself says so when there's no combat to join.
+	 */
+	static async #onRollInitiative() {
+		await this.actor.rollInitiative({ createCombatants: true });
 	}
 
 	/** Add a blank Subplot or contact. */

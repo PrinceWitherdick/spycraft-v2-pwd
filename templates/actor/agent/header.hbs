@@ -7,6 +7,12 @@
 				<input type="text" name="name" value="{{actor.name}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.characterName"}}</span>
 			</label>
+			{{#if header.players}}
+			<div class="spycraft-line spycraft-line--wide">
+				<span class="spycraft-line__value">{{header.players}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.player"}}</span>
+			</div>
+			{{/if}}
 			<label class="spycraft-line spycraft-line--wide">
 				<input type="text" name="system.details.codeName" value="{{system.details.codeName}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.details.codeName"}}</span>

@@ -25,6 +25,16 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 		};
 	}
 
+	/** @returns {boolean} Not a character: its driver rolls for it (p366). */
+	get isCharacter() {
+		return false;
+	}
+
+	/** @returns {"item"} How it takes damage (module/actions/damage.js): Damage saves, like any item (p226, p289). */
+	get damageKind() {
+		return "item";
+	}
+
 	/** @override */
 	prepareDerivedData() {
 		deriveVehicleStats(this);

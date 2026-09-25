@@ -1,6 +1,6 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
 import {
@@ -42,15 +42,11 @@ import { rollSave } from "./save.js";
  */
 
 /**
- * How an actor takes damage.
+ * How an actor takes damage, as its data model says.
  * @param {Actor} actor
- * @returns {"special"|"standard"|"item"}
+ * @returns {"special"|"standard"|"item"|null} Null for one that can't be hurt, such as an organization.
  */
-export function targetKind(actor) {
-	if (actor.type === "vehicle") return "item";
-	if (actor.type === "npc" && !actor.system.special) return "standard";
-	return "special";
-}
+export const targetKind = (actor) => actor?.system?.damageKind ?? null;
 
 /**
  * What a hit needs to know about an agent or NPC.
@@ -171,8 +167,9 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
  * @param {Hit} hit
  */
 export async function applyDamage(actor, hit) {
-	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	const kind = targetKind(actor);
+	if (!kind) return warn("spycraft.damage.cantBeHurt", { name: actor.name });
+	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	if (kind === "item") {
 		const report = await damageItem(actor, hit);
 		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, ...report });

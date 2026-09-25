@@ -373,6 +373,8 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	border-left: none;
 	border-radius: 0 6px 6px 0;
 	box-shadow: 0 0 10px #000;
+	/* Cut the shadow off at the seam so none of it falls to the left. */
+	clip-path: inset(-12px -12px -12px 0);
 }
 
 .spycraft nav.spycraft-tab-rail .item {
@@ -2259,3 +2261,56 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	padding-inline-start: 1.25rem;
 }
 
+/* Agent sheet: the record sheet's ammunition and vehicle boxes (p501–502). */
+.spycraft-agent .spycraft-ammo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.15rem 0.35rem;
+	white-space: nowrap;
+}
+
+.spycraft-agent .spycraft-ammo__shots input {
+	width: 3.2em;
+	text-align: right;
+}
+
+.spycraft-agent .spycraft-vehicles .spycraft-subheading {
+	margin-top: 0.5rem;
+}
+
+/* Agent sheet: Known and Forte boxes beside each focus (p501). */
+.spycraft-agent .spycraft-focus-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.15rem 0.5rem;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft-agent .spycraft-focus-row label {
+	border-bottom: none;
+}
+
+.spycraft-agent .spycraft-focus-row__name {
+	flex: 1 1 auto;
+}
+
+.spycraft-agent .spycraft-focus-row__forte {
+	font-size: 0.75rem;
+}
+
+.spycraft-agent .spycraft-forte {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+
+.spycraft-agent .spycraft-tick-list .spycraft-forte input[type="text"] {
+	width: 8rem;
+	height: auto;
+}
+
+.spycraft-agent .spycraft-focus-row select {
+	flex: 1 1 auto;
+}

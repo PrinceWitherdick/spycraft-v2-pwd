@@ -1,14 +1,27 @@
-import { AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
+import { activeCampaign } from "../actions/campaign.js";
+import { organizationById } from "../actions/membership.js";
+import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
+import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import { HEALTH_TRACKS, countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import { membershipField } from "./organization.js";
 
 const fields = foundry.data.fields;
 
 /** A set of free-text entries, edited with Foundry's `<string-tags>` element. */
 function tagsField() {
 	return new fields.SetField(new fields.StringField({ required: true, blank: false }));
+}
+
+/**
+ * Fortes (p100): each belongs to a focus the agent has and names the part of
+ * it studied, such as one country of a Cultures region. The record sheet
+ * ticks a Forte box beside the focus; the detail says which part.
+ */
+function fortesField() {
+	return new fields.ArrayField(new fields.SchemaField({ focus: textField(), detail: textField() }));
 }
 
 /** One of the three Wealth statistics (p217). */
@@ -85,7 +98,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				new fields.SchemaField({
 					ranks: countField(),
 					misc: signedField(),
-					...(focus ? { focuses: tagsField(), fortes: tagsField() } : {})
+					...(focus ? { focuses: tagsField(), fortes: fortesField() } : {})
 				})
 			]))),
 			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
@@ -96,8 +109,14 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// Subplots (p55–61); the active limit is derived from Career Level.
 			subplots: new fields.ArrayField(new fields.SchemaField({
 				name: textField(),
-				completed: new fields.BooleanField({ initial: false })
+				completed: new fields.BooleanField({ initial: false }),
+				// Its completion XP has been paid, so the mission ledger doesn't count it again (p55).
+				awarded: new fields.BooleanField({ initial: false })
 			})),
+			// The highest Crossroads Title earned (Table 1.16, p56): more XP each mission and dice each session.
+			crossroads: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...CROSSROADS_ORDER] }),
+			// Consecutive missions spent targeted for liquidation (p442).
+			liquidationMissions: countField(),
 			// Contacts (p459–461): who they are, and what they offer at each grade reached.
 			contacts: new fields.ArrayField(new fields.SchemaField({
 				name: textField(),
@@ -106,6 +125,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// Faction characters track Reputation, Freelancers Net Worth (p14, p62).
 			allegiance: new fields.StringField({ required: true, initial: "faction", choices: ["faction", "freelance"] }),
 			faction: textField(),
+			// The organization the agent belongs to (p391), whose Tools limit a Faction agent's gear (p221).
+			organization: membershipField(),
 			reputation: signedField(STARTING_REPUTATION),
 			netWorth: signedField(STARTING_NET_WORTH),
 			wealth: new fields.SchemaField({
@@ -140,6 +161,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 
 	/** @override */
 	static migrateData(source) {
+		// Fortes were free text; each keeps its text as the detail, with its focus left to choose.
+		for (const skill of Object.values(source.skills ?? {})) {
+			if (Array.isArray(skill?.fortes)) {
+				skill.fortes = skill.fortes.map((forte) => (typeof forte === "string" ? { focus: "", detail: forte } : forte));
+			}
+		}
 		// The scaffold stored attribute scores as `value`.
 		for (const attribute of Object.values(source.attributes ?? {})) {
 			if (attribute && ("value" in attribute) && !("base" in attribute)) attribute.base = attribute.value;
@@ -164,10 +191,23 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		return healthUpdate(this, track, value);
 	}
 
+	/** @returns {boolean} A character: it rolls checks and suffers stress and conditions. */
+	get isCharacter() {
+		return true;
+	}
+
+	/** @returns {"special"} How it takes damage (module/actions/damage.js): wounds and critical injuries (p331). */
+	get damageKind() {
+		return "special";
+	}
+
 	/** @override */
 	prepareDerivedData() {
 		const items = this.parent.items;
 		const ofType = (type) => items.filter((item) => item.type === type);
+		// A Faction agent can't have gear above their organization's Tools (p221, p396). The world's
+		// actors may not all be loaded yet; they're worked out again once they are.
+		this.toolLimits = this.allegiance === "faction" ? (organizationById(this.organization.id)?.system.tools ?? null) : null;
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
@@ -186,7 +226,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				ranks: skill.ranks,
 				misc: skill.misc,
 				focuses: [...(skill.focuses ?? [])],
-				fortes: [...(skill.fortes ?? [])]
+				fortes: (skill.fortes ?? []).map((forte) => ({ focus: forte.focus, detail: forte.detail }))
 			}])),
 			wealth: this.wealth,
 			interestsTaken: this.interests.size,
@@ -209,12 +249,16 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				commonItems: this.gear.commonItems.size,
 				missionItems: this.gear.missionItems.size
 			},
-			missionCaliber: missionCaliber(),
+			// Big budget and shoe string budget move every pick's Caliber (p408, p410).
+			missionCaliber: Math.clamp(missionCaliber() + activeCampaign().caliberShift, Math.min(...CALIBERS), Math.max(...CALIBERS)),
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
 			stress: this.stress,
 			subdual: this.subdual,
-			injuries: this.injuries
+			injuries: this.injuries,
+			campaign: activeCampaign(),
+			crossroads: this.crossroads,
+			toolLimits: this.toolLimits
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
@@ -225,6 +269,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
+		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
+		const key = standingKey(this.allegiance);
+		this.standing = standing(this[key], key);
 	}
 }
 

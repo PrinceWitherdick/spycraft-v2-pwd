@@ -21,6 +21,56 @@
 </div>
 {{/inline}}
 
+{{!-- A weapon's ammunition: its code and what's loaded, the shots left (typed or fired), reloads left and a Reload button. --}}
+{{#*inline "spycraft-ammo"}}
+{{#if ammo}}
+<div class="spycraft-ammo" data-tooltip="{{ammo.sourcesHint}}">
+	<span class="spycraft-muted">{{ammo.code}}{{#if ammo.special}} · {{ammo.special}}{{/if}}</span>
+	<span class="spycraft-ammo__shots">
+		<input type="number" class="{{#if ammo.empty}}spycraft-input--bad{{/if}}" data-item-field="system.shots" value="{{ammo.loaded}}" min="0" max="{{ammo.capacity}}" step="1" aria-label="{{localize 'spycraft.ammo.shotsLoaded'}}"{{#unless @root.editable}} disabled{{/unless}}>/{{ammo.capacity}}
+	</span>
+	<span class="{{#if ammo.noReloads}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{ammo.reloadsLabel}}</span>
+	{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
+</div>
+{{else}}
+<span class="spycraft-muted">—</span>
+{{/if}}
+{{/inline}}
+
+{{!-- An attack row: the roll button and name, the attack bonus, the columns, and the ammunition. --}}
+{{#*inline "spycraft-weapon-row"}}
+<tr data-item-id="{{id}}">
+	<th scope="row">
+		<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+		<a data-action="editItem">{{name}}</a>
+	</th>
+	<td class="spycraft-strong{{#if untrained}} spycraft-hint--bad{{/if}}"{{#if untrained}} data-tooltip="{{localize 'spycraft.check.untrained'}}"{{/if}}>{{attack}}</td>
+	{{#each columns}}<td>{{this}}</td>{{/each}}
+	<td>{{> spycraft-ammo}}</td>
+</tr>
+{{/inline}}
+
+{{!-- The record sheet's Vehicle Weapon box (p502). --}}
+{{#*inline "spycraft-vehicle-weapons"}}
+<table class="spycraft-table spycraft-grid-table spycraft-weapons">
+	<thead>
+		<tr>
+			<th scope="col">{{localize "spycraft.agent.weapon"}}</th>
+			<th scope="col">{{localize "spycraft.loadout.attack"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.damage"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.errorThreat"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.range"}}</th>
+			<th scope="col">{{localize "spycraft.gearColumns.sizeHands"}}</th>
+			<th scope="col" data-tooltip="{{localize 'spycraft.weaponQualities.BLS.hint'}}">{{localize "spycraft.agent.blast"}}</th>
+			<th scope="col">{{localize "spycraft.ammo.column"}}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{{#each weapons}}{{> spycraft-weapon-row}}{{/each}}
+	</tbody>
+</table>
+{{/inline}}
+
 <section class="tab spycraft-tab spycraft-record {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
 	<div class="spycraft-record__top">
 		<section class="spycraft-attributes-block" aria-label="{{localize 'spycraft.sheet.attributes'}}">
@@ -30,6 +80,8 @@
 						<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.attributes"}}</span></th>
 						<th scope="col">{{localize "spycraft.agent.score"}}</th>
 						<th scope="col">{{localize "spycraft.agent.modifier"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.tempScore"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.tempMod"}}</th>
 						<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
 						<th scope="col">{{localize "spycraft.agent.cost"}}</th>
 						<th scope="col">{{localize "spycraft.agent.talent"}}</th>
@@ -40,8 +92,10 @@
 					{{#each attributes}}
 					<tr>
 						<th scope="row"><span class="spycraft-chip" data-tooltip="{{label}}">{{abbr}}</span></th>
-						<td><span class="spycraft-box spycraft-box--total{{#if conditions}} spycraft-box--temp{{/if}}"{{#if conditions}} data-tooltip="{{localize 'spycraft.agent.tempHint'}}"{{/if}}>{{value}}</span></td>
-						<td><span class="spycraft-box spycraft-box--total">{{modLabel}}</span></td>
+						<td><span class="spycraft-box spycraft-box--total">{{permanent}}</span></td>
+						<td><span class="spycraft-box spycraft-box--total">{{permanentModLabel}}</span></td>
+						<td><span class="spycraft-box{{#if conditions}} spycraft-box--temp{{/if}}">{{tempValue}}</span></td>
+						<td><span class="spycraft-box{{#if conditions}} spycraft-box--temp{{/if}}">{{tempModLabel}}</span></td>
 						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
 						<td class="spycraft-muted">{{cost}}</td>
 						<td>{{talentLabel}}</td>
@@ -74,7 +128,7 @@
 			{{#each defenses}}{{> spycraft-sum}}{{/each}}
 			{{#each checks}}{{> spycraft-sum}}{{/each}}
 			<div class="spycraft-sum">
-				<span class="spycraft-chip" data-tooltip="{{localize 'spycraft.agent.actionDiceHint' start=actionDice.start}}">{{localize "spycraft.agent.actionDice"}}</span>
+				<span class="spycraft-chip" data-tooltip="{{actionDice.hint}}">{{localize "spycraft.agent.actionDice"}}</span>
 				<span class="spycraft-cell">
 					<span class="spycraft-cell__caption">{{localize "spycraft.agent.total"}}</span>
 					<span class="spycraft-box spycraft-box--total">{{actionDice.start}}</span>
@@ -114,26 +168,21 @@
 				<tr>
 					<th scope="col">{{localize "spycraft.agent.weapon"}}</th>
 					<th scope="col">{{localize "spycraft.loadout.attack"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.recoil"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.damage"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.errorThreat"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.range"}}</th>
-					<th scope="col">{{localize "spycraft.gearColumns.recoil"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.sizeHands"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.weight"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.qualities"}}</th>
+					<th scope="col">{{localize "spycraft.ammo.column"}}</th>
 				</tr>
 			</thead>
 			<tbody>
 				{{#each weapons}}
-				<tr data-item-id="{{id}}">
-					<th scope="row">
-						<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless allowed}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
-						<a data-action="editItem">{{name}}</a>
-					</th>
-					<td class="spycraft-strong{{#if untrained}} spycraft-hint--bad{{/if}}"{{#if untrained}} data-tooltip="{{localize 'spycraft.check.untrained'}}"{{/if}}>{{attack}}</td>
-					{{#each columns}}<td>{{this}}</td>{{/each}}
-				</tr>
+				{{> spycraft-weapon-row}}
 				{{else}}
-				<tr><td colspan="8" class="spycraft-placeholder">{{localize "spycraft.agent.noWeapons"}}</td></tr>
+				<tr><td colspan="10" class="spycraft-placeholder">{{localize "spycraft.agent.noWeapons"}}</td></tr>
 				{{/each}}
 			</tbody>
 		</table>
@@ -155,6 +204,8 @@
 					<th scope="col">{{localize "spycraft.gearColumns.armorCheckPenalty"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.speed"}}</th>
 					<th scope="col">{{localize "spycraft.gearColumns.noticeDc"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.weight"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.specialHint'}}">{{localize "spycraft.agent.special"}}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -164,11 +215,51 @@
 					{{#each columns}}<td>{{this}}</td>{{/each}}
 				</tr>
 				{{else}}
-				<tr><td colspan="7" class="spycraft-placeholder">{{localize "spycraft.agent.noArmor"}}</td></tr>
+				<tr><td colspan="9" class="spycraft-placeholder">{{localize "spycraft.agent.noArmor"}}</td></tr>
 				{{/each}}
 			</tbody>
 		</table>
 	</section>
+
+	{{#if hasVehicles}}
+	{{!-- The record sheet's Vehicle and Vehicle Weapon boxes (p502). --}}
+	<section class="spycraft-panel spycraft-vehicles">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.vehicles"}}</h2>
+		<table class="spycraft-table spycraft-grid-table">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.vehicle"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.size"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.occupancy"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.accelerationTurning"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.mph"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.defenseSave"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.cargo"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.rangeFuel"}}</th>
+					<th scope="col">{{localize "spycraft.gearColumns.qualities"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each vehicles}}
+				<tr data-item-id="{{id}}">
+					<th scope="row"><a data-action="editItem">{{name}}</a></th>
+					{{#each columns}}<td>{{this}}</td>{{/each}}
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{#each vehicles}}
+		{{#if weapons.length}}
+		<h3 class="spycraft-subheading">{{localize "spycraft.agent.vehicleWeaponsOn" vehicle=name}}</h3>
+		{{> spycraft-vehicle-weapons}}
+		{{/if}}
+		{{/each}}
+		{{#if uninstalledWeapons.length}}
+		<h3 class="spycraft-subheading">{{localize "spycraft.agent.notInstalled"}}</h3>
+		{{> spycraft-vehicle-weapons weapons=uninstalledWeapons}}
+		{{/if}}
+	</section>
+	{{/if}}
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.combat.conditions"}}</h2>
