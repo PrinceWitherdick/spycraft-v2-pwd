@@ -1,0 +1,273 @@
+{
+	"_id": "3d445aac9c0e2282",
+	"_key": "!actors!3d445aac9c0e2282",
+	"name": "Swordsman",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 7,
+			"defense": 5,
+			"resilience": 6,
+			"damageSave": 1,
+			"vitality": 7,
+			"competence": 7,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 16
+			},
+			"dex": {
+				"base": 14
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "henchman",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "intimidate",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "tactics",
+				"grade": 6,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 4,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "c69ccb9000a8f0e7",
+			"name": "Cleave Basics",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>Once per round, when one of your melee attacks knocks an opponent unconscious or kills them, you may immediately make 1 \"cleave\" melee attack against a different opponent using the same weapon.</p>",
+				"source": "Spycraft 2.0 Rulebook p179",
+				"tree": "meleeCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!3d445aac9c0e2282.c69ccb9000a8f0e7",
+			"folder": null
+		},
+		{
+			"_id": "0daf0396b51d7679",
+			"name": "Cleave Mastery",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>Cleave attacks are no longer capped at one per round: whenever a melee attack of yours drops a foe to unconscious or dead, you get 1 immediate \"cleave\" melee attack, using that same weapon, against some other opponent, with no limit on how often this happens each round. Your threat range with melee attacks against standard characters also rises by 1.</p>",
+				"source": "Spycraft 2.0 Rulebook p179",
+				"tree": "meleeCombat",
+				"prerequisites": "BAB +6, Cleave Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!3d445aac9c0e2282.0daf0396b51d7679",
+			"folder": null
+		},
+		{
+			"_id": "3c82787ad8e63ee6",
+			"name": "Darting Weapon",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>When your Initiative Count begins, you may gain 1 final attack, either melee or hurled. If you do, all your attack and skill checks, the final attack included, take a -2 penalty for 1 full round.</p>",
+				"source": "Spycraft 2.0 Rulebook p180",
+				"tree": "meleeCombat",
+				"prerequisites": "BAB +3, 1 Melee Combat feat",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!3d445aac9c0e2282.3c82787ad8e63ee6",
+			"folder": null
+		},
+		{
+			"_id": "3d5ada930f634382",
+			"name": "Warrior",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Unarmed Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Hurled and Unarmed weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Pummel action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p28",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Unarmed Combat feat"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!3d445aac9c0e2282.3d5ada930f634382",
+			"folder": null
+		},
+		{
+			"_id": "7f196f1ff9394b46",
+			"name": "Grizzled",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Constitution, –2 Dexterity.</li><li>Your base Defense goes up by 2.</li><li>You gain 1 extra wound point at Career Level 1, plus 1 more at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p22",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "dex",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "defense",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "wounds",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!3d445aac9c0e2282.7f196f1ff9394b46",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Swordsman",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

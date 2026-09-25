@@ -1,0 +1,132 @@
+{
+	"_id": "d41273031f4269b8",
+	"_key": "!actors!d41273031f4269b8",
+	"name": "Cyborg",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 8,
+			"defense": 6,
+			"resilience": 8,
+			"damageSave": 9,
+			"vitality": 1,
+			"competence": 3,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 20
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "augmented",
+				"rank": 3,
+				"choice": ""
+			},
+			{
+				"key": "damageReduction",
+				"rank": 5,
+				"choice": ""
+			},
+			{
+				"key": "fastHealing",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "fleet",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "lowLightVision",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "minion",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "tough",
+				"rank": 4,
+				"choice": ""
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 1
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Cyborg",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

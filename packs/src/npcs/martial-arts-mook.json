@@ -1,0 +1,166 @@
+{
+	"_id": "813ca8d11b3d1fbb",
+	"_key": "!actors!813ca8d11b3d1fbb",
+	"name": "Martial Arts Mook",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 5,
+			"damageSave": 6,
+			"vitality": 1,
+			"competence": 4,
+			"wealth": 2
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "horde",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "minion",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "claw"
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "claw"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "acrobatics",
+				"grade": 5,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 3,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "f1f73ed057b3084c",
+			"name": "Boxing Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain 2 additional wound points, plus the stance and trick below.</p><p><strong>Closed Stance (Stance):</strong> You can finish your movement in an opponent's square. While the two of you share a square, you count as adjacent to each other, you have DR 2/— against that opponent's attacks and a +2 bonus with your unarmed damage against them, and they can't take bonus 5-ft. steps.</p><p><strong>Double Jab (Trick):</strong> Spend a half action to make 2 unarmed Standard Attacks. Each attack check takes a -2 penalty, and each attack deals 2 fewer points of damage per die rolled (minimum 1 per die).</p>",
+				"source": "Spycraft 2.0 Rulebook p186",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!813ca8d11b3d1fbb.f1f73ed057b3084c",
+			"folder": null
+		},
+		{
+			"_id": "736627b382a5b85d",
+			"name": "Kicking Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>Taking a Kick action doesn't lower your Initiative Count. You also gain the stance and trick below.</p><p><strong>Shifting Stance (Stance):</strong> Against your unarmed attacks, the target's dodge bonus to Defense is halved (rounded up). When you score a threat or critical hit with an unarmed attack, you may immediately move to the square on the opponent's far side, provided it is unoccupied.</p><p><strong>Sweep (Trick):</strong> Missing the attack check of a Trip action doesn't leave you flat-footed. A critical failure still does, but the opponent can't take a free Trip action against you in response.</p>",
+				"source": "Spycraft 2.0 Rulebook p188",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!813ca8d11b3d1fbb.736627b382a5b85d",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Martial Arts Mook",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 1300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

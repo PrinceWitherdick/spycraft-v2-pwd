@@ -1,0 +1,112 @@
+{
+	"_id": "30773695f4d24f33",
+	"_key": "!actors!30773695f4d24f33",
+	"name": "Cult Follower",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 2,
+			"attack": 2,
+			"defense": 2,
+			"resilience": 2,
+			"damageSave": 3,
+			"vitality": 1,
+			"competence": 3,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "feral",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "steadfast",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "strongMinded",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Cult Follower",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

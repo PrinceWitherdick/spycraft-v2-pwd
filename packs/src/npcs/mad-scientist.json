@@ -1,0 +1,223 @@
+{
+	"_id": "779723a9231a1a2f",
+	"_key": "!actors!779723a9231a1a2f",
+	"name": "Mad Scientist",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 1,
+			"defense": 4,
+			"resilience": 3,
+			"damageSave": 1,
+			"vitality": 2,
+			"competence": 9,
+			"wealth": 4
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 20
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "classAbility",
+				"rank": 3,
+				"choice": "bright idea 1/session"
+			},
+			{
+				"key": "mastermind",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "science",
+				"grade": 9,
+				"focus": "Chemistry"
+			},
+			{
+				"skill": "science",
+				"grade": 9,
+				"focus": "Super-Science"
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 1
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "7947d9a71cf571f0",
+			"name": "Doctor",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.1a9920bf99fc7850]{Examiner} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Edged weapon proficiency to those you know.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Examiner"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!779723a9231a1a2f.7947d9a71cf571f0",
+			"folder": null
+		},
+		{
+			"_id": "06697ea6d3fc40c1",
+			"name": "Brainy",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "bonus",
+						"key": "knowledge",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "skillPoints",
+						"key": "",
+						"choice": "",
+						"value": 4,
+						"levels": "each",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!779723a9231a1a2f.06697ea6d3fc40c1",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Mad Scientist",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

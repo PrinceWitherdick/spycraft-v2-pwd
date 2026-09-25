@@ -1,0 +1,112 @@
+{
+	"_id": "0b6795bc647bab98",
+	"_key": "!actors!0b6795bc647bab98",
+	"name": "Android",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 5,
+			"defense": 3,
+			"resilience": 7,
+			"damageSave": 7,
+			"vitality": 1,
+			"competence": 7,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "construct",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "damageReduction",
+				"rank": 5,
+				"choice": ""
+			},
+			{
+				"key": "lowLightVision",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Android",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

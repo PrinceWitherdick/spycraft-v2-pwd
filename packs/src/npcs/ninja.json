@@ -1,0 +1,197 @@
+{
+	"_id": "c02fedfa9cff5a7f",
+	"_key": "!actors!c02fedfa9cff5a7f",
+	"name": "Ninja",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 6,
+			"defense": 7,
+			"resilience": 4,
+			"damageSave": 4,
+			"vitality": 1,
+			"competence": 6,
+			"wealth": 2
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "minion",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "synchronized",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "treacherous",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "acrobatics",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "athletics",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "blend",
+				"grade": 8,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 8,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 3,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 2,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "3323210f628a55d7",
+			"name": "Ambush Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>You can inflict 1 die of sneak attack damage. When you lead or help with a Tactics/Ambush check, that check gains the CrossCheck tag.</p>",
+				"source": "Spycraft 2.0 Rulebook p195",
+				"tree": "covert",
+				"prerequisites": "Tactics 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c02fedfa9cff5a7f.3323210f628a55d7",
+			"folder": null
+		},
+		{
+			"_id": "474a3e26a4e2cc7e",
+			"name": "Ghost Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>As part of a Hide/Sneak check, you may move up to double your Speed in feet. Your Acrobatics skill grants a synergy bonus with Sneak/Hide checks to slip past a security sensor, and your Sense Motive skill grants a synergy bonus with Hide checks to evade a living opponent. You suffer no penalty with Hide checks made while moving up to your full Speed.</p>",
+				"source": "Spycraft 2.0 Rulebook p197",
+				"tree": "covert",
+				"prerequisites": "Sneak 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c02fedfa9cff5a7f.474a3e26a4e2cc7e",
+			"folder": null
+		},
+		{
+			"_id": "7504faf5fd9b3454",
+			"name": "Wolf Pack Basics",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Your bonus for attacking a flanked opponent rises by a further +2 (+4 in total).</p>",
+				"source": "Spycraft 2.0 Rulebook p178",
+				"tree": "basicCombat",
+				"prerequisites": "Career Level 1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c02fedfa9cff5a7f.7504faf5fd9b3454",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Ninja",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 1500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

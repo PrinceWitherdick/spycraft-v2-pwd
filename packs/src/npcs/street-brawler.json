@@ -1,0 +1,276 @@
+{
+	"_id": "06ca46812d49a5ea",
+	"_key": "!actors!06ca46812d49a5ea",
+	"name": "Street Brawler",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 5,
+			"attack": 7,
+			"defense": 5,
+			"resilience": 7,
+			"damageSave": 1,
+			"vitality": 7,
+			"competence": 6,
+			"wealth": 2
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "fearless",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "4d4221eec2394531",
+			"name": "Brawling Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain a +2 bonus with Initiative checks, plus the stance and grapple trick below.</p><p><strong>Coiled Stance (Stance):</strong> Against opponents whose Reflex save bonus is lower than yours, your unarmed attack checks gain a +2 bonus, and you may take a second bonus 5-ft. step each round.</p><p><strong>Head Butt (Grapple Trick):</strong> Whenever you deal unarmed damage to an opponent you are holding or pinning, you may also deal flash damage equal to twice that amount. When you are pinned yourself, you may spend 1 full action to deal flash damage to your grappler equal to twice your standard unarmed damage.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.4d4221eec2394531",
+			"folder": null
+		},
+		{
+			"_id": "7a0f0564baefb004",
+			"name": "Brawling Moves",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain the tricks below.</p><p><strong>Body Slam (Trick):</strong> When your Trip action succeeds, you may choose to become sprawled yourself to deal the target extra subdual damage equal to twice your standard unarmed damage.</p><p><strong>Fake Out (Trick):</strong> After a successful Feint action, your Defense against that target's attacks rises by 2 for 1 full round.</p><p><strong>Haymaker (Trick):</strong> When your unarmed Standard Attack hits, the target must make a Fortitude save (DC 10 + the damage dealt) or be nauseated for 1 round.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "BAB +3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.7a0f0564baefb004",
+			"folder": null
+		},
+		{
+			"_id": "f5f2de38851cc8eb",
+			"name": "Dirty Fighting Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>Any sneak attack damage dealt to you is halved (rounded up). You also gain the stance and trick below.</p><p><strong>Ready Stance (Stance):</strong> When 1 or more of your unarmed attacks hit a target, that target takes a -2 penalty with all attack checks until the end of the current round.</p><p><strong>Low Blow (Trick):</strong> When your unarmed Standard Attack hits, the target must succeed at a Fortitude save (DC 10 + the damage dealt) or be sickened for 1d4 rounds.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.f5f2de38851cc8eb",
+			"folder": null
+		},
+		{
+			"_id": "ae03cf9ad7c945b7",
+			"name": "Dirty Fighting Moves",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain the tricks below.</p><p><strong>Eye Gouge (Trick):</strong> When your unarmed Standard Attack hits, the target must succeed at a Reflex save (DC 10 + the damage dealt) or be blinded for 1d4 rounds.</p><p><strong>Mud in Your Eye (Trick):</strong> During a single Feint action, you gain a +4 bonus with every skill check it involves. You can do this once per opponent per combat.</p><p><strong>Rabbit Punch (Trick):</strong> Make an unarmed Standard Attack with a -4 penalty with the attack check and your threat range increased by 1. On a threat or critical success, the target is nauseated for 1 round.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "BAB +3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.ae03cf9ad7c945b7",
+			"folder": null
+		},
+		{
+			"_id": "6c6ec96f473c0b5f",
+			"name": "Improvised Weapon Basics",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>You get +3 on Gear checks to find improvised weapons, and you take no gear penalty on attack checks or damage when fighting with an improvised weapon.</p>",
+				"source": "Spycraft 2.0 Rulebook p181",
+				"tree": "meleeCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.6c6ec96f473c0b5f",
+			"folder": null
+		},
+		{
+			"_id": "47c8e10b7abe177e",
+			"name": "Rowdy",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Constitution, –2 Wisdom.</li><li>Your Speed goes up by 5 ft.</li><li>You gain 1 extra Cultures skill focus.</li><li>Pick 1 skill to be a class skill for you permanently. At each of Career Levels 4, 8, 12, 16 and 20 you pick 1 more skill to gain the same benefit.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "speed",
+						"key": "",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "focus",
+						"key": "cultures",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Choose 1 more permanent class skill at Career Levels 4, 8, 12, 16, 20"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 600,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!06ca46812d49a5ea.47c8e10b7abe177e",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Street Brawler",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

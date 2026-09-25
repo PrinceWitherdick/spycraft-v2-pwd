@@ -1,0 +1,163 @@
+{
+	"_id": "08af473ad3726bdb",
+	"_key": "!actors!08af473ad3726bdb",
+	"name": "Gang Member",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 5,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 4,
+			"damageSave": 5,
+			"vitality": 1,
+			"competence": 5,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "streetwise",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "b59b5f46a2c11ddd",
+			"name": "City Dweller",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.70f3e8dc0f38e830]{Home Turf} as a bonus feat, even if you don't meet its prerequisites.</li><li>Pick 1 skill: it is permanently a class skill for you, and your result cap with it goes up by 5 (to no more than 60).</li><li>+1 insight bonus on Intimidate and Streetwise checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Home Turf"
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "resultCap",
+						"key": "any",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "intimidate",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "streetwise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!08af473ad3726bdb.b59b5f46a2c11ddd",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Gang Member",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 1000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

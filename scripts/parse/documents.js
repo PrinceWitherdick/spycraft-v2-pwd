@@ -53,14 +53,15 @@ export const ORIGIN_ICONS = Object.freeze({ talent: "icons/svg/sun.svg", special
  * @param {string} name
  * @param {number} sort
  * @param {object|null} [parent] The parent folder's document.
+ * @param {"Item"|"Actor"} [type="Item"] What the pack holds.
  */
-export function folderDocument(pack, name, sort, parent = null) {
+export function folderDocument(pack, name, sort, parent = null, type = "Item") {
 	const _id = documentId(pack, parent ? `folder:${parent._id}/${name}` : `folder:${name}`);
 	return {
 		_id,
 		_key: `!folders!${_id}`,
 		name,
-		type: "Item",
+		type,
 		folder: parent?._id ?? null,
 		description: "",
 		sorting: "a",

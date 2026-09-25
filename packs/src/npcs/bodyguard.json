@@ -1,0 +1,123 @@
+{
+	"_id": "567c12d0047a28b9",
+	"_key": "!actors!567c12d0047a28b9",
+	"name": "Bodyguard",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 5,
+			"damageSave": 7,
+			"vitality": 1,
+			"competence": 5,
+			"wealth": 4
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "damageReduction",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "strongMinded",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "tough",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "notice",
+				"grade": 8,
+				"focus": ""
+			},
+			{
+				"skill": "search",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 2,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Bodyguard",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

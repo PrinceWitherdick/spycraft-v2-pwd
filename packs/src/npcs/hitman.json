@@ -1,0 +1,208 @@
+{
+	"_id": "fa4f4a19e1e8f507",
+	"_key": "!actors!fa4f4a19e1e8f507",
+	"name": "Hitman",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 8,
+			"defense": 4,
+			"resilience": 4,
+			"damageSave": 1,
+			"vitality": 4,
+			"competence": 7,
+			"wealth": 7
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 18
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "sneak",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 2,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -1,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "b600570de1f9c443",
+			"name": "Bullseye",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Before a ranged Standard Attack that uses only 1 shot, you may take a penalty on the attack check of any amount up to your Dexterity modifier + 2, gaining the same amount as bonus damage. If you miss, you're flat-footed.</p>",
+				"source": "Spycraft 2.0 Rulebook p182",
+				"tree": "rangedCombat",
+				"prerequisites": "Dex 13",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fa4f4a19e1e8f507.b600570de1f9c443",
+			"folder": null
+		},
+		{
+			"_id": "880a543506648db8",
+			"name": "Marksmanship Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Whenever you take the Aim action, you may also Brace as a free action. You can Brace even with no obvious surface to brace against, and while braced your Reflex save penalty is only -1 instead of the usual -4.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fa4f4a19e1e8f507.880a543506648db8",
+			"folder": null
+		},
+		{
+			"_id": "dae6e991d046e224",
+			"name": "Marksmanship Mastery",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>The attack check bonus you get from the Aim action rises by 1. Your range increment with firearms and heavy weapons grows by 50% (rounded up to the nearest 5 ft.), and your range increment with hurled weapons doubles.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +3, Marksmanship Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fa4f4a19e1e8f507.dae6e991d046e224",
+			"folder": null
+		},
+		{
+			"_id": "8bfe3f87c6182b9f",
+			"name": "Sharpshooter Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>When you make a ranged attack against an opponent with up to 3/4 cover, that cover counts as 1/4 less against your attack. When a target's Size gives it a bonus to Defense, that bonus is halved (rounded down) against your ranged attacks.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fa4f4a19e1e8f507.8bfe3f87c6182b9f",
+			"folder": null
+		},
+		{
+			"_id": "af562c2d7ef5db7d",
+			"name": "Sharpshooter Mastery",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Your braced ranged attacks have their threat range increased by 1. The attack check penalty for the Called Shot trick is 3 lower for you (minimum 0).</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +9, Sharpshooter Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fa4f4a19e1e8f507.af562c2d7ef5db7d",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Hitman",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 3600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

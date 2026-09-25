@@ -125,6 +125,19 @@ The weapon and vehicle qualities' rules are tooltips, so they live in `languages
 (`spycraft.weaponQualities`, `spycraft.vehicleQualities`). `npm run overlap` checks both. The parse reports skipped rows, unplaced lines, qualities that
 don't parse, entries without text and footnotes that no field records.
 
+## The NPC parse stage (M6)
+
+```sh
+npm run extract -- --pages 455-457
+```
+
+`scripts/parse/npcs.js` splits the sample pages into stat blocks and reads each with
+`module/rules/stat-block.js`, the reader the NPC sheet's import uses. Feats, Specialties and
+Talents are copied from the item packs by name, and class abilities cost the level the class
+tables give them, so this stage runs after the others. The parse lists names it can't find in the
+packs and anything the reader didn't understand. NPC qualities' hints are in `languages/en.json`
+(`spycraft.npc.qualityHints`), which `npm run overlap` checks too.
+
 ## Writing the text
 
 Descriptions, class ability descriptions and origin grants are written by hand from the drafts and

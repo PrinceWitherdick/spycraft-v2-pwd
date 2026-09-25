@@ -1,0 +1,212 @@
+{
+	"_id": "17f093d7316e64e4",
+	"_key": "!actors!17f093d7316e64e4",
+	"name": "Investigator",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 5,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 5,
+			"damageSave": 1,
+			"vitality": 6,
+			"competence": 6,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "investigation",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "search",
+				"grade": 5,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 4,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 2,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "515170e97e4d64b8",
+			"name": "Investigator",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.150902dee5523c9d]{Private Eye} as a bonus feat, even if you don't meet its prerequisites.</li><li>Twice per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>+1 insight bonus on Analysis and Notice checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Private Eye"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Twice per session: free hint from the GC (GC gains no action dice; if refused, gain 1 bonus action die)"
+					},
+					{
+						"type": "insight",
+						"key": "analysis",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "notice",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!17f093d7316e64e4.515170e97e4d64b8",
+			"folder": null
+		},
+		{
+			"_id": "50a94caeddf523bf",
+			"name": "Vigilant",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Wisdom, –2 Charisma.</li><li>+1 bonus on skill checks that decide surprise, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Notice checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "bonus",
+						"key": "surprise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "threat",
+						"key": "notice",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!17f093d7316e64e4.50a94caeddf523bf",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Investigator",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 3800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

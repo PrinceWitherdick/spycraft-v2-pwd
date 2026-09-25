@@ -1,0 +1,210 @@
+{
+	"_id": "028558996380ef39",
+	"_key": "!actors!028558996380ef39",
+	"name": "Doctor",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 1,
+			"defense": 4,
+			"resilience": 3,
+			"damageSave": 1,
+			"vitality": 2,
+			"competence": 9,
+			"wealth": 9
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 18
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "strongMinded",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "analysis",
+				"grade": 8,
+				"focus": ""
+			},
+			{
+				"skill": "medicine",
+				"grade": 9,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "1177ec37cca677a1",
+			"name": "Doctor",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.1a9920bf99fc7850]{Examiner} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Edged weapon proficiency to those you know.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Examiner"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!028558996380ef39.1177ec37cca677a1",
+			"folder": null
+		},
+		{
+			"_id": "d7d6b6d49fbfe4e8",
+			"name": "Privileged",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 extra Cultures skill focus.</li><li>Once per mission you can obtain a Caliber II legal immunity Tradecraft pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Wealth, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p22",
+				"grants": [
+					{
+						"type": "focus",
+						"key": "cultures",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per mission: free Caliber II legal immunity Tradecraft pick (no action die, no Request check)"
+					},
+					{
+						"type": "wealth",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!028558996380ef39.d7d6b6d49fbfe4e8",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Doctor",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 3100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

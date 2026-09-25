@@ -1,0 +1,236 @@
+{
+	"_id": "ed53ff89e03d8b6b",
+	"_key": "!actors!ed53ff89e03d8b6b",
+	"name": "Police Detective",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 5,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 5,
+			"damageSave": 1,
+			"vitality": 5,
+			"competence": 7,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 14
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "classAbility",
+				"rank": 1,
+				"choice": "human nature"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "bluff",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "intimidate",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "investigation",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "senseMotive",
+				"grade": 6,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 2,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 6,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "76b5ba382808b110",
+			"name": "City Dweller",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.70f3e8dc0f38e830]{Home Turf} as a bonus feat, even if you don't meet its prerequisites.</li><li>Pick 1 skill: it is permanently a class skill for you, and your result cap with it goes up by 5 (to no more than 60).</li><li>+1 insight bonus on Intimidate and Streetwise checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Home Turf"
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "resultCap",
+						"key": "any",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "intimidate",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "streetwise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!ed53ff89e03d8b6b.76b5ba382808b110",
+			"folder": null
+		},
+		{
+			"_id": "1b5156ee008ad7c4",
+			"name": "Shrewd",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Wisdom, –2 Constitution.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 threat range on Sense Motive checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "2 acquaintance-grade contacts (each +1 grade at Career Levels 6, 12, 18)"
+					},
+					{
+						"type": "threat",
+						"key": "senseMotive",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!ed53ff89e03d8b6b.1b5156ee008ad7c4",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Police Detective",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

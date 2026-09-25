@@ -1,0 +1,203 @@
+{
+	"_id": "5f4706e2c2b5bbea",
+	"_key": "!actors!5f4706e2c2b5bbea",
+	"name": "SWAT/Strike Team Member",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 8,
+			"defense": 5,
+			"resilience": 5,
+			"damageSave": 6,
+			"vitality": 1,
+			"competence": 6,
+			"wealth": 9
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "damageReduction",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "lowLightVision",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "synchronized",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "tactics",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 2,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 5,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 1,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "f95c22d78afaf50b",
+			"name": "CQB Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>You get +1 on ranged attack checks and damage against targets within CQB Range. While holding a readied ranged weapon, you get a +2 gear bonus on skill checks for the Threaten action. Making a ranged attack out of melee doesn't impose the usual -4 penalty on you or increase your error range.</p>",
+				"source": "Spycraft 2.0 Rulebook p182",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!5f4706e2c2b5bbea.f95c22d78afaf50b",
+			"folder": null
+		},
+		{
+			"_id": "7495c5bc3c5d1e33",
+			"name": "CQB Mastery",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Your threat range with ranged attack checks against opponents within CQB Range rises by 1. While holding a readied ranged weapon, you may use the Threaten action against a target that hasn't been injured. If your Intimidate (Wis) check for it fails, the target gets no bonus on its next attack against you; on a critical failure, that bonus is reduced to +1 instead. Making a ranged attack into melee doesn't impose the usual -4 penalty on you or increase your error range.</p>",
+				"source": "Spycraft 2.0 Rulebook p182",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +6, CQB Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!5f4706e2c2b5bbea.7495c5bc3c5d1e33",
+			"folder": null
+		},
+		{
+			"_id": "45c0047d39492374",
+			"name": "Marksmanship Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Whenever you take the Aim action, you may also Brace as a free action. You can Brace even with no obvious surface to brace against, and while braced your Reflex save penalty is only -1 instead of the usual -4.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!5f4706e2c2b5bbea.45c0047d39492374",
+			"folder": null
+		},
+		{
+			"_id": "294e98f6253fd529",
+			"name": "Tac-Squad Basics",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Each round, you get one of the following: a Threaten action for a free action, or an Intimidate/Coercion check for a half action.</p><p>Only works while your side has a numerical advantage of 2-to-1 or better.</p>",
+				"source": "Spycraft 2.0 Rulebook p177",
+				"tree": "basicCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!5f4706e2c2b5bbea.294e98f6253fd529",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "SWAT/Strike Team Member",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 2000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

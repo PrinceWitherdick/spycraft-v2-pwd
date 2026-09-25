@@ -1,0 +1,223 @@
+{
+	"_id": "6a82e243ac4dd5b6",
+	"_key": "!actors!6a82e243ac4dd5b6",
+	"name": "Conspiracy Hunter",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 3,
+			"defense": 5,
+			"resilience": 6,
+			"damageSave": 1,
+			"vitality": 3,
+			"competence": 5,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "allThumbs",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "analysis",
+				"grade": 5,
+				"focus": ""
+			},
+			{
+				"skill": "investigation",
+				"grade": 5,
+				"focus": ""
+			},
+			{
+				"skill": "networking",
+				"grade": 5,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 4,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "1e867f32701c403a",
+			"name": "Stranger",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Chance feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Once per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>When working out your stress damage thresholds, treat your Wisdom as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Chance feat"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per session: free hint from the GC (GC gains no action dice; if refused, gain 1 bonus action die)"
+					},
+					{
+						"type": "interests",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "2/6/10/14/18",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Wisdom counts as +1 for stress damage thresholds (+1 more at Career Levels 6, 12, 18)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!6a82e243ac4dd5b6.1e867f32701c403a",
+			"folder": null
+		},
+		{
+			"_id": "4fb88766e2f1837a",
+			"name": "Brainy",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "bonus",
+						"key": "knowledge",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "skillPoints",
+						"key": "",
+						"choice": "",
+						"value": 4,
+						"levels": "each",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!6a82e243ac4dd5b6.4fb88766e2f1837a",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Conspiracy Hunter",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 2900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

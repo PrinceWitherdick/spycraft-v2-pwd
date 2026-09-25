@@ -1,0 +1,150 @@
+{
+	"_id": "124c354b2192f59c",
+	"_key": "!actors!124c354b2192f59c",
+	"name": "Arms Dealer",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 5,
+			"defense": 5,
+			"resilience": 4,
+			"damageSave": 1,
+			"vitality": 4,
+			"competence": 7,
+			"wealth": 7
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "networking",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "streetwise",
+				"grade": 8,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 5,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 2,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -1,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "476cf2bbd11a6dea",
+			"name": "Burglar",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Acrobatics and Sneak gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p200",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!124c354b2192f59c.476cf2bbd11a6dea",
+			"folder": null
+		},
+		{
+			"_id": "61822d325fcaabb7",
+			"name": "Criminal Contacts",
+			"type": "feat",
+			"img": "icons/skills/social/diplomacy-handshake.webp",
+			"system": {
+				"description": "<p>You gain 1 contact of associate grade, with a criminal theme of your choice (subject to GC approval). Networking/Contact checks that call on this contact take half the normal time (rounded down), and your error range with them drops by 2 (minimum 0). From then on, with GC approval, any new contact with a criminal theme that you gain through the Networking skill starts at associate grade rather than acquaintance.</p>",
+				"source": "Spycraft 2.0 Rulebook p204",
+				"tree": "style",
+				"prerequisites": "Networking 3, Burglar",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!124c354b2192f59c.61822d325fcaabb7",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Arms Dealer",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 2600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

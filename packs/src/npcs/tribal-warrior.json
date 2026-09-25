@@ -1,0 +1,161 @@
+{
+	"_id": "91bef84a0b908533",
+	"_key": "!actors!91bef84a0b908533",
+	"name": "Tribal Warrior",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 5,
+			"defense": 5,
+			"resilience": 7,
+			"damageSave": 6,
+			"vitality": 1,
+			"competence": 8,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "camouflaged",
+				"rank": 1,
+				"choice": "forest"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "survival",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 2,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "26fd0d7d1d89fe1a",
+			"name": "Tribesman",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Melee Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 1 extra Cultures skill focus.</li><li>At the start of every mission, you receive 1 Caliber I or II melee weapon for free.</li><li>When you take the Fight Defensively action, you get an extra +1 bonus to Defense, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p28",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Melee Combat feat"
+					},
+					{
+						"type": "focus",
+						"key": "cultures",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Each mission: 1 free Caliber I or II melee weapon"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 Defense while Fighting Defensively (+1 more at Career Levels 5, 10, 15, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!91bef84a0b908533.26fd0d7d1d89fe1a",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Tribal Warrior",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 2400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

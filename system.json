@@ -96,6 +96,13 @@
       "path": "packs/upgrades",
       "type": "Item",
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "npcs",
+      "label": "Sample NPCs",
+      "path": "packs/npcs",
+      "type": "Actor",
+      "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
     }
   ],
   "packFolders": [
@@ -108,6 +115,11 @@
       "name": "Spycraft 2.0: Gear",
       "sorting": "m",
       "packs": ["gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"]
+    },
+    {
+      "name": "Spycraft 2.0: Game Control",
+      "sorting": "m",
+      "packs": ["npcs"]
     }
   ],
   "documentTypes": {

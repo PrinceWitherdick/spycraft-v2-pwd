@@ -1,0 +1,177 @@
+{
+	"_id": "f90c50e87bee8929",
+	"_key": "!actors!f90c50e87bee8929",
+	"name": "Assassin",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 7,
+			"attack": 7,
+			"defense": 6,
+			"resilience": 5,
+			"damageSave": 1,
+			"vitality": 5,
+			"competence": 6,
+			"wealth": 5
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "unnerving",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "blend",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 3,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 4,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "f6920a98dc691157",
+			"name": "Darting Weapon",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>When your Initiative Count begins, you may gain 1 final attack, either melee or hurled. If you do, all your attack and skill checks, the final attack included, take a -2 penalty for 1 full round.</p>",
+				"source": "Spycraft 2.0 Rulebook p180",
+				"tree": "meleeCombat",
+				"prerequisites": "BAB +3, 1 Melee Combat feat",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!f90c50e87bee8929.f6920a98dc691157",
+			"folder": null
+		},
+		{
+			"_id": "a3747887f011fd7b",
+			"name": "Faceless",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Your Sneak skill grants a synergy bonus with your Blend checks. Any class ability, skill check, Request check or other character option used to research your past, or to work out where you are or what you intend or want, takes three times as long.</p>",
+				"source": "Spycraft 2.0 Rulebook p197",
+				"tree": "covert",
+				"prerequisites": "Blend 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!f90c50e87bee8929.a3747887f011fd7b",
+			"folder": null
+		},
+		{
+			"_id": "e4bbeb2877fd53d9",
+			"name": "Traceless",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Your Blend skill grants a synergy bonus with all Falsify checks. The DC of every skill check made to detect your presence or passage increases by the number of Covert feats you have. If you've already left and this raises the DC to 20 or more, only a character with the Tracking Basics feat can follow your trail. Any Complex Analysis Task examining your actions requires 2 more Challenges (maximum 10).</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Blend 6, Faceless",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!f90c50e87bee8929.e4bbeb2877fd53d9",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Assassin",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 2700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

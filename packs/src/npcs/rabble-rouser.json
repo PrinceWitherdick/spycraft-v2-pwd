@@ -1,0 +1,187 @@
+{
+	"_id": "b36bbe3b17469668",
+	"_key": "!actors!b36bbe3b17469668",
+	"name": "Rabble Rouser",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 1,
+			"defense": 5,
+			"resilience": 3,
+			"damageSave": 1,
+			"vitality": 2,
+			"competence": 7,
+			"wealth": 2
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 14
+			},
+			"cha": {
+				"base": 16
+			}
+		},
+		"qualities": [
+			{
+				"key": "nonCombatant",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "bluff",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "impress",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "manipulate",
+				"grade": 8,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "d147e5bba607bdbb",
+			"name": "Convincing",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Charisma, –2 Intelligence.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>You always treat Bluff as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Impress checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+					},
+					{
+						"type": "classSkill",
+						"key": "bluff",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "resultCap",
+						"key": "bluff",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "threat",
+						"key": "impress",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!b36bbe3b17469668.d147e5bba607bdbb",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Rabble Rouser",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

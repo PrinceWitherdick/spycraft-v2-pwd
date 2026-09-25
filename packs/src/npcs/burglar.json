@@ -1,0 +1,228 @@
+{
+	"_id": "9617bbf3b04806d8",
+	"_key": "!actors!9617bbf3b04806d8",
+	"name": "Burglar",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 3,
+			"defense": 7,
+			"resilience": 6,
+			"damageSave": 1,
+			"vitality": 5,
+			"competence": 7,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "acrobatics",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "athletics",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "blend",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "security",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 3,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p456"
+	},
+	"items": [
+		{
+			"_id": "097254878f02ea09",
+			"name": "Burglar",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Acrobatics and Sneak gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p200",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!9617bbf3b04806d8.097254878f02ea09",
+			"folder": null
+		},
+		{
+			"_id": "5c36f2ac2bfe6d13",
+			"name": "Equilibrium Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Whenever you take Total Defense, add a dodge bonus to Defense equal to how many Covert feats you have. Crossing a precarious surface at your full Speed or faster takes only 1 Acrobatics/Balance check. Whenever you fall, treat the distance as 20 ft. shorter (a 30 ft. fall deals damage as a 10 ft. fall).</p>",
+				"source": "Spycraft 2.0 Rulebook p196",
+				"tree": "covert",
+				"prerequisites": "Acrobatics 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!9617bbf3b04806d8.5c36f2ac2bfe6d13",
+			"folder": null
+		},
+		{
+			"_id": "0f52e598ca947bc1",
+			"name": "Ghost Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>As part of a Hide/Sneak check, you may move up to double your Speed in feet. Your Acrobatics skill grants a synergy bonus with Sneak/Hide checks to slip past a security sensor, and your Sense Motive skill grants a synergy bonus with Hide checks to evade a living opponent. You suffer no penalty with Hide checks made while moving up to your full Speed.</p>",
+				"source": "Spycraft 2.0 Rulebook p197",
+				"tree": "covert",
+				"prerequisites": "Sneak 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!9617bbf3b04806d8.0f52e598ca947bc1",
+			"folder": null
+		},
+		{
+			"_id": "6f5b214dc7c7f1b1",
+			"name": "Spider Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Opponents gain no bonus to attack you while you're climbing. You ignore penalties from the Hands-On and Vision tags and the penalty for climbing without a kit. If combat starts while you're climbing, add your Covert feat count as a bonus to your Initiative check.</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Athletics 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!9617bbf3b04806d8.6f5b214dc7c7f1b1",
+			"folder": null
+		},
+		{
+			"_id": "a724a3a5dd0ed06e",
+			"name": "Spider Mastery",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>You climb upward at up to half your full Speed and downward at your full Speed. You can try to catch yourself during a fall along any surface with a DC no higher than 40. Each die of falling damage you take deals 1 less point (minimum 1).</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Athletics 6, Spider Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!9617bbf3b04806d8.a724a3a5dd0ed06e",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Burglar",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -12,6 +12,8 @@ import { CHECKS } from "../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys } from "../module/rules/grants.js";
+import { deriveNpc } from "../module/rules/npc.js";
+import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { ROOT, readPack } from "../scripts/files.js";
@@ -45,7 +47,7 @@ describe("compendium sources", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const doc of documents[name]) {
 			expect(doc._id).toMatch(/^[A-Za-z0-9]{16}$/);
-			expect(doc._key).toMatch(new RegExp(`^!(items|folders)!${doc._id}$`));
+			expect(doc._key).toMatch(new RegExp(`^!(items|folders|actors)!${doc._id}$`));
 		}
 	});
 
@@ -255,6 +257,50 @@ describe("origins (p19–28)", () => {
 			expect(feats, doc.name).toHaveLength(1);
 			const named = feats[0].text;
 			if (!/^any /i.test(named)) expect(featExists(named), `${doc.name}: ${named}`).toBe(true);
+		}
+	});
+});
+
+describe("sample NPCs (p455–457)", () => {
+	const actors = documents.npcs.filter((doc) => doc._key.startsWith("!actors!"));
+	/** What the NPC model hands deriveNpc for a pack source. */
+	const input = (doc) => ({
+		...doc.system,
+		threatLevel: 10,
+		attributes: Object.fromEntries(Object.entries(doc.system.attributes).map(([key, { base }]) => [key, base])),
+		equipment: Object.fromEntries(Object.entries(doc.system.equipment)
+			.map(([kind, counts]) => [kind, kind === "ammo" ? counts : Object.values(counts)])),
+		grants: doc.items.filter((item) => ["talent", "specialty"].includes(item.type)).flatMap((item) => item.system.grants),
+		feats: doc.items.filter((item) => item.type === "feat").length,
+		specialty: doc.items.some((item) => item.type === "specialty"),
+		talent: doc.items.some((item) => item.type === "talent")
+	});
+
+	it("hold all 51, citing their page", () => {
+		expect(actors).toHaveLength(51);
+		for (const doc of actors) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p45[5-7]$/);
+	});
+
+	it("embed feats and origins under their own keys", () => {
+		for (const doc of actors) {
+			for (const item of doc.items) expect(item._key, `${doc.name}: ${item.name}`).toBe(`!actors.items!${doc._id}.${item._id}`);
+		}
+	});
+
+	// The book's own samples that break its rules, which the sheet flags as printed.
+	const EXPECTED_WARNINGS = {
+		// Four skilled skills; a standard NPC may have 3 (p452).
+		Ninja: ["tooManySkills"],
+		// Seven; a special NPC may have 5.
+		Observer: ["tooManySkills"],
+		// Commander without being a minion (p449).
+		"Special Forces Trooper": ["restriction.minion"]
+	};
+
+	it("take only qualities the catalog has, and build without warnings", () => {
+		for (const doc of actors) {
+			for (const entry of doc.system.qualities) expect(NPC_QUALITIES[entry.key], `${doc.name}: ${entry.key}`).toBeDefined();
+			expect(deriveNpc(input(doc)).warnings.map((warning) => warning.key), doc.name).toEqual(EXPECTED_WARNINGS[doc.name] ?? []);
 		}
 	});
 });

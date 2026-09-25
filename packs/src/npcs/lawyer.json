@@ -1,0 +1,249 @@
+{
+	"_id": "e4fe3f3c33b14341",
+	"_key": "!actors!e4fe3f3c33b14341",
+	"name": "Lawyer",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 1,
+			"defense": 5,
+			"resilience": 3,
+			"damageSave": 1,
+			"vitality": 2,
+			"competence": 8,
+			"wealth": 9
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "classAbility",
+				"rank": 2,
+				"choice": "bookworm 1/session"
+			},
+			{
+				"key": "nonCombatant",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "bureaucracy",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "impress",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "manipulate",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "networking",
+				"grade": 7,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 1,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "fb09fe6a4aae5d4c",
+			"name": "Contract Professional",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.b559cc71d3424b8a]{Talented} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>Once per session, a Resources Request check costs you no action die.</li><li>Pick 1 skill: your maximum rank in it equals your career level + 4. This doesn't stack with any other effect that raises your maximum rank. At each of Career Levels 4, 8, 12, 16 and 20 you pick 1 more (different) skill to gain the same benefit.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p24",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Talented"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per session: 1 Resources Request check costs no action die"
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "1 skill's maximum rank = career level + 4 (not cumulative with other max-rank boosts); 1 more skill at Career Levels 4, 8, 12, 16, 20"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!e4fe3f3c33b14341.fb09fe6a4aae5d4c",
+			"folder": null
+		},
+		{
+			"_id": "993be25b74475bab",
+			"name": "Caustic",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Charisma, –2 Wisdom.</li><li>Once per session, you may add a verbal Cheap Shot trick to an attack check against a character's Charisma without taking the usual –4 penalty or the wider error range.</li><li>You always treat Intimidate as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Manipulate checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per session: verbal Cheap Shot vs. Charisma with no –4 penalty or increased error range"
+					},
+					{
+						"type": "classSkill",
+						"key": "intimidate",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "resultCap",
+						"key": "intimidate",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "threat",
+						"key": "manipulate",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!e4fe3f3c33b14341.993be25b74475bab",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Lawyer",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

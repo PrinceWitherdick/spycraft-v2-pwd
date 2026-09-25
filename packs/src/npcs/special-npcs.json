@@ -1,0 +1,12 @@
+{
+	"_id": "65eaf269eaebd01c",
+	"_key": "!folders!65eaf269eaebd01c",
+	"name": "Special NPCs",
+	"type": "Actor",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 200000,
+	"color": null,
+	"flags": {}
+}

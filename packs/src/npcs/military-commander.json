@@ -1,0 +1,199 @@
+{
+	"_id": "d5fc3c902965b530",
+	"_key": "!actors!d5fc3c902965b530",
+	"name": "Military Commander",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 6,
+			"defense": 5,
+			"resilience": 4,
+			"damageSave": 1,
+			"vitality": 4,
+			"competence": 7,
+			"wealth": 4
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "classAbility",
+				"rank": 3,
+				"choice": "lead 1/session"
+			},
+			{
+				"key": "mastermind",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "intimidate",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "tactics",
+				"grade": 8,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 1,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 6,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "d3f5b2e015f41d5d",
+			"name": "Serviceman",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.43679faaaf11eb2e]{Officer} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Handgun and Rifle weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Suppressive Fire action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Officer"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 attack bonus with Suppressive Fire actions (+1 more at Career Levels 5, 10, 15, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!d5fc3c902965b530.d3f5b2e015f41d5d",
+			"folder": null
+		},
+		{
+			"_id": "228c667502829a20",
+			"name": "Veteran",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>Once per session, a Request check of whatever type costs you no action die.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per session: 1 Request check (any type) costs no action die"
+					},
+					{
+						"type": "skillPoints",
+						"key": "",
+						"choice": "",
+						"value": 4,
+						"levels": "each",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!d5fc3c902965b530.228c667502829a20",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Military Commander",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

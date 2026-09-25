@@ -13,6 +13,7 @@
  *   weapons      melee, hurled, firearm and heavy weapons (Tables 4.30–4.59)
  *   vehicles     vehicles (Tables 4.16–4.27)
  *   upgrades     armor, vehicle and weapon upgrades, vehicle weapons, detonators and ammunition (Tables 4.14, 4.28, 4.29, 4.60–4.62)
+ *   npcs         the sample NPCs (p455–457), with their feats and origins from the packs above
  *
  * Parsed fields (names, numbers, tables, prerequisites, sources) are
  * rewritten every run. Written fields (descriptions, ability descriptions,
@@ -27,6 +28,7 @@
  *   npm run extract -- --pages 32-87 --table
  *   npm run extract -- --pages 213-323
  *   npm run extract -- --pages 213-323 --table
+ *   npm run extract -- --pages 455-457
  *
  * Options:
  *   --check   report what would change without writing packs/src
@@ -35,13 +37,14 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { FEAT_TREES } from "../module/config.js";
-import { maxClassLevel } from "../module/rules/classes.js";
+import { abilityKey, classAbilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { EXTRACT, PACKS_SRC, ROOT, pagePath, readPack, readText } from "./files.js";
 import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
 import { parseFeats } from "./parse/feats.js";
+import { npcDocument, splitStatBlocks } from "./parse/npcs.js";
 import { CELL_FIXES, GEAR_TABLES, buildGearEntries, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
 import { describe, textIndex } from "./parse/gear-text.js";
 import { parseOrigins } from "./parse/origins.js";
@@ -174,7 +177,38 @@ function main() {
 	if (missing.length) console.log(`${missing.length} entries have no description yet.`);
 
 	parseGear(values, drafts);
+	parseNpcs(values);
 	console.log(`Drafts for authors are in ${drafts}.`);
+}
+
+/**
+ * The sample NPCs (p455–457), foldered by type. Their feats, Specialties and
+ * Talents are copied from the item packs as they stand, so this runs last.
+ */
+function parseNpcs(values) {
+	const loose = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+	const itemsByName = (pack) => new Map([...readPack(pack).values()]
+		.filter((doc) => doc._key.startsWith("!items!")).map((doc) => [loose(doc.name), doc]));
+	const packs = { feat: itemsByName("feats"), specialty: itemsByName("specialties"), talent: itemsByName("talents") };
+	const folders = {
+		standard: folderDocument("npcs", "Standard NPCs", 100000, null, "Actor"),
+		special: folderDocument("npcs", "Special NPCs", 200000, null, "Actor")
+	};
+	const levels = classAbilityLevels([...readPack("classes").values()].filter((doc) => doc._key.startsWith("!items!")));
+	const problems = [];
+	const docs = splitStatBlocks(pages("pages", 455, 457)).map((block, index) => {
+		const { document, missing, unknown } = npcDocument(block, {
+			lookup: (type, name) => packs[type].get(loose(name)) ?? null,
+			abilityLevel: (ability) => levels.get(abilityKey(ability)) ?? null,
+			folder: /\(Special NPC/.test(block.text) ? folders.special._id : folders.standard._id,
+			sort: (index + 1) * 100
+		});
+		if (missing.length) problems.push(`${document.name}: not in the packs: ${missing.join("; ")}`);
+		if (unknown.length) problems.push(`${document.name}: check by hand: ${unknown.join("; ")}`);
+		return document;
+	});
+	writePack("npcs", byName([...Object.values(folders), ...docs]), values);
+	for (const problem of problems) console.log(`  ${problem}`);
 }
 
 /** The gear packs (Chapter 4): tables, kits and descriptions from packs/text. */

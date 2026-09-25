@@ -1,0 +1,150 @@
+{
+	"_id": "a7b15baf47278d6d",
+	"_key": "!actors!a7b15baf47278d6d",
+	"name": "Street Fighter",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 4,
+			"attack": 5,
+			"defense": 5,
+			"resilience": 6,
+			"damageSave": 5,
+			"vitality": 1,
+			"competence": 3,
+			"wealth": 2
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "claw"
+			},
+			{
+				"key": "tough",
+				"rank": 1,
+				"choice": ""
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 1,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 5,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "71d0126657fdf882",
+			"name": "Brawling Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain a +2 bonus with Initiative checks, plus the stance and grapple trick below.</p><p><strong>Coiled Stance (Stance):</strong> Against opponents whose Reflex save bonus is lower than yours, your unarmed attack checks gain a +2 bonus, and you may take a second bonus 5-ft. step each round.</p><p><strong>Head Butt (Grapple Trick):</strong> Whenever you deal unarmed damage to an opponent you are holding or pinning, you may also deal flash damage equal to twice that amount. When you are pinned yourself, you may spend 1 full action to deal flash damage to your grappler equal to twice your standard unarmed damage.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!a7b15baf47278d6d.71d0126657fdf882",
+			"folder": null
+		},
+		{
+			"_id": "7c691de135ec0a84",
+			"name": "Dirty Fighting Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>Any sneak attack damage dealt to you is halved (rounded up). You also gain the stance and trick below.</p><p><strong>Ready Stance (Stance):</strong> When 1 or more of your unarmed attacks hit a target, that target takes a -2 penalty with all attack checks until the end of the current round.</p><p><strong>Low Blow (Trick):</strong> When your unarmed Standard Attack hits, the target must succeed at a Fortitude save (DC 10 + the damage dealt) or be sickened for 1d4 rounds.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!a7b15baf47278d6d.7c691de135ec0a84",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Street Fighter",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

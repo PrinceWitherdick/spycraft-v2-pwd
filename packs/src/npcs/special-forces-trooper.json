@@ -1,0 +1,278 @@
+{
+	"_id": "282b179a0217b6cd",
+	"_key": "!actors!282b179a0217b6cd",
+	"name": "Special Forces Trooper",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "standard",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 8,
+			"defense": 5,
+			"resilience": 6,
+			"damageSave": 7,
+			"vitality": 1,
+			"competence": 8,
+			"wealth": 4
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "commander",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "damageReduction",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "extendedTraining",
+				"rank": 2,
+				"choice": "Hurled, Rotor-Wing Air Vehicles"
+			},
+			{
+				"key": "lowLightVision",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "synchronized",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "tough",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "tactics",
+				"grade": 8,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 3,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 3,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p455"
+	},
+	"items": [
+		{
+			"_id": "94b08b9e8526bf7c",
+			"name": "Autofire Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>When firing a weapon in Single-Shot or Burst mode, you may use the \"Two-Shot Burst\" trick. It works like the standard Burst trick, except that it adds only 1 to the shots used and doesn't grant the third hit when your attack result beats the target's Defense by 10 or more. Also, the Cover Fire action costs you only a half action, once per round.</p>",
+				"source": "Spycraft 2.0 Rulebook p182",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!282b179a0217b6cd.94b08b9e8526bf7c",
+			"folder": null
+		},
+		{
+			"_id": "4084b6eb6edd03e8",
+			"name": "Autofire Mastery",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Once per round per opponent, when your ranged attack hits an opponent, all your teammates get +2 on ranged attack checks against that opponent for 1 full round. Using the Burst or Two-Shot Burst trick also no longer increases your error range.</p>",
+				"source": "Spycraft 2.0 Rulebook p182",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +3, Autofire Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!282b179a0217b6cd.4084b6eb6edd03e8",
+			"folder": null
+		},
+		{
+			"_id": "4c69e4c92c5adfaa",
+			"name": "Marksmanship Basics",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>Whenever you take the Aim action, you may also Brace as a free action. You can Brace even with no obvious surface to brace against, and while braced your Reflex save penalty is only -1 instead of the usual -4.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +1",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!282b179a0217b6cd.4c69e4c92c5adfaa",
+			"folder": null
+		},
+		{
+			"_id": "e213040871e48d22",
+			"name": "Marksmanship Mastery",
+			"type": "feat",
+			"img": "icons/svg/target.svg",
+			"system": {
+				"description": "<p>The attack check bonus you get from the Aim action rises by 1. Your range increment with firearms and heavy weapons grows by 50% (rounded up to the nearest 5 ft.), and your range increment with hurled weapons doubles.</p>",
+				"source": "Spycraft 2.0 Rulebook p184",
+				"tree": "rangedCombat",
+				"prerequisites": "BAB +3, Marksmanship Basics",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!282b179a0217b6cd.e213040871e48d22",
+			"folder": null
+		},
+		{
+			"_id": "2850f5365f58dad3",
+			"name": "Special Ops",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Covert feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Explosives weapon proficiency to those you know.</li><li>Once per session, you may cut the overland travel time of 1 trip to 3/4 of normal (round down).</li><li>+1 insight bonus on Sneak and Tactics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Covert feat"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Once per session: 1 overland trip takes 3/4 normal time (rounded down)"
+					},
+					{
+						"type": "insight",
+						"key": "sneak",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "tactics",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!282b179a0217b6cd.2850f5365f58dad3",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Special Forces Trooper",
+		"actorLink": false
+	},
+	"folder": "ea578b7c2a9d4ab7",
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

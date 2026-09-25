@@ -1,0 +1,270 @@
+{
+	"_id": "7b02c55664a0a084",
+	"_key": "!actors!7b02c55664a0a084",
+	"name": "Hunter",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 6,
+			"attack": 6,
+			"defense": 4,
+			"resilience": 6,
+			"damageSave": 1,
+			"vitality": 4,
+			"competence": 5,
+			"wealth": 3
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [],
+		"skilled": [
+			{
+				"skill": "investigation",
+				"grade": 6,
+				"focus": ""
+			},
+			{
+				"skill": "streetwise",
+				"grade": 6,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 1,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 3,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 2,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "dd79c76b957080bc",
+			"name": "Always Get Your Man",
+			"type": "feat",
+			"img": "icons/svg/mountain.svg",
+			"system": {
+				"description": "<p>As the Predator in a manhunt, you gain a +3 synergy bonus with all Investigation checks, and your maximum synergy bonus with checks made in that role becomes 5 + the number of Terrain feats you have. As the Predator in a chase, your Investigation skill grants a synergy bonus to all your Maneuver checks.</p>",
+				"source": "Spycraft 2.0 Rulebook p208",
+				"tree": "terrain",
+				"prerequisites": "Investigation 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!7b02c55664a0a084.dd79c76b957080bc",
+			"folder": null
+		},
+		{
+			"_id": "781f3787942bdebd",
+			"name": "Urban Training",
+			"type": "feat",
+			"img": "icons/svg/mountain.svg",
+			"system": {
+				"description": "<p>While you're in urban terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. When you make a Survival check to track someone in a city of 10,000 or more people, your Streetwise skill grants a synergy bonus to it. Ambushes you plan in urban terrain impose a –2 penalty on each opponent's checks to determine surprise.</p>",
+				"source": "Spycraft 2.0 Rulebook p209",
+				"tree": "terrain",
+				"prerequisites": "Streetwise 3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!7b02c55664a0a084.781f3787942bdebd",
+			"folder": null
+		},
+		{
+			"_id": "9d90f05fc344f221",
+			"name": "Hunter",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Terrain feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Add the Rifle weapon proficiency to those you know.</li><li>When working out your subdual damage thresholds, treat your Constitution as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Terrain feat"
+					},
+					{
+						"type": "speed",
+						"key": "",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Constitution counts as +1 for subdual damage thresholds (+1 more at Career Levels 6, 12, 18)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!7b02c55664a0a084.9d90f05fc344f221",
+			"folder": null
+		},
+		{
+			"_id": "c5d133cd07946329",
+			"name": "Persistent",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Constitution, –2 Charisma.</li><li>A number of times per session equal to your starting action dice, retrying a skill check carries none of the penalties in its Retry entry.</li><li>You always treat Resolve as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Fortitude saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p22",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Retry a skill check free of its Retry penalties, times per session equal to your starting action dice"
+					},
+					{
+						"type": "classSkill",
+						"key": "resolve",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "resultCap",
+						"key": "resolve",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "fortitude",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!7b02c55664a0a084.c5d133cd07946329",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Hunter",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 3700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

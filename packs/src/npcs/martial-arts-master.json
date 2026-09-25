@@ -1,0 +1,309 @@
+{
+	"_id": "fe444dc18370bee0",
+	"_key": "!actors!fe444dc18370bee0",
+	"name": "Martial Arts Master",
+	"type": "npc",
+	"img": "icons/svg/mystery-man.svg",
+	"system": {
+		"category": "special",
+		"group": false,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 7,
+			"attack": 7,
+			"defense": 8,
+			"resilience": 7,
+			"damageSave": 1,
+			"vitality": 5,
+			"competence": 8,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 14
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 10
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "naturalAttack",
+				"rank": 4,
+				"choice": "claw"
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 4,
+				"choice": "claw"
+			}
+		],
+		"skilled": [],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p457"
+	},
+	"items": [
+		{
+			"_id": "bfae228f6bd014f1",
+			"name": "Boxing Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain 2 additional wound points, plus the stance and trick below.</p><p><strong>Closed Stance (Stance):</strong> You can finish your movement in an opponent's square. While the two of you share a square, you count as adjacent to each other, you have DR 2/— against that opponent's attacks and a +2 bonus with your unarmed damage against them, and they can't take bonus 5-ft. steps.</p><p><strong>Double Jab (Trick):</strong> Spend a half action to make 2 unarmed Standard Attacks. Each attack check takes a -2 penalty, and each attack deals 2 fewer points of damage per die rolled (minimum 1 per die).</p>",
+				"source": "Spycraft 2.0 Rulebook p186",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.bfae228f6bd014f1",
+			"folder": null
+		},
+		{
+			"_id": "6006751ce5e2fd9a",
+			"name": "Boxing Moves",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain the tricks below.</p><p><strong>Knock Out (Trick):</strong> When one of your unarmed Standard Attacks deals a standard character more damage than their Constitution score, they fall unconscious for 1d4 minutes.</p><p><strong>Wallop (Trick):</strong> When your unarmed Standard Attack hits, the target must also make a Reflex save (DC 10 + the damage dealt) or be drunk for 1d4 rounds.</p><p><strong>Weather the Storm (Trick):</strong> While you benefit from a Total Defense action, up to twice per round you may take a Tire action as a free action against an opponent who attacks you, whether or not the attack hits.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "BAB +3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.6006751ce5e2fd9a",
+			"folder": null
+		},
+		{
+			"_id": "350bd5d3ff8723ad",
+			"name": "Kicking Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>Taking a Kick action doesn't lower your Initiative Count. You also gain the stance and trick below.</p><p><strong>Shifting Stance (Stance):</strong> Against your unarmed attacks, the target's dodge bonus to Defense is halved (rounded up). When you score a threat or critical hit with an unarmed attack, you may immediately move to the square on the opponent's far side, provided it is unoccupied.</p><p><strong>Sweep (Trick):</strong> Missing the attack check of a Trip action doesn't leave you flat-footed. A critical failure still does, but the opponent can't take a free Trip action against you in response.</p>",
+				"source": "Spycraft 2.0 Rulebook p188",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.350bd5d3ff8723ad",
+			"folder": null
+		},
+		{
+			"_id": "0d97117471cf2dad",
+			"name": "Kicking Moves",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain the tricks below.</p><p><strong>Back Flip (Trick):</strong> Take a Kick or unarmed Standard Attack action. On a hit, you may shift 5 ft., and your Defense gains a +1 dodge bonus lasting 1 full round; on a miss, you are flat-footed.</p><p><strong>Guillotine Kick (Trick):</strong> Take a Kick action with a -4 penalty with the attack check and your threat range increased by 1. A hit forces a Fortitude save (DC 10 + the damage dealt); on a failure, the target is sent reeling.</p><p><strong>Power Kick (Trick):</strong> Take a Kick action that has the armor-piercing (2) and takedown qualities.</p>",
+				"source": "Spycraft 2.0 Rulebook p188",
+				"tree": "unarmedCombat",
+				"prerequisites": "BAB +3",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.0d97117471cf2dad",
+			"folder": null
+		},
+		{
+			"_id": "70066bbef4969e25",
+			"name": "Martial Arts",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>Your base unarmed threat range becomes 19–20 and your unarmed damage becomes 1d6. When you take this feat, choose 1 attribute. If you choose Strength, your Strength modifier replaces your Dexterity modifier for Defense and Initiative. If you choose any other attribute, its modifier replaces the usual modifier for your unarmed attack bonus and unarmed damage. You also always count as armed with a deadly weapon for Intimidate checks.</p>",
+				"source": "Spycraft 2.0 Rulebook p188",
+				"tree": "unarmedCombat",
+				"prerequisites": "Career Level 6, Proficiency (Unarmed), 1 Unarmed Combat feat",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 500,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.70066bbef4969e25",
+			"folder": null
+		},
+		{
+			"_id": "53892033e5970c60",
+			"name": "Warrior",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Unarmed Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Hurled and Unarmed weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Pummel action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p28",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Unarmed Combat feat"
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "note",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
+					}
+				]
+			},
+			"effects": [],
+			"sort": 600,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.53892033e5970c60",
+			"folder": null
+		},
+		{
+			"_id": "ebce73bf622ca7b9",
+			"name": "Daring",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Dexterity, –2 Intelligence.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p21",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "dex",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "initiative",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					},
+					{
+						"type": "insight",
+						"key": "actionDice",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": ""
+					}
+				]
+			},
+			"effects": [],
+			"sort": 700,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!fe444dc18370bee0.ebce73bf622ca7b9",
+			"folder": null
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Martial Arts Master",
+		"actorLink": true
+	},
+	"folder": "65eaf269eaebd01c",
+	"sort": 4200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
