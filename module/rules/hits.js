@@ -1,0 +1,628 @@
+/**
+ * Taking a hit (p331–342), worked out without touching the actor: what DR
+ * and resistance stop, where the rest goes, the saves it calls for and the
+ * conditions it brings. The caller gathers a HitTarget from the actor,
+ * passes in a roller for the dice (blast stress, a standard NPC's saves,
+ * the Table of Ouch), and applies the plan in one update
+ * (module/actions/damage.js). Special characters and standard NPCs share the
+ * per-type rules here, so a fix to one reaches both. Pure functions with no
+ * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
+ */
+
+import { criticalEffect } from "./combat.js";
+import {
+	BLAST_STRESS,
+	DAMAGE_KINDS,
+	MASSIVE_DAMAGE,
+	SNEAK_ATTACK_STRESS,
+	STRESS_THRESHOLDS,
+	SUBDUAL_THRESHOLDS,
+	applyToHealth,
+	armorDrAgainst,
+	criticalInjury,
+	damageSaveDc,
+	failedSaves,
+	healthConditions,
+	injuredAttribute,
+	massiveDamageSave,
+	reduceDamage,
+	standardDamageOutcome,
+	stressFromDamage,
+	thresholdSave
+} from "./damage.js";
+import { DAMAGE_TYPES } from "./gear-codes.js";
+import { FLUID_EVENTS, woundFluid } from "./initiative.js";
+import { CONSTRUCT_DAMAGE_IMMUNITIES } from "./npc-qualities.js";
+
+/**
+ * @typedef {object} Hit
+ * @property {number[]} amounts            One total per shot that hit.
+ * @property {string[]} [types=["lethal"]]
+ * @property {number|"all"|null} [ap]
+ * @property {"melee"|"ranged"} [against="ranged"] Which armor DR it meets.
+ * @property {number} [criticalDice=0]     Dice on a critical hit, a Triumph's free die included; the first shot only.
+ * @property {"wounds"|"injury"} [critical="wounds"] What a critical does to a special character when it may do either (p331).
+ * @property {boolean} [calledShot=false]  A Called Shot ignores DR from armor and gear (p357).
+ * @property {boolean} [blast=false]
+ * @property {string[]} [qualities=[]]    Weapon quality codes; TKD and BLD matter here (p303–304).
+ * @property {number} [keen=0]
+ * @property {number} [subdualDcBonus=0]   Pummel raises the knockout save's DC by the attacker's Str modifier (p360).
+ * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
+ * @property {boolean} [toWounds=false]
+ * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
+ * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
+ */
+
+/**
+ * @typedef {object} HitTarget  What a hit needs to know about the character it lands on.
+ * @property {string[]} statuses           Conditions held now.
+ * @property {import("./character.js").CombatProfile} combat
+ * @property {Record<string, number>} scores Attribute scores.
+ * @property {Record<string, number>} [saves] Save totals by key; a standard NPC rolls its saves on the spot.
+ * @property {boolean} [construct=false]
+ * @property {string[]} [susceptible=[]]   Damage types it takes double from (achilles heel, p448).
+ * @property {boolean} [animal=false]
+ * @property {number} [vitality]           A special character's.
+ * @property {number} [wounds]
+ * @property {number} [woundsMax]
+ * @property {string} [size="M"]
+ * @property {number} [stress=0]
+ * @property {number} [subdual=0]
+ * @property {{key: string, missions: number, attribute: string}[]} [injuries=[]]
+ * @property {number} [sceneDamage=0]      A standard NPC's.
+ * @property {number} [toughUsed=0]
+ * @property {number} [tough=0]
+ * @property {number} [damageSave=0]       The Damage save's total.
+ */
+
+/**
+ * @typedef {object} Dice
+ * @property {(formula: string) => number|Promise<number>} roll
+ * @property {() => number} [random=Math.random] For ties the rules leave to chance.
+ */
+
+/** @typedef {{key: string, data?: object}} Message  A localization key; data values may be Messages too. */
+
+/**
+ * @typedef {object} SaveRequest  A save the character rolls, and the GM settles from its card.
+ * @property {"fortitude"|"reflex"|"will"} key
+ * @property {number} dc
+ * @property {Message} reason
+ * @property {string} [against]
+ * @property {object} consequence What failing does (module/actions/damage.js).
+ */
+
+/**
+ * @typedef {object} HitPlan
+ * @property {object} update  What changes: vitality, wounds, stress, subdual, injuries, sceneDamage, toughUsed.
+ * @property {Message[]} lines For the report.
+ * @property {SaveRequest[]} saves
+ * @property {{id: string, rounds?: number}[]} add Statuses to add; those with rounds wear off.
+ * @property {string[]} gain  Conditions gained as the rules have them (a second fatigue exhausts, p343).
+ * @property {string[]} remove
+ * @property {{event: string, value: number}[]} fluid Fluid Initiative the hit costs (Table 5.2).
+ */
+
+/** More than this much bang or explosive damage knocks a character down (p336, p338). */
+export const BLAST_TAKEDOWN = 20;
+
+/** Bang doesn't affect the deafened, nor flash the blinded (p336, p340). */
+export const SAVE_IMMUNITY = Object.freeze({ bang: "deafened", flash: "blinded" });
+
+/** A takedown or bleed save's DC is 10 higher when the hit cost wounds (p303–304). */
+const WOUND_SAVE_BONUS = 10;
+
+/**
+ * @param {string} key
+ * @param {object} [data]
+ * @returns {Message}
+ */
+const message = (key, data) => (data ? { key, data } : { key });
+
+/** @returns {HitPlan} */
+const emptyPlan = () => ({ update: {}, lines: [], saves: [], add: [], gain: [], remove: [], fluid: [] });
+
+/**
+ * @param {Hit} hit
+ * @returns {string[]}
+ */
+const hitTypes = (hit) => (hit.types?.length ? hit.types : ["lethal"]);
+
+/**
+ * What a shot's amount is before DR: halved for a successful Reflex save, never below 1 (p338).
+ * @param {number} amount
+ * @param {boolean} [half=false]
+ * @returns {number}
+ */
+export function shotAmount(amount, half = false) {
+	return half ? Math.max(1, Math.floor(amount / 2)) : Math.max(0, Math.trunc(amount));
+}
+
+/**
+ * A character's resistance to a damage type, from any table code that names it.
+ * @param {Record<string, number|"all">} resistances By code, e.g. "CD", or by
+ *   damage type, as an NPC's damage resistance quality keeps them.
+ * @param {string} type
+ * @returns {number|"all"}
+ */
+export function resistanceTo(resistances, type) {
+	let best = 0;
+	for (const [code, value] of Object.entries(resistances ?? {})) {
+		if ((DAMAGE_TYPES[code] ?? code) !== type) continue;
+		if (value === "all") return "all";
+		best = Math.max(best, value);
+	}
+	return best;
+}
+
+/**
+ * The DR a hit meets: armor and gear DR by what the attack is (none on a
+ * Called Shot, p357), plus the character's own (p449). Harm that ignores DR
+ * meets none.
+ * @param {import("./character.js").CombatProfile} combat
+ * @param {Hit} hit
+ * @returns {number}
+ */
+export function drAgainstHit(combat, hit) {
+	if (hit.ignoreDr) return 0;
+	const armor = hit.calledShot ? 0 : armorDrAgainst(combat.dr, hit.against ?? "ranged");
+	return armor + Math.max(0, combat.naturalDr ?? 0);
+}
+
+/**
+ * DR and resistance, then what an NPC's qualities do to what gets through
+ * (p448–449): achilles heel doubles damage of its type, and a construct
+ * ignores stress, subdual, contagion and sneak attacks.
+ * @param {HitTarget} target
+ * @param {object} input reduceDamage's input.
+ * @returns {import("./damage.js").Reduction}
+ */
+export function reduceFor(target, input) {
+	const reduction = reduceDamage(input);
+	if (target.construct && CONSTRUCT_DAMAGE_IMMUNITIES.includes(input.type)) return { ...reduction, amount: 0, bruise: 0, negated: true };
+	if (target.susceptible?.includes(input.type)) return { ...reduction, amount: reduction.amount * 2 };
+	return reduction;
+}
+
+/**
+ * The stress a shot brings (p335–341): the share some types cost, double
+ * from fire for an animal (p447), explosions' 1d4, and a sneak attack's 1. A
+ * construct suffers none (p449).
+ * @param {HitTarget} target
+ * @param {object} input
+ * @param {string} input.type
+ * @param {number} input.lost   Vitality and wounds lost, or for a standard NPC the damage behind its save.
+ * @param {boolean} input.sneak
+ * @param {Dice["roll"]} roll
+ * @returns {Promise<number>}
+ */
+async function shotStress(target, { type, lost, sneak }, roll) {
+	if (target.construct) return 0;
+	let stress = stressFromDamage(type, lost) * (target.animal && type === "fire" ? 2 : 1);
+	if (type === "explosive") stress += await roll(BLAST_STRESS);
+	if (sneak) stress += SNEAK_ATTACK_STRESS;
+	return stress;
+}
+
+/**
+ * The takedown save: Fortitude against the damage before DR; failing sprawls (p304).
+ * @param {number} dc
+ * @returns {SaveRequest}
+ */
+function takedownSave(dc) {
+	return { key: "fortitude", dc, reason: message("spycraft.weaponQualities.TKD.name"), consequence: { type: "takedown" } };
+}
+
+/**
+ * The bang or flash save against what gets through (p336, p340).
+ * @param {string} type "bang" or "flash".
+ * @param {number} dc
+ * @returns {SaveRequest}
+ */
+function dazzleSave(type, dc) {
+	return { key: "fortitude", dc, reason: message(`spycraft.damageTypes.${type}`), consequence: { type: type === "bang" ? "stun" : "blind" } };
+}
+
+/**
+ * The saves a shot's weapon qualities call for (p303–304): takedown to stay
+ * standing, and bleed, a Reflex save, to stop bleeding. Both go 10 higher
+ * when the shot cost wounds.
+ * @param {string[]} qualities
+ * @param {number} amount   Damage before DR.
+ * @param {boolean} wounded
+ * @returns {SaveRequest[]}
+ */
+function qualitySaves(qualities, amount, wounded) {
+	const dc = amount + (wounded ? WOUND_SAVE_BONUS : 0);
+	const saves = [];
+	if (qualities.includes("TKD")) saves.push(takedownSave(dc));
+	if (qualities.includes("BLD")) {
+		saves.push({ key: "reflex", dc, reason: message("spycraft.weaponQualities.BLD.name"), consequence: { type: "bleed" } });
+	}
+	return saves;
+}
+
+/**
+ * What failing the save against bang or flash does (p336, p340): bang stuns
+ * for half the margin, rounded up, and deafens for twice that; flash blinds
+ * for a quarter of it. Either costs 1d4 stress.
+ * @param {"stun"|"blind"} consequence
+ * @param {number} margin How far the save fell short.
+ * @returns {{add: {id: string, rounds: number}[], line: Message, stress: string}}
+ */
+export function dazzleEffect(consequence, margin) {
+	if (consequence === "stun") {
+		const rounds = Math.ceil(margin / 2);
+		return {
+			add: [{ id: "stunned", rounds }, { id: "deafened", rounds: rounds * 2 }],
+			line: message("spycraft.damage.stunned", { count: rounds }),
+			stress: BLAST_STRESS
+		};
+	}
+	const rounds = Math.ceil(margin / 4);
+	return { add: [{ id: "blinded", rounds }], line: message("spycraft.damage.blinded", { count: rounds }), stress: BLAST_STRESS };
+}
+
+/**
+ * The Will save stress calls for, if any (p341).
+ * @param {number} total
+ * @param {number} wisdom
+ * @param {number} added
+ * @param {boolean} critical
+ * @returns {SaveRequest[]}
+ */
+function stressSaves(total, wisdom, added, critical) {
+	if (added <= 0 && !critical) return [];
+	const threshold = thresholdSave({ total, score: wisdom, track: "stress", critical });
+	if (!threshold) return [];
+	return [{
+		key: "will", dc: threshold.dc, against: "stress", reason: message("spycraft.damage.stressThreshold", { total }),
+		consequence: { type: "shaken", condition: (threshold.row ?? STRESS_THRESHOLDS[0]).condition }
+	}];
+}
+
+/* -------------------------------------------- */
+/*  Special characters                           */
+/* -------------------------------------------- */
+
+/**
+ * @param {HitTarget} target
+ * @returns {{vitality: number, wounds: number, stress: number, subdual: number, injuries: object[]}}
+ */
+function specialState(target) {
+	return {
+		vitality: target.vitality ?? 0,
+		wounds: target.wounds ?? 0,
+		stress: target.stress ?? 0,
+		subdual: target.subdual ?? 0,
+		injuries: [...(target.injuries ?? [])]
+	};
+}
+
+/**
+ * A critical injury (Table 5.5, p334): roll 1d20 + the damage, record the
+ * injury with its healing time and any attribute it lowers, and bring its
+ * condition and fluid Initiative cost. A severe one also drops wounds to −9
+ * (p333).
+ * @param {object} state  specialState's, changed in place.
+ * @param {HitPlan} plan  Changed in place.
+ * @param {{injury: number, severe?: boolean}} request
+ * @param {Record<string, number>} scores
+ * @param {Dice} dice
+ * @returns {Promise<number>} The stress the injury brings.
+ */
+async function injure(state, plan, { injury, severe = false }, scores, { roll, random = Math.random }) {
+	const result = await roll(`1d20 + ${injury}`);
+	const row = criticalInjury(result);
+	const missions = row.heal === "scene" ? 0 : await roll(row.heal);
+	const attribute = row.attribute ? injuredAttribute(row.attribute, scores, random) : "";
+	state.injuries.push({ key: row.key, missions, attribute });
+	if (severe) state.wounds = Math.min(state.wounds, MASSIVE_DAMAGE.severeWounds);
+	if (row.condition) plan.gain.push(row.condition);
+	plan.fluid.push({ event: "criticalInjury", value: FLUID_EVENTS.criticalInjury.value });
+	plan.lines.push(
+		message("spycraft.damage.injuryLine", { result, injury: message(`spycraft.injuries.${row.key}`), surgery: row.surgery }),
+		missions ? message("spycraft.damage.injuryMissions", { count: missions }) : message("spycraft.damage.injuryScene"),
+		...(attribute ? [message("spycraft.damage.injuryAttribute", { attribute: message(`spycraft.attributes.${attribute}`) })] : []),
+		...(severe ? [message("spycraft.damage.severe")] : [])
+	);
+	return row.stress ? roll(row.stress) : 0;
+}
+
+/**
+ * Add stress to the state and the report.
+ * @param {object} state
+ * @param {HitPlan} plan
+ * @param {number} amount
+ */
+function sufferStress(state, plan, amount) {
+	if (amount <= 0) return;
+	state.stress += amount;
+	plan.lines.push(message("spycraft.damage.stressLine", { amount }));
+}
+
+/**
+ * Round off a special character's plan: the stress save, the new values,
+ * and the conditions vitality and wounds now put them in (p333) — fatigue
+ * only if not already fatigued or exhausted, and no longer dying once dead.
+ * @param {HitTarget} target
+ * @param {object} state
+ * @param {HitPlan} plan
+ * @param {{stress: number, critical?: boolean}} added Stress suffered, and whether a critical hit brought it.
+ * @returns {HitPlan}
+ */
+function finishSpecial(target, state, plan, { stress, critical = false }) {
+	plan.saves.push(...stressSaves(state.stress, target.scores.wis, stress, critical));
+	for (const key of ["vitality", "wounds", "stress", "subdual"]) {
+		if (state[key] !== (target[key] ?? 0)) plan.update[key] = state[key];
+	}
+	if (state.injuries.length !== (target.injuries ?? []).length) plan.update.injuries = state.injuries;
+	if (state.stress !== (target.stress ?? 0) || state.subdual !== (target.subdual ?? 0)) {
+		plan.lines.push(message("spycraft.damage.totals", { stress: state.stress, subdual: state.subdual }));
+	}
+	const statuses = new Set(target.statuses);
+	const conditions = healthConditions({ vitality: state.vitality, wounds: state.wounds, woundsMax: target.woundsMax, size: target.size ?? "M" })
+		.filter((condition) => condition !== "fatigued" || !(statuses.has("fatigued") || statuses.has("exhausted")));
+	if (conditions.includes("dead") || conditions.includes("destroyed")) plan.remove.push("dying");
+	plan.add.push(...conditions.map((id) => ({ id })));
+	return plan;
+}
+
+/**
+ * A special character (an agent or special NPC) takes a hit (p331–342):
+ * vitality or wounds, stress and subdual, the saves big hits call for, and
+ * any critical injury, all at once.
+ * @param {HitTarget} target
+ * @param {Hit} hit
+ * @param {Dice} dice
+ * @returns {Promise<HitPlan>}
+ */
+export async function planSpecialHit(target, hit, dice) {
+	const plan = emptyPlan();
+	const qualities = hit.qualities ?? [];
+	const statuses = new Set(target.statuses);
+	const state = specialState(target);
+	const added = { stress: 0, subdual: 0 };
+	let stressCritical = false;
+	let subdualCritical = false;
+	// What an electric, cold or heat hit adds to failing the subdual save (p336–340).
+	const subdualExtra = { electric: 0, fatigue: false };
+	const injuries = [];
+
+	for (const [index, raw] of hit.amounts.entries()) {
+		const amount = shotAmount(raw, hit.half);
+		const critical = index === 0 && (hit.criticalDice ?? 0) > 0;
+		for (const type of hitTypes(hit)) {
+			const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+			if (kind.track === "exposure") {
+				plan.lines.push(message("spycraft.damage.exposed"));
+				continue;
+			}
+			const resistance = resistanceTo(target.combat.resistances, type);
+			if (kind.track === "save") {
+				if (statuses.has(SAVE_IMMUNITY[type])) continue;
+				const reduction = reduceFor(target, { amount, type, ap: hit.ap, resistance });
+				if (reduction.amount > 0) plan.saves.push(dazzleSave(type, reduction.amount));
+				if (type === "bang" && amount > BLAST_TAKEDOWN) plan.saves.push(takedownSave(amount));
+				continue;
+			}
+			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
+			if (reduction.bruise) {
+				state.subdual += reduction.bruise;
+				added.subdual += reduction.bruise;
+			}
+			if (kind.track === "subdual") {
+				state.subdual += reduction.amount;
+				added.subdual += reduction.amount;
+				subdualCritical ||= critical;
+				plan.lines.push(message("spycraft.damage.subdualLine", { amount: reduction.amount, raw: amount, stopped: amount - reduction.amount }));
+				if (type === "electric" && reduction.amount > 0) subdualExtra.electric = reduction.amount;
+				if ((type === "cold" || type === "heat") && reduction.amount > 0) subdualExtra.fatigue = true;
+				continue;
+			}
+			if (kind.track === "stress") {
+				state.stress += reduction.amount;
+				added.stress += reduction.amount;
+				stressCritical ||= critical;
+				plan.lines.push(message("spycraft.damage.stressLine", { amount: reduction.amount }));
+				continue;
+			}
+
+			// Vitality and wounds, and what a critical does with them (p331, p333).
+			const effect = critical ? criticalEffect({
+				dice: hit.criticalDice, target: "special", damage: reduction.amount, con: target.scores.con, vitality: state.vitality
+			}) : { toWounds: false, injury: null };
+			const wantsInjury = effect.injury === "extra" || (effect.injury === "choice" && hit.critical === "injury");
+			const toWounds = hit.toWounds || (effect.toWounds && !(effect.injury === "choice" && hit.critical === "injury"));
+			const result = applyToHealth({ vitality: state.vitality, wounds: state.wounds, amount: reduction.amount, toWounds });
+			Object.assign(state, { vitality: result.vitality, wounds: result.wounds });
+			plan.lines.push(message("spycraft.damage.healthLine", {
+				amount: reduction.amount, raw: amount, stopped: amount - reduction.amount,
+				vitality: result.lostVitality, wounds: result.lostWounds
+			}));
+			const wound = woundFluid(result.lostWounds, critical);
+			if (wound) plan.fluid.push(wound);
+			if (wantsInjury) injuries.push({ injury: reduction.amount + (hit.keen ?? 0), severe: false });
+
+			const stress = await shotStress(target, { type, lost: result.lostVitality + result.lostWounds, sneak: hit.sneak && index === 0 }, dice.roll);
+			sufferStress(state, plan, stress);
+			added.stress += stress;
+
+			if (!reduction.negated) {
+				const massive = massiveDamageSave(reduction.amount, hit.keen ?? 0);
+				if (massive) {
+					plan.saves.push({
+						key: "fortitude", dc: massive.dc, reason: message("spycraft.damage.massive", { amount: reduction.amount }),
+						consequence: { type: "ouch", injury: massive.injury, severe: massive.severe }
+					});
+				}
+				plan.saves.push(...qualitySaves(qualities, amount, result.lostWounds > 0));
+			}
+			// More than 20 explosive damage knocks a character down whether or not it gets through (p338).
+			if (type === "explosive" && amount > BLAST_TAKEDOWN) plan.saves.push(takedownSave(amount));
+		}
+	}
+
+	// Critical injuries the hit brings go in with it (Table 5.5, p334).
+	for (const request of injuries) {
+		const stress = await injure(state, plan, request, target.scores, dice);
+		sufferStress(state, plan, stress);
+		added.stress += stress;
+	}
+
+	// Subdual and stress thresholds, once for the hit (p341–342).
+	if (added.subdual > 0 || subdualCritical) {
+		const threshold = thresholdSave({
+			total: state.subdual, score: target.scores.con, track: "subdual", critical: subdualCritical, dcBonus: hit.subdualDcBonus ?? 0
+		});
+		if (threshold) {
+			plan.saves.push({
+				key: "fortitude", dc: threshold.dc, reason: message("spycraft.damage.subdualThreshold", { total: state.subdual }),
+				consequence: {
+					type: "knockout", knockout: (threshold.row ?? SUBDUAL_THRESHOLDS[0]).knockout,
+					electric: subdualExtra.electric, fatigue: subdualExtra.fatigue
+				}
+			});
+		}
+	}
+	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
+}
+
+/**
+ * A critical injury on its own, as a failed save against massive damage
+ * brings (p333–334), with the conditions its wounds and stress lead to.
+ * @param {HitTarget} target A special character.
+ * @param {{injury: number, severe?: boolean}} request
+ * @param {Dice} dice
+ * @returns {Promise<HitPlan>}
+ */
+export async function planInjury(target, request, dice) {
+	const plan = emptyPlan();
+	const state = specialState(target);
+	const stress = await injure(state, plan, request, target.scores, dice);
+	sufferStress(state, plan, stress);
+	return finishSpecial(target, state, plan, { stress });
+}
+
+/**
+ * A special character fails the save against bang or flash (p336, p340):
+ * the conditions, and the 1d4 stress with the Will save it may call for.
+ * @param {HitTarget} target
+ * @param {"stun"|"blind"} consequence
+ * @param {number} margin How far the save fell short.
+ * @param {Dice} dice
+ * @returns {Promise<HitPlan>}
+ */
+export async function planDazzle(target, consequence, margin, dice) {
+	const plan = emptyPlan();
+	const effect = dazzleEffect(consequence, margin);
+	plan.add.push(...effect.add);
+	plan.lines.push(effect.line);
+	const state = specialState(target);
+	const stress = target.construct ? 0 : await dice.roll(effect.stress);
+	sufferStress(state, plan, stress);
+	return finishSpecial(target, state, plan, { stress });
+}
+
+/* -------------------------------------------- */
+/*  Standard NPCs                                */
+/* -------------------------------------------- */
+
+/**
+ * A standard NPC takes a hit (p333–334): each shot is a Damage save against
+ * the scene's damage so far, and stress and subdual build the same total,
+ * knocking it out rather than killing it. It makes every other save the hit
+ * calls for on the spot, as a special character would from a card: bang,
+ * flash, takedown and bleed.
+ * @param {HitTarget} target
+ * @param {Hit} hit
+ * @param {Dice} dice
+ * @returns {Promise<HitPlan>}
+ */
+export async function planStandardHit(target, hit, { roll }) {
+	const plan = emptyPlan();
+	const qualities = hit.qualities ?? [];
+	const statuses = new Set(target.statuses);
+	let sceneDamage = target.sceneDamage ?? 0;
+	let toughUsed = target.toughUsed ?? 0;
+	let outcome = null;
+
+	/**
+	 * A Damage save against the scene's damage, this much more of it.
+	 * @param {number} added
+	 * @param {string} type
+	 * @param {object} [options]
+	 * @param {number} [options.criticalDice=0]
+	 * @param {boolean} [options.blast=false]
+	 */
+	const damageSave = async (added, type, { criticalDice = 0, blast = false } = {}) => {
+		sceneDamage += added;
+		const dc = damageSaveDc(sceneDamage);
+		const result = await roll(`1d20 + ${target.damageSave ?? 0}`);
+		const saved = standardDamageOutcome({ failures: failedSaves({ dc, result, blast }), criticalDice, tough: target.tough ?? 0, toughUsed, type });
+		toughUsed = saved.toughUsed;
+		plan.lines.push(message("spycraft.damage.damageSaveLine", {
+			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed
+		}));
+		// The scene's damage clears once a save fails (p334).
+		if (saved.failures > 0) sceneDamage = 0;
+		if (saved.outcome) outcome = saved.outcome === "dead" || outcome === "dead" ? "dead" : "unconscious";
+	};
+
+	/**
+	 * Roll a save now, and do what failing it does.
+	 * @param {SaveRequest} request
+	 */
+	const settle = async (request) => {
+		if (outcome) return;
+		const result = await roll(`1d20 + ${target.saves?.[request.key] ?? 0}`);
+		const failed = result < request.dc;
+		plan.lines.push(message(failed ? "spycraft.damage.saveFailed" : "spycraft.damage.saveSaved", {
+			save: message(`spycraft.saves.${request.key}`), reason: request.reason, result, dc: request.dc
+		}));
+		if (!failed) return;
+		const { type } = request.consequence;
+		if (type === "takedown") plan.add.push({ id: "sprawled" });
+		else if (type === "bleed") plan.gain.push("bleeding");
+		else if (type === "stun" || type === "blind") {
+			const effect = dazzleEffect(type, request.dc - result);
+			plan.add.push(...effect.add);
+			for (const { id } of effect.add) statuses.add(id);
+			plan.lines.push(effect.line);
+			if (!target.construct) await damageSave(await roll(effect.stress), "stress");
+		}
+	};
+
+	for (const [index, raw] of hit.amounts.entries()) {
+		const amount = shotAmount(raw, hit.half);
+		for (const type of hitTypes(hit)) {
+			if (outcome === "dead") break;
+			const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+			if (kind.track === "exposure") {
+				plan.lines.push(message("spycraft.damage.exposed"));
+				continue;
+			}
+			const resistance = resistanceTo(target.combat.resistances, type);
+			if (kind.track === "save") {
+				if (statuses.has(SAVE_IMMUNITY[type])) continue;
+				const reduction = reduceFor(target, { amount, type, ap: hit.ap, resistance });
+				if (reduction.amount > 0) await settle(dazzleSave(type, reduction.amount));
+				if (type === "bang" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
+				continue;
+			}
+			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
+			const stress = await shotStress(target, { type, lost: reduction.amount, sneak: hit.sneak && index === 0 }, roll);
+			const added = reduction.amount + reduction.bruise + stress;
+			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
+			if (added || criticalDice) await damageSave(added, type, { criticalDice, blast: hit.blast });
+			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
+			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false)) await settle(request);
+			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
+		}
+		if (outcome === "dead") break;
+	}
+
+	plan.update = { sceneDamage, toughUsed };
+	if (outcome) plan.add.push({ id: outcome });
+	return plan;
+}
