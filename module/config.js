@@ -108,6 +108,12 @@ export const FOCUS_OPTIONS = {
 	]
 };
 
+/** A contact's grades, lowest first (p459–461). */
+export const CONTACT_GRADES = ["acquaintance", "associate", "confederate", "partner"];
+
+/** The description step's free-text fields (p14, p62–63). */
+export const AGENT_DETAILS = ["codeName", "gender", "age", "height", "weight", "eyes", "hair", "campaign"];
+
 /** The 16 weapon proficiencies (p30). */
 export const PROFICIENCIES = [
 	"blunt", "edged", "exoticBlunt", "exoticEdged", "exoticHurled", "explosives", "guided", "handgun",

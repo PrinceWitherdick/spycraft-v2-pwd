@@ -86,12 +86,32 @@
 	</section>
 
 	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.loadout.carrying"}}</h2>
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.loadout.carryingCapacity"}}
+			<span class="spycraft-muted {{#if gear.encumbered}}spycraft-hint--bad{{/if}}">{{localize "spycraft.loadout.carryingNow" weight=gear.weight load=gear.load}}</span>
+		</h2>
+		<table class="spycraft-table spycraft-grid-table spycraft-loads">
+			<caption class="sr-only">{{localize "spycraft.loadout.capacityCaption"}}</caption>
+			<thead>
+				<tr>{{#each gear.loads}}<th scope="col">{{label}}</th>{{/each}}</tr>
+			</thead>
+			<tbody>
+				<tr>{{#each gear.loads}}<td class="{{#if current}}spycraft-load--current{{/if}}">{{limit}}</td>{{/each}}</tr>
+			</tbody>
+		</table>
+		<table class="spycraft-table spycraft-grid-table spycraft-loads">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.loadout.liftOverHead"}}</th>
+					<th scope="col">{{localize "spycraft.loadout.liftOffGround"}}</th>
+					<th scope="col">{{localize "spycraft.loadout.pushDrag"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr><td>{{gear.lift.overHead}}</td><td>{{gear.lift.offGround}}</td><td>{{gear.lift.pushDrag}}</td></tr>
+			</tbody>
+		</table>
 		<dl class="spycraft-facts">
-			<dt>{{localize "spycraft.loadout.load"}}</dt>
-			<dd class="{{#if gear.encumbered}}spycraft-hint--bad{{/if}}">{{gear.load}} ({{gear.weight}})</dd>
-			<dt>{{localize "spycraft.sheet.limits"}}</dt>
-			<dd>{{gear.capacity}}</dd>
 			{{#if gear.encumbered}}
 			<dt>{{localize "spycraft.sheet.effects"}}</dt>
 			<dd>{{gear.encumbrance}}</dd>

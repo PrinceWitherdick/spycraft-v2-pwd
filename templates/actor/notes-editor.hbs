@@ -1,0 +1,8 @@
+<section class="spycraft-notes">
+	<h2 class="spycraft-heading">{{localize "spycraft.sheet.notes"}}</h2>
+	{{#if editable}}
+	<prose-mirror name="system.notes" value="{{system.notes}}" document-uuid="{{actor.uuid}}" toggled="true">{{{enrichedNotes}}}</prose-mirror>
+	{{else}}
+	<div class="editor-content">{{{enrichedNotes}}}</div>
+	{{/if}}
+</section>

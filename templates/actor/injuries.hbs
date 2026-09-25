@@ -1,0 +1,13 @@
+{{#if combat.injuries.length}}
+<ul class="spycraft-injuries">
+	{{#each combat.injuries}}
+	<li>
+		<span>{{label}}{{#if attribute}} <span class="spycraft-muted">({{attribute}} {{penalty}})</span>{{/if}}</span>
+		<span class="spycraft-muted">{{#if missions}}{{localize "spycraft.combat.missionsLeft" count=missions}}{{else}}{{localize "spycraft.combat.healsThisScene"}}{{/if}}</span>
+		<button type="button" class="spycraft-icon-button" data-action="removeInjury" data-index="{{index}}" aria-label="{{localize 'spycraft.combat.healInjury'}}" data-tooltip="{{localize 'spycraft.combat.healInjury'}}"><i class="fa-solid fa-check" inert></i></button>
+	</li>
+	{{/each}}
+</ul>
+{{else}}
+<p class="spycraft-placeholder">{{localize "spycraft.combat.noInjuries"}}</p>
+{{/if}}

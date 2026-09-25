@@ -1,13 +1,10 @@
-import { ATTRIBUTES, CATEGORY_LETTERS, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
+import { AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
-import { countField, htmlField, signedField, textField } from "./fields.js";
+import { HEALTH_TRACKS, countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
-
-/** The health tracks stored as damage taken. */
-export const HEALTH_TRACKS = ["vitality", "wounds"];
 
 /** A set of free-text entries, edited with Foundry's `<string-tags>` element. */
 function tagsField() {
@@ -77,6 +74,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// both as token bars.
 			vitality: new fields.SchemaField({ damage: countField() }),
 			wounds: new fields.SchemaField({ damage: countField() }),
+			// Stress and subdual damage build up against Wis and Con and wear off outside combat (p341).
+			stress: countField(),
+			subdual: countField(),
+			// Critical injuries still healing (Table 5.5, p334): missions left (0 heals at the scene's end),
+			// and the attribute an internal rupture or brain damage lowered.
+			injuries: injuriesField(),
 			skills: new fields.SchemaField(Object.fromEntries(Object.entries(SKILLS).map(([key, { focus }]) => [
 				key,
 				new fields.SchemaField({
@@ -88,6 +91,18 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			proficiencyFortes: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			interests: tagsField(),
+			// The description step (p14, p62–63): all free text, since none of it feeds a rule.
+			details: new fields.SchemaField(Object.fromEntries(AGENT_DETAILS.map((key) => [key, textField()]))),
+			// Subplots (p55–61); the active limit is derived from Career Level.
+			subplots: new fields.ArrayField(new fields.SchemaField({
+				name: textField(),
+				completed: new fields.BooleanField({ initial: false })
+			})),
+			// Contacts (p459–461): who they are, and what they offer at each grade reached.
+			contacts: new fields.ArrayField(new fields.SchemaField({
+				name: textField(),
+				...Object.fromEntries(CONTACT_GRADES.map((grade) => [grade, textField()]))
+			})),
 			// Faction characters track Reputation, Freelancers Net Worth (p14, p62).
 			allegiance: new fields.StringField({ required: true, initial: "faction", choices: ["faction", "freelance"] }),
 			faction: textField(),
@@ -140,14 +155,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 	}
 
 	/**
-	 * The update that sets a health track's current value, as damage taken.
-	 * Neither goes above its maximum; wounds may drop below 0.
+	 * The update that sets a health track's current value (module/data-models/fields.js).
 	 * @param {"vitality"|"wounds"} track
 	 * @param {number} value
 	 * @returns {object}
 	 */
 	healthUpdate(track, value) {
-		return { [`system.${track}.damage`]: Math.max(0, this[track].max - Math.trunc(value)) };
+		return healthUpdate(this, track, value);
 	}
 
 	/** @override */
@@ -195,7 +209,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				commonItems: this.gear.commonItems.size,
 				missionItems: this.gear.missionItems.size
 			},
-			missionCaliber: missionCaliber()
+			missionCaliber: missionCaliber(),
+			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
+			conditions: [...(this.parent.statuses ?? [])],
+			stress: this.stress,
+			subdual: this.subdual,
+			injuries: this.injuries
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;

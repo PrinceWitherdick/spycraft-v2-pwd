@@ -89,34 +89,6 @@
 	</section>
 	{{/if}}
 
-	{{#each classes}}
-	{{#if abilities.length}}
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.agent.abilitiesOf" name=name}}</h2>
-		<ul class="spycraft-abilities">
-			{{#each abilities}}
-			<li>
-				{{#if description}}
-				<details class="spycraft-ability">
-					<summary>
-						<span class="spycraft-ability__name">{{text}}</span>
-						<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
-						{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
-					</summary>
-					<div class="spycraft-ability__text">{{{description}}}</div>
-				</details>
-				{{else}}
-				<span class="spycraft-ability__name">{{text}}</span>
-				<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
-				{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
-				{{/if}}
-			</li>
-			{{/each}}
-		</ul>
-	</section>
-	{{/if}}
-	{{/each}}
-
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.agent.origin"}}</h2>
 		<div class="spycraft-origin">
@@ -140,11 +112,77 @@
 			</div>
 			{{/each}}
 		</div>
+		{{#if system.origin.notes.length}}
+		<h3 class="spycraft-subheading">{{localize "spycraft.agent.originNotes"}}</h3>
+		<ul class="spycraft-grants">
+			{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
+		</ul>
+		{{/if}}
 	</section>
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
-			{{localize "spycraft.agent.feats"}}
+			{{localize "spycraft.agent.proficiencies"}}
+			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
+		</h2>
+		<table class="spycraft-table spycraft-tick-table">
+			<thead>
+				<tr>
+					{{#each proficiencyColumns}}
+					<th scope="col">{{localize "spycraft.agent.proficient"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">{{localize "spycraft.agent.forte"}}</th>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.agent.proficiencies"}}</span></th>
+					{{/each}}
+				</tr>
+			</thead>
+			<tbody>
+				{{#each proficiencyRows}}
+				<tr>
+					{{#each this}}
+					<td><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+					<td><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+					<th scope="row">{{label}}</th>
+					{{/each}}
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	{{#if hasAbilities}}
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.agent.classAbilities"}}</h2>
+		{{#each classes}}
+		{{#if abilities.length}}
+		<h3 class="spycraft-caption">{{name}}</h3>
+		<ul class="spycraft-abilities">
+			{{#each abilities}}
+			<li>
+				{{#if description}}
+				<details class="spycraft-ability">
+					<summary>
+						<span class="spycraft-ability__name">{{text}}</span>
+						<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+						{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+					</summary>
+					<div class="spycraft-ability__text">{{{description}}}</div>
+				</details>
+				{{else}}
+				<span class="spycraft-ability__name">{{text}}</span>
+				<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+				{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{/if}}
+		{{/each}}
+	</section>
+	{{/if}}
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.featAbilities"}}
 			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
 			{{#if editable}}<a class="spycraft-icon" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
 		</h2>
@@ -166,34 +204,5 @@
 			{{/each}}
 		</ul>
 		<p class="spycraft-hint">{{localize "spycraft.agent.featsHint"}}</p>
-	</section>
-
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
-			{{localize "spycraft.agent.proficiencies"}}
-			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
-		</h2>
-		<multi-checkbox name="system.proficiencies" class="spycraft-checkboxes">
-			{{#each proficiencyOptions}}<option value="{{key}}" {{#if taken}}selected{{/if}}>{{label}}</option>{{/each}}
-		</multi-checkbox>
-		<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">{{localize "spycraft.agent.proficiencyFortes"}}</h3>
-		<multi-checkbox name="system.proficiencyFortes" class="spycraft-checkboxes">
-			{{#each proficiencyOptions}}<option value="{{key}}" {{#if forte}}selected{{/if}}>{{label}}</option>{{/each}}
-		</multi-checkbox>
-	</section>
-
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">
-			{{localize "spycraft.agent.interests"}}
-			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}}</span>
-		</h2>
-		<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
-		<p class="spycraft-hint">{{localize "spycraft.agent.subplots" limit=system.allowances.subplots}}</p>
-		{{#if system.origin.notes.length}}
-		<h3 class="spycraft-subheading">{{localize "spycraft.agent.originNotes"}}</h3>
-		<ul class="spycraft-grants">
-			{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
-		</ul>
-		{{/if}}
 	</section>
 </section>

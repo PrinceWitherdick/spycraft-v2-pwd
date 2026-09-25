@@ -1,0 +1,11 @@
+{{!-- The icon-only tab rail that hangs off the sheet's right edge. The name
+      reaches a screen reader as the aria-label and everyone else as the tooltip,
+      which opens LEFT so it doesn't land on the neighbouring tab. --}}
+<nav class="sheet-tabs tabs spycraft-tab-rail" aria-roledescription="{{localize 'SHEETS.FormNavLabel'}}">
+	{{#each tabs as |tab|}}
+	<a class="item {{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}"
+	   aria-label="{{localize tab.label}}" data-tooltip="{{localize tab.label}}" data-tooltip-direction="LEFT">
+		<i class="{{tab.icon}}" inert></i>
+	</a>
+	{{/each}}
+</nav>

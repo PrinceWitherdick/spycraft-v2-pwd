@@ -1,31 +1,48 @@
-import { askDice, healWithDice } from "../actions/action-dice.js";
-import { rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
+import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
-import { ATTRIBUTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
-import { HEALTH_TRACKS } from "../data-models/agent.js";
+import { AGENT_DETAILS, ATTRIBUTES, CONTACT_GRADES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { signed, t, warn } from "../i18n.js";
 import { canGainLevel } from "../rules/classes.js";
 import { pointBuyCost } from "../rules/core-tables.js";
-import { UPGRADE_CATEGORIES } from "../rules/gear.js";
-import { attackBasics } from "../rules/weapons.js";
+import { LOADS, UPGRADE_CATEGORIES, liftLimits } from "../rules/gear.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { actorSheetActions, enrichNotes, healthFormData } from "./actor-sheets.js";
+import { combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant } from "./grant-labels.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
+/** The lists of rows the Dossier tab adds to and deletes from. */
+const ROW_LISTS = ["subplots", "contacts"];
+
 /**
- * The agent's character sheet (milestone M1): attributes with the point-buy
- * check, derived combat values, skills, the Career Level record with classes
- * and origin, and Wealth. Every number it shows but doesn't let the player
- * type comes from `deriveAgent` via the AgentModel.
+ * A number for one of the sheet's boxes, with a true minus sign.
+ * @param {number} value
+ * @returns {string}
+ */
+const plain = (value) => (value < 0 ? `−${Math.abs(value)}` : `${value}`);
+
+/**
+ * One box of a "total = parts" row.
+ * @param {string} label  Localization key.
+ * @param {number} value
+ */
+const part = (label, value) => ({ label: t(label), value: plain(value) });
+
+/**
+ * The agent's character sheet (milestone M1). It follows the order of the
+ * book's record sheet (p501–502) in the system's own style: the statistics
+ * block with each derived value written out as "total = parts", then skills
+ * and focuses, career, gear, Wealth and the dossier. Every number it shows but
+ * doesn't let the player type comes from `deriveAgent` via the AgentModel.
  */
 export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
-		position: { width: 780, height: 840 },
+		position: { width: 820, height: 880 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
@@ -33,25 +50,25 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			loseLevel: AgentSheet.#onLoseLevel,
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
-			editItem: AgentSheet.#onEditItem,
-			deleteItem: AgentSheet.#onDeleteItem,
-			rollSkill: AgentSheet.#onRollSkill,
-			rollKnowledge: AgentSheet.#onRollKnowledge,
-			healWithDice: AgentSheet.#onHealWithDice,
 			requestCheck: AgentSheet.#onRequestCheck,
-			gearCheck: AgentSheet.#onGearCheck
+			gearCheck: AgentSheet.#onGearCheck,
+			addRow: AgentSheet.#onAddRow,
+			deleteRow: AgentSheet.#onDeleteRow,
+			...actorSheetActions,
+			...combatActions
 		}
 	};
 
 	static PARTS = {
 		header: { template: templatePath("actor/agent/header.hbs") },
-		tabs: { template: "templates/generic/tab-navigation.hbs" },
+		tabs: { template: templatePath("actor/tab-rail.hbs") },
 		main: { template: templatePath("actor/agent/main.hbs"), scrollable: [""] },
 		skills: { template: templatePath("actor/agent/skills.hbs"), scrollable: [""] },
 		career: { template: templatePath("actor/agent/career.hbs"), scrollable: [""] },
 		gear: { template: templatePath("actor/agent/gear.hbs"), scrollable: [""] },
 		wealth: { template: templatePath("actor/agent/wealth.hbs"), scrollable: [""] },
-		notes: { template: templatePath("actor/agent/notes.hbs"), scrollable: [""] }
+		dossier: { template: templatePath("actor/agent/dossier.hbs"), scrollable: [""] },
+		notes: { template: templatePath("actor/notes.hbs"), scrollable: [""] }
 	};
 
 	static TABS = {
@@ -64,6 +81,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				{ id: "career", icon: "fa-solid fa-stairs" },
 				{ id: "gear", icon: "fa-solid fa-toolbox" },
 				{ id: "wealth", icon: "fa-solid fa-briefcase" },
+				{ id: "dossier", icon: "fa-solid fa-address-card" },
 				{ id: "notes", icon: "fa-solid fa-book-open" }
 			]
 		}
@@ -81,6 +99,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			...item,
 			grants: item.system.grants.map((grant) => describeGrant(grant, system.careerLevel))
 		};
+		const classes = await this.#classesContext();
 
 		return Object.assign(context, {
 			actor,
@@ -95,16 +114,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				talentLabel: system.attributes[key].talent ? signed(system.attributes[key].talent) : "",
 				cost: pointBuyCost(system.attributes[key].base) ?? "—"
 			})),
-			saves: Object.keys(SAVES).map((key) => ({
-				key,
-				label: t(`spycraft.saves.${key}`),
-				...system.saves[key],
-				totalLabel: signed(system.saves[key].total)
-			})),
-			...this.#statsContext(),
+			...this.#mainContext(),
 			skills: this.#skillsContext(),
-			focusOptions: Object.entries(FOCUS_OPTIONS).map(([key, options]) => ({ key, options })),
-			classes: await this.#classesContext(),
+			focusGroups: this.#focusContext(),
+			classes,
+			hasAbilities: classes.some((cls) => cls.abilities.length),
 			levels: this.#levelsContext(),
 			talent,
 			specialty,
@@ -114,12 +128,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			],
 			originFeats: system.origin.feats.join("; "),
 			feats: itemsOf("feat").map((feat) => this.#featContext(feat)),
-			proficiencyOptions: PROFICIENCIES.map((key) => ({
-				key,
-				label: t(`spycraft.proficiencies.${key}`),
-				taken: system.proficiencies.has(key),
-				forte: system.proficiencyFortes.has(key)
-			})),
+			...this.#proficiencyContext(),
 			interests: [...system.interests].join(","),
 			gear: this.#gearContext(),
 			wealthStats: WEALTH_STATS.map((key) => ({
@@ -132,10 +141,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
 			isFaction: system.allegiance === "faction",
 			allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
-			enrichedNotes: await foundry.applications.ux.TextEditor.implementation.enrichHTML(system.notes, {
-				secrets: actor.isOwner,
-				relativeTo: actor
-			})
+			dossier: this.#dossierContext(),
+			enrichedNotes: await enrichNotes(actor)
 		});
 	}
 
@@ -182,35 +189,178 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		}));
 	}
 
-	/** The derived numbers the Main tab shows, most as a label, value and optional tooltip. */
-	#statsContext() {
-		const system = this.actor.system;
-		const stat = (label, value, tooltip = "") => ({ label: t(label), value, tooltip });
+	/**
+	 * The Agent tab: the record sheet's statistics block (p501). Each derived
+	 * value is a "total = parts" row as p61–62 builds it, with whatever the
+	 * book's columns don't name (origin, insight, conditions) under Misc. Then
+	 * the weapons, the armor worn, conditions and critical injuries.
+	 */
+	#mainContext() {
+		const actor = this.actor;
+		const system = actor.system;
+		const combat = statusContext(actor);
+		const careerLevel = system.careerLevel;
+		const mod = (key) => system.attributes[key].mod;
+		const abbr = (key) => `spycraft.attributesAbbr.${key}`;
+		const row = (label, total, parts, extra = {}) => ({ label: t(label), total, parts, ...extra });
+		const { defense, initiative } = system;
+		/** A check bonus of Career Level + an attribute (p62). */
+		const check = (label, attribute, total, action, tooltip) => row(label, signed(total), [
+			part("spycraft.agent.careerLevelShort", careerLevel),
+			part(abbr(attribute), mod(attribute)),
+			part("spycraft.agent.misc", total - careerLevel - mod(attribute))
+		], { action, tooltip: t(tooltip) });
+		const buildUp = (label, track, threshold) => ({
+			label: t(label),
+			totalLabel: t("spycraft.agent.threshold"),
+			total: threshold,
+			name: `system.${track}`,
+			value: system[track],
+			min: 0,
+			tooltip: combat[track].label
+		});
+		const health = (track) => ({
+			label: t(`spycraft.agent.${track}`),
+			totalLabel: t("spycraft.agent.total"),
+			total: system[track].max,
+			name: `system.${track}.value`,
+			value: system[track].value
+		});
+
 		return {
-			combatStats: [
-				stat("spycraft.agent.defense", system.defense.total, t("spycraft.agent.defenseHint", {
-					class: system.defense.class, mod: system.defense.mod, origin: system.defense.origin, armor: signed(system.defense.armor)
-				})),
-				stat("spycraft.agent.dr", `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`, t("spycraft.agent.drHint")),
-				stat("spycraft.agent.initiative", signed(system.initiative.total)),
-				stat("spycraft.agent.bab", signed(system.bab)),
-				stat("spycraft.agent.melee", signed(system.attack.melee)),
-				stat("spycraft.agent.unarmed", signed(system.attack.unarmed)),
-				stat("spycraft.agent.ranged", signed(system.attack.ranged)),
-				stat("spycraft.agent.speed", t("spycraft.agent.feet", { value: system.speed }))
+			health: [
+				health("vitality"),
+				buildUp("spycraft.combat.subdual", "subdual", system.subdualThreshold),
+				health("wounds"),
+				buildUp("spycraft.combat.stress", "stress", system.stressThreshold)
 			],
-			checkStats: [
-				stat("spycraft.agent.request", signed(system.request)),
-				stat("spycraft.agent.gearCheck", signed(system.gearCheck)),
-				...(system.surprise ? [stat("spycraft.agent.surprise", signed(system.surprise))] : []),
-				stat("spycraft.agent.stressThreshold", system.stressThreshold),
-				stat("spycraft.agent.subdualThreshold", system.subdualThreshold)
+			defenses: [
+				row("spycraft.agent.defense", defense.total, [
+					part("spycraft.agent.class", defense.class),
+					part(abbr("dex"), defense.mod),
+					part("spycraft.agent.misc", defense.origin + defense.size + defense.conditions),
+					part("spycraft.agent.armor", defense.armor)
+				], { base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
+					class: defense.class, mod: defense.mod, origin: defense.origin, armor: signed(defense.armor)
+				}) }),
+				row("spycraft.agent.initiative", signed(initiative.total), [
+					part("spycraft.agent.class", initiative.base),
+					part(abbr("dex"), initiative.mod),
+					part("spycraft.agent.misc", initiative.insight + initiative.conditions)
+				])
 			],
+			checks: [
+				check("spycraft.agent.knowledge", "int", system.knowledge, "rollKnowledge", "spycraft.check.rollKnowledge"),
+				check("spycraft.agent.request", "cha", system.request, "requestCheck", "spycraft.loadout.requestCheck"),
+				check("spycraft.agent.gearCheck", "wis", system.gearCheck, "gearCheck", "spycraft.loadout.gearCheck")
+			],
+			saves: Object.entries(SAVES).map(([key, attribute]) => {
+				const save = system.saves[key];
+				return row(`spycraft.saves.${key}`, signed(save.total), [
+					part("spycraft.agent.base", save.base),
+					part(abbr(attribute), save.mod),
+					part("spycraft.agent.misc", save.total - save.base - save.mod)
+				], { action: "rollSave", data: { save: key }, tooltip: t("spycraft.save.roll") });
+			}),
+			attacks: [["unarmed", "str"], ["melee", "str"], ["ranged", "dex"]].map(([key, attribute]) => row(
+				`spycraft.agent.${key}`, signed(system.attack[key]), [
+					part("spycraft.agent.bab", system.bab),
+					part(abbr(attribute), mod(attribute)),
+					part("spycraft.agent.misc", system.attack[key] - system.bab - mod(attribute))
+				],
+				// Unarmed is the one attack with no weapon to pick.
+				key === "unarmed" ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
+			)),
 			actionDice: {
-				start: `${system.actionDice.count}d${system.actionDice.die}`,
+				start: system.actionDice.count,
+				die: `d${system.actionDice.die}`,
 				insight: system.actionDice.insight ? signed(system.actionDice.insight) : ""
 			},
-			knowledge: signed(system.knowledge)
+			speed: t("spycraft.agent.feet", { value: system.speed }),
+			surprise: system.surprise ? signed(system.surprise) : "",
+			combat,
+			weapons: weaponsOf(actor).map((item) => {
+				const weapon = item.system;
+				return {
+					...weaponRow(actor, item),
+					columns: [weapon.damage, weapon.errorThreat, weapon.range, weapon.recoil, weapon.sizeHands, weapon.qualities]
+				};
+			}),
+			armor: this.#itemsOf("armor").filter((item) => item.system.worn).map((item) => {
+				const armor = item.system;
+				return {
+					id: item.id,
+					name: item.name,
+					columns: [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc]
+				};
+			}),
+			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`
+		};
+	}
+
+	/**
+	 * The focus skills' focuses (p99–100): a box for each one the book lists,
+	 * plus any others taken. Profession lists none, so it's typed in. Fortes
+	 * are one part of a focus, such as one country, so they're always typed.
+	 */
+	#focusContext() {
+		const skills = this.actor.system.skills;
+		return Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
+			const skill = skills[key];
+			return {
+				key,
+				label: t(`spycraft.skills.${key}`),
+				count: `${skill.focusesUsed}/${skill.focusesEarned}`,
+				typed: options.length === 0,
+				rows: [...new Set([...options, ...skill.focuses])].map((name) => ({ name, known: skill.focuses.has(name) })),
+				focuses: [...skill.focuses].join(","),
+				fortes: [...skill.fortes].join(",")
+			};
+		});
+	}
+
+	/**
+	 * The weapon proficiencies (p30) as the record sheet sets them out: two
+	 * columns of Proficient and Forte boxes, the list running down the left first.
+	 */
+	#proficiencyContext() {
+		const system = this.actor.system;
+		const options = PROFICIENCIES.map((key) => ({
+			key,
+			label: t(`spycraft.proficiencies.${key}`),
+			taken: system.proficiencies.has(key),
+			forte: system.proficiencyFortes.has(key)
+		}));
+		const half = Math.ceil(options.length / 2);
+		return {
+			proficiencyColumns: [0, 1],
+			proficiencyRows: options.slice(0, half).map((left, index) => [left, options[half + index]].filter(Boolean))
+		};
+	}
+
+	/** The Dossier tab: the description, Subplots against the active limit, and contacts. */
+	#dossierContext() {
+		const system = this.actor.system;
+		const active = system.subplots.filter((subplot) => subplot.name && !subplot.completed).length;
+		const limit = system.allowances.subplots;
+		return {
+			details: AGENT_DETAILS.filter((key) => key !== "codeName").map((key) => ({
+				key,
+				label: t(`spycraft.agent.details.${key}`),
+				value: system.details[key],
+				wide: key === "campaign"
+			})),
+			subplots: system.subplots.map((subplot, index) => ({ ...subplot, index })),
+			subplotLine: t("spycraft.agent.subplotsLine", {
+				active, limit, completed: system.subplots.filter((subplot) => subplot.completed).length
+			}),
+			subplotsOver: active > limit,
+			contacts: system.contacts.map((contact, index) => ({
+				index,
+				title: t("spycraft.agent.contactNumber", { number: index + 1 }),
+				name: contact.name,
+				grades: CONTACT_GRADES.map((grade) => ({ key: grade, label: t(`spycraft.agent.contactGrades.${grade}`), value: contact[grade] }))
+			}))
 		};
 	}
 
@@ -271,7 +421,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			possessionsOver: loadout.possessions.unplaced > 0,
 			load: t(`spycraft.loads.${carrying.load}`),
 			weight: t("spycraft.loadout.weight", { weight: carrying.weight }),
-			capacity: t("spycraft.loadout.capacity", carrying.capacity),
+			// Table 4.3's row for this Strength, with the load carried now marked (p220).
+			loads: LOADS.map((load) => ({
+				label: t(`spycraft.loads.${load}`),
+				limit: load === "overloaded" ? `${carrying.capacity.extreme}+` : carrying.capacity[load],
+				current: load === carrying.load
+			})),
+			lift: liftLimits(carrying.capacity.heavy),
 			encumbered: carrying.load !== "light",
 			encumbrance: encumbrance.speed === null
 				? t("spycraft.loadout.immobile")
@@ -321,7 +477,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			count: housing.count, max: housing.max ?? "?"
 		})].filter(Boolean).join(" · ");
 		switch (item.type) {
-			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLabel(system), system.qualities);
+			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item), system.qualities);
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));
 			case "mechanism": return parts(system.powerRating && `PR ${system.powerRating}`, this.#ownedName(system.housing));
@@ -344,19 +500,14 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * A weapon's attack bonus: BAB, the category's key attribute and, without
-	 * the proficiency, its untrained penalty (Table 4.77, p301).
-	 * @param {object} weapon The weapon's system data.
+	 * A weapon's attack bonus as a line of its gear row (Table 4.77, p301).
+	 * @param {Item} weapon
 	 * @returns {string}
 	 */
-	#attackLabel(weapon) {
-		const system = this.actor.system;
-		const basics = attackBasics(weapon.category, {
-			proficiencies: [...system.proficiencies], qualities: weapon.qualityList, subCategory: weapon.subCategory
-		});
-		if (!basics.allowed) return t("spycraft.loadout.cannotAttack");
-		const bonus = signed(system.bab + system.attributes[basics.attribute].mod + basics.penalty);
-		return basics.trained ? `${t("spycraft.loadout.attack")} ${bonus}` : t("spycraft.loadout.attackUntrained", { bonus });
+	#attackLine(weapon) {
+		const attack = attackLabel(this.actor, weapon);
+		if (!attack.allowed) return t("spycraft.loadout.cannotAttack");
+		return attack.trained ? `${t("spycraft.loadout.attack")} ${attack.label}` : t("spycraft.loadout.attackUntrained", { bonus: attack.label });
 	}
 
 	/** A feat row: its tree, and whether its prerequisites are met (p173). */
@@ -373,12 +524,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		};
 	}
 
-	/** Name line, Career Level, XP, the health tracks and anything the rules want looked at. */
+	/** The record sheet's top lines: classes, Career Level, XP, Speed, and anything the rules want looked at. */
 	#headerContext() {
 		const system = this.actor.system;
 		const classLine = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`).join(" / ");
 		return {
 			classLine,
+			speed: t("spycraft.agent.feet", { value: system.speed }),
 			careerLevel: system.careerLevel,
 			nextXp: system.nextLevel.xp?.toLocaleString(game.i18n.lang) ?? "—",
 			levelEarned: system.nextLevel.earned,
@@ -432,14 +584,31 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
-		// `<string-tags>` builds its own text input; point it at the book's focus list for suggestions.
-		for (const tags of this.element.querySelectorAll("string-tags[data-suggest]")) {
-			tags.querySelector("input")?.setAttribute("list", `${context.rootId}-focus-${tags.dataset.suggest}`);
+		// Focus and proficiency boxes each add or remove one entry of a set.
+		for (const input of this.element.querySelectorAll("input[data-toggle-set]")) {
+			input.addEventListener("change", (event) => this.#onToggleSet(event));
 		}
 		// Inventory rows edit their own item rather than the actor.
 		for (const input of this.element.querySelectorAll("[data-item-field]")) {
 			input.addEventListener("change", (event) => this.#onItemFieldChange(event));
 		}
+	}
+
+	/**
+	 * The tab rail hangs outside the window's right edge, so keep the window far
+	 * enough from the screen's right side, when dragged or resized, that the rail
+	 * stays in reach. The same clamp dnd5e uses for its rail.
+	 * @override
+	 */
+	_updatePosition(position) {
+		const pos = super._updatePosition(position);
+		const rail = this.element?.querySelector("nav.spycraft-tab-rail")?.offsetWidth ?? 0;
+		if (!rail) return pos;
+		const { clientWidth } = this.element.ownerDocument.documentElement;
+		const width = typeof pos.width === "number" ? pos.width : this.element.offsetWidth;
+		pos.left = Math.clamp(pos.left, 0, Math.max(clientWidth - width - rail, 0));
+		if (typeof pos.width === "number") pos.width = Math.min(pos.width, Math.max(clientWidth - pos.left - rail, 0));
+		return pos;
 	}
 
 	/**
@@ -456,18 +625,27 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * The header's current vitality and wounds are derived, so store what's typed as damage taken.
+	 * Add or remove one entry of a set, such as a focus or a proficiency, and
+	 * keep the change from submitting the actor's form. Several boxes share a
+	 * set, so they can't each be a named form field.
+	 * @param {Event} event
+	 */
+	async #onToggleSet(event) {
+		event.stopPropagation();
+		const input = event.currentTarget;
+		const path = input.dataset.toggleSet;
+		const entries = new Set(foundry.utils.getProperty(this.actor._source, path) ?? []);
+		if (input.checked) entries.add(input.value);
+		else entries.delete(input.value);
+		await this.actor.update({ [path]: [...entries] });
+	}
+
+	/**
+	 * The current vitality and wounds are derived, so store what's typed as damage taken.
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		const data = super._processFormData(event, form, formData);
-		for (const track of HEALTH_TRACKS) {
-			const value = data.system?.[track]?.value;
-			if (value === undefined) continue;
-			delete data.system[track].value;
-			if (Number.isFinite(value)) foundry.utils.mergeObject(data, this.actor.system.healthUpdate(track, value));
-		}
-		return data;
+		return healthFormData(this.actor, super._processFormData(event, form, formData));
 	}
 
 	/**
@@ -518,24 +696,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await this.#setAdvancement(advancement);
 	}
 
-	static async #onRollSkill(_event, target) {
-		await rollSkillCheck(this.actor, target.dataset.skill);
-	}
-
-	static async #onRollKnowledge() {
-		await rollKnowledgeCheck(this.actor);
-	}
-
-	/** Spend action dice on vitality, outside combat (p64). */
-	static async #onHealWithDice() {
-		const count = await askDice({
-			title: t("spycraft.dice.heal"),
-			hint: t("spycraft.dice.healHint"),
-			ok: { label: t("spycraft.dice.heal"), icon: "fa-solid fa-heart-pulse" }
-		});
-		if (count) await healWithDice(this.actor, count);
-	}
-
 	static async #onRequestCheck() {
 		await requestCheck(this.actor);
 	}
@@ -544,20 +704,26 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await gearCheck(this.actor);
 	}
 
+	/** Add a blank Subplot or contact. */
+	static async #onAddRow(_event, target) {
+		const list = target.dataset.list;
+		if (!ROW_LISTS.includes(list)) return;
+		await this.actor.update({ [`system.${list}`]: [...this.actor.system._source[list], {}] });
+	}
+
+	/** Delete a Subplot or contact. */
+	static async #onDeleteRow(_event, target) {
+		const list = target.dataset.list;
+		if (!ROW_LISTS.includes(list)) return;
+		const index = Number(target.dataset.index);
+		await this.actor.update({ [`system.${list}`]: this.actor.system._source[list].filter((_, other) => other !== index) });
+	}
+
 	static async #onCreateItem(_event, target) {
 		const type = target.dataset.type;
 		await this.actor.createEmbeddedDocuments("Item", [{
 			type,
 			name: t("DOCUMENT.New", { type: t(`TYPES.Item.${type}`) })
 		}], { renderSheet: true });
-	}
-
-	static #onEditItem(_event, target) {
-		this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.sheet.render(true);
-	}
-
-	/** Delete an owned item; a class takes its Career Levels with it (ClassModel). */
-	static async #onDeleteItem(_event, target) {
-		await this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.deleteDialog();
 	}
 }

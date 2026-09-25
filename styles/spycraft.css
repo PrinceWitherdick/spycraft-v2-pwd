@@ -7,6 +7,22 @@
 	--spycraft-rule: color-mix(in srgb, currentColor 25%, transparent);
 	--spycraft-faint: color-mix(in srgb, currentColor 8%, transparent);
 	--spycraft-bad: var(--color-level-error, #c0392b);
+	--spycraft-paper: #fcfcfa;
+}
+
+/* No text shadows anywhere; Foundry's core styles add them to headings and labels. */
+.spycraft,
+.spycraft * {
+	text-shadow: none !important;
+}
+
+/*
+ * The light theme paints windows with parchment. Swap it for near-white
+ * paper to match the printed character sheet; the dark theme is unchanged.
+ */
+body.theme-light .spycraft.application:not(.theme-dark),
+.spycraft.application.theme-light {
+	--background: var(--spycraft-paper);
 }
 
 /* ---------- Shared pieces ---------- */
@@ -147,7 +163,6 @@
 
 .spycraft .spycraft-table thead {
 	background: none;
-	text-shadow: none;
 }
 
 .spycraft .spycraft-table th,
@@ -270,12 +285,28 @@
 
 /* ---------- Agent sheet ---------- */
 
+/*
+ * The tab rail hangs outside the window, so neither the window nor its
+ * content may clip. The tabs still scroll inside themselves. The content is
+ * the rail's containing block in both themes: the dark theme's backdrop blur
+ * would make it one anyway, and the rail's `top` should mean the same thing.
+ * A flex item that doesn't clip won't shrink below its content, so the
+ * content needs `min-height: 0` to keep the window's height and let the tab
+ * scroll.
+ */
+.spycraft-agent.application {
+	overflow: visible;
+}
+
 .spycraft-agent .window-content {
+	position: relative;
 	display: flex;
+	flex: 1;
 	flex-direction: column;
 	gap: 0.5rem;
+	min-height: 0;
 	padding: 0.5rem 0.75rem;
-	overflow: hidden;
+	overflow: visible;
 }
 
 .spycraft-agent .spycraft-agent-top {
@@ -285,21 +316,20 @@
 	gap: 0.35rem;
 }
 
-.spycraft-agent .spycraft-header__stats {
-	display: flex;
-	gap: 0.35rem;
+/* The portrait stands as tall as the header's three lines, and the tab rail starts below it. */
+.spycraft-agent .spycraft-header {
+	align-items: flex-start;
 }
 
-.spycraft-agent .spycraft-header__stats .spycraft-stat {
-	min-width: 5.5rem;
+.spycraft-agent .spycraft-header__img {
+	width: 104px;
+	height: 104px;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
 }
 
-.spycraft-agent .spycraft-header__stats .spycraft-stat__value input {
-	width: 3.25rem;
-}
-
-.spycraft-agent .spycraft-header__stats .spycraft-stat:nth-child(2) .spycraft-stat__value input {
-	width: 5rem;
+.spycraft-agent nav.spycraft-tab-rail {
+	--spycraft-rail-top: calc(104px + 1rem);
 }
 
 .spycraft-agent .spycraft-warnings {
@@ -315,8 +345,62 @@
 	color: var(--spycraft-bad);
 }
 
-.spycraft-agent nav.sheet-tabs {
+/*
+ * The tab rail: an icon-only panel off the window's right edge, below the
+ * portrait, like the Stonetop and dnd5e sheets. It's open on the left where it
+ * meets the window, and sits behind the window so the window's shadow doesn't
+ * cross the seam. A short window scrolls the rail rather than letting it hang
+ * past the bottom. AgentSheet#_updatePosition keeps it on screen.
+ */
+.spycraft nav.spycraft-tab-rail {
+	--spycraft-rail-top: calc(64px + 1rem);
+	position: absolute;
+	top: var(--spycraft-rail-top);
+	left: 100%;
+	z-index: -1;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	box-sizing: border-box;
+	max-height: max(80px, calc(100% - var(--spycraft-rail-top)));
+	margin: 0;
+	padding: 5px;
+	overflow: hidden auto;
+	scrollbar-width: none;
+	line-height: normal;
+	background: var(--background);
+	border: 1px solid var(--color-border);
+	border-left: none;
+	border-radius: 0 6px 6px 0;
+	box-shadow: 0 0 10px #000;
+}
+
+.spycraft nav.spycraft-tab-rail .item {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 4px;
+	color: var(--color-text-secondary);
+	transition: background-color 0.12s, color 0.12s;
+}
+
+.spycraft nav.spycraft-tab-rail .item:hover,
+.spycraft nav.spycraft-tab-rail .item:focus-visible {
+	background: var(--spycraft-faint);
+	color: var(--color-text-primary);
+}
+
+.spycraft nav.spycraft-tab-rail .item.active {
+	background: var(--color-text-primary);
+	color: var(--background);
+}
+
+.spycraft nav.spycraft-tab-rail .item i {
+	margin: 0;
+	font-size: 1rem;
 }
 
 .spycraft-agent .spycraft-tab.active {
@@ -337,30 +421,502 @@
 	font-weight: bold;
 }
 
-.spycraft-agent .spycraft-skills tbody.spycraft-skill th {
+/*
+ * The record-sheet look, after the book's printed agent sheet (p501–502) but
+ * in our own type and shapes: solid ink banners over bordered blocks, ink
+ * label chips, boxed numbers with small captions, and underlined text lines.
+ * "Ink" is the theme's text colour, so the dark theme inverts cleanly.
+ */
+.spycraft-agent {
+	--spycraft-ink: var(--color-text-primary, #191813);
+	--spycraft-on-ink: var(--background, #fcfcfa);
+	--spycraft-box-fill: color-mix(in srgb, var(--background, #fff) 80%, white);
+	--spycraft-box-height: 1.9rem;
+}
+
+/* Blocks and their banners. */
+.spycraft-agent .spycraft-panel {
+	padding: 0 0.5rem 0.5rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+}
+
+.spycraft-agent .spycraft-panel > .spycraft-heading {
+	position: relative;
+	justify-content: center;
+	margin: 0 -0.5rem 0.25rem;
+	padding: 0.2rem 2.25rem;
+	border: none;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-size: 1rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.spycraft-agent .spycraft-panel > .spycraft-heading .spycraft-muted {
+	letter-spacing: normal;
+	text-transform: none;
+	opacity: 0.8;
+}
+
+.spycraft-agent .spycraft-panel > .spycraft-heading .spycraft-icon:last-child {
+	position: absolute;
+	right: 0.35rem;
+	margin: 0;
+	color: inherit;
+}
+
+.spycraft-agent .spycraft-panel > .spycraft-heading .spycraft-hint--bad {
+	color: var(--color-level-error, #ff8a7a);
+}
+
+/* A labelled box inside a banner, like Max Ranks. */
+.spycraft-agent .spycraft-heading__box {
+	position: absolute;
+	right: 0.25rem;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0 0.4rem;
+	border-radius: 3px;
+	background: var(--spycraft-on-ink);
+	color: var(--spycraft-ink);
+	letter-spacing: normal;
+}
+
+.spycraft-agent .spycraft-heading__box small {
+	font-size: 0.6rem;
+	line-height: 1;
+}
+
+/* Small caps captions: over a group of rows, and under a line or box. */
+.spycraft-agent .spycraft-caption {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0.35rem 0 0.2rem;
+	border: none;
+	font-size: 0.8rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-agent .spycraft-caption--minor {
+	font-size: 0.7rem;
+	opacity: 0.8;
+}
+
+.spycraft-agent .spycraft-caption .spycraft-muted {
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.spycraft-agent .spycraft-cell__caption,
+.spycraft-agent .spycraft-line__caption,
+.spycraft-agent .spycraft-attribute-table thead th {
+	font-size: 0.6rem;
+	font-weight: normal;
+	line-height: 1.1;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0.8;
+}
+
+/* Label chips; a chip that rolls is a button. */
+.spycraft-agent .spycraft-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	box-sizing: border-box;
+	width: auto;
+	min-height: var(--spycraft-box-height);
+	margin: 0;
+	padding: 0 0.5rem;
+	border: none;
+	border-radius: 3px;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-size: 0.85rem;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	box-shadow: none;
+}
+
+.spycraft-agent button.spycraft-chip {
+	cursor: pointer;
+}
+
+.spycraft-agent button.spycraft-chip:hover,
+.spycraft-agent button.spycraft-chip:focus-visible {
+	opacity: 0.85;
+	box-shadow: none;
+}
+
+.spycraft-agent button.spycraft-chip i {
+	font-size: 0.75rem;
+	opacity: 0.8;
+}
+
+/* Boxed numbers, typed or derived. */
+.spycraft-agent .spycraft-box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 2.4rem;
+	height: var(--spycraft-box-height);
+	padding: 0 0.25rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	background: var(--spycraft-box-fill);
+	color: var(--spycraft-ink);
+	font-size: 0.95rem;
+	font-weight: bold;
 	white-space: nowrap;
 }
 
+.spycraft-agent input.spycraft-box {
+	width: 3rem;
+	text-align: center;
+}
+
+.spycraft-agent .spycraft-box--total {
+	min-width: 2.75rem;
+	border-width: 2px;
+	font-size: 1.1rem;
+}
+
+.spycraft-agent .spycraft-box--temp {
+	border-style: dashed;
+}
+
+/* A "total = parts" row. */
+.spycraft-agent .spycraft-sums {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+.spycraft-agent .spycraft-sum {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.3rem;
+}
+
+.spycraft-agent .spycraft-sums > .spycraft-sum > .spycraft-chip {
+	width: 8.5rem;
+}
+
+.spycraft-agent .spycraft-cell {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+}
+
+.spycraft-agent .spycraft-sum__op {
+	line-height: var(--spycraft-box-height);
+	font-weight: bold;
+	white-space: nowrap;
+	opacity: 0.8;
+}
+
+.spycraft-agent .spycraft-sum__buttons {
+	display: flex;
+	gap: 0.25rem;
+	margin-left: 0.25rem;
+	line-height: var(--spycraft-box-height);
+}
+
+/* The Agent tab's layout: attributes beside health and the derived values, then saves beside attacks. */
+.spycraft-agent .spycraft-record__top {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.75rem 1.5rem;
+	align-items: start;
+}
+
+.spycraft-agent .spycraft-record__pair {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.75rem 1.5rem;
+}
+
+.spycraft-agent .spycraft-record__pair .spycraft-caption {
+	margin: 0;
+}
+
+.spycraft-agent .spycraft-health {
+	display: grid;
+	grid-template-columns: repeat(2, max-content);
+	gap: 0.4rem 1rem;
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-agent .spycraft-health .spycraft-chip {
+	width: 6.5rem;
+}
+
+.spycraft-agent .spycraft-attribute-table {
+	margin: 0;
+	border-collapse: separate;
+	border-spacing: 0.25rem 0.3rem;
+	background: none;
+	border: none;
+}
+
+.spycraft-agent .spycraft-attribute-table thead {
+	background: none;
+}
+
+.spycraft-agent .spycraft-attribute-table th,
+.spycraft-agent .spycraft-attribute-table td {
+	padding: 0;
+	text-align: center;
+	border: none;
+	background: none;
+}
+
+.spycraft-agent .spycraft-attribute-table thead th {
+	vertical-align: bottom;
+}
+
+.spycraft-agent .spycraft-attribute-table tbody th .spycraft-chip {
+	justify-content: center;
+	width: 3.75rem;
+	font-size: 1rem;
+}
+
+.spycraft-agent .spycraft-attribute-table .spycraft-box--total {
+	min-width: 2.6rem;
+}
+
+/* Tables with ink column heads: weapons, armor, skills, loads, Subplots. */
+.spycraft-agent .spycraft-table.spycraft-grid-table {
+	border-collapse: collapse;
+}
+
+.spycraft-agent .spycraft-table.spycraft-grid-table thead th {
+	padding: 0.15rem 0.3rem;
+	background: color-mix(in srgb, var(--spycraft-ink) 85%, transparent);
+	color: var(--spycraft-on-ink);
+	font-size: 0.65rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 1;
+}
+
+.spycraft-agent .spycraft-table.spycraft-grid-table td,
+.spycraft-agent .spycraft-table.spycraft-grid-table tbody th {
+	border: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-agent .spycraft-table.spycraft-grid-table tbody th {
+	white-space: nowrap;
+}
+
+.spycraft-agent .spycraft-grid-table td.spycraft-placeholder {
+	text-align: left;
+}
+
+.spycraft-agent .spycraft-weapons td:last-child,
+.spycraft-agent .spycraft-rows td:first-child {
+	text-align: left;
+}
+
+.spycraft-agent .spycraft-rows input[type="text"] {
+	width: 100%;
+}
+
+.spycraft-agent .spycraft-rows td:not(:first-child) {
+	width: 5.5rem;
+}
+
+.spycraft-agent .spycraft-load--current {
+	background: color-mix(in srgb, var(--spycraft-ink) 15%, transparent);
+	font-weight: bold;
+}
+
+/* Skills. */
 .spycraft-agent .spycraft-skill--untrained th,
 .spycraft-agent .spycraft-skill--untrained td.spycraft-strong {
 	opacity: 0.7;
 }
 
-.spycraft-agent .spycraft-class-skill,
-.spycraft-agent .spycraft-cross-skill {
-	font-size: 0.6rem;
+.spycraft-agent .spycraft-tick {
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.7rem;
+	border: 1.5px solid var(--spycraft-ink);
+	vertical-align: middle;
 }
 
-.spycraft-agent .spycraft-skill__focuses td {
-	border-bottom: 1px solid var(--spycraft-rule);
+.spycraft-agent .spycraft-tick--on {
+	background: var(--spycraft-ink);
 }
 
-.spycraft-agent .spycraft-focus-row {
+.spycraft-agent .spycraft-focus-mark {
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-left: 0.2rem;
+	background: var(--spycraft-ink);
+	vertical-align: middle;
+}
+
+.spycraft-agent .spycraft-focus-groups {
 	display: grid;
-	grid-template-columns: auto 1fr auto 1fr;
+	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+	gap: 0.5rem 1.5rem;
+}
+
+.spycraft-agent .spycraft-tick-list {
+	display: grid;
+	grid-template-columns: 1fr;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-agent .spycraft-tick-list label {
+	display: flex;
 	align-items: center;
-	gap: 0.25rem 0.5rem;
-	text-align: left;
+	gap: 0.4rem;
+	padding: 0.05rem 0;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft-agent .spycraft-tick-list input,
+.spycraft-agent .spycraft-tick-table input {
+	width: 1rem;
+	height: 1rem;
+	margin: 0;
+}
+
+.spycraft-agent .spycraft-tick-table thead th {
+	font-size: 0.65rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.spycraft-agent .spycraft-tick-table td {
+	width: 4.5rem;
+}
+
+/* Underlined text lines, with the caption beneath: the header and the profile. */
+.spycraft-agent .spycraft-lines {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.3rem 0.9rem;
+	min-width: 0;
+}
+
+.spycraft-agent .spycraft-line {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+
+.spycraft-agent .spycraft-line--wide {
+	grid-column: span 2;
+}
+
+.spycraft-agent .spycraft-line > input,
+.spycraft-agent .spycraft-line > select,
+.spycraft-agent .spycraft-line__value {
+	box-sizing: border-box;
+	height: 1.7rem;
+	padding: 0 0.15rem;
+	border: none;
+	border-bottom: 1.5px solid var(--spycraft-ink);
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	font-size: 0.95rem;
+}
+
+.spycraft-agent .spycraft-line__value {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.spycraft-agent .spycraft-line__value input {
+	width: 5rem;
+	height: auto;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	font-size: inherit;
+}
+
+.spycraft-agent .spycraft-line--name > input {
+	height: 2rem;
+	font-size: 1.35rem;
+	font-weight: bold;
+}
+
+/* Wealth. */
+.spycraft-agent .spycraft-wealth-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+}
+
+.spycraft-agent .spycraft-wealth-details {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem 1.25rem;
+}
+
+/* Contacts: a grade label column beside an entry line. */
+.spycraft-agent .spycraft-contact {
+	margin-bottom: 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-agent .spycraft-contact thead th {
+	position: relative;
+	padding: 0.1rem 2rem;
+	background: color-mix(in srgb, var(--spycraft-ink) 85%, transparent);
+	color: var(--spycraft-on-ink);
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 1;
+}
+
+.spycraft-agent .spycraft-contact thead .spycraft-icon {
+	position: absolute;
+	right: 0.35rem;
+	color: inherit;
+}
+
+.spycraft-agent .spycraft-contact tbody th {
+	width: 7.5rem;
+	font-size: 0.7rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.spycraft-agent .spycraft-contact input {
+	width: 100%;
 }
 
 .spycraft-agent .spycraft-roll {
@@ -951,4 +1507,293 @@
 	border: 1px solid var(--spycraft-rule);
 	border-radius: 3px;
 	cursor: help;
+}
+
+/* ---------- Combat (M5) ---------- */
+
+.spycraft .spycraft-attacks th a {
+	cursor: pointer;
+}
+
+.spycraft .spycraft-attacks th .spycraft-muted {
+	display: block;
+}
+
+.spycraft .spycraft-attacks__roll {
+	width: 2rem;
+}
+
+.spycraft .spycraft-button-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin: 0.25rem 0 0;
+}
+
+.spycraft .spycraft-icon-button {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	min-height: 0;
+	padding: 0;
+	line-height: 1;
+}
+
+.spycraft .spycraft-conditions {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-condition {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0.35rem;
+	width: 100%;
+	height: auto;
+	padding: 0.1rem 0.35rem;
+	font-size: 0.8rem;
+	opacity: 0.55;
+}
+
+.spycraft .spycraft-condition img {
+	flex: none;
+	border: none;
+}
+
+.spycraft .spycraft-condition--implied {
+	opacity: 0.8;
+	border-style: dashed;
+}
+
+.spycraft .spycraft-condition--on {
+	opacity: 1;
+	font-weight: bold;
+	border-color: var(--spycraft-bad);
+}
+
+.spycraft .spycraft-injuries,
+.spycraft .spycraft-fluid__pending {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-injuries li,
+.spycraft .spycraft-fluid__pending li {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.15rem 0;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft .spycraft-injuries li > :first-child,
+.spycraft .spycraft-fluid__pending li > :first-child {
+	flex: 1;
+}
+
+.spycraft .spycraft-npc__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.35rem 0.5rem;
+	align-items: end;
+}
+
+.spycraft .spycraft-npc__grid > label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-npc__grid > label:has(> input[type="checkbox"]) {
+	flex-direction: row;
+	align-items: center;
+}
+
+.spycraft-npc .spycraft-header__stats,
+.spycraft-vehicle .spycraft-header__stats {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.spycraft-npc .spycraft-stat__of input {
+	width: 3.5rem;
+}
+
+.spycraft-npc .spycraft-npc-grades select,
+.spycraft-npc .spycraft-npc-skilled select {
+	width: auto;
+	min-width: 4rem;
+}
+
+.spycraft-npc .spycraft-npc-qualities th {
+	cursor: help;
+}
+
+.spycraft-npc .spycraft-npc-qualities label {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.8rem;
+}
+
+.spycraft-npc .spycraft-npc-qualities input[type="text"],
+.spycraft-npc .spycraft-npc-skilled input[type="text"] {
+	width: 100%;
+	min-width: 8rem;
+}
+
+.spycraft-npc .spycraft-npc-equipment input[type="number"] {
+	width: 3rem;
+}
+
+.spycraft-npc .spycraft-row-buttons {
+	display: flex;
+	gap: 0.25rem;
+	justify-content: flex-end;
+}
+
+.spycraft-npc .spycraft-button-row select {
+	width: auto;
+	flex: 1;
+}
+
+.spycraft-npc .spycraft-item-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-npc .spycraft-item-list .spycraft-item {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.spycraft-npc .spycraft-item-list .spycraft-item img {
+	flex: none;
+	border: none;
+}
+
+.spycraft-npc .spycraft-item-list .spycraft-item a {
+	flex: 1;
+}
+
+.spycraft-npc .spycraft-npc__statblock {
+	padding: 0.4rem 0.5rem;
+	border: 1px solid var(--color-border-light-tertiary, #7a7971);
+	border-radius: 4px;
+	font-size: 0.85rem;
+	user-select: text;
+}
+
+.spycraft-npc .spycraft-npc__reminders {
+	margin: 0.5rem 0 0;
+	padding-left: 1.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft-dialog textarea[name="text"] {
+	width: 100%;
+	font-family: inherit;
+}
+
+.spycraft-fluid-app .spycraft-fluid__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__row {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__row label {
+	flex: 1;
+}
+
+.spycraft-fluid-app .spycraft-fluid__row input[type="number"] {
+	width: 4rem;
+	flex: none;
+}
+
+.spycraft-fluid-app .spycraft-fluid__row button {
+	flex: none;
+	width: auto;
+}
+
+.spycraft-fluid-app .spycraft-fluid__events {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__events button {
+	flex: none;
+	width: auto;
+	font-size: 0.8rem;
+}
+
+.spycraft-attack-dialog .spycraft-attack-dialog__options {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 0.2rem 0.5rem;
+}
+
+.spycraft-attack-dialog .spycraft-attack-dialog__options label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-attack-dialog .spycraft-attack-dialog__options input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-card .spycraft-card__reason {
+	margin: 0.15rem 0 0;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.spycraft-card .spycraft-card__option {
+	padding-left: 1.25rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-card .spycraft-tag--good {
+	border-color: var(--color-level-success, #2e7d32);
+}
+
+/* The combat tracker isn't inside a .spycraft window. */
+.spycraft-fluid-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	margin-right: 0.25rem;
+	font-size: 0.75rem;
+	cursor: help;
+}
+
+.spycraft-fluid-badge--down {
+	color: var(--color-level-error, #c0392b);
+}
+
+.spycraft-fluid-badge--up {
+	color: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-fluid-press {
+	color: var(--color-level-warning, #d68b00);
 }

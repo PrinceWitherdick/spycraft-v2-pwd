@@ -1,64 +1,78 @@
 <section class="tab spycraft-tab {{tabs.skills.cssClass}}" data-tab="skills" data-group="primary">
-	<p class="spycraft-summary">
-		<span class="{{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
-		<span>{{localize "spycraft.agent.maxRanks" max=system.maxRanks}}</span>
-		<span class="{{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>
-	</p>
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.skillsTitle"}}
+			<span class="spycraft-heading__box" data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}"><small>{{localize "spycraft.agent.maxRanksShort"}}</small> {{system.maxRanks}}</span>
+		</h2>
+		<p class="spycraft-summary">
+			<span class="{{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
+		</p>
+		<table class="spycraft-table spycraft-grid-table spycraft-skills">
+			<thead>
+				<tr>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}">{{localize "spycraft.agent.classSkillShort"}}</th>
+					<th scope="col">{{localize "spycraft.agent.skill"}}</th>
+					<th scope="col">{{localize "spycraft.agent.keyAttributes"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.capHint'}}">{{localize "spycraft.agent.cap"}}</th>
+					<th scope="col">{{localize "spycraft.agent.bonus"}}</th>
+					<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.miscHint'}}">{{localize "spycraft.agent.misc"}}</th>
+					<th scope="col">{{localize "spycraft.agent.error"}}</th>
+					<th scope="col">{{localize "spycraft.agent.threat"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each skills}}
+				<tr class="{{#if untrained}}spycraft-skill--untrained{{/if}}">
+					<td>
+						<span class="spycraft-tick{{#if classSkill}} spycraft-tick--on{{/if}}" role="img"
+							aria-label="{{#if classSkill}}{{localize 'spycraft.agent.classSkill'}}{{else}}{{localize 'spycraft.agent.crossSkill'}}{{/if}}"
+							data-tooltip="{{#if classSkill}}{{localize 'spycraft.agent.classSkillHint'}}{{else}}{{localize 'spycraft.agent.crossSkillHint'}}{{/if}}"></span>
+					</td>
+					<th scope="row">
+						<button type="button" class="spycraft-roll" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{localize 'spycraft.check.rollSkill'}}" aria-label="{{localize 'spycraft.check.rollSkill'}}: {{label}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+						{{label}}
+						{{#if focus}}<span class="spycraft-focus-mark" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}" aria-label="{{localize 'spycraft.agent.focusSkill'}}"></span>{{/if}}
+					</th>
+					<td>{{attributes}}</td>
+					<td>{{resultCap}}</td>
+					<td class="spycraft-strong">{{bonus}}</td>
+					<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.ranks" value="{{ranks}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}"></td>
+					<td><input type="number" name="system.skills.{{key}}.misc" value="{{misc}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.misc'}}"></td>
+					<td>{{errorRange}}</td>
+					<td>{{threatRange}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<p class="spycraft-hint"><span class="spycraft-focus-mark" inert></span> {{localize "spycraft.agent.focusSkillHint"}}</p>
+	</section>
 
-	{{#each focusOptions}}
-	<datalist id="{{@root.rootId}}-focus-{{key}}">
-		{{#each options}}<option value="{{this}}"></option>{{/each}}
-	</datalist>
-	{{/each}}
-
-	<table class="spycraft-table spycraft-skills">
-		<thead>
-			<tr>
-				<th scope="col"><span class="sr-only">{{localize "spycraft.agent.classSkill"}}</span></th>
-				<th scope="col">{{localize "spycraft.agent.skill"}}</th>
-				<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
-				<th scope="col" data-tooltip="{{localize 'spycraft.agent.miscHint'}}">{{localize "spycraft.agent.misc"}}</th>
-				<th scope="col">{{localize "spycraft.agent.bonus"}}</th>
-				<th scope="col" data-tooltip="{{localize 'spycraft.agent.capHint'}}">{{localize "spycraft.agent.cap"}}</th>
-				<th scope="col">{{localize "spycraft.agent.threat"}}</th>
-				<th scope="col">{{localize "spycraft.agent.error"}}</th>
-			</tr>
-		</thead>
-		{{#each skills}}
-		<tbody class="spycraft-skill {{#if untrained}}spycraft-skill--untrained{{/if}}">
-			<tr>
-				<td>
-					{{#if classSkill}}
-					<i class="fa-solid fa-circle spycraft-class-skill" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}" aria-label="{{localize 'spycraft.agent.classSkill'}}"></i>
-					{{else}}
-					<i class="fa-regular fa-circle spycraft-cross-skill" data-tooltip="{{localize 'spycraft.agent.crossSkillHint'}}" aria-label="{{localize 'spycraft.agent.crossSkill'}}"></i>
-					{{/if}}
-				</td>
-				<th scope="row">
-					<button type="button" class="spycraft-roll" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{localize 'spycraft.check.rollSkill'}}" aria-label="{{localize 'spycraft.check.rollSkill'}}: {{label}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-					{{label}} <span class="spycraft-muted">({{attributes}})</span>
-				</th>
-				<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.ranks" value="{{ranks}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}"></td>
-				<td><input type="number" name="system.skills.{{key}}.misc" value="{{misc}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.misc'}}"></td>
-				<td class="spycraft-strong">{{bonus}}</td>
-				<td>{{resultCap}}</td>
-				<td>{{threatRange}}</td>
-				<td>{{errorRange}}</td>
-			</tr>
-			{{#if focus}}
-			<tr class="spycraft-skill__focuses">
-				<td></td>
-				<td colspan="7">
-					<div class="spycraft-focus-row">
-						<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.focusCountHint'}}">{{localize "spycraft.agent.focuses"}} {{focusCount}}</span>
-						<string-tags name="system.skills.{{key}}.focuses" value="{{focuses}}" data-suggest="{{key}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
-						<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">{{localize "spycraft.agent.fortes"}}</span>
-						<string-tags name="system.skills.{{key}}.fortes" value="{{fortes}}" placeholder="{{localize 'spycraft.agent.addForte'}}"></string-tags>
-					</div>
-				</td>
-			</tr>
-			{{/if}}
-		</tbody>
-		{{/each}}
-	</table>
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.focusesTitle"}}
+			<span class="spycraft-muted {{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>
+		</h2>
+		<div class="spycraft-focus-groups">
+			{{#each focusGroups}}
+			<section class="spycraft-focus-group">
+				<h3 class="spycraft-caption">
+					{{label}}
+					<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.focusCountHint'}}">{{count}}</span>
+				</h3>
+				{{#if typed}}
+				<string-tags name="system.skills.{{key}}.focuses" value="{{focuses}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
+				{{else}}
+				<ul class="spycraft-tick-list">
+					{{#each rows}}
+					<li><label><input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}}> {{name}}</label></li>
+					{{/each}}
+				</ul>
+				{{/if}}
+				<h4 class="spycraft-caption spycraft-caption--minor" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">{{localize "spycraft.agent.fortes"}}</h4>
+				<string-tags name="system.skills.{{key}}.fortes" value="{{fortes}}" placeholder="{{localize 'spycraft.agent.addForte'}}"></string-tags>
+			</section>
+			{{/each}}
+		</div>
+	</section>
 </section>

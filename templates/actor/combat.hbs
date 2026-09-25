@@ -1,0 +1,66 @@
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.combat.attacks"}}</h2>
+	<table class="spycraft-table spycraft-attacks">
+		<tbody>
+			{{#each combat.weapons}}
+			<tr data-item-id="{{id}}">
+				<td class="spycraft-attacks__roll">
+					<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless allowed}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+				</td>
+				<th scope="row">
+					<a data-action="editItem">{{name}}</a>
+					<span class="spycraft-muted">{{details}}</span>
+				</th>
+				<td class="spycraft-strong{{#if untrained}} spycraft-hint--bad{{/if}}"{{#if untrained}} data-tooltip="{{localize 'spycraft.check.untrained'}}"{{/if}}>{{attack}}</td>
+			</tr>
+			{{/each}}
+			<tr>
+				<td class="spycraft-attacks__roll">
+					<button type="button" class="spycraft-roll" data-action="rollAttack" data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{localize 'spycraft.attack.unarmed'}}"><i class="fa-solid fa-hand-fist" inert></i></button>
+				</td>
+				<th scope="row">{{localize "spycraft.attack.unarmed"}} <span class="spycraft-muted">{{localize "spycraft.attack.unarmedHint"}}</span></th>
+				<td class="spycraft-strong">{{combat.unarmed}}</td>
+			</tr>
+		</tbody>
+	</table>
+	<p class="spycraft-hint">{{localize "spycraft.attack.targetHint"}}</p>
+</section>
+
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.combat.savesAndHarm"}}</h2>
+	<div class="spycraft-stats">
+		{{#each combat.saves}}
+		<div class="spycraft-stat">
+			<span class="spycraft-stat__label">{{label}}</span>
+			<span class="spycraft-stat__value">
+				<button type="button" class="spycraft-roll" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'spycraft.save.roll'}}" aria-label="{{localize 'spycraft.save.roll'}}: {{label}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+				{{total}}
+			</span>
+		</div>
+		{{/each}}
+		<label class="spycraft-stat" data-tooltip="{{combat.stress.label}}">
+			<span class="spycraft-stat__label">{{localize "spycraft.combat.stress"}}</span>
+			<span class="spycraft-stat__value">
+				<input type="number" name="system.stress" value="{{combat.stress.value}}" min="0" step="1">
+				<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.stress.next}}</span>
+			</span>
+		</label>
+		<label class="spycraft-stat" data-tooltip="{{combat.subdual.label}}">
+			<span class="spycraft-stat__label">{{localize "spycraft.combat.subdual"}}</span>
+			<span class="spycraft-stat__value">
+				<input type="number" name="system.subdual" value="{{combat.subdual.value}}" min="0" step="1">
+				<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.combat.nextThreshold'}}">/ {{combat.subdual.next}}</span>
+			</span>
+		</label>
+	</div>
+</section>
+
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.combat.conditions"}}</h2>
+	{{> spycraft-conditions}}
+</section>
+
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.combat.injuries"}}</h2>
+	{{> spycraft-injuries}}
+</section>

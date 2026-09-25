@@ -1,0 +1,10 @@
+<ul class="spycraft-conditions">
+	{{#each combat.conditions}}
+	<li>
+		<button type="button" class="spycraft-condition{{#if own}} spycraft-condition--on{{/if}}{{#if implied}} spycraft-condition--implied{{/if}}" data-action="toggleCondition" data-condition="{{id}}" aria-pressed="{{#if own}}true{{else}}false{{/if}}">
+			<img src="{{img}}" alt="" width="20" height="20"> {{label}}
+		</button>
+	</li>
+	{{/each}}
+</ul>
+<p class="spycraft-hint">{{localize "spycraft.combat.conditionsHint"}}</p>
