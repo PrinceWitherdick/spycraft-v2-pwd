@@ -1,0 +1,9 @@
+<div class="spycraft spycraft-card spycraft-damage-report">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		{{#if reason}}<p class="spycraft-card__reason">{{reason}}</p>{{/if}}
+	</header>
+	<ul class="spycraft-card__outcome">
+		{{#each lines}}<li>{{this}}</li>{{/each}}
+	</ul>
+</div>

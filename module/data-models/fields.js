@@ -1,5 +1,20 @@
 const fields = foundry.data.fields;
 
+/** The health tracks stored as damage taken. */
+export const HEALTH_TRACKS = Object.freeze(["vitality", "wounds"]);
+
+/**
+ * The update that sets a health track's current value, as damage taken.
+ * Neither goes above its maximum; wounds may drop below 0.
+ * @param {{vitality: {max: number}, wounds: {max: number}}} system An agent's or NPC's data, maximums derived.
+ * @param {"vitality"|"wounds"} track
+ * @param {number} value
+ * @returns {object}
+ */
+export function healthUpdate(system, track, value) {
+	return { [`system.${track}.damage`]: Math.max(0, system[track].max - Math.trunc(value)) };
+}
+
 /**
  * A whole number that never drops below zero.
  * @param {object} [options]
@@ -27,4 +42,17 @@ export function textField() {
 /** Rich text edited with ProseMirror. */
 export function htmlField() {
 	return new fields.HTMLField({ required: true, blank: true, initial: "" });
+}
+
+/**
+ * Critical injuries still healing (Table 5.5, p334): the row's key, missions
+ * left (0 heals at the end of the scene), and the attribute an internal
+ * rupture or brain damage lowered.
+ */
+export function injuriesField() {
+	return new fields.ArrayField(new fields.SchemaField({
+		key: new fields.StringField({ required: true, blank: false, initial: "bleeding" }),
+		missions: countField(),
+		attribute: textField()
+	}));
 }

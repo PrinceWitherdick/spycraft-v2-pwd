@@ -1,7 +1,12 @@
-<div class="spycraft spycraft-card spycraft-check-card">
+<div class="spycraft spycraft-card spycraft-check-card{{#if attack}} spycraft-attack-card{{/if}}">
 	<header class="spycraft-card__header">
 		<h3 class="spycraft-card__title">{{title}}{{#if attribute}} <span class="spycraft-muted">({{attribute}})</span>{{/if}}</h3>
 		<p class="spycraft-card__tags">
+			{{#if attack}}
+			<span class="spycraft-tag">{{attack.action}}</span>
+			{{#if attack.trick}}<span class="spycraft-tag">{{attack.trick}}</span>{{/if}}
+			{{#if attack.volleys}}<span class="spycraft-tag">{{attack.volleys}}</span>{{/if}}
+			{{/if}}
 			{{#if role}}<span class="spycraft-tag">{{role}}</span>{{/if}}
 			{{#if mode}}<span class="spycraft-tag">{{mode}}</span>{{/if}}
 			{{#if doubled}}<span class="spycraft-tag">{{localize "spycraft.check.doubledTag"}}</span>{{/if}}
@@ -9,6 +14,12 @@
 			{{#if untrained}}<span class="spycraft-tag">{{localize "spycraft.check.untrained"}}</span>{{/if}}
 			{{#if hailMary}}<span class="spycraft-tag">{{hailMary}}</span>{{/if}}
 		</p>
+		{{#if reason}}<p class="spycraft-card__reason">{{reason}}</p>{{/if}}
+		{{#if attack.target}}
+		<p class="spycraft-card__reason">
+			{{localize "spycraft.attack.against" target=attack.target}}{{#if attack.cover}} · {{localize "spycraft.attack.coverTag" cover=attack.cover}}{{/if}}
+		</p>
+		{{/if}}
 	</header>
 
 	<div class="spycraft-card__roll">
@@ -29,24 +40,35 @@
 			</li>
 			{{/each}}
 		</ul>
+		{{#if showRanges}}
 		<p class="spycraft-card__ranges">
 			{{#if cap}}<span>{{localize "spycraft.check.cap" cap=cap}}{{#if capped}} · {{localize "spycraft.check.capped"}}{{/if}}</span>{{else}}<span>{{localize "spycraft.check.noCap"}}</span>{{/if}}
 			<span>{{localize "spycraft.check.threatRange" range=threatRange}}</span>
 			<span>{{localize "spycraft.check.errorRange" range=errorRange}}</span>
 		</p>
+		{{/if}}
+		{{#if attack.damage}}<p class="spycraft-card__ranges"><span>{{attack.damage}}</span>{{#if attack.shots}}<span>{{attack.shots}}</span>{{/if}}</p>{{/if}}
 	</details>
 
 	<ul class="spycraft-card__outcome">
-		{{#if dc}}
+		{{#if dc includeZero=true}}
 		<li class="{{#if success}}spycraft-outcome--good{{else}}spycraft-outcome--bad{{/if}}">
-			{{#if success}}{{localize "spycraft.check.success" dc=dc}}{{else}}{{localize "spycraft.check.failure" dc=dc}}{{/if}}
+			{{#if success}}{{localize dcLabel dc=dc}}{{else}}{{localize failLabel dc=dc}}{{/if}}
 		</li>
 		{{/if}}
+		{{#if attack.hits}}<li class="spycraft-outcome--good"><i class="fa-solid fa-crosshairs" inert></i> {{attack.hits}}</li>{{/if}}
+		{{#if attack.coverHit}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.attack.coverHit"}}</li>{{/if}}
 		{{#if critical}}<li class="spycraft-outcome--good"><i class="fa-solid fa-star" inert></i> {{localize "spycraft.check.critical" dice=criticalDice}}</li>{{/if}}
 		{{#if threat}}<li class="spycraft-outcome--good"><i class="fa-regular fa-star" inert></i> {{#if pending}}{{localize "spycraft.check.threatIfSuccess"}}{{else}}{{localize "spycraft.check.threat"}}{{/if}}</li>{{/if}}
 		{{#if criticalFailure}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-skull" inert></i> {{localize "spycraft.check.criticalFailure" dice=errorDice by=errorBy}}</li>{{/if}}
+		{{#each attack.misses}}<li class="spycraft-outcome--bad spycraft-card__option">{{this}}</li>{{/each}}
 		{{#if error}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if pending}}{{localize "spycraft.check.errorIfFailure"}}{{else}}{{localize "spycraft.check.error"}}{{/if}}</li>{{/if}}
 		{{#if triumph}}<li class="spycraft-outcome--good"><i class="fa-solid fa-trophy" inert></i> {{localize "spycraft.check.triumph"}}</li>{{/if}}
 		{{#if ruined}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.group.ruined"}}</li>{{/if}}
+		{{#if consequence}}
+		<li class="{{#if applied}}spycraft-outcome--bad{{else}}spycraft-muted{{/if}}">
+			<i class="fa-solid fa-circle-exclamation" inert></i> {{#if applied}}{{localize "spycraft.save.applied" consequence=consequence}}{{else}}{{localize "spycraft.save.onFailure" consequence=consequence}}{{/if}}
+		</li>
+		{{/if}}
 	</ul>
 </div>

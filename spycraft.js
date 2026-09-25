@@ -11,7 +11,8 @@ import { CHECKS } from "./module/rules/checks-table.js";
 import * as coreTables from "./module/rules/core-tables.js";
 import { registerSettings } from "./module/settings.js";
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
-import { AgentModel, HEALTH_TRACKS } from "./module/data-models/agent.js";
+import { AgentModel } from "./module/data-models/agent.js";
+import { HEALTH_TRACKS } from "./module/data-models/fields.js";
 import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
 import {
 	AmmunitionModel,

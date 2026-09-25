@@ -1,0 +1,22 @@
+<div class="spycraft spycraft-card spycraft-damage-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{types}}</span>
+			{{#if ap}}<span class="spycraft-tag">{{ap}}</span>{{/if}}
+			{{#if critical}}<span class="spycraft-tag spycraft-tag--good">{{critical}}</span>{{/if}}
+			{{#if calledShot}}<span class="spycraft-tag">{{localize "spycraft.attack.tricks.calledShot"}}</span>{{/if}}
+		</p>
+		{{#if target}}<p class="spycraft-card__reason">{{localize "spycraft.attack.against" target=target}}</p>{{/if}}
+	</header>
+
+	<div class="spycraft-card__roll">
+		{{#each hits}}
+		<span class="spycraft-card__natural"{{#if boosted}} data-tooltip="{{localize 'spycraft.check.boosted'}}"{{/if}}>{{total}}</span>
+		{{/each}}
+		{{#if many}}<span class="spycraft-card__equals">=</span><strong class="spycraft-card__result">{{total}}</strong>{{/if}}
+	</div>
+	<p class="spycraft-card__ranges"><span>{{formula}}</span></p>
+
+	{{#if applied}}<p class="spycraft-muted">{{localize "spycraft.damage.appliedTo" names=applied}}</p>{{/if}}
+</div>

@@ -1,15 +1,16 @@
 import {
-	adjustGcDice,
-	agentDice,
 	askDice,
-	refundAgentDice,
+	refundRollerDice,
 	rollActionDice,
-	spendAgentDice,
-	spendGcDice
+	rollerDice,
+	spendGcDice,
+	spendRollerDice
 } from "../actions/action-dice.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard } from "../rules/check-card.js";
 import { formatRanges } from "../rules/checks.js";
+import { criticalMissOptions, hitsFor, resolveAttack } from "../rules/combat.js";
+import { askActiveGm } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
 
@@ -18,6 +19,11 @@ import { appendControls, flagState, postCard, renderCard, showDice } from "./car
  * buttons to boost it, activate a threat, or activate an error. The state
  * lives in the message's `check` flag, so every client draws the same card and
  * each works out which buttons its user may press.
+ *
+ * Saves, Initiative checks and attacks (M5) are check cards too, with a
+ * `save`, `initiative` or `attack` part in their state. Other modules add the
+ * buttons those need (roll damage, apply a failed save) with
+ * `registerCardAction`, which keeps this module free of their imports.
  */
 
 /** Flag holding the card's state. */
@@ -27,18 +33,76 @@ const FLAG = "check";
 const CHANGE_QUERY = `${SYSTEM_ID}.changeCheck`;
 
 /**
+ * Buttons other modules add, by action name: the icon, a label and what to do.
+ * @type {Map<string, {icon: string, label: (state: object) => string, run: (message: ChatMessage, state: object) => Promise<unknown>}>}
+ */
+const EXTRA_ACTIONS = new Map();
+
+/**
+ * Add a card button. `allowedActions` in module/rules/check-card.js decides
+ * who sees it.
+ * @param {string} action
+ * @param {{icon: string, label: (state: object) => string, run: (message: ChatMessage, state: object) => Promise<unknown>}} control
+ */
+export function registerCardAction(action, control) {
+	EXTRA_ACTIONS.set(action, control);
+}
+
+/**
  * @param {ChatMessage|undefined} message
  * @returns {object|null}
  */
 export const cardState = (message) => flagState(message, FLAG);
 
 /**
- * The card's heading: the skill and check, or a Knowledge check.
+ * The card's heading: the skill and check, a Knowledge check, a save, an
+ * Initiative check, or an attack.
  * @param {object} state
  * @returns {string}
  */
 function titleOf(state) {
-	return state.knowledge ? t("spycraft.check.knowledge") : checkTitle(state.skill, state.check);
+	if (state.knowledge) return t("spycraft.check.knowledge");
+	if (state.save) return state.save.key === "damage" ? t("spycraft.save.damage") : t("spycraft.save.title", { save: t(`spycraft.saves.${state.save.key}`) });
+	if (state.initiative) return t("spycraft.combat.initiativeCheck");
+	if (state.attack) return state.attack.weapon?.name || t("spycraft.attack.unarmed");
+	return checkTitle(state.skill, state.check);
+}
+
+/**
+ * What the card says about an attack beyond the roll: the target, hits, cover,
+ * a critical miss's options and the damage to roll (p329–357).
+ * @param {object} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {object|null}
+ */
+function attackContext(state, outcome) {
+	const attack = state.attack;
+	if (!attack) return null;
+	const cover = attack.target?.cover ?? 0;
+	const defense = state.dc == null ? null : state.dc - cover;
+	const result = resolveAttack({ ...state, bonus: outcome.bonus, defense, cover, boost: outcome.boost });
+	const hits = outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
+	const damage = attack.damage;
+	return {
+		action: t(`spycraft.attack.actions.${attack.action}`),
+		trick: attack.trick && attack.trick !== "none" ? t(`spycraft.attack.tricks.${attack.trick}`) : "",
+		volleys: attack.action === "autofire" ? t("spycraft.attack.volleysTag", { count: attack.volleys }) : "",
+		target: attack.target?.name ?? "",
+		defense,
+		cover: cover ? signed(cover) : "",
+		hits: hits > 1 || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
+		coverHit: result.coverHit,
+		damage: damage?.formula ? t("spycraft.attack.damageLine", {
+			formula: damage.formula,
+			types: damage.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
+			ap: damage.ap ? ` (AP ${damage.ap})` : ""
+		}) : "",
+		misses: outcome.criticalFailure
+			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1)
+				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
+			: [],
+		shots: attack.shots ? t("spycraft.attack.shots", { count: attack.shots }) : ""
+	};
 }
 
 /**
@@ -73,36 +137,48 @@ function renderCheckCard(state) {
 		capped: outcome.capped,
 		result: outcome.result,
 		dc: state.dc,
+		dcLabel: state.attack ? "spycraft.attack.defenseOutcome" : "spycraft.check.success",
+		failLabel: state.attack ? "spycraft.attack.missOutcome" : "spycraft.check.failure",
 		success: outcome.success,
+		// Saves and Initiative checks have no ranges to show.
+		showRanges: !state.noCriticals,
 		threatRange: ranges.threat,
 		errorRange: ranges.error,
 		hailMary: state.hailMaryCost ? t("spycraft.check.hailMarySpent", { count: state.hailMaryCost }) : "",
 		threat: outcome.threat && !outcome.critical,
 		critical: outcome.critical,
-		criticalDice: state.threatDice,
+		criticalDice: outcome.criticalDice,
 		error: outcome.error && !outcome.criticalFailure,
 		criticalFailure: outcome.criticalFailure,
 		errorDice: state.errorDice,
 		errorBy: state.errorBy,
 		triumph: outcome.triumph,
 		untrained: state.untrained,
-		pending: outcome.success === null
+		pending: outcome.success === null,
+		reason: state.save?.reason ?? "",
+		consequence: state.save?.consequence ? t(`spycraft.save.consequences.${state.save.consequence.type}`) : "",
+		applied: Boolean(state.save?.applied),
+		attack: attackContext(state, outcome)
 	});
 }
 
 /**
  * Post a new check card.
  * @param {Actor} actor
- * @param {object} state  See CardState in module/rules/check-card.js, plus labels.
+ * @param {object} state  See CardState in module/rules/check-card.js, plus labels. A new card has no
+ *   boosts or dice spent yet, so those are filled in here.
  * @param {Roll|null} roll The d20, or null when taking 10 or 20.
+ * @param {object} [options]
+ * @param {string} [options.messageMode] A message mode to use instead of the check's own.
  * @returns {Promise<ChatMessage>}
  */
-export async function postCheckCard(actor, state, roll) {
-	const hidden = state.mode !== "active";
-	return postCard(actor, await renderCheckCard(state), {
+export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
+	const card = { ...state, boosts: [], threatDice: 0, errorDice: 0 };
+	const hidden = card.mode !== "active";
+	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],
-		mode: hidden ? "blind" : undefined,
-		flags: { [FLAG]: state }
+		mode: messageMode ?? (hidden ? "blind" : undefined),
+		flags: { [FLAG]: card }
 	});
 }
 
@@ -124,11 +200,32 @@ export async function checkCardUpdate(message, change) {
  * @param {object} change
  * @returns {Promise<boolean>} False if the card no longer allows it.
  */
-async function commit(message, change) {
+export async function commitCheckChange(message, change) {
 	const update = await checkCardUpdate(message, change);
 	if (!update) return false;
 	await message.update(update);
 	return true;
+}
+
+/**
+ * Whether an Initiative check's round has passed, after which it can't be boosted (p325).
+ * @param {object} state
+ * @returns {boolean}
+ */
+export function staleInitiative(state) {
+	return Boolean(state.initiative) && game.combats.get(state.initiative.combat)?.round !== (state.initiative.round ?? 0);
+}
+
+/**
+ * The buttons a user may press on a card: allowedActions, less a boost for
+ * an Initiative check whose round has passed.
+ * @param {object} state
+ * @param {object} user As for allowedActions.
+ * @returns {string[]}
+ */
+function cardActions(state, user) {
+	const actions = allowedActions(cardOutcome(state), user, state);
+	return staleInitiative(state) ? actions.filter((action) => action !== "boost") : actions;
 }
 
 /**
@@ -137,14 +234,9 @@ async function commit(message, change) {
  * @param {object} change
  * @returns {Promise<boolean>}
  */
-async function save(message, change) {
-	if (message.isOwner) return commit(message, change);
-	const gm = game.users.activeGM;
-	if (!gm) {
-		warn("spycraft.check.needsGM");
-		return false;
-	}
-	return Boolean(await gm.query(CHANGE_QUERY, { messageId: message.id, change }));
+export async function recordCheckChange(message, change) {
+	if (message.isOwner) return commitCheckChange(message, change);
+	return Boolean(await askActiveGm(CHANGE_QUERY, { messageId: message.id, change }));
 }
 
 /**
@@ -163,7 +255,7 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	const actor = state && fromUuidSync(state.actor);
 	if (!actor || !user) return false;
 	const opponent = opposingAgent(actor, user);
-	const actions = allowedActions(cardOutcome(state), {
+	const actions = cardActions(state, {
 		isGM: user.isGM,
 		ownsRoller: actor.testUserPermission(user, "OWNER"),
 		hasOpponent: Boolean(opponent),
@@ -171,7 +263,7 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	});
 	if (!actions.includes(change.type)) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
-	return commit(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc") } : change);
+	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc") } : change);
 }
 
 /**
@@ -179,40 +271,40 @@ async function onChangeQuery({ messageId, change }, { user }) {
  * refuses it (someone else got there first, say) or it can't be saved.
  * @param {ChatMessage} message
  * @param {object} options
- * @param {Actor|null} options.actor  Whose dice; null for the GC's.
+ * @param {Actor|null} options.payer  Whose benefit it is: the roller, or an agent activating an error; null for the GC.
+ *   An NPC pays from the GC's pool (module/actions/action-dice.js).
  * @param {number} options.count
  * @param {object|(() => Promise<object>)} options.change The change, or a function making it once the dice are spent.
  * @returns {Promise<boolean>}
  */
-async function spendOn(message, { actor, count, change }) {
-	const spent = actor ? await spendAgentDice(actor, count) : await spendGcDice(count);
-	if (!spent) return false;
+async function spendOn(message, { payer, count, change }) {
+	const spent = payer ? await spendRollerDice(payer, count) : (await spendGcDice(count)) && count;
+	if (spent === false) return false;
 	let saved = false;
 	try {
-		saved = await save(message, typeof change === "function" ? await change() : change);
+		saved = await recordCheckChange(message, typeof change === "function" ? await change() : change);
 	} catch (error) {
 		console.error(error);
 	}
 	if (saved) return true;
 	warn("spycraft.check.changeRefused");
-	if (actor) await refundAgentDice(actor, count);
-	else await adjustGcDice(count);
+	await refundRollerDice(payer, spent);
 	return false;
 }
 
 /**
  * Boost the roll with one of the roller's dice, which explodes (p63), or two
- * when an ability doubles them (p65).
+ * when an ability doubles them (p65). An NPC's boost comes from the GC's pool.
  * @param {ChatMessage} message
  * @param {Actor} actor
  */
 async function boost(message, actor) {
-	const { die, bonus } = agentDice(actor);
+	const { die, bonus, dramatic } = rollerDice(actor);
 	await spendOn(message, {
-		actor,
+		payer: actor,
 		count: 1,
 		change: async () => {
-			const roll = await rollActionDice({ count: 1, die, bonus, perDie: cardState(message)?.perDie ?? 1 });
+			const roll = await rollActionDice({ count: 1, die, bonus, dramatic, perDie: cardState(message)?.perDie ?? 1 });
 			await showDice(roll, message);
 			return { type: "boost", total: roll.total };
 		}
@@ -256,25 +348,31 @@ async function onAction(message, button) {
 	const state = cardState(message);
 	const actor = fromUuidSync(state?.actor);
 	if (!state || !actor) return warn("spycraft.check.gone");
-	switch (button.dataset.checkAction) {
+	const action = button.dataset.checkAction;
+	switch (action) {
 		case "boost":
 			return boost(message, actor);
 		case "threat": {
-			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: state.threatDice ? 1 : state.threatCost });
-			if (dice) await spendOn(message, { actor, count: dice, change: { type: "threat", dice } });
+			const outcome = cardOutcome(state);
+			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: outcome.critical ? 1 : state.threatCost });
+			if (dice !== null) await spendOn(message, { payer: actor, count: dice, change: { type: "threat", dice } });
 			return;
 		}
 		case "error": {
 			const opponent = game.user.isGM ? null : opposingAgent(actor);
 			if (!game.user.isGM && !opponent) return warn("spycraft.check.noOpponent");
-			const dice = await askDice({ title: t("spycraft.check.activateError") });
-			if (dice) await spendOn(message, { actor: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc") } });
+			const outcome = cardOutcome(state);
+			const dice = await askDice({ title: t("spycraft.check.activateError"), min: outcome.criticalFailure ? 1 : state.errorCost ?? 1 });
+			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc") } });
 			return;
 		}
 		case "dc": {
 			const dc = await askDc(state.dc);
-			if (dc !== undefined && !(await commit(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
+			if (dc !== undefined && !(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
+			return;
 		}
+		default:
+			return EXTRA_ACTIONS.get(action)?.run(message, state);
 	}
 }
 
@@ -286,25 +384,28 @@ async function onAction(message, button) {
  * @returns {{action: string, label: string, icon: string}[]}
  */
 function controlsFor(state, actor, seesCard) {
-	const actions = allowedActions(cardOutcome(state), {
+	const actions = cardActions(state, {
 		isGM: game.user.isGM,
 		ownsRoller: actor.isOwner,
 		hasOpponent: Boolean(opposingAgent(actor)),
 		seesCard
 	});
 	const controls = {
-		boost: { icon: "fa-solid fa-dice", label: () => t("spycraft.check.boost", { die: agentDice(actor).die }) },
+		boost: { icon: "fa-solid fa-dice", label: () => t("spycraft.check.boost", { die: rollerDice(actor).die }) },
 		threat: {
 			icon: "fa-solid fa-star",
-			label: () => (state.threatDice ? t("spycraft.check.moreCritical") : t("spycraft.check.activateThreat"))
+			label: () => (cardOutcome(state).critical ? t("spycraft.check.moreCritical") : t("spycraft.check.activateThreat"))
 		},
 		error: {
 			icon: "fa-solid fa-skull",
-			label: () => (state.errorDice ? t("spycraft.check.moreCriticalFailure") : t("spycraft.check.activateError"))
+			label: () => (cardOutcome(state).criticalFailure ? t("spycraft.check.moreCriticalFailure") : t("spycraft.check.activateError"))
 		},
-		dc: { icon: "fa-solid fa-bullseye", label: () => t("spycraft.check.setDc") }
+		dc: { icon: "fa-solid fa-bullseye", label: () => (state.attack ? t("spycraft.attack.setDefense") : t("spycraft.check.setDc")) }
 	};
-	return actions.map((action) => ({ action, icon: controls[action].icon, label: controls[action].label() }));
+	return actions.flatMap((action) => {
+		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
+		return control ? [{ action, icon: control.icon, label: control.label(state) }] : [];
+	});
 }
 
 /**

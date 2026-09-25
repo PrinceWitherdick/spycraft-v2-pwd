@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
+import { GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 
 /**
@@ -59,12 +59,75 @@ export async function adjustAgentDice(actor, change) {
 }
 
 /**
- * Give dice back, as when a card refuses a change they were spent on.
+ * The dice a roller spends on their own rolls: an agent's pool, or the GC's
+ * for an NPC, rolled as its type and qualities decide (p453–454). GC dice explode on a 1
+ * too in a dramatic scene (p426).
  * @param {Actor} actor
+ * @returns {{value: number, die: number, bonus: number, gc: boolean, dramatic: boolean}}
+ */
+export function rollerDice(actor) {
+	if (actor?.type === "agent") return { ...agentDice(actor), gc: false, dramatic: false };
+	const die = actor?.system?.gcDie ?? GC_DICE.standard;
+	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)) };
+}
+
+/**
+ * Extra dice shaken II and III add to any action die benefit; shaken IV
+ * allows none (p344).
+ * @param {Actor} actor
+ * @returns {number} Infinity when no dice may be spent.
+ */
+export function diceSurcharge(actor) {
+	return actor?.system?.conditionEffects?.diceSurcharge ?? 0;
+}
+
+/**
+ * What a benefit costs a roller in dice once shaken has its say, warning if
+ * shaken IV forbids it.
+ * @param {Actor} actor
+ * @param {number} count Dice the benefit needs.
+ * @returns {number|null} Null when no dice may be spent.
+ */
+function surchargedCost(actor, count) {
+	const surcharge = count > 0 ? diceSurcharge(actor) : 0;
+	if (surcharge === Infinity) {
+		warn("spycraft.dice.shakenNoDice", { name: actor.name });
+		return null;
+	}
+	return count + surcharge;
+}
+
+/**
+ * Spend dice for a roller's benefit (a boost, a critical, a Hail Mary), from
+ * their own pool or the GC's, with any shaken surcharge.
+ * @param {Actor} actor
+ * @param {number} count Dice the benefit needs.
+ * @returns {Promise<number|false>} Dice actually spent, or false.
+ */
+export async function spendRollerDice(actor, count) {
+	const total = surchargedCost(actor, count);
+	if (total === null) return false;
+	const spent = actor?.type === "agent" ? await spendAgentDice(actor, total) : await spendGcDice(total);
+	return spent ? total : false;
+}
+
+/**
+ * Add dice to a roller's pool: an agent's own, or the GC's for an NPC or no one.
+ * @param {Actor|null} actor
  * @param {number} count
  */
-export async function refundAgentDice(actor, count) {
-	if (count > 0) await adjustAgentDice(actor, count);
+export async function giveRollerDice(actor, count) {
+	if (actor?.type === "agent") await adjustAgentDice(actor, count);
+	else await adjustGcDice(count);
+}
+
+/**
+ * Hand back dice spent with spendRollerDice.
+ * @param {Actor|null} actor
+ * @param {number} count
+ */
+export async function refundRollerDice(actor, count) {
+	if (count > 0) await giveRollerDice(actor, count);
 }
 
 /**
@@ -180,18 +243,30 @@ export async function awardDie(actor) {
 	]);
 }
 
+/** Each action die spent on healing restores 2 wound points instead of its roll in vitality (p335). */
+export const WOUNDS_PER_DIE = 2;
+
 /**
- * Spend dice on healing outside combat (p64): each heals vitality equal to its
- * roll. Rolled and posted; the vitality is added straight away.
+ * Spend dice on healing outside combat, or on a Refresh (p335, p361): each
+ * heals vitality equal to its roll, or 2 wound points. Neither goes above
+ * its maximum. Shaken raises the price as for any other benefit (p344).
  * @param {Actor} actor
  * @param {number} count
+ * @param {"vitality"|"wounds"} [track="vitality"]
  */
-export async function healWithDice(actor, count) {
-	if (!canSpendAgentDice(actor, count)) return;
+export async function healWithDice(actor, count, track = "vitality") {
+	const cost = surchargedCost(actor, count);
+	if (cost === null || !canSpendAgentDice(actor, cost)) return;
 	const { value: dice, die, bonus } = agentDice(actor);
+	if (track === "wounds") {
+		const wounds = Math.min(actor.system.wounds.max, actor.system.wounds.value + WOUNDS_PER_DIE * count);
+		await actor.update({ "system.actionDice.value": dice - cost, ...actor.system.healthUpdate("wounds", wounds) });
+		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }));
+		return;
+	}
 	const roll = await rollActionDice({ count, die, bonus });
 	await actor.update({
-		"system.actionDice.value": dice - count,
+		"system.actionDice.value": dice - cost,
 		...actor.system.healthUpdate("vitality", actor.system.vitality.value + roll.total)
 	});
 	await postNote(actor, t("spycraft.dice.healed", { name: actor.name, count, total: roll.total }), { rolls: [roll] });

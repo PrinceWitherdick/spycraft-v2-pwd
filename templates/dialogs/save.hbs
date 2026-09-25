@@ -1,0 +1,20 @@
+<div class="spycraft-check-dialog">
+	<div class="form-group">
+		<label for="spycraft-save-dc">{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><input id="spycraft-save-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+	</div>
+	{{#if reflex}}
+	<div class="form-group">
+		<label for="spycraft-save-cover">{{localize "spycraft.attack.cover"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-save-cover" name="cover">{{selectOptions coverOptions selected=0 valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.save.coverHint"}}</p>
+	</div>
+	{{/if}}
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
+		<label>{{localize "spycraft.check.types.discretionary"}} <input type="number" name="discretionary" value="0" min="{{range.min}}" max="{{range.max}}" step="1"></label>
+		<label>{{localize "spycraft.check.modifiers.unnamed"}} <input type="number" name="unnamed" value="0" step="1"></label>
+	</fieldset>
+</div>

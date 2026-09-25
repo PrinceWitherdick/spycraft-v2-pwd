@@ -16,7 +16,7 @@ import {
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
-import { agentDice, spendAgentDice } from "./action-dice.js";
+import { agentDice, spendRollerDice } from "./action-dice.js";
 import { formDialog } from "./check.js";
 
 /**
@@ -93,7 +93,8 @@ export async function requestCheck(actor) {
 	const cash = Boolean(form.cash);
 	const caliber = Math.clamp(Number(form.caliber) || 1, 1, calibers.at(-1));
 	const paid = Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
-	if (!cash && !(await spendAgentDice(actor, paid))) return null;
+	// Dice spent on a Request pay any shaken surcharge too (p344).
+	if (!cash && paid && (await spendRollerDice(actor, paid)) === false) return null;
 	await actor.update(fromCategory
 		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] - 1 }
 		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });

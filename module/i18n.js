@@ -31,12 +31,12 @@ export function checkTitle(skill, check) {
 }
 
 /**
- * A DC typed into a form: a whole number, or null when it's blank or not a number.
+ * A DC or other whole number typed into a form, or null when it's blank or not a number.
  * @param {unknown} value
  * @returns {number|null}
  */
 export function parseDc(value) {
-	if (value === "" || value === null || value === undefined) return null;
+	if (value === null || value === undefined || String(value).trim() === "") return null;
 	const dc = Math.trunc(Number(value));
 	return Number.isFinite(dc) ? dc : null;
 }

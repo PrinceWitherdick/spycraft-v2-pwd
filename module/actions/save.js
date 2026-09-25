@@ -1,0 +1,91 @@
+import { postCheckCard } from "../chat/check-card.js";
+import { SAVES } from "../config.js";
+import { parseDc, t } from "../i18n.js";
+import { PLAIN_CHECK } from "../rules/check-card.js";
+import { COVER } from "../rules/combat.js";
+import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
+import { coverOptions, formDialog, num } from "./check.js";
+
+/**
+ * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
+ * error or critical result. Action dice may boost one. A save made because
+ * of damage carries what failing it does (`consequence`), which the GM
+ * applies from the card (module/actions/damage.js).
+ */
+
+/**
+ * A character's bonus with a save, in parts for the card.
+ * @param {Actor} actor An agent or NPC.
+ * @param {string} key  A key of SAVES.
+ * @returns {{label: string, value: number, type?: string}[]}
+ */
+export function saveParts(actor, key) {
+	const save = actor.system.saves?.[key];
+	if (!save) return [];
+	return [
+		{ label: "save", value: save.base },
+		{ label: "attribute", value: save.mod },
+		{ label: "insight", type: "insight", value: save.insight ?? 0 },
+		{ label: "armor", value: save.armor ?? 0 },
+		{ label: "conditions", value: save.conditions ?? 0 }
+	];
+}
+
+/**
+ * Roll a save and post its card.
+ * @param {Actor} actor
+ * @param {string} key  A key of SAVES.
+ * @param {object} [options]
+ * @param {number|null} [options.dc]
+ * @param {string} [options.reason]       What the save is against, in words.
+ * @param {""|"stress"|"explosive"} [options.against] Failing these costs more Initiative (Table 5.2).
+ * @param {object|null} [options.consequence] What failing does, for the GM to apply.
+ * @param {number} [options.cover=0]      Quarters of cover between the character and the effect (Reflex only, p347).
+ * @param {{discretionary?: number, unnamed?: number}} [options.modifiers]
+ * @param {{id: string, round: number, side: string, prompt: string}} [options.conflict] The Dramatic Conflict
+ *   check this save answers, such as a brainwashing Crisis (module/actions/conflict.js).
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollSave(actor, key, {
+	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null
+} = {}) {
+	if (!(key in SAVES) || !actor?.system.saves) return null;
+	const stacked = stackModifiers([
+		...saveParts(actor, key),
+		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
+		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },
+		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
+	]);
+	const roll = await new Roll("1d20").evaluate();
+	return postCheckCard(actor, {
+		actor: actor.uuid,
+		attribute: SAVES[key],
+		natural: roll.total,
+		bonus: stacked.total,
+		modifiers: stacked.modifiers,
+		...PLAIN_CHECK,
+		dc,
+		save: { key, reason, against, consequence, applied: false },
+		...(conflict ? { conflict } : {})
+	}, roll);
+}
+
+/**
+ * Ask for a save's DC and modifiers, then roll it, from a sheet.
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function promptSave(actor, key) {
+	const form = await formDialog("save", {
+		reflex: key === "reflex",
+		coverOptions: coverOptions(),
+		range: MODIFIER_TYPES.discretionary
+	}, t("spycraft.save.title", { save: t(`spycraft.saves.${key}`) }), { icon: "fa-solid fa-shield-heart", width: 400 });
+	if (!form) return null;
+	return rollSave(actor, key, {
+		dc: parseDc(form.dc),
+		cover: num(form.cover),
+		modifiers: { discretionary: num(form.discretionary), unnamed: num(form.unnamed) }
+	});
+}

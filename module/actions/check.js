@@ -3,16 +3,21 @@ import { SKILLS } from "../config.js";
 import { parseDc, signed, t, warn } from "../i18n.js";
 import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, checkMode } from "../rules/checks.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
+import { COVER_LEVELS } from "../rules/combat.js";
+import { checkConditions } from "../rules/conditions.js";
 import { checkGearEffect } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
+import { ANIMAL_CHECKS } from "../rules/npc.js";
+import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS } from "../rules/npc-qualities.js";
 import { templatePath } from "../system-id.js";
-import { agentDice, spendAgentDice } from "./action-dice.js";
+import { rollerDice, spendRollerDice } from "./action-dice.js";
 
 /**
- * Rolling a skill or Knowledge check for an agent: ask what the roll needs,
- * put the modifiers together, spend any Hail Mary dice, roll, and post the
- * check card.
+ * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
+ * needs, put the modifiers together, spend any Hail Mary dice, roll, and post
+ * the check card. An NPC's skills come from its Competence and the skilled
+ * quality (module/rules/npc.js), and its dice from the GC's pool.
  */
 
 /** The choice meaning "no scripted check": the skill with one of its attributes (p90). */
@@ -52,17 +57,38 @@ function synergyOptions(actor, skill, listed) {
  * "<prefix>check|attribute", with "" for the untyped check.
  * @param {string} skill
  * @param {string} [prefix=""] Put before each value, e.g. "stealth|" to name the skill too.
+ * @param {object} [options]
+ * @param {string[]} [options.only] The only checks allowed, as for an animal (p447); no untyped check then.
+ * @param {string} [options.extraAttribute] An attribute the skill doesn't list that a rule allows for an
+ *   untyped check, such as a Dramatic Conflict's Twist (p369).
  * @returns {{value: string, label: string}[]}
  */
-export function checkChoices(skill, prefix = "") {
+export function checkChoices(skill, prefix = "", { only, extraAttribute } = {}) {
 	const option = (check, attribute) => ({
 		value: `${prefix}${check}|${attribute}`,
 		label: `${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")} (${t(`spycraft.attributesAbbr.${attribute}`)})`
 	});
+	const rows = checksFor(skill).filter((row) => !only || only.includes(row.key));
+	const untyped = [...new Set([...SKILLS[skill].attributes, ...(extraAttribute ? [extraAttribute] : [])])];
 	return [
-		...checksFor(skill).flatMap((row) => row.attributes.map((attribute) => option(row.key, attribute))),
-		...SKILLS[skill].attributes.map((attribute) => option(UNTYPED, attribute))
+		...rows.flatMap((row) => row.attributes.map((attribute) => option(row.key, attribute))),
+		...(only ? [] : untyped.map((attribute) => option(UNTYPED, attribute)))
 	];
+}
+
+/**
+ * What an NPC's qualities do to a check (p447–453): a bonus with the check
+ * itself (fearless with Morale, strong-minded with Resist checks, an animal's
+ * training with Morale), and all thumbs widening the error range of checks
+ * that need a tool or hands. Nothing for an agent.
+ * @param {Actor} actor
+ * @param {object|null} row
+ * @returns {{quality: number, errorIncrease: number}}
+ */
+function qualityChoices(actor, row) {
+	if (actor.type !== "npc") return { quality: 0, errorIncrease: 0 };
+	const clumsyHands = actor.system.allThumbs && (row?.tags ?? []).some((tag) => ALL_THUMBS_TAGS.includes(tag));
+	return { quality: actor.system.checkBonuses?.[row?.key] ?? 0, errorIncrease: clumsyHands ? ALL_THUMBS_ERROR : 0 };
 }
 
 /**
@@ -81,7 +107,7 @@ const MODIFIER_FIELDS = {
  * @param {string[]} names Keys of MODIFIER_FIELDS.
  * @returns {{name: string, label: string, hint?: string, range?: {min: number, max: number}}[]}
  */
-const modifierFields = (names) => names.map((name) => {
+export const modifierFields = (names) => names.map((name) => {
 	const { type, ...field } = MODIFIER_FIELDS[name];
 	return { name, ...field, range: MODIFIER_TYPES[type] };
 });
@@ -96,24 +122,28 @@ const modifierFields = (names) => names.map((name) => {
  * @param {string} [options.label]  The OK button's label, "Roll" by default.
  * @param {string} [options.icon]   The window's icon.
  * @param {string} [options.okIcon] The OK button's icon, a d20 by default.
+ * @param {number} [options.width=460]
  * @returns {Promise<object|null>} The form's values, or null if closed.
  */
 export async function formDialog(template, context, title, {
-	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20"
+	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
 	return foundry.applications.api.DialogV2.input({
 		window: { title, icon },
 		classes: ["spycraft", "spycraft-dialog"],
-		position: { width: 460 },
+		position: { width },
 		content,
 		ok: { label, icon: okIcon },
 		rejectClose: false
 	});
 }
 
-/** @param {unknown} value @returns {number} */
-const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+/** @param {unknown} value @returns {number} A number typed into a dialog, or 0. */
+export const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+/** @returns {{value: number, label: string}[]} Cover choices for a dialog, by quarters (p347). */
+export const coverOptions = () => COVER_LEVELS.map((level, quarters) => ({ value: quarters, label: t(`spycraft.cover.${level}`) }));
 
 /**
  * Roll the d20, or stand in for it when taking 10 or 20.
@@ -159,10 +189,24 @@ const gearOptions = () => [
  * @returns {{gear: {fails: boolean, name: string}, choices: {kit: number, capBonus: number, armor: number}}}
  */
 function gearChoices(actor, row, gearChoice = "auto") {
-	const gear = checkGearEffect({ row, kits: actor.system.loadout?.kits ?? {}, choice: gearChoice });
+	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
+	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
+	const gear = checkGearEffect({ row, kits: actor.system.loadout?.kits ?? {}, choice });
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
 	return { gear, choices: { kit: gear.gear, capBonus: gear.cap, armor } };
+}
+
+/**
+ * What the agent's conditions do to a check (p342–344).
+ * @param {Actor} actor
+ * @param {object|null} row
+ * @param {string} attribute
+ * @returns {{noTake: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
+ */
+function conditionChoices(actor, row, attribute) {
+	const effect = checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? [] });
+	return { noTake: effect.noTake, choices: { conditions: effect.modifier, capPenalty: effect.cap, skillRule: effect.rule } };
 }
 
 /**
@@ -187,7 +231,9 @@ export function previewCheck(actor, skill, checkKey, attribute) {
 			mode: checkMode(row),
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
-			...gearChoices(actor, row).choices
+			...gearChoices(actor, row).choices,
+			...conditionChoices(actor, row, attribute).choices,
+			...qualityChoices(actor, row)
 		}
 	});
 	return { bonus, ranks: data.ranks };
@@ -202,27 +248,38 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {string} [options.attribute] Preselect its attribute.
  * @param {number|null} [options.dc]   Fill in the DC.
  * @param {{message: string, role: string}} [options.group] The group check this roll belongs to.
+ * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
+ *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
+ *   without a `prompt` is the round's opposed check.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollSkillCheck(actor, skill, { check: preselect, attribute: preselectAttribute, dc: presetDc = null, group } = {}) {
+export async function rollSkillCheck(actor, skill, {
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict
+} = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
 	if (!config || !data) return null;
-	const checks = checksFor(skill);
-	// A group check's role may rule out taking 10 or 20, or force the mode (p93–94).
-	const role = GROUP_ROLE_RULES[group?.role] ?? null;
+	if (data.available === false) return warn("spycraft.npc.animalCantUse", { skill: t(`spycraft.skills.${skill}`) });
+	// An animal makes only some checks (p447).
+	const only = actor.system.animal ? ANIMAL_CHECKS : undefined;
+	const checks = checksFor(skill).filter((row) => !only || only.includes(row.key));
+	// A group check's role may rule out taking 10 or 20, or force the mode (p93–94). A conflict's round is an opposed check (p365).
+	const role = GROUP_ROLE_RULES[group?.role] ?? (conflict && !conflict.prompt ? GROUP_ROLE_RULES.side : null);
 	const noTake = Boolean(role?.opposed || role?.cooperative);
 	const forceMode = role?.mode ?? null;
 
 	// A group check may name no scripted check (""), which is the untyped choice.
 	const preselected = preselect === UNTYPED ? null : (checks.find((row) => row.key === preselect) ?? checks[0]);
+	// A conflict's Twist may name an attribute the skill doesn't list (p369).
+	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	const focuses = [...(data.focuses ?? [])];
-	const dice = agentDice(actor);
+	const dice = rollerDice(actor);
 	const firstAttribute = preselected?.attributes[0] ?? config.attributes[0];
-	const choiceAttribute = [...(preselected?.attributes ?? config.attributes)].includes(preselectAttribute) ? preselectAttribute : firstAttribute;
+	const allowedAttributes = [...(preselected?.attributes ?? config.attributes), ...(extraAttribute ? [extraAttribute] : [])];
+	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : firstAttribute;
 
 	const form = await formDialog("check", {
-		checkOptions: checkChoices(skill),
+		checkOptions: checkChoices(skill, "", { only, extraAttribute }),
 		checkChoice: `${preselected?.key ?? UNTYPED}|${choiceAttribute}`,
 		dc: presetDc ?? "",
 		noTake,
@@ -256,6 +313,12 @@ export async function rollSkillCheck(actor, skill, { check: preselect, attribute
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
 	}
+	const conditions = conditionChoices(actor, row, attribute);
+	if (take && conditions.noTake) {
+		warn("spycraft.check.cantTake.shaken", { take });
+		return null;
+	}
+	const quality = qualityChoices(actor, row);
 	const choices = {
 		mode,
 		// An empty choice may come back as "" or null.
@@ -271,7 +334,12 @@ export async function rollSkillCheck(actor, skill, { check: preselect, attribute
 		multitasking: Boolean(form.multitasking),
 		resolveRanks: actor.system.skills.resolve.ranks,
 		hailMary: { untrained: Boolean(form.hailMaryUntrained), noCap: Boolean(form.hailMaryNoCap), active: Boolean(form.hailMaryActive) },
-		take
+		take,
+		...conditions.choices,
+		...quality,
+		// A conflict's Strategy and situation (p365–390).
+		conflict: conflict?.modifier ?? 0,
+		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0)
 	};
 	const assembled = assembleCheck({
 		skill: { ...data, focusSkill: config.focus },
@@ -297,7 +365,9 @@ export async function rollSkillCheck(actor, skill, { check: preselect, attribute
 		}
 		if (allowed.needsApproval) ui.notifications.info(t("spycraft.check.takeNeedsApproval", { take }));
 	}
-	if (!(await spendAgentDice(actor, assembled.hailMaryCost))) return null;
+	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
+	const hailMaryCost = assembled.hailMaryCost ? await spendRollerDice(actor, assembled.hailMaryCost) : 0;
+	if (hailMaryCost === false) return null;
 
 	const { natural, roll } = await rollD20(take);
 	return postCheckCard(actor, {
@@ -307,15 +377,16 @@ export async function rollSkillCheck(actor, skill, { check: preselect, attribute
 		attribute,
 		focus: config.focus ? (choices.hasFocus ? form.focus : t("spycraft.check.noFocus")) : "",
 		...assembled,
+		hailMaryCost,
 		natural,
 		take,
 		dc: parseDc(form.dc),
 		// An ability that doubles action dice rolls 2 per die spent, never more (p65).
 		perDie: form.doubled ? 2 : 1,
+		// A standard NPC's threats stay threats unless it's a prodigy (p450, p454).
+		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		...(group ? { group } : {}),
-		boosts: [],
-		threatDice: 0,
-		errorDice: 0
+		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {})
 	}, roll);
 }
 
@@ -348,9 +419,6 @@ export async function rollKnowledgeCheck(actor) {
 		...assembled,
 		natural,
 		take: 0,
-		dc: parseDc(form.dc),
-		boosts: [],
-		threatDice: 0,
-		errorDice: 0
+		dc: parseDc(form.dc)
 	}, roll);
 }

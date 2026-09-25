@@ -1,0 +1,268 @@
+import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
+import { applyDamage, targetKind } from "../actions/damage.js";
+import { t, warn } from "../i18n.js";
+import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
+
+/**
+ * The damage card: a hit's rolled damage, one total per shot, with buttons
+ * to boost a result (1 die each, lethal damage only, p63) and to apply it to
+ * the target or to selected tokens (module/actions/damage.js). The state
+ * lives in the message's `damage` flag.
+ */
+
+/** Flag holding the card's state. */
+const FLAG = "damage";
+
+/** Damage types a GC may deal by hand from the panel. */
+export const MANUAL_TYPES = Object.freeze(Object.keys(DAMAGE_KINDS).filter((type) => type !== "sneakAttack"));
+
+/**
+ * @param {ChatMessage|undefined} message
+ * @returns {object|null}
+ */
+const damageState = (message) => flagState(message, FLAG);
+
+/**
+ * Whether action dice may boost a hit's damage: plain lethal damage only (p335–342).
+ * @param {string[]} types
+ * @returns {boolean}
+ */
+const boostable = (types) => types.every((type) => DAMAGE_KINDS[type]?.boost);
+
+/**
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderDamageCard(state) {
+	return renderCard("damage-card", {
+		title: state.weapon || t("spycraft.damage.title"),
+		attacker: state.attackerName,
+		target: state.targetName,
+		formula: state.formula,
+		hits: state.hits.map((hit, index) => ({ index: index + 1, total: hit.total, boosted: hit.boosted })),
+		total: state.hits.reduce((sum, hit) => sum + hit.total, 0),
+		many: state.hits.length > 1,
+		types: state.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
+		ap: state.ap ? `AP ${state.ap}` : "",
+		critical: state.criticalDice > 0 ? t("spycraft.damage.criticalTag", { dice: state.criticalDice }) : "",
+		calledShot: state.calledShot,
+		applied: state.applied.map((entry) => entry.name).join(", ")
+	});
+}
+
+/**
+ * Post a damage card.
+ * @param {Actor|null} actor Who dealt it; null for the GC's own damage.
+ * @param {object} state
+ * @param {Roll[]} rolls
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postDamageCard(actor, state, rolls = []) {
+	return postCard(actor, await renderDamageCard(state), { rolls, flags: { [FLAG]: state } });
+}
+
+/**
+ * Save a new state to the card.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function saveState(message, state) {
+	if (!message.isOwner) return;
+	await message.update({ content: await renderDamageCard(state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+}
+
+/**
+ * The hit a card deals, for module/actions/damage.js.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {object} [options]
+ * @param {boolean} [options.half=false]
+ * @param {"wounds"|"injury"} [options.critical="wounds"]
+ * @returns {import("../actions/damage.js").Hit}
+ */
+function hitFrom(message, state, { half = false, critical = "wounds" } = {}) {
+	return {
+		amounts: state.hits.map((hit) => hit.total),
+		types: state.types,
+		ap: state.ap,
+		against: state.against,
+		criticalDice: state.criticalDice,
+		critical,
+		calledShot: state.calledShot,
+		ignoreDr: state.ignoreDr,
+		blast: state.blast,
+		qualities: state.qualities,
+		keen: state.keen,
+		subdualDcBonus: state.subdualDcBonus,
+		sneak: state.sneak,
+		strength: state.strength,
+		muscle: state.muscle,
+		half,
+		reason: state.weapon || "",
+		source: message.id
+	};
+}
+
+/**
+ * Apply the card to some actors and note who's been hit.
+ * @param {ChatMessage} message
+ * @param {Actor[]} actors
+ * @param {object} [options] As for hitFrom.
+ */
+async function applyTo(message, actors, options) {
+	const state = damageState(message);
+	if (!state || !actors.length) return warn("spycraft.damage.noTargets");
+	const hit = [];
+	for (const actor of new Set(actors)) {
+		if (actor.isOwner) hit.push(actor);
+		else warn("spycraft.damage.notOwner", { name: actor.name });
+	}
+	// Each target takes the hit on its own, so they can all take it at once.
+	await Promise.all(hit.map((actor) => applyDamage(actor, hitFrom(message, state, options))));
+	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
+	await saveState(message, state);
+}
+
+/**
+ * Boost one hit's damage with a single action die (p63).
+ * @param {ChatMessage} message
+ * @param {number} index
+ */
+async function boostHit(message, index) {
+	const state = damageState(message);
+	const actor = state?.attacker ? fromUuidSync(state.attacker) : null;
+	const hit = state?.hits[index];
+	if (!actor || !hit || hit.boosted || !message.isOwner) return;
+	const spent = await spendRollerDice(actor, 1);
+	if (spent === false) return;
+	const { die, bonus, dramatic } = rollerDice(actor);
+	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, perDie: state.perDie ?? 1 });
+	await showDice(roll, message);
+	const fresh = damageState(message);
+	if (!fresh?.hits[index] || fresh.hits[index].boosted) {
+		await refundRollerDice(actor, spent);
+		return;
+	}
+	fresh.hits[index] = { total: fresh.hits[index].total + roll.total, boosted: true };
+	await saveState(message, fresh);
+}
+
+/**
+ * Handle one of the card's buttons.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} button
+ */
+async function onAction(message, button) {
+	const state = damageState(message);
+	if (!state) return;
+	switch (button.dataset.damageAction) {
+		case "boost":
+			return boostHit(message, Number(button.dataset.hit));
+		case "apply":
+		case "injury": {
+			const target = state.target ? fromUuidSync(state.target) : null;
+			if (!target) return warn("spycraft.damage.noTargets");
+			return applyTo(message, [target], { critical: button.dataset.damageAction === "injury" ? "injury" : "wounds" });
+		}
+		case "selected":
+			return applyTo(message, canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? []);
+		case "half":
+			return applyTo(message, canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? [], { half: true });
+	}
+}
+
+/**
+ * The buttons this user may press.
+ * @param {object} state
+ * @param {ChatMessage} message
+ * @returns {{action: string, label: string, icon: string, data?: object}[]}
+ */
+function controlsFor(state, message) {
+	const controls = [];
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const target = state.target ? fromUuidSync(state.target) : null;
+	const untouched = !state.applied.length;
+	// The boosted total is saved to the card, so only its author may boost it.
+	if (attacker?.isOwner && message.isOwner && untouched && boostable(state.types)) {
+		state.hits.forEach((hit, index) => {
+			if (hit.boosted) return;
+			controls.push({
+				action: "boost", icon: "fa-solid fa-dice", data: { hit: String(index) },
+				label: state.hits.length > 1 ? t("spycraft.damage.boostHit", { hit: index + 1 }) : t("spycraft.damage.boost")
+			});
+		});
+	}
+	const canApply = (actor) => game.user.isGM || (actor?.isOwner && message.isOwner);
+	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);
+	if (target && canApply(target) && !hitAlready(target)) {
+		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
+		// Two dice or more on a critical may buy a critical injury instead of wounds (p331).
+		if (state.criticalDice >= 2 && targetKind(target) === "special") {
+			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
+		}
+	}
+	if (game.user.isGM) {
+		controls.push({ action: "selected", icon: "fa-solid fa-users-viewfinder", label: t("spycraft.damage.applySelected") });
+		controls.push({ action: "half", icon: "fa-solid fa-circle-half-stroke", label: t("spycraft.damage.applyHalf") });
+	}
+	return controls;
+}
+
+/**
+ * Add this user's buttons to a rendered damage card.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDamageCard(message, html) {
+	const state = damageState(message);
+	if (!state) return;
+	const controls = controlsFor(state, message);
+	if (controls.length) appendControls(html, controls, "damageAction", (button) => onAction(message, button));
+}
+
+/**
+ * Deal damage by hand (the GC's panel): a formula, its types, AP and the
+ * rest, rolled once per hit and posted as a damage card to apply to
+ * selected tokens.
+ * @param {object} form
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function dealDamage(form) {
+	const formula = String(form.formula ?? "").trim();
+	if (!formula || !Roll.validate(formula)) return warn("spycraft.damage.badFormula");
+	const spec = parseDamage(formula);
+	const hits = Math.max(1, Math.min(20, Math.trunc(Number(form.hits)) || 1));
+	const rolls = [];
+	for (let index = 0; index < hits; index++) rolls.push(await new Roll(formula).evaluate());
+	const types = [form.type, form.secondType].filter((type) => MANUAL_TYPES.includes(type));
+	return postDamageCard(null, {
+		attacker: null,
+		attackerName: "",
+		target: null,
+		targetName: "",
+		weapon: String(form.label ?? "").trim(),
+		formula,
+		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true })),
+		types: [...new Set(types.length ? types : spec.types)],
+		ap: form.ap === "all" ? "all" : Math.max(0, Math.trunc(Number(form.ap)) || 0) || null,
+		against: form.against === "melee" ? "melee" : "ranged",
+		criticalDice: Math.max(0, Math.trunc(Number(form.critical)) || 0),
+		calledShot: false,
+		ignoreDr: Boolean(form.ignoreDr),
+		blast: Boolean(form.blast),
+		qualities: [],
+		keen: 0,
+		subdualDcBonus: 0,
+		sneak: false,
+		muscle: false,
+		source: "",
+		applied: []
+	}, rolls);
+}
+
+/** Called during init. */
+export function registerDamageCard() {
+	Hooks.on("renderChatMessageHTML", activateDamageCard);
+}
