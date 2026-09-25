@@ -5,7 +5,7 @@
 	"type": "specialty",
 	"img": "icons/svg/book.svg",
 	"system": {
-		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2.feats.Item.1e449a037f7c2ed6]{Diplomat} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Science (Economy) skill focus.</li><li>Converting a Reserve Common Item, a Reserve gear pick, Net Worth or Reputation into Spending Cash yields 20% more money for you (round up).</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.1e449a037f7c2ed6]{Diplomat} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Science (Economy) skill focus.</li><li>Converting a Reserve Common Item, a Reserve gear pick, Net Worth or Reputation into Spending Cash yields 20% more money for you (round up).</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p25",
 		"grants": [
 			{

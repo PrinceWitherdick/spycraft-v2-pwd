@@ -147,7 +147,7 @@
 			},
 			{
 				"name": "Expert Sharpshooter",
-				"description": "<p>You collect the Sharpshooter feats as you advance: @UUID[Compendium.spycraft-v2.feats.Item.c23fa17a4f5b072e]{Sharpshooter Basics} at Level 1, @UUID[Compendium.spycraft-v2.feats.Item.5fb352c1d261acea]{Sharpshooter Mastery} at Level 5 and @UUID[Compendium.spycraft-v2.feats.Item.2efd317775b1cd4e]{Sharpshooter Supremacy} at Level 9.</p>"
+				"description": "<p>You collect the Sharpshooter feats as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.c23fa17a4f5b072e]{Sharpshooter Basics} at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.5fb352c1d261acea]{Sharpshooter Mastery} at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.2efd317775b1cd4e]{Sharpshooter Supremacy} at Level 9.</p>"
 			},
 			{
 				"name": "Surprise Shot",

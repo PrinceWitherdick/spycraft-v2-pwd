@@ -146,7 +146,7 @@
 		"abilities": [
 			{
 				"name": "Statesman",
-				"description": "<p>Starting at Level 1, your @UUID[Compendium.spycraft-v2.feats.Item.1e449a037f7c2ed6]{Diplomat} feat covers Profession checks as well. You also collect the Skill Mastery feats for Diplomat as you advance: @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Diplomat) at Level 1, @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Diplomat) at Level 5 and @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Diplomat) at Level 9.</p>"
+				"description": "<p>Starting at Level 1, your @UUID[Compendium.spycraft-v2-pwd.feats.Item.1e449a037f7c2ed6]{Diplomat} feat covers Profession checks as well. You also collect the Skill Mastery feats for Diplomat as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Diplomat) at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Diplomat) at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Diplomat) at Level 9.</p>"
 			},
 			{
 				"name": "Halls of Power",
@@ -154,7 +154,7 @@
 			},
 			{
 				"name": "Political Favors",
-				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2.feats.Item.1b4a22405c9fff83]{Political Favors} feat.</p>"
+				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.1b4a22405c9fff83]{Political Favors} feat.</p>"
 			},
 			{
 				"name": "War Chest",
@@ -174,7 +174,7 @@
 			},
 			{
 				"name": "Political Immunity",
-				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2.feats.Item.22abafcdeb17dd6b]{Political Immunity} feat.</p>"
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.22abafcdeb17dd6b]{Political Immunity} feat.</p>"
 			},
 			{
 				"name": "Diplomatic Solution",

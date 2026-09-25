@@ -147,7 +147,7 @@
 			},
 			{
 				"name": "Secret Weapon",
-				"description": "<p>At Level 1, choose 1 type of melee or hurled weapon (such as a particular knife or grenade) as your secret weapon. You gain the @UUID[Compendium.spycraft-v2.feats.Item.73913f078d1594d9]{Favored Gear} feat for that weapon type. At Level 5, you gain @UUID[Compendium.spycraft-v2.feats.Item.b4201880a15a8168]{Signature Gear} for it. At Level 9, you gain @UUID[Compendium.spycraft-v2.feats.Item.3b894f36170b4981]{Trademark Gear} for it.</p>"
+				"description": "<p>At Level 1, choose 1 type of melee or hurled weapon (such as a particular knife or grenade) as your secret weapon. You gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.73913f078d1594d9]{Favored Gear} feat for that weapon type. At Level 5, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.b4201880a15a8168]{Signature Gear} for it. At Level 9, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.3b894f36170b4981]{Trademark Gear} for it.</p>"
 			},
 			{
 				"name": "Wuxia",
@@ -163,7 +163,7 @@
 			},
 			{
 				"name": "Wolf Pack Mastery",
-				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat.</p>"
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat.</p>"
 			},
 			{
 				"name": "Armor Grace",
@@ -175,7 +175,7 @@
 			},
 			{
 				"name": "Wolf Pack Supremacy",
-				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2.feats.Item.bba0976665f7c9b7]{Wolf Pack Supremacy} feat.</p>"
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bba0976665f7c9b7]{Wolf Pack Supremacy} feat.</p>"
 			},
 			{
 				"name": "Fleeting Shadow",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/foundryvtt-system-manifest.json",
-  "id": "spycraft-v2",
-  "title": "Spycraft 2.0 (Unofficial)",
+  "id": "spycraft-v2-pwd",
+  "title": "Spycraft 2.0 - by PWD",
   "description": "<p>An unofficial, in-progress system for playing the Spycraft 2.0 roleplaying game. Game mechanics are Open Game Content under the OGL v1.0a; see LICENSE-OGL.md. Not affiliated with or endorsed by Alderac Entertainment Group or Crafty Games.</p>",
   "version": "0.0.1",
   "compatibility": {

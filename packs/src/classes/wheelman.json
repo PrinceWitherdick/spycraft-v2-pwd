@@ -257,7 +257,7 @@
 			},
 			{
 				"name": "Daredevil",
-				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>"
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>"
 			},
 			{
 				"name": "Driven",

@@ -154,7 +154,7 @@
 			},
 			{
 				"name": "Home Turf",
-				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2.feats.Item.70f3e8dc0f38e830]{Home Turf} feat.</p>"
+				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.70f3e8dc0f38e830]{Home Turf} feat.</p>"
 			},
 			{
 				"name": "Forage",
@@ -178,7 +178,7 @@
 			},
 			{
 				"name": "Local Hero",
-				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2.feats.Item.e0aaa70c6ddabd68]{Local Hero} feat.</p>"
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.e0aaa70c6ddabd68]{Local Hero} feat.</p>"
 			},
 			{
 				"name": "Go Native",

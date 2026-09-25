@@ -143,7 +143,7 @@
 		"abilities": [
 			{
 				"name": "Tempo",
-				"description": "<p>From Level 1, your @UUID[Compendium.spycraft-v2.feats.Item.a859244a3d98c51f]{Surge of Speed} feat ability gains extra uses per session equal to your class level. From Level 5, each time Surge of Speed grants you an additional action, pick 1 teammate who can see or hear you: they gain 1 additional non-attack half action as a free action, taken during your Initiative Count immediately after your additional action. From Level 9, the additional actions from Surge of Speed may be used for final attack actions.</p>"
+				"description": "<p>From Level 1, your @UUID[Compendium.spycraft-v2-pwd.feats.Item.a859244a3d98c51f]{Surge of Speed} feat ability gains extra uses per session equal to your class level. From Level 5, each time Surge of Speed grants you an additional action, pick 1 teammate who can see or hear you: they gain 1 additional non-attack half action as a free action, taken during your Initiative Count immediately after your additional action. From Level 9, the additional actions from Surge of Speed may be used for final attack actions.</p>"
 			},
 			{
 				"name": "Wily",

@@ -5,7 +5,7 @@
 	"type": "feat",
 	"img": "icons/skills/social/diplomacy-handshake.webp",
 	"system": {
-		"description": "<p>Your Charisma increases by 1. All your Impress and Networking checks get a +6 synergy bonus and take half the normal time (rounded down, minimum 1 round). In exchange, all your Blend/Stealth and Falsify/Disguise checks, and any Blend check you make as the Prey in a manhunt, take a –4 synergy penalty. Your error range with those penalized checks increases by 1, and the action die cost for opponents to activate your errors with them drops by 1 (minimum 1). These modifiers replace the ones from the @UUID[Compendium.spycraft-v2.feats.Item.a5edb1b15d01768b]{The Look} feat.</p>",
+		"description": "<p>Your Charisma increases by 1. All your Impress and Networking checks get a +6 synergy bonus and take half the normal time (rounded down, minimum 1 round). In exchange, all your Blend/Stealth and Falsify/Disguise checks, and any Blend check you make as the Prey in a manhunt, take a –4 synergy penalty. Your error range with those penalized checks increases by 1, and the action die cost for opponents to activate your errors with them drops by 1 (minimum 1). These modifiers replace the ones from the @UUID[Compendium.spycraft-v2-pwd.feats.Item.a5edb1b15d01768b]{The Look} feat.</p>",
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Cha 15, Impress 9, The Look",

@@ -34,7 +34,7 @@ export default [
 			eqeqeq: ["error", "smart"],
 			"no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
 			"no-restricted-syntax": ["error", {
-				selector: "Literal[value='spycraft-v2']",
+				selector: "Literal[value='spycraft-v2-pwd']",
 				message: "Import SYSTEM_ID from module/system-id.js instead of spelling out the id."
 			}]
 		}

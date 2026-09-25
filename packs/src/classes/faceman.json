@@ -253,7 +253,7 @@
 		"abilities": [
 			{
 				"name": "1,000 Faces",
-				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat. In addition, once you've successfully disguised yourself (with the Falsify skill) as a special character, you can add that character as an extra persona for your Flawless Identity feat until the mission ends. You can do this a number of times per mission equal to your starting action dice.</p>"
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat. In addition, once you've successfully disguised yourself (with the Falsify skill) as a special character, you can add that character as an extra persona for your Flawless Identity feat until the mission ends. You can do this a number of times per mission equal to your starting action dice.</p>"
 			},
 			{
 				"name": "Doublespeak",

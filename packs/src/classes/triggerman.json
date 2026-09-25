@@ -144,7 +144,7 @@
 			},
 			{
 				"name": "Two-Weapon Mastery",
-				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2.feats.Item.93169423c9504909]{Two-Weapon Mastery} feat.</p>"
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.93169423c9504909]{Two-Weapon Mastery} feat.</p>"
 			},
 			{
 				"name": "Gunplay",

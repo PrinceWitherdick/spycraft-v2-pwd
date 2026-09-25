@@ -158,7 +158,7 @@
 			},
 			{
 				"name": "Usual Suspects",
-				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>"
+				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>"
 			},
 			{
 				"name": "Bonus Feat",

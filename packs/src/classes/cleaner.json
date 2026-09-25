@@ -147,7 +147,7 @@
 			},
 			{
 				"name": "Glib Explanation",
-				"description": "<p>Level 1 grants the @UUID[Compendium.spycraft-v2.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Hustler) feat and extends your @UUID[Compendium.spycraft-v2.feats.Item.59c7f732c89da3ab]{Hustler} feat to Intimidate checks. Level 5 adds @UUID[Compendium.spycraft-v2.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Hustler), and Level 9 adds @UUID[Compendium.spycraft-v2.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Hustler).</p>"
+				"description": "<p>Level 1 grants the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Hustler) feat and extends your @UUID[Compendium.spycraft-v2-pwd.feats.Item.59c7f732c89da3ab]{Hustler} feat to Intimidate checks. Level 5 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Hustler), and Level 9 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Hustler).</p>"
 			},
 			{
 				"name": "Priority Request",
@@ -163,7 +163,7 @@
 			},
 			{
 				"name": "Executioner",
-				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2.feats.Item.3f05463fcd4d5d19]{Executioner} feat.</p>"
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.3f05463fcd4d5d19]{Executioner} feat.</p>"
 			},
 			{
 				"name": "Cleaning Crew",
@@ -175,7 +175,7 @@
 			},
 			{
 				"name": "Merciless",
-				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2.feats.Item.951a15371c291cc9]{Merciless} feat.</p>"
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.951a15371c291cc9]{Merciless} feat.</p>"
 			},
 			{
 				"name": "Fatal Attack",

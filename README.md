@@ -17,12 +17,12 @@ for what comes next.
 The repo is private, so install it by cloning straight into Foundry's systems folder:
 
 ```sh
-git clone https://github.com/PrinceWitherdick/spycraft-v2.git "<Foundry data>/Data/systems/spycraft-v2"
-cd "<Foundry data>/Data/systems/spycraft-v2"
+git clone https://github.com/PrinceWitherdick/spycraft-v2-pwd.git "<Foundry data>/Data/systems/spycraft-v2-pwd"
+cd "<Foundry data>/Data/systems/spycraft-v2-pwd"
 npm install
 ```
 
-Then restart Foundry and create a world using **Spycraft 2.0 (Unofficial)**.
+Then restart Foundry and create a world using **Spycraft 2.0 - by PWD**.
 
 ## You need the book
 

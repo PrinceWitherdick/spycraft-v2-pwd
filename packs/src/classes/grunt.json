@@ -160,7 +160,7 @@
 			},
 			{
 				"name": "Fire Team",
-				"description": "<p>At Level 4, at the start of each combat, you and each teammate taking part in it gain the @UUID[Compendium.spycraft-v2.feats.Item.bb4023ba496eb40f]{Autofire Basics} feat as a temporary feat until the combat ends. At Level 8, you and those teammates also gain the @UUID[Compendium.spycraft-v2.feats.Item.54f981a736b627cc]{Autofire Mastery} feat the same way.</p>"
+				"description": "<p>At Level 4, at the start of each combat, you and each teammate taking part in it gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f]{Autofire Basics} feat as a temporary feat until the combat ends. At Level 8, you and those teammates also gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.54f981a736b627cc]{Autofire Mastery} feat the same way.</p>"
 			},
 			{
 				"name": "Heavily Armed",

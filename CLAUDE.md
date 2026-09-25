@@ -1,7 +1,7 @@
 # Spycraft 2.0 for Foundry VTT (unofficial)
 
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
-checkout, and Foundry loads it from `Data/systems/spycraft-v2`.
+checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
 ## Legal rules (read before touching data)
 
