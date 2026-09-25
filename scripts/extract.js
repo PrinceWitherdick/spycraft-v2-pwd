@@ -22,17 +22,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { WATERMARK } from "../module/rules/book-text.js";
 import { EXTRACT, pagePath } from "./files.js";
 
 /** Where the rulebook is kept on the development machine: outside Foundry's Data folder, which Foundry serves to players. */
 const DEFAULT_PDF = "Z:/Foundry/Books/Spycraft_2.0_Rulebook_Second_Printing.pdf";
 
-/**
- * The purchase watermark on every page. It holds the buyer's name and order
- * number, so it is dropped wherever it lands.
- */
-// Table mode can print it with extra spaces, e.g. "( Order  # 123 )".
-export const WATERMARK = /\(\s*Order\s*#\s*\d+\s*\)/;
+// The purchase watermark, shared with the in-browser importer so both drop it the same way.
+export { WATERMARK };
 
 /** The footer: a line reading PAGE, then the printed page number. */
 const FOOTER_LABEL = /^\s*PAGE\s*$/;
