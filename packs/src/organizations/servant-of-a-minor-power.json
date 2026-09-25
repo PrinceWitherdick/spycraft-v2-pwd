@@ -1,0 +1,124 @@
+{
+	"_id": "890e4f5098d075c5",
+	"_key": "!actors!890e4f5098d075c5",
+	"name": "Servant of a Minor Power",
+	"type": "organization",
+	"img": "icons/svg/city.svg",
+	"system": {
+		"ratings": {
+			"goals": 5,
+			"history": 5,
+			"image": 4,
+			"sites": 5,
+			"tools": 6
+		},
+		"goals": [
+			{
+				"key": "conquest",
+				"means": ""
+			},
+			{
+				"key": "credibility",
+				"means": ""
+			},
+			{
+				"key": "meddling",
+				"means": ""
+			},
+			{
+				"key": "protection",
+				"means": ""
+			},
+			{
+				"key": "takeover",
+				"means": ""
+			}
+		],
+		"turningPoints": [
+			{
+				"key": "accomplishment",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "growth",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "darkDays",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "enemies",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "greatLeader",
+				"check": "",
+				"details": ""
+			}
+		],
+		"image": {
+			"goals": "prominent",
+			"methods": "recorded",
+			"leaders": "secretive",
+			"members": "prominent",
+			"sites": "prominent"
+		},
+		"sites": [
+			{
+				"key": "airstrip",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "hospital",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "lawOffices",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "motorPool",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "prison",
+				"name": "",
+				"operational": true
+			}
+		],
+		"tools": {
+			"E": 4,
+			"G": 4,
+			"R": 4,
+			"S": 4,
+			"T": 3,
+			"V": 4,
+			"W": 3
+		},
+		"parent": "",
+		"goalDiceGranted": false,
+		"notes": "<p>The intelligence arm of a small nation, open about who it is and what it wants, with a steady record of growth. Its 25 total Ratings make it a frontline Agency for a minor power.</p>",
+		"source": "Spycraft 2.0 Rulebook p396"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Servant of a Minor Power",
+		"actorLink": true
+	},
+	"folder": null,
+	"sort": 200000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

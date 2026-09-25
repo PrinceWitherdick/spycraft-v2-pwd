@@ -43,10 +43,25 @@ import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
 } from "../module/rules/conflicts.js";
+import { CAMPAIGN_QUALITIES, GENRES } from "../module/rules/campaign-qualities.js";
+import { DISPOSITION_ORDER } from "../module/rules/disposition.js";
+import {
+	ACCOMPLISHMENT, CROSSROADS_ORDER, EXPOSURE, GEAR_RESTRICTIONS, OBJECTIVE_TYPES, SCRIPTED, SECURITY_DEVICES
+} from "../module/rules/mission.js";
+import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
-const NpcSheetTabs = ["combat", "skills", "build", "notes"];
+const NpcSheetTabs = ["combat", "skills", "build", "disposition", "notes"];
+const OrganizationSheetTabs = ["power", "assets", "members", "notes"];
+
+// What deriveOrganization can warn about, and the membership panel's lines (module/sheets/membership-context.js).
+const ORGANIZATION_WARNINGS = ["goals", "goalTwice", "history", "turningPointTwice", "triumphantCheck", "image", "sites", "tools"];
+const MEMBERSHIP_LINES = ["goalsHeading", "boostLine", "siteLine", "toolsHeading", "picksLine"];
+
+// The mission ledger's base XP parts and warnings (module/apps/MissionLedger.js).
+const MISSION_PARTS = ["npcs", "objectives", "bundle", ...Object.keys(SCRIPTED), "exposure", "gear", "security", "timeLimit", "qualities"];
+const MISSION_WARNINGS = ["overScene", "overAverage", "secondary", "gearRestrictions"];
 
 // Warnings deriveNpc can give (module/rules/npc.js, module/rules/npc-qualities.js).
 const NPC_WARNINGS = [
@@ -224,7 +239,36 @@ describe("localization", () => {
 		...under("conflict.chaseClasses", Object.keys(CHASE_DISTANCE)),
 		...under("conflict.modes", Object.keys(CHASE_MODES)),
 		...under("conflict.stats", REQUIREMENT_STATS),
-		...under("conflict.requires.software", SOFTWARE)
+		...under("conflict.requires.software", SOFTWARE),
+		// Game Control tools (M8).
+		...Object.keys(CAMPAIGN_QUALITIES).flatMap((key) => under(`campaign.qualities.${key}`, ["name", "text"])),
+		...under("campaign.genres", Object.keys(GENRES)),
+		...under("disposition.grades", DISPOSITION_ORDER),
+		...under("disposition", ["errorRange", "threatRange"]),
+		...under("crossroads", CROSSROADS_ORDER),
+		...under("mission.standing", ["burned", "targeted"]),
+		...under("mission.objectiveTypes", OBJECTIVE_TYPES),
+		...under("mission.gearRestrictions", Object.keys(GEAR_RESTRICTIONS)),
+		...under("mission.deviceGroups", Object.keys(SECURITY_DEVICES)),
+		...under("mission.devices", Object.values(SECURITY_DEVICES).flatMap((devices) => Object.keys(devices))),
+		...under("mission.exposure", Object.keys(EXPOSURE)),
+		...Object.entries(EXPOSURE).flatMap(([group, { infractions }]) => under(`mission.infractions.${group}`, Object.keys(infractions))),
+		...under("mission.accomplishment", Object.keys(ACCOMPLISHMENT)),
+		...under("mission.parts", MISSION_PARTS),
+		...under("mission.warnings", MISSION_WARNINGS),
+		// Organizations (M9).
+		...under("organization.tabs", OrganizationSheetTabs),
+		...under("organization.ratings", RATINGS),
+		...under("organization.goals", Object.keys(GOALS)),
+		...under("organization.activities", Object.values(GOALS).map((goal) => goal.activity)),
+		...under("organization.turningPoints", Object.keys(TURNING_POINTS)),
+		...under("organization.facets", IMAGE_FACETS),
+		...under("organization.levels", Object.keys(IMAGE_LEVELS)),
+		...under("organization.sites", Object.keys(SITES)),
+		...under("organization.siteRequests", Object.keys(SITES)),
+		...under("organization.pools", ["none", ...AGENCY_POOLS.map((pool) => pool.key)]),
+		...under("organization.warnings", ORGANIZATION_WARNINGS),
+		...under("organization", MEMBERSHIP_LINES)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
@@ -232,7 +276,8 @@ describe("localization", () => {
 		"spycraft.agent.tabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
-		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes"
+		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.organization.tabs",
+		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

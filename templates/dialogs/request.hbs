@@ -32,6 +32,17 @@
 			</select>
 		</div>
 	</div>
+	{{#if siteOptions}}
+	<div class="form-group">
+		<label for="spycraft-request-site">{{localize "spycraft.request.site"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-site" name="site">
+				{{selectOptions siteOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.request.siteHint"}}</p>
+	</div>
+	{{/if}}
 	<label class="spycraft-checkbox"><input type="checkbox" name="delayed"> {{localize "spycraft.request.delayed"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="cash"> {{localize "spycraft.request.cash"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="electronic"> {{localize "spycraft.request.electronic"}}</label>

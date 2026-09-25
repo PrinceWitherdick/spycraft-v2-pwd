@@ -6,6 +6,7 @@ import {
 	spendGcDice,
 	spendRollerDice
 } from "../actions/action-dice.js";
+import { boostBonus } from "../actions/membership.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft } from "../rules/check-card.js";
 import { formatRanges } from "../rules/checks.js";
@@ -310,6 +311,8 @@ async function spendOn(message, { payer, count, change }) {
 /**
  * Boost the roll with one of the roller's dice, which explodes (p63), or two
  * when an ability doubles them (p65). An NPC's boost comes from the GC's pool.
+ * A check one of the roller's organization's turning points supports adds +2
+ * to each die (p392).
  * @param {ChatMessage} message
  * @param {Actor} actor
  */
@@ -321,7 +324,7 @@ async function boost(message, actor) {
 		count: 1,
 		change: async () => {
 			const roll = await rollActionDice({
-				count: 1, die, bonus, dramatic, explode, perDie: state?.perDie ?? 1
+				count: 1, die, bonus: bonus + boostBonus(actor, state), dramatic, explode, perDie: state?.perDie ?? 1
 			});
 			await showDice(roll, message);
 			return { type: "boost", total: roll.total };

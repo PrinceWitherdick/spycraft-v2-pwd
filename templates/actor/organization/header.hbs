@@ -1,0 +1,44 @@
+<div class="spycraft-agent-top">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			<p class="spycraft-header__type" data-tooltip="{{localize 'spycraft.organization.poolHint'}}">{{header.pool}}</p>
+		</div>
+		<div class="spycraft-header__stats">
+			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.organization.totalHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.organization.total"}}</span>
+				<span class="spycraft-stat__value">{{system.total}}</span>
+			</div>
+			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.organization.marketValueHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.organization.marketValue"}}</span>
+				<span class="spycraft-stat__value">{{header.marketValue}}</span>
+			</div>
+		</div>
+	</header>
+	<div class="spycraft-organization__ratings">
+		{{#each ratings}}
+		<label class="spycraft-stat">
+			<span class="spycraft-stat__label">{{label}}</span>
+			<span class="spycraft-stat__value"><input type="number" name="system.ratings.{{key}}" value="{{value}}" min="0" max="10" step="1"></span>
+		</label>
+		{{/each}}
+	</div>
+	<p class="spycraft-button-row">
+		{{#if isGM}}
+		<button type="button" class="spycraft-button" data-action="grantGoalDice" {{#if system.goalDiceGranted}}disabled{{/if}} data-tooltip="{{localize 'spycraft.organization.grantDiceHint'}}"><i class="fa-solid fa-dice" inert></i> {{goalDiceLabel}}</button>
+		<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.organization.grantedHint'}}"><input type="checkbox" name="system.goalDiceGranted" {{checked system.goalDiceGranted}}> {{localize "spycraft.organization.granted"}}</label>
+		{{/if}}
+		<button type="button" class="spycraft-button" data-action="expand" data-tooltip="{{localize 'spycraft.organization.expandHint'}}"><i class="fa-solid fa-chart-line" inert></i> {{localize "spycraft.organization.expand"}}</button>
+		{{#if isGM}}{{#if system.canSpinOff}}
+		<button type="button" class="spycraft-button" data-action="spinOff" data-tooltip="{{localize 'spycraft.organization.spinOffHint'}}"><i class="fa-solid fa-code-branch" inert></i> {{localize "spycraft.organization.spinOff"}}</button>
+		{{/if}}{{/if}}
+	</p>
+	{{#if header.warnings.length}}
+	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
+		{{#each header.warnings}}
+		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

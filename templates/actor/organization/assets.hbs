@@ -1,0 +1,88 @@
+<section class="tab spycraft-tab {{tabs.assets.cssClass}}" data-tab="assets" data-group="primary">
+	{{!-- Image, Sites and Tools (p394–396). --}}
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.imageHeading"}}</h2>
+		<p class="spycraft-hint">{{imageLine}}</p>
+		<table class="spycraft-table spycraft-organization__list">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.organization.facet"}}</th>
+					<th scope="col">{{localize "spycraft.organization.awareness"}}</th>
+					<th scope="col">{{localize "spycraft.checks.canvassArea"}}</th>
+					<th scope="col">{{localize "spycraft.checks.research"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each facets}}
+				<tr>
+					<th scope="row">{{label}}</th>
+					<td><select name="system.image.{{key}}" aria-label="{{label}}">{{selectOptions @root.levelOptions selected=level}}</select></td>
+					<td>{{canvass}}</td>
+					<td>{{research}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<table class="spycraft-table spycraft-organization__picks">
+			<caption>{{localize "spycraft.organization.picksCaption"}}</caption>
+			<thead>
+				<tr>
+					<th scope="col"></th>
+					<th scope="col">{{localize "spycraft.organization.coverIdentity"}}</th>
+					<th scope="col">{{localize "spycraft.organization.legalImmunity"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each picks}}
+				<tr><th scope="row">{{label}}</th><td>{{coverIdentity}}</td><td>{{legalImmunity}}</td></tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.sitesHeading"}}</h2>
+		<p class="spycraft-hint">{{sitesLine}}</p>
+		<table class="spycraft-table spycraft-organization__list">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.organization.site"}}</th>
+					<th scope="col">{{localize "spycraft.organization.siteName"}}</th>
+					<th scope="col">{{localize "spycraft.organization.requests"}}</th>
+					<th scope="col">{{localize "spycraft.organization.operational"}}</th>
+					<th scope="col"></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each sites}}
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
+					<td><select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select></td>
+					<td><input type="text" name="system.sites.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.organization.siteName'}}" autocomplete="off"></td>
+					<td>{{request}} <span class="spycraft-muted">({{categories}})</span></td>
+					<td><input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}"></td>
+					<td class="spycraft-row-buttons">
+						{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="deleteEntry" data-list="sites" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<p class="spycraft-hint">{{localize "spycraft.organization.sitesHint"}}</p>
+		{{#if editable}}
+		<p class="spycraft-button-row">
+			<button type="button" class="spycraft-button" data-action="addEntry" data-list="sites"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.organization.addSite"}}</button>
+		</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.toolsHeading"}}</h2>
+		<p class="spycraft-hint">{{toolsLine}}</p>
+		<div class="spycraft-organization__tools">
+			{{#each tools}}
+			<label>{{label}} <select name="system.tools.{{key}}" data-dtype="Number">{{selectOptions @root.caliberOptions selected=value}}</select></label>
+			{{/each}}
+		</div>
+		<p class="spycraft-hint">{{localize "spycraft.organization.toolsHint"}}</p>
+	</section>
+</section>

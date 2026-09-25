@@ -1,0 +1,167 @@
+{
+	"_id": "0bf86c9582eaa39d",
+	"_key": "!actors!0bf86c9582eaa39d",
+	"name": "Global Protectorate",
+	"type": "organization",
+	"img": "icons/svg/city.svg",
+	"system": {
+		"ratings": {
+			"goals": 7,
+			"history": 7,
+			"image": 9,
+			"sites": 10,
+			"tools": 10
+		},
+		"goals": [
+			{
+				"key": "greed",
+				"means": ""
+			},
+			{
+				"key": "meddling",
+				"means": ""
+			},
+			{
+				"key": "megalomania",
+				"means": ""
+			},
+			{
+				"key": "redemption",
+				"means": ""
+			},
+			{
+				"key": "secrecy",
+				"means": ""
+			},
+			{
+				"key": "stability",
+				"means": ""
+			},
+			{
+				"key": "visionaries",
+				"means": ""
+			}
+		],
+		"turningPoints": [
+			{
+				"key": "decline",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "enemies",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "goldenAge",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "greatLeader",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "growth",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "triumphant",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "victory",
+				"check": "",
+				"details": ""
+			}
+		],
+		"image": {
+			"goals": "mysterious",
+			"methods": "secretive",
+			"leaders": "mysterious",
+			"members": "mysterious",
+			"sites": "mysterious"
+		},
+		"sites": [
+			{
+				"key": "armory",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "advancedGarage",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "advancedLab",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "classroom",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "hotLab",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "motorPool",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "prison",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "recordsOffice",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "satelliteNetwork",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "trainingGround",
+				"name": "",
+				"operational": true
+			}
+		],
+		"tools": {
+			"E": 5,
+			"G": 5,
+			"R": 5,
+			"S": 4,
+			"T": 5,
+			"V": 5,
+			"W": 5
+		},
+		"parent": "",
+		"goalDiceGranted": false,
+		"notes": "<p>A worldwide power that almost nobody believes exists, reaching into every part of society. With 43 total Ratings it tops Table 6.22. Its Triumphant turning point has no check until the GC picks one.</p>",
+		"source": "Spycraft 2.0 Rulebook p397"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Global Protectorate",
+		"actorLink": true
+	},
+	"folder": null,
+	"sort": 400000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,46 @@
+<section class="tab spycraft-tab {{tabs.disposition.cssClass}}" data-tab="disposition" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.disposition.title"}}</h2>
+		{{#if disposition.immune}}
+		<p class="spycraft-placeholder">{{localize "spycraft.disposition.immune"}}</p>
+		{{else if disposition.rows.length}}
+		<table class="spycraft-table spycraft-disposition">
+			<thead>
+				<tr>
+					<th>{{localize "spycraft.disposition.agent"}}</th>
+					<th>{{localize "spycraft.disposition.grade"}}</th>
+					<th data-tooltip="{{localize 'spycraft.disposition.intimacyHint'}}">{{localize "spycraft.disposition.intimacy"}}</th>
+					<th data-tooltip="{{localize 'spycraft.disposition.fondnessHint'}}">{{localize "spycraft.disposition.fondness"}}</th>
+					<th data-tooltip="{{localize 'spycraft.disposition.loyaltyHint'}}">{{localize "spycraft.disposition.loyalty"}}</th>
+					<th data-tooltip="{{localize 'spycraft.disposition.combatHint'}}">{{localize "spycraft.disposition.combat"}}</th>
+					<th data-tooltip="{{localize 'spycraft.disposition.priorityHint'}}">{{localize "spycraft.disposition.priority"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each disposition.rows}}
+				<tr data-agent-id="{{id}}">
+					<td><img src="{{img}}" alt="" width="24" height="24"> {{name}}</td>
+					<td>
+						<select data-disposition aria-label="{{localize 'spycraft.disposition.grade'}}" {{#unless @root.editable}}disabled{{/unless}}>
+							{{selectOptions @root.disposition.gradeOptions selected=grade}}
+						</select>
+						{{#if start}}<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.disposition.startHint'}}">{{start}}</span>{{/if}}
+					</td>
+					<td>{{intimacy}}</td>
+					<td>{{fondness}}</td>
+					<td>{{loyalty}}</td>
+					<td>{{combat}}</td>
+					<td>{{priority}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<p class="hint">{{localize "spycraft.disposition.limitHint"}}</p>
+		{{#if @root.isGM}}
+		<button type="button" data-action="joinCombat"><i class="fa-solid fa-hand-fist" inert></i> {{localize "spycraft.disposition.rollJoin"}}</button>
+		{{/if}}
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.disposition.noAgents"}}</p>
+		{{/if}}
+	</section>
+</section>

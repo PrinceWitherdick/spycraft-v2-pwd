@@ -2190,3 +2190,72 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	white-space: pre-line;
 }
 
+/* Organizations (M9) */
+
+.spycraft .spycraft-organization__ratings {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+
+.spycraft .spycraft-organization__ratings input {
+	width: 3.5rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-organization__list select,
+.spycraft .spycraft-organization__list input[type="text"] {
+	width: 100%;
+}
+
+.spycraft .spycraft-organization__picks {
+	margin-top: 0.5rem;
+}
+
+.spycraft .spycraft-organization__picks caption {
+	text-align: start;
+	font-weight: bold;
+}
+
+.spycraft .spycraft-organization__tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.35rem 0.5rem;
+}
+
+.spycraft .spycraft-organization__tools > label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-organization__portrait {
+	width: 1.5rem;
+	height: 1.5rem;
+	border: none;
+	vertical-align: middle;
+	object-fit: cover;
+}
+
+.spycraft .spycraft-membership__lines {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.2rem 0.75rem;
+	margin: 0.5rem 0 0;
+}
+
+.spycraft .spycraft-membership__lines dt {
+	font-weight: bold;
+}
+
+.spycraft .spycraft-membership__lines dd {
+	margin: 0;
+}
+
+.spycraft .spycraft-card__list {
+	margin: 0.25rem 0;
+	padding-inline-start: 1.25rem;
+}
+

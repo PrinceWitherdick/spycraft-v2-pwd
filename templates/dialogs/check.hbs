@@ -20,10 +20,12 @@
 	</div>
 	{{/if}}
 
-	{{#if hasFortes}}
+	{{#if forteOptions}}
 	<div class="form-group">
 		<label for="spycraft-check-forte">{{localize "spycraft.check.forte"}}</label>
-		<div class="form-fields"><input id="spycraft-check-forte" type="checkbox" name="forte"></div>
+		<div class="form-fields">
+			<select id="spycraft-check-forte" name="forte">{{selectOptions forteOptions valueAttr="value" labelAttr="label"}}</select>
+		</div>
 	</div>
 	{{/if}}
 
@@ -65,9 +67,33 @@
 		{{/each}}
 	</fieldset>
 
+	{{#if target}}
+	<div class="form-group">
+		<label for="spycraft-check-disposition">{{localize "spycraft.disposition.useOnCheck" name=target.name grade=target.grade}}</label>
+		<div class="form-fields"><input id="spycraft-check-disposition" type="checkbox" name="useDisposition" checked></div>
+		<p class="hint">{{localize "spycraft.disposition.useOnCheckHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if imageTarget}}
+	<div class="form-group">
+		<label for="spycraft-check-organization">{{localize "spycraft.organization.targetLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-organization" name="targetOrganization">
+				{{selectOptions imageTarget.organizationOptions valueAttr="value" labelAttr="label"}}
+			</select>
+			<select name="targetFacet" aria-label="{{localize 'spycraft.organization.facet'}}">
+				{{selectOptions imageTarget.facetOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.organization.targetHint"}}</p>
+	</div>
+	{{/if}}
+
 	<div class="form-group">
 		<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields"><input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+		{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
 	</div>
 
 	{{#unless noTake}}

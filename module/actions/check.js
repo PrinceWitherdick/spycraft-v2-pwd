@@ -10,8 +10,13 @@ import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS } from "../rules/npc-qualities.js";
+import { campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
+import { IMAGE_CHECKS, IMAGE_FACETS, imageCheck } from "../rules/organizations.js";
 import { templatePath } from "../system-id.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
+import { activeCampaign } from "./campaign.js";
+import { dispositionFor, targetedNpc } from "./disposition.js";
+import { organizationById, organizationOptions } from "./membership.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -251,10 +256,12 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
  *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
  *   without a `prompt` is the round's opposed check.
+ * @param {{modifier: number, error: number}} [options.organization] What building an organization's
+ *   investment and value do to its Economy check (Table 2.39, p152).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -273,12 +280,34 @@ export async function rollSkillCheck(actor, skill, {
 	// A conflict's Twist may name an attribute the skill doesn't list (p369).
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
 	const focuses = [...(data.focuses ?? [])];
+	// Each forte by its focus and the part of it studied (p100).
+	const fortes = [...(data.fortes ?? [])].map((forte, index) => ({
+		value: String(index + 1),
+		label: [forte.focus, forte.detail].filter(Boolean).join(": ")
+	}));
 	const dice = rollerDice(actor);
 	const firstAttribute = preselected?.attributes[0] ?? config.attributes[0];
 	const allowedAttributes = [...(preselected?.attributes ?? config.attributes), ...(extraAttribute ? [extraAttribute] : [])];
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : firstAttribute;
+	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
+	const npc = actor.type === "agent" ? targetedNpc() : null;
+	const target = npc && !npc.system.dispositionImmune
+		? { name: npc.name, grade: t(`spycraft.disposition.grades.${npc.system.dispositionToward(actor.id)}`) }
+		: null;
+	const campaign = activeCampaign();
+	const dcShift = campaignDcShift(campaign, { medicine: skill === "medicine" });
+	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
+	const imageTarget = checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)) ? {
+		organizationOptions: organizationOptions({ none: "spycraft.organization.noTarget" }),
+		facetOptions: IMAGE_FACETS.map((facet) => ({ value: facet, label: t(`spycraft.organization.facets.${facet}`) }))
+	} : null;
 
 	const form = await formDialog("check", {
+		target,
+		imageTarget,
+		campaignDc: !dcShift.change ? ""
+			: dcShift.minimum === null ? t("spycraft.campaign.dcShift", { change: signed(dcShift.change) })
+				: t("spycraft.campaign.dcShiftFloor", { change: signed(dcShift.change), minimum: dcShift.minimum }),
 		checkOptions: checkChoices(skill, "", { only, extraAttribute }),
 		checkChoice: `${preselected?.key ?? UNTYPED}|${choiceAttribute}`,
 		dc: presetDc ?? "",
@@ -287,7 +316,8 @@ export async function rollSkillCheck(actor, skill, {
 		focusSkill: config.focus,
 		focusOptions: [...focuses.map((focus) => ({ value: focus, label: focus })), { value: NO_FOCUS, label: t("spycraft.check.noFocus") }],
 		focusChoice: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS),
-		hasFortes: (data.fortes?.size ?? 0) > 0,
+		// Only one forte counts on a check (p100).
+		forteOptions: fortes.length ? [{ value: "", label: t("spycraft.check.noForte") }, ...fortes] : null,
 		modeOptions: { active: "spycraft.check.modes.active", secret: "spycraft.check.modes.secret", passive: "spycraft.check.modes.passive" },
 		synergyOptions: [
 			{ value: "auto", label: t("spycraft.check.synergyAuto") },
@@ -319,6 +349,15 @@ export async function rollSkillCheck(actor, skill, {
 		return null;
 	}
 	const quality = qualityChoices(actor, row);
+	// Campaign qualities (p408–410) and the target's disposition (p459).
+	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
+	const fromCampaign = campaignCheck(campaign, { skill, attribute, scores });
+	const disposition = form.useDisposition ? dispositionFor(actor, npc, skill, row?.key ?? null) : null;
+	const targeted = organizationById(form.targetOrganization);
+	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
+	let dc = parseDc(form.dc);
+	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
+	else if (image && dc !== null) dc += image.dc;
 	const choices = {
 		mode,
 		// An empty choice may come back as "" or null.
@@ -339,7 +378,12 @@ export async function rollSkillCheck(actor, skill, {
 		...quality,
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
-		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0)
+		disposition: disposition?.modifier ?? 0,
+		threatIncrease: disposition?.threat ?? 0,
+		organization: organization?.modifier ?? 0,
+		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
+			+ (organization?.error ?? 0) + (image?.error ?? 0),
+		campaign: fromCampaign.choices
 	};
 	const assembled = assembleCheck({
 		skill: { ...data, focusSkill: config.focus },
@@ -357,7 +401,8 @@ export async function rollSkillCheck(actor, skill, {
 			tags: row?.tags ?? [],
 			mode: assembled.mode,
 			opposed: Boolean(role?.opposed),
-			cooperative: Boolean(role?.cooperative)
+			cooperative: Boolean(role?.cooperative),
+			noTake10: fromCampaign.noTake10
 		});
 		if (!allowed.allowed) {
 			warn(`spycraft.check.cantTake.${allowed.reason}`, { take });
@@ -380,7 +425,11 @@ export async function rollSkillCheck(actor, skill, {
 		hailMaryCost,
 		natural,
 		take,
-		dc: parseDc(form.dc),
+		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409).
+		dc: campaignDc(dc, campaign, { medicine: skill === "medicine" }),
+		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
+		triumphAt: fromCampaign.triumphAt,
+		errorLimit: fromCampaign.errorLimit,
 		// An ability that doubles action dice rolls 2 per die spent, never more (p65).
 		perDie: form.doubled ? 2 : 1,
 		// A standard NPC's threats stay threats unless it's a prodigy (p450, p454).

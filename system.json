@@ -103,6 +103,13 @@
       "path": "packs/npcs",
       "type": "Actor",
       "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "organizations",
+      "label": "Sample Agencies",
+      "path": "packs/organizations",
+      "type": "Actor",
+      "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
     }
   ],
   "packFolders": [
@@ -119,7 +126,7 @@
     {
       "name": "Spycraft 2.0: Game Control",
       "sorting": "m",
-      "packs": ["npcs"]
+      "packs": ["npcs", "organizations"]
     }
   ],
   "documentTypes": {
@@ -131,6 +138,9 @@
         "htmlFields": ["notes"]
       },
       "vehicle": {
+        "htmlFields": ["notes"]
+      },
+      "organization": {
         "htmlFields": ["notes"]
       }
     },

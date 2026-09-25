@@ -1,0 +1,92 @@
+{
+	"_id": "91991e35a3ea263e",
+	"_key": "!actors!91991e35a3ea263e",
+	"name": "Isolated Cell",
+	"type": "organization",
+	"img": "icons/svg/city.svg",
+	"system": {
+		"ratings": {
+			"goals": 2,
+			"history": 4,
+			"image": 5,
+			"sites": 2,
+			"tools": 5
+		},
+		"goals": [
+			{
+				"key": "counter",
+				"means": ""
+			},
+			{
+				"key": "reconstruction",
+				"means": ""
+			}
+		],
+		"turningPoints": [
+			{
+				"key": "betrayal",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "darkDays",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "enemies",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "greatLeader",
+				"check": "",
+				"details": ""
+			}
+		],
+		"image": {
+			"goals": "recorded",
+			"methods": "secretive",
+			"leaders": "secretive",
+			"members": "mysterious",
+			"sites": "secretive"
+		},
+		"sites": [
+			{
+				"key": "classroom",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "hospital",
+				"name": "",
+				"operational": true
+			}
+		],
+		"tools": {
+			"E": 3,
+			"G": 3,
+			"R": 4,
+			"S": 4,
+			"T": 4,
+			"V": 2,
+			"W": 4
+		},
+		"parent": "",
+		"goalDiceGranted": false,
+		"notes": "<p>A small Agency on its own: cut off from support, rebuilding after a betrayal, and hiding its people well. At 18 total Ratings it sits at the bottom of Table 6.22.</p>",
+		"source": "Spycraft 2.0 Rulebook p396"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Isolated Cell",
+		"actorLink": true
+	},
+	"folder": null,
+	"sort": 100000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,21 @@
+<div class="spycraft-org-dialog">
+	<p class="hint">{{localize "spycraft.organization.expandRule" value=value}}</p>
+	<div class="form-group">
+		<label for="spycraft-org-agent">{{localize "spycraft.organization.roller"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-org-agent" name="agent">
+				{{selectOptions agentOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-org-investment">{{localize "spycraft.organization.investmentLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-org-investment" name="investment">
+				{{selectOptions investmentOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<label class="spycraft-checkbox"><input type="checkbox" name="founding"> {{localize "spycraft.organization.founding"}}</label>
+	<p class="hint">{{localize "spycraft.organization.expandResult"}}</p>
+</div>

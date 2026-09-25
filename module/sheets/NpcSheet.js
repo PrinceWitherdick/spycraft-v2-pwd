@@ -1,8 +1,11 @@
+import { playerAgents } from "../actions/action-dice.js";
+import { rollJoinCombat, setDisposition } from "../actions/disposition.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
+import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, startingEquipment } from "../rules/npc.js";
 import {
 	ENTRY_QUALITIES,
@@ -16,8 +19,9 @@ import {
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, enrichNotes, healthFormData } from "./actor-sheets.js";
+import { actorSheetActions, enrichNotes, healthFormData, listFormData } from "./actor-sheets.js";
 import { combatActions, combatContext } from "./combat-context.js";
+import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -84,6 +88,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			deleteSkilled: NpcSheet.#onDeleteSkilled,
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
+			joinCombat: NpcSheet.#onJoinCombat,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -95,6 +100,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		build: { template: templatePath("actor/npc/build.hbs"), scrollable: [""] },
 		combat: { template: templatePath("actor/npc/combat.hbs"), scrollable: [""] },
 		skills: { template: templatePath("actor/npc/skills.hbs"), scrollable: [""] },
+		disposition: { template: templatePath("actor/npc/disposition.hbs"), scrollable: [""] },
 		notes: { template: templatePath("actor/notes.hbs"), scrollable: [""] }
 	};
 
@@ -106,6 +112,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				{ id: "combat", icon: "fa-solid fa-crosshairs" },
 				{ id: "skills", icon: "fa-solid fa-list-check" },
 				{ id: "build", icon: "fa-solid fa-sliders" },
+				{ id: "disposition", icon: "fa-solid fa-handshake" },
 				{ id: "notes", icon: "fa-solid fa-book-open" }
 			]
 		}
@@ -123,6 +130,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			actor,
 			system,
 			header: this.#headerContext(),
+			membership: membershipContext(actor),
 			missionLevel: system.threatLevels.met,
 			categoryOptions: fixed.categoryOptions,
 			tierOptions: fixed.tierOptions,
@@ -171,8 +179,39 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			combat: combatContext(actor),
 			knowledge: signed(system.knowledge),
 			skills: this.#skillsContext(),
+			disposition: this.#dispositionContext(),
+			isGM: game.user.isGM,
 			enrichedNotes: await enrichNotes(actor)
 		});
+	}
+
+	/** How the NPC feels about each agent, and what that does (Table 7.14, p459). */
+	#dispositionContext() {
+		const system = this.actor.system;
+		const grade = (key) => t(`spycraft.disposition.grades.${key}`);
+		const range = (entry, kind) => (entry[kind] ? t(`spycraft.disposition.${kind}Range`, { value: entry[kind] }) : "");
+		const cell = (entry, kind) => [signed(entry.modifier), range(entry, kind)].filter(Boolean).join(" · ");
+		return {
+			immune: system.dispositionImmune,
+			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
+			rows: playerAgents().map((agent) => {
+				const key = system.dispositionToward(agent.id);
+				const row = DISPOSITIONS[key];
+				const start = system.dispositions.find((entry) => entry.actor === agent.id)?.start;
+				return {
+					id: agent.id,
+					name: agent.name,
+					img: agent.img,
+					grade: key,
+					start: start && start !== key ? t("spycraft.disposition.startedAt", { grade: grade(start) }) : "",
+					intimacy: cell(row.intimacy, "error"),
+					fondness: cell(row.fondness, row.fondness.threat ? "threat" : "error"),
+					loyalty: row.loyalty,
+					combat: `${row.combat.dc ?? t("spycraft.disposition.triumphOnly")} / ${row.combat.join}`,
+					priority: `×${Math.round(row.priority * 100) / 100}`
+				};
+			})
+		};
 	}
 
 	/** The header: type, Threat Level, XP and anything to check. */
@@ -367,15 +406,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		const data = healthFormData(this.actor, super._processFormData(event, form, formData));
-		for (const path of ENTRY_LISTS) {
-			const changes = data.system?.[path];
-			if (!changes || Array.isArray(changes)) continue;
-			const list = foundry.utils.deepClone(this.actor.system._source[path]);
-			for (const [index, change] of Object.entries(changes)) if (list[index]) Object.assign(list[index], change);
-			data.system[path] = list;
-		}
-		return data;
+		return listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS);
 	}
 
 	/**
@@ -442,4 +473,32 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static async #onImportStatBlock() {
 		await importStatBlock(this.actor);
 	}
+
+	static async #onJoinCombat() {
+		await rollJoinCombat(this.actor);
+	}
+
+	/**
+	 * Disposition selects change the stored list directly, since a shift is
+	 * held to 2 grades a mission (p459); the GM may hold Shift to set it outright.
+	 * @override
+	 */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		for (const select of this.element.querySelectorAll("select[data-disposition]")) {
+			select.addEventListener("change", async (event) => {
+				event.stopPropagation();
+				const agentId = select.closest("[data-agent-id]")?.dataset.agentId;
+				// The update re-renders the sheet; only a refused or held-back change needs the select put back.
+				const set = await setDisposition(this.actor, agentId, select.value, { force: game.user.isGM && this.#forceDisposition });
+				if (set !== select.value) this.render();
+			});
+			select.addEventListener("pointerdown", (event) => {
+				this.#forceDisposition = event.shiftKey;
+			});
+		}
+	}
+
+	/** Whether the GM held Shift while choosing a disposition. */
+	#forceDisposition = false;
 }

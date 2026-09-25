@@ -1,0 +1,21 @@
+{{!-- The organization an agent or NPC belongs to (p391–396), and what it gives them. --}}
+<section class="spycraft-panel spycraft-membership">
+	<h2 class="spycraft-heading">{{localize "spycraft.organization.membership"}}</h2>
+	<div class="spycraft-lines">
+		<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.membershipHint'}}">
+			<select name="system.organization.id">{{selectOptions membership.options selected=membership.id valueAttr="value" labelAttr="label"}}</select>
+			<span class="spycraft-line__caption">{{localize "spycraft.organization.organization"}}</span>
+		</label>
+		{{#if membership.id}}
+		<label class="spycraft-line" data-tooltip="{{localize 'spycraft.organization.leaderHint'}}">
+			<input type="checkbox" name="system.organization.leader" {{checked membership.leader}}>
+			<span class="spycraft-line__caption">{{localize "spycraft.organization.leader"}}</span>
+		</label>
+		{{/if}}
+	</div>
+	{{#if membership.lines.length}}
+	<dl class="spycraft-membership__lines">
+		{{#each membership.lines}}<dt>{{label}}</dt><dd>{{text}}</dd>{{/each}}
+	</dl>
+	{{/if}}
+</section>

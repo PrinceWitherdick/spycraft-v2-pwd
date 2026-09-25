@@ -12,6 +12,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",
 	"spycraft-injuries": "actor/injuries.hbs",
+	"spycraft-membership": "actor/membership.hbs",
 	"spycraft-notes": "actor/notes-editor.hbs"
 });
 
@@ -58,6 +59,25 @@ export function healthFormData(actor, data) {
 		if (value === undefined) continue;
 		delete data.system[track].value;
 		if (Number.isFinite(value)) foundry.utils.mergeObject(data, actor.system.healthUpdate(track, value));
+	}
+	return data;
+}
+
+/**
+ * Form data with list rows, which come back keyed by index, merged into the
+ * stored lists so the lists are written whole. For a sheet's _processFormData.
+ * @param {Actor} actor
+ * @param {object} data The expanded form data, changed in place.
+ * @param {string[]} paths The lists under `system`.
+ * @returns {object} The same data.
+ */
+export function listFormData(actor, data, paths) {
+	for (const path of paths) {
+		const changes = data.system?.[path];
+		if (!changes || Array.isArray(changes)) continue;
+		const list = foundry.utils.deepClone(actor.system._source[path]);
+		for (const [index, change] of Object.entries(changes)) if (list[index]) Object.assign(list[index], change);
+		data.system[path] = list;
 	}
 	return data;
 }

@@ -1,9 +1,11 @@
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
+import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "../rules/disposition.js";
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
 import { NPC_QUALITIES } from "../rules/npc-qualities.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
 import { countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import { membershipField } from "./organization.js";
 
 const fields = foundry.data.fields;
 
@@ -80,6 +82,15 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			stress: countField(),
 			subdual: countField(),
 			injuries: injuriesField(),
+			// How it feels about each agent, by actor id (p459); `start` is where the mission began, which
+			// no shift may move more than 2 grades from.
+			dispositions: new fields.ArrayField(new fields.SchemaField({
+				actor: new fields.StringField({ required: true, blank: false }),
+				grade: new fields.StringField({ required: true, initial: DEFAULT_DISPOSITION, choices: DISPOSITION_ORDER }),
+				start: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...DISPOSITION_ORDER] })
+			})),
+			// The organization it belongs to (p391), whose turning points help its boosts (p392).
+			organization: membershipField(),
 			notes: htmlField(),
 			// Where a compendium NPC comes from, e.g. "Spycraft 2.0 Rulebook p455" (OGL §8).
 			source: textField()
@@ -114,6 +125,29 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 	 */
 	healthUpdate(track, value) {
 		return healthUpdate(this, track, value);
+	}
+
+	/** @returns {boolean} A character: it rolls checks and suffers stress and conditions. */
+	get isCharacter() {
+		return true;
+	}
+
+	/** @returns {"special"|"standard"} How it takes damage (module/actions/damage.js). */
+	get damageKind() {
+		return this.special ? "special" : "standard";
+	}
+
+	/** @returns {boolean} Villains ignore disposition (p459). */
+	get dispositionImmune() {
+		return (this.villain ?? "standard") !== "standard";
+	}
+
+	/**
+	 * @param {string} actorId An agent's id.
+	 * @returns {string} This NPC's disposition toward them; neutral until something shifts it (p459).
+	 */
+	dispositionToward(actorId) {
+		return dispositionOrNeutral(this.dispositions.find((entry) => entry.actor === actorId)?.grade);
 	}
 
 	/**

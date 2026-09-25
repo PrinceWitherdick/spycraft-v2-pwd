@@ -1,4 +1,5 @@
 import { formDialog } from "../actions/check.js";
+import { RATINGS } from "../rules/organizations.js";
 import {
 	advantageEntry,
 	canTwist,
@@ -47,9 +48,6 @@ import {
 import { CONFLICT_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
-
-/** Organization Ratings (p391–396). */
-const RATINGS = Object.freeze(["goals", "history", "image", "sites", "tools"]);
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
@@ -147,7 +145,9 @@ function setupFields(conflict) {
 function sideFields(conflict, key) {
 	const side = conflict.sides[key];
 	const p = (path) => `sides.${key}.${path}`;
-	const rollers = side.actors.map((uuid) => ({ value: uuid, label: fromUuidSync(uuid)?.name ?? uuid }));
+	// Only characters roll; a vehicle's driver rolls for it (p366), and an organization never does (p391).
+	const rollers = side.actors.map((uuid) => fromUuidSync(uuid)).filter((actor) => actor?.system?.isCharacter)
+		.map((actor) => ({ value: actor.uuid, label: actor.name }));
 	const fields = [
 		field(p("label"), "text", side.label),
 		field(p("roller"), "select", side.roller, { options: [{ value: "", label: t("spycraft.conflict.flatSide") }, ...rollers] }),
@@ -493,17 +493,19 @@ export class ConflictTracker extends SingletonApp {
 		this.render();
 	}
 
-	/** Start a conflict from the actors on the scene and the world's agents (GM). */
+	/** Start a conflict from the actors on the scene, the world's agents and its organizations (GM). */
 	static async #onNew() {
 		const seen = new Set();
 		const candidates = [];
 		const add = (actor) => {
-			if (!actor || seen.has(actor.uuid) || !["agent", "npc", "vehicle"].includes(actor.type)) return;
+			if (!actor || seen.has(actor.uuid) || !["agent", "npc", "vehicle", "organization"].includes(actor.type)) return;
 			seen.add(actor.uuid);
 			candidates.push({ uuid: actor.uuid, name: actor.name, img: actor.img });
 		};
 		for (const token of canvas?.scene?.tokens ?? []) add(token.actor);
 		for (const actor of game.actors.filter((entry) => entry.type === "agent")) add(actor);
+		// An organization on a side gives it its Ratings, as the Prey of an infiltration (p377).
+		for (const actor of game.actors.filter((entry) => entry.type === "organization")) add(actor);
 		const form = await formDialog("new-conflict", {
 			typeOptions: choices(CONFLICT_KEYS, "spycraft.conflict.types"),
 			candidates

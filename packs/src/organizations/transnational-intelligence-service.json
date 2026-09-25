@@ -1,0 +1,140 @@
+{
+	"_id": "569bb458113c5fe2",
+	"_key": "!actors!569bb458113c5fe2",
+	"name": "Transnational Intelligence Service",
+	"type": "organization",
+	"img": "icons/svg/city.svg",
+	"system": {
+		"ratings": {
+			"goals": 4,
+			"history": 7,
+			"image": 7,
+			"sites": 7,
+			"tools": 7
+		},
+		"goals": [
+			{
+				"key": "counter",
+				"means": ""
+			},
+			{
+				"key": "grail",
+				"means": ""
+			},
+			{
+				"key": "revelation",
+				"means": ""
+			},
+			{
+				"key": "stability",
+				"means": ""
+			}
+		],
+		"turningPoints": [
+			{
+				"key": "allies",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "enemies",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "foolishness",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "greatLeader",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "respected",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "riseFromTheAshes",
+				"check": "",
+				"details": ""
+			},
+			{
+				"key": "rivals",
+				"check": "",
+				"details": ""
+			}
+		],
+		"image": {
+			"goals": "renowned",
+			"methods": "prominent",
+			"leaders": "mysterious",
+			"members": "secretive",
+			"sites": "secretive"
+		},
+		"sites": [
+			{
+				"key": "armory",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "comsecCenter",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "lawOffices",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "mediaStudio",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "prison",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "recordsOffice",
+				"name": "",
+				"operational": true
+			},
+			{
+				"key": "trainingGround",
+				"name": "",
+				"operational": true
+			}
+		],
+		"tools": {
+			"E": 4,
+			"G": 4,
+			"R": 4,
+			"S": 4,
+			"T": 4,
+			"V": 4,
+			"W": 4
+		},
+		"parent": "",
+		"goalDiceGranted": false,
+		"notes": "<p>A service shared by several nations, famous for its aims but careful to keep its leaders unknown. Caliber IV in every category and 32 total Ratings.</p>",
+		"source": "Spycraft 2.0 Rulebook p397"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Transnational Intelligence Service",
+		"actorLink": true
+	},
+	"folder": null,
+	"sort": 300000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

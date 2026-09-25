@@ -3,6 +3,7 @@ import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { awardMission, chargeExposure } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
+import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
@@ -11,6 +12,7 @@ import { registerImportMacro } from "./module/importer/macro.js";
 import * as campaignRules from "./module/rules/campaign-qualities.js";
 import * as dispositionRules from "./module/rules/disposition.js";
 import * as missionRules from "./module/rules/mission.js";
+import * as organizationRules from "./module/rules/organizations.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { registerStatusEffects } from "./module/actions/conditions.js";
 import { registerConflicts, startConflict } from "./module/actions/conflict.js";
@@ -48,6 +50,7 @@ import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from ".
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
+import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
@@ -64,6 +67,7 @@ import {
 	WeaponModel
 } from "./module/data-models/gear.js";
 import { NpcModel } from "./module/data-models/npc.js";
+import { OrganizationModel } from "./module/data-models/organization.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
 import { SYSTEM_ID } from "./module/system-id.js";
@@ -71,7 +75,8 @@ import { SYSTEM_ID } from "./module/system-id.js";
 const ACTOR_MODELS = {
 	agent: AgentModel,
 	npc: NpcModel,
-	vehicle: VehicleModel
+	vehicle: VehicleModel,
+	organization: OrganizationModel
 };
 
 const ITEM_MODELS = {
@@ -101,13 +106,15 @@ Hooks.once("init", () => {
 	CONFIG.Actor.trackableAttributes = {
 		agent: { bar: ["vitality", "wounds"], value: ["stress", "subdual"] },
 		npc: { bar: ["vitality", "wounds"], value: ["sceneDamage", "stress", "subdual"] },
-		vehicle: { bar: [], value: ["failedSaves"] }
+		vehicle: { bar: [], value: ["failedSaves"] },
+		organization: { bar: [], value: [] }
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, AgentSheet, { types: ["agent"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, OrganizationSheet, { types: ["organization"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Item, SYSTEM_ID, SpycraftItemSheet, {
 		types: Object.keys(ITEM_MODELS),
 		makeDefault: true
@@ -134,6 +141,7 @@ Hooks.once("init", () => {
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
 	registerImportMacro();
+	registerOrganizations();
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
@@ -158,7 +166,7 @@ Hooks.once("init", () => {
 		rules: {
 			...coreTables, ...checkRules, ...actionDiceRules, ...combatRules, ...conditionRules, ...damageRules, ...initiativeRules,
 			...npcTables, deriveAgent, deriveNpc, npcXp, parseStatBlock, CHECKS, conflicts: conflictRules, STRATEGIES,
-		campaign: campaignRules, mission: missionRules, disposition: dispositionRules
+		campaign: campaignRules, mission: missionRules, disposition: dispositionRules, organizations: organizationRules
 		},
 		rollSkillCheck,
 		rollKnowledgeCheck,
@@ -177,7 +185,10 @@ Hooks.once("init", () => {
 		importBookText,
 		openBookImport: () => BookImportApp.open(),
 		openLedger: () => MissionLedger.open(),
-		openCampaign: () => CampaignQualitiesApp.open()
+		openCampaign: () => CampaignQualitiesApp.open(),
+		grantGoalDice,
+		expandOrganization,
+		spinOffSubsidiary
 	};
 });
 

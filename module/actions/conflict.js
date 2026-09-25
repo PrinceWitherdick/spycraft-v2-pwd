@@ -41,12 +41,14 @@ import {
 	splitDuration,
 	strategyOptions
 } from "../rules/conflicts.js";
+import { RATINGS } from "../rules/organizations.js";
 import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice } from "./action-dice.js";
 import { rollSkillCheck } from "./check.js";
 import { applyDamage } from "./damage.js";
+import { organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { currentThreatLevel } from "./threat-level.js";
 
@@ -538,7 +540,9 @@ async function finish(conflict, winner, reason) {
 // ---------- Setting up ----------
 
 /**
- * A side from the actors taking part, with what can be read from them.
+ * A side from the actors taking part, with what can be read from them. An
+ * organization among them, or else the roller's own, gives the side its
+ * Ratings (p391); it never rolls.
  * @param {string} type
  * @param {object} input {actors, roller, label, bonus}
  * @returns {object}
@@ -549,7 +553,10 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	const vehicle = found.find((actor) => actor.type === "vehicle") ?? null;
 	const driver = vehicle ? actorOf(vehicle.system.driver) : null;
 	const uuids = [...new Set([...found.map((actor) => actor.uuid), ...(driver ? [driver.uuid] : [])])];
-	const rollerActor = actorOf(roller) ?? driver ?? found.find((actor) => actor.type !== "vehicle") ?? null;
+	const chosen = actorOf(roller);
+	const rollerActor = (chosen?.system.isCharacter ? chosen : null) ?? driver ?? found.find((actor) => actor.system.isCharacter) ?? null;
+	const organization = found.find((actor) => actor.type === "organization") ?? organizationOf(rollerActor);
+	const ratings = organization?.system.ratings;
 	const stats = { acceleration: null, turning: null, top: null, chaseClass: "foot", mode: "foot", computer: null, careerLevel: null };
 	if (vehicle) {
 		const system = vehicle.system;
@@ -577,7 +584,7 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		stats,
 		software: { trace: 0, probe: 0 },
 		covers: ratingsNamed(/cover identity/i),
-		org: { goals: null, history: null, image: null, sites: null, tools: null },
+		org: Object.fromEntries(RATINGS.map((key) => [key, ratings?.[key] ?? null])),
 		twist: 0,
 		elude: 0
 	};
@@ -1060,7 +1067,7 @@ const HANDLERS = {
 async function stressSide(conflict, side, dice) {
 	for (const uuid of conflict.sides[side].actors) {
 		const actor = actorOf(uuid);
-		if (!actor || actor.type === "vehicle") continue;
+		if (!actor?.system.isCharacter) continue;
 		const roll = await new Roll(`${dice}d4`).evaluate();
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.conflict.stressReason", { name: conflict.name }) });
 	}

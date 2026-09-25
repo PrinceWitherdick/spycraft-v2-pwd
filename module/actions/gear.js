@@ -1,4 +1,4 @@
-import { postCard, renderCard } from "../chat/cards.js";
+import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { signed, t, warn } from "../i18n.js";
@@ -13,11 +13,16 @@ import {
 	deliveryTime,
 	requestCalibers
 } from "../rules/gear.js";
+import { liquidationTarget } from "../rules/mission.js";
+import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
-import { agentDice, spendRollerDice } from "./action-dice.js";
+import { agentDice, playerAgents, spendRollerDice } from "./action-dice.js";
+import { refillUpdates } from "./ammo.js";
 import { formDialog } from "./check.js";
+import { startMissionDispositions } from "./disposition.js";
+import { organizationOf } from "./membership.js";
 
 /**
  * The gear system in play (p221–224): Request checks and Gear checks in the
@@ -40,15 +45,17 @@ function controls(actor) {
 }
 
 /**
- * Roll a delivery time from Table 4.5 and apply any divisor (p221–222).
+ * Roll a delivery time from Table 4.5 and apply any divisor (p221–222). An
+ * organization's Site halves it again (p396).
  * @param {string} location A key of DELIVERY_TIMES.
  * @param {"standard"|"delayedDetails"|"electronicFunds"} kind
+ * @param {boolean} [site=false]
  * @returns {Promise<{roll: Roll, text: string}>}
  */
-async function rollDelivery(location, kind) {
+async function rollDelivery(location, kind, site = false) {
 	const { formula, unit } = DELIVERY_TIMES[location] ?? DELIVERY_TIMES.city;
 	const roll = await new Roll(formula).evaluate();
-	const time = deliveryTime(roll.total, kind);
+	const time = site ? siteDeliveryTime(deliveryTime(roll.total, kind)) : deliveryTime(roll.total, kind);
 	return { roll, text: t(`spycraft.request.${unit}`, { count: time }) };
 }
 
@@ -56,7 +63,8 @@ async function rollDelivery(location, kind) {
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
  * the Caliber asked for, then roll d20 + the Request bonus against 10 ×
  * Caliber. No threat or error. Asking for money instead brings the result ×
- * $200 (p222).
+ * $200 (p222). One of the agent's organization's Sites adds +4 and halves the
+ * time; a Faction agent can't ask for more than its Tools allow (p221, p396).
  * @param {Actor} actor An agent.
  * @returns {Promise<ChatMessage|null>}
  */
@@ -71,7 +79,16 @@ export async function requestCheck(actor) {
 		return null;
 	}
 	const dice = agentDice(actor);
+	const organization = organizationOf(actor);
+	const sites = organization?.system.active.sites ?? [];
 	const form = await formDialog("request", {
+		siteOptions: sites.length ? [
+			{ value: "", label: t("spycraft.request.noSite") },
+			...sites.map((site, index) => ({
+				value: String(index),
+				label: `${site.name || t(`spycraft.organization.sites.${site.key}`)} (${t(`spycraft.organization.siteRequests.${site.key}`)})`
+			}))
+		] : null,
 		categoryOptions: CATEGORY_LETTERS.map((letter) => ({ value: letter, label: `${categoryLabel(letter)} (${reserve.picks[letter]})` })),
 		category: CATEGORY_LETTERS.find((letter) => reserve.picks[letter] > 0) ?? "E",
 		bonusPicks: reserve.bonusPicks,
@@ -93,19 +110,31 @@ export async function requestCheck(actor) {
 	const cash = Boolean(form.cash);
 	const caliber = Math.clamp(Number(form.caliber) || 1, 1, calibers.at(-1));
 	const paid = Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
+	const tools = system.toolLimits;
+	if (!cash && caliber > toolLimit(tools, category)) {
+		warn("spycraft.request.outsideTools", {
+			name: organization.name, category: categoryLabel(category), caliber: caliberNumeral(toolLimit(tools, category))
+		});
+		return null;
+	}
+	let site = cash || !form.site ? null : (sites[Number(form.site)] ?? null);
+	if (site && !SITES[site.key].includes(category)) {
+		warn("spycraft.request.siteCategory", { category: categoryLabel(category) });
+		site = null;
+	}
 	// Dice spent on a Request pay any shaken surcharge too (p344).
 	if (!cash && paid && (await spendRollerDice(actor, paid)) === false) return null;
 	await actor.update(fromCategory
 		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] - 1 }
 		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });
 
-	const roll = await new Roll(`1d20 + ${system.request}`).evaluate();
+	const roll = await new Roll(`1d20 + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}`).evaluate();
 	const dc = cash ? null : requestDc(caliber);
 	const success = cash || roll.total >= dc;
 	let delivery = null;
 	if (success) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
-		delivery = await rollDelivery(String(form.location), kind);
+		delivery = await rollDelivery(String(form.location), kind, Boolean(site));
 	}
 	const outcome = !success ? t("spycraft.request.denied")
 		: cash ? t("spycraft.request.cashGranted", { amount: (roll.total * REQUEST_CASH_PER_POINT).toLocaleString(game.i18n.lang), time: delivery.text })
@@ -154,9 +183,6 @@ export async function gearCheck(actor) {
 	});
 	return postCard(actor, content, { rolls: [roll] });
 }
-
-/** @returns {Actor[]} Every agent a player owns, whether or not they're logged in. */
-const playerAgents = () => game.actors.filter((actor) => actor.type === "agent" && actor.hasPlayerOwner);
 
 /**
  * The Caliber rose by some steps: each player's agent gains 1 Reserve pick
@@ -223,7 +249,10 @@ export async function endMission() {
 	if (!confirmed) return null;
 	await Promise.all(gear.map(async ({ actor, ids, detach }) => {
 		if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
-		if (detach.length) await actor.updateEmbeddedDocuments("Item", detach);
+		// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
+		const updates = new Map();
+		for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
+		if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	}));
 	const cleared = clearedGear();
 	await Actor.implementation.updateDocuments(gear.map(({ actor }) => ({ _id: actor.id, ...cleared })));
@@ -245,5 +274,21 @@ export async function newMission() {
 	if (!form) return null;
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	await setSetting(SETTINGS.missionCaliber, caliber);
+	// Each NPC's disposition may move 2 grades again this mission (p459).
+	await Promise.all([startMissionDispositions(), rollLiquidations()]);
 	return caliber;
+}
+
+/**
+ * An agent targeted for liquidation risks a Marked for Death event at the
+ * start of each mission (p442): 1d20 of 4 + 1 per consecutive mission
+ * targeted, or less. The rolls go to the GM.
+ */
+async function rollLiquidations() {
+	for (const actor of playerAgents().filter((agent) => agent.system.standing === "targeted")) {
+		const target = liquidationTarget(actor.system.liquidationMissions);
+		const roll = await new Roll("1d20").evaluate();
+		const key = roll.total <= target ? "spycraft.mission.markedForDeath" : "spycraft.mission.notMarked";
+		await postNote(actor, t(key, { name: actor.name, roll: roll.total, target }), { rolls: [roll], mode: "gm" });
+	}
 }

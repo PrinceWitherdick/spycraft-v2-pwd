@@ -1,0 +1,51 @@
+<section class="tab spycraft-tab {{tabs.members.cssClass}}" data-tab="members" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.membersHeading"}}</h2>
+		<p class="spycraft-hint">{{localize "spycraft.organization.dropMember"}}</p>
+		{{#if members.length}}
+		<table class="spycraft-table spycraft-organization__list">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.sheet.name"}}</th>
+					<th scope="col"></th>
+					<th scope="col">{{localize "spycraft.organization.leader"}}</th>
+					<th scope="col"></th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each members}}
+				<tr data-actor-id="{{id}}">
+					<td><a data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</a></td>
+					<td class="spycraft-muted">{{type}}</td>
+					<td><input type="checkbox" {{checked leader}} {{#unless editable}}disabled{{/unless}} data-action="toggleLeader" aria-label="{{localize 'spycraft.organization.leader'}}"></td>
+					<td class="spycraft-row-buttons">
+						{{#if editable}}<button type="button" class="spycraft-icon-button" data-action="removeMember" aria-label="{{localize 'spycraft.organization.removeMember'}}"><i class="fa-solid fa-user-minus" inert></i></button>{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{else}}
+		<p class="spycraft-muted">{{localize "spycraft.organization.noMembers"}}</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.structure"}}</h2>
+		<div class="spycraft-lines">
+			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
+				<select name="system.parent">{{selectOptions parentOptions selected=system.parent valueAttr="value" labelAttr="label"}}</select>
+				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
+			</label>
+			<label class="spycraft-line spycraft-line--wide">
+				<input type="text" name="system.source" value="{{system.source}}" autocomplete="off">
+				<span class="spycraft-line__caption">{{localize "spycraft.organization.source"}}</span>
+			</label>
+		</div>
+		{{#if subsidiaries.length}}
+		<p>{{localize "spycraft.organization.subsidiaries"}}
+			{{#each subsidiaries}}<a data-action="openActor" data-actor-id="{{id}}">{{name}}</a>{{#unless @last}}, {{/unless}}{{/each}}
+		</p>
+		{{/if}}
+	</section>
+</section>

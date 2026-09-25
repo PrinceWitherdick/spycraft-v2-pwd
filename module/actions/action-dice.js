@@ -219,7 +219,8 @@ export function activeAgents() {
  * Start a session (p63, p399): every agent in play gets their Career Level's
  * dice, plus 1 per 2 points the Threat Level is above the team's average
  * level; unspent dice from last time are gone; and the GC gets 1 per agent
- * plus 2 per point of Caliber. GM only.
+ * plus 2 per point of Caliber. Organizations may grant goal dice again
+ * (p391). GM only.
  * @param {Actor[]} agents
  */
 export async function startSession(agents) {
@@ -231,6 +232,9 @@ export async function startSession(agents) {
 		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count, threatLevel, teamLevels })
 	})));
 	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: agents.length, caliber: getSetting(SETTINGS.missionCaliber) }));
+	// Each organization's leaders may grant their goal dice again (p391).
+	const granted = game.actors.filter((actor) => actor.type === "organization" && actor.system.goalDiceGranted);
+	if (granted.length) await Actor.implementation.updateDocuments(granted.map((actor) => ({ _id: actor.id, "system.goalDiceGranted": false })));
 	ui.notifications.info(t("spycraft.dice.sessionStarted", { count: agents.length, gc: gcDice() }));
 }
 

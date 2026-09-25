@@ -14,6 +14,7 @@ import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
+import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { ROOT, readPack } from "../scripts/files.js";
@@ -301,6 +302,39 @@ describe("sample NPCs (p455–457)", () => {
 		for (const doc of actors) {
 			for (const entry of doc.system.qualities) expect(NPC_QUALITIES[entry.key], `${doc.name}: ${entry.key}`).toBeDefined();
 			expect(deriveNpc(input(doc)).warnings.map((warning) => warning.key), doc.name).toEqual(EXPECTED_WARNINGS[doc.name] ?? []);
+		}
+	});
+});
+
+describe("sample Agencies (p396–397)", () => {
+	const agencies = documents.organizations.filter((doc) => doc._key.startsWith("!actors!"));
+
+	it("hold all four, each citing its page", () => {
+		expect(agencies.map((doc) => doc.name).sort()).toEqual([
+			"Global Protectorate", "Isolated Cell", "Servant of a Minor Power", "Transnational Intelligence Service"
+		]);
+		for (const doc of agencies) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p39[67]$/);
+	});
+
+	it("use every Rating as the book spends it", () => {
+		for (const doc of agencies) {
+			const derived = deriveOrganization(doc.system);
+			expect(derived.imageSpent, doc.name).toBe(doc.system.ratings.image);
+			expect(derived.toolsSpent, doc.name).toBe(derived.toolsAllowed);
+			expect(doc.system.goals, doc.name).toHaveLength(doc.system.ratings.goals);
+			expect(doc.system.turningPoints, doc.name).toHaveLength(doc.system.ratings.history);
+			expect(doc.system.sites, doc.name).toHaveLength(doc.system.ratings.sites);
+			// The book leaves the Global Protectorate's Triumphant check to the GC.
+			const expected = doc.system.turningPoints.some((point) => point.key === "triumphant") ? ["triumphantCheck"] : [];
+			expect(derived.warnings.map((warning) => warning.key.split(".").at(-1)), doc.name).toEqual(expected);
+		}
+	});
+
+	it("name only table entries", () => {
+		for (const doc of agencies) {
+			for (const goal of doc.system.goals) expect(GOALS, doc.name).toHaveProperty(goal.key);
+			for (const point of doc.system.turningPoints) expect(TURNING_POINTS, doc.name).toHaveProperty(point.key);
+			for (const site of doc.system.sites) expect(SITES, doc.name).toHaveProperty(site.key);
 		}
 	});
 });
