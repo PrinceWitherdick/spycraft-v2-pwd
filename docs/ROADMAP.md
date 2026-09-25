@@ -49,19 +49,51 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 
 The simplifications left for later are listed under "Gear (M4)" in `docs/design/architecture.md`.
 
-## M5: Combat
-- Fluid Initiative combat tracker.
-- Attack rolls, damage types, DR and resistance.
-- Vitality and wounds, the standard-NPC Damage save, stress and subdual.
-- Conditions as status effects. Cover.
+## M5: Combat (built; to be checked in a Foundry world)
+- Fluid Initiative on the combat tracker: Table 5.2's modifiers per round, the ±10 limit, reeling,
+  forced Press, Press, Delay, Ready and Regroup, boostable Initiative checks, and the static
+  variant as a world setting.
+- Attack checks from a Combat tab: Standard Attack, Autofire, Kick and Pummel, with Burst, Called
+  Shot, Cheap Shot and Bounce; range, recoil, cover, flanking, melee fire and the weapon qualities
+  that change an attack. Criticals by target, and Table 5.4's critical misses.
+- Damage cards: the 17 damage types, DR, armor-piercing and resistance, vitality and wounds, the
+  Table of Ouch, stress and subdual with their saves, standard NPC and vehicle Damage saves.
+- 44 conditions and the defensive stances as status effects, feeding the agent's and NPC's numbers.
+- A vehicle sheet with a driver. (M5's hand-entered NPC stat block became M6's builder.)
 
-## M6: NPCs
-- NPC sheet built from grades × Threat Level (Tables 7.11 and 7.13), Tier offsets, qualities, and
-  an XP value.
+The simplifications left for later are listed under "Combat (M5)" in `docs/design/architecture.md`.
 
-## M7: Dramatic Conflicts
-- Tracker app for Lead, Strategies, Advantages and each conflict type's extra state.
-- Strategy data from the cards.
+## M6: NPCs (built; to be checked in a Foundry world)
+- Standard NPCs, special NPCs and animals built from grades × Threat Level (Tables 7.11 and 7.13),
+  following the mission's Threat Level live, with Tier offsets and squad commanders.
+- All 70-odd NPC qualities with their XP, limits and restrictions. Those with numbers (Size, Speed,
+  DR, resistance, achilles heel, tough, treacherous, prodigy, construct, villain ranks,
+  story-critical, fearless, meek, strong-minded, all thumbs) apply themselves; the rest show as
+  reminders. Feats, Talents and Specialties are owned items that count as their qualities.
+- The XP reward: grades, equipment by Caliber, qualities, the half-grades floor, the GC's ±10 and
+  the special NPC ×4.
+- NPC skill checks from Competence and the skilled quality, animals' limited skills, and natural
+  attacks as weapons (Table 7.12).
+- Stat block import and export, and the 51 sample NPCs as a compendium.
+
+The simplifications left for later are listed under "NPCs (M6)" in `docs/design/architecture.md`.
+
+## M7: Dramatic Conflicts (built; to be checked in a Foundry world)
+- All 137 Strategies from the cards as data, checked against each conflict's table, with their
+  requirements checked against the side's characters (saves, Wealth, feats, class abilities,
+  vehicles, cover identities, software, organization Ratings).
+- A Dramatic Conflicts window for everyone: the Lead, rounds and their length, and each side's
+  Strategy, picked in secret and revealed by the GM. The opposed check rolls from the window, with
+  the Strategy's and the situation's modifiers. The winner's Advantages escalate as they're chosen
+  again.
+- All seven conflicts' own state: Maneuvering Room, Smash, distance and speed for chases;
+  approaches; hack timing, back doors, silhouettes, Trace and Probe; interrogation modifiers;
+  manhunt modifiers, publicity and profiling; cover identities, Twists, Pauses and Haste.
+- Crises and the other checks Advantages call for, stress for the losers, bonus dice, concessions,
+  and each conflict's ending on a chat card.
+
+The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
+`docs/design/architecture.md`.
 
 ## M8: Game Control tools and importer
 - Mission XP ledger, campaign qualities as world settings, disposition tracking.

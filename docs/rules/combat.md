@@ -32,8 +32,21 @@ what they do.
 | 50 or more | The character's next action must be Press. |
 | 0 or less | The character is **reeling** and flat-footed. The count goes up by 20 (to a minimum of 1). |
 
-There is an optional static-initiative variant. **Foundry's combat tracker needs a custom
-override** for this.
+- The modifiers build up during the round and are applied at its end. Press is the one exception
+  to the ±10 limit, and the book's Delay example moves a count by 12 on the spot (p358).
+- **Table 5.2's events:** Aim +1, Brace +1, Called Shot −5, Kick −2, Regroup +(5 + Int bonus),
+  Stand Off −5; terrain −2, a 1-handed weapon in both hands −2, a tactical weapon −2, an untrained
+  weapon −4 (once per weapon a round), each final attack −2, each die on a critical miss −2, a
+  Triumph +10; bleeding −1, fatigued −3, exhausted −10 and shaken II −2 once each round they're
+  held; a critical injury −10; losing wounds −2 (−5 from a critical hit, not both); a failed save
+  −2 (−5 against stress or explosive damage). Weapon qualities add slow attack −4, manual action
+  −n and massive −(4 − Str modifier).
+- **Press** (count 25+): −20 for an extra half action now, once a round. **Delay**: down to Initiative
+  bonus + 10 steps a round, never below 5. **Ready**: a trigger at a lower count drops yours to it.
+- **Ties** go to the higher Initiative bonus, then a d20 roll-off.
+
+**Static variant (p327):** only Regroup and character options change a count, which stays between
+1 and 20 + the Initiative bonus. There's no Press and no reeling.
 
 ## Actions (Table 5.15, p354)
 
@@ -45,14 +58,24 @@ override** for this.
 - **The roll:** d20 + attack bonus against Defense. There are no automatic hits or misses. Threat
   range starts at 20 and error range at 1.
 - **Criticals:**
-  - Spending action dice turns a threat into a **critical hit**.
-  - The opponent's dice turn an error into a **critical miss** (effects in Table 5.4).
+  - Spending action dice turns a threat into a **critical hit**: 1 die, one fewer for lasers, more
+    against big items and heavy-armored vehicles. A standard NPC needs the *treacherous* quality.
+  - What it does: against a special character with vitality, 1 die sends the damage to wounds, or
+    2 dice buy a critical injury when the damage tops their Con; at 0 vitality, 1 die adds a
+    critical injury. Against a standard character each die is an automatic failed Damage save. An
+    item's failed saves double.
+  - The opponent's dice turn an error into a **critical miss**: Table 5.4 by attack kind, dice
+    spent and the attack's error range. *Dependable* adds a die to the price, *unreliable* takes one off.
   - Any negative result counts as an error.
-- **Triumph** (75+): see [core-mechanic.md](core-mechanic.md).
+- **Triumph** (75+): a free 1-die critical hit, and more; see [core-mechanic.md](core-mechanic.md).
 - **Penalties:**
-  - Untrained: error range +2, and −4 Initiative.
-  - Firing into melee: −4, and error range +2.
+  - Untrained: the category's penalty, error range +2, and −4 Initiative.
+  - Firing into melee, or out of it: −4 and error range +2 each.
+  - Range: −2 per increment past the first. Recoil above Str: −1 in Single-Shot, the difference
+    otherwise (Brace +2 Str, both hands +4).
 - **Range bands:** Melee (reach), CQB (up to 30 ft.), Long.
+- **Burst** lands 2 hits at 5 over Defense and 3 at 10 over. **Autofire** fires up to 10 volleys at
+  −1 each and lands 1 hit plus 1 per 4 over Defense.
 
 ## Damage: special characters (p333+)
 
@@ -67,8 +90,11 @@ override** for this.
 | −10 | Dead |
 | −25 | Body destroyed |
 
-- A single hit of 25–49 or 50+ damage calls for a Fortitude save, or a roll on the **Table of
-  Ouch**. Those injuries take whole missions to heal.
+- Damage goes to wounds once vitality is gone. The book doesn't carry the rest of a hit over.
+- A single hit of 25 or more calls for a Fortitude save (DC half the damage). A failure rolls
+  1d20 + the damage on the **Table of Ouch**; at 50 or more wounds also drop to −9. Those injuries
+  take whole missions to heal.
+- A Small or smaller character dies sooner (−7 when Small, p351).
 
 ## Damage: standard NPCs, animals and objects
 
@@ -80,14 +106,24 @@ override** for this.
 
 ## Damage reduction and types
 
-- **DR `X/Y`** reduces lethal damage. **AP (n)** reduces DR. If DR brings damage down to 0, the
-  target still takes 1 subdual damage.
+- **DR** reduces damage of every type. Worn armor prints two numbers: the first against melee,
+  unarmed and hurled attacks other than grenades, the second against everything else. **AP (n)**
+  reduces DR for that hit. DR counts double against subdual damage. If DR brings damage down to 0,
+  the target still takes 1 subdual damage.
 - **Resistance** applies per damage type, after DR.
 - **Damage types:** lethal, acid, bang, cold, collision, contagion, electrical, explosive, falling,
-  fire, flash, heat, laser, sneak attack, stress, subdual, vacuum. Each has its own AP, persistence
-  and stress-conversion rules.
-- **Stress** thresholds are multiples of Wis: Shaken I–IV, then Drained.
-- **Subdual** thresholds are multiples of Con, with knockout durations.
+  fire, flash, heat, laser, sneak attack, stress, subdual, vacuum.
+  - Against characters, bang, cold, flash, heat, stress and vacuum ignore DR; electrical and laser
+    pierce DR equal to their damage.
+  - Cold, electrical and heat are subdual. Bang and flash become a Fortitude DC (stun or blind).
+  - Some also cost stress: acid ½, collision, electrical, explosive and laser ¼, fire all of it,
+    vacuum ½ rounded up; explosions add 1d4 either way.
+  - Only plain lethal damage may be boosted, 1 die per damage result.
+- **Stress** thresholds are multiples of Wis, **subdual** thresholds multiples of Con. Each time
+  either grows past a multiple, a Will (stress) or Fortitude (subdual) save follows at DC 12, 16,
+  20, 24 or 28 for the highest multiple passed; a critical hit forces one at 16, or the highest
+  DC + 4. Failing gives shaken I–IV or drained, or knocks the character out for the multiple's
+  unit (a round, a minute, an hour, a day, a week) × half the margin.
 
 ## Conditions (p342, ~44)
 
@@ -97,7 +133,9 @@ Frightened, Held, Helpless, Hidden, Incompetent, Invisible, Mute, Nauseated, Par
 Prone, Reeling, Shaken I–IV, Sickened, Sleeping, Sprawled, Stunned, Terrified, Unconscious,
 Vulnerable.
 
-These map onto Foundry's `CONFIG.statusEffects` and Active Effects.
+Conditions stack, and some imply others (pinned → held → vulnerable; sleeping → blinded and
+helpless). A repeat can worsen one: fatigued twice is exhausted, fatigue on exhaustion knocks a
+character out, baffled twice is incompetent, enraged twice frenzied, and shaken numerals add.
 
 ## Other rules
 
@@ -123,10 +161,7 @@ These map onto Foundry's `CONFIG.statusEffects` and Active Effects.
     Traction, …).
   - Vehicles have a signature Defense against guided weapons.
 
-## Automation hotspots
+## In the system
 
-1. Fluid Initiative (a combat tracker override).
-2. Two damage models: vitality/wounds, and the scene-accumulated Damage save.
-3. 17 damage types, each with its own AP, persistence and stress behavior.
-4. Stress and subdual thresholds as multiples of attributes.
-5. Fire modes, recoil against Str, ammo codes and stockpiles.
+What M5 automates, and what it leaves to the table, is under "Combat (M5)" in
+`docs/design/architecture.md`.

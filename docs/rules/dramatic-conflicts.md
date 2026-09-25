@@ -54,7 +54,16 @@ Trace, Victory.
 - There is one card per Strategy. Each gives the type, skill, requirements, modifier and
   Advantages.
 - They have a clean text layer, which makes them **the best source for structured Strategy data**.
+  Where two cards sit side by side, their Advantages interleave in reading order.
 - The card layout is trade dress. Take the data from them, but not the design.
+- There are 137 cards: Chase 24, Brainwashing 18, Hacking 17, Infiltration 26, Interrogation 12,
+  Manhunt 25 and Seduction 15. They're in `module/rules/conflict-strategies.js`.
+- **The cards and tables disagree in five places**, and the chapter's tables win:
+  - "Go, Go, Go!" is Lead/Crisis and Parting Shot is Attack/Crisis; the cards swap them.
+  - Attack Run is Attack/Lead and Close In is Pause/Stress; the cards swap them too.
+  - Detour and Double Back need Acceleration *and* Turning; the cards say "or".
+  - Fluster gives Lead and Shred; the card says Stress.
+  - Show of Strength needs Goals 5+; the card says Lead 4–6.
 
 ## Organizations (p391–397)
 
@@ -64,15 +73,21 @@ Trace, Victory.
 - **PI caution:** the rules for organizations are OGC. The book's named example organizations and
   Factions are not.
 
-## Tracker state (milestone M7)
+## Other tables encoded
 
-A Dramatic Conflict tracker needs:
-- the conflict type;
-- the Predator and Prey sides (actors or groups);
-- the Lead;
-- the round number and duration;
-- each side's hidden Strategy pick for the round (secret and simultaneous, so it needs sockets or
-  a GM-only reveal);
-- the Advantages chosen, for escalation;
-- per-type fields (Room, Smash, access, publicity);
-- accumulated stress.
+`module/rules/conflicts.js` holds these tables:
+- 6.1 Maneuvering Room (p366);
+- 6.2 Chase Lead (p367);
+- 6.4 and 6.8 Approaches (p370, p377);
+- 6.6 Hack Timing (p373);
+- 6.10 and 6.11 Interrogation (p382–383);
+- 6.13 and 6.14 Publicity and Manhunt Modifiers (p385–386);
+- 6.15 Profiling Delay (p387).
+
+Each conflict's Crisis DCs, skip costs and Twist skills are there too. The Organizations tables
+(6.18–6.22) aren't encoded: a side's Ratings are entered by hand.
+
+## The tracker (M7)
+
+See "Dramatic Conflicts (M7)" in `docs/design/architecture.md` for how the window runs a round, and
+for the readings and simplifications.

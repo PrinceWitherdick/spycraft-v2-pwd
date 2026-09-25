@@ -72,11 +72,14 @@ Qualities: …
 
 **Other NPC rules:**
 - **Defaults:** attributes default to 10, and Career Level = TL.
-- **Tier I–V** shifts the TL used for lookups: Tier I is TL−4, II is TL−2, III is TL. IV and V go
-  higher; confirm the offsets on the page.
+- **Tier I–V** shifts the TL used for lookups: I is TL−4, II TL−2, III TL, IV TL+2, V TL+4, held
+  to 1–20 (p454). The commander quality builds one minion at TL+2 (p449).
 - **XP:**
-  - the sum of the grades, plus the cost of each quality (about 60 qualities, each with an XP
-    cost), plus gear adjustments;
+  - the sum of the grades (Wealth included), plus the cost of each quality (about 70, each with an
+    XP cost), plus gear adjustments: +1 per extra item or Caliber raise, −2 per starting item given
+    up, +1 per 2 extra ammo stockpiles (p447);
+  - qualities can't take it below half the grades, rounded up; it's never negative (p448, p452);
+  - the GC may nudge it by up to 10 either way (p457);
   - special NPCs count ×4, and "full" special NPCs add 300 per scene;
   - each NPC type counts once per mission.
 - **Criticals:** standard NPCs can only activate criticals if they have *prodigy* or *treacherous*.
