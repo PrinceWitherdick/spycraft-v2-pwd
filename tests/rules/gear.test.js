@@ -310,6 +310,24 @@ describe("deriveLoadout", () => {
 		]);
 	});
 
+	it("keeps a Faction agent's mission gear within the organization's Tools (p221, p396)", () => {
+		const loadout = deriveLoadout({
+			...base,
+			missionCaliber: 4,
+			toolLimits: { E: 2, G: 2, R: 4, S: 2, T: 3, V: 2, W: 2 },
+			inventory: [
+				item({ name: "rifle", type: "weapon", category: "W", source: "mission", caliber: 3 }),
+				item({ name: "bug", category: "T", source: "mission", caliber: 3 }),
+				item({ name: "car", type: "vehicle", category: "V", source: "possession", caliber: 3 })
+			]
+		});
+		expect(loadout.tooHigh).toEqual(["rifle"]);
+		expect(loadout.warnings.map((warning) => warning.key)).toContain("spycraft.warnings.toolsOver");
+		// Without an organization nothing but the mission's Caliber limits it.
+		expect(deriveLoadout({ ...base, missionCaliber: 4, inventory: [item({ name: "rifle", category: "W", source: "mission", caliber: 3 })] }).tooHigh)
+			.toEqual([]);
+	});
+
 	it("checks the Reserve, Common Items, Possessions and upgrades", () => {
 		const loadout = deriveLoadout({
 			...base,

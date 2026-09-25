@@ -7,6 +7,7 @@
  */
 
 import { CATEGORY_LETTERS } from "../config.js";
+import { toolLimit } from "./organizations.js";
 import { possessionPicks } from "./wealth.js";
 
 /**
@@ -598,8 +599,12 @@ const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.typ
  * @param {"faction"|"freelance"} input.allegiance
  * @param {number} input.missionCaliber
  * @param {number} input.possessions   The Possessions statistic, origin bonuses included.
+ * @param {Record<string, number>|null} [input.toolLimits] A Faction agent's organization's Tools: the best
+ *   Caliber in each category (p221, p396).
  */
-export function deriveLoadout({ inventory, stored, classPicks, strength, wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions }) {
+export function deriveLoadout({
+	inventory, stored, classPicks, strength, wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, toolLimits = null
+}) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
 	const tally = (items) => items.reduce((counts, item) => {
@@ -627,6 +632,11 @@ export function deriveLoadout({ inventory, stored, classPicks, strength, wisdom,
 	const tooHigh = inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.caliber
 		> (item.source === "team" ? teamCaliber : missionCaliber)).map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: missionCaliber });
+	// Nor above what the Faction's Tools make available in its category (p221).
+	const outsideTools = toolLimits ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.category
+		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
+	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
+	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
 
 	// Possessions (p219).
 	const personal = inventory.filter((item) => item.source === "possession");

@@ -362,7 +362,8 @@
       "upgradesOver": "More upgrades are installed than available in: {categories}.",
       "wornTwice": "Only one armor, one helmet and one shield can be worn at a time.",
       "encumbered": "The agent's load slows them down. See Carrying on the Gear tab.",
-      "housingsOver": "{count} gadget housing(s) hold more Mechanisms than their Size allows."
+      "housingsOver": "{count} gadget housing(s) hold more Mechanisms than their Size allows.",
+      "toolsOver": "{count} mission gear items are above what your organization's Tools allow."
     },
     "class": {
       "tier": "Tier",
@@ -2918,6 +2919,18 @@
           "predator": "The Prey's disposition toward the Predator becomes Helpful.",
           "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission."
         }
+      }
+    },
+    "organization": {
+      "warnings": {
+        "goals": "{count} goals, but the Goals Rating is {rating}.",
+        "goalTwice": "A goal is listed twice.",
+        "history": "{count} turning points, but the History Rating is {rating}.",
+        "turningPointTwice": "A turning point is listed twice.",
+        "triumphantCheck": "Choose the check a Triumphant turning point supports.",
+        "image": "The facets take {spent} Image, but the Image Rating is {rating}.",
+        "sites": "{count} Sites, but the Sites Rating is {rating}.",
+        "tools": "The Tools raise {spent} Calibers, but the Tools Rating allows {allowed}."
       }
     }
   }
