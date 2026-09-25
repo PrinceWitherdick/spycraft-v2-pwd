@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import {
+	camelKey,
+	formatQuality,
+	formatStatBlock,
+	parseEquipment,
+	parseQualities,
+	parseSkills,
+	parseStatBlock,
+	splitOutside
+} from "../../module/rules/stat-block.js";
+
+// Hand-written stat blocks in the book's shape (p445), not copied from it.
+const DOCK_WORKER = "Dock Worker (Standard NPC — 30 XP): Init III; Atk IV; Def IV; Resilience V; Damage Save: VI; "
+	+ "Competence: IV; Skills: Athletics VI, Science (Engineering) III; Wealth: II; Weapons: 1 × Caliber II; "
+	+ "Gear: 2 × Caliber I; Vehicle: None; Qualities: tough (1 save), superior attribute (Str 14, Con 12), "
+	+ "feat (Brawling Basics), specialty (Laborer).";
+
+const SMUGGLER = "Smuggler Queen (Special NPC — 70 XP): Init VI; Atk V; Def V; Resilience V; v/wp: VI; "
+	+ "Competence: VII; Skills: Streetwise VIII, Sense Motive VI; Wealth: VI; Weapons: 1 × Caliber IV, 2 × Caliber II; "
+	+ "Gear: 1 × Caliber III; Vehicle: 1 × Caliber IV; Qualities: henchman, fearless (+8), meek (–4), "
+	+ "fleet (+10 ft.), talented (Shrewd), class ability (lead 1/session).";
+
+const GUARD_DOG = "Guard Dog (Animal — 20 XP): Init V; Atk IV; Def V; Resilience III; Damage Save: IV; Skills: Notice VI; "
+	+ "Wealth: None; Weapons: None; Gear: None; Vehicle: None; Qualities: natural attack (bite II), attack on command, "
+	+ "improved scent, undersized (Small), inferior attribute (Int 2), camouflaged (forest or swamp).";
+
+describe("splitting and keys", () => {
+	it("splits outside parentheses", () => {
+		expect(splitOutside("feat (A, B), tough (2 saves)", ",")).toEqual(["feat (A, B)", "tough (2 saves)"]);
+	});
+
+	it("turns names into keys", () => {
+		expect(camelKey("Sense Motive")).toBe("senseMotive");
+		expect(camelKey("low-light vision")).toBe("lowLightVision");
+		expect(camelKey("v/wp")).toBe("vWp");
+	});
+});
+
+describe("parseStatBlock", () => {
+	it("reads a standard NPC", () => {
+		const npc = parseStatBlock(DOCK_WORKER);
+		expect(npc).toMatchObject({ name: "Dock Worker", category: "standard", xp: 30 });
+		expect(npc.grades).toEqual({ initiative: 3, attack: 4, defense: 4, resilience: 5, damageSave: 6, competence: 4, wealth: 2 });
+		expect(npc.skilled).toEqual([
+			{ skill: "athletics", grade: 6, focus: "" },
+			{ skill: "science", grade: 3, focus: "Engineering" }
+		]);
+		expect(npc.equipment).toEqual({ weapon: [0, 1, 0, 0, 0], gear: [2, 0, 0, 0, 0], vehicle: [0, 0, 0, 0, 0] });
+		expect(npc.qualities).toEqual([{ key: "tough", rank: 1, choice: "" }]);
+		expect(npc.attributes).toEqual({ str: 14, con: 12 });
+		expect(npc.feats).toEqual(["Brawling Basics"]);
+		expect(npc.specialty).toBe("Laborer");
+		expect(npc.unknown).toEqual([]);
+	});
+
+	it("reads a special NPC's v/wp and turns printed bonuses into grades", () => {
+		const npc = parseStatBlock(SMUGGLER);
+		expect(npc.category).toBe("special");
+		expect(npc.grades.vitality).toBe(6);
+		expect(npc.equipment.weapon).toEqual([0, 2, 0, 1, 0]);
+		expect(npc.qualities).toEqual([
+			{ key: "henchman", rank: 1, choice: "" },
+			{ key: "fearless", rank: 2, choice: "" },
+			{ key: "meek", rank: 1, choice: "" },
+			{ key: "fleet", rank: 1, choice: "" },
+			{ key: "classAbility", rank: 1, choice: "lead 1/session" }
+		]);
+		expect(npc.talent).toBe("Shrewd");
+		expect(npc.review).toEqual(["class ability (lead 1/session)"]);
+	});
+
+	it("reads an animal with natural attacks, Size and a terrain", () => {
+		const npc = parseStatBlock(GUARD_DOG);
+		expect(npc.category).toBe("animal");
+		expect(npc.grades.wealth).toBe(0);
+		expect(npc.grades.competence).toBeUndefined();
+		expect(npc.qualities).toEqual([
+			{ key: "naturalAttack", rank: 2, choice: "bite" },
+			{ key: "attackOnCommand", rank: 1, choice: "" },
+			{ key: "improvedScent", rank: 1, choice: "" },
+			{ key: "undersized", rank: 1, choice: "" },
+			{ key: "camouflaged", rank: 1, choice: "forest" }
+		]);
+		expect(npc.attributes).toEqual({ int: 2 });
+	});
+
+	it("lists what it doesn't understand", () => {
+		const npc = parseStatBlock("Init IV; Charm VI; Qualities: sparkly, damage reduction 3");
+		expect(npc.name).toBe("");
+		expect(npc.unknown).toEqual(["Charm VI", "sparkly"]);
+		expect(npc.qualities).toEqual([{ key: "damageReduction", rank: 3, choice: "" }]);
+	});
+});
+
+describe("the parts", () => {
+	it("reads equipment", () => {
+		expect(parseEquipment("None")).toEqual([0, 0, 0, 0, 0]);
+		expect(parseEquipment("1 x Caliber V, 3 × Caliber I")).toEqual([3, 0, 0, 0, 1]);
+	});
+
+	it("reads skills and flags unknown ones", () => {
+		expect(parseSkills("Sleight of Hand IV, Juggling III")).toEqual({
+			skilled: [{ skill: "sleightOfHand", grade: 4, focus: "" }], unknown: ["Juggling III"]
+		});
+	});
+
+	it("keeps an achilles heel that isn't a plain damage type as written", () => {
+		expect(parseQualities("achilles heel (fire)").qualities).toEqual([{ key: "achillesHeel", rank: 1, choice: "fire" }]);
+		expect(parseQualities("achilles heel (lethal damage from wooden stakes)").qualities[0].choice).toBe("lethal damage from wooden stakes");
+		expect(parseQualities("hulking (Huge), unnerving (+2d4), foil (–3)").qualities).toEqual([
+			{ key: "hulking", rank: 2, choice: "" },
+			{ key: "unnerving", rank: 2, choice: "" },
+			{ key: "foil", rank: -3, choice: "" }
+		]);
+	});
+});
+
+describe("writing stat blocks", () => {
+	it("writes qualities the way stat blocks print them", () => {
+		expect(formatQuality({ key: "tough", rank: 2 }, "tough")).toBe("tough (2 saves)");
+		expect(formatQuality({ key: "meek", rank: 4 }, "meek")).toBe("meek (–16)");
+		expect(formatQuality({ key: "damageReduction", rank: 5 }, "damage reduction")).toBe("damage reduction 5");
+		expect(formatQuality({ key: "naturalAttack", rank: 3, choice: "bite" }, "natural attack")).toBe("natural attack (bite III)");
+		expect(formatQuality({ key: "minion", rank: 1 }, "minion")).toBe("minion");
+	});
+
+	it("round-trips a stat block through the parser", () => {
+		const parsed = parseStatBlock(DOCK_WORKER);
+		const text = formatStatBlock({ ...parsed, xp: 30, qualities: ["tough (1 save)"] }, {
+			skills: { athletics: "Athletics", science: "Science" },
+			categories: { standard: "Standard NPC" }
+		});
+		expect(text).toBe("Dock Worker (Standard NPC — 30 XP): Init III; Atk IV; Def IV; Resilience V; Damage Save: VI; "
+			+ "Competence: IV; Skills: Athletics VI, Science (Engineering) III; Wealth: II; Weapons: 1 × Caliber II; "
+			+ "Gear: 2 × Caliber I; Vehicle: None; Qualities: tough (1 save).");
+		expect(parseStatBlock(text).grades).toEqual(parsed.grades);
+	});
+});
