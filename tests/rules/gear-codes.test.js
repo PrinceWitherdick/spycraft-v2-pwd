@@ -3,7 +3,28 @@
  * (module/rules/gear-codes.js, column key p225–227).
  */
 import { describe, expect, it } from "vitest";
-import { parseNumber, parseQualities, parseSizeName, parseWeight, unknownQualities } from "../../module/rules/gear-codes.js";
+import { parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, unknownQualities } from "../../module/rules/gear-codes.js";
+
+describe("parseAmmo", () => {
+	it("reads each code a weapon lists", () => {
+		expect(parseAmmo("20M8 or 30M5")).toEqual([
+			{ code: "20M8", shots: 20, type: "magazine", reloads: 8 },
+			{ code: "30M5", shots: 30, type: "magazine", reloads: 5 }
+		]);
+		expect(parseAmmo("6S36")).toEqual([{ code: "6S36", shots: 6, type: "supply", reloads: 36 }]);
+	});
+
+	it("reads a thousands comma and adds up two tubes", () => {
+		expect(parseAmmo("1,000B1")).toEqual([{ code: "1000B1", shots: 1000, type: "belt", reloads: 1 }]);
+		expect(parseAmmo("6+6S40")).toEqual([{ code: "6+6S40", shots: 12, type: "supply", reloads: 40 }]);
+	});
+
+	it("finds nothing in a cell with no code", () => {
+		expect(parseAmmo("")).toEqual([]);
+		expect(parseAmmo("special")).toEqual([]);
+		expect(parseAmmo("12")).toEqual([]);
+	});
+});
 
 describe("parseSizeName", () => {
 	it("reads a Size written out, as the kits print it", () => {

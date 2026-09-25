@@ -89,14 +89,18 @@ export function parseStreetValue(text) {
 /**
  * Ammunition codes: shots, the kind of feed, and reloads supplied, e.g.
  * "15M4" is four loaded 15-shot magazines (p225). A weapon listing several
- * codes comes with one of them, the player's choice.
+ * codes comes with one of them, the player's choice. For an internal supply
+ * (S) the reloads are loose shots, as "6S36" for a revolver shows. A weapon
+ * with two tubes adds them up ("6+6S40"), and a belt may print a thousands
+ * comma ("1,000B1").
  * @param {string} text e.g. "20M8, 30M5" or "1S15"
  * @returns {{code: string, shots: number, type: string, reloads: number}[]}
  */
 export function parseAmmo(text) {
-	return [...plain(text).toUpperCase().matchAll(/(\d+)\s*([MSBD])\s*(\d+)/g)].map(([code, shots, letter, reloads]) => ({
+	const codes = plain(text).toUpperCase().replace(/(\d),(\d{3})/g, "$1$2");
+	return [...codes.matchAll(/(\d+(?:\+\d+)*)\s*([MSBD])\s*(\d+)/g)].map(([code, shots, letter, reloads]) => ({
 		code: code.replace(/\s+/g, ""),
-		shots: Number(shots),
+		shots: shots.split("+").reduce((sum, tube) => sum + Number(tube), 0),
 		type: AMMO_TYPES[letter],
 		reloads: Number(reloads)
 	}));
@@ -148,15 +152,6 @@ export function unknownQualities(text, catalog) {
 		const [quality] = parseQualities(part);
 		return !quality || !catalog[quality.code];
 	});
-}
-
-/**
- * Qualities written back as the tables write them.
- * @param {{code: string, param?: string}[]} qualities
- * @returns {string}
- */
-export function formatQualities(qualities) {
-	return qualities.map(({ code, param }) => (param ? `${code} (${param})` : code)).join(", ");
 }
 
 /**

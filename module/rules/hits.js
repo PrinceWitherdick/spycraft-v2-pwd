@@ -50,6 +50,7 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES } from "./npc-qualities.js";
  * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
  * @property {boolean} [toWounds=false]
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
+ * @property {number} [drMultiplier=1]     The target's DR is multiplied, as by hollow-point rounds (p323).
  * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
  */
 
@@ -166,7 +167,8 @@ export function resistanceTo(resistances, type) {
 export function drAgainstHit(combat, hit) {
 	if (hit.ignoreDr) return 0;
 	const armor = hit.calledShot ? 0 : armorDrAgainst(combat.dr, hit.against ?? "ranged");
-	return armor + Math.max(0, combat.naturalDr ?? 0);
+	// Hollow-point and frangible rounds double the DR of whatever they hit (p322–323).
+	return (armor + Math.max(0, combat.naturalDr ?? 0)) * Math.max(1, hit.drMultiplier ?? 1);
 }
 
 /**
