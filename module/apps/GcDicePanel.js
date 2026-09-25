@@ -9,8 +9,11 @@ import {
 	spendGcDice,
 	startSession
 } from "../actions/action-dice.js";
+import { formDialog } from "../actions/check.js";
 import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
+import { endScene } from "../actions/scene.js";
 import { postNote } from "../chat/cards.js";
+import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { CALIBERS } from "../config.js";
 import { t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../rules/action-dice.js";
@@ -43,9 +46,28 @@ export class GcDicePanel extends SingletonApp {
 			startSession: GcDicePanel.#onStartSession,
 			award: GcDicePanel.#onAward,
 			adjustAgent: GcDicePanel.#onAdjustAgent,
-			rollDie: GcDicePanel.#onRollDie
+			rollDie: GcDicePanel.#onRollDie,
+			endScene: GcDicePanel.#onEndScene,
+			dealDamage: GcDicePanel.#onDealDamage
 		}
 	};
+
+	/** Standard NPCs lose their damage and scene-long injuries heal (p333–335). */
+	static async #onEndScene() {
+		await endScene();
+	}
+
+	/** Deal damage by hand: falls, fires, explosions and anything else without an attack (p335–342). */
+	static async #onDealDamage() {
+		const form = await formDialog("deal-damage", {
+			typeOptions: MANUAL_TYPES.map((type) => ({ value: type, label: t(`spycraft.damageTypes.${type}`) })),
+			againstOptions: [
+				{ value: "ranged", label: t("spycraft.damage.againstRanged") },
+				{ value: "melee", label: t("spycraft.damage.againstMelee") }
+			]
+		}, t("spycraft.damage.deal"), { label: t("spycraft.damage.deal"), icon: "fa-solid fa-burst", okIcon: "fa-solid fa-burst" });
+		if (form) await dealDamage(form);
+	}
 
 	static PARTS = {
 		main: { template: templatePath("apps/gc-dice.hbs") }

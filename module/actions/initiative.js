@@ -1,0 +1,348 @@
+import { cardState, postCheckCard, staleInitiative } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { PLAIN_CHECK, cardFluid, cardOutcome } from "../rules/check-card.js";
+import { SHAKEN, costsInitiative } from "../rules/conditions.js";
+import { FLUID_EVENTS, delay, press, readyCount, regroupGain } from "../rules/initiative.js";
+import { stackModifiers } from "../rules/modifiers.js";
+import { SETTINGS, getSetting } from "../settings.js";
+
+/**
+ * Fluid Initiative in play (p325–327, p358–361). A combatant's count is its
+ * `initiative`; the Table 5.2 modifiers it earns during a round wait in its
+ * `system.pending`, filed by the source that gave them, until the round ends
+ * (module/documents/combat.js). Press and Delay change the count on the
+ * spot; a Ready action's trigger changes it when the round ends.
+ */
+
+/** In the static variant only Regroup and character options (entered as "other") move a count (p327). */
+const STATIC_EVENTS = Object.freeze(["regroup", "other"]);
+
+/** @returns {"fluid"|"static"} */
+export function initiativeMode() {
+	try {
+		return getSetting(SETTINGS.initiativeMode) ?? "fluid";
+	} catch {
+		return "fluid";
+	}
+}
+
+/**
+ * An actor's combatant in a combat under way: the active one first, then any
+ * other that has started. `game.combat` is only the one this client's tracker
+ * shows, which may be another.
+ * @param {Actor} actor
+ * @returns {Combatant|null}
+ */
+export function combatantOf(actor) {
+	if (!actor) return null;
+	const combats = [...new Set([game.combats.active, ...game.combats.filter((combat) => combat.started)])].filter(Boolean);
+	for (const combat of combats) {
+		const combatant = combat.getCombatantsByActor(actor)[0];
+		if (combatant) return combatant;
+	}
+	return null;
+}
+
+/**
+ * An actor's Initiative bonus and its parts, for the check and for ties.
+ * Vehicles have none of their own.
+ * @param {Actor|null} actor
+ * @returns {{total: number, parts: {label: string, value: number, type?: string}[]}}
+ */
+export function initiativeBonus(actor) {
+	const initiative = actor?.system?.initiative;
+	if (!initiative || typeof initiative !== "object") return { total: 0, parts: [] };
+	return {
+		total: initiative.total,
+		parts: [
+			{ label: "initiative", value: initiative.base },
+			{ label: "attribute", value: initiative.mod },
+			{ label: "insight", type: "insight", value: initiative.insight ?? 0 },
+			{ label: "conditions", value: initiative.conditions ?? 0 }
+		]
+	};
+}
+
+/**
+ * Update a combatant this user owns; anyone else's is left alone. The
+ * changes that reach other people's combatants (damage, failed saves) run on
+ * the GM's client or the owner's.
+ * @param {Combatant} combatant
+ * @param {object} update
+ * @param {object} [options] Passed to the update, e.g. `combatTurn`.
+ * @returns {Promise<boolean>}
+ */
+async function updateCombatant(combatant, update, options = {}) {
+	if (!combatant.isOwner) return false;
+	await combatant.update(update, options);
+	return true;
+}
+
+/**
+ * The key a source's modifiers are filed under: no dots, which would read as a path.
+ * @param {string} source
+ * @returns {string}
+ */
+const fluidKey = (source) => String(source).replace(/[^\w-]/g, "-");
+
+/**
+ * The update that replaces the modifiers a source has given a combatant this
+ * round, leaving out events the static variant ignores; null if nothing changes.
+ * @param {Combatant} combatant
+ * @param {string} source
+ * @param {{event: string, value: number, label?: string}[]} entries
+ * @returns {object|null}
+ */
+function fluidUpdate(combatant, source, entries) {
+	const key = fluidKey(source);
+	const allowed = initiativeMode() === "static" ? entries.filter((entry) => STATIC_EVENTS.includes(entry.event)) : entries;
+	const next = allowed.filter((entry) => entry.value).map((entry) => ({
+		event: entry.event in FLUID_EVENTS ? entry.event : "other", value: Math.trunc(entry.value), label: entry.label ?? ""
+	}));
+	const current = combatant.system.pending[key] ?? [];
+	const same = (list) => list.map(({ event, value }) => `${event}|${value}`).join();
+	if (same(current) === same(next)) return null;
+	return { [`system.pending.${key}`]: next.length ? next : new foundry.data.operators.ForcedDeletion() };
+}
+
+/**
+ * Replace the modifiers a source has given an actor's combatant this round.
+ * Nothing happens outside a started combat, or in the static variant for events it ignores.
+ * @param {Actor} actor
+ * @param {string} source  A chat message id, or another key that marks the origin.
+ * @param {{event: string, value: number, label?: string}[]} entries
+ * @param {object} [options]
+ * @param {Combatant} [options.combatant] The combatant, when the caller already has it.
+ * @returns {Promise<boolean>}
+ */
+export async function setFluid(actor, source, entries, { combatant = combatantOf(actor) } = {}) {
+	if (!combatant?.combat?.started) return false;
+	const update = fluidUpdate(combatant, source, entries);
+	return update ? updateCombatant(combatant, update) : true;
+}
+
+/**
+ * Add one modifier to an actor's combatant, under a source of its own.
+ * @param {Actor} actor
+ * @param {string} event A key of FLUID_EVENTS.
+ * @param {number} value
+ * @param {string} [label]
+ * @param {object} [options] As for setFluid.
+ * @returns {Promise<boolean>}
+ */
+export function addFluid(actor, event, value, label = "", options = {}) {
+	return setFluid(actor, `${event}-${foundry.utils.randomID()}`, [{ event, value, label }], options);
+}
+
+/**
+ * Note that a weapon has been used untrained this round, which costs −4
+ * once per weapon (Table 5.2 *).
+ * @param {Actor} actor
+ * @param {string} weapon A weapon's id, or "unarmed".
+ * @returns {boolean} Whether this is its first untrained use this round.
+ */
+export function firstUntrainedUse(actor, weapon) {
+	return !combatantOf(actor)?.system.untrained.has(weapon);
+}
+
+/**
+ * Remember that a weapon was used untrained this round.
+ * @param {Actor} actor
+ * @param {string} weapon
+ */
+export async function markUntrained(actor, weapon) {
+	const combatant = combatantOf(actor);
+	if (!combatant?.combat?.started || combatant.system.untrained.has(weapon)) return;
+	await updateCombatant(combatant, { "system.untrained": [...combatant.system.untrained, weapon] });
+}
+
+/**
+ * Whether it's a combatant's turn, for the actions they take in place of
+ * acting. Before the fight starts anyone may.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+function onTurn(combatant) {
+	const combat = combatant.combat;
+	if (!combat?.started || combat.combatant?.id === combatant.id) return true;
+	warn("spycraft.combat.notYourTurn", { name: combatant.name });
+	return false;
+}
+
+/**
+ * Change the count of the combatant whose turn it is, and hand the turn to
+ * whoever now stands where they stood: they act later this round (p358, p360).
+ * Left alone, the tracker would follow the combatant down the order and skip
+ * everyone they passed.
+ * @param {Combatant} combatant
+ * @param {object} update
+ */
+function moveOnTurn(combatant, update) {
+	const combat = combatant.combat;
+	return updateCombatant(combatant, update, combat?.started ? { combatTurn: combat.turn } : {});
+}
+
+/**
+ * Press: 20 off the count for an extra half action now, once a round, from a count of 25 or more (p360).
+ * @param {Combatant} combatant
+ */
+export async function pressCombatant(combatant) {
+	const result = press({ count: combatant.initiative ?? 0, pressed: combatant.system.pressed, mode: initiativeMode() });
+	if (!result.allowed) return warn(`spycraft.combat.cantPress.${result.reason}`);
+	if (!onTurn(combatant)) return;
+	await moveOnTurn(combatant, { initiative: result.count, "system.pressed": true, "system.mustPress": false });
+}
+
+/**
+ * Delay to a lower count this round (p358).
+ * @param {Combatant} combatant
+ * @param {number} to
+ */
+export async function delayCombatant(combatant, to) {
+	const bonus = initiativeBonus(combatant.actor).total;
+	const result = delay({ count: combatant.initiative ?? 0, bonus, delayed: combatant.system.delayed, to });
+	if (!result.allowed) return warn("spycraft.combat.cantDelay");
+	if (!onTurn(combatant)) return;
+	await moveOnTurn(combatant, { initiative: result.count, "system.delayed": combatant.system.delayed + result.steps });
+}
+
+/**
+ * A Ready action's trigger came at some count (p361). The character has
+ * already had their turn, so the lower count takes effect when the round
+ * ends rather than giving them another.
+ * @param {Combatant} combatant
+ * @param {number} count
+ */
+export async function readyCombatant(combatant, count) {
+	const next = readyCount(combatant.system.readyAt ?? combatant.initiative ?? 0, Math.trunc(count));
+	if (next !== combatant.initiative) await updateCombatant(combatant, { "system.readyAt": next });
+}
+
+/**
+ * Regroup: 5 + the Int bonus, within the round's +10 (p361).
+ * @param {Combatant} combatant
+ */
+export async function regroupCombatant(combatant) {
+	const intMod = combatant.actor?.system.attributes?.int?.mod ?? 0;
+	await setFluid(combatant.actor, `regroup-${combatant.combat?.round ?? 0}`, [{ event: "regroup", value: regroupGain(intMod) }], { combatant });
+}
+
+/**
+ * Take a modifier off a combatant (the GM correcting the tracker).
+ * @param {Combatant} combatant
+ * @param {string} source The key it's filed under.
+ * @param {number} index
+ */
+export async function removeFluid(combatant, source, index) {
+	const entries = (combatant.system.pending[source] ?? []).filter((_, other) => other !== index);
+	const value = entries.length ? entries : new foundry.data.operators.ForcedDeletion();
+	await updateCombatant(combatant, { [`system.pending.${source}`]: value });
+}
+
+/**
+ * @typedef {object} InitiativeCheck
+ * @property {Combatant} combatant
+ * @property {Roll} roll
+ * @property {{total: number, modifiers: object[]}} stacked The Initiative bonus.
+ * @property {object} update The combatant's new count and tie-breaking roll.
+ */
+
+/**
+ * Roll a combatant's Initiative check (p325): 1d20 + the Initiative bonus,
+ * with no threat or error, and a hidden d20 to break ties the bonus doesn't.
+ * The combat saves every count at once, then posts the cards.
+ * @param {Combatant} combatant
+ * @returns {Promise<InitiativeCheck>}
+ */
+export async function rollInitiativeCheck(combatant) {
+	const stacked = stackModifiers(initiativeBonus(combatant.actor).parts);
+	const [roll, rollOff] = await Promise.all([new Roll("1d20").evaluate(), new Roll("1d20").evaluate()]);
+	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: roll.total + stacked.total, "system.rollOff": rollOff.total } };
+}
+
+/**
+ * Post an Initiative check's card, which the roller may boost with action
+ * dice to move the count (p325's special note).
+ * @param {InitiativeCheck} check
+ * @param {object} [options]
+ * @param {string} [options.messageMode]
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function postInitiativeCheck({ combatant, roll, stacked }, { messageMode } = {}) {
+	const actor = combatant.actor;
+	if (!actor) return null;
+	return postCheckCard(actor, {
+		actor: actor.uuid,
+		natural: roll.total,
+		bonus: stacked.total,
+		modifiers: stacked.modifiers,
+		...PLAIN_CHECK,
+		dc: null,
+		initiative: { combat: combatant.parent.id, combatant: combatant.id, round: combatant.parent.round }
+	}, roll, { messageMode: messageMode ?? (combatant.hidden ? "gm" : undefined) });
+}
+
+/**
+ * Keep a combatant and its round's modifiers in step with a card after it's
+ * posted or changed: an Initiative check's boosts move the count, and an
+ * attack's or save's outcome earns what cardFluid says. Runs on the client
+ * that made the change: the card's owner, who owns the roller, or the GM
+ * recording a player's change (module/chat/check-card.js).
+ * @param {ChatMessage} message
+ * @param {object} data
+ * @param {string} userId
+ */
+async function syncCard(message, data, userId) {
+	if (userId !== game.user.id) return;
+	const state = cardState(message);
+	if (!state) return;
+	const actor = fromUuidSync(state.actor);
+	if (!actor) return;
+	if (state.initiative) {
+		// A count can't be boosted once its round has passed (p325).
+		if (staleInitiative(state)) return;
+		const combatant = game.combats.get(state.initiative.combat)?.combatants.get(state.initiative.combatant);
+		const result = cardOutcome(state).result;
+		if (combatant && combatant.initiative !== result && combatant.isOwner) await combatant.update({ initiative: result });
+		return;
+	}
+	if (state.attack || state.save) await setFluid(actor, message.id, cardFluid(state));
+}
+
+/**
+ * At the start of a round, and whenever a combatant gains one during it,
+ * remember the conditions that cost Initiative (Table 5.2 †). GM only.
+ * @param {ActiveEffect} effect
+ */
+async function noteCondition(effect) {
+	if (!game.user.isActiveGM) return;
+	const actor = effect.parent;
+	if (!(actor instanceof Actor)) return;
+	const combatant = combatantOf(actor);
+	if (!combatant?.combat?.started) return;
+	const fresh = [...effect.statuses].filter((id) => costsInitiative(id) && !combatant.system.seen.has(id));
+	if (!fresh.length) return;
+	// Shaken II or worse also costs 4 from the count when it arrives (p344). Worsening
+	// to III or IV works as shaken II does, so costs nothing more if II or worse was already held.
+	const worse = (id) => SHAKEN.indexOf(id) > 0;
+	const shaken = fresh.some(worse) && ![...combatant.system.seen].some(worse)
+		? fluidUpdate(combatant, "shaken", [{ event: "shaken", value: FLUID_EVENTS.shaken.value }])
+		: null;
+	await combatant.update({ "system.seen": [...combatant.system.seen, ...fresh], ...shaken });
+}
+
+/** Called during init. */
+export function registerInitiative() {
+	Hooks.on("createChatMessage", (message, options, userId) => syncCard(message, options, userId));
+	Hooks.on("updateChatMessage", (message, changed, options, userId) => syncCard(message, changed, userId));
+	Hooks.on("createActiveEffect", (effect) => noteCondition(effect));
+}
+
+/**
+ * A label for a pending modifier on the tracker.
+ * @param {{event: string, value: number, label?: string}} entry
+ * @returns {string}
+ */
+export function fluidLabel(entry) {
+	return entry.label || t(`spycraft.combat.events.${entry.event}`);
+}

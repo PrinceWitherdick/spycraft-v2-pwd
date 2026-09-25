@@ -1,14 +1,20 @@
 import { CALIBERS } from "./config.js";
 import { MAX_THREAT_LEVEL } from "./rules/action-dice.js";
+import { INITIATIVE_MODES } from "./rules/initiative.js";
 import { SYSTEM_ID } from "./system-id.js";
 
-/** World settings the GC changes from the action dice panel rather than the settings menu. */
+/**
+ * World settings. All but the last the GC changes from the action dice panel
+ * rather than the settings menu.
+ */
 export const SETTINGS = Object.freeze({
 	gcActionDice: "gcActionDice",
 	missionCaliber: "missionCaliber",
 	// 0 means the team's default Threat Level (p425).
 	threatLevel: "threatLevel",
-	dramaticScene: "dramaticScene"
+	dramaticScene: "dramaticScene",
+	// Fluid Initiative, or the static variant (p327).
+	initiativeMode: "initiativeMode"
 });
 
 /** Called during init. */
@@ -30,6 +36,18 @@ export function registerSettings() {
 		};
 		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type, onChange });
 	}
+	game.settings.register(SYSTEM_ID, SETTINGS.initiativeMode, {
+		name: "spycraft.settings.initiativeMode.name",
+		hint: "spycraft.settings.initiativeMode.hint",
+		scope: "world",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: INITIATIVE_MODES[0],
+			choices: Object.fromEntries(INITIATIVE_MODES.map((mode) => [mode, `spycraft.settings.initiativeMode.${mode}`]))
+		}),
+		onChange: () => ui.combat?.render()
+	});
 }
 
 /**

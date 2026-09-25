@@ -28,6 +28,15 @@
 	</section>
 
 	<section class="spycraft-gc-dice__row">
+		<button type="button" data-action="endScene" data-tooltip="{{localize 'spycraft.combat.endSceneHint'}}">
+			<i class="fa-solid fa-clapperboard" inert></i> {{localize "spycraft.combat.endScene"}}
+		</button>
+		<button type="button" data-action="dealDamage" data-tooltip="{{localize 'spycraft.damage.dealHint'}}">
+			<i class="fa-solid fa-burst" inert></i> {{localize "spycraft.damage.deal"}}
+		</button>
+	</section>
+
+	<section class="spycraft-gc-dice__row">
 		<label for="spycraft-gc-threat-level" data-tooltip="{{localize 'spycraft.dice.threatLevelHint' default=threatLevel.default min=threatLevelMin max=threatLevelMax}}">{{localize "spycraft.dice.threatLevel"}}</label>
 		<input id="spycraft-gc-threat-level" type="number" name="threatLevel" value="{{#if threatLevel.set}}{{threatLevel.value}}{{/if}}" placeholder="{{threatLevel.default}}" min="1" max="20" step="1">
 		<label class="spycraft-gc-dice__toggle" data-tooltip="{{localize 'spycraft.dice.dramaticHint'}}">

@@ -1,0 +1,77 @@
+<div class="spycraft-page spycraft-fluid">
+	<section class="spycraft-stats">
+		<div class="spycraft-stat">
+			<span class="spycraft-stat__label">{{localize "spycraft.combat.count"}}</span>
+			<span class="spycraft-stat__value">{{count}}</span>
+		</div>
+		<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.combat.pendingHint' raw=raw}}">
+			<span class="spycraft-stat__label">{{localize "spycraft.combat.pending"}}</span>
+			<span class="spycraft-stat__value">{{total}}</span>
+		</div>
+		<div class="spycraft-stat">
+			<span class="spycraft-stat__label">{{localize "spycraft.agent.initiative"}}</span>
+			<span class="spycraft-stat__value">{{bonus}}</span>
+		</div>
+	</section>
+
+	{{#if mustPress}}<p class="spycraft-hint spycraft-hint--bad"><i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.mustPressShort"}}</p>{{/if}}
+
+	{{#if pending.length}}
+	<ul class="spycraft-fluid__pending">
+		{{#each pending}}
+		<li>
+			<span>{{label}}</span>
+			<strong>{{value}}</strong>
+			{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="remove" data-source="{{source}}" data-index="{{index}}" aria-label="{{localize 'spycraft.combat.removeModifier'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.combat.noPending"}}</p>
+	{{/if}}
+
+	{{#if rolled}}
+	<section class="spycraft-fluid__actions">
+		<h2 class="spycraft-heading">{{localize "spycraft.combat.initiativeActions"}}</h2>
+		{{#if fluid}}
+		<button type="button" data-action="press" {{#unless canPress}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.combat.pressHint'}}">
+			<i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.press"}}
+		</button>
+		{{/if}}
+		<div class="spycraft-fluid__row">
+			<label for="{{appId}}-delay" data-tooltip="{{localize 'spycraft.combat.delayHint' floor=delayFloor}}">{{localize "spycraft.combat.delay"}}</label>
+			<input id="{{appId}}-delay" type="number" name="delayTo" min="{{delayFloor}}" step="1" placeholder="{{delayFloor}}">
+			<button type="button" data-action="delay"><i class="fa-solid fa-hourglass-half" inert></i></button>
+		</div>
+		<div class="spycraft-fluid__row">
+			<label for="{{appId}}-ready" data-tooltip="{{localize 'spycraft.combat.readyHint'}}">{{localize "spycraft.combat.ready"}}</label>
+			<input id="{{appId}}-ready" type="number" name="readyAt" step="1">
+			<button type="button" data-action="ready"><i class="fa-solid fa-crosshairs" inert></i></button>
+		</div>
+		<button type="button" data-action="regroup" data-tooltip="{{localize 'spycraft.combat.regroupHint'}}">
+			<i class="fa-solid fa-arrows-rotate" inert></i> {{localize "spycraft.combat.regroup"}} {{regroup}}
+		</button>
+	</section>
+
+	{{#if fluid}}
+	<section class="spycraft-fluid__actions">
+		<h2 class="spycraft-heading">{{localize "spycraft.combat.events.heading"}}</h2>
+		<div class="spycraft-fluid__events">
+			{{#each events}}
+			<button type="button" data-action="event" data-event="{{event}}">{{label}} {{value}}</button>
+			{{/each}}
+			<button type="button" data-action="diversion" data-critical="false">{{localize "spycraft.combat.events.diversion"}}</button>
+			<button type="button" data-action="diversion" data-critical="true">{{localize "spycraft.combat.diversionCritical"}}</button>
+		</div>
+	</section>
+	{{/if}}
+
+	<section class="spycraft-fluid__row">
+		<input type="text" name="otherLabel" placeholder="{{localize 'spycraft.combat.otherLabel'}}" aria-label="{{localize 'spycraft.combat.otherLabel'}}">
+		<input type="number" name="otherValue" step="1" placeholder="±" aria-label="{{localize 'spycraft.combat.otherValue'}}">
+		<button type="button" data-action="other"><i class="fa-solid fa-plus" inert></i></button>
+	</section>
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.combat.notRolled"}}</p>
+	{{/if}}
+</div>
