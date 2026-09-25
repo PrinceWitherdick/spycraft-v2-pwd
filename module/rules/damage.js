@@ -1,0 +1,533 @@
+/**
+ * Injury and death (p333–342): damage types, damage reduction and
+ * resistance, vitality and wounds, the Table of Ouch, Damage saves for
+ * standard NPCs and items, and the stress and subdual thresholds. Pure
+ * functions with no Foundry dependency. Page numbers are PDF page indexes
+ * (printed page + 2).
+ */
+
+import { SIZE_ORDER } from "./gear-codes.js";
+
+/**
+ * The damage types (p335–342), by key. What each one does:
+ * - `track`: where it goes. "health" is vitality and wounds (or a Damage save);
+ *   "subdual" and "stress" build up against Con and Wis thresholds; "save"
+ *   types (bang, flash) become a Fortitude save DC; "exposure" is a contagion.
+ * - `apCharacters`: armor-piercing against characters: "all", or "damage" for
+ *   AP equal to the unmodified damage. Against anything else only "damage" holds.
+ * - `stress`: stress a special character suffers per point of vitality or
+ *   wounds lost, rounded `round`; standard characters take it with each Damage save.
+ * - `boost`: action dice may boost it. Only plain lethal damage allows it.
+ * - `convert`: may be switched with subdual by unarmed, melee and hurled attacks (p347).
+ * - `charactersOnly`: objects and vehicles ignore it.
+ * - `tapers`: blast damage by nature (p343).
+ */
+export const DAMAGE_KINDS = Object.freeze({
+	lethal: { track: "health", boost: true, convert: true },
+	acid: { track: "health", stress: 0.5, round: "down" },
+	bang: { track: "save", apCharacters: "all", tapers: true, charactersOnly: true },
+	cold: { track: "subdual", apCharacters: "all" },
+	collision: { track: "health", stress: 0.25, round: "down" },
+	contagion: { track: "exposure", charactersOnly: true },
+	electric: { track: "subdual", apCharacters: "damage", apObjects: "damage", stress: 0.25, round: "down" },
+	explosive: { track: "health", tapers: true, stress: 0.25, round: "down" },
+	falling: { track: "health" },
+	fire: { track: "health", stress: 1, round: "down" },
+	flash: { track: "save", apCharacters: "all", tapers: true, charactersOnly: true },
+	heat: { track: "subdual", apCharacters: "all" },
+	laser: { track: "health", apCharacters: "damage", apObjects: "damage", stress: 0.25, round: "down" },
+	sneakAttack: { track: "health", charactersOnly: true },
+	stress: { track: "stress", apCharacters: "all", charactersOnly: true },
+	subdual: { track: "subdual", convert: true, charactersOnly: true },
+	vacuum: { track: "health", apCharacters: "all", stress: 0.5, round: "up" }
+});
+
+/** Words the weapon tables use for damage types, and the key each means. */
+const TYPE_WORDS = Object.freeze({
+	lethal: "lethal", acid: "acid", bang: "bang", cold: "cold", collision: "collision", contagion: "contagion",
+	electric: "electric", electrical: "electric", explosive: "explosive", falling: "falling", fire: "fire",
+	flash: "flash", heat: "heat", laser: "laser", stress: "stress", subdual: "subdual", vacuum: "vacuum"
+});
+
+/**
+ * @typedef {object} DamageSpec
+ * @property {string} formula    Dice and bonus as a roll formula, e.g. "2d12 + 2"; "" when the entry has none
+ *   ("special", "as arrow").
+ * @property {string[]} types    Keys of DAMAGE_KINDS; several when one attack deals more than one (flash & bang).
+ * @property {number|null} ap    Armor-piercing from the entry, e.g. 10 for "(AP 10)".
+ * @property {boolean} modifier  The entry changes a weapon's damage rather than setting it (ammunition, "+1d4–1").
+ * @property {number|null} min   A floor the entry sets, e.g. "(min. 0)".
+ */
+
+/**
+ * A damage entry as the weapon and ammunition tables print it (p225):
+ * "2d12+2 (AP 10)", "1d4 subdual", "3d10 fire (AP 24)", "4d8 (flash & bang)",
+ * "1 + 1d6 subdual", "+1d4–1 (min. 0)".
+ * @param {string} text
+ * @returns {DamageSpec}
+ */
+export function parseDamage(text) {
+	const value = String(text ?? "").replace(/[–−]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
+	const ap = value.match(/\bap\s*\(?\s*(\d+)/)?.[1];
+	const min = value.match(/\bmin\.?\s*(-?\d+)/)?.[1];
+	const withoutNotes = value.replace(/\([^)]*\)/g, " ");
+	const formula = withoutNotes.match(/^[+-]?\s*\d[\dd+\-\s]*/)?.[0].trim() ?? "";
+	const types = [...new Set([...value.matchAll(/[a-z]+/g)].map(([word]) => TYPE_WORDS[word]).filter(Boolean))];
+	return {
+		formula: formula.replace(/\s*([+-])\s*/g, " $1 ").replace(/^ ?([+-]) /, "$1").trim(),
+		types: types.length ? types : ["lethal"],
+		ap: ap === undefined ? null : Number(ap),
+		modifier: /^[+-]/.test(value),
+		min: min === undefined ? null : Number(min)
+	};
+}
+
+/**
+ * The DR an attack meets from worn armor: the number before the slash
+ * against hurled, melee and unarmed attacks (grenades aside), after it
+ * against everything else (Table 4.13 note, p235).
+ * @param {{melee: number, ranged: number}} dr
+ * @param {"melee"|"ranged"} against
+ * @returns {number}
+ */
+export function armorDrAgainst(dr, against) {
+	return Math.max(0, (against === "melee" ? dr?.melee : dr?.ranged) ?? 0);
+}
+
+/**
+ * @typedef {object} Reduction
+ * @property {number} amount   What gets through.
+ * @property {number} reduced  What DR stopped.
+ * @property {number} resisted What resistance stopped.
+ * @property {number} bruise   Subdual damage from DR taking the damage to 0 (p332).
+ * @property {boolean} negated Nothing got through, so the damage's special effects don't happen (p332, p333).
+ */
+
+/**
+ * Damage reduction, then resistance (p332–333).
+ * - DR stops damage of every type; armor-piercing lowers it for this hit only.
+ * - Against subdual damage DR counts double (p339).
+ * - Resistance stops only its own type, never plain lethal, after DR. A
+ *   resistance of "all" means immunity.
+ * - When DR takes a character's damage to 0 they still take 1 subdual (bruising).
+ * @param {object} input
+ * @param {number} input.amount
+ * @param {string} [input.type="lethal"]      A key of DAMAGE_KINDS.
+ * @param {number|"all"|null} [input.ap=0]    The attack's armor-piercing.
+ * @param {number} [input.dr=0]
+ * @param {number|"all"} [input.resistance=0] Resistance to this type.
+ * @param {boolean} [input.character=true]    False for objects and vehicles.
+ * @returns {Reduction}
+ */
+export function reduceDamage({ amount, type = "lethal", ap = 0, dr = 0, resistance = 0, character = true }) {
+	const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+	const start = Math.max(0, Math.trunc(amount));
+	if (!start) return { amount: 0, reduced: 0, resisted: 0, bruise: 0, negated: true };
+
+	const inherent = character ? kind.apCharacters : kind.apObjects;
+	let piercing = ap === "all" ? Infinity : Math.max(0, ap ?? 0);
+	if (inherent === "all") piercing = Infinity;
+	else if (inherent === "damage") piercing = Math.max(piercing, start);
+	let effective = Math.max(0, dr - piercing);
+	if (character && kind.track === "subdual") effective *= 2;
+	const afterDr = Math.max(0, start - effective);
+
+	const resists = type !== "lethal" ? resistance : 0;
+	const resisted = resists === "all" ? afterDr : Math.min(afterDr, Math.max(0, resists ?? 0));
+	const final = afterDr - resisted;
+	return {
+		amount: final,
+		reduced: start - afterDr,
+		resisted,
+		bruise: character && effective > 0 && afterDr === 0 ? 1 : 0,
+		negated: final === 0
+	};
+}
+
+/**
+ * Stress a character suffers alongside damage of some types (p335–342): a
+ * share of the vitality and wounds lost, or for a standard character of the
+ * damage behind each Damage save.
+ * @param {string} type
+ * @param {number} lost
+ * @returns {number}
+ */
+export function stressFromDamage(type, lost) {
+	const kind = DAMAGE_KINDS[type];
+	if (!kind?.stress || lost <= 0) return 0;
+	const share = lost * kind.stress;
+	return kind.round === "up" ? Math.ceil(share) : Math.floor(share);
+}
+
+/** Explosive damage costs every character it reaches 1d4 stress on top (p338); bang and flash cost 1d4 when they stun or blind (p336, p340). */
+export const BLAST_STRESS = "1d4";
+
+/** A sneak attack costs its target 1 stress (p341). */
+export const SNEAK_ATTACK_STRESS = 1;
+
+/**
+ * Multipliers add rather than multiply: each one past the first adds its
+ * value less 1, so ×2 and ×5 make ×6 (p331).
+ * @param {number[]} multipliers
+ * @returns {number}
+ */
+export function combineMultipliers(multipliers) {
+	return multipliers.filter((value) => value > 0).reduce((total, value) => total + value - 1, 1);
+}
+
+/**
+ * A damage total (p331): flat bonuses go on before multipliers and rolled
+ * bonuses (sneak attack dice) after, and no penalty takes it below 1.
+ * @param {object} input
+ * @param {number} input.rolled        The weapon's dice.
+ * @param {number} [input.flat=0]      Flat bonuses and penalties, the Str modifier among them.
+ * @param {number[]} [input.multipliers=[]]
+ * @param {number} [input.extra=0]     Rolled bonuses, such as sneak attack dice.
+ * @param {number} [input.min=1]
+ * @returns {number}
+ */
+export function damageTotal({ rolled, flat = 0, multipliers = [], extra = 0, min = 1 }) {
+	return Math.max(min, (rolled + flat) * combineMultipliers(multipliers) + extra);
+}
+
+/* -------------------------------------------- */
+/*  Special characters                           */
+/* -------------------------------------------- */
+
+/** Wound thresholds (p333, p342): unconscious at 0, dying below, dead at −10, destroyed at −25. */
+export const WOUND_THRESHOLDS = Object.freeze({ unconscious: 0, dying: -1, dead: -10, destroyed: -25 });
+
+/** A single hit of this much calls for a Fortitude save against a critical injury; the second also drops wounds to −9 (p333). */
+export const MASSIVE_DAMAGE = Object.freeze({ injury: 25, severe: 50, severeWounds: -9 });
+
+/**
+ * Where a special character's damage goes (p333): vitality for a standard
+ * hit and wounds for a critical one, or wounds once vitality is gone. The
+ * book doesn't carry what's left of a hit over from vitality into wounds, and
+ * neither does this.
+ * @param {object} input
+ * @param {number} input.vitality Current vitality.
+ * @param {number} input.wounds   Current wounds.
+ * @param {number} input.amount   Damage after DR and resistance.
+ * @param {boolean} [input.toWounds=false] A critical hit, or anything else that goes straight to wounds.
+ * @returns {{vitality: number, wounds: number, lostVitality: number, lostWounds: number}}
+ */
+export function applyToHealth({ vitality, wounds, amount, toWounds = false }) {
+	const damage = Math.max(0, amount);
+	if (toWounds || vitality <= 0) return { vitality, wounds: wounds - damage, lostVitality: 0, lostWounds: damage };
+	const lost = Math.min(vitality, damage);
+	return { vitality: vitality - lost, wounds, lostVitality: lost, lostWounds: 0 };
+}
+
+/**
+ * The negative wounds at which a character of some Size dies: −10, scaled
+ * down for Small and smaller characters as their wounds are (Table 5.13
+ * note, p351: a Small character dies at −7).
+ * @param {string} [size="M"] A SIZES letter.
+ * @returns {number}
+ */
+export function deathThreshold(size = "M") {
+	const fraction = { S: 2 / 3, T: 1 / 2, D: 1 / 3, F: 1 / 4, N: 1 / 8 }[size];
+	return fraction ? -Math.ceil(10 * fraction) : WOUND_THRESHOLDS.dead;
+}
+
+/**
+ * The conditions a special character's vitality and wounds put them in
+ * (p333): fatigued once vitality is gone or wounds are down, unconscious at
+ * 0 wounds, dying below that, dead at −10 and destroyed at −25.
+ * @param {object} input
+ * @param {number} input.vitality
+ * @param {number} input.wounds
+ * @param {number} input.woundsMax
+ * @param {string} [input.size="M"]
+ * @returns {string[]} Condition ids, worst last.
+ */
+export function healthConditions({ vitality, wounds, woundsMax, size = "M" }) {
+	const conditions = [];
+	if (vitality <= 0 || wounds < woundsMax) conditions.push("fatigued");
+	if (wounds <= WOUND_THRESHOLDS.destroyed) conditions.push("destroyed");
+	else if (wounds <= deathThreshold(size)) conditions.push("dead");
+	else if (wounds <= WOUND_THRESHOLDS.dying) conditions.push("dying");
+	else if (wounds <= WOUND_THRESHOLDS.unconscious) conditions.push("unconscious");
+	return conditions;
+}
+
+/**
+ * The Fortitude save a single big hit calls for (p333): 25–49 damage risks a
+ * critical injury, 50 or more also drops wounds to −9 on a failure. The DC is
+ * half the damage suffered. The keen quality raises the damage that decides
+ * whether the save is needed, and the injury's severity, but not the DC (p303).
+ * @param {number} amount   Damage suffered, after DR.
+ * @param {number} [keen=0]
+ * @returns {{dc: number, severe: boolean, injury: number}|null} `injury` is what the Table of Ouch roll adds.
+ */
+export function massiveDamageSave(amount, keen = 0) {
+	const counted = amount + Math.max(0, keen);
+	if (amount <= 0 || counted < MASSIVE_DAMAGE.injury) return null;
+	return { dc: Math.floor(amount / 2), severe: counted >= MASSIVE_DAMAGE.severe, injury: counted };
+}
+
+/**
+ * Table 5.5: The Table of Ouch (p334), by the top of each result band. Each
+ * row names the injury, the Medicine/Surgery DC that shortens it, its
+ * healing time in missions (a formula; "scene" heals at the scene's end),
+ * and the condition or attribute loss it brings. Results above 70 use the
+ * last row.
+ */
+export const TABLE_OF_OUCH = Object.freeze([
+	{ max: 35, key: "bleeding", surgery: 20, heal: "scene", condition: "bleeding", stress: "1d8" },
+	{ max: 40, key: "brokenLimb", surgery: 20, heal: "1d4" },
+	{ max: 45, key: "internalRupture", surgery: 25, heal: "1d4", attribute: { from: ["str", "dex", "con"], value: -2 } },
+	{ max: 50, key: "maimedLimb", surgery: 30, heal: "1d6" },
+	{ max: 55, key: "brainDamage", surgery: 35, heal: "1d4", attribute: { from: ["int", "wis", "cha"], value: -2 } },
+	{ max: 60, key: "systemTrauma", surgery: 40, heal: "1d4", condition: "sickened" },
+	{ max: 65, key: "nerveDamage", surgery: 45, heal: "1d3", condition: "nauseated" },
+	{ max: Infinity, key: "spinalInjury", surgery: 50, heal: "1", condition: "paralyzed" }
+]);
+
+/**
+ * The critical injury a Table of Ouch result gives.
+ * @param {number} result 1d20 + the damage suffered.
+ * @returns {typeof TABLE_OF_OUCH[number]}
+ */
+export function criticalInjury(result) {
+	return TABLE_OF_OUCH.find((row) => result <= row.max);
+}
+
+/**
+ * The attribute an internal rupture or brain damage lowers: the highest of
+ * the three, ties left to chance (p334).
+ * @param {{from: string[]}} rule
+ * @param {Record<string, number>} scores
+ * @param {() => number} [random=Math.random]
+ * @returns {string}
+ */
+export function injuredAttribute(rule, scores, random = Math.random) {
+	const best = Math.max(...rule.from.map((key) => scores[key] ?? 0));
+	const tied = rule.from.filter((key) => (scores[key] ?? 0) === best);
+	return tied[Math.min(tied.length - 1, Math.floor(random() * tied.length))];
+}
+
+/* -------------------------------------------- */
+/*  Standard characters and items                */
+/* -------------------------------------------- */
+
+/**
+ * A Damage save's DC: 10 + half the damage (p333, p226). A standard NPC's
+ * damage builds up over the scene; an item's counts one hit at a time.
+ * @param {number} damage
+ * @returns {number}
+ */
+export function damageSaveDc(damage) {
+	return 10 + Math.floor(Math.max(0, damage) / 2);
+}
+
+/**
+ * How many Damage saves a failed roll counts as (p334, p226): one, plus one
+ * per 10 full points missed by when the damage has a blast increment.
+ * @param {object} input
+ * @param {number} input.dc
+ * @param {number} input.result
+ * @param {boolean} [input.blast=false]
+ * @returns {number}
+ */
+export function failedSaves({ dc, result, blast = false }) {
+	if (result >= dc) return 0;
+	return 1 + (blast ? Math.floor((dc - result) / 10) : 0);
+}
+
+/**
+ * What a standard NPC's Damage save comes to (p333–334). A critical hit
+ * adds one automatic failure per action die spent on it. The tough quality
+ * shrugs off that many failures a scene (p453). The NPC's scene damage
+ * clears on any failure.
+ * @param {object} input
+ * @param {number} input.failures   From failedSaves.
+ * @param {number} [input.criticalDice=0]
+ * @param {number} [input.tough=0]  Times the quality is applied.
+ * @param {number} [input.toughUsed=0] Failures it has already absorbed this scene.
+ * @param {string} [input.type="lethal"] The injury's damage type.
+ * @returns {{failures: number, absorbed: number, toughUsed: number, outcome: "dead"|"unconscious"|null}}
+ */
+export function standardDamageOutcome({ failures, criticalDice = 0, tough = 0, toughUsed = 0, type = "lethal" }) {
+	const total = failures + Math.max(0, criticalDice);
+	const absorbed = Math.min(total, Math.max(0, tough - toughUsed));
+	const down = total - absorbed > 0;
+	const track = DAMAGE_KINDS[type]?.track;
+	return {
+		failures: total,
+		absorbed,
+		toughUsed: toughUsed + absorbed,
+		// Subdual or stress knocks a standard NPC out; anything else kills (p334).
+		outcome: down ? (track === "subdual" || track === "stress" ? "unconscious" : "dead") : null
+	};
+}
+
+/**
+ * An item's Damage save bonus against a hit (p226): doubled when it's
+ * greater than the attacker's Strength against an unarmed, melee or
+ * non-explosive hurled attack, then lowered by armor-piercing.
+ * @param {object} input
+ * @param {number} input.bonus
+ * @param {number} [input.ap=0]
+ * @param {boolean} [input.muscle=false] An unarmed, melee or non-explosive hurled attack.
+ * @param {number} [input.strength]      The attacker's Strength score.
+ * @returns {number}
+ */
+export function itemSaveBonus({ bonus, ap = 0, muscle = false, strength }) {
+	const doubled = muscle && strength !== undefined && bonus > strength ? bonus * 2 : bonus;
+	return doubled - (ap === "all" ? doubled : Math.max(0, ap ?? 0));
+}
+
+/**
+ * Damage saves an item fails from one hit (p226): a critical hit doubles them.
+ * @param {object} input As for failedSaves, plus `critical`.
+ * @returns {number}
+ */
+export function itemFailedSaves({ dc, result, blast = false, critical = false }) {
+	return failedSaves({ dc, result, blast }) * (critical ? 2 : 1);
+}
+
+/**
+ * Failed Damage saves that break an item of some Size; twice as many
+ * destroy it (p226). Medium and smaller break at the first.
+ * @param {string} size A SIZES letter; "" counts as Medium.
+ * @returns {number}
+ */
+export function breakingPoint(size) {
+	return { L: 3, H: 6, G: 9, C: 12, E: 15, V: 18 }[size] ?? 1;
+}
+
+/**
+ * An item's state after some failed Damage saves.
+ * @param {number} failures
+ * @param {string} size
+ * @returns {"intact"|"broken"|"destroyed"}
+ */
+export function itemCondition(failures, size) {
+	const point = breakingPoint(size);
+	if (failures >= point * 2) return "destroyed";
+	return failures >= point ? "broken" : "intact";
+}
+
+/**
+ * Action dice to activate a critical hit against an item (p226): 1 up to
+ * Large, 2 for Huge and Gargantuan, 3 for Colossal and Enormous, 4 for Vast.
+ * @param {string} size
+ * @returns {number}
+ */
+export function itemCriticalCost(size) {
+	return { H: 2, G: 2, C: 3, E: 3, V: 4 }[size] ?? 1;
+}
+
+/**
+ * The rugged quality's Damage save bonus: +2 up to Medium and 2 more per Size above (p304, p296).
+ * @param {string} size A SIZES letter.
+ * @returns {number}
+ */
+export function ruggedBonus(size) {
+	return 2 + 2 * Math.max(0, SIZE_ORDER.indexOf(size) - SIZE_ORDER.indexOf("M"));
+}
+
+/* -------------------------------------------- */
+/*  Stress and subdual                           */
+/* -------------------------------------------- */
+
+/**
+ * Table 5.8: Stress Damage DCs (p341), by the multiple of Wisdom exceeded.
+ * A failed Will save brings the condition; stress heals at the rate of the
+ * worst condition held, and only outside combat.
+ */
+export const STRESS_THRESHOLDS = Object.freeze([
+	{ dc: 12, condition: "shaken1", healing: "minute" },
+	{ dc: 16, condition: "shaken2", healing: "tenMinutes" },
+	{ dc: 20, condition: "shaken3", healing: "hour" },
+	{ dc: 24, condition: "shaken4", healing: "day" },
+	{ dc: 28, condition: "drained", healing: "week" }
+]);
+
+/**
+ * Table 5.9: Subdual Damage DCs (p341), by the multiple of Constitution
+ * exceeded. A failed Fortitude save knocks the character out for the
+ * listed time × half the margin of failure.
+ */
+export const SUBDUAL_THRESHOLDS = Object.freeze([
+	{ dc: 12, knockout: "round", healing: "minute" },
+	{ dc: 16, knockout: "minute", healing: "tenMinutes" },
+	{ dc: 20, knockout: "hour", healing: "hour" },
+	{ dc: 24, knockout: "day", healing: "day" },
+	{ dc: 28, knockout: "week", healing: "week" }
+]);
+
+/** A critical hit forces a threshold save even below the first threshold, at this DC, or the highest one's DC + 4 (p341–342). */
+export const CRITICAL_THRESHOLD_DC = 16;
+export const CRITICAL_THRESHOLD_BONUS = 4;
+
+/**
+ * How many multiples of a score a total exceeds, at most 5.
+ * @param {number} total
+ * @param {number} score
+ * @returns {number}
+ */
+export function thresholdsExceeded(total, score) {
+	if (score <= 0) return total > 0 ? 5 : 0;
+	return Math.min(5, Math.max(0, Math.ceil(total / score) - 1));
+}
+
+/**
+ * Where a character's stress and subdual stand (Tables 5.8–5.9, p341): each
+ * track's threshold is Wis or Con, and how many thresholds it has passed.
+ * @param {{stress?: number, subdual?: number, wis: number, con: number}} input
+ * @returns {{stressThreshold: number, subdualThreshold: number, stressLevel: number, subdualLevel: number}}
+ */
+export function buildUpTracks({ stress, subdual, wis, con }) {
+	return {
+		stressThreshold: wis,
+		subdualThreshold: con,
+		stressLevel: thresholdsExceeded(stress ?? 0, wis),
+		subdualLevel: thresholdsExceeded(subdual ?? 0, con)
+	};
+}
+
+/**
+ * The save a character makes after suffering stress or subdual damage
+ * (p341–342): whenever the total exceeds a multiple of the score, against the
+ * DC of the highest threshold exceeded; a critical hit forces one regardless.
+ * @param {object} input
+ * @param {number} input.total    The running total, the new damage included.
+ * @param {number} input.score    Wisdom for stress, Constitution for subdual.
+ * @param {"stress"|"subdual"} input.track
+ * @param {boolean} [input.critical=false]
+ * @param {number} [input.dcBonus=0] E.g. Pummel's Str modifier, for subdual (p360).
+ * @returns {{dc: number, level: number, row: object|null}|null} `row` is the threshold's table row; null below the first.
+ */
+export function thresholdSave({ total, score, track, critical = false, dcBonus = 0 }) {
+	const table = track === "stress" ? STRESS_THRESHOLDS : SUBDUAL_THRESHOLDS;
+	const level = thresholdsExceeded(total, score);
+	const row = level ? table[level - 1] : null;
+	if (!row && !critical) return null;
+	const dc = critical ? (row ? row.dc + CRITICAL_THRESHOLD_BONUS : CRITICAL_THRESHOLD_DC) : row.dc;
+	return { dc: dc + dcBonus, level, row };
+}
+
+/**
+ * How long a failed subdual save knocks a character out (p341): the
+ * threshold's unit × half the margin of failure, rounded up, at least 1.
+ * @param {object} row  A SUBDUAL_THRESHOLDS row; below the first threshold a critical hit uses the first.
+ * @param {number} dc
+ * @param {number} result
+ * @returns {{count: number, unit: string}}
+ */
+export function knockoutTime(row, dc, result) {
+	return { count: Math.max(1, Math.ceil((dc - result) / 2)), unit: (row ?? SUBDUAL_THRESHOLDS[0]).knockout };
+}
+
+/**
+ * The fluid Initiative a failed save costs (Table 5.2, p326): −5 against
+ * stress or to reduce explosive damage, −2 otherwise.
+ * @param {"stress"|"explosive"|string} [against]
+ * @returns {number}
+ */
+export function failedSaveFluid(against) {
+	return against === "stress" || against === "explosive" ? -5 : -2;
+}

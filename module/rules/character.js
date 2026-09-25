@@ -1,0 +1,126 @@
+/**
+ * The numbers agents and NPCs work out the same way: temporary attribute
+ * changes, Defense, saves, Initiative, skill bonuses, and what an actor
+ * brings to combat. `deriveAgent` and `deriveNpc` both build on these, so a
+ * rule changed here reaches both. Pure functions with no Foundry
+ * dependency. Page numbers are PDF page indexes (printed page + 2).
+ */
+
+import { ATTRIBUTES, SAVES } from "../config.js";
+import { TABLE_OF_OUCH } from "./damage.js";
+
+/** Defense starts at 10 (p62). */
+export const BASE_DEFENSE = 10;
+
+/**
+ * What conditions (p342–344) and critical injuries still healing (Table 5.5,
+ * p334) do to each attribute score for now.
+ * @param {import("./conditions.js").ConditionModifiers} conditions
+ * @param {{key: string, attribute?: string}[]} [injuries]
+ * @returns {Record<string, number>}
+ */
+export function temporaryAttributes(conditions, injuries = []) {
+	const changes = Object.fromEntries(ATTRIBUTES.map((key) => [key, conditions?.attributes?.[key] ?? 0]));
+	for (const injury of injuries) {
+		const rule = TABLE_OF_OUCH.find((row) => row.key === injury.key)?.attribute;
+		if (rule && rule.from.includes(injury.attribute)) changes[injury.attribute] += rule.value;
+	}
+	return changes;
+}
+
+/**
+ * Defense and its parts (p62, p331). A vulnerable character loses a positive
+ * Dex bonus and every dodge bonus (p344); the defensive stances give dodge
+ * bonuses (p359, p363), which `dodge` keeps apart for attacks that ignore them.
+ * @param {object} input
+ * @param {number} input.classBonus
+ * @param {number} input.dexMod
+ * @param {number} input.origin
+ * @param {number} input.armor
+ * @param {import("./conditions.js").ConditionModifiers} input.conditions
+ * @param {number} [input.size=0]  The Size modifier (Table 5.13).
+ * @param {number} [input.base=BASE_DEFENSE]
+ * @returns {{base: number, class: number, mod: number, origin: number, armor: number, size: number, dodge: number, conditions: number, total: number}}
+ */
+export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, conditions, size = 0, base = BASE_DEFENSE }) {
+	const vulnerable = conditions?.vulnerable ?? false;
+	const dodge = vulnerable ? 0 : (conditions?.dodge ?? 0);
+	const lostDex = vulnerable && dexMod > 0 ? -dexMod : 0;
+	return {
+		base, class: classBonus, mod: dexMod, origin, armor, size, dodge, conditions: lostDex + dodge,
+		total: base + classBonus + dexMod + origin + armor + size + lostDex + dodge
+	};
+}
+
+/**
+ * The three saves and their parts (p349): the base, the key attribute's
+ * modifier, origin bonuses, armor (the check penalty on Reflex, p225) and
+ * conditions.
+ * @param {object} input
+ * @param {Record<string, number>} input.base        By save key.
+ * @param {(attribute: string) => number} input.mod
+ * @param {(target: string) => number} input.insight
+ * @param {import("./conditions.js").ConditionModifiers} input.conditions
+ * @param {Record<string, number>} [input.armor]     By save key.
+ * @returns {Record<string, {base: number, mod: number, insight: number, armor: number, conditions: number, total: number}>}
+ */
+export function saveParts({ base, mod, insight, conditions, armor = {} }) {
+	return Object.fromEntries(Object.entries(SAVES).map(([key, attribute]) => {
+		const parts = {
+			base: base[key] ?? 0, mod: mod(attribute), insight: insight(key), armor: armor[key] ?? 0,
+			conditions: conditions.save + (conditions.saves[key] ?? 0)
+		};
+		return [key, { ...parts, total: parts.base + parts.mod + parts.insight + parts.armor + parts.conditions }];
+	}));
+}
+
+/**
+ * Initiative and its parts (p325): the base, Dex, origin bonuses and conditions.
+ * @param {object} input
+ * @param {number} input.base
+ * @param {number} input.dexMod
+ * @param {number} input.insight
+ * @param {import("./conditions.js").ConditionModifiers} input.conditions
+ * @returns {{base: number, mod: number, insight: number, conditions: number, total: number}}
+ */
+export function initiativeParts({ base, dexMod, insight, conditions }) {
+	return { base, mod: dexMod, insight, conditions: conditions.initiative, total: base + dexMod + insight + conditions.initiative };
+}
+
+/**
+ * A skill's total bonus with each of its key attributes (p94).
+ * @param {object} input
+ * @param {string[]} input.attributes The skill's key attributes.
+ * @param {number} input.flat         Ranks and every bonus that doesn't depend on the attribute.
+ * @param {(attribute: string) => number} input.mod
+ * @param {import("./conditions.js").ConditionModifiers} input.conditions
+ * @returns {{attribute: string, total: number}[]}
+ */
+export function skillBonuses({ attributes, flat, mod, conditions }) {
+	return attributes.map((attribute) => ({
+		attribute,
+		total: flat + mod(attribute) + conditions.skill + (conditions.skillAttributes[attribute] ?? 0)
+	}));
+}
+
+/**
+ * @typedef {object} CombatProfile  What an actor brings to an attack or a hit, the same for every actor type.
+ * @property {number} baseAttack     BAB for an agent, the stat block's Attack for an NPC.
+ * @property {number} sizeModifier   Table 5.13's combat modifier.
+ * @property {{melee: number, ranged: number}} dr  DR from armor and other gear, which a Called Shot ignores (p357).
+ * @property {number} naturalDr      DR of the character's own, such as an NPC's damage reduction quality (p449).
+ * @property {Record<string, number|"all">} resistances By table code or damage type.
+ * @property {string} armorType      The worn armor's type, P, M or F, or "".
+ * @property {boolean} helmet        A helmet is worn.
+ */
+
+/**
+ * An actor's combat profile. Anything not given is none.
+ * @param {Partial<CombatProfile>} [input]
+ * @returns {CombatProfile}
+ */
+export function combatProfile({
+	baseAttack = 0, sizeModifier = 0, dr = { melee: 0, ranged: 0 }, naturalDr = 0, resistances = {}, armorType = "", helmet = false
+} = {}) {
+	return { baseAttack, sizeModifier, dr, naturalDr, resistances, armorType, helmet };
+}

@@ -1,0 +1,260 @@
+/**
+ * Conditions (p342–344) and the two combat stances that change Defense
+ * (Fight Defensively and Total Defense, p359, p363). Pure data and functions
+ * with no Foundry dependency: the system registers each entry as a status
+ * effect, and the data models read an actor's statuses back through
+ * `conditionModifiers`. Page numbers are PDF page indexes (printed page + 2).
+ *
+ * The effects of all conditions stack unless a rule says otherwise (p342).
+ * A condition that "operates identically to" another implies it here, so
+ * shaken IV carries shaken III, II and I with it.
+ */
+
+/**
+ * Every condition, by the status id it's registered under.
+ * - `img`: the token icon, from Foundry's own set.
+ * - `implies`: conditions that come with it.
+ * - `effects`: its numbers, as `conditionModifiers` adds them up:
+ *   - `attributes`: changes to attribute scores;
+ *   - `attack`, `meleeAttack`: penalties with every attack check, or melee ones;
+ *   - `skill`: with every skill check; `skillAttributes`: with skill checks by key attribute;
+ *   - `save`: with every saving throw; `saves`: with particular ones;
+ *   - `damage`: with damage rolls; `initiative`: with Initiative checks;
+ *   - `tags`/`caps`: modifiers and result cap changes for skill checks with a tag;
+ *   - `targetDefense`: what every target of this character's attacks adds to Defense;
+ *   - `attackers`: bonuses opponents gain against this character, by kind of attack;
+ *   - `dodge`: a dodge bonus to Defense; `fluid`: a fluid Initiative modifier each round (Table 5.2);
+ *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
+ *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent).
+ * - `overlay`: the token shows it over its whole image.
+ */
+export const CONDITIONS = Object.freeze({
+	baffled: { img: "icons/svg/card-joker.svg", effects: { halfSkills: true } },
+	bleeding: { img: "icons/svg/blood.svg", effects: { fluid: -1 } },
+	blinded: {
+		img: "icons/svg/blind.svg",
+		implies: ["vulnerable"],
+		// Table 5.14 adds the −8 with Vision checks and the target's +8 Defense (p353).
+		effects: { tags: { VIS: -8 }, caps: { VIS: -20 }, targetDefense: 8, attackers: { all: 2 }, speedHalf: true }
+	},
+	bound: { img: "icons/svg/padlock.svg", implies: ["entangled", "helpless"] },
+	buried: { img: "icons/svg/ruins.svg" },
+	crouched: { img: "icons/svg/down.svg", effects: { speedHalf: true, attackers: { rangedFar: -1 } } },
+	dazed: { img: "icons/svg/aura.svg", effects: { noActions: true } },
+	dead: { img: "icons/svg/skull.svg", overlay: true, implies: ["helpless"], effects: { noActions: true } },
+	deafened: { img: "icons/svg/deaf.svg", effects: { tags: { HER: -8 }, caps: { HER: -10 } } },
+	destroyed: { img: "icons/svg/explosion.svg", overlay: true, implies: ["dead"] },
+	drained: { img: "icons/svg/degen.svg" },
+	drunk: { img: "icons/svg/tankard.svg", effects: { skillAttributes: { dex: -2, wis: -2 } } },
+	dying: { img: "icons/svg/hazard.svg", implies: ["unconscious"] },
+	enraged: { img: "icons/svg/fire.svg" },
+	entangled: {
+		img: "icons/svg/net.svg",
+		effects: { attack: -2, skillAttributes: { dex: -4 }, speedHalf: true }
+	},
+	exhausted: {
+		img: "icons/svg/downgrade.svg",
+		effects: { attributes: { str: -6, dex: -6 }, speedHalf: true, fluid: -10 }
+	},
+	fatigued: { img: "icons/svg/leg.svg", effects: { attributes: { str: -2, dex: -2 }, fluid: -3 } },
+	fixated: { img: "icons/svg/eye.svg" },
+	flanked: { img: "icons/svg/thrust.svg", effects: { attackers: { melee: 2, ranged: 1 } } },
+	flatFooted: { img: "icons/svg/dice-target.svg", implies: ["vulnerable"] },
+	frenzied: { img: "icons/svg/fire-shield.svg", implies: ["enraged"] },
+	frightened: { img: "icons/svg/cowled.svg" },
+	held: { img: "icons/svg/card-hand.svg", implies: ["vulnerable"] },
+	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { melee: 4 } } },
+	hidden: { img: "icons/svg/mystery-man.svg" },
+	incompetent: { img: "icons/svg/stoned.svg", effects: { noSkills: true } },
+	invisible: { img: "icons/svg/invisible.svg" },
+	mute: { img: "icons/svg/silenced.svg" },
+	nauseated: { img: "icons/svg/poison.svg" },
+	paralyzed: { img: "icons/svg/paralysis.svg", implies: ["helpless"] },
+	pinned: { img: "icons/svg/anchor.svg", implies: ["held"], effects: { attackers: { adjacentMelee: 4 } } },
+	prone: { img: "icons/svg/falling.svg", effects: { meleeAttack: -2, attackers: { rangedFar: -2 } } },
+	reeling: { img: "icons/svg/clockwork.svg" },
+	shaken1: { img: "icons/svg/sound.svg", effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
+	shaken2: { img: "icons/svg/sound.svg", implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
+	shaken3: { img: "icons/svg/sound.svg", implies: ["shaken2"], effects: { diceSurcharge: 2, saves: { reflex: -4, will: -4 } } },
+	shaken4: { img: "icons/svg/sound.svg", implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
+	sickened: { img: "icons/svg/biohazard.svg", effects: { attack: -2, skill: -2, damage: -2, save: -2 } },
+	sleeping: { img: "icons/svg/sleep.svg", implies: ["blinded", "helpless"] },
+	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2 } },
+	stunned: { img: "icons/svg/daze.svg", implies: ["vulnerable"], effects: { noActions: true } },
+	terrified: { img: "icons/svg/terror.svg", implies: ["frightened"] },
+	unconscious: { img: "icons/svg/unconscious.svg", implies: ["helpless"], effects: { noActions: true } },
+	vulnerable: { img: "icons/svg/target.svg", effects: { vulnerable: true } },
+	// Stances rather than conditions, kept here because attackers need to see their Defense.
+	fightDefensively: { img: "icons/svg/shield.svg", effects: { attack: -4, skill: -4, dodge: 2 } },
+	totalDefense: { img: "icons/svg/holy-shield.svg", effects: { dodge: 4 } }
+});
+
+/** Shaken I–IV by numeral (p344). */
+export const SHAKEN = Object.freeze(["shaken1", "shaken2", "shaken3", "shaken4"]);
+
+/** Conditions that apply a fluid Initiative modifier once in each round they're present (Table 5.2, p326). */
+export const ROUND_CONDITIONS = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].effects?.fluid));
+
+/**
+ * Whether a condition costs Initiative while it's held (Table 5.2 †): one of
+ * ROUND_CONDITIONS, or a shaken numeral, whose II and worse cost 4 when it arrives (p344).
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const costsInitiative = (id) => ROUND_CONDITIONS.includes(id) || SHAKEN.includes(id);
+
+/**
+ * Every condition a set of statuses amounts to, with those they imply.
+ * Unknown ids pass through, so another module's statuses do no harm.
+ * @param {Iterable<string>} statuses
+ * @returns {Set<string>}
+ */
+export function expandConditions(statuses) {
+	const result = new Set();
+	const add = (id) => {
+		if (result.has(id)) return;
+		result.add(id);
+		for (const implied of CONDITIONS[id]?.implies ?? []) add(implied);
+	};
+	for (const id of statuses ?? []) add(id);
+	return result;
+}
+
+/**
+ * @typedef {object} ConditionModifiers
+ * @property {Record<string, number>} attributes
+ * @property {number} attack       With every attack check.
+ * @property {number} meleeAttack  With melee and unarmed attack checks, on top of `attack`.
+ * @property {number} skill
+ * @property {Record<string, number>} skillAttributes
+ * @property {number} save
+ * @property {Record<string, number>} saves
+ * @property {number} damage
+ * @property {number} initiative
+ * @property {Record<string, number>} tags
+ * @property {Record<string, number>} caps
+ * @property {number} targetDefense
+ * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number}} attackers
+ * @property {number} dodge
+ * @property {boolean} vulnerable
+ * @property {boolean} speedHalf
+ * @property {boolean} noTake
+ * @property {boolean} noActions
+ * @property {boolean} halfSkills
+ * @property {boolean} noSkills
+ * @property {number} diceSurcharge
+ * @property {string[]} active     Every condition in effect, implied ones included.
+ */
+
+/**
+ * What a set of statuses does to a character's numbers.
+ * @param {Iterable<string>} statuses
+ * @returns {ConditionModifiers}
+ */
+export function conditionModifiers(statuses) {
+	const active = expandConditions(statuses);
+	const total = {
+		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
+		initiative: 0, tags: {}, caps: {}, targetDefense: 0,
+		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0 },
+		dodge: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
+		diceSurcharge: 0, active: [...active]
+	};
+	const addAll = (target, source) => {
+		for (const [key, value] of Object.entries(source ?? {})) target[key] = (target[key] ?? 0) + value;
+	};
+	for (const id of active) {
+		const effects = CONDITIONS[id]?.effects;
+		if (!effects) continue;
+		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "targetDefense", "dodge"]) {
+			total[key] += effects[key] ?? 0;
+		}
+		for (const key of ["attributes", "skillAttributes", "saves", "tags", "caps", "attackers"]) addAll(total[key], effects[key]);
+		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills"]) total[key] ||= Boolean(effects[key]);
+		// Shaken's surcharges replace each other rather than adding up (p344).
+		total.diceSurcharge = Math.max(total.diceSurcharge, effects.diceSurcharge ?? 0);
+	}
+	return total;
+}
+
+/**
+ * What a character's conditions do to one skill check (p342–344): penalties
+ * by the check's key attribute and tags, lower result caps for Vision and
+ * Hearing checks, no taking 10 or 20 while shaken, and the skill bonus
+ * halved while baffled or dropped to +0 while incompetent.
+ * @param {ConditionModifiers} mods
+ * @param {object} check
+ * @param {string} check.attribute
+ * @param {string[]} [check.tags]
+ * @returns {{modifier: number, cap: number, noTake: boolean, rule: "zero"|"half"|null}}
+ */
+export function checkConditions(mods, { attribute, tags = [] }) {
+	if (!mods) return { modifier: 0, cap: 0, noTake: false, rule: null };
+	const byTag = (table) => tags.reduce((sum, tag) => sum + (table[tag] ?? 0), 0);
+	return {
+		modifier: mods.skill + (mods.skillAttributes[attribute] ?? 0) + byTag(mods.tags),
+		cap: byTag(mods.caps),
+		noTake: mods.noTake,
+		rule: mods.noSkills ? "zero" : mods.halfSkills ? "half" : null
+	};
+}
+
+/**
+ * The highest shaken numeral among some statuses, 0 for none.
+ * @param {Iterable<string>} statuses
+ * @returns {number}
+ */
+export function shakenLevel(statuses) {
+	const set = new Set(statuses ?? []);
+	return SHAKEN.reduce((level, id, index) => (set.has(id) ? index + 1 : level), 0);
+}
+
+/**
+ * What gaining a condition does to the ones a character has (p342–344):
+ * - a second fatigue makes a character exhausted, and fatigue or exhaustion on
+ *   top of exhaustion knocks them unconscious;
+ * - baffled twice is incompetent, and enraged twice frenzied;
+ * - shaken numerals add together, to at most IV;
+ * - otherwise a condition they already have changes nothing.
+ * @param {Iterable<string>} statuses What the character has now, without implied conditions.
+ * @param {string} id                  The condition gained; for shaken, one of SHAKEN.
+ * @returns {{add: string[], remove: string[]}}
+ */
+export function gainCondition(statuses, id) {
+	const has = new Set(statuses ?? []);
+	const none = { add: [], remove: [] };
+	const shaken = SHAKEN.indexOf(id);
+	if (shaken >= 0) {
+		const current = shakenLevel(has);
+		const level = Math.min(SHAKEN.length, current + shaken + 1);
+		return { add: [SHAKEN[level - 1]], remove: SHAKEN.filter((other, index) => index !== level - 1 && has.has(other)) };
+	}
+	switch (id) {
+		case "fatigued":
+			if (has.has("exhausted")) return has.has("unconscious") ? none : { add: ["unconscious"], remove: [] };
+			if (has.has("fatigued")) return { add: ["exhausted"], remove: ["fatigued"] };
+			break;
+		case "exhausted":
+			if (has.has("exhausted")) return has.has("unconscious") ? none : { add: ["unconscious"], remove: [] };
+			return { add: ["exhausted"], remove: has.has("fatigued") ? ["fatigued"] : [] };
+		case "baffled":
+			if (has.has("baffled")) return has.has("incompetent") ? none : { add: ["incompetent"], remove: [] };
+			break;
+		case "enraged":
+			if (has.has("enraged")) return has.has("frenzied") ? none : { add: ["frenzied"], remove: [] };
+			break;
+	}
+	return has.has(id) ? none : { add: [id], remove: [] };
+}
+
+/**
+ * The fluid Initiative modifiers from the conditions a character had at any
+ * time during a round: each applies once, even if the condition ended before
+ * the round did (Table 5.2 †, p326).
+ * @param {Iterable<string>} seen
+ * @returns {{id: string, value: number}[]}
+ */
+export function roundConditionFluid(seen) {
+	const active = expandConditions(seen);
+	return ROUND_CONDITIONS.filter((id) => active.has(id)).map((id) => ({ id, value: CONDITIONS[id].effects.fluid }));
+}

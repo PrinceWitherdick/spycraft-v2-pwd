@@ -23,6 +23,9 @@ export const SIZES = Object.freeze({
 	V: { key: "vast", save: 15 }
 });
 
+/** Size letters, smallest first, for comparing Sizes (Table 5.13, p347). */
+export const SIZE_ORDER = Object.freeze(Object.keys(SIZES));
+
 /** Ammunition code letters (p225, p321). */
 export const AMMO_TYPES = Object.freeze({ M: "magazine", S: "supply", B: "belt", D: "drum" });
 
