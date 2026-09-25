@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import { deriveNpc, equipmentXp, npcXp, startingEquipment } from "../../module/rules/npc.js";
+
+// p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
+const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
+const START = { weapon: [1, 0, 0, 0, 0], gear: [1, 0, 0, 0, 0], vehicle: [0, 0, 0, 0, 0], ammo: 0 };
+
+// A hand-made guard, not one of the book's samples.
+const GUARD = {
+	category: "standard",
+	threatLevel: 5,
+	grades: { initiative: 4, attack: 4, defense: 6, resilience: 5, damageSave: 5, vitality: 1, competence: 6, wealth: 2 },
+	qualities: [],
+	skilled: [{ skill: "notice", grade: 7, focus: "" }],
+	equipment: START
+};
+
+describe("npcXp (p452)", () => {
+	it("adds up the grades, Wealth included", () => {
+		expect(npcXp({ category: "standard", grades: EXAMPLE, equipment: START }).total).toBe(37);
+	});
+
+	it("adds gear and qualities: p454's second example", () => {
+		const xp = npcXp({
+			category: "standard",
+			grades: EXAMPLE,
+			equipment: { ...START, weapon: [1, 1, 0, 0, 0] },
+			qualities: [{ key: "minion", rank: 1, choice: "" }]
+		});
+		expect(xp.gear.total).toBe(2);
+		expect(xp.total).toBe(41);
+	});
+
+	it("counts vitality instead of the Damage save for a special NPC, ×4 for the mission", () => {
+		const xp = npcXp({ category: "special", grades: { ...EXAMPLE, damageSave: 1, vitality: 6 }, equipment: { ...START, vehicle: [1, 0, 0, 0, 0] } });
+		expect(xp.total).toBe(37);
+		expect(xp.mission).toBe(148);
+	});
+
+	it("gives an animal no Competence", () => {
+		expect(npcXp({ category: "animal", grades: EXAMPLE, attributes: { int: 2 } }).base).toBe(28);
+	});
+
+	it("counts skilled grades, attributes and owned origins and feats", () => {
+		const xp = npcXp({
+			category: "standard",
+			grades: EXAMPLE,
+			equipment: START,
+			skilled: [{ skill: "notice", grade: 7 }, { skill: "search", grade: 6 }],
+			attributes: { str: 14, dex: 8, con: 10, int: 10, wis: 10, cha: 10 },
+			feats: 2,
+			specialty: true,
+			talent: true
+		});
+		expect(xp.parts).toMatchObject({ skilled: 13, attributes: 2, feats: 4, specialty: 5, talent: 5 });
+		expect(xp.total).toBe(37 + 13 + 2 + 4 + 5 + 5);
+	});
+
+	it("stops qualities taking the reward below half the grades (p448)", () => {
+		const xp = npcXp({
+			category: "standard",
+			grades: { initiative: 2, attack: 1, defense: 1, resilience: 2, damageSave: 1, vitality: 1, competence: 7, wealth: 2 },
+			equipment: START,
+			qualities: [{ key: "meek", rank: 5 }, { key: "nonCombatant" }, { key: "allThumbs" }]
+		});
+		expect(xp.base).toBe(16);
+		expect(xp.floored).toBe(true);
+		expect(xp.total).toBe(8);
+	});
+
+	it("never goes negative, and takes the GC's nudge of up to 10 (p454, p457)", () => {
+		const grades = { initiative: 1, attack: 1, defense: 1, resilience: 1, damageSave: 1, vitality: 1, competence: 1, wealth: 0 };
+		expect(npcXp({ category: "standard", grades, equipment: { weapon: [], gear: [], vehicle: [] } }).total).toBe(2);
+		expect(npcXp({ category: "standard", grades, equipment: START, adjustment: -25 }).total).toBe(0);
+		expect(npcXp({ category: "standard", grades, equipment: START, adjustment: 25 }).adjustment).toBe(10);
+	});
+});
+
+describe("equipment (p445–447)", () => {
+	it("starts with a weapon and a gear pick, and a vehicle for special NPCs and groups", () => {
+		expect(startingEquipment("standard")).toEqual({ weapon: 1, gear: 1, vehicle: 0 });
+		expect(startingEquipment("standard", true)).toEqual({ weapon: 1, gear: 1, vehicle: 1 });
+		expect(startingEquipment("special")).toEqual({ weapon: 1, gear: 1, vehicle: 1 });
+		expect(startingEquipment("animal")).toEqual({ weapon: 0, gear: 0, vehicle: 0 });
+	});
+
+	it("charges per extra item and Caliber raise, and refunds 2 per item given up", () => {
+		const xp = equipmentXp({ weapon: [0, 0, 1, 0, 0], gear: [0, 3, 0, 0, 0], vehicle: [0, 0, 0, 0, 0], ammo: 3 }, "standard");
+		expect(xp.kinds.weapon.xp).toBe(2);
+		expect(xp.kinds.gear.xp).toBe(2 + 3);
+		expect(xp.kinds.vehicle.xp).toBe(0);
+		expect(xp.ammo).toBe(2);
+		expect(equipmentXp({ weapon: [0], gear: [1], vehicle: [] }, "special").total).toBe(-4);
+	});
+});
+
+describe("deriveNpc", () => {
+	it("reads each statistic off Table 7.11 at the Threat Level", () => {
+		const npc = deriveNpc(GUARD);
+		expect(npc.stats).toEqual({ initiative: 3, attack: 3, defense: 4, resilience: 3, damageSave: 8, competence: 3 });
+		expect(npc.defense.total).toBe(14);
+		expect(npc.initiative.total).toBe(3);
+		expect(npc.attackBonus).toEqual({ melee: 3, ranged: 3 });
+		expect(npc.saves.will.total).toBe(3);
+		expect(npc.damageSaveTotal).toBe(8);
+		expect(npc.careerLevel).toBe(5);
+		expect(npc.speed).toBe(30);
+		expect(npc.size).toBe("M");
+	});
+
+	it("shifts the Threat Level by Tier, and by 2 for a squad's commander", () => {
+		expect(deriveNpc({ ...GUARD, tier: 5 }).threatLevels).toEqual({ met: 5, used: 9 });
+		const minions = [{ key: "minion" }, { key: "commander" }];
+		expect(deriveNpc({ ...GUARD, qualities: minions, commander: true }).threatLevels.used).toBe(7);
+		expect(deriveNpc({ ...GUARD, commander: true }).threatLevels.used).toBe(5);
+	});
+
+	it("uses the better of Competence and skilled as ranks (p452, p454)", () => {
+		const npc = deriveNpc(GUARD);
+		expect(npc.skills.notice).toMatchObject({ ranks: 8, skilled: 8, classSkill: true, resultCap: 40 });
+		expect(npc.skills.bluff).toMatchObject({ ranks: 3, classSkill: false, resultCap: 20 });
+		expect(npc.skills.notice.bonuses[0].total).toBe(8);
+	});
+
+	it("halves a focus skill's ranks without a focus, as for agents", () => {
+		const npc = deriveNpc({ ...GUARD, skilled: [{ skill: "science", grade: 7, focus: "Chemistry" }] });
+		expect([...npc.skills.science.focuses]).toEqual(["Chemistry"]);
+		expect(npc.skills.drive.bonuses[0].total).toBe(1);
+	});
+
+	it("adds superior attributes during play (p453)", () => {
+		const npc = deriveNpc({ ...GUARD, attributes: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } });
+		expect(npc.defense.total).toBe(16);
+		expect(npc.initiative.total).toBe(5);
+		expect(npc.attackBonus.ranged).toBe(5);
+		expect(npc.saves.reflex.total).toBe(5);
+		expect(npc.xp.parts.attributes).toBe(4);
+	});
+
+	it("gives a special NPC vitality and wounds from its grade, and Con's wounds", () => {
+		const npc = deriveNpc({
+			...GUARD, category: "special", grades: { ...GUARD.grades, vitality: 4 },
+			attributes: { str: 10, dex: 10, con: 12, int: 10, wis: 10, cha: 10 },
+			vitality: { damage: 5 }, wounds: { damage: 1 }
+		});
+		expect(npc.vitality).toEqual({ max: 23, value: 18 });
+		expect(npc.wounds).toMatchObject({ max: 19, value: 18 });
+		expect(npc.tough).toBe(0);
+	});
+
+	it("turns wound and vitality changes into a standard NPC's Damage save (p454)", () => {
+		const npc = deriveNpc({
+			...GUARD, attributes: { str: 10, dex: 10, con: 12, int: 10, wis: 10, cha: 10 },
+			grants: [{ type: "vitality", value: 5 }]
+		});
+		expect(npc.damageSaveTotal).toBe(8 + 2 + 2);
+		expect(npc.vitality.max).toBe(0);
+	});
+
+	it("applies a Talent's attributes and a Specialty's insight (p452–453)", () => {
+		const npc = deriveNpc({
+			...GUARD,
+			grants: [{ type: "attribute", key: "dex", value: 2 }, { type: "insight", key: "reflex", value: 1, levels: "4/8" }]
+		});
+		expect(npc.attributes.dex).toMatchObject({ value: 12, talent: 2 });
+		expect(npc.saves.reflex.total).toBe(3 + 1 + 2);
+		expect(npc.xp.parts.attributes).toBe(0);
+	});
+
+	it("applies qualities: Size, Speed, DR, resistance, tough, villain die", () => {
+		const npc = deriveNpc({
+			...GUARD,
+			qualities: [
+				{ key: "hulking", rank: 1 }, { key: "fleet", rank: 1, choice: "" }, { key: "damageReduction", rank: 3 },
+				{ key: "damageResistance", rank: 2, choice: "fire" }, { key: "tough", rank: 2 }, { key: "minion" },
+				{ key: "storyCritical", rank: 1 }, { key: "fearless", rank: 2 }, { key: "strongMinded", rank: 1 }
+			]
+		});
+		expect(npc.size).toBe("L");
+		expect(npc.defense.total).toBe(13);
+		expect(npc.wounds.dead).toBe(-10);
+		expect(npc.speed).toBe(40);
+		expect(npc.dr).toBe(3);
+		expect(npc.resistanceMap).toEqual({ fire: 2 });
+		expect(npc.tough).toBe(2);
+		expect(npc.gcDie).toBe(8);
+		expect(npc.checkBonuses).toEqual({ morale: 8, resistImpress: 4, resistIntimidate: 4, resistManipulate: 4 });
+	});
+
+	it("narrows threats against henchmen and masterminds (p449–450)", () => {
+		const npc = deriveNpc({ ...GUARD, category: "special", qualities: [{ key: "mastermind" }] });
+		expect(npc.criticalDefense).toEqual({ threat: 2, criticalCost: 2 });
+		expect(npc.gcDie).toBe(10);
+	});
+
+	it("keeps its damage reduction quality as its own DR, which a Called Shot doesn't bypass (p357, p449)", () => {
+		const npc = deriveNpc({ ...GUARD, qualities: [{ key: "damageReduction", rank: 3 }, { key: "hulking", rank: 1 }] });
+		expect(npc.combat).toMatchObject({ baseAttack: npc.stats.attack, sizeModifier: -1, dr: { melee: 0, ranged: 0 }, naturalDr: 3 });
+		expect(npc.combat).toMatchObject({ armorType: "", helmet: false });
+	});
+
+	it("lowers an attribute for a critical injury, as an agent's is (Table 5.5)", () => {
+		const npc = deriveNpc({ ...GUARD, category: "special", injuries: [{ key: "brainDamage", attribute: "int" }, { key: "brokenLimb" }] });
+		expect(npc.attributes.int).toMatchObject({ value: 8, mod: -1, conditions: -2 });
+		expect(npc.knowledge).toBe(deriveNpc({ ...GUARD, category: "special" }).knowledge - 1);
+	});
+
+	it("keeps a construct free of the conditions it never gains (p449)", () => {
+		const npc = deriveNpc({ ...GUARD, qualities: [{ key: "construct" }], conditions: ["shaken", "flatFooted"] });
+		expect(npc.conditionEffects.skill).toBe(0);
+		expect(npc.construct).toBe(true);
+	});
+
+	it("builds animals with Int 2, no Competence and their own skill list (p447)", () => {
+		const npc = deriveNpc({
+			...GUARD, category: "animal",
+			attributes: { str: 10, dex: 10, con: 10, int: 2, wis: 12, cha: 10 },
+			skilled: [{ skill: "notice", grade: 5 }], qualities: [{ key: "attackOnCommand" }, { key: "guardOnCommand" }],
+			equipment: { weapon: [], gear: [], vehicle: [] }
+		});
+		expect(npc.stats.competence).toBe(0);
+		expect(npc.skills.bluff).toMatchObject({ available: false, ranks: 0 });
+		expect(npc.skills.notice.ranks).toBe(7);
+		expect(npc.checkBonuses.morale).toBe(2);
+		expect(npc.trainingDc).toBe(18);
+		expect(npc.warnings).toEqual([]);
+		expect(deriveNpc({ ...GUARD, category: "animal", equipment: { weapon: [], gear: [], vehicle: [] } }).trainingDc).toBe(30);
+	});
+
+	it("warns about broken restrictions and limits", () => {
+		const npc = deriveNpc({
+			...GUARD,
+			qualities: [{ key: "henchman" }, { key: "minion" }, { key: "tough", rank: 6 }, { key: "burrow" }, { key: "aquatic" }, { key: "aquatic" }],
+			skilled: [{ skill: "notice", grade: 1 }, { skill: "search", grade: 1 }, { skill: "bluff", grade: 1 }, { skill: "tactics", grade: 1 }],
+			feats: 11
+		});
+		const keys = npc.warnings.map((warning) => warning.key);
+		expect(keys).toEqual(expect.arrayContaining([
+			"restriction.special", "restriction.animal", "overMax", "tooManyEntries", "villainRanks", "tooManySkills", "tooManyFeats"
+		]));
+	});
+
+	it("never shadows a stored field", () => {
+		const npc = deriveNpc(GUARD);
+		const stored = [
+			"category", "group", "threatLevel", "tier", "commander", "grades", "qualities", "skilled", "equipment",
+			"xpAdjustment", "sceneDamage", "toughUsed", "stress", "subdual", "injuries", "notes"
+		];
+		for (const key of stored) expect(Object.keys(npc), key).not.toContain(key);
+		for (const attribute of Object.values(npc.attributes)) expect(Object.keys(attribute)).not.toContain("base");
+		expect(Object.keys(npc.vitality)).not.toContain("damage");
+	});
+});

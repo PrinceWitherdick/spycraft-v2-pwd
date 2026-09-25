@@ -242,6 +242,22 @@ export function abilityLevels(rows) {
 }
 
 /**
+ * The lowest class level any class gains each ability at, which is what the
+ * NPC class ability quality costs (p448).
+ * @param {{system: {table: {abilities: string}[]}}[]} classes Class items or their sources.
+ * @returns {Map<string, number>} By ability key.
+ */
+export function classAbilityLevels(classes) {
+	const lowest = new Map();
+	for (const cls of classes) {
+		for (const { key, levels } of abilityLevels(cls.system?.table ?? [])) {
+			lowest.set(key, Math.min(lowest.get(key) ?? Infinity, levels[0]));
+		}
+	}
+	return lowest;
+}
+
+/**
  * Legacy abilities (p31): abilities with a Roman numeral that more than one
  * class grants. The numerals gained from each class add together, up to the
  * highest numeral any of the character's classes offers.
