@@ -1,0 +1,1143 @@
+/**
+ * Dramatic Conflicts (Chapter 6, p365–390): the Lead, the seven conflict
+ * types, their Strategies' requirements, the opposed check's winner and the
+ * Advantages it earns, and each type's own numbers (Maneuvering Room, the
+ * approaches, hack timing, the interrogation and manhunt modifiers,
+ * publicity, profiling). Pure functions with no Foundry dependency. Page
+ * numbers are PDF page indexes (printed page + 2).
+ *
+ * A conflict is a plain object (module/data-models/conflict.js keeps it):
+ * two sides, keyed "a" and "b", with `predator` naming the side that hunts,
+ * so a Swap only changes that key. `setup` holds the type's own state.
+ */
+
+import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strategies.js";
+
+/** The Lead runs from 0 (the Predator wins) to 10 (the Prey wins) (p365). */
+export const LEAD_MIN = 0;
+export const LEAD_MAX = 10;
+
+/**
+ * A Lead held where a conflict can run: 1 to 9.
+ * @param {number} lead
+ * @returns {number}
+ */
+export const holdLead = (lead) => Math.max(LEAD_MIN + 1, Math.min(LEAD_MAX - 1, lead));
+
+/** The two roles. */
+export const ROLES = Object.freeze(["predator", "prey"]);
+
+/** The two sides' keys. */
+export const SIDES = Object.freeze(["a", "b"]);
+
+/** Each 4 points the winner wins by earns 1 more Advantage (p365). */
+export const MARGIN_PER_ADVANTAGE = 4;
+
+/** A combat round, which a chase round matches (p367). */
+export const ROUND_SECONDS = 6;
+
+/** A half action, the shortest hack round (Table 6.6 *). */
+const HALF_ACTION_SECONDS = 3;
+
+/** Haste halves a round, but never below 5 minutes (p372, p379). */
+const HASTE_FLOOR = 5 * MINUTE;
+
+/**
+ * The seven conflicts: their pages, each role's own check as `[skill,
+ * attribute]` (a chase's comes from how each side travels), the Advantages
+ * their Strategies offer, and the skills a Twist opens up.
+ */
+export const CONFLICT_TYPES = Object.freeze({
+	chase: {
+		page: 366,
+		checks: null,
+		advantages: ["attack", "crisis", "defense", "impact", "lead", "pause", "room", "stress", "swap", "twist", "victory"],
+		// p369. Intimidate (Cha) as printed.
+		twist: [["blend", "dex"], ["bluff", "cha"], ["impress", "cha"], ["intimidate", "cha"], ["mechanics", "int"], ["senseMotive", "wis"], ["streetwise", "wis"]]
+	},
+	brainwashing: {
+		page: 370,
+		checks: { predator: ["manipulate", "wis"], prey: ["resolve", "wis"] },
+		advantages: ["alterMemory", "crisis", "haste", "lead", "newApproach", "pause", "revelation", "shred", "slip", "splinter", "stress", "twist", "victory"],
+		// p372. Intimidate (Cha), Investigation (Cha) and Tactics (Int) as printed.
+		twist: [["analysis", "wis"], ["cultures", "int"], ["falsify", "wis"], ["intimidate", "cha"], ["investigation", "cha"], ["science", "int"], ["tactics", "int"]]
+	},
+	hacking: {
+		page: 373,
+		checks: { predator: ["computers", "int"], prey: ["computers", "int"] },
+		advantages: ["backDoor", "coreCommand", "elude", "extractFile", "lead", "pause", "probe", "seizeControl", "silhouette", "stress", "trace", "victory"],
+		twist: []
+	},
+	infiltration: {
+		page: 377,
+		// The Prey is the organization, whose Security bonus is 2 × its Sites or Tools Rating (p377).
+		checks: { predator: ["bureaucracy", "int"], prey: ["security", "int"] },
+		advantages: [
+			"accessPoint", "conspiracy", "convert", "crisis", "extraction", "fade", "freeTime", "haste", "intelligence", "lead", "newApproach",
+			"pause", "raid", "reconnaissance", "relocate", "revelation", "showdown", "shred", "stress", "transfer"
+		],
+		twist: []
+	},
+	interrogation: {
+		page: 382,
+		// Intimidate uses Str for physical force and Wis for mental tricks (p382).
+		checks: { predator: ["intimidate", "wis"], prey: ["resolve", "wis"] },
+		advantages: ["charm", "crisis", "lead", "pause", "slip", "stress", "victory"],
+		twist: []
+	},
+	manhunt: {
+		page: 384,
+		checks: { predator: ["investigation", "wis"], prey: ["blend", "cha"] },
+		advantages: ["chase", "confront", "fade", "fakeOut", "lead", "outcry", "pause", "profile", "publicSupport", "shred", "slip", "stress", "twist", "victory"],
+		// p388.
+		twist: [["athletics", "str"], ["bureaucracy", "cha"], ["computers", "int"], ["drive", "dex"], ["networking", "cha"], ["search", "int"], ["sneak", "dex"], ["streetwise", "wis"]]
+	},
+	seduction: {
+		page: 389,
+		checks: { predator: ["impress", "cha"], prey: ["senseMotive", "wis"] },
+		advantages: ["charm", "crisis", "disappoint", "favor", "halt", "lead", "pause", "stress", "swap", "twist", "victory"],
+		// p390.
+		twist: [["bluff", "cha"], ["cultures", "int"], ["drive", "dex"], ["manipulate", "cha"], ["networking", "cha"], ["profession", "cha"], ["resolve", "wis"]]
+	}
+});
+
+/** The conflict types' keys. */
+export const CONFLICT_KEYS = Object.freeze(Object.keys(CONFLICT_TYPES));
+
+/** Every Advantage any conflict offers. */
+export const ADVANTAGES = Object.freeze([...new Set(Object.values(CONFLICT_TYPES).flatMap((type) => type.advantages))].sort());
+
+/** @param {string} role @returns {string} */
+export const otherRole = (role) => (role === "predator" ? "prey" : "predator");
+
+/** @param {string} side @returns {string} */
+export const otherSide = (side) => (side === "a" ? "b" : "a");
+
+/**
+ * A side's role.
+ * @param {{predator: string}} conflict
+ * @param {string} side
+ * @returns {"predator"|"prey"}
+ */
+export const roleOf = (conflict, side) => (conflict.predator === side ? "predator" : "prey");
+
+/**
+ * A role's side.
+ * @param {{predator: string}} conflict
+ * @param {string} role
+ * @returns {string}
+ */
+export const sideOf = (conflict, role) => (role === "predator" ? conflict.predator : otherSide(conflict.predator));
+
+/**
+ * A change to the Lead in a role's favor: the Predator drives it down, the Prey up.
+ * @param {string} role
+ * @param {number} amount
+ * @returns {number}
+ */
+export const inFavorOf = (role, amount) => (role === "predator" ? -amount || 0 : amount); // || 0: no −0
+
+/**
+ * Who the Lead says has won (p365): the Predator at 0 or less, the Prey at 10 or more.
+ * @param {number} lead
+ * @returns {"predator"|"prey"|null}
+ */
+export function leadWinner(lead) {
+	if (lead <= LEAD_MIN) return "predator";
+	if (lead >= LEAD_MAX) return "prey";
+	return null;
+}
+
+/**
+ * Extra steps an Advantage chosen `count` times earns when it grows "every
+ * `every` times it's chosen beyond the first".
+ * @param {number} count
+ * @param {number} [every=1]
+ * @returns {number}
+ */
+export const beyondFirst = (count, every = 1) => Math.max(0, Math.floor((count - 1) / every));
+
+/**
+ * Advantages the winner may choose (p365): 1, plus 1 per 4 they won by.
+ * @param {number} margin
+ * @returns {number}
+ */
+export const advantageCount = (margin) => 1 + Math.floor(Math.max(0, margin) / MARGIN_PER_ADVANTAGE);
+
+// ---------- Chases ----------
+
+/**
+ * Table 6.1: Maneuvering Room (p366): the fraction of the slowest top MPH
+ * everyone travels at, the top MPH bonus to the fastest vehicle's Maneuver
+ * checks, and the Crisis DC.
+ */
+export const ROOM = Object.freeze({
+	open: { speed: 1, topBonus: 6, crisisDc: 15 },
+	close: { speed: 3 / 4, topBonus: 4, crisisDc: 20 },
+	crowded: { speed: 1 / 2, topBonus: 2, crisisDc: 30 },
+	tight: { speed: 1 / 4, topBonus: 0, crisisDc: 40 }
+});
+
+/** The Room grades, most room first. */
+export const ROOM_GRADES = Object.freeze(Object.keys(ROOM));
+
+/** Table 6.2: Chase Lead (p367): feet per Lead point. Ships and space vehicles count a mile. */
+export const CHASE_DISTANCE = Object.freeze({
+	foot: 20,
+	commercialGround: 20,
+	heavyGround: 30,
+	personalGround: 40,
+	standardGround: 50,
+	mount: 30,
+	personalAircraft: 40,
+	lightAircraft: 200,
+	heavyAircraft: 100,
+	rotorWing: 100,
+	performanceAircraft: 1000,
+	personalWatercraft: 40,
+	standardWatercraft: 50,
+	submarine: 30,
+	ship: 5280,
+	space: 5280
+});
+
+/** A Ship-against-Ship chase round takes 2 minutes (Table 6.2 **). */
+const SHIP_ROUND = 2 * MINUTE;
+
+/**
+ * Table 6.2's row for each of the pick tables' vehicle groups. Service
+ * aircraft run from light planes to airliners; they're read as heavy
+ * aircraft, and the GC may pick another row.
+ */
+export const CHASE_CLASS_BY_VEHICLE = Object.freeze({
+	personalGround: "personalGround",
+	mount: "mount",
+	standardGround: "standardGround",
+	heavyGround: "heavyGround",
+	personalAir: "personalAircraft",
+	rotaryWing: "rotorWing",
+	performanceAir: "performanceAircraft",
+	serviceAir: "heavyAircraft",
+	personalWater: "personalWatercraft",
+	standardWater: "standardWatercraft",
+	ship: "ship",
+	submarine: "submarine"
+});
+
+/**
+ * How a side travels, and the Maneuver check it makes (p366): on foot,
+ * a personal vehicle, any other vehicle, an animal, or a vehicle with the
+ * crew quality.
+ */
+export const CHASE_MODES = Object.freeze({
+	foot: ["athletics", "maneuverFoot"],
+	personal: ["acrobatics", "maneuverPersonalVehicle"],
+	vehicle: ["drive", "maneuverVehicle"],
+	animal: ["survival", "maneuverAnimal"],
+	crewed: ["tactics", "maneuverCrewedVehicle"]
+});
+
+/**
+ * How a vehicle travels in a chase.
+ * @param {string} vehicleType A key of VEHICLE_TYPES (module/config.js).
+ * @param {boolean} [crew=false] Whether it has the crew quality.
+ * @returns {string} A key of CHASE_MODES.
+ */
+export function chaseModeFor(vehicleType, crew = false) {
+	if (crew) return "crewed";
+	if (vehicleType === "mount") return "animal";
+	return String(vehicleType).startsWith("personal") ? "personal" : "vehicle";
+}
+
+/**
+ * Acceleration and Turning on foot (p366): the Str and Dex modifiers, at least 0.
+ * @param {number} strMod
+ * @param {number} dexMod
+ * @returns {{acceleration: number, turning: number}}
+ */
+export const footRatings = (strMod, dexMod) => ({ acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
+
+/**
+ * A starting Lead from comparing the two sides (p366, p389): 4 if the
+ * Predator is 2 or more ahead, 6 if the Prey is, otherwise 5.
+ * @param {number} predator
+ * @param {number} prey
+ * @returns {number}
+ */
+export function comparedLead(predator, prey) {
+	if (predator - prey >= 2) return 4;
+	if (prey - predator >= 2) return 6;
+	return 5;
+}
+
+/**
+ * A chase's starting Lead (p366): Acceleration decides it in Open or Close
+ * Room, Turning in Crowded or Tight.
+ * @param {string} room
+ * @param {{acceleration: number, turning: number}} predator
+ * @param {{acceleration: number, turning: number}} prey
+ * @returns {number}
+ */
+export function chaseStartingLead(room, predator, prey) {
+	const stat = room === "open" || room === "close" ? "acceleration" : "turning";
+	return comparedLead(predator[stat] ?? 0, prey[stat] ?? 0);
+}
+
+/**
+ * Feet per Lead point in a chase (p366): the shortest of the vehicles
+ * involved; and whether they're so mismatched (one more than double
+ * another's) that a single opposed check settles it.
+ * @param {string[]} classes Keys of CHASE_DISTANCE.
+ * @returns {{feet: number, mismatched: boolean}}
+ */
+export function chaseDistance(classes) {
+	const feet = classes.map((key) => CHASE_DISTANCE[key]).filter(Number.isFinite);
+	if (!feet.length) return { feet: CHASE_DISTANCE.foot, mismatched: false };
+	const shortest = Math.min(...feet);
+	return { feet: shortest, mismatched: Math.max(...feet) > shortest * 2 };
+}
+
+/**
+ * The top MPH bonus (Table 6.1): the side whose vehicle's top MPH is highest
+ * gains the Room's bonus. On a tie neither does.
+ * @param {string} room
+ * @param {{a: number|null, b: number|null}} top
+ * @returns {{side: string, bonus: number}|null}
+ */
+export function topSpeedBonus(room, top) {
+	const a = top.a ?? 0;
+	const b = top.b ?? 0;
+	if (a === b) return null;
+	return { side: a > b ? "a" : "b", bonus: ROOM[room]?.topBonus ?? 0 };
+}
+
+/**
+ * Everyone's speed in a chase (Table 6.1 *): the Room's fraction of the slowest top MPH, rounded down.
+ * @param {string} room
+ * @param {number[]} tops
+ * @returns {number|null}
+ */
+export function chaseSpeed(room, tops) {
+	const known = tops.filter((top) => Number.isFinite(top) && top > 0);
+	if (!known.length) return null;
+	return Math.floor(Math.min(...known) * (ROOM[room]?.speed ?? 1));
+}
+
+/**
+ * Smash after an opposed check (p367): the holder gains 1 when they win and
+ * loses 1 when anyone else does; at 0 it's gone until they qualify again.
+ * @param {{side: string|null, points: number}} smash
+ * @param {string} winner The winning side.
+ * @returns {{side: string|null, points: number}}
+ */
+export function smashAfter(smash, winner) {
+	if (!smash?.side) return { side: null, points: 0 };
+	const points = smash.points + (smash.side === winner ? 1 : -1);
+	return points > 0 ? { side: smash.side, points } : { side: null, points: 0 };
+}
+
+// ---------- Brainwashing and infiltration ----------
+
+/**
+ * Tables 6.4 and 6.8 (p370, p377): each approach's round and its modifiers,
+ * to each role's check and error range.
+ */
+export const APPROACHES = Object.freeze({
+	brainwashing: {
+		mental: { round: 4 * HOUR, check: { predator: 0, prey: 0 }, error: { predator: 3, prey: 0 } },
+		physical: { round: 2 * DAY, check: { predator: 0, prey: -2 }, error: { predator: 0, prey: 0 } }
+	},
+	infiltration: {
+		high: { round: 4 * HOUR, check: { predator: -2, prey: 0 }, error: { predator: 1, prey: 0 } },
+		low: { round: 2 * DAY, check: { predator: 0, prey: -2 }, error: { predator: 0, prey: 0 } }
+	}
+});
+
+/**
+ * A brainwashing attempt's starting Lead (p370): half the Prey's lower base
+ * Fortitude or Will save, at least 2. At 10 or more the Prey can't be broken.
+ * @param {number} fortitude Base save bonus.
+ * @param {number} will      Base save bonus.
+ * @returns {{lead: number, impervious: boolean}}
+ */
+export function brainwashStartingLead(fortitude, will) {
+	const lead = Math.max(2, Math.floor(Math.min(fortitude, will) / 2));
+	return { lead, impervious: lead >= LEAD_MAX };
+}
+
+/**
+ * An infiltration's starting Lead (p377): the organization's Image Rating
+ * for a low profile, its History Rating for a high one.
+ * @param {"high"|"low"} approach
+ * @param {{image?: number|null, history?: number|null}} org
+ * @returns {number|null} Null when the Rating isn't known.
+ */
+export function infiltrationStartingLead(approach, org) {
+	const rating = approach === "high" ? org.history : org.image;
+	return Number.isFinite(rating) ? rating : null;
+}
+
+/**
+ * The organization being infiltrated: the Prey's side, whose `org` holds its Ratings (p377).
+ * @param {object} conflict
+ * @returns {Record<string, number|null>}
+ */
+export const infiltratedOrganization = (conflict) => conflict.sides?.[sideOf(conflict, "prey")]?.org ?? {};
+
+/**
+ * The organization's Security bonus against an infiltrator (p377): twice its Sites or Tools Rating, whichever is higher.
+ * @param {{sites?: number|null, tools?: number|null}} org
+ * @returns {number}
+ */
+export const organizationSecurity = (org) => 2 * Math.max(org.sites ?? 0, org.tools ?? 0);
+
+/** Out in the cold (p377): the Prey gains +4 for every 5 minutes, or part of them, the Predator spent talking to the outside. */
+export const outsideContactBonus = (minutes) => 4 * Math.ceil(Math.max(0, minutes) / 5);
+
+// ---------- Hacking ----------
+
+/**
+ * Table 6.6: Hack Timing (p373), by Lead 1–9, in seconds, for External and
+ * Internal Access.
+ */
+export const HACK_TIMING = Object.freeze({
+	external: [6, 30, 2 * MINUTE, 8 * MINUTE, 30 * MINUTE, 2 * HOUR, DAY, 4 * DAY, 15 * DAY],
+	internal: [6, 12, 30, MINUTE, 2 * MINUTE, 5 * MINUTE, 10 * MINUTE, 20 * MINUTE, HOUR]
+});
+
+/** The system access a hack may have (p373). */
+export const ACCESS = Object.freeze(Object.keys(HACK_TIMING));
+
+/**
+ * Table 6.6's multiplier for the invader's computer's Power Rating less the target system's.
+ * @param {number} difference
+ * @returns {number}
+ */
+export function hackTimeMultiplier(difference) {
+	const steps = { 5: 1 / 5, 4: 1 / 4, 3: 1 / 3, 2: 1 / 2, 1: 2 / 3, 0: 1, [-1]: 1.5, [-2]: 2, [-3]: 3, [-4]: 4, [-5]: 5 };
+	return steps[Math.max(-5, Math.min(5, Math.trunc(difference)))];
+}
+
+/**
+ * How long a hacking round takes (Table 6.6), rounded up, never less than a half action.
+ * @param {number} lead
+ * @param {"external"|"internal"} access
+ * @param {number} difference The invader's computer's Power Rating less the system's.
+ * @returns {number} Seconds.
+ */
+export function hackRound(lead, access, difference) {
+	const base = HACK_TIMING[access]?.[holdLead(lead) - 1] ?? HACK_TIMING.external[0];
+	return Math.max(HALF_ACTION_SECONDS, Math.ceil(base * hackTimeMultiplier(difference)));
+}
+
+/**
+ * A hack's starting Lead (p373): the system's Security Power Rating, at
+ * most 9; with a back door, the Lead it was installed at + 1.
+ * @param {number} security
+ * @param {number|null} [backDoor]
+ * @returns {number}
+ */
+export function hackStartingLead(security, backDoor = null) {
+	return holdLead(Number.isFinite(backDoor) ? backDoor + 1 : security);
+}
+
+/** Elude lowers Trace software aimed at the winner by 3, never more (p375). */
+export const ELUDE_TRACE = 3;
+
+/**
+ * The DC of a Trace or Probe's Computers check (p375–376): 10 + 5 per point
+ * of the software's Power Rating, +5 each time it's chosen beyond the first.
+ * @param {number} powerRating
+ * @param {number} count
+ * @returns {number}
+ */
+export const softwareDc = (powerRating, count) => 10 + 5 * Math.max(0, powerRating) + 5 * beyondFirst(count);
+
+// ---------- Interrogations ----------
+
+/** Table 6.10: Starting Interrogation Lead (p382), by the Prey's risk in answering. */
+export const INTERROGATION_RISK = Object.freeze({ none: 3, slight: 4, moderate: 5, extreme: 6, deadly: 7 });
+
+/** A later interrogation of the same Prey by the same Predator starts 2 lower, at least 1 (p384). */
+export const interrogationStartingLead = (risk, repeat = false) =>
+	Math.max(1, (INTERROGATION_RISK[risk] ?? INTERROGATION_RISK.moderate) - (repeat ? 2 : 0));
+
+/**
+ * Table 6.11: Interrogation Modifiers (p383). Each row gives the round's
+ * multiplier where it has one, and the check and error modifiers for the
+ * Predator and the Prey. Offers of money grow by +2 each time the bribe
+ * doubles.
+ */
+export const INTERROGATION_MODIFIERS = Object.freeze({
+	situation: {
+		leave: { round: 1 / 2, check: [-6, 0], error: [2, 0] },
+		imprisoned: { round: 1, check: [0, 0], error: [0, 0] },
+		counsel: { round: 1.5, check: [-6, 0], error: [2, 0] }
+	},
+	hope: {
+		none: { check: [0, 0], error: [0, 0] },
+		rescue: { check: [0, 2], error: [0, 0] },
+		hopeless: { check: [0, -4], error: [0, 1] }
+	},
+	duress: {
+		none: { check: [0, 0], error: [0, 0] },
+		threatMinor: { check: [0, 0], error: [0, 0] },
+		threatViolence: { check: [0, -2], error: [0, 0] },
+		threatDeath: { check: [0, -4], error: [0, 1] },
+		threatTorture: { check: [0, -6], error: [1, 2] },
+		actViolence: { check: [0, -6], error: [1, 2] },
+		actKilling: { check: [0, -8], error: [2, 3] },
+		actTorture: { check: [0, -10], error: [3, 4] }
+	},
+	incentive: {
+		none: { check: [0, 0], error: [0, 0] },
+		money: { check: [2, 0], error: [0, 0] },
+		reducedPenalty: { check: [4, 0], error: [1, 0] },
+		protection: { check: [6, 0], error: [2, 0] },
+		immunity: { check: [8, 0], error: [3, 0] }
+	}
+});
+
+/** Each doubling of a bribe adds +2 to the money offer (Table 6.11 ††). */
+export const MONEY_DOUBLING = 2;
+
+// ---------- Manhunts ----------
+
+/** A manhunt's starting Lead by the starting search radius (p385). */
+export const MANHUNT_RADIUS = Object.freeze({ neighborhood: 4, city: 5, state: 6, country: 7, continent: 8 });
+
+/**
+ * Table 6.13: Publicity Limits (p385). An authority or notoriety of `null`
+ * means there's no limit.
+ */
+export const PUBLICITY = Object.freeze({
+	authority: { conspiracy: 3, littleKnown: 5, questioned: 7, feared: 9, public: null },
+	notoriety: { inconsequential: 0, interesting: 1, significant: 2, urgent: 4, vital: null }
+});
+
+/**
+ * The most publicity a manhunt can take; it's called off on reaching it (p384).
+ * @param {string} authority
+ * @param {string} notoriety
+ * @returns {number|null} Null for no limit.
+ */
+export function publicityLimit(authority, notoriety) {
+	const base = PUBLICITY.authority[authority];
+	const extra = PUBLICITY.notoriety[notoriety];
+	if (base == null || extra == null) return null;
+	return base + extra;
+}
+
+/**
+ * Table 6.14: Manhunt Modifiers (p386): check and error modifiers for the
+ * Predator and the Prey. `per` rows count (each Prey above 3, each person
+ * given medical help). The Prey's actions are those of the last 24 hours.
+ */
+export const MANHUNT_MODIFIERS = Object.freeze({
+	hiddenOrganization: { check: [-6, 0], error: [2, 0] },
+	largePreyGroup: { check: [0, -1], error: [0, 0], per: true },
+	hated: { check: [-2, 0], error: [0, 0] },
+	feared: { check: [-4, 0], error: [0, -2] },
+	approved: { check: [0, -2], error: [0, 0] },
+	scrutinized: { check: [0, -4], error: [-2, 0] },
+	recognized: { check: [0, -4], error: [0, 1] },
+	publicTransport: { check: [0, -4], error: [0, 1] },
+	traceableCalls: { check: [0, -2], error: [0, 0] },
+	traceableId: { check: [0, -2], error: [0, 0] },
+	medical: { check: [0, -4], error: [0, 1], per: true },
+	spentThousands: { check: [0, -2], error: [0, 0] },
+	spentTensOfThousands: { check: [0, -4], error: [0, 0] },
+	spentFiftyThousandsPlus: { check: [0, -6], error: [0, 0] },
+	traveled: { check: [0, -2], error: [0, 0] }
+});
+
+/** Each clue a profile turns up adds +2 to the Predator's later manhunt checks (p387). */
+export const CLUE_BONUS = 2;
+
+/**
+ * Table 6.15: Profiling Delay (p387), by the Lead as the profile sees it:
+ * when the profiler arrives, and the Canvass Area or Perception DC. At 6
+ * or more there's nothing to find.
+ * @param {number} lead
+ * @returns {{arrival: string, dc: number|null}}
+ */
+export function profilingDelay(lead) {
+	const rows = [
+		{ arrival: "before", dc: 15 },
+		{ arrival: "same", dc: 20 },
+		{ arrival: "minutes", dc: 25 },
+		{ arrival: "tensOfMinutes", dc: 30 },
+		{ arrival: "hours", dc: 35 },
+		{ arrival: "manyHours", dc: 40 }
+	];
+	if (lead >= rows.length) return { arrival: "days", dc: null };
+	return rows[Math.max(0, lead)];
+}
+
+/**
+ * The Lead a profile works from (p387): 1 more if the Prey has a cover
+ * identity, 2 more after a Fake Out, and 1 less for every 2 times Profile is
+ * chosen beyond the first. The real Lead doesn't change.
+ * @param {object} input
+ * @param {number} input.lead
+ * @param {number} input.count      Times Profile was chosen.
+ * @param {boolean} [input.cover=false]
+ * @param {boolean} [input.fakeOut=false]
+ * @returns {number}
+ */
+export function profileLead({ lead, count, cover = false, fakeOut = false }) {
+	return lead + (cover ? 1 : 0) + (fakeOut ? 2 : 0) - beyondFirst(count, 2);
+}
+
+// ---------- Seduction ----------
+
+/** A seduction's starting Lead compares Career Levels (p389). */
+export const seductionStartingLead = (predatorLevel, preyLevel) => comparedLead(predatorLevel, preyLevel);
+
+// ---------- Round length ----------
+
+/**
+ * How long this round takes, in seconds (p367, p370, p373, p377, p382,
+ * p385, p389), then halved for each Haste, rounded down, never below 5
+ * minutes (or the round itself if that's shorter).
+ * @param {object} conflict
+ * @param {object} [options]
+ * @param {string|null} [options.predatorStrategy] The Predator's Strategy key this round.
+ * @returns {number|null} Null when it can't be known yet (the Predator hasn't picked).
+ */
+export function roundLength(conflict, { predatorStrategy = null } = {}) {
+	const setup = conflict.setup ?? {};
+	let seconds = null;
+	switch (conflict.type) {
+		case "chase":
+			seconds = setup.ships ? SHIP_ROUND : ROUND_SECONDS;
+			break;
+		case "brainwashing":
+		case "infiltration":
+			seconds = APPROACHES[conflict.type][setup.approach]?.round ?? null;
+			break;
+		case "hacking": {
+			const computer = (role) => conflict.sides[sideOf(conflict, role)]?.stats?.computer ?? 0;
+			seconds = hackRound(conflict.lead, setup.access, computer("predator") - computer("prey"));
+			break;
+		}
+		case "interrogation": {
+			const time = findStrategy("interrogation", predatorStrategy)?.time;
+			const factor = INTERROGATION_MODIFIERS.situation[setup.situation]?.round ?? 1;
+			seconds = time ? time * factor : null;
+			break;
+		}
+		case "manhunt":
+			seconds = DAY;
+			break;
+		case "seduction":
+			seconds = findStrategy("seduction", predatorStrategy)?.time ?? null;
+			break;
+	}
+	if (seconds == null) return null;
+	for (let step = 0; step < (conflict.haste ?? 0); step++) seconds = Math.max(Math.min(seconds, HASTE_FLOOR), Math.floor(seconds / 2));
+	return seconds;
+}
+
+/**
+ * A length in seconds as the largest whole unit: days, hours, minutes, rounds or seconds.
+ * @param {number} seconds
+ * @returns {{count: number, unit: "days"|"hours"|"minutes"|"rounds"|"seconds"}}
+ */
+export function splitDuration(seconds) {
+	for (const [unit, size] of [["days", DAY], ["hours", HOUR], ["minutes", MINUTE]]) {
+		if (seconds >= size && seconds % size === 0) return { count: seconds / size, unit };
+	}
+	if (seconds >= HOUR) return { count: Math.round((seconds / HOUR) * 10) / 10, unit: "hours" };
+	if (seconds >= MINUTE) return { count: Math.round((seconds / MINUTE) * 10) / 10, unit: "minutes" };
+	if (seconds >= ROUND_SECONDS && seconds % ROUND_SECONDS === 0) return { count: seconds / ROUND_SECONDS, unit: "rounds" };
+	return { count: seconds, unit: "seconds" };
+}
+
+// ---------- Strategies ----------
+
+/**
+ * Whether one requirement holds.
+ * @param {object} term
+ * @param {object} facts
+ * @param {number} facts.lead
+ * @param {string} [facts.approach]
+ * @param {Record<string, number|null>} [facts.stats]  Unknown stats are null or missing.
+ * @param {string[]} [facts.feats]     Feat names, any case.
+ * @param {string[]|null} [facts.abilities] Class ability keys; null when they can't be known (a flat side).
+ * @param {Record<string, number>} [facts.software] Power Rating of each software the side runs.
+ * @returns {boolean|null} Null when it can't be told.
+ */
+export function termMet(term, facts) {
+	if (term.lead) return facts.lead >= term.lead[0] && facts.lead <= term.lead[1];
+	if (term.any) {
+		const results = term.any.map((inner) => termMet(inner, facts));
+		if (results.includes(true)) return true;
+		return results.includes(null) ? null : false;
+	}
+	if (term.stat) {
+		const value = facts.stats?.[term.stat];
+		return Number.isFinite(value) ? value >= term.min : null;
+	}
+	if (term.feat) {
+		if (!facts.feats) return null;
+		return facts.feats.some((name) => name.toLowerCase() === term.feat.toLowerCase());
+	}
+	if (term.ability) return facts.abilities ? term.ability.some((key) => facts.abilities.includes(key)) : null;
+	if (term.software) {
+		const rating = facts.software?.[term.software];
+		return Number.isFinite(rating) ? rating > 0 : null;
+	}
+	if (term.approach) return facts.approach ? facts.approach === term.approach : null;
+	return null;
+}
+
+/**
+ * Whether a side may pick a Strategy (p365): every requirement must hold.
+ * @param {object} strategy
+ * @param {object} facts As for termMet.
+ * @returns {{met: boolean|null, terms: {term: object, met: boolean|null}[]}} `met` is null when some can't be told and none fail.
+ */
+export function checkStrategy(strategy, facts) {
+	const terms = strategy.requires.map((term) => ({ term, met: termMet(term, facts) }));
+	const met = terms.some((entry) => entry.met === false) ? false : terms.some((entry) => entry.met === null) ? null : true;
+	return { met, terms };
+}
+
+/**
+ * The Strategies a role may consider: the conflict's general ones and its own,
+ * each with whether its requirements hold.
+ * @param {string} type
+ * @param {string} role
+ * @param {object} facts As for termMet.
+ * @returns {{strategy: object, met: boolean|null, terms: object[]}[]}
+ */
+export function strategyOptions(type, role, facts) {
+	return strategiesFor(type)
+		.filter((strategy) => strategy.side === "general" || strategy.side === role)
+		.map((strategy) => ({ strategy, ...checkStrategy(strategy, facts) }));
+}
+
+/**
+ * The Advantages a winning Strategy offers: its own, or for a class
+ * ability's Strategy any but Victory (p369, p374, p377, p378, p386). Some
+ * Advantages only make sense for one role (a Raid is the Predator's, a
+ * Relocate the Prey's), so "any" is read as any that a Strategy open to the
+ * winner's role offers.
+ * @param {string} type
+ * @param {object|null} strategy
+ * @param {string} role The winner's role.
+ * @returns {string[]}
+ */
+export function offeredAdvantages(type, strategy, role) {
+	if (!strategy) return [];
+	if (strategy.advantages !== "any") return [...strategy.advantages];
+	const open = new Set(strategiesFor(type)
+		.filter((entry) => (entry.side === "general" || entry.side === role) && Array.isArray(entry.advantages))
+		.flatMap((entry) => entry.advantages));
+	return CONFLICT_TYPES[type].advantages.filter((key) => key !== "victory" && open.has(key));
+}
+
+// ---------- The round ----------
+
+/**
+ * The modifiers each role's check takes this round besides its own
+ * Strategy's: approaches (Tables 6.4, 6.8), outside contact, the top MPH
+ * bonus, silhouettes, the interrogation and manhunt tables (6.11, 6.14),
+ * and clues from profiling.
+ * @param {object} conflict
+ * @param {string} role
+ * @returns {{label: string, value: number, error: number}[]} Rows with nothing to add are left out.
+ */
+export function situationModifiers(conflict, role) {
+	const setup = conflict.setup ?? {};
+	const index = role === "predator" ? 0 : 1;
+	const rows = [];
+	const add = (label, value, error = 0) => {
+		if (value || error) rows.push({ label, value, error });
+	};
+	switch (conflict.type) {
+		case "chase": {
+			const top = topSpeedBonus(setup.room, { a: conflict.sides.a.stats?.top ?? null, b: conflict.sides.b.stats?.top ?? null });
+			if (top && top.side === sideOf(conflict, role)) add("topSpeed", top.bonus);
+			break;
+		}
+		case "brainwashing":
+		case "infiltration": {
+			const approach = APPROACHES[conflict.type][setup.approach];
+			if (approach) add("approach", approach.check[role], approach.error[role]);
+			if (conflict.type === "infiltration" && role === "prey") add("outsideContact", outsideContactBonus(setup.contactMinutes ?? 0));
+			break;
+		}
+		case "hacking":
+			if (role === "prey") add("silhouettes", Math.max(0, setup.silhouettes ?? 0));
+			break;
+		case "interrogation": {
+			for (const group of ["situation", "hope", "duress", "incentive"]) {
+				const entry = INTERROGATION_MODIFIERS[group][setup[group]];
+				if (!entry) continue;
+				const money = group === "incentive" && setup.incentive === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0;
+				add(group, entry.check[index] + money, entry.error[index]);
+			}
+			break;
+		}
+		case "manhunt": {
+			for (const [key, entry] of Object.entries(MANHUNT_MODIFIERS)) {
+				const count = Math.max(0, Math.trunc(Number(setup.modifiers?.[key]) || 0));
+				if (count) add(key, entry.check[index] * (entry.per ? count : 1), entry.error[index] * (entry.per ? count : 1));
+			}
+			if (role === "predator") add("clues", CLUE_BONUS * Math.max(0, setup.clues ?? 0));
+			break;
+		}
+	}
+	return rows;
+}
+
+/**
+ * The result of a round's opposed check (p365): who wins and by how much,
+ * how many Advantages that earns, and how far critical results move the Lead.
+ * Equal results go to the higher bonus, then a roll-off (p93).
+ * @param {{predator: object, prey: object}} rolls Each `{result, bonus, critical, criticalFailure, rollOff}`.
+ * @returns {{winner: "predator"|"prey"|null, margin: number, advantages: number, shift: number, needsRollOff: boolean}}
+ */
+export function resolveRound(rolls) {
+	const { predator, prey } = rolls;
+	const keys = ["result", "bonus", "rollOff"];
+	let winner = null;
+	for (const key of keys) {
+		const diff = (predator[key] ?? 0) - (prey[key] ?? 0);
+		if (diff) {
+			winner = diff > 0 ? "predator" : "prey";
+			break;
+		}
+	}
+	if (!winner) return { winner: null, margin: 0, advantages: 0, shift: 0, needsRollOff: true };
+	const loser = otherRole(winner);
+	const margin = rolls[winner].result - rolls[loser].result;
+	// A critical success by the winner, and a critical failure by the loser, each shift the Lead 1 their way.
+	const steps = (rolls[winner].critical ? 1 : 0) + (rolls[loser].criticalFailure ? 1 : 0);
+	return { winner, margin, advantages: advantageCount(margin), shift: inFavorOf(winner, steps), needsRollOff: false };
+}
+
+// ---------- Crises and other checks an Advantage calls for ----------
+
+/**
+ * How each conflict's Crisis Advantage plays (p369, p371–372, p379, p384, p389):
+ * the check or save each participant makes, the DC, how much each extra pick
+ * lowers the winner's DC and how low it may go, and how far skipping it
+ * moves the Lead against the one who skips.
+ */
+export const CRISIS = Object.freeze({
+	chase: { step: 5, floor: 10, skip: 3 },
+	brainwashing: { step: 2, floor: 5, skip: 3 },
+	infiltration: { step: 4, floor: 20, skip: 3 },
+	interrogation: { step: 4, floor: 20, skip: 2 },
+	seduction: { step: 4, floor: 20, skip: 2 }
+});
+
+/** Trace and Probe checks can be skipped for 2 Lead the winner's way (p375–376). */
+export const SOFTWARE_SKIP = 2;
+
+/**
+ * A role's Crisis DC before the winner's reduction.
+ * @param {object} conflict
+ * @param {string} role
+ * @param {object} levels Career Levels by role; an NPC's is the Threat Level (p371).
+ * @returns {number}
+ */
+export function crisisDc(conflict, role, levels) {
+	const opponent = levels[otherRole(role)] ?? 0;
+	const setup = conflict.setup ?? {};
+	switch (conflict.type) {
+		case "chase":
+			return ROOM[setup.room]?.crisisDc ?? ROOM.open.crisisDc;
+		case "brainwashing":
+			return 10 + Math.ceil(opponent / 2);
+		case "infiltration": {
+			if (role === "prey") return 25 + (levels.predator ?? 0);
+			const org = infiltratedOrganization(conflict);
+			const ratings = ["goals", "history", "image", "sites", "tools"].map((key) => org[key] ?? 0).sort((a, b) => b - a);
+			return 25 + ratings[0] + ratings[1];
+		}
+		default:
+			return 25 + opponent;
+	}
+}
+
+/**
+ * What each role rolls in a Crisis: a check as `{skill, attribute, check}`,
+ * or a save the participant chooses as `{saves}`.
+ * @param {object} conflict
+ * @param {string} role
+ * @returns {{skill?: string, attribute?: string, check?: string|null, saves?: string[], maneuver?: boolean}}
+ */
+export function crisisCheck(conflict, role) {
+	switch (conflict.type) {
+		case "chase":
+			return { maneuver: true };
+		case "brainwashing":
+			return { saves: ["fortitude", "will"] };
+		case "infiltration":
+			return role === "predator" ? { skill: "impress", attribute: "cha", check: null } : { skill: "security", attribute: "int", check: null };
+		case "interrogation":
+			return { skill: "senseMotive", attribute: "wis", check: null };
+		default:
+			return { skill: "cultures", attribute: "cha", check: null };
+	}
+}
+
+/**
+ * A Crisis's two checks (p365): the winner's DC drops with each extra pick.
+ * @param {object} conflict
+ * @param {string} winner The winning role.
+ * @param {number} count  Times Crisis was chosen.
+ * @param {object} levels Career Levels by role.
+ * @returns {{role: string, dc: number, skip: number}[]}
+ */
+export function crisisPrompts(conflict, winner, count, levels) {
+	const rules = CRISIS[conflict.type];
+	return ROLES.map((role) => {
+		const base = crisisDc(conflict, role, levels);
+		const dc = role === winner ? Math.max(Math.min(base, rules.floor), base - rules.step * beyondFirst(count)) : base;
+		return { role, dc, skip: rules.skip };
+	});
+}
+
+/**
+ * How a Crisis ends once both have rolled or skipped (p369, p372, p379,
+ * p384, p389). Skipping gives the opponent Lead. If exactly one fails, the
+ * other wins; if both do, it goes on, except in a chase, where each who
+ * fails crashes and a crash takes that side out.
+ * @param {string} type
+ * @param {{predator: "pass"|"fail"|"skip", prey: "pass"|"fail"|"skip"}} results
+ * @returns {{shift: number, winner: "predator"|"prey"|"none"|null, failed: string[]}}
+ */
+export function resolveCrisis(type, results) {
+	const rules = CRISIS[type];
+	let shift = 0;
+	for (const role of ROLES) if (results[role] === "skip") shift += inFavorOf(otherRole(role), rules.skip);
+	const failed = ROLES.filter((role) => results[role] === "fail");
+	let winner = null;
+	if (failed.length === 1) winner = otherRole(failed[0]);
+	else if (failed.length === 2 && type === "chase") winner = "none";
+	return { shift, winner, failed };
+}
+
+// ---------- Advantages ----------
+
+/**
+ * Cover identities after a Shred (p372, p381, p387): the lowest loses 1, and
+ * 1 more for every 2 times Shred is chosen beyond the first. One that hits 0
+ * is blown, and the rest moves on to the next lowest.
+ * @param {number[]} covers Power Ratings.
+ * @param {number} count
+ * @returns {{covers: number[], blown: number}}
+ */
+export function shredCovers(covers, count) {
+	let left = 1 + beyondFirst(count, 2);
+	const sorted = [...covers].filter((rating) => rating > 0).sort((a, b) => a - b);
+	let blown = 0;
+	while (left > 0 && sorted.length) {
+		sorted[0] -= 1;
+		left -= 1;
+		if (sorted[0] <= 0) {
+			sorted.shift();
+			blown += 1;
+		}
+	}
+	return { covers: sorted, blown };
+}
+
+/** Fade can't raise a cover identity above 7; with none, it makes one at 2 (p379, p387). */
+export const FADE_MAX = 7;
+export const FADE_NEW = 2;
+
+/**
+ * Cover identities after a Fade: the lowest gains 1, and 1 more for every 2
+ * times it's chosen beyond the first, up to 7. With none, the side gains one at 2.
+ * @param {number[]} covers
+ * @param {number} count
+ * @returns {number[]}
+ */
+export function fadeCovers(covers, count) {
+	const sorted = [...covers].filter((rating) => rating > 0).sort((a, b) => a - b);
+	if (!sorted.length) return [FADE_NEW];
+	sorted[0] = Math.min(FADE_MAX, sorted[0] + 1 + beyondFirst(count, 2));
+	return sorted.sort((a, b) => a - b);
+}
+
+/**
+ * The numbers an Advantage chosen `count` times in one round comes to, for
+ * the card (p367–390). Advantages without numbers give an empty object.
+ * @param {string} type
+ * @param {string} key
+ * @param {number} count
+ * @returns {Record<string, number>}
+ */
+export function advantageNumbers(type, key, count) {
+	const everyTwo = 1 + beyondFirst(count, 2);
+	switch (key) {
+		case "lead": return { amount: everyTwo };
+		case "attack": return { bonus: 4 + 2 * beyondFirst(count), threat: beyondFirst(count) };
+		case "defense": return { bonus: 4 + 2 * beyondFirst(count), error: beyondFirst(count) };
+		case "impact": return { reduction: 4 * beyondFirst(count), dice: count };
+		case "pause": return { rounds: count, publicity: type === "manhunt" ? count : 0 };
+		case "room": return { grades: count };
+		case "stress": return { dice: count };
+		case "haste": return { halvings: count };
+		case "alterMemory": return { events: count };
+		case "revelation": return { dice: count };
+		case "slip": return { secrets: everyTwo, penalty: 6 + 2 * beyondFirst(count) };
+		case "favor": return { penalty: 6 + 2 * beyondFirst(count) };
+		case "charm":
+		case "disappoint": return { grades: 1 + beyondFirst(count, 3) };
+		case "splinter": return { rounds: count };
+		case "shred":
+		case "fade": return { amount: everyTwo };
+		case "accessPoint": return { hours: Math.min(4, everyTwo) };
+		case "freeTime": return { hours: Math.min(3, everyTwo) };
+		case "intelligence":
+		case "reconnaissance": return { pieces: everyTwo };
+		case "relocate": return { sites: everyTwo };
+		case "transfer": return { sites: 1 + beyondFirst(count, 3) };
+		case "conspiracy": return { targets: count };
+		case "convert": return { rounds: count };
+		case "coreCommand":
+		case "seizeControl": return { count };
+		case "extractFile": return { files: everyTwo };
+		case "elude": return { rounds: count };
+		case "silhouette":
+		case "backDoor": return { count };
+		case "outcry": return { amount: everyTwo };
+		case "publicSupport": return { amount: 2 + beyondFirst(count, 2) };
+		case "fakeOut": return { profiles: everyTwo };
+		default: return {};
+	}
+}
+
+/**
+ * Apply the Advantages the winner chose (p365–390) to a conflict. Returns
+ * the new conflict, and what the Foundry side still has to do: roll stress,
+ * hand out bonus dice, and put up the checks a Crisis, Trace, Probe,
+ * Conspiracy or Profile calls for.
+ * @param {object} conflict
+ * @param {object} input
+ * @param {string} input.winner   The winning role.
+ * @param {Record<string, number>} input.choices Times each Advantage was chosen.
+ * @param {boolean} [input.spendSmash=false] A winner with Smash spends 1 (p367).
+ * @param {object} [input.levels] Career Levels by role, for Crisis DCs.
+ *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
+ * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
+ */
+export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {} }) {
+	const next = structuredClone(conflict);
+	const setup = next.setup ?? (next.setup = {});
+	const loser = otherRole(winner);
+	const winnerSide = sideOf(next, winner);
+	const loserSide = sideOf(next, loser);
+	const count = (key) => Math.max(0, Math.trunc(choices[key] ?? 0));
+	const from = next.lead;
+	const prompts = [];
+	const notes = [];
+	let ended = null;
+
+	// The Lead first, so a back door records where it ends up.
+	if (count("lead")) next.lead += inFavorOf(winner, advantageNumbers(next.type, "lead", count("lead")).amount);
+	if (next.type === "chase" && spendSmash && setup.smash?.side === winnerSide && setup.smash.points > 0) {
+		setup.smash = { side: winnerSide, points: setup.smash.points - 1 };
+		if (setup.smash.points <= 0) setup.smash = { side: null, points: 0 };
+		if (winner === "predator") next.lead -= 1;
+		else notes.push("smashDefense");
+	}
+	if (count("pause")) {
+		next.paused = (next.paused ?? 0) + count("pause");
+		if (next.type === "manhunt") setup.publicity = Math.max(0, (setup.publicity ?? 0) - count("pause"));
+	}
+	// Haste shortens the round after this one (p372); `haste` is what shortens this one.
+	if (count("haste")) next.hasteNext = (next.hasteNext ?? 0) + count("haste");
+	if (count("newApproach") % 2) {
+		const approaches = Object.keys(APPROACHES[next.type] ?? {});
+		if (approaches.length) setup.approach = approaches.find((key) => key !== setup.approach) ?? setup.approach;
+	}
+	// A Twist opens other skills for the winner's next opposed check; it remembers the round it was won in.
+	if (count("twist")) next.sides[winnerSide].twist = next.round ?? 1;
+	if (count("shred")) {
+		const { covers, blown } = shredCovers(next.sides[loserSide].covers ?? [], count("shred"));
+		next.sides[loserSide].covers = covers;
+		if (blown) notes.push("coverBlown");
+	}
+	if (count("fade")) next.sides[winnerSide].covers = fadeCovers(next.sides[winnerSide].covers ?? [], count("fade"));
+	if (count("silhouette")) setup.silhouettes = (setup.silhouettes ?? 0) + count("silhouette");
+	if (count("backDoor")) setup.backDoor = next.lead;
+	if (count("elude")) next.sides[winnerSide].elude = Math.max(next.sides[winnerSide].elude ?? 0, count("elude") + 1);
+	if (count("outcry")) setup.publicity = (setup.publicity ?? 0) + advantageNumbers(next.type, "outcry", count("outcry")).amount;
+	if (count("publicSupport")) {
+		setup.publicity = Math.max(0, (setup.publicity ?? 0) - advantageNumbers(next.type, "publicSupport", count("publicSupport")).amount);
+	}
+	if (count("fakeOut")) setup.fakeOuts = (setup.fakeOuts ?? 0) + advantageNumbers(next.type, "fakeOut", count("fakeOut")).profiles;
+
+	if (count("crisis") && CRISIS[next.type]) {
+		for (const prompt of crisisPrompts(next, winner, count("crisis"), levels)) {
+			prompts.push({ kind: "crisis", side: sideOf(next, prompt.role), dc: prompt.dc, skip: prompt.skip });
+		}
+	}
+	for (const kind of ["trace", "probe"]) {
+		if (!count(kind)) continue;
+		// Elude lowers Trace software aimed at its winner (p375).
+		const eluding = kind === "trace" && (next.sides[loserSide].elude ?? 0) > 0 ? ELUDE_TRACE : 0;
+		const rating = Math.max(0, (next.sides[winnerSide].software?.[kind] ?? 0) - eluding);
+		prompts.push({ kind, side: loserSide, dc: softwareDc(rating, count(kind)), skip: SOFTWARE_SKIP, winner: winnerSide });
+	}
+	if (count("conspiracy")) {
+		const history = infiltratedOrganization(next).history ?? 0;
+		prompts.push({ kind: "conspiracy", side: sideOf(next, "predator"), dc: 10 + 5 * history, targets: count("conspiracy") });
+	}
+	if (count("profile")) {
+		const lead = profileLead({
+			lead: next.lead,
+			count: count("profile"),
+			cover: (next.sides[sideOf(next, "prey")].covers ?? []).length > 0,
+			fakeOut: (setup.fakeOuts ?? 0) > 0
+		});
+		if (setup.fakeOuts) setup.fakeOuts -= 1;
+		const delay = profilingDelay(lead);
+		if (delay.dc == null) notes.push("profileTooLate");
+		else prompts.push({ kind: "profile", side: winnerSide, dc: delay.dc, arrival: delay.arrival });
+	}
+
+	// Each Swap trades the roles and adds 1 to the Lead (p369, p390). It goes last, so the checks above
+	// are set by the roles the round was fought in.
+	for (let index = 0; index < count("swap"); index++) {
+		next.predator = otherSide(next.predator);
+		next.lead += 1;
+	}
+
+	if (count("victory")) ended = winnerSide;
+	else if (count("halt")) ended = "none";
+	if (count("extraction")) notes.push("extraction");
+	return {
+		conflict: next,
+		lead: { from, to: next.lead },
+		stress: count("stress"),
+		dice: count("revelation"),
+		prompts,
+		ended,
+		notes
+	};
+}
+
+/**
+ * Whether the conflict has ended, and who won (p365, p384): the Lead, a
+ * manhunt's publicity limit, or a result already set.
+ * @param {object} conflict
+ * @returns {"predator"|"prey"|"none"|null}
+ */
+export function conflictWinner(conflict) {
+	const lead = leadWinner(conflict.lead);
+	if (lead) return lead;
+	if (conflict.type === "manhunt") {
+		const limit = publicityLimit(conflict.setup?.authority, conflict.setup?.notoriety);
+		if (limit != null && (conflict.setup?.publicity ?? 0) >= limit) return "prey";
+	}
+	return null;
+}
