@@ -558,7 +558,10 @@
         "bounce": "Bounce",
         "size": "Size",
         "quality": "NPC quality",
-        "conflict": "Dramatic Conflict"
+        "conflict": "Dramatic Conflict",
+        "campaign": "Campaign",
+        "ammo": "Ammunition",
+        "finalAttack": "Final attack"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
@@ -1553,7 +1556,11 @@
         "standardAttack": "Standard Attack",
         "autofire": "Autofire",
         "kick": "Kick",
-        "pummel": "Pummel"
+        "pummel": "Pummel",
+        "strafe": "Strafe",
+        "suppressiveFire": "Suppressive Fire",
+        "coverFire": "Cover Fire",
+        "finalAttack": "Final attack"
       },
       "trick": "Trick",
       "trickHint": "Tricks go with a Standard Attack.",
@@ -1762,7 +1769,8 @@
       "unconscious": "Unconscious",
       "vulnerable": "Vulnerable",
       "fightDefensively": "Fighting defensively",
-      "totalDefense": "Total Defense"
+      "totalDefense": "Total Defense",
+      "suppressed": "Suppressed"
     },
     "cover": {
       "none": "None",

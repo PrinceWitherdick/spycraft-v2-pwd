@@ -86,7 +86,10 @@ export const CONDITIONS = Object.freeze({
 	vulnerable: { img: "icons/svg/target.svg", effects: { vulnerable: true } },
 	// Stances rather than conditions, kept here because attackers need to see their Defense.
 	fightDefensively: { img: "icons/svg/shield.svg", effects: { attack: -4, skill: -4, dodge: 2 } },
-	totalDefense: { img: "icons/svg/holy-shield.svg", effects: { dodge: 4 } }
+	totalDefense: { img: "icons/svg/holy-shield.svg", effects: { dodge: 4 } },
+	// Not a condition the book names: −4 with attack and skill checks for a round after failing
+	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
+	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } }
 });
 
 /** Shaken I–IV by numeral (p344). */

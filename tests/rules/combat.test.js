@@ -4,14 +4,17 @@ import {
 	ATTACK_ACTIONS,
 	ATTACK_TRICKS,
 	COVER,
+	FINAL_ATTACK,
 	assembleAttack,
 	attackKind,
 	attributeDamage,
+	coverFireDc,
 	criticalEffect,
 	criticalMissOptions,
 	drAgainst,
 	hitsFor,
 	maxIncrements,
+	maxSquares,
 	maxVolleys,
 	parseRange,
 	rangePenalty,
@@ -20,10 +23,12 @@ import {
 	shotsUsed,
 	sizeModifier,
 	stackCover,
+	strafeHits,
 	strengthToDamage,
 	threatCost,
 	unarmedDamage,
-	vehicleDefense
+	vehicleDefense,
+	attackDefense
 } from "../../module/rules/combat.js";
 
 const trained = { trained: true, penalty: 0 };
@@ -64,6 +69,52 @@ describe("Table 5.15", () => {
 		expect(maxVolleys(5)).toBe(0);
 		expect(maxVolleys(20)).toBe(6);
 		expect(maxVolleys(100)).toBe(10);
+		expect(maxVolleys(50, true)).toBe(2);
+		expect(maxVolleys(24, true)).toBe(0);
+		expect(maxVolleys(1000, true)).toBe(10);
+	});
+
+	it("counts Strafe, Cover Fire, Suppressive Fire and final attack shots (p358, p362–363)", () => {
+		expect(shotsUsed({ action: "strafe", volleys: 4 })).toBe(12);
+		expect(shotsUsed({ action: "coverFire" })).toBe(5);
+		expect(shotsUsed({ action: "suppressiveFire" })).toBe(5);
+		expect(shotsUsed({ action: "finalAttack" })).toBe(1);
+		expect(maxSquares(8)).toBe(0);
+		expect(maxSquares(9)).toBe(3);
+		expect(maxSquares(100)).toBe(10);
+	});
+});
+
+describe("Strafe (p362–363)", () => {
+	it("checks one result against each target, 2 more Defense per square", () => {
+		const targets = [{ square: 1, defense: 14 }, { square: 2, defense: 12 }, { square: 4, defense: 13, cover: 2 }];
+		expect(strafeHits(19, targets)).toEqual([
+			{ square: 1, dc: 16, hit: true },
+			{ square: 2, dc: 16, hit: true },
+			{ square: 4, dc: 23, hit: false }
+		]);
+	});
+
+	it("doubles the recoil penalty", () => {
+		expect(recoilPenalty({ recoil: 14, strength: 10, mode: "F", strafe: true })).toBe(-8);
+	});
+});
+
+describe("Cover Fire and final attacks (p358, p363)", () => {
+	it("sets the Will DC at 10 + the ranged attack bonus", () => {
+		expect(coverFireDc(7)).toBe(17);
+	});
+
+	it("gives Suppressive Fire's final attack −4 and no Aim", () => {
+		const base = { base: 5, attributeMod: 2, basics: trained, kind: "firearm", action: "finalAttack" };
+		const attack = assembleAttack({ ...base, options: { aim: true, finalPenalty: FINAL_ATTACK.suppressiveFire.penalty } });
+		expect(attack.bonus).toBe(3);
+		expect(attack.shots).toBe(1);
+	});
+
+	it("adds special ammunition's bonuses", () => {
+		const attack = assembleAttack({ base: 5, attributeMod: 2, basics: trained, kind: "firearm", options: { ammo: [{ value: 1 }] } });
+		expect(attack.bonus).toBe(8);
 	});
 });
 
@@ -275,6 +326,23 @@ describe("criticals", () => {
 		expect(criticalMissOptions("firearm", 4, 2).map((row) => row.key)).toEqual(["broken"]);
 		expect(criticalMissOptions("melee", 6, 3).map((row) => row.key)).toEqual(["destroyedSelf"]);
 		expect(criticalMissOptions("unarmed", 2, 1, 2).map((row) => row.key)).toEqual(["trip"]);
+	});
+});
+
+describe("attackDefense (p303, p322, p340)", () => {
+	const defense = { total: 20, dodge: 5, size: 3 };
+	it("keeps Defense whole against an ordinary attack", () => {
+		expect(attackDefense(defense)).toBe(20);
+	});
+	it("drops the dodge bonus for lasers and gatling Autofire", () => {
+		expect(attackDefense(defense, { ignoreDodge: true })).toBe(15);
+	});
+	it("halves the dodge and Size bonuses for flechette, rounding down", () => {
+		expect(attackDefense(defense, { halveDodgeSize: true })).toBe(15);
+		expect(attackDefense(defense, { ignoreDodge: true, halveDodgeSize: true })).toBe(13);
+	});
+	it("leaves penalties alone", () => {
+		expect(attackDefense({ total: 8, dodge: 0, size: -2 }, { halveDodgeSize: true })).toBe(8);
 	});
 });
 

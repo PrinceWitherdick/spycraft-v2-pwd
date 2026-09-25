@@ -138,11 +138,27 @@ export const ACTIONS = Object.freeze({
 	burst: { group: "trick", time: "free", shots: 2, modes: ["B"], error: 1 },
 	calledShot: { group: "trick", time: "free", shots: 0, modes: ["S"], error: 0 },
 	cheapShot: { group: "trick", time: "free", shots: 0, error: 1 },
-	fightDefensively: { group: "trick", time: "free", shots: 0, error: 0 }
+	fightDefensively: { group: "trick", time: "free", shots: 0, error: 0 },
+	// Not an action of its own: the final attack Cover Fire and Suppressive Fire allow (p358, p363).
+	finalAttack: { group: "attack", time: "free", shots: 1, modes: ["S"], error: 0 }
 });
 
-/** The attacks the attack dialog rolls. The others are described in the rules reference and played by hand. */
-export const ATTACK_ACTIONS = Object.freeze(["standardAttack", "autofire", "kick", "pummel"]);
+/** The attacks the attack dialog makes. The others are described in the rules reference and played by hand. */
+export const ATTACK_ACTIONS = Object.freeze([
+	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel"
+]);
+
+/** What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). */
+export const FINAL_ATTACK = Object.freeze({
+	coverFire: { dice: 1, penalty: 0 },
+	suppressiveFire: { dice: 0, penalty: -4 }
+});
+
+/** Strafe: at least 9 shots, 3 a square (ACTIONS.strafe), at most 10 squares, each target +2 Defense more than the last (p362–363). */
+export const STRAFE = Object.freeze({ minShots: 9, maxSquares: 10, defenseStep: 2 });
+
+/** A target of Cover Fire saves against 10 + the ranged attack bonus, and fails by 5 or more to draw the final attack (p358). */
+export const COVER_FIRE = Object.freeze({ baseDc: 10, failBy: 5 });
 
 /** Tricks the attack dialog applies to a Standard Attack. */
 export const ATTACK_TRICKS = Object.freeze(["none", "burst", "calledShot", "cheapShot", "bounce"]);
@@ -297,7 +313,7 @@ export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands
 export const ATTACK_MODIFIER_LABELS = Object.freeze([
 	"bab", "attack", "attribute", "untrained", "range", "recoil", "intoMelee", "outOfMelee", "oneHand", "thrown", "inaccurate",
 	"massive", "reach", "improvised", "aim", "brace", "flanking", "target", "conditions", "calledShot", "cheapShot", "convert",
-	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed"
+	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed", "campaign", "ammo", "finalAttack"
 ]);
 
 /**
@@ -325,7 +341,8 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `improvised`, `convert`, `reachAdjacent`, `strength` (for massive);
  * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
  * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
- * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`.
+ * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`;
+ * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410).
  * @param {AttackInput} input
  */
 export function assembleAttack({
@@ -367,7 +384,11 @@ export function assembleAttack({
 		{ label: "discretionary", type: "discretionary", value: options.discretionary ?? 0 },
 		{ label: "gear", type: "gear", value: options.gear ?? 0 },
 		{ label: "morale", type: "morale", value: options.morale ?? 0 },
-		{ label: "unnamed", value: options.unnamed ?? 0 }
+		{ label: "unnamed", value: options.unnamed ?? 0 },
+		{ label: "campaign", value: options.campaign ?? 0 },
+		// Special ammunition: shot's +1, a tracer's gear bonus with Autofire, match grade's calculated shot (p323).
+		...(options.ammo ?? []).map((modifier) => ({ label: "ammo", ...modifier })),
+		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 }
 	]);
 
 	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
@@ -397,26 +418,66 @@ export function assembleAttack({
 }
 
 /**
- * Shots an attack uses (Table 5.15): 1 for a Standard Attack, 2 more for a
- * burst, 3 per Autofire volley (25 with gatling), none for unarmed actions.
+ * Shots an attack uses (Table 5.15): 1 for a Standard Attack or a final
+ * attack, 2 more for a burst, 3 per Autofire volley (25 with gatling), 3 per
+ * square strafed, 5 for Cover Fire and Suppressive Fire, none for unarmed
+ * actions. `volleys` counts Autofire's volleys or Strafe's squares.
  * @param {object} input
  * @returns {number}
  */
 export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
 	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
+	if (action === "strafe") return volleys * ACTIONS.strafe.shots;
 	const base = ACTIONS[action]?.shots ?? 0;
 	return base + (trick === "burst" ? ACTIONS.burst.shots : 0);
 }
 
 /**
  * The most Autofire volleys a weapon with some shots left may fire (p356):
- * a third of them, at most 10, and none below 6 shots.
+ * a third of them, at most 10, and none below 6 shots. A gatling's volleys
+ * are 25 shots each (p303), so its shots must cover them.
+ * @param {number} shots
+ * @param {boolean} [gatling=false]
+ * @returns {number}
+ */
+export function maxVolleys(shots, gatling = false) {
+	if (shots < 2 * AUTOFIRE.shots) return 0;
+	return Math.min(AUTOFIRE.maxVolleys, Math.floor(shots / (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots)));
+}
+
+/**
+ * The most squares a Strafe may cover with some shots left (p362): a third
+ * of them, at most 10, and none below 9 shots.
  * @param {number} shots
  * @returns {number}
  */
-export function maxVolleys(shots) {
-	if (shots < 2 * AUTOFIRE.shots) return 0;
-	return Math.min(AUTOFIRE.maxVolleys, Math.floor(shots / AUTOFIRE.shots));
+export function maxSquares(shots) {
+	if (shots < STRAFE.minShots) return 0;
+	return Math.min(STRAFE.maxSquares, Math.floor(shots / ACTIONS.strafe.shots));
+}
+
+/**
+ * One Strafe check against each target in its chain of squares (p363): each
+ * target's Defense rises by 2 per square along the chain, empty ones
+ * included, and each target hit takes the attack's damage once.
+ * @param {number} result The attack's result.
+ * @param {{square: number, defense: number, cover?: number}[]} targets
+ * @returns {{square: number, dc: number, hit: boolean}[]} In the same order.
+ */
+export function strafeHits(result, targets) {
+	return targets.map(({ square, defense, cover = 0 }) => {
+		const dc = defense + cover + STRAFE.defenseStep * Math.max(1, square);
+		return { square, dc, hit: result >= dc };
+	});
+}
+
+/**
+ * The Will save DC against Cover Fire (p358): 10 + the attacker's ranged attack bonus.
+ * @param {number} attackBonus
+ * @returns {number}
+ */
+export function coverFireDc(attackBonus) {
+	return COVER_FIRE.baseDc + attackBonus;
 }
 
 /**
@@ -568,6 +629,24 @@ export function criticalMissOptions(kind, dice, error, cost = 1) {
 	const allowed = rows.filter((row) => row.dice <= reach && error >= row.min);
 	const top = Math.max(0, ...allowed.map((row) => row.dice));
 	return allowed.filter((row) => row.dice === top);
+}
+
+/**
+ * A character's Defense against one attack. Laser damage and gatling
+ * Autofire ignore the dodge bonus (p340, p303); flechette halves the dodge
+ * and Size bonuses, rounded down (p322). Only bonuses are lost, not penalties.
+ * @param {{total: number, dodge?: number, size?: number}} defense
+ * @param {object} [options]
+ * @param {boolean} [options.ignoreDodge=false]
+ * @param {boolean} [options.halveDodgeSize=false]
+ * @returns {number}
+ */
+export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false } = {}) {
+	const dodge = Math.max(0, defense.dodge ?? 0);
+	const size = Math.max(0, defense.size ?? 0);
+	// Halving a bonus rounds it down, so this much of it goes.
+	const halved = (bonus) => (halveDodgeSize ? bonus - Math.floor(bonus / 2) : 0);
+	return defense.total - (ignoreDodge ? dodge : halved(dodge)) - halved(size);
 }
 
 /**
