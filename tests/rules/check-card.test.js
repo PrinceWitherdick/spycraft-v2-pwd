@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, cardOutcome, changeCard } from "../../module/rules/check-card.js";
+import { allowedActions, cardFluid, cardOutcome, changeCard } from "../../module/rules/check-card.js";
 
 /** A card for an active check with no DC yet. */
 const card = (state = {}) => ({
@@ -85,5 +85,66 @@ describe("allowedActions (p63–64)", () => {
 
 	it("shows a blind card's roller only the boost", () => {
 		expect(allowedActions(cardOutcome(card({ natural: 20 })), { ...roller, seesCard: false })).toEqual(["boost"]);
+	});
+});
+
+describe("attack, save and Initiative cards (M5)", () => {
+	const attack = (state = {}) => card({ cap: null, dc: 15, attack: { fluid: [{ event: "kick", value: -2 }] }, ...state });
+	const save = (state = {}) => card({ cap: null, dc: 15, threat: 21, error: 0, noCriticals: true, save: { key: "fortitude", against: "" }, ...state });
+
+	it("never threatens or errs on a save or Initiative check (p325, p349)", () => {
+		expect(cardOutcome(save({ natural: 20, bonus: 5 }))).toMatchObject({ threat: false, canActivateThreat: false });
+		expect(cardOutcome(save({ natural: 1, bonus: -3 }))).toMatchObject({ error: false, canActivateError: false });
+	});
+
+	it("counts a Triumph as a 1-die critical hit, and lets more dice follow (p333)", () => {
+		const triumph = attack({ natural: 12, bonus: 70 });
+		expect(cardOutcome(triumph)).toMatchObject({ triumph: true, critical: true, criticalDice: 1, canActivateThreat: true });
+		expect(changeCard(triumph, { type: "threat", dice: 2 })).toMatchObject({ threatDice: 2 });
+		expect(cardOutcome(changeCard(triumph, { type: "threat", dice: 2 })).criticalDice).toBe(3);
+	});
+
+	it("activates a laser's threat for no dice (p340)", () => {
+		const laser = attack({ natural: 20, threatCost: 0 });
+		const activated = changeCard(laser, { type: "threat", dice: 0 });
+		expect(activated).toMatchObject({ threatDice: 0, threatActivated: true });
+		expect(cardOutcome(activated).critical).toBe(true);
+	});
+
+	it("keeps a standard NPC's threats as threats (p331)", () => {
+		expect(cardOutcome(attack({ natural: 20, noCritical: true })).canActivateThreat).toBe(false);
+	});
+
+	it("charges a dependable weapon's error an extra die (p303)", () => {
+		const miss = attack({ natural: 1, errorCost: 2 });
+		expect(changeCard(miss, { type: "error", dice: 1 })).toBeNull();
+		expect(changeCard(miss, { type: "error", dice: 2 })).toMatchObject({ errorDice: 2, errorActivated: true });
+	});
+
+	it("offers damage after a hit, once, to the attacker", () => {
+		const hit = attack({ natural: 12 });
+		const user = { isGM: false, ownsRoller: true, hasOpponent: false, seesCard: true };
+		expect(allowedActions(cardOutcome(hit), user, hit)).toContain("damage");
+		const rolled = changeCard(hit, { type: "damage", message: "abc" });
+		expect(allowedActions(cardOutcome(rolled), user, rolled)).not.toContain("damage");
+		expect(changeCard(attack({ natural: 2 }), { type: "damage", message: "abc" })).toBeNull();
+	});
+
+	it("lets the GM apply a failed save's result once", () => {
+		const failed = save({ natural: 3, save: { key: "fortitude", consequence: { type: "ouch" } } });
+		const gm = { isGM: true, ownsRoller: false, hasOpponent: false, seesCard: true };
+		expect(allowedActions(cardOutcome(failed), gm, failed)).toContain("resolve");
+		expect(changeCard(failed, { type: "resolve" }).save.applied).toBe(true);
+		expect(changeCard(save({ natural: 18, save: { key: "fortitude", consequence: { type: "ouch" } } }), { type: "resolve" })).toBeNull();
+	});
+
+	it("works out the fluid Initiative a card earns (Table 5.2)", () => {
+		expect(cardFluid(attack({ natural: 12 }))).toEqual([{ event: "kick", value: -2 }]);
+		expect(cardFluid(attack({ natural: 12, bonus: 70 }))).toContainEqual({ event: "triumph", value: 10 });
+		expect(cardFluid(attack({ natural: 1, errorDice: 2, errorActivated: true }))).toContainEqual({ event: "criticalMiss", value: -4 });
+		expect(cardFluid(save({ natural: 3 }))).toEqual([{ event: "failedSave", value: -2 }]);
+		expect(cardFluid(save({ natural: 3, save: { key: "will", against: "stress" } }))).toEqual([{ event: "failedStressSave", value: -5 }]);
+		expect(cardFluid(save({ natural: 3, boosts: [9] }))).toEqual([]);
+		expect(cardFluid(card())).toEqual([]);
 	});
 });

@@ -1,0 +1,606 @@
+/**
+ * Attacks (p329–332, p345–363): the attack check and what goes into it,
+ * cover, range, recoil, Size, the actions and tricks of Table 5.15,
+ * criticals, and the damage an attack deals before it meets armor. Pure
+ * functions with no Foundry dependency. Page numbers are PDF page indexes
+ * (printed page + 2).
+ */
+
+import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
+import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
+import { resolveCheck } from "./checks.js";
+import { qualityValue } from "./gear-codes.js";
+import { stackModifiers } from "./modifiers.js";
+import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
+import { WEAPON_CATEGORIES } from "./weapons.js";
+
+/** Firing into melee, or while in it: −4 and +2 error range, each (p330). */
+export const MELEE_FIRE = Object.freeze({ penalty: -4, error: 2 });
+
+/** Switching lethal and subdual damage costs −4 (p347). */
+export const CONVERT_PENALTY = -4;
+
+/** A 2-handed weapon used in one hand: −4; a 1-handed weapon in both: +4 Str for damage and recoil (p349). */
+export const ONE_HAND_PENALTY = -4;
+export const TWO_HANDS_STRENGTH = 4;
+
+/** Throwing a melee weapon: −2 for a 1-handed one, −6 for a 2-handed one (p303). */
+export const THROWN_MELEE_PENALTY = Object.freeze({ 1: -2, 2: -6 });
+
+/** An improvised weapon: −2 gear with attacks and damage, +1 error range, no Str to damage (p349). */
+export const IMPROVISED = Object.freeze({ attack: -2, damage: -2, error: 1 });
+
+/** The reach quality: −5 against an adjacent target (p304). */
+export const REACH_ADJACENT_PENALTY = -5;
+
+/** The massive quality: −4 for a wielder with Strength 14 or lower (p304). */
+export const MASSIVE_STRENGTH = 14;
+export const MASSIVE_PENALTY = -4;
+
+/**
+ * Table 5.10: Cover (p347), by quarters. A character's personal and
+ * scenery cover add up to at most total cover (4 quarters).
+ */
+export const COVER = Object.freeze({
+	0: { defense: 0, reflex: 0 },
+	1: { defense: 2, reflex: 1 },
+	2: { defense: 4, reflex: 2 },
+	3: { defense: 6, reflex: 3 },
+	4: { defense: 8, reflex: 4 }
+});
+
+/** Cover choices by name, for dialogs. */
+export const COVER_LEVELS = Object.freeze(["none", "quarter", "half", "threeQuarters", "total"]);
+
+/**
+ * Personal and scenery cover together (p347), in quarters.
+ * @param {number} personal
+ * @param {number} scenery
+ * @returns {number}
+ */
+export function stackCover(personal, scenery) {
+	return Math.max(0, Math.min(4, (personal || 0) + (scenery || 0)));
+}
+
+/**
+ * Table 5.13: Size (p351). Each Size letter's modifier to Defense and
+ * attack checks, and to Blend/Stealth and Sneak/Hide checks.
+ */
+export const SIZE_MODIFIERS = Object.freeze({
+	N: { combat: 16, hide: 20 },
+	F: { combat: 8, hide: 16 },
+	D: { combat: 4, hide: 12 },
+	T: { combat: 2, hide: 8 },
+	S: { combat: 1, hide: 4 },
+	M: { combat: 0, hide: 0 },
+	L: { combat: -1, hide: -4 },
+	H: { combat: -2, hide: -8 },
+	G: { combat: -4, hide: -12 },
+	C: { combat: -8, hide: -16 },
+	E: { combat: -16, hide: -20 },
+	V: { combat: -32, hide: -24 }
+});
+
+/**
+ * The Size modifier to Defense and attack checks.
+ * @param {string} [size="M"]
+ * @returns {number}
+ */
+export function sizeModifier(size = "M") {
+	return SIZE_MODIFIERS[size]?.combat ?? 0;
+}
+
+/**
+ * Table 5.15: Actions (p354–355). `group`: attack, initiative, movement or
+ * trick. `time`: free, half, full or round. `shots`: shots used (per volley
+ * or per square where noted). `modes`: the fire modes it takes. `error`:
+ * its error range modifier. `tags`: IDL (incidental) and PRF (proficiency).
+ */
+export const ACTIONS = Object.freeze({
+	standardAttack: { group: "attack", time: "half", shots: 1, modes: ["S"], error: 0 },
+	autofire: { group: "attack", time: "full", shots: 3, per: "volley", modes: ["F"], error: 2 },
+	coupDeGrace: { group: "attack", time: "full", shots: 1, error: 0 },
+	coverFire: { group: "attack", time: "full", shots: 5, error: 0 },
+	disarm: { group: "attack", time: "half", shots: 1, error: 2, tags: ["PRF"] },
+	grapple: { group: "attack", time: "full", shots: 0, error: 0, tags: ["PRF"] },
+	kick: { group: "attack", time: "half", shots: 0, error: 0 },
+	pummel: { group: "attack", time: "full", shots: 0, error: 0 },
+	strafe: { group: "attack", time: "full", shots: 3, per: "square", modes: ["F"], error: 2 },
+	suppressiveFire: { group: "attack", time: "full", shots: 5, error: 1 },
+	taunt: { group: "attack", time: "half", shots: 0, error: 0 },
+	threaten: { group: "attack", time: "half", shots: 0, error: 0 },
+	trip: { group: "attack", time: "half", shots: 0, error: 1 },
+	aim: { group: "initiative", time: "half", shots: 0, error: 0, tags: ["PRF"] },
+	anticipate: { group: "initiative", time: "half", shots: 0, error: 0 },
+	brace: { group: "initiative", time: "half", shots: 0, error: 0 },
+	delay: { group: "initiative", time: "free", shots: 0, error: 0 },
+	diversion: { group: "initiative", time: "half", shots: 0, error: 1 },
+	dropReadyItem: { group: "initiative", time: "free", shots: 0, error: 0, tags: ["IDL"] },
+	jointAction: { group: "initiative", time: "full", shots: 0, error: 1 },
+	press: { group: "initiative", time: "free", shots: 0, error: 0 },
+	ready: { group: "initiative", time: "full", shots: 0, error: 0 },
+	refresh: { group: "initiative", time: "round", shots: 0, error: 0 },
+	regroup: { group: "initiative", time: "round", shots: 0, error: 0 },
+	standOff: { group: "initiative", time: "free", shots: 1, error: 0 },
+	standardMove: { group: "movement", time: "half", shots: 0, error: 0 },
+	bullRush: { group: "movement", time: "full", shots: 0, error: 0 },
+	crouch: { group: "movement", time: "half", shots: 0, error: 0 },
+	draw: { group: "movement", time: "half", shots: 0, error: 0, tags: ["IDL"] },
+	dropProne: { group: "movement", time: "half", shots: 0, error: 0 },
+	feint: { group: "movement", time: "half", shots: 0, error: 1 },
+	reload: { group: "movement", time: "half", shots: 0, error: 0, tags: ["IDL", "PRF"] },
+	run: { group: "movement", time: "full", shots: 0, error: 1 },
+	standUp: { group: "movement", time: "half", shots: 0, error: 0 },
+	tire: { group: "movement", time: "half", shots: 0, error: 1 },
+	totalDefense: { group: "movement", time: "full", shots: 0, error: 0 },
+	withdraw: { group: "movement", time: "full", shots: 0, error: 0 },
+	bounce: { group: "trick", time: "free", shots: 0, modes: ["S"], error: 1, per: "surface", tags: ["PRF"] },
+	burst: { group: "trick", time: "free", shots: 2, modes: ["B"], error: 1 },
+	calledShot: { group: "trick", time: "free", shots: 0, modes: ["S"], error: 0 },
+	cheapShot: { group: "trick", time: "free", shots: 0, error: 1 },
+	fightDefensively: { group: "trick", time: "free", shots: 0, error: 0 }
+});
+
+/** The attacks the attack dialog rolls. The others are described in the rules reference and played by hand. */
+export const ATTACK_ACTIONS = Object.freeze(["standardAttack", "autofire", "kick", "pummel"]);
+
+/** Tricks the attack dialog applies to a Standard Attack. */
+export const ATTACK_TRICKS = Object.freeze(["none", "burst", "calledShot", "cheapShot", "bounce"]);
+
+/** Called Shot's penalty by the target's armor type, −1 more for a helmet (p357). */
+export const CALLED_SHOT_PENALTY = Object.freeze({ "": 0, P: -3, M: -6, F: -9 });
+export const CALLED_SHOT_HELMET = -1;
+
+/** Cheap Shot: −4 to attack; a hit costs the target −2 with one attribute's checks or −10 ft. Speed (p357). */
+export const CHEAP_SHOT = Object.freeze({ attack: -4, checks: -2, speed: -10 });
+
+/** Bounce: −2 per surface, at most the Dex modifier's worth of surfaces (p356). */
+export const BOUNCE_PENALTY = -2;
+
+/** Autofire: at most 10 volleys, −1 each, 1 more hit per 4 over Defense (per 2 with gatling) (p356, p303). */
+export const AUTOFIRE = Object.freeze({ maxVolleys: 10, penalty: -1, step: 4, gatlingStep: 2, shots: 3, gatlingShots: 25 });
+
+/**
+ * How an attack with a weapon category is made, for the critical miss table
+ * and armor's DR (Table 5.4, p332; Table 4.13 note, p235).
+ * @param {string} category A key of WEAPON_CATEGORIES.
+ * @returns {"unarmed"|"melee"|"hurled"|"firearm"|"explosive"}
+ */
+export function attackKind(category) {
+	if (category === "unarmed") return "unarmed";
+	if (["blunt", "exoticBlunt", "edged", "exoticEdged"].includes(category)) return "melee";
+	if (["hurled", "exoticHurled"].includes(category)) return "hurled";
+	if (category === "explosive") return "explosive";
+	return "firearm";
+}
+
+/**
+ * Which armor DR an attack meets (Table 4.13 note, p235): the melee number
+ * for unarmed, melee and hurled attacks other than grenades, the other for
+ * everything else.
+ * @param {string} kind From attackKind.
+ * @param {string[]} [types=["lethal"]] The damage types; explosive hurled weapons are grenades.
+ * @returns {"melee"|"ranged"}
+ */
+export function drAgainst(kind, types = ["lethal"]) {
+	if (kind === "unarmed" || kind === "melee") return "melee";
+	if (kind === "hurled" && !types.some((type) => DAMAGE_KINDS[type]?.tapers)) return "melee";
+	return "ranged";
+}
+
+/**
+ * Whether an attack adds the Strength modifier to damage (p331): unarmed,
+ * melee and non-explosive hurled attacks do; improvised weapons never do (p349).
+ * @param {string} kind
+ * @param {string[]} types
+ * @param {boolean} [improvised=false]
+ * @returns {boolean}
+ */
+export function strengthToDamage(kind, types, improvised = false) {
+	if (improvised) return false;
+	if (kind === "unarmed" || kind === "melee") return true;
+	return kind === "hurled" && !types.some((type) => DAMAGE_KINDS[type]?.tapers);
+}
+
+/**
+ * Unarmed damage (p331): 1d4 lethal with the Unarmed proficiency, 1d3
+ * subdual without.
+ * @param {boolean} proficient
+ * @returns {{formula: string, type: string}}
+ */
+export function unarmedDamage(proficient) {
+	return proficient ? { formula: "1d4", type: "lethal" } : { formula: "1d3", type: "subdual" };
+}
+
+/**
+ * The flat damage bonus from attributes (p331, p349, p303, p360).
+ * - Kick applies a positive Str modifier twice.
+ * - A 1-handed melee weapon in both hands counts Str 4 higher.
+ * - Finesse (trained) may use Dex instead, without the two-hand benefit.
+ * @param {object} input
+ * @param {number} input.strength       The Str score.
+ * @param {number} [input.dexMod=0]
+ * @param {boolean} [input.twoHands=false]
+ * @param {boolean} [input.finesse=false] Finesse, trained, and the player chose Dex.
+ * @param {boolean} [input.kick=false]
+ * @returns {number}
+ */
+export function attributeDamage({ strength, dexMod = 0, twoHands = false, finesse = false, kick = false }) {
+	if (finesse) return dexMod;
+	const strMod = attributeModifier(strength + (twoHands ? TWO_HANDS_STRENGTH : 0));
+	return kick && strMod > 0 ? strMod * 2 : strMod;
+}
+
+/**
+ * A range increment, as the tables print it: "25 ft." for firearms, or "10
+ * ft. × 4" for hurled weapons with the increments they may be thrown (p227).
+ * @param {string} text
+ * @returns {{increment: number|null, thrown: number|null}}
+ */
+export function parseRange(text) {
+	const value = String(text ?? "").replace(/,/g, "");
+	const increment = value.match(/(\d+(?:\.\d+)?)\s*ft/i);
+	const thrown = value.match(/[×x]\s*(\d+)/i);
+	return { increment: increment ? Number(increment[1]) : null, thrown: thrown ? Number(thrown[1]) : null };
+}
+
+/** Firearms that reach only 5 increments (p227); every other firearm reaches 10. */
+const SHORT_FIREARMS = Object.freeze(["holdoutPistol", "backupRevolver", "breakActionShotgun", "pumpActionShotgun", "semiAutoShotgun", "flamethrower"]);
+
+/**
+ * A weapon's maximum range in increments (p227): 5 or 10 for firearms; for a
+ * hurled weapon its listed increments plus a positive Str modifier, at most 10.
+ * @param {string} category
+ * @param {number|null} thrown  Increments a hurled weapon lists.
+ * @param {number} [strMod=0]
+ * @returns {number}
+ */
+export function maxIncrements(category, thrown, strMod = 0) {
+	if (thrown) return Math.min(10, thrown + Math.max(0, strMod));
+	return SHORT_FIREARMS.includes(category) ? 5 : 10;
+}
+
+/**
+ * The range penalty (p349): −2 per increment beyond the first.
+ * @param {number} distance In feet.
+ * @param {number|null} increment
+ * @returns {{penalty: number, increments: number}}
+ */
+export function rangePenalty(distance, increment) {
+	if (!increment || !(distance > 0)) return { penalty: 0, increments: 1 };
+	const increments = Math.max(1, Math.ceil(distance / increment));
+	return { penalty: increments > 1 ? -2 * (increments - 1) : 0, increments };
+}
+
+/**
+ * The recoil penalty (p227): with Strength below Recoil, −1 in Single-Shot
+ * mode, or the difference in Burst and Full Auto. Brace adds 2 Str and both
+ * hands on a 1-handed weapon add 4; Strafe doubles the penalty (p356, p349, p363).
+ * @param {object} input
+ * @param {number|null} input.recoil
+ * @param {number} input.strength
+ * @param {"S"|"B"|"F"} input.mode
+ * @param {boolean} [input.braced=false]
+ * @param {boolean} [input.twoHands=false]
+ * @param {boolean} [input.strafe=false]
+ * @returns {number}
+ */
+export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands = false, strafe = false }) {
+	if (!recoil) return 0;
+	const effective = strength + (braced ? 2 : 0) + (twoHands ? TWO_HANDS_STRENGTH : 0);
+	if (effective >= recoil) return 0;
+	const penalty = mode === "S" ? -1 : effective - recoil;
+	return strafe ? penalty * 2 : penalty;
+}
+
+/** What each modifier on an attack stands for; the chat card names them. */
+export const ATTACK_MODIFIER_LABELS = Object.freeze([
+	"bab", "attack", "attribute", "untrained", "range", "recoil", "intoMelee", "outOfMelee", "oneHand", "thrown", "inaccurate",
+	"massive", "reach", "improvised", "aim", "brace", "flanking", "target", "conditions", "calledShot", "cheapShot", "convert",
+	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed"
+]);
+
+/**
+ * @typedef {object} AttackInput
+ * @property {number} base             BAB for an agent, the Attack bonus for an NPC.
+ * @property {number} attributeMod     The weapon category's key attribute (Table 4.77).
+ * @property {{trained: boolean, penalty: number}} basics From attackBasics.
+ * @property {"unarmed"|"melee"|"hurled"|"firearm"|"explosive"} kind
+ * @property {string} [category]
+ * @property {{code: string, param?: string}[]} [qualities]
+ * @property {number|null} [errorRange] The weapon's printed error range top.
+ * @property {number|null} [threatRange] The weapon's printed threat range bottom.
+ * @property {string} [action="standardAttack"]
+ * @property {string} [trick="none"]
+ * @property {number} [volleys=1]
+ * @property {object} [options]
+ */
+
+/**
+ * Put an attack check together (p330–332, p345–363): the modifiers and how
+ * they stack, the threat and error ranges, and what activating a critical
+ * costs. Options the dialog asks for:
+ * - `range` (penalty), `recoil` (penalty), `intoMelee`, `outOfMelee`;
+ * - `aim`, `brace`, `twoHands` (a 1-handed weapon), `oneHand` (a 2-handed one), `thrown` (hands of a thrown melee weapon);
+ * - `improvised`, `convert`, `reachAdjacent`, `strength` (for massive);
+ * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
+ * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
+ * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`.
+ * @param {AttackInput} input
+ */
+export function assembleAttack({
+	base, attributeMod, basics, kind, qualities = [], errorRange = null, threatRange = null,
+	action = "standardAttack", trick = "none", volleys = 1, options = {}
+}) {
+	const has = (code) => qualities.some((quality) => quality.code === code);
+	const ranged = kind === "firearm" || kind === "hurled" || kind === "explosive";
+	const calledShot = trick === "calledShot" ? options.calledShot ?? {} : null;
+	const surfaces = trick === "bounce" ? Math.max(0, options.surfaces ?? 0) : 0;
+	const autofire = action === "autofire";
+
+	const stacked = stackModifiers([
+		{ label: options.npc ? "attack" : "bab", value: base },
+		{ label: "attribute", value: attributeMod },
+		{ label: "untrained", value: basics.trained ? 0 : basics.penalty },
+		{ label: "range", value: ranged ? options.range ?? 0 : 0 },
+		{ label: "recoil", value: kind === "firearm" ? options.recoil ?? 0 : 0 },
+		{ label: "intoMelee", value: ranged && options.intoMelee ? MELEE_FIRE.penalty : 0 },
+		{ label: "outOfMelee", value: ranged && options.outOfMelee ? MELEE_FIRE.penalty : 0 },
+		{ label: "oneHand", value: options.oneHand ? ONE_HAND_PENALTY : 0 },
+		{ label: "thrown", value: options.thrown ? THROWN_MELEE_PENALTY[options.thrown] ?? 0 : 0 },
+		{ label: "inaccurate", value: has("INA") ? -Math.abs(qualityValue(qualities, "INA") ?? 0) : 0 },
+		{ label: "massive", value: has("MAS") && (options.strength ?? 10) <= MASSIVE_STRENGTH ? MASSIVE_PENALTY : 0 },
+		{ label: "reach", value: has("RCH") && options.reachAdjacent ? REACH_ADJACENT_PENALTY : 0 },
+		{ label: "improvised", type: "gear", value: options.improvised ? IMPROVISED.attack : 0 },
+		// Aim and Brace are unnamed and stack; Aim helps Standard Attacks, Brace those and Autofire (p356).
+		{ label: "aim", value: options.aim && action === "standardAttack" ? 1 : 0 },
+		{ label: "brace", value: options.brace && (action === "standardAttack" || autofire) ? 1 : 0 },
+		{ label: "flanking", value: options.flanking ? (ranged ? 1 : 2) : 0 },
+		{ label: "target", value: options.target ?? 0 },
+		{ label: "conditions", value: options.conditions ?? 0 },
+		{ label: "calledShot", value: calledShot ? (CALLED_SHOT_PENALTY[calledShot.armor ?? ""] ?? 0) + (calledShot.helmet ? CALLED_SHOT_HELMET : 0) : 0 },
+		{ label: "cheapShot", value: trick === "cheapShot" ? CHEAP_SHOT.attack : 0 },
+		{ label: "convert", value: options.convert ? CONVERT_PENALTY : 0 },
+		{ label: "volleys", value: autofire ? AUTOFIRE.penalty * volleys : 0 },
+		{ label: "bounce", value: BOUNCE_PENALTY * surfaces },
+		{ label: "size", type: "size", value: options.size ?? 0 },
+		{ label: "discretionary", type: "discretionary", value: options.discretionary ?? 0 },
+		{ label: "gear", type: "gear", value: options.gear ?? 0 },
+		{ label: "morale", type: "morale", value: options.morale ?? 0 },
+		{ label: "unnamed", value: options.unnamed ?? 0 }
+	]);
+
+	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
+	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? (ACTIONS[trick]?.error ?? 0) * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
+	const proficiencyAction = (ACTIONS[action]?.tags ?? []).includes("PRF") || (ACTIONS[trick]?.tags ?? []).includes("PRF");
+	const error = Math.max(0, (errorRange ?? BASE_ERROR)
+		+ actionError
+		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction ? UNTRAINED_ERROR : 0))
+		+ (ranged && options.intoMelee ? MELEE_FIRE.error : 0)
+		+ (ranged && options.outOfMelee ? MELEE_FIRE.error : 0)
+		+ (options.improvised ? IMPROVISED.error : 0)
+		+ (options.errorIncrease ?? 0));
+	// Accurized and superior accuracy widen the threat range for trained, aimed (and braced) attacks (p303–304).
+	const aimed = basics.trained && options.aim;
+	const threatIncrease = (options.threatIncrease ?? 0) + (aimed && has("ACC") ? 1 : 0) + (aimed && options.brace && has("SPA") ? 1 : 0);
+	const threat = (threatRange ?? BASE_THREAT) - threatIncrease;
+
+	return {
+		bonus: stacked.total,
+		modifiers: stacked.modifiers,
+		threat,
+		error,
+		// Dependable and unreliable change what an error costs the opponent (p303–304).
+		errorCost: Math.max(0, 1 + (has("DEP") ? 1 : 0) - (has("UNR") ? 1 : 0)),
+		shots: shotsUsed({ action, trick, volleys, gatling: has("GAT") })
+	};
+}
+
+/**
+ * Shots an attack uses (Table 5.15): 1 for a Standard Attack, 2 more for a
+ * burst, 3 per Autofire volley (25 with gatling), none for unarmed actions.
+ * @param {object} input
+ * @returns {number}
+ */
+export function shotsUsed({ action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
+	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
+	const base = ACTIONS[action]?.shots ?? 0;
+	return base + (trick === "burst" ? ACTIONS.burst.shots : 0);
+}
+
+/**
+ * The most Autofire volleys a weapon with some shots left may fire (p356):
+ * a third of them, at most 10, and none below 6 shots.
+ * @param {number} shots
+ * @returns {number}
+ */
+export function maxVolleys(shots) {
+	if (shots < 2 * AUTOFIRE.shots) return 0;
+	return Math.min(AUTOFIRE.maxVolleys, Math.floor(shots / AUTOFIRE.shots));
+}
+
+/**
+ * Hits from one attack check (p356–357): a Burst lands 1, 2 at 5 over
+ * Defense and 3 at 10 over; Autofire lands 1 plus 1 per 4 over (per 2 with
+ * gatling), at most one per volley.
+ * @param {object} input
+ * @param {number} input.margin   Result − Defense; negative misses.
+ * @param {string} [input.action="standardAttack"]
+ * @param {string} [input.trick="none"]
+ * @param {number} [input.volleys=1]
+ * @param {boolean} [input.gatling=false]
+ * @returns {number}
+ */
+export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
+	if (margin < 0) return 0;
+	if (action === "autofire") {
+		const step = gatling ? AUTOFIRE.gatlingStep : AUTOFIRE.step;
+		return Math.min(Math.max(1, volleys), 1 + Math.floor(margin / step));
+	}
+	if (trick === "burst") return margin >= 10 ? 3 : margin >= 5 ? 2 : 1;
+	return 1;
+}
+
+/**
+ * @typedef {object} AttackResult
+ * @property {number} result
+ * @property {boolean|null} hit    Null while the Defense is unknown.
+ * @property {boolean} coverHit    Missed only because of cover, so the cover takes the hit (p347).
+ * @property {number} margin       Result − Defense with cover.
+ * @property {boolean} threat
+ * @property {boolean} error
+ * @property {boolean} triumph     75 or more, which counts as a 1-die critical hit (p333).
+ */
+
+/**
+ * The outcome of an attack check (p329–333). There's no result cap, no
+ * automatic hit on a 20 or miss on a 1, and a negative result is an error.
+ * @param {object} input
+ * @param {number} input.natural
+ * @param {number} input.bonus
+ * @param {number} input.threat
+ * @param {number} input.error
+ * @param {number|null} input.defense The target's Defense without cover.
+ * @param {number} [input.cover=0]    Cover's Defense bonus.
+ * @param {number} [input.boost=0]
+ * @returns {AttackResult}
+ */
+export function resolveAttack({ natural, bonus, threat, error, defense, cover = 0, boost = 0 }) {
+	const dc = defense == null ? null : defense + cover;
+	const outcome = resolveCheck({ natural, bonus, cap: null, threat, error, dc, boost });
+	return {
+		result: outcome.result,
+		hit: outcome.success,
+		coverHit: dc != null && cover > 0 && !outcome.success && outcome.result >= defense,
+		margin: dc == null ? 0 : outcome.result - dc,
+		threat: outcome.threat,
+		error: outcome.error,
+		triumph: outcome.result >= TRIUMPH_RESULT && outcome.success !== false
+	};
+}
+
+/**
+ * Action dice to activate a threat as a critical hit (p331, p340, p226): 1,
+ * 1 fewer for laser damage (at least 0), or by Size against an item.
+ * @param {object} input
+ * @param {string[]} [input.types=["lethal"]]
+ * @param {string|null} [input.itemSize] The target's Size when it's an item or vehicle.
+ * @returns {number}
+ */
+export function threatCost({ types = ["lethal"], itemSize = null }) {
+	const base = itemSize ? itemCriticalCost(itemSize) : 1;
+	return Math.max(0, base - (types.includes("laser") ? 1 : 0));
+}
+
+/**
+ * What a critical hit may do to its target (p331): a special character with
+ * vitality takes the damage to wounds (1 die) or, when it tops their
+ * Constitution, a critical injury instead (2 dice); one out of vitality
+ * takes a critical injury on top for 1 die; a standard character fails 1
+ * Damage save per die, up to 4; an item's failed saves double.
+ * @param {object} input
+ * @param {number} input.dice      Dice spent, plus 1 for a Triumph.
+ * @param {"special"|"standard"|"item"} input.target
+ * @param {number} [input.damage=0]
+ * @param {number} [input.con=10]
+ * @param {number} [input.vitality=0]
+ * @returns {{toWounds: boolean, injury: "choice"|"extra"|null, failures: number, doubled: boolean}}
+ */
+export function criticalEffect({ dice, target, damage = 0, con = 10, vitality = 0 }) {
+	const none = { toWounds: false, injury: null, failures: 0, doubled: false };
+	if (!(dice > 0)) return none;
+	if (target === "standard") return { ...none, failures: Math.min(4, dice) };
+	if (target === "item") return { ...none, doubled: true };
+	if (vitality <= 0) return { ...none, toWounds: true, injury: "extra" };
+	return { ...none, toWounds: true, injury: dice >= 2 && damage > con ? "choice" : null };
+}
+
+/**
+ * Table 5.4: Critical Miss Effects (p332). Each row: the dice the opponent
+ * spends, the error range the attack must have at least (its top), and the
+ * effect. The opponent triggers one effect per error.
+ */
+export const CRITICAL_MISSES = Object.freeze({
+	unarmed: [
+		{ dice: 1, min: 1, key: "trip" },
+		{ dice: 2, min: 1, key: "scenery1d6" },
+		{ dice: 3, min: 2, key: "disoriented" },
+		{ dice: 4, min: 3, key: "scenery2d6" }
+	],
+	melee: [
+		{ dice: 1, min: 1, key: "dropWeapon" },
+		{ dice: 2, min: 1, key: "stuck" },
+		{ dice: 3, min: 2, key: "broken" },
+		{ dice: 4, min: 3, key: "destroyedSelf" }
+	],
+	hurled: [
+		{ dice: 1, min: 1, key: "dropWeapon" },
+		{ dice: 2, min: 1, key: "wild" },
+		{ dice: 2, min: 2, key: "hitsAdjacent" },
+		{ dice: 3, min: 2, key: "broken" },
+		{ dice: 4, min: 3, key: "hitsNearby" },
+		{ dice: 4, min: 3, key: "dropExplosive" }
+	],
+	firearm: [
+		{ dice: 1, min: 1, key: "dud" },
+		{ dice: 2, min: 1, key: "jam" },
+		{ dice: 2, min: 2, key: "hitsAdjacent" },
+		{ dice: 3, min: 2, key: "broken" },
+		{ dice: 4, min: 3, key: "hitsNearby" },
+		{ dice: 4, min: 3, key: "chamberExplosion" }
+	]
+});
+
+/**
+ * The critical miss effects the opponent may choose from, having spent some
+ * dice on an error: the worst row those dice reach that the attack's error
+ * range allows (p332). Dice spent to cover a dependable weapon's surcharge
+ * don't count toward the row.
+ * @param {string} kind       From attackKind; explosives use the hurled rows.
+ * @param {number} dice       Dice spent.
+ * @param {number} error      The attack's error range top.
+ * @param {number} [cost=1]   What activating the error cost.
+ * @returns {{dice: number, min: number, key: string}[]}
+ */
+export function criticalMissOptions(kind, dice, error, cost = 1) {
+	const rows = CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? [];
+	const reach = Math.min(4, Math.max(0, dice - Math.max(0, cost - 1)));
+	const allowed = rows.filter((row) => row.dice <= reach && error >= row.min);
+	const top = Math.max(0, ...allowed.map((row) => row.dice));
+	return allowed.filter((row) => row.dice === top);
+}
+
+/**
+ * A vehicle's Defense against an attacker (p289): its base Defense, the
+ * driver's Dex modifier while it's moving, and any lead it has over the
+ * attacker in Acceleration and Turning. An attacker on foot rates their
+ * Str and Dex modifiers, at least 0 (p366).
+ * @param {object} input
+ * @param {number} input.base
+ * @param {boolean} [input.moving=false]
+ * @param {number} [input.driverDex=0]
+ * @param {{acceleration: number|null, turning: number|null}} [input.vehicle]
+ * @param {{acceleration: number, turning: number}} [input.attacker]
+ * @returns {number}
+ */
+export function vehicleDefense({ base, moving = false, driverDex = 0, vehicle = {}, attacker = null }) {
+	let defense = base + (moving ? driverDex : 0);
+	if (attacker) {
+		defense += Math.max(0, (vehicle.acceleration ?? 0) - attacker.acceleration);
+		defense += Math.max(0, (vehicle.turning ?? 0) - attacker.turning);
+	}
+	return defense;
+}
+
+/**
+ * Whether a category's weapons use the Tactical proficiency, which costs −2
+ * fluid Initiative to fire (Table 5.2).
+ * @param {string} category
+ * @param {boolean} [indirect=false]
+ * @returns {boolean}
+ */
+export function isTactical(category, indirect = false) {
+	const row = WEAPON_CATEGORIES[category];
+	if (!row) return false;
+	return (indirect && row.indirect ? row.indirect.proficiency : row.proficiency) === "tactical";
+}

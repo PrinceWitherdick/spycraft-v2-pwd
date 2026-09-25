@@ -190,14 +190,15 @@ export function takeTimeMultiplier(take, forte = false) {
 /** A forte adds +1, and only one applies to a check (p100). */
 export const FORTE_BONUS = 1;
 
-/** What each modifier on a check stands for; the chat card names them. */
+/** What each modifier on a check stands for; the chat card names them. Saves and Initiative checks share them. */
 export const CHECK_MODIFIER_LABELS = Object.freeze([
 	"ranks", "careerLevel", "attribute", "insight", "misc", "appearance", "forte", "synergy", "extraSynergy",
-	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "unnamed", "helpers", "helperCriticals"
+	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "quality", "unnamed", "helpers", "helperCriticals",
+	"conditions", "save", "initiative", "cover", "conflict"
 ]);
 
-/** Reasons canTake gives for refusing. */
-export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "passive", "opposed", "cooperative"]);
+/** Reasons canTake gives for refusing, and "shaken", which the roll dialog checks itself (p344). */
+export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "passive", "opposed", "cooperative", "shaken"]);
 
 /**
  * @typedef {object} SkillInput
@@ -222,12 +223,18 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [capBonus=0]        A Grade III kit raises the result cap by 5 (p215).
  * @property {number} [armor=0]           The armor check penalty, on checks with the ACP tag, and a helmet's, on checks with the Vision tag (p103, p225, p235).
  * @property {number} [morale=0]
+ * @property {number} [quality=0]         An NPC quality's bonus with the check (p449–453).
+ * @property {number} [errorIncrease=0]   Widens the error range, as the all thumbs quality does (p448).
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [unnamed=0]
+ * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
  * @property {boolean} [multitasking=false]
  * @property {number} [resolveRanks=0]     For the multi-tasking penalty.
  * @property {{untrained?: boolean, noCap?: boolean, active?: boolean}} [hailMary]
  * @property {0|10|20} [take=0]
+ * @property {number} [conditions=0]   Conditions' penalties with the check (checkConditions in module/rules/conditions.js).
+ * @property {number} [capPenalty=0]   Conditions lowering the result cap, never below 0 (p342).
+ * @property {"zero"|"half"|null} [skillRule] Incompetent drops the bonus to +0, baffled halves it rounding up (p342, p344).
  */
 
 /**
@@ -271,11 +278,24 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "kit", type: "gear", value: choices.kit ?? 0 },
 		{ label: "armor", value: choices.armor ?? 0 },
 		{ label: "morale", type: "morale", value: choices.morale ?? 0 },
-		{ label: "unnamed", value: choices.unnamed ?? 0 }
+		// An NPC quality's bonus with the check, such as fearless with Morale (p449).
+		{ label: "quality", value: choices.quality ?? 0 },
+		{ label: "unnamed", value: choices.unnamed ?? 0 },
+		{ label: "conflict", value: choices.conflict ?? 0 },
+		{ label: "conditions", value: choices.conditions ?? 0 }
 	]);
+	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
+	let bonus = stacked.total;
+	let modifiers = stacked.modifiers;
+	const target = choices.skillRule === "zero" ? 0 : choices.skillRule === "half" ? Math.ceil(bonus / 2) : bonus;
+	if (target !== bonus) {
+		modifiers = [...modifiers, { label: "conditions", value: target - bonus, applied: true }];
+		bonus = target;
+	}
 
 	const { threat, error } = checkRanges({
 		threatIncrease: skill.threatIncrease ?? 0,
+		errorIncrease: choices.errorIncrease ?? 0,
 		untrained: focus.untrained,
 		hailMary: buyUntrained,
 		multitasking: Boolean(choices.multitasking),
@@ -288,9 +308,9 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	return {
 		mode,
 		untrained: focus.untrained,
-		bonus: stacked.total,
-		modifiers: stacked.modifiers,
-		cap: hailMary.noCap ? null : skill.resultCap + (choices.capBonus ?? 0),
+		bonus,
+		modifiers,
+		cap: hailMary.noCap ? null : Math.max(0, skill.resultCap + (choices.capBonus ?? 0) + (choices.capPenalty ?? 0)),
 		threat,
 		error,
 		hailMaryCost,

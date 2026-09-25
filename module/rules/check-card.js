@@ -6,6 +6,7 @@
  */
 
 import { resolveCheck } from "./checks.js";
+import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers } from "./modifiers.js";
 
 /**
@@ -28,7 +29,30 @@ import { stackModifiers } from "./modifiers.js";
  * @property {number} [perDie=1]     Dice rolled per die spent on a boost: 2 when an ability doubles them.
  * @property {{synergy: number, unnamed: number, ruined: boolean}} [cooperative] What helpers add (p93).
  * @property {{message: string, role: string}} [group] The group check this roll belongs to.
+ * @property {boolean} [noCriticals]  Saves and Initiative checks, which can't threaten or err (p325, p349).
+ * @property {boolean} [noCritical]   The roller's threats can't be activated: a standard NPC without the treacherous quality (p331).
+ * @property {number} [errorCost=1]   Dice the opponent must spend to activate an error (p303–304).
+ * @property {boolean} [threatActivated] A threat activated for no dice (a laser, p340).
+ * @property {boolean} [errorActivated]  An error activated for no dice (an unreliable weapon, p304).
+ * @property {object} [attack]        An attack's weapon, target and damage (module/actions/attack.js).
+ * @property {object} [save]          A saving throw's save, reason and what failing it does (module/actions/damage.js).
+ * @property {object} [initiative]    An Initiative check's combat and combatant.
  */
+
+/**
+ * The parts of a card with no threat, error or critical result that action
+ * dice may still boost: saves and Initiative checks (p325, p349).
+ */
+export const PLAIN_CHECK = Object.freeze({
+	cap: null,
+	threat: 21,
+	error: 0,
+	take: 0,
+	mode: "active",
+	boostable: true,
+	noCriticals: true,
+	threatCost: 1
+});
 
 /**
  * The modifiers with a cooperative check's helpers added: their synergy
@@ -55,9 +79,13 @@ export function cardModifiers(state) {
 export function cardOutcome(state) {
 	const boost = state.boosts.reduce((sum, value) => sum + value, 0);
 	const { bonus } = cardModifiers(state);
-	const outcome = resolveCheck({ ...state, bonus, boost });
-	const critical = state.threatDice > 0;
-	const criticalFailure = state.errorDice > 0;
+	const resolved = resolveCheck({ ...state, bonus, boost });
+	// Saves and Initiative checks never threaten or err (p325, p349).
+	const outcome = state.noCriticals ? { ...resolved, threat: false, error: false, triumph: false } : resolved;
+	// A Triumph with an attack counts as a 1-die critical hit, and more dice may follow (p333).
+	const freeDice = state.attack && outcome.triumph ? 1 : 0;
+	const critical = state.threatDice > 0 || Boolean(state.threatActivated) || freeDice > 0;
+	const criticalFailure = state.errorDice > 0 || Boolean(state.errorActivated);
 	return {
 		...outcome,
 		bonus,
@@ -66,18 +94,48 @@ export function cardOutcome(state) {
 		ruined: Boolean(state.cooperative?.ruined),
 		boost,
 		critical,
+		criticalDice: state.threatDice + freeDice,
 		criticalFailure,
 		// Boosting stops once an error has been activated (p64).
 		canBoost: state.boostable && !criticalFailure,
-		// The roller turns a threat into a critical with 1 die or more (p64, p98), and may add more after.
-		canActivateThreat: outcome.threat && !criticalFailure,
+		// The roller turns a threat into a critical with 1 die or more (p64, p98), and may add more after. A
+		// standard NPC's threats stay threats unless it's treacherous (p331).
+		canActivateThreat: (outcome.threat || freeDice > 0) && !criticalFailure && !state.noCritical,
 		// The opponent decides on an error before the roller boosts (p64), and may add more after.
 		canActivateError: criticalFailure || (outcome.error && !critical && !state.boosts.length)
 	};
 }
 
-/** Changes a player may ask the GM to record on a card they don't own; setting the DC is the GM's own business. */
-export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error"]);
+/**
+ * The fluid Initiative a card has earned its roller (Table 5.2, p326): an
+ * attack's own costs (Kick, a Called Shot, an untrained weapon…), +10 for a
+ * Triumph and −2 per die the opponent spent on a critical miss; a failed
+ * save's −2, or −5 against stress or explosive damage. Each is worked out
+ * again whenever the card changes, since a boost can turn a failure around.
+ * @param {CardState} state
+ * @returns {{event: string, value: number}[]}
+ */
+export function cardFluid(state) {
+	if (!state) return [];
+	const outcome = cardOutcome(state);
+	if (state.save) {
+		if (outcome.success !== false) return [];
+		const against = state.save.against;
+		const event = against === "stress" ? "failedStressSave" : against === "explosive" ? "failedExplosiveSave" : "failedSave";
+		return [{ event, value: FLUID_EVENTS[event].value }];
+	}
+	if (!state.attack) return [];
+	const entries = [...(state.attack.fluid ?? [])];
+	if (outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });
+	if (state.errorDice > 0) entries.push({ event: "criticalMiss", value: FLUID_EVENTS.criticalMiss.value * state.errorDice });
+	return entries;
+}
+
+/**
+ * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
+ * their agent; setting the DC and applying a failed save are the GM's own business.
+ */
+export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage"]);
 
 /**
  * The buttons a user may press on a card (p63–64): the roller boosts and
@@ -89,15 +147,19 @@ export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error"]);
  * @param {boolean} user.ownsRoller   Whether the user owns the rolling agent.
  * @param {boolean} user.hasOpponent  Whether the user has an agent of their own, other than the roller, to spend dice from.
  * @param {boolean} user.seesCard     False for a blind roll's "???", which still lets the roller boost (p91).
- * @returns {("boost"|"threat"|"error"|"dc")[]}
+ * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
+ *   failed save's result, which is the GM's to do.
+ * @returns {("boost"|"threat"|"error"|"dc"|"damage"|"resolve")[]}
  */
-export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard }) {
+export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard }, state = null) {
 	const actions = [];
 	if (outcome.canBoost && ownsRoller) actions.push("boost");
 	if (!seesCard) return actions;
 	if (outcome.canActivateThreat && ownsRoller) actions.push("threat");
 	if (outcome.canActivateError && (isGM || (hasOpponent && !ownsRoller))) actions.push("error");
-	if (isGM) actions.push("dc");
+	if (state?.attack && outcome.success === true && !state.attack.damageMessage && ownsRoller) actions.push("damage");
+	if (state?.save?.consequence && outcome.success === false && !state.save.applied && isGM) actions.push("resolve");
+	if (isGM && !state?.initiative) actions.push("dc");
 	return actions;
 }
 
@@ -106,6 +168,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "threat", dice: number}
  *   | {type: "error", dice: number, by?: string}
  *   | {type: "dc", dc: number|null}
+ *   | {type: "damage", message: string}
+ *   | {type: "resolve"}
  *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
  */
 
@@ -123,18 +187,26 @@ export function changeCard(state, change) {
 			if (!outcome.canBoost || !Number.isFinite(change.total)) return null;
 			return { ...state, boosts: [...state.boosts, change.total] };
 		case "threat": {
-			if (!outcome.canActivateThreat || !(change.dice > 0)) return null;
-			// The first activation costs the full price; more dice can follow for a bigger effect.
-			if (!state.threatDice && change.dice < state.threatCost) return null;
-			return { ...state, threatDice: state.threatDice + change.dice };
+			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;
+			// The first activation costs the full price, which may be nothing; more dice can follow for a bigger effect.
+			if (outcome.critical ? change.dice <= 0 : change.dice < state.threatCost || change.dice < 0) return null;
+			return { ...state, threatDice: state.threatDice + change.dice, threatActivated: true };
 		}
-		case "error":
-			if (!outcome.canActivateError || !(change.dice > 0)) return null;
-			if (state.errorDice) return { ...state, errorDice: state.errorDice + change.dice };
-			return { ...state, errorDice: change.dice, errorBy: change.by ?? "" };
+		case "error": {
+			if (!outcome.canActivateError || !Number.isInteger(change.dice)) return null;
+			if (outcome.criticalFailure) return change.dice > 0 ? { ...state, errorDice: state.errorDice + change.dice } : null;
+			if (change.dice < (state.errorCost ?? 1) || change.dice < 0) return null;
+			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "" };
+		}
 		case "dc":
 			if (change.dc !== null && !Number.isInteger(change.dc)) return null;
 			return { ...state, dc: change.dc };
+		case "damage":
+			if (!state.attack || outcome.success !== true || state.attack.damageMessage || !change.message) return null;
+			return { ...state, attack: { ...state.attack, damageMessage: change.message } };
+		case "resolve":
+			if (!state.save?.consequence || outcome.success !== false || state.save.applied) return null;
+			return { ...state, save: { ...state.save, applied: true } };
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;

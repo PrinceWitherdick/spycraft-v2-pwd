@@ -233,6 +233,20 @@ describe("assembleCheck", () => {
 		expect(check).toMatchObject({ mode: "active", cap: null, hailMaryCost: 8, boostable: true });
 	});
 
+	it("adds conditions' penalties and lowers the cap, never below 0 (p342)", () => {
+		const check = assembleCheck({ skill, attributeMod: 3, choices: { conditions: -6, capPenalty: -20 } });
+		expect(check.bonus).toBe(6 + 3 + 2 + 1 - 6);
+		expect(check.cap).toBe(10);
+		expect(assembleCheck({ skill, attributeMod: 0, choices: { capPenalty: -40 } }).cap).toBe(0);
+	});
+
+	it("drops the bonus to +0 when incompetent and halves it, rounding up, when baffled (p342, p344)", () => {
+		const zero = assembleCheck({ skill, attributeMod: 3, choices: { skillRule: "zero" } });
+		expect(zero.bonus).toBe(0);
+		expect(zero.modifiers.at(-1)).toMatchObject({ label: "conditions", value: -12, applied: true });
+		expect(assembleCheck({ skill, attributeMod: 2, choices: { skillRule: "half" } }).bonus).toBe(6);
+	});
+
 	it("doesn't charge for the untrained Hail Mary on a trained check", () => {
 		const trained = assembleCheck({ skill, attributeMod: 0, choices: { hailMary: { untrained: true } } });
 		expect(trained).toMatchObject({ hailMaryCost: 0, error: 1 });
