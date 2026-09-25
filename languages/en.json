@@ -149,8 +149,6 @@
       "name": "Name",
       "attributes": "Attributes",
       "notes": "Notes",
-      "placeholder": "This sheet is a placeholder while the system is being built.",
-      "limits": "Limits",
       "effects": "Effects"
     },
     "agent": {

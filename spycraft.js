@@ -1,18 +1,44 @@
+import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
+import { registerStatusEffects } from "./module/actions/conditions.js";
+import { registerConflicts, startConflict } from "./module/actions/conflict.js";
+import { applyDamage, registerDamage } from "./module/actions/damage.js";
+import { registerInitiative } from "./module/actions/initiative.js";
+import { importStatBlock } from "./module/actions/npc.js";
+import { rollSave } from "./module/actions/save.js";
+import { registerThreatLevel } from "./module/actions/threat-level.js";
+import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
+import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
+import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
+import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerDice } from "./module/dice.js";
+import { registerCombat } from "./module/documents/combat.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
 import { deriveAgent } from "./module/rules/agent.js";
 import * as checkRules from "./module/rules/checks.js";
 import { CHECKS } from "./module/rules/checks-table.js";
+import * as combatRules from "./module/rules/combat.js";
+import * as conditionRules from "./module/rules/conditions.js";
+import { STRATEGIES } from "./module/rules/conflict-strategies.js";
+import * as conflictRules from "./module/rules/conflicts.js";
 import * as coreTables from "./module/rules/core-tables.js";
+import * as damageRules from "./module/rules/damage.js";
+import * as initiativeRules from "./module/rules/initiative.js";
+import { deriveNpc, npcXp } from "./module/rules/npc.js";
+import * as npcTables from "./module/rules/npc-tables.js";
+import { parseStatBlock } from "./module/rules/stat-block.js";
 import { registerSettings } from "./module/settings.js";
 import { AgentSheet } from "./module/sheets/AgentSheet.js";
+import { registerActorPartials } from "./module/sheets/actor-sheets.js";
+import { NpcSheet } from "./module/sheets/NpcSheet.js";
+import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
+import { CombatantModel } from "./module/data-models/combatant.js";
 import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
 import {
 	AmmunitionModel,
@@ -26,7 +52,6 @@ import {
 } from "./module/data-models/gear.js";
 import { NpcModel } from "./module/data-models/npc.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
-import { SpycraftActorSheet } from "./module/sheets/SpycraftActorSheet.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
 import { SYSTEM_ID } from "./module/system-id.js";
 
@@ -54,21 +79,22 @@ const ITEM_MODELS = {
 Hooks.once("init", () => {
 	Object.assign(CONFIG.Actor.dataModels, ACTOR_MODELS);
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
+	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
+	CONFIG.Combatant.dataModels.base = CombatantModel;
+	CONFIG.Combat.initiative = { formula: "1d20", decimals: 0 };
+	CONFIG.ui.combat = SpycraftCombatTracker;
 
-	// Vitality and wound maximums are derived, so the schema alone doesn't show them as bars.
+	// Vitality and wound values are derived, so the schema alone doesn't show them as bars.
 	CONFIG.Actor.trackableAttributes = {
-		agent: { bar: ["vitality", "wounds"], value: [] }
+		agent: { bar: ["vitality", "wounds"], value: ["stress", "subdual"] },
+		npc: { bar: ["vitality", "wounds"], value: ["sceneDamage", "stress", "subdual"] },
+		vehicle: { bar: [], value: ["failedSaves"] }
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, AgentSheet, {
-		types: ["agent"],
-		makeDefault: true
-	});
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, SpycraftActorSheet, {
-		types: ["npc", "vehicle"],
-		makeDefault: true
-	});
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, AgentSheet, { types: ["agent"], makeDefault: true });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Item, SYSTEM_ID, SpycraftItemSheet, {
 		types: Object.keys(ITEM_MODELS),
 		makeDefault: true
@@ -76,16 +102,36 @@ Hooks.once("init", () => {
 
 	registerSettings();
 	registerDice();
+	registerStatusEffects();
+	registerCombat();
 	registerCheckCard();
 	registerGroupCard();
+	registerDamageCard();
+	registerAttacks();
+	registerDamage();
+	registerInitiative();
+	registerFluidInitiativeApp();
+	registerActorPartials();
+	registerThreatLevel();
+	registerConflicts();
+	registerConflictTracker();
 
 	// Handy from the console while the system is young: game.system.api.rules.actionDice(6).
 	game.system.api = {
-		rules: { ...coreTables, ...checkRules, ...actionDiceRules, deriveAgent, CHECKS },
+		rules: {
+			...coreTables, ...checkRules, ...actionDiceRules, ...combatRules, ...conditionRules, ...damageRules, ...initiativeRules,
+			...npcTables, deriveAgent, deriveNpc, npcXp, parseStatBlock, CHECKS, conflicts: conflictRules, STRATEGIES
+		},
 		rollSkillCheck,
 		rollKnowledgeCheck,
+		rollAttack,
+		rollSave,
+		applyDamage,
+		importStatBlock,
 		openGcDice: () => GcDicePanel.open(),
-		openGroupCheck: () => GroupCheckApp.open()
+		openGroupCheck: () => GroupCheckApp.open(),
+		openConflicts: () => ConflictTracker.open(),
+		startConflict
 	};
 });
 
@@ -111,11 +157,21 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		visible: game.user.isGM,
 		onChange: () => GroupCheckApp.open()
 	};
+	// Everyone may open the Dramatic Conflicts, since players pick their own Strategies there.
+	tools.spycraftConflicts = {
+		name: "spycraftConflicts",
+		title: "spycraft.conflict.appTitle",
+		icon: "fa-solid fa-chess-knight",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: true,
+		onChange: () => ConflictTracker.open()
+	};
 });
 
-// A token bar sets an agent's current vitality or wounds, which the model stores as damage taken.
+// A token bar sets a character's current vitality or wounds, which the models store as damage taken.
 Hooks.on("modifyTokenAttribute", ({ attribute, isBar }, updates, actor) => {
-	if (actor.type !== "agent" || !isBar || !HEALTH_TRACKS.includes(attribute)) return;
+	if (typeof actor.system?.healthUpdate !== "function" || !isBar || !HEALTH_TRACKS.includes(attribute)) return;
 	const key = `system.${attribute}.value`;
 	if (!(key in updates)) return;
 	Object.assign(updates, actor.system.healthUpdate(attribute, updates[key]));
