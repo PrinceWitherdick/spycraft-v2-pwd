@@ -374,6 +374,17 @@ export function carryingCapacity(strength) {
 }
 
 /**
+ * What a character can lift and shift, from the maximum heavy load (p219):
+ * that much over the head, twice it off the ground, and five times it pushed
+ * or dragged under normal conditions.
+ * @param {number} heavy The maximum heavy load, in pounds.
+ * @returns {{overHead: number, offGround: number, pushDrag: number}}
+ */
+export function liftLimits(heavy) {
+	return { overHead: heavy, offGround: heavy * 2, pushDrag: heavy * 5 };
+}
+
+/**
  * Table 4.4: Encumbrance Modifiers (p220). An overloaded character can't
  * move at all, not even the bonus 5-ft. step, or throw anything.
  */
@@ -441,13 +452,17 @@ export function upgradedPiece(piece, upgrades) {
  * encumbrance: only the worst of each applies (p220). A shield's Defense
  * bonus adds. Speed penalties from armor add up (p227). A helmet's armor
  * check penalty applies to checks with the Vision tag instead (Table 4.14
- * note, p235).
+ * note, p235). A Called Shot asks for the heaviest armor type worn, and
+ * whether a helmet is (p357).
  * @param {ArmorPiece[]} pieces What's worn.
  * @param {string} [load="light"] The load carried, one of LOADS.
- * @returns {{dr: {melee: number, ranged: number}, resistances: Record<string, number|"all">, defense: number, acp: number, vision: number, speed: number|null, armored: boolean}}
+ * @returns {{dr: {melee: number, ranged: number}, resistances: Record<string, number|"all">, defense: number, acp: number,
+ *   vision: number, speed: number|null, armored: boolean, armorType: string, helmet: boolean}}
  */
 export function wornProtection(pieces, load = "light") {
 	const armored = pieces.some((piece) => piece.type in ARMOR_TYPES);
+	const order = Object.keys(ARMOR_TYPES);
+	const armorType = pieces.reduce((worst, piece) => (!piece.helmet && order.indexOf(piece.type) > order.indexOf(worst) ? piece.type : worst), "");
 	const dr = { melee: 0, ranged: 0 };
 	const resistances = {};
 	let bonus = 0;
@@ -478,7 +493,9 @@ export function wornProtection(pieces, load = "light") {
 		acp: worstAcp,
 		vision,
 		speed: loadSpeed === null ? null : speed + (loadSpeed ?? 0),
-		armored
+		armored,
+		armorType,
+		helmet: pieces.some((piece) => piece.helmet)
 	};
 }
 

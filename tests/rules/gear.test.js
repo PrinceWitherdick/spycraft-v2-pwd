@@ -13,6 +13,7 @@ import {
 	gadgetKnowledgeDc,
 	gearTagEffect,
 	kitGradeForCaliber,
+	liftLimits,
 	loadFor,
 	missionPicks,
 	pickPrice,
@@ -209,6 +210,10 @@ describe("carrying (Tables 4.3–4.4, p220)", () => {
 		expect(carryingCapacity(0).extreme).toBe(0);
 	});
 
+	it("lifts the heavy load overhead, twice it off the ground and pushes five times it (p219)", () => {
+		expect(liftLimits(carryingCapacity(10).heavy)).toEqual({ overHead: 100, offGround: 200, pushDrag: 500 });
+	});
+
 	it("finds the load", () => {
 		expect(loadFor(10, 33)).toBe("light");
 		expect(loadFor(10, 34)).toBe("medium");
@@ -374,6 +379,12 @@ describe("deriveLoadout", () => {
 			]
 		});
 		expect(loadout.protection).toMatchObject({ dr: { melee: 6, ranged: 4 }, defense: -3, acp: -1, vision: -2 });
+		// A helmet from the upgrades counts for a Called Shot as much as one from the armor table (p357).
+		expect(loadout.protection).toMatchObject({ armorType: "P", helmet: true });
+	});
+
+	it("reports no armor or helmet when none is worn", () => {
+		expect(deriveLoadout({ ...base, inventory: [] }).protection).toMatchObject({ armorType: "", helmet: false });
 	});
 
 	it("weighs nothing for a stack used up", () => {

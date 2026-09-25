@@ -7,7 +7,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { ATTRIBUTES, SAVES, SKILLS } from "../config.js";
+import { ATTRIBUTES, SKILLS } from "../config.js";
 import {
 	LEVEL_ZERO_VITALITY,
 	abilityLevels,
@@ -35,7 +35,10 @@ import {
 	resultCap,
 	subplotLimit
 } from "./core-tables.js";
+import { conditionModifiers } from "./conditions.js";
 import { checkPointBuy } from "./creation.js";
+import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
+import { buildUpTracks } from "./damage.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { checkPrerequisites } from "./prerequisites.js";
@@ -60,9 +63,6 @@ export const BASE_SPEED = 30;
 
 /** Every character has 2 Interests before Table 1.3 adds more (Table 1.3 notes, p29). */
 export const BASE_INTERESTS = 2;
-
-/** Defense starts at 10 (p62). */
-export const BASE_DEFENSE = 10;
 
 /**
  * @typedef {object} ClassInput
@@ -100,6 +100,10 @@ export const BASE_DEFENSE = 10;
  * @property {import("./gear.js").OwnedGear[]} [inventory] Gear the agent owns.
  * @property {import("./gear.js").StoredGear} [gear]       Reserve, team pick, upgrade trades and Common Items.
  * @property {number} [missionCaliber=1]
+ * @property {string[]} [conditions]  The agent's statuses (module/rules/conditions.js).
+ * @property {number} [stress=0]      Stress damage built up (p341).
+ * @property {number} [subdual=0]     Subdual damage built up (p341).
+ * @property {{key: string, attribute?: string}[]} [injuries] Critical injuries still healing (Table 5.5, p334).
  */
 
 /** An agent with nothing recorded about gear yet. */
@@ -119,6 +123,14 @@ const NO_GEAR = Object.freeze({
 const warning = (key, data = {}) => ({ key, data });
 
 /**
+ * Half a value, rounded down, when a condition calls for it (p342–344).
+ * @param {boolean} half
+ * @param {number} value
+ * @returns {number}
+ */
+const halveIf = (half, value) => (half ? Math.floor(value / 2) : value);
+
+/**
  * Work out an agent's derived values.
  * @param {AgentInput} input
  */
@@ -127,6 +139,10 @@ export function deriveAgent(input) {
 	const advancement = input.advancement.slice(0, MAX_LEVEL);
 	const careerLevel = advancement.length;
 	const classOf = (id) => input.classes[id];
+
+	// Conditions (p342–344) and critical injuries (Table 5.5, p334) change scores and numbers below.
+	const conditions = conditionModifiers(input.conditions ?? []);
+	const temporary = temporaryAttributes(conditions, input.injuries);
 
 	// Attributes: bought score, then the Talent, then Career Level increases (p17–19).
 	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
@@ -137,8 +153,8 @@ export function deriveAgent(input) {
 	const lastingScore = (key, level) => bought[key] + (grants.attributes[key] ?? 0)
 		+ increaseAt.slice(0, level).filter((raised) => raised === key).length;
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
-		const value = lastingScore(key, careerLevel) + input.attributes[key].bonus;
-		return [key, { value, mod: attributeModifier(value), talent: grants.attributes[key] ?? 0 }];
+		const value = lastingScore(key, careerLevel) + input.attributes[key].bonus + temporary[key];
+		return [key, { value, mod: attributeModifier(value), talent: grants.attributes[key] ?? 0, conditions: temporary[key] }];
 	}));
 	const mod = (key) => attributes[key].mod;
 	const intModAt = (level) => attributeModifier(lastingScore("int", level));
@@ -218,9 +234,6 @@ export function deriveAgent(input) {
 	// Step 8: derived values (p61–62).
 	// Origin bonuses to a target: the best insight bonus plus any untyped ones.
 	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0);
-	const save = (base, attribute, target, armor = 0) => ({
-		base, mod: mod(attribute), insight: insight(target), armor, total: base + mod(attribute) + insight(target) + armor
-	});
 	const vitalityMax = careerLevel === 0
 		? LEVEL_ZERO_VITALITY
 		: levels.reduce((sum, row) => sum + (row.vitality ?? 0), 0) + grants.vitality;
@@ -278,7 +291,7 @@ export function deriveAgent(input) {
 			insight: skillInsight,
 			appearance,
 			threatIncrease,
-			bonuses: config.attributes.map((attribute) => ({ attribute, total: flat + mod(attribute) })),
+			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
 			// An origin raises the cap to at most 60, and never lowers one already there (p21).
 			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
 			threatRange: ranges.threat,
@@ -352,37 +365,37 @@ export function deriveAgent(input) {
 		classes,
 		bab: totals.bab,
 		attack: { melee: totals.bab + mod("str"), unarmed: totals.bab + mod("str"), ranged: totals.bab + mod("dex") },
+		combat: combatProfile({
+			baseAttack: totals.bab, dr: protection.dr, resistances: protection.resistances,
+			armorType: protection.armorType, helmet: protection.helmet
+		}),
 		// The armor check penalty applies to every Reflex save (p225).
-		saves: Object.fromEntries(Object.entries(SAVES).map(([key, attribute]) => [
-			key, save(totals[key], attribute, key, key === "reflex" ? protection.acp : 0)
-		])),
-		defense: {
-			base: BASE_DEFENSE, class: totals.defense, mod: mod("dex"), origin: grants.defense, armor: protection.defense,
-			total: BASE_DEFENSE + totals.defense + mod("dex") + grants.defense + protection.defense
-		},
+		saves: saveParts({ base: totals, mod, insight, conditions, armor: { reflex: protection.acp } }),
+		defense: defenseParts({
+			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense, armor: protection.defense, conditions
+		}),
 		armorCheckPenalty: protection.acp,
 		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
 		visionPenalty: protection.vision,
-		initiative: {
-			base: totals.initiative, mod: mod("dex"), insight: insight("initiative"),
-			total: totals.initiative + mod("dex") + insight("initiative")
-		},
+		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: insight("initiative"), conditions }),
 		knowledge: careerLevel + mod("int") + insight("knowledge"),
 		knowledgeInsight: insight("knowledge"),
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),
 		vitality: { max: vitalityMax },
 		wounds: { max: attributes.con.value + grants.wounds },
-		stressThreshold: attributes.wis.value,
-		subdualThreshold: attributes.con.value,
-		// An overloaded agent can't move at all (Table 4.4, p220).
-		speed: protection.speed === null ? 0 : Math.max(0, BASE_SPEED + grants.speed + protection.speed),
+		...buildUpTracks({ stress: input.stress, subdual: input.subdual, wis: attributes.wis.value, con: attributes.con.value }),
+		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
+		speed: protection.speed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + protection.speed)),
+		conditionEffects: conditions,
 		actionDice: { count: dice.count + grants.actionDice, die: dice.die, insight: insight("actionDice") },
 		surprise: insight("surprise"),
 		gearPicks: formatGearPicks(totals.gear),
 		wealth: {
 			total: wealthTotal,
 			allocated,
+			// Lifestyle with origin bonuses, for rules that ask for it (a seduction's Strategies, p390).
+			lifestyleTotal: facts.lifestyle,
 			unspent: unspentWealth,
 			appearance: lifestyle.appearance,
 			housing: lifestyle.housing,

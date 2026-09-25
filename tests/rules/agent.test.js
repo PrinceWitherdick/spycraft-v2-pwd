@@ -86,7 +86,7 @@ describe("deriveAgent: a Level 3 Operator", () => {
 		expect(result.bab).toBe(3);
 		expect(result.attack).toEqual({ melee: 2, unarmed: 2, ranged: 6 });
 		expect(result.saves.fortitude.total).toBe(4);
-		expect(result.saves.reflex).toEqual({ base: 0, mod: 3, insight: 1, armor: 0, total: 4 });
+		expect(result.saves.reflex).toEqual({ base: 0, mod: 3, insight: 1, armor: 0, conditions: 0, total: 4 });
 		expect(result.saves.will.total).toBe(1);
 		expect(result.defense.total).toBe(16);
 		expect(result.initiative.total).toBe(4);
@@ -338,5 +338,53 @@ describe("deriveAgent: Career Level 0 (Table 1.3 notes, p29)", () => {
 		expect(result.allowances.interests.allowed).toBe(2);
 		expect(result.skillPoints.budget).toBe(0);
 		expect(result.allowances.proficiencies.allowed).toBe(0);
+	});
+});
+
+describe("deriveAgent: conditions and injuries (p333–344)", () => {
+	it("lowers Str and Dex while fatigued, with everything that follows from them", () => {
+		const result = agent({ conditions: ["fatigued"] });
+		expect(result.attributes.dex).toMatchObject({ value: 14, mod: 2, conditions: -2 });
+		expect(result.attributes.str).toMatchObject({ value: 6, mod: -2 });
+		expect(result.defense.total).toBe(15);
+		expect(result.saves.reflex.total).toBe(3);
+	});
+
+	it("keeps skill points to the lasting scores", () => {
+		expect(agent({ conditions: ["exhausted"] }).skillPoints.budget).toBe(agent().skillPoints.budget);
+	});
+
+	it("drops a positive Dex bonus and dodge bonuses when vulnerable (p344)", () => {
+		expect(agent({ conditions: ["flatFooted"] }).defense).toMatchObject({ conditions: -3, total: 13 });
+		expect(agent({ conditions: ["totalDefense"] }).defense).toMatchObject({ dodge: 4, total: 20 });
+		expect(agent({ conditions: ["totalDefense", "stunned"] }).defense).toMatchObject({ dodge: 0, total: 13 });
+	});
+
+	it("puts condition penalties into saves, skills and Initiative", () => {
+		const result = agent({ conditions: ["sickened", "shaken2"] });
+		expect(result.saves.will).toMatchObject({ conditions: -2, total: -1 });
+		expect(result.initiative).toMatchObject({ conditions: -4, total: 0 });
+		// Notice (Wis) with 6 ranks: 6 + 0, −2 sickened, −4 shaken.
+		expect(result.skills.notice.bonuses[0].total).toBe(0);
+		expect(result.conditionEffects.noTake).toBe(true);
+	});
+
+	it("halves Speed for the conditions that say so", () => {
+		expect(agent({ conditions: ["entangled"] }).speed).toBe(15);
+	});
+
+	it("lowers an attribute for an internal rupture or brain damage (Table 5.5)", () => {
+		const result = agent({ injuries: [{ key: "internalRupture", attribute: "dex" }, { key: "brokenLimb" }] });
+		expect(result.attributes.dex).toMatchObject({ value: 14, conditions: -2 });
+	});
+
+	it("gives the same combat profile NPCs have, with no DR of its own", () => {
+		expect(agent().combat).toMatchObject({ baseAttack: agent().bab, sizeModifier: 0, naturalDr: 0, armorType: "", helmet: false });
+	});
+
+	it("counts the stress and subdual thresholds exceeded (Tables 5.8–5.9)", () => {
+		const result = agent({ stress: 21, subdual: 12 });
+		expect(result.stressLevel).toBe(2);
+		expect(result.subdualLevel).toBe(0);
 	});
 });
