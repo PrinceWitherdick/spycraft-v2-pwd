@@ -1,4 +1,4 @@
-import { CONDITIONS, gainCondition } from "../rules/conditions.js";
+import { CONDITIONS, expandConditions, gainCondition } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 
 /**
@@ -30,6 +30,15 @@ export function registerStatusEffects() {
 function statusEffectsOf(actor, id) {
 	return actor.effects.filter((effect) => effect.statuses.size === 1 && effect.statuses.has(id));
 }
+
+/**
+ * Whether an actor is under a condition, held itself or implied by another it holds (sleeping is
+ * blinded, dying is unconscious, pinned is held; p342–344). actor.statuses has only the former.
+ * @param {Actor} actor
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const hasCondition = (actor, id) => expandConditions(actor?.statuses ?? []).has(id);
 
 /**
  * The statuses an actor holds from its own effects, without implied ones.

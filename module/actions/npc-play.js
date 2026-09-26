@@ -16,7 +16,7 @@ import {
 import { playerAgents, spendGcDice } from "./action-dice.js";
 import { rollAttack, standardDamage, weaponsOf } from "./attack.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, hasCondition } from "./conditions.js";
 import { combatantOf } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, actorsInPlay } from "./scene.js";
@@ -205,7 +205,7 @@ export function swarmSquares(animal, target) {
 	const filled = new Set();
 	for (const token of scene.tokens.contents) {
 		if (token.actorId !== base || token === doc || token.hidden) continue;
-		if (["dead", "unconscious", "destroyed"].some((id) => token.actor?.statuses.has(id))) continue;
+		if (["dead", "unconscious"].some((id) => hasCondition(token.actor, id))) continue;
 		const [x0, y0] = [Math.round(token.x / size), Math.round(token.y / size)];
 		for (let x = x0; x < x0 + token.width; x++) {
 			for (let y = y0; y < y0 + token.height; y++) if (inRing(x, y)) filled.add(`${x},${y}`);

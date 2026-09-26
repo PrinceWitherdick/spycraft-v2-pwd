@@ -6,7 +6,7 @@
 import { reloadWeapon } from "../../module/actions/ammo.js";
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
-import { addStatus } from "../../module/actions/conditions.js";
+import { addStatus, hasCondition } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
 import { advanceHazards, startFire } from "../../module/actions/hazards.js";
 import { addFluid } from "../../module/actions/initiative.js";
@@ -517,6 +517,19 @@ describe("combat", () => {
 		expect(agent.system.defense.total, "vulnerable loses the Dex bonus").toBeLessThan(defense);
 		await waitFor(() => sheet.element.querySelector("[data-condition=vulnerable]")?.classList.contains("spycraft-condition--implied"), { message: "vulnerable shown as implied" });
 		expectClean(sheet.element, "the agent sheet with conditions");
+	});
+
+	it("conditions implied by another count where the rules check them", async () => {
+		const { agent, npc } = await battlefield();
+		await addStatus(agent, "sleeping");
+		expect(agent.statuses.has("blinded"), "sleeping adds no blinded effect of its own").toBe(false);
+		expect(hasCondition(agent, "blinded"), "sleeping is blinded").toBe(true);
+		expect(hasCondition(agent, "vulnerable"), "sleeping is helpless, so vulnerable").toBe(true);
+		await addStatus(npc, "pinned");
+		expect(hasCondition(npc, "held"), "pinned is held").toBe(true);
+		expect(hasCondition(npc, "blinded")).toBe(false);
+		await addStatus(npc, "dying");
+		expect(hasCondition(npc, "unconscious"), "dying is unconscious").toBe(true);
 	});
 
 	it("a timed condition runs out as the rounds pass", async () => {

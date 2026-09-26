@@ -19,7 +19,7 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
-import { addStatuses, removeStatuses } from "./conditions.js";
+import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { actorToken } from "./scene.js";
 
@@ -57,13 +57,6 @@ function saveRecord(actor, record) {
  * @returns {string}
  */
 const sizeOf = (actor) => actor.system.sizeCategory || actor.system.size || "M";
-
-/**
- * Whether a character holds a status, pinned counting as held (p343).
- * @param {Actor} actor
- * @param {string} id
- */
-const hasStatus = (actor, id) => actor.statuses.has(id) || (id === "held" && actor.statuses.has("pinned"));
 
 /**
  * Start a grapple, or make a grapple check in one already going, against the
@@ -197,9 +190,9 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 	for (let index = 1; index <= count; index++) {
 		const record = grappleOf(winner);
 		const options = availableBenefits({
-			selfHeld: hasStatus(winner, "held"),
+			selfHeld: hasCondition(winner, "held"),
 			selfPinned: winner.statuses.has("pinned"),
-			opponentHeld: hasStatus(loser, "held"),
+			opponentHeld: hasCondition(loser, "held"),
 			opponentPinned: loser.statuses.has("pinned"),
 			holding: record.holding.includes(loser.uuid)
 		});
@@ -295,7 +288,7 @@ async function onEffectDeleted(effect) {
 	if (game.user !== game.users.activeGM) return;
 	const actor = effect.parent;
 	if (!(actor instanceof Actor) || !(effect.statuses.has("held") || effect.statuses.has("pinned"))) return;
-	if (hasStatus(actor, "held")) return;
+	if (hasCondition(actor, "held")) return;
 	const record = grappleOf(actor);
 	for (const uuid of record.heldBy) {
 		const holder = fromUuidSync(uuid);

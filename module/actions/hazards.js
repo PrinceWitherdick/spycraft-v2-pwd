@@ -31,7 +31,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
-import { addStatus, removeStatuses } from "./conditions.js";
+import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
@@ -91,7 +91,7 @@ async function saveHazards(actor, hazards) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !actor.statuses.has("dead");
+const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !hasCondition(actor, "dead");
 
 /**
  * Whether a special character takes this save on a card, or a standard NPC on the spot.
@@ -734,7 +734,7 @@ async function lightRoundEnds(scene) {
 async function characterRound(token, fires) {
 	const actor = token.actor;
 	const lines = [];
-	if (actor.statuses.has("dead")) return { lines, tend: false };
+	if (hasCondition(actor, "dead")) return { lines, tend: false };
 	const hazards = hazardsOf(actor);
 	// Only acid and burning change here; untouched characters aren't written every round.
 	let changed = hazards.acid.length > 0;

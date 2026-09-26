@@ -52,7 +52,7 @@ import { activeCampaign } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
 import { cqbRange, rangeBand } from "../rules/campaign-qualities.js";
 import { chooseOption, coverOptions, formDialog, modifierFields, num } from "./check.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, hasCondition } from "./conditions.js";
 import { targetKind } from "./damage.js";
 import { markAttacked } from "./exertion.js";
 import { isGrappling, registerGrapples, startGrapple } from "./grapple.js";
@@ -352,7 +352,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const npcEffects = attackQualityEffects(actor);
 	/** @param {number} penalty @returns {number} A range penalty as the attacker's eyes leave it. */
 	const visionRange = (penalty) => visionRangePenalty(penalty, {
-		improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: actor.statuses.has("blinded")
+		improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: hasCondition(actor, "blinded")
 	});
 	const assembled = assembleAttack({
 		base: combatOf(actor).baseAttack,
