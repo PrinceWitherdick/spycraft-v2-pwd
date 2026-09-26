@@ -114,6 +114,10 @@ describe("the parts", () => {
 			{ key: "foil", rank: -3, choice: "" }
 		]);
 	});
+
+	it("reads a first-printing Style feat as the Basics feat it became", () => {
+		expect(parseQualities("feat (Knife Style, Widget Wrangling)").feats).toEqual(["Knife Basics", "Widget Wrangling"]);
+	});
 });
 
 describe("writing stat blocks", () => {

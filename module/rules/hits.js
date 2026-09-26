@@ -9,6 +9,7 @@
  * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { EXPOSURE_TYPES, exposureInjuries, heatSavePenalty } from "./attribute-damage.js";
 import { campaignStress } from "./campaign-qualities.js";
 import { criticalEffect } from "./combat.js";
 import {
@@ -25,6 +26,9 @@ import {
 	failedSaves,
 	healthConditions,
 	injuredAttribute,
+	itemCondition,
+	itemFailedSaves,
+	itemSaveBonus,
 	massiveDamageSave,
 	reduceDamage,
 	standardDamageOutcome,
@@ -33,7 +37,7 @@ import {
 } from "./damage.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
 import { FLUID_EVENTS, woundFluid } from "./initiative.js";
-import { CONSTRUCT_DAMAGE_IMMUNITIES } from "./npc-qualities.js";
+import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
 
 /**
  * @typedef {object} Hit
@@ -75,9 +79,11 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES } from "./npc-qualities.js";
  * @property {number} [toughUsed=0]
  * @property {number} [tough=0]
  * @property {number} [damageSave=0]       The Damage save's total.
+ * @property {number} [failedSaves=0]      A standard construct's failed Damage saves so far, as an item's (p449, p226).
  * @property {number} [stressScale=1]      Mellow halves stress damage and tense doubles it (p409–410).
  * @property {{injury: number, severe: number}} [massiveDamage] Where bulletproof or gritty put the massive damage
  *   save (p408–409); the book's 25 and 50 otherwise.
+ * @property {Record<string, number>} [exposure] Uninterrupted cold and heat so far (p336, p339).
  */
 
 /**
@@ -105,6 +111,7 @@ function scaleStress(target, amount) {
  * @property {Message} reason
  * @property {string} [against]
  * @property {object} consequence What failing does (module/actions/damage.js).
+ * @property {{unnamed?: number}} [modifiers] Modifiers to the save, such as armor's against heat (p339).
  */
 
 /**
@@ -214,7 +221,7 @@ export function reduceFor(target, input) {
  */
 async function shotStress(target, { type, lost, sneak }, roll) {
 	if (target.construct) return 0;
-	let stress = stressFromDamage(type, lost) * (target.animal && type === "fire" ? 2 : 1);
+	let stress = animalStress(Boolean(target.animal), type, stressFromDamage(type, lost));
 	if (type === "explosive") stress += await roll(BLAST_STRESS);
 	if (sneak) stress += SNEAK_ATTACK_STRESS;
 	return scaleStress(target, stress);
@@ -327,9 +334,16 @@ function specialState(target) {
  * @param {Dice} dice
  * @returns {Promise<number>} The stress the injury brings.
  */
-async function injure(state, plan, { injury, severe = false }, scores, { roll, random = Math.random }) {
+async function injure(state, plan, { injury, severe = false }, scores, { roll, random = Math.random }, { construct = false } = {}) {
 	const result = await roll(`1d20 + ${injury}`);
 	const row = criticalInjury(result);
+	// A construct's result of 51 or more also costs it 4 points of Str, Dex or Con for good (p449).
+	if (construct && result >= CONSTRUCT_INTERNAL_DAMAGE.result) {
+		const attribute = internalDamageAttribute(random);
+		// Each result of 51 or more costs its own 4 points, even two in one hit.
+		plan.update.internalDamage = [...(plan.update.internalDamage ?? []), attribute];
+		plan.lines.push(message("spycraft.damage.internalDamage", { attribute: message(`spycraft.attributes.${attribute}`), value: CONSTRUCT_INTERNAL_DAMAGE.value }));
+	}
 	const missions = row.heal === "scene" ? 0 : await roll(row.heal);
 	const attribute = row.attribute ? injuredAttribute(row.attribute, scores, random) : "";
 	state.injuries.push({ key: row.key, missions, attribute });
@@ -402,7 +416,9 @@ export async function planSpecialHit(target, hit, dice) {
 	let stressCritical = false;
 	let subdualCritical = false;
 	// What an electric, cold or heat hit adds to failing the subdual save (p336–340).
-	const subdualExtra = { electric: 0, fatigue: false };
+	const subdualExtra = { electric: 0, fatigue: false, exposure: "" };
+	// Cold and heat add to the exposure that may cost a permanent point of Con or Str (p336, p339).
+	const exposed = {};
 	const injuries = [];
 
 	for (const [index, raw] of hit.amounts.entries()) {
@@ -433,7 +449,10 @@ export async function planSpecialHit(target, hit, dice) {
 				subdualCritical ||= critical;
 				plan.lines.push(message("spycraft.damage.subdualLine", { amount: reduction.amount, raw: amount, stopped: amount - reduction.amount }));
 				if (type === "electric" && reduction.amount > 0) subdualExtra.electric = reduction.amount;
-				if ((type === "cold" || type === "heat") && reduction.amount > 0) subdualExtra.fatigue = true;
+				if (EXPOSURE_TYPES.includes(type) && reduction.amount > 0) {
+					Object.assign(subdualExtra, { fatigue: true, exposure: type });
+					exposed[type] = (exposed[type] ?? 0) + reduction.amount;
+				}
 				continue;
 			}
 			if (kind.track === "stress") {
@@ -482,26 +501,31 @@ export async function planSpecialHit(target, hit, dice) {
 
 	// Critical injuries the hit brings go in with it (Table 5.5, p334).
 	for (const request of injuries) {
-		const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice));
+		const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice, { construct: target.construct }));
 		sufferStress(state, plan, stress);
 		added.stress += stress;
 	}
 
-	// Subdual and stress thresholds, once for the hit (p341–342).
+	// Subdual and stress thresholds, once for the hit (p341–342). Worn armor hampers the save against heat (p339).
 	if (added.subdual > 0 || subdualCritical) {
 		const threshold = thresholdSave({
 			total: state.subdual, score: target.scores.con, track: "subdual", critical: subdualCritical, dcBonus: hit.subdualDcBonus ?? 0
 		});
+		const heatPenalty = subdualExtra.exposure === "heat" ? heatSavePenalty(target.combat.armorType) : 0;
 		if (threshold) {
 			plan.saves.push({
 				key: "fortitude", dc: threshold.dc, reason: message("spycraft.damage.subdualThreshold", { total: state.subdual }),
 				consequence: {
 					type: "knockout", knockout: (threshold.row ?? SUBDUAL_THRESHOLDS[0]).knockout,
-					electric: subdualExtra.electric, fatigue: subdualExtra.fatigue
-				}
+					electric: subdualExtra.electric, fatigue: subdualExtra.fatigue, exposure: subdualExtra.exposure
+				},
+				...(heatPenalty ? { modifiers: { unnamed: heatPenalty } } : {})
 			});
 		}
 	}
+	const exposure = exposureInjuries(target.exposure, exposed);
+	if (exposure.changed) plan.update.exposure = exposure.exposure;
+	plan.saves.push(...exposure.saves);
 	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
 }
 
@@ -516,7 +540,7 @@ export async function planSpecialHit(target, hit, dice) {
 export async function planInjury(target, request, dice) {
 	const plan = emptyPlan();
 	const state = specialState(target);
-	const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice));
+	const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice, { construct: target.construct }));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
 }
@@ -536,7 +560,8 @@ export async function planDazzle(target, consequence, margin, dice) {
 	plan.add.push(...effect.add);
 	plan.lines.push(effect.line);
 	const state = specialState(target);
-	const stress = target.construct ? 0 : scaleStress(target, await dice.roll(effect.stress));
+	// An animal takes double stress from bang and flash (p447).
+	const stress = target.construct ? 0 : scaleStress(target, animalStress(Boolean(target.animal), consequence === "stun" ? "bang" : "flash", await dice.roll(effect.stress)));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
 }
@@ -562,7 +587,9 @@ export async function planStandardHit(target, hit, { roll }) {
 	const statuses = new Set(target.statuses);
 	let sceneDamage = target.sceneDamage ?? 0;
 	let toughUsed = target.toughUsed ?? 0;
+	let constructFailures = target.failedSaves ?? 0;
 	let outcome = null;
+	const finished = () => outcome === "dead" || outcome === "destroyed";
 
 	/**
 	 * A Damage save against the scene's damage, this much more of it.
@@ -573,6 +600,23 @@ export async function planStandardHit(target, hit, { roll }) {
 	 * @param {boolean} [options.blast=false]
 	 */
 	const damageSave = async (added, type, { criticalDice = 0, blast = false } = {}) => {
+		// A construct saves as an item (p449, p226): the damage doesn't linger, its bonus doubles against weak muscle
+		// and drops by AP (hit.muscle and hit.strength come from the attack), a critical doubles the failures, and
+		// the failures break it and then destroy it by Size. Tough still shrugs some off (p453).
+		if (target.construct) {
+			const dc = damageSaveDc(added);
+			const bonus = itemSaveBonus({ bonus: target.damageSave ?? 0, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
+			const result = await roll(`1d20 + ${bonus}`);
+			const failures = itemFailedSaves({ dc, result, blast, critical: criticalDice > 0 });
+			const absorbed = Math.min(failures, Math.max(0, (target.tough ?? 0) - toughUsed));
+			toughUsed += absorbed;
+			constructFailures += failures - absorbed;
+			plan.lines.push(message("spycraft.damage.constructSaveLine", { amount: added, result, dc, failures, absorbed }));
+			const state = itemCondition(constructFailures, target.size ?? "M");
+			if (state === "destroyed") outcome = "destroyed";
+			else if (state === "broken" && !finished()) outcome = "broken";
+			return;
+		}
 		sceneDamage += added;
 		const dc = damageSaveDc(sceneDamage);
 		const result = await roll(`1d20 + ${target.damageSave ?? 0}`);
@@ -606,14 +650,17 @@ export async function planStandardHit(target, hit, { roll }) {
 			plan.add.push(...effect.add);
 			for (const { id } of effect.add) statuses.add(id);
 			plan.lines.push(effect.line);
-			if (!target.construct) await damageSave(scaleStress(target, await roll(effect.stress)), "stress");
+			if (!target.construct) {
+				const stress = animalStress(Boolean(target.animal), type === "stun" ? "bang" : "flash", await roll(effect.stress));
+				await damageSave(scaleStress(target, stress), "stress");
+			}
 		}
 	};
 
 	for (const [index, raw] of hit.amounts.entries()) {
 		const amount = shotAmount(raw, hit.half);
 		for (const type of hitTypes(hit)) {
-			if (outcome === "dead") break;
+			if (finished()) break;
 			const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
 			if (kind.track === "exposure") {
 				plan.lines.push(message("spycraft.damage.exposed"));
@@ -630,17 +677,18 @@ export async function planStandardHit(target, hit, { roll }) {
 			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
 			const stress = await shotStress(target, { type, lost: reduction.amount, sneak: hit.sneak && index === 0 }, roll);
 			const damage = kind.track === "stress" ? scaleStress(target, reduction.amount) : reduction.amount;
-			const added = damage + reduction.bruise + stress;
+			// A construct ignores subdual, so bruising too (p449).
+			const added = damage + (target.construct ? 0 : reduction.bruise) + stress;
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
 			if (added || criticalDice) await damageSave(added, type, { criticalDice, blast: hit.blast });
 			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
 			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
 		}
-		if (outcome === "dead") break;
+		if (finished()) break;
 	}
 
-	plan.update = { sceneDamage, toughUsed };
+	plan.update = { sceneDamage, toughUsed, ...(target.construct ? { failedSaves: constructFailures } : {}) };
 	if (outcome) plan.add.push({ id: outcome });
 	return plan;
 }

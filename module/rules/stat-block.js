@@ -62,6 +62,18 @@ const QUALITY_ALIASES = Object.freeze({
 	classAbilities: "classAbility"
 });
 
+/**
+ * Feats the samples (p456–457) and the martial arts sidebar (p189) name as
+ * the first printing did: its weapon "Style" feats are the second printing's
+ * "Basics" (p180–182). The Assassin's printed XP matches with them exactly.
+ */
+export const FEAT_RENAMES = Object.freeze({
+	"Fencing Style": "Fencing Basics",
+	"Garrote Style": "Garrote Basics",
+	"Knife Style": "Knife Basics",
+	"Sword Style": "Sword Basics"
+});
+
 /** Table 7.12's attack names, and the row each belongs to (p451). */
 const ATTACK_WORDS = Object.freeze({
 	bite: "bite", claw: "claw", claws: "claw", kick: "claw", slam: "claw", talon: "claw", talons: "claw",
@@ -150,7 +162,7 @@ export function parseQualities(text) {
 		const rank = trailing ? Math.abs(Number(trailing[2])) : Math.abs(first ?? 1);
 		switch (key) {
 			case "feat":
-				result.feats.push(...splitOutside(inner, ",").filter(Boolean));
+				result.feats.push(...splitOutside(inner, ",").filter(Boolean).map((feat) => FEAT_RENAMES[feat] ?? feat));
 				break;
 			case "specialty":
 				result.specialty = inner;

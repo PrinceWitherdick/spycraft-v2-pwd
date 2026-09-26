@@ -30,9 +30,9 @@ export const QUALITY_RESTRICTIONS = Object.freeze(["animal", "special", "standar
 
 /**
  * What a quality's choice picks from, for the sheet: a damage type, a
- * terrain, a natural attack, a seek target, or free text.
+ * terrain, a natural attack, a seek target, another quality, or free text.
  */
-export const QUALITY_CHOICES = Object.freeze(["damageType", "terrain", "naturalAttack", "seekTarget", "text"]);
+export const QUALITY_CHOICES = Object.freeze(["damageType", "terrain", "naturalAttack", "seekTarget", "quality", "text"]);
 
 /** Camouflaged's terrains (p448). */
 export const TERRAINS = Object.freeze(["aquatic", "arctic", "desert", "forest", "jungle", "mountain", "plains", "swamp"]);
@@ -117,8 +117,8 @@ export const NPC_QUALITIES = Object.freeze({
 	nonCombatant: { xp: -3, page: 450 },
 	openDoors: { xp: 1, only: ["animal"], trained: true, page: 450 },
 	prodigy: { xp: 5, only: ["standard"], page: 450 },
-	// Takes 1 XP off the quality it's linked to (p450).
-	removableQuality: { xp: -1, xpRule: "flat", only: ["notAnimal"], choice: "text", page: 450 },
+	// Takes 1 XP off the quality it's linked to, which its choice names (p450).
+	removableQuality: { xp: -1, xpRule: "flat", only: ["notAnimal"], choice: "quality", page: 450 },
 	rescue: { xp: 3, only: ["animal"], trained: true, page: 450 },
 	retrieveOnCommand: { xp: 1, only: ["animal"], trained: true, page: 452 },
 	seductive: { xp: 3, only: ["special"], page: 452 },
@@ -302,11 +302,35 @@ export const RESIST_CHECKS = Object.freeze(["resistImpress", "resistIntimidate",
  * @property {number} trained          Trained qualities, for an animal's Morale and Training DC (p447).
  * @property {number} fearDc           Will save DC for captivating, fearsome and horrific: 10 + the TL (p448–450); 0 without.
  * @property {number} unnerving        d4s of stress per damaging melee or unarmed hit (p453).
+ * @property {number} foil             The foil's decision modifier, −5 to +5 (p449).
+ * @property {string[]} terrains       Where camouflaged hides it (p448).
+ * @property {string[]} traits         Every quality it has, for the rules that act in play (npcCheckEffects and the rest).
  */
 
 /**
- * What an NPC's quality entries do to its numbers (p448–453). Anything not
- * here is a reminder the sheet lists with the quality.
+ * Whether a removable quality's choice names a quality (p450): its key, or
+ * its name written out ("damage reduction").
+ * @param {string} choice
+ * @param {string} key
+ * @returns {boolean}
+ */
+const namesQuality = (choice, key) => String(choice ?? "").replace(/[\s\-/]/g, "").toLowerCase() === key.toLowerCase();
+
+/**
+ * The entries that work now: a removable quality whose item is lost takes the
+ * quality it names away until the item comes back (p450). The XP reward still
+ * counts every entry.
+ * @param {{key: string, rank?: number, choice?: string, lost?: boolean}[]} entries
+ * @returns {{key: string, rank?: number, choice?: string}[]}
+ */
+export function activeQualities(entries) {
+	const lost = entries.filter((entry) => entry.key === "removableQuality" && entry.lost).map((entry) => entry.choice);
+	return entries.filter((entry) => !lost.some((choice) => namesQuality(choice, entry.key)));
+}
+
+/**
+ * What an NPC's quality entries do to its numbers (p448–453). What they do
+ * in play is worked out from `traits` by the functions below.
  * @param {{key: string, rank?: number, choice?: string}[]} entries
  * @param {object} [options]
  * @param {number} [options.threatLevel=1] The TL its statistics use, for fear saves.
@@ -350,7 +374,10 @@ export function qualityEffects(entries, { threatLevel = 1 } = {}) {
 		checkBonuses,
 		trained: new Set(entries.filter((entry) => NPC_QUALITIES[entry.key]?.trained).map((entry) => entry.key)).size,
 		fearDc: fear ? 10 + threatLevel : 0,
-		unnerving: cap("unnerving")
+		unnerving: cap("unnerving"),
+		foil: has("foil") ? entryRank(entries.find((entry) => entry.key === "foil")) : 0,
+		terrains: [...new Set(entries.filter((entry) => entry.key === "camouflaged" && entry.choice).map((entry) => entry.choice))],
+		traits: [...new Set(entries.map((entry) => entry.key))].sort()
 	};
 }
 
@@ -377,6 +404,245 @@ export const VILLAIN_DEFENSES = Object.freeze({
 	henchman: { threat: 1, criticalCost: 1 },
 	mastermind: { threat: 2, criticalCost: 2 }
 });
+
+/* -------------------------------------------- */
+/*  Qualities in play                            */
+/* -------------------------------------------- */
+
+/**
+ * Stress an animal takes from these damage types is doubled (p447).
+ */
+export const ANIMAL_DOUBLED_STRESS = Object.freeze(["bang", "fire", "flash"]);
+
+/**
+ * @param {boolean} animal
+ * @param {string} type The damage type behind the stress.
+ * @param {number} amount
+ * @returns {number} The stress an animal suffers from bang, fire or flash doubled (p447).
+ */
+export function animalStress(animal, type, amount) {
+	return animal && ANIMAL_DOUBLED_STRESS.includes(type) ? amount * 2 : amount;
+}
+
+/**
+ * Captivating, fearsome and horrific (p448–450): those who meet the NPC make
+ * a Will save, DC 10 + the Threat Level.
+ * - `per`: when a save is owed. Captivating: the first meeting each mission,
+ *   plus once per opponent per scene when the NPC spends a full action on one
+ *   within CQB Range. Fearsome: the first meeting each scene. Horrific: every
+ *   meeting.
+ * - `failure`: the condition a failed save brings.
+ * - `success`: a made save costs a captivated character their next half
+ *   action and makes them immune to this NPC's captivating for the mission;
+ *   against fearsome or horrific it still deals stress.
+ */
+export const PRESENCE_QUALITIES = Object.freeze({
+	captivating: { per: "mission", failure: "fixated", success: { halfAction: true, immune: true }, page: 448 },
+	fearsome: { per: "scene", failure: "frightened", success: { stress: "1d4+1" }, page: 449 },
+	horrific: { per: "encounter", failure: "terrified", success: { stress: "2d4+2" }, page: 450 }
+});
+
+/**
+ * @typedef {object} PresenceRecord  A save made against an NPC's presence, kept on the NPC.
+ * @property {string} actor     The character's actor id.
+ * @property {string} quality   A key of PRESENCE_QUALITIES.
+ * @property {"mission"|"scene"} scope What it counts toward: the End scene button clears "scene", a new mission both.
+ * @property {boolean} [resisted=false] The save was made.
+ */
+
+/**
+ * Whether a character owes a save against one of an NPC's presence qualities
+ * now (p448–450).
+ * @param {string} quality
+ * @param {PresenceRecord[]} records The NPC's.
+ * @param {string} actorId
+ * @param {object} [options]
+ * @param {boolean} [options.action=false] Captivating's full action at one opponent, once a scene each.
+ * @returns {boolean}
+ */
+export function presenceDue(quality, records, actorId, { action = false } = {}) {
+	const def = PRESENCE_QUALITIES[quality];
+	if (!def) return false;
+	const mine = (records ?? []).filter((record) => record.actor === actorId && record.quality === quality);
+	if (quality === "captivating") {
+		// A made save shields the character from this NPC's captivating for the rest of the mission.
+		if (mine.some((record) => record.resisted)) return false;
+		return !mine.some((record) => record.scope === (action ? "scene" : "mission"));
+	}
+	if (def.per === "encounter") return true;
+	return !mine.length;
+}
+
+/**
+ * The scope a presence save counts toward (PresenceRecord).
+ * @param {string} quality
+ * @param {boolean} [action=false]
+ * @returns {"mission"|"scene"}
+ */
+export const presenceScope = (quality, action = false) => (quality === "captivating" && !action ? "mission" : "scene");
+
+/**
+ * Swarm (p453): damage multiplied by how many squares around the foe the
+ * swarm fills, as [least squares, multiplier], most first. Fewer than 2
+ * squares can't swarm.
+ */
+export const SWARM_MULTIPLIERS = Object.freeze([[8, 4], [6, 3], [4, 2], [2, 1]]);
+
+/**
+ * @param {number} squares Squares adjacent to the foe filled by the animals.
+ * @returns {number} The swarm's damage multiplier, 0 if it can't swarm (p453).
+ */
+export function swarmMultiplier(squares) {
+	return SWARM_MULTIPLIERS.find(([least]) => squares >= least)?.[1] ?? 0;
+}
+
+/**
+ * What a trained animal's trainer may command as a free action (p448–453):
+ * - `attack`: an attack on a target in sight; `subdue` turns all its damage
+ *   to subdual; `disarm` makes a Disarm action (p358), an opposed attack
+ *   check with the error range 2 wider.
+ * - `diversion`: a Diversion (p358) with Acrobatics (Dex) in place of Bluff,
+ *   the error range 1 wider.
+ * - `guard`: it attacks anyone but its trainer who comes within 20 ft. of
+ *   where it stands until redirected or asleep.
+ * - `task`: carry, retrieve, rescue or seek, which the card describes.
+ */
+export const ANIMAL_COMMANDS = Object.freeze({
+	attackOnCommand: "attack",
+	subdueOnCommand: "subdue",
+	disarmOnCommand: "disarm",
+	entertainOnCommand: "diversion",
+	guardOnCommand: "guard",
+	carryOnCommand: "task",
+	retrieveOnCommand: "task",
+	rescue: "task",
+	seekOnCommand: "task"
+});
+
+/** Disarm's and Diversion's error range increases (p358). */
+export const COMMAND_ERROR = Object.freeze({ disarm: 2, diversion: 1 });
+
+/** Guard on command's reach, in feet (p449). */
+export const GUARD_RADIUS = 20;
+
+/** Clumsy widens the error range by 2 in a round the NPC moves (p448). */
+export const CLUMSY_ERROR = 2;
+
+/**
+ * Situational bonuses and penalties (p448–452): camouflaged's +4 with
+ * Blend/Stealth and Sneak/Hide in its terrain; diurnal's and nocturnal's −4
+ * with attacks and skill checks in the wrong light; improved hearing's +6
+ * with Notice/Awareness and Search/Perception against surprise unless
+ * deafened; improved scent's +6 with Survival/Tracking; seductive's +4 with
+ * checks that shift disposition (the Disposition tag) and in seductions.
+ */
+export const SITUATIONAL = Object.freeze({
+	camouflage: { bonus: 4, checks: ["stealth", "hide"] },
+	light: -4,
+	hearing: { bonus: 6, checks: ["awareness", "perception"] },
+	scent: { bonus: 6, checks: ["tracking"] },
+	seductive: { bonus: 4, tag: "DSP", conflict: "seduction" }
+});
+
+/**
+ * An animal with 2 or more 'trained' qualities narrows its Morale error
+ * range by 1, and its Morale result cap rises by twice its rider's Cha
+ * modifier, if positive (p447).
+ */
+export const TRAINED_MORALE = Object.freeze({ qualities: 2, error: -1, capPerCha: 2 });
+
+/** Improved vision takes 2 off each range penalty on its attacks, unless blinded (p450). */
+export const VISION_RANGE_RELIEF = 2;
+
+/**
+ * @typedef {object} NpcSituation  What's true as the NPC acts.
+ * @property {boolean} [moved=false]      It has moved (a 5-ft. step or any move action) this round.
+ * @property {boolean} [dark=false]       Night or darkness; otherwise day or bright light.
+ * @property {boolean} [inTerrain=false]  It stands in a terrain it's camouflaged for.
+ * @property {boolean} [surprise=false]   The check is made to find out who's surprised.
+ * @property {boolean} [deafened=false]
+ * @property {string|null} [conflict=null] The Dramatic Conflict the check belongs to.
+ * @property {number} [trained=0]         An animal's 'trained' qualities.
+ * @property {number} [riderChaMod=0]     Its rider's Cha modifier.
+ */
+
+/**
+ * What an NPC's qualities do to one of its checks in the situation at hand
+ * (p447–452), beyond the fixed bonuses of qualityEffects. Checks and attacks
+ * both feel clumsy, diurnal and nocturnal.
+ * @param {object} input
+ * @param {Iterable<string>} input.traits   The NPC's quality keys.
+ * @param {string|null} [input.check=null]  The check's key; null for an attack.
+ * @param {string[]} [input.tags=[]]
+ * @param {boolean} [input.attack=false]
+ * @param {NpcSituation} [input.situation={}]
+ * @returns {{bonus: number, errorIncrease: number, capBonus: number}}
+ */
+export function npcCheckEffects({ traits, check = null, tags = [], attack = false, situation = {} }) {
+	const has = new Set(traits ?? []);
+	let bonus = 0;
+	let errorIncrease = 0;
+	let capBonus = 0;
+	if (has.has("clumsy") && situation.moved) errorIncrease += CLUMSY_ERROR;
+	if ((has.has("diurnal") && situation.dark) || (has.has("nocturnal") && !situation.dark)) bonus += SITUATIONAL.light;
+	if (attack) return { bonus, errorIncrease, capBonus };
+	if (has.has("camouflaged") && situation.inTerrain && SITUATIONAL.camouflage.checks.includes(check)) bonus += SITUATIONAL.camouflage.bonus;
+	if (has.has("improvedHearing") && situation.surprise && !situation.deafened && SITUATIONAL.hearing.checks.includes(check)) {
+		bonus += SITUATIONAL.hearing.bonus;
+	}
+	if (has.has("improvedScent") && SITUATIONAL.scent.checks.includes(check)) bonus += SITUATIONAL.scent.bonus;
+	if (has.has("seductive") && (tags.includes(SITUATIONAL.seductive.tag) || situation.conflict === SITUATIONAL.seductive.conflict)) {
+		bonus += SITUATIONAL.seductive.bonus;
+	}
+	if (check === "morale" && (situation.trained ?? 0) >= TRAINED_MORALE.qualities) {
+		errorIncrease += TRAINED_MORALE.error;
+		capBonus += TRAINED_MORALE.capPerCha * Math.max(0, situation.riderChaMod ?? 0);
+	}
+	return { bonus, errorIncrease, capBonus };
+}
+
+/**
+ * The range penalty on an attack by an NPC with improved vision (p450).
+ * @param {number} penalty The usual range penalty, 0 or less.
+ * @param {object} [options]
+ * @param {boolean} [options.improvedVision=false]
+ * @param {boolean} [options.blinded=false]
+ * @returns {number}
+ */
+export function visionRangePenalty(penalty, { improvedVision = false, blinded = false } = {}) {
+	if (!improvedVision || blinded || penalty >= 0) return penalty;
+	return Math.min(0, penalty + VISION_RANGE_RELIEF);
+}
+
+/** A horde's squad is twice the usual size (p450); a minion squad matches the team (p450). */
+export const HORDE_MULTIPLIER = 2;
+
+/**
+ * @param {Iterable<string>} traits
+ * @param {number} team Player characters in the team.
+ * @returns {number|null} How many a minion squad holds (p450); null for anything but minions.
+ */
+export function squadSize(traits, team) {
+	const has = new Set(traits ?? []);
+	if (!has.has("minion")) return null;
+	return Math.max(1, team) * (has.has("horde") ? HORDE_MULTIPLIER : 1);
+}
+
+/**
+ * A construct's severe internal damage (p449): a critical injury result of
+ * 51 or more costs 4 points of one random physical attribute for good.
+ */
+export const CONSTRUCT_INTERNAL_DAMAGE = Object.freeze({ result: 51, value: -4, from: ["str", "dex", "con"] });
+
+/**
+ * The attribute a construct's internal damage strikes.
+ * @param {() => number} [random=Math.random]
+ * @returns {string}
+ */
+export function internalDamageAttribute(random = Math.random) {
+	const { from } = CONSTRUCT_INTERNAL_DAMAGE;
+	return from[Math.min(from.length - 1, Math.floor(random() * from.length))];
+}
 
 /**
  * Table 7.12: Natural Attacks (p451), by attack and Caliber I–V. `action` is

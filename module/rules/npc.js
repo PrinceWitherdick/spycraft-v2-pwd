@@ -8,18 +8,20 @@
 
 import { ATTRIBUTES, SKILLS } from "../config.js";
 import { gcDie } from "./action-dice.js";
+import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
 import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
-import { buildUpTracks, deathThreshold } from "./damage.js";
+import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import {
 	CONSTRUCT_IMMUNITIES,
 	NPC_QUALITIES,
 	SKILLED_LIMIT,
 	VILLAIN_DEFENSES,
+	activeQualities,
 	featLimit,
 	qualityEffects,
 	qualityWarnings,
@@ -63,6 +65,12 @@ export const ANIMAL_CHECKS = Object.freeze([
 
 /** An animal's Training DC: 30 if wild, else 30 − Wis, at least 15 (p447). */
 export const TRAINING_DC = Object.freeze({ wild: 30, min: 15 });
+
+/** Improved hearing and scent reach Wis × 10 ft., improved vision Wis × 20 ft. (p450). */
+export const SENSE_RANGE = Object.freeze({ hearing: 10, scent: 10, vision: 20 });
+
+/** A diving animal holds its breath for 15 × Con minutes (p449). */
+export const DIVING_MINUTES = 15;
 
 /**
  * @param {"standard"|"special"|"animal"} category
@@ -144,6 +152,21 @@ export const SPECIAL_XP_MULTIPLIER = 4;
 export const XP_ADJUSTMENT_LIMIT = 10;
 
 /**
+ * A 'full' special NPC antagonist adds 300 XP to the mission for each scene
+ * it appears in (p454), and so does a standard NPC the GC promotes (p400).
+ */
+export const FULL_SPECIAL_XP = 300;
+
+/**
+ * An NPC may use an ability or resource that costs Reputation or Net Worth:
+ * its reward for the mission rises by a quarter of the Reputation cost,
+ * rounded up, and it counts as exposed by as much (p454).
+ * @param {number} cost
+ * @returns {number}
+ */
+export const reputationXp = (cost) => Math.ceil(Math.max(0, Math.trunc(Number(cost) || 0)) / 4);
+
+/**
  * The grades that count toward the base reward: every graded statistic the
  * NPC has, Wealth included (p452). An animal has no Competence (p447).
  * @param {"standard"|"special"|"animal"} category
@@ -171,13 +194,18 @@ export function countedGrades(category) {
  * @property {boolean} [talent=false]
  * @property {EquipmentInput} [equipment]
  * @property {number} [adjustment=0]            The GC's nudge, ±10 (p457).
+ * @property {{cost: number}[]} [reputationCosts] Reputation costs it has paid this mission (p454).
+ * @property {boolean} [promoted=false]          A standard NPC the GC promoted for the mission (p400).
  */
 
 /**
  * An NPC's XP reward (p448, p452): the sum of its grades, then gear and
  * qualities. Qualities can't take it below half the grades' sum (rounded
  * up), and no reward is negative. A special NPC's reward counts ×4 toward
- * the mission; each NPC type counts once however many turn up.
+ * the mission; each NPC type counts once however many turn up. Reputation
+ * it spends adds a quarter of the cost for the mission (p454). A promoted
+ * NPC counts as a 'full' special NPC instead, 300 XP a scene (`perScene`,
+ * p400, p454).
  * @param {XpInput} input
  */
 export function npcXp(input) {
@@ -201,7 +229,9 @@ export function npcXp(input) {
 	const floored = qualities < 0 && reward < Math.min(beforeQualities, floor);
 	if (floored) reward = Math.min(beforeQualities, floor);
 	const adjustment = Math.max(-XP_ADJUSTMENT_LIMIT, Math.min(XP_ADJUSTMENT_LIMIT, Math.trunc(input.adjustment ?? 0)));
-	const total = Math.max(0, reward + adjustment);
+	const reputation = (input.reputationCosts ?? []).reduce((sum, entry) => sum + reputationXp(entry.cost), 0);
+	const total = Math.max(0, reward + adjustment) + reputation;
+	const promoted = Boolean(input.promoted) && category !== "special";
 	return {
 		base,
 		gear,
@@ -209,8 +239,10 @@ export function npcXp(input) {
 		qualities,
 		floored,
 		adjustment,
+		reputation,
 		total,
-		mission: category === "special" ? total * SPECIAL_XP_MULTIPLIER : total
+		perScene: promoted,
+		mission: promoted ? FULL_SPECIAL_XP : category === "special" ? total * SPECIAL_XP_MULTIPLIER : total
 	};
 }
 
@@ -241,6 +273,10 @@ export function npcXp(input) {
  * @property {number} [stress=0]
  * @property {number} [subdual=0]
  * @property {{key: string, attribute?: string}[]} [injuries] Critical injuries still healing (Table 5.5, p334).
+ * @property {boolean} [promoted=false]       A standard NPC or animal the GC promoted to special for the mission (p400).
+ * @property {boolean} [alternateForm=false]  It's in its alternate identity or form (p448).
+ * @property {{cost: number, exposure?: string}[]} [reputationCosts] Reputation costs it paid this mission (p454).
+ * @property {number} [failedSaves=0]         A construct's failed Damage saves, as an item's (p449, p226).
  */
 
 /**
@@ -255,20 +291,29 @@ export function npcXp(input) {
  *   a standard NPC's or animal's Damage save moves by 1 per wound point or 2
  *   vitality points instead (p454). Con does the same, since wound points
  *   follow Con.
+ * - A standard NPC or animal the GC promotes takes damage as a special
+ *   character for the mission (p400), its vitality and wounds read at the
+ *   grade its stat block gives "Damage save or v/wp" (p445).
+ * - In its alternate identity or form an NPC has grade I in every statistic
+ *   and no quality but that one (p448); its XP reward stays the real one's.
  * @param {NpcInput} input
  */
 export function deriveNpc(input) {
 	const category = NPC_CATEGORIES.includes(input.category) ? input.category : "standard";
-	const special = category === "special";
+	const promoted = Boolean(input.promoted) && category !== "special";
+	const special = category === "special" || promoted;
 	// A special NPC is one person; standard NPCs and animals may come as a group (p445).
-	const group = !special && Boolean(input.group);
+	const group = category !== "special" && Boolean(input.group);
 	const animal = category === "animal";
-	const entries = input.qualities ?? [];
+	const allEntries = input.qualities ?? [];
+	const disguised = Boolean(input.alternateForm) && allEntries.some((entry) => entry.key === "alternateIdentity");
+	// A lost item takes its removable quality away (p450); an alternate form has only that quality (p448).
+	const entries = disguised ? allEntries.filter((entry) => entry.key === "alternateIdentity") : activeQualities(allEntries);
 	const keys = new Set(entries.map((entry) => entry.key));
 	const threatLevel = npcThreatLevel(input.threatLevel ?? 1, {
 		tier: input.tier, commander: Boolean(input.commander) && keys.has("commander")
 	});
-	const grade = (key) => Math.min(MAX_GRADE, Math.max(MIN_GRADE, Math.trunc(input.grades?.[key] ?? MIN_GRADE)));
+	const grade = (key) => (disguised ? MIN_GRADE : Math.min(MAX_GRADE, Math.max(MIN_GRADE, Math.trunc(input.grades?.[key] ?? MIN_GRADE))));
 	const stats = Object.fromEntries(NPC_STATS.map((key) => [key, gradeBonus(key, grade(key), threatLevel)]));
 	// An animal never has a Competence bonus (p447).
 	if (animal) stats.competence = 0;
@@ -281,11 +326,14 @@ export function deriveNpc(input) {
 	// Attributes: the GC's scores, then the Talent's adjustments (p453), then conditions and critical injuries.
 	const defaults = defaultAttributes(category);
 	const scores = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes?.[key] ?? defaults[key]]));
-	const grants = totalGrants(input.grants ?? [], threatLevel, { scores });
-	const temporary = temporaryAttributes(conditions, input.injuries);
+	// Superior and inferior attributes, a Talent and a Specialty are qualities the alternate form lacks.
+	const formScores = disguised ? defaults : scores;
+	const grants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
+	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
+	const lastingLoss = permanentLoss(input.attributeDamage);
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
 		const talent = grants.attributes[key] ?? 0;
-		const value = Math.max(0, scores[key] + talent + temporary[key]);
+		const value = Math.max(0, formScores[key] + talent + temporary[key] - lastingLoss[key]);
 		return [key, { value, mod: attributeModifier(value), talent, conditions: temporary[key] }];
 	}));
 	const mod = (key) => attributes[key].mod;
@@ -294,7 +342,8 @@ export function deriveNpc(input) {
 
 	// Health (p454): a special NPC's table values, or a Damage save for everyone else.
 	const woundShift = (attributes.con.value - NPC_ATTRIBUTE) + grants.wounds;
-	const health = special ? gradeHealth(grade("vitality"), threatLevel) : { vitality: 0, wounds: 0 };
+	// A promoted NPC reads its v/wp at the grade its stat block gives the Damage save (p445).
+	const health = special ? gradeHealth(grade(promoted ? "damageSave" : "vitality"), threatLevel) : { vitality: 0, wounds: 0 };
 	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality) : 0;
 	const woundsMax = special ? Math.max(1, health.wounds + woundShift) : 0;
 	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
@@ -303,7 +352,7 @@ export function deriveNpc(input) {
 
 	// Skills (p452, p454): the better of Competence and the skilled quality, which also counts as ranks.
 	const skilledBy = {};
-	for (const entry of input.skilled ?? []) {
+	for (const entry of disguised ? [] : input.skilled ?? []) {
 		if (!SKILLS[entry.skill]) continue;
 		const bonus = skillGradeBonus(entry.grade, threatLevel);
 		const current = skilledBy[entry.skill];
@@ -350,22 +399,28 @@ export function deriveNpc(input) {
 
 	const resistanceMap = { ...effects.resistances };
 	const speed = Math.max(0, effects.speed + grants.speed);
+	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,
 		group,
 		grades: input.grades,
-		qualities: entries,
+		qualities: allEntries,
 		skilled: input.skilled,
 		attributes: scores,
 		feats: input.feats,
 		specialty: input.specialty,
 		talent: input.talent,
 		equipment: input.equipment,
-		adjustment: input.xpAdjustment
+		adjustment: input.xpAdjustment,
+		reputationCosts: input.reputationCosts,
+		promoted
 	});
+	const wis = attributes.wis.value;
 
 	return {
 		special,
+		promoted,
+		disguised,
 		animal,
 		// The Threat Level the NPC meets, and the one its statistics are read at.
 		threatLevels: { met: input.threatLevel ?? 1, used: threatLevel },
@@ -402,6 +457,22 @@ export function deriveNpc(input) {
 		criticalDefense: VILLAIN_DEFENSES[effects.villain],
 		fearDc: effects.fearDc,
 		unnerving: effects.unnerving,
+		foil: effects.foil,
+		terrains: effects.terrains,
+		traits: effects.traits,
+		// An animal's 'trained' qualities, which help its Morale checks (p447).
+		trained: animal ? effects.trained : 0,
+		// A construct never makes Resolve/Morale checks (p449).
+		noMorale: effects.construct,
+		// A standing construct's Damage saves are an item's, and it breaks and is destroyed as one (p449, p226).
+		constructCondition: effects.construct && !special ? itemCondition(input.failedSaves ?? 0, effects.size) : null,
+		// Improved senses' ranges, in feet, and how long a diver holds its breath, in minutes (p449–450).
+		senses: {
+			hearing: keys.has("improvedHearing") ? wis * SENSE_RANGE.hearing : 0,
+			scent: keys.has("improvedScent") ? wis * SENSE_RANGE.scent : 0,
+			vision: keys.has("improvedVision") ? wis * SENSE_RANGE.vision : 0,
+			breath: keys.has("diving") ? attributes.con.value * DIVING_MINUTES : 0
+		},
 		trainingDc: animal ? (effects.trained ? Math.max(TRAINING_DC.min, TRAINING_DC.wild - attributes.wis.value) : TRAINING_DC.wild) : null,
 		speed: conditions.speedHalf ? Math.floor(speed / 2) : speed,
 		flightSpeed: effects.flightSpeed,
@@ -409,7 +480,7 @@ export function deriveNpc(input) {
 		conditionEffects: conditions,
 		origin: { feats: grants.feats, notes: grants.notes },
 		xp,
-		warnings: npcWarnings({ ...input, category, group, scores, keys })
+		warnings: npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) })
 	};
 }
 

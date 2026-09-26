@@ -133,6 +133,25 @@ describe("planSpecialHit", () => {
 		expect(subdual.update.subdual).toBe(16);
 		expect(subdual.saves.filter((save) => save.consequence.type === "knockout")).toHaveLength(1);
 	});
+
+	it("marks cold's subdual save to cost fatigue and Con, and builds exposure (p336)", async () => {
+		const plan = await planSpecialHit(special({ exposure: { cold: 40 } }), { amounts: [14], types: ["cold"] }, dice());
+		const knockout = plan.saves.find((save) => save.consequence.type === "knockout");
+		expect(knockout.consequence).toMatchObject({ fatigue: true, exposure: "cold" });
+		expect(knockout.modifiers).toBeUndefined();
+		expect(plan.update.exposure).toEqual({ cold: 54, heat: 0 });
+		expect(plan.saves.find((save) => save.consequence.type === "attribute")).toMatchObject({
+			key: "fortitude", dc: 15, consequence: { attribute: "con", permanent: true }
+		});
+	});
+
+	it("gives worn armor its penalty against heat's subdual save (p339)", async () => {
+		const plan = await planSpecialHit(special({ combat: combatProfile({ armorType: "M" }) }), { amounts: [14], types: ["heat"] }, dice());
+		const knockout = plan.saves.find((save) => save.consequence.type === "knockout");
+		expect(knockout.consequence.exposure).toBe("heat");
+		expect(knockout.modifiers).toEqual({ unnamed: -4 });
+		expect(plan.update.exposure).toEqual({ cold: 0, heat: 14 });
+	});
 });
 
 describe("planInjury", () => {
