@@ -149,5 +149,13 @@ The simplifications left for later are listed under "Game Control (M8)" in
 The simplifications left for later are listed under "Organizations (M9)" in
 `docs/design/architecture.md`.
 
+## Simplifications pass (built; to be checked in a Foundry world)
+- The "Known simplifications" of M1 and M4–M9 automated: skill points priced by the level that
+  bought them, split and traded-down picks, area effects and hazards, grapples, stand offs, hang
+  time, bleeding, cold and heat, vehicle criticals, NPC qualities, multi-character conflicts, every
+  campaign quality, goal dice and the Economy check.
+- New `subplot` and `contact` item types, Interests on rolls, and class portraits from the importer.
+- What's still left to the GM is listed under each section's "Known simplifications".
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
