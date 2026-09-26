@@ -1,0 +1,423 @@
+/**
+ * Game Control (M8): the season's campaign qualities, the mission ledger, disposition, exposure
+ * and the Award, the GC's action dice panel, and the Dossier's Subplots, contacts and Interests.
+ *
+ * The ledger and panel count agents a player owns, and the sandbox has only the Gamemaster, so
+ * those tests make a player of their own and delete it afterwards.
+ */
+import { currentMission, saveSeason } from "../../module/actions/campaign.js";
+import { cardState } from "../../module/chat/check-card.js";
+import { CAMPAIGN_QUALITIES } from "../../module/rules/campaign-qualities.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor as waitShort } from "./harness.js";
+import { checkSheet, expectClean } from "./sheet-checks.js";
+
+/** Parallel smoke runs can slow Foundry down a lot, so tests and waits get room. */
+const SLOW = { timeout: 90_000 };
+const waitFor = (predicate, options = {}) => waitShort(predicate, { timeout: 15_000, ...options });
+
+const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+const setting = (key) => game.settings.get(SYSTEM_ID, key);
+
+/** Run the body with a player user, deleted afterwards (the harness only cleans up world documents). */
+async function withPlayer(body) {
+	const user = await CONFIG.User.documentClass.create({ name: `Smoke player ${foundry.utils.randomID(4)}`, role: CONST.USER_ROLES.PLAYER });
+	try {
+		return await body(user);
+	} finally {
+		await user.delete();
+	}
+}
+
+/** An agent the player owns, at Career Level 1 in a base class. */
+async function playerAgent(user, data = {}) {
+	const actor = await makeActor("agent", foundry.utils.mergeObject({ ownership: { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } }, data));
+	return levelUp(actor);
+}
+
+/** Give an agent Career Level 1 in the Soldier class. */
+async function levelUp(actor) {
+	const [soldier] = await giveItems(actor, "classes", "Soldier");
+	await actor.update({ "system.advancement": [{ class: soldier.id, vitality: 0, attribute: "" }] });
+	return actor;
+}
+
+/** An open application by id, once rendered. */
+const openWindow = (id) => waitFor(() => {
+	const app = foundry.applications.instances.get(id);
+	return app?.rendered && app.element?.isConnected ? app : null;
+}, { message: `the ${id} window` });
+
+/** Wait for a button in a window, as it re-renders, and click it. */
+async function click(app, selector) {
+	const button = await waitFor(() => {
+		const found = app.element?.querySelector(selector);
+		return found && !found.disabled ? found : null;
+	}, { message: `an enabled ${selector}`, timeout: 15_000 });
+	button.click();
+	return button;
+}
+
+/** Change a form field and let the form hear it. */
+function change(field, value) {
+	if (field.type === "checkbox") field.checked = Boolean(value);
+	else field.value = String(value);
+	field.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** Drop a document on an element, as a drag from the sidebar would. */
+function drop(element, document) {
+	const transfer = new DataTransfer();
+	transfer.setData("text/plain", JSON.stringify({ type: document.documentName, uuid: document.uuid }));
+	element.dispatchEvent(new DragEvent("drop", { dataTransfer: transfer, bubbles: true, cancelable: true }));
+}
+
+/** A chat message since `since` whose content holds the text. */
+const cardWith = (text, since = 0) => waitFor(() => messagesSince(since).find((message) => message.content.includes(text)), {
+	message: `a card saying "${text}"`
+});
+
+describe("gc", () => {
+	it("the campaign window saves a season that changes the agents' action dice", async () => {
+		const agent = await levelUp(await makeActor("agent"));
+		const before = { ...agent.system.actionDice };
+		expect(before.explode).toBe("max");
+		await game.system.api.openCampaign();
+		const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		expectClean(app.element, "the campaign window");
+		const spirited = app.element.querySelector("input[data-quality=spirited]");
+		expect(spirited, "the spirited box").toBeTruthy();
+		change(spirited, true);
+		await click(app, "button[type=submit]");
+		await waitFor(() => setting("campaign").qualities.includes("spirited"), { message: "the season to save" });
+		await waitFor(() => !app.rendered, { message: "the window to close" });
+		// Spirited: dice explode both ways, 2 more a session and a die size up (p410).
+		await waitFor(() => agent.system.actionDice.explode === "both", { message: "the agent to follow the season" });
+		expect(agent.system.actionDice.count).toBe(before.count + 2);
+		expect(agent.system.actionDice.die).toBeGreaterThan(before.die);
+		// The GC's panel lists the qualities in play.
+		await game.system.api.openGcDice();
+		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
+		expect(panel.element.textContent).toContain(loc("spycraft.campaign.qualities.spirited.name"));
+	}, SLOW);
+
+	it("the campaign window refuses qualities that contradict each other", async () => {
+		await game.system.api.openCampaign();
+		const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
+		change(app.element.querySelector("input[data-quality=bleak]"), true);
+		change(app.element.querySelector("input[data-quality=spirited]"), true);
+		await click(app, "button[type=submit]");
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(setting("campaign").qualities).toHaveLength(0);
+		expect(app.rendered, "the window stays open").toBe(true);
+		// A genre's suggestions tick on top of what's ticked, and survive the re-render.
+		await click(app, "[data-action=clear]");
+		await waitFor(() => !app.element.querySelector("input[data-quality]:checked"), { message: "the ticks to clear" });
+		app.element.querySelector("[name=genre]").value = "horror";
+		await click(app, "[data-action=applyGenre]");
+		await waitFor(() => app.element.querySelector("input[data-quality=fragile]:checked"), { message: "horror's suggestions" });
+		expectClean(app.element, "the campaign window with a genre");
+	}, SLOW);
+
+	it("a season of fast growth halves the XP each level needs", async () => {
+		const agent = await levelUp(await makeActor("agent"));
+		const before = agent.system.nextLevel.xp;
+		expect(before, "XP for Level 2").toBeGreaterThan(0);
+		await saveSeason({ qualities: ["fastGrowth"], year: null });
+		await waitFor(() => agent.system.nextLevel.xp === Math.floor(before / 2), { message: "the XP to halve" });
+		await saveSeason({ qualities: ["slowGrowth"], year: null });
+		await waitFor(() => agent.system.nextLevel.xp === before * 2, { message: "the XP to double" });
+	}, SLOW);
+
+	it("the ledger scripts a quality into the mission, or adds one in play for GC dice", async () => {
+		const agent = await levelUp(await makeActor("agent"));
+		await game.system.api.openLedger();
+		const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+		expectClean(app.element, "the empty ledger");
+		app.element.querySelector("[data-new-quality]").value = "bleak";
+		await click(app, "[data-action=addQuality][data-how=script]");
+		await waitFor(() => currentMission().qualities.some((entry) => entry.key === "bleak" && entry.scripted), { message: "bleak scripted" });
+		// The mission's qualities are in play like the season's.
+		await waitFor(() => agent.system.actionDice.explode === "none", { message: "bleak to reach the agent" });
+		expect(game.system.api.activeCampaign().keys).toContain("bleak");
+		// One added in play costs its GC dice and adds no XP (p400).
+		const key = Object.keys(CAMPAIGN_QUALITIES).find((entry) => !CAMPAIGN_QUALITIES[entry].seasons && CAMPAIGN_QUALITIES[entry].gcDice
+			&& !["spirited", "bleak"].includes(entry) && game.system.api.rules.campaign.qualityConflicts(["bleak", entry]).length === 0);
+		await game.settings.set(SYSTEM_ID, "gcActionDice", 10);
+		const shown = await waitFor(() => app.element.querySelector(`[data-new-quality] option[value=${key}]`) && app, { message: `${key} offered` });
+		shown.element.querySelector("[data-new-quality]").value = key;
+		await click(shown, "[data-action=addQuality][data-how=play]");
+		await waitFor(() => currentMission().qualities.some((entry) => entry.key === key && !entry.scripted), { message: `${key} in play` });
+		expect(setting("gcActionDice")).toBe(10 - CAMPAIGN_QUALITIES[key].gcDice);
+		await waitFor(() => app.element.querySelectorAll(".spycraft-ledger__qualities li[data-index]").length === 2, { message: "both qualities listed" });
+		expectClean(app.element, "the ledger with qualities");
+	}, SLOW);
+
+	it("the ledger takes a dropped NPC once, objectives and complications", async () => {
+		const npc = await makeActor("npc", { name: "Smoke Henchman" });
+		await game.system.api.openLedger();
+		const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+		drop(app.element, npc);
+		await waitFor(() => currentMission().npcs.length === 1, { message: "the NPC to join" });
+		expect(currentMission().npcs[0].uuid).toBe(npc.uuid);
+		expect(currentMission().npcs[0].xp).toBeFinite();
+		// Each NPC type counts once (p443).
+		drop(app.element, npc);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(currentMission().npcs).toHaveLength(1);
+		await waitFor(() => app.element.textContent.includes("Smoke Henchman"), { message: "the NPC row" });
+		const baseBefore = Number(app.element.querySelector(".spycraft-heading .spycraft-stat__value").textContent);
+		await click(app, "[data-action=addRow][data-list=objectives]");
+		await waitFor(() => currentMission().objectives.length === 1, { message: "an objective" });
+		const grade = await waitFor(() => app.element.querySelector("select[name='objectives.0.grade']"), { message: "the objective's grade" });
+		change(grade, 4);
+		await waitFor(() => currentMission().objectives[0]?.grade === 4, { message: "the grade to save" });
+		const exposure = app.element.querySelector("input[name='exposure.honorCode']");
+		change(exposure, true);
+		await waitFor(() => currentMission().exposure.includes("honorCode"), { message: "the honor code exposure objective" });
+		await waitFor(() => Number(app.element.querySelector(".spycraft-heading .spycraft-stat__value")?.textContent) > baseBefore, {
+			message: "the base XP to rise"
+		});
+		expectClean(app.element, "the ledger with a mission");
+		// Clearing starts it again, after the GM confirms.
+		answerDialog(() => "yes");
+		await click(app, "[data-action=clear]");
+		await waitFor(() => !currentMission().npcs.length && !currentMission().objectives.length, { message: "the ledger to clear" });
+	}, SLOW);
+
+	it("exposure charged from the ledger costs Reputation at once", async () => {
+		await withPlayer(async (user) => {
+			const agent = await playerAgent(user);
+			const reputation = agent.system.reputation;
+			await game.system.api.openLedger();
+			const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+			change(app.element.querySelector("input[name='exposure.honorCode']"), true);
+			await waitFor(() => currentMission().exposure.includes("honorCode"), { message: "the exposure objective" });
+			answerDialog((_dialog, element) => {
+				expectClean(element, "the exposure dialog");
+				element.querySelector("[name=infraction]").value = "honorCode.theft";
+			});
+			await click(app, `tr[data-actor-id="${agent.id}"] [data-action=exposure]`);
+			// Theft against the honor code: 2 Reputation (Table 7.7).
+			await waitFor(() => agent.system.reputation === reputation - 2, { message: "the Reputation to drop" });
+			await waitFor(() => currentMission().agents[agent.id]?.exposure?.length === 1, { message: "the infraction noted" });
+			expect(dialogLog[0]?.answered).toBe("ok");
+		});
+	}, SLOW);
+
+	it("the Award pays XP and Reputation, logs the mission and clears the ledger", async () => {
+		await withPlayer(async (user) => {
+			const agent = await playerAgent(user, { system: { actionDice: { awarded: 2 } } });
+			const npc = await makeActor("npc");
+			const { xp, reputation } = agent.system;
+			const log = setting("missionLog").length;
+			await game.system.api.openLedger();
+			const app = await openWindow(`${SYSTEM_ID}-mission-ledger`);
+			drop(app.element, npc);
+			await waitFor(() => currentMission().npcs.length === 1, { message: "the NPC" });
+			await click(app, "[data-action=addRow][data-list=objectives]");
+			await waitFor(() => currentMission().objectives.length === 1, { message: "an objective" });
+			const nameField = app.element.querySelector("input[name=name]");
+			change(nameField, "Operation Smoke");
+			await waitFor(() => currentMission().name === "Operation Smoke", { message: "the mission's name" });
+			const row = await waitFor(() => app.element.querySelector(`tr[data-actor-id="${agent.id}"]`), { message: "the agent's row" });
+			expectClean(row, "the agent's reward row");
+			const before = game.messages.size;
+			answerDialog(() => "yes");
+			await click(app, "[data-action=award]");
+			await waitFor(() => agent.system.xp > xp, { message: "the XP to be paid" });
+			expect(agent.system.actionDice.awarded, "awarded dice start again").toBe(0);
+			expect(agent.system.reputation, "Caliber I's Reputation").toBeGreaterThan(reputation);
+			await waitFor(() => setting("missionLog").length === log + 1, { message: "the mission log" });
+			const entry = setting("missionLog").at(-1);
+			expect(entry.name).toBe("Operation Smoke");
+			expect(entry.agents[0].xp).toBe(agent.system.xp - xp);
+			await cardWith("Operation Smoke", before);
+			expect(currentMission().npcs).toHaveLength(0);
+			expect(currentMission().objectives).toHaveLength(0);
+		});
+	}, SLOW);
+
+	it("disposition is held to 2 grades a mission and edited on the NPC's Disposition tab", async () => {
+		await withPlayer(async (user) => {
+			const agent = await playerAgent(user);
+			const npc = await makeActor("npc");
+			expect(npc.system.dispositionToward(agent.id)).toBe("neutral");
+			// Three grades toward friendly stops at two (p459).
+			expect(await game.system.api.setDisposition(npc, agent.id, "supportive")).toBe("friendly");
+			expect(npc.system.dispositionToward(agent.id)).toBe("friendly");
+			const sheet = await checkSheet(npc);
+			sheet.changeTab("disposition", "primary", { force: true });
+			const select = await waitFor(() => sheet.element.querySelector(`tr[data-agent-id="${agent.id}"] select[data-disposition]`), {
+				message: "the agent's disposition row"
+			});
+			expect(select.value).toBe("friendly");
+			change(select, "aloof");
+			await waitFor(() => npc.system.dispositionToward(agent.id) === "aloof", { message: "the grade to change" });
+			// The GM may set one outright past the limit.
+			await game.system.api.setDisposition(npc, agent.id, "adversarial", { force: true });
+			expect(npc.system.dispositionToward(agent.id)).toBe("adversarial");
+			const panel = await waitFor(() => sheet.element.querySelector(".tab[data-tab=disposition].active"), { message: "the Disposition tab" });
+			expectClean(panel, "the Disposition tab");
+			// A new mission starts the limit afresh.
+			answerDialog(() => undefined);
+			await game.system.api.openGcDice();
+			const gc = await openWindow(`${SYSTEM_ID}-gc-dice`);
+			await click(gc, "[data-action=newMission]");
+			await waitFor(() => !npc.system._source.dispositions.some((entry) => entry.start && entry.start !== entry.grade), {
+				message: "the mission's starting grades to reset"
+			});
+		});
+	}, SLOW);
+
+	it("the GC panel's buttons change the pool, the Caliber and the mission", async () => {
+		await withPlayer(async (user) => {
+			const agent = await playerAgent(user);
+			await agent.createEmbeddedDocuments("Item", [
+				{ name: "Smoke mission pick", type: "gear", system: { category: "T", pick: { source: "mission" } } },
+				{ name: "Smoke keepsake", type: "gear", system: { category: "T", pick: { source: "possession" } } }
+			]);
+			await game.settings.set(SYSTEM_ID, "gcActionDice", 3);
+			await game.system.api.openGcDice();
+			const app = await openWindow(`${SYSTEM_ID}-gc-dice`);
+			expectClean(app.element, "the GC panel");
+			await click(app, "[data-action=adjust][data-change='1']");
+			await waitFor(() => setting("gcActionDice") === 4, { message: "+1 die" });
+			await click(app, "[data-action=adjust][data-change='-1']");
+			await waitFor(() => setting("gcActionDice") === 3, { message: "−1 die" });
+			await click(app, "[data-action=hint]");
+			await waitFor(() => setting("gcActionDice") === 4, { message: "a hint's die" });
+			// A Caliber rise: 2 GC dice, and every player's agent 1 Reserve pick and 3 Reserve Common Items (p223, p400).
+			const reserve = { ...agent.system.gear.reserve };
+			const caliber = setting("missionCaliber");
+			await click(app, "[data-action=raiseCaliber]");
+			await waitFor(() => setting("missionCaliber") === caliber + 1 && setting("gcActionDice") === 6, { message: "the Caliber rise" });
+			await waitFor(() => agent.system.gear.reserve.bonusPicks === reserve.bonusPicks + 1, { message: "the Reserve pick" });
+			expect(agent.system.gear.reserve.bonusItems).toBe(reserve.bonusItems + 3);
+			// New mission at Caliber III.
+			answerDialog((_dialog, element) => {
+				expectClean(element, "the new mission dialog");
+				element.querySelector("[name=caliber]").value = "3";
+			});
+			await click(app, "[data-action=newMission]");
+			await waitFor(() => setting("missionCaliber") === 3, { message: "Caliber III" });
+			// End mission returns mission gear and keeps Possessions (p224).
+			answerDialog(() => "yes");
+			await click(app, "[data-action=endMission]");
+			await waitFor(() => !agent.items.getName("Smoke mission pick"), { message: "the mission pick to go" });
+			expect(agent.items.getName("Smoke keepsake"), "the Possession stays").toBeTruthy();
+			// The Intel Phase record clears after the items go.
+			await waitFor(() => agent.system.gear.reserve.bonusPicks === 0, { message: "the Reserve to clear" });
+			// Start session refills the GC's pool and counts the session.
+			const session = setting("session");
+			answerDialog(() => "yes");
+			await click(app, "[data-action=startSession]");
+			await waitFor(() => setting("session") === session + 1, { message: "the new session" });
+			// Rolling a GC die spends one.
+			const dice = setting("gcActionDice");
+			const before = game.messages.size;
+			await click(app, "[data-action=rollDie]");
+			await waitFor(() => setting("gcActionDice") === dice - 1 && messagesSince(before).length, { message: "the GC die" });
+			await waitFor(() => app.rendered && app.element.querySelector(".spycraft-stat__value")?.textContent.trim() === String(dice - 1), {
+				message: "the panel to refresh"
+			});
+			expectClean(app.element, "the GC panel afterwards");
+		});
+	}, SLOW);
+
+	it("Subplots on the Dossier: the GM activates one for a die, and the agent rolls its Challenge", async () => {
+		await withPlayer(async (user) => {
+			const agent = await playerAgent(user);
+			const sheet = await renderSheet(agent);
+			sheet.changeTab("dossier", "primary", { force: true });
+			await click(sheet, "[data-action=createItem][data-type=subplot]");
+			const subplot = await waitFor(() => agent.items.find((item) => item.type === "subplot"), { message: "the new Subplot" });
+			await subplot.sheet.close();
+			await subplot.update({ name: "Smoke double", "system.kind": "mistakenIdentity" });
+			await agent.createEmbeddedDocuments("Item", [{ name: "Smoke second", type: "subplot", system: { kind: "amnesia" } }]);
+			await game.settings.set(SYSTEM_ID, "gcActionDice", 0);
+			await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
+			await waitFor(() => subplot.system.active && setting("gcActionDice") === 1, { message: "the Subplot to activate" });
+			// One Subplot a character each mission (p55).
+			const second = agent.items.getName("Smoke second");
+			await click(sheet, `tr[data-item-id="${second.id}"] [data-action=toggleSubplot]`);
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(second.system.active).toBe(false);
+			expect(setting("gcActionDice")).toBe(1);
+			// The ledger counts it as active.
+			expect(agent.system.subplotEntries.some((entry) => entry.active)).toBe(true);
+			const before = game.messages.size;
+			await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=rollSubplot]`);
+			const card = await waitFor(() => messagesSince(before).find((message) => cardState(message)?.skill === "impress"), { message: "the Challenge's check" });
+			expect(cardState(card).dc, "the Subplot's DC").toBeFinite();
+			const dossier = await waitFor(() => sheet.element.querySelector(".tab[data-tab=dossier].active"), { message: "the Dossier panel" });
+			expectClean(dossier, "the Dossier with Subplots");
+			await checkSheet(agent);
+			// Taking it back returns the die.
+			sheet.changeTab("dossier", "primary", { force: true });
+			await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
+			await waitFor(() => !subplot.system.active && setting("gcActionDice") === 0, { message: "the Subplot to go back" });
+		});
+	}, SLOW);
+
+	it("a contact's consultant is called with a Contact check and settled from the card", async () => {
+		const agent = await levelUp(await makeActor("agent"));
+		const [contact] = await agent.createEmbeddedDocuments("Item", [{
+			name: "Smoke fixer", type: "contact",
+			system: { people: [{ kind: "consultant", grade: "acquaintance", name: "Doc", skill: "analysis" }] }
+		}]);
+		const sheet = await renderSheet(agent);
+		sheet.changeTab("dossier", "primary", { force: true });
+		const before = game.messages.size;
+		await click(sheet, `[data-item-id="${contact.id}"] [data-action=callContact][data-index='0']`);
+		const call = await waitFor(() => messagesSince(before).find((message) => cardState(message)?.contact), { message: "the Contact check" });
+		expect(cardState(call).skill).toBe("networking");
+		expect(cardState(call).dc).toBeFinite();
+		const settle = await waitFor(() => document.querySelector(`#chat [data-message-id="${call.id}"] [data-check-action=contact]`), {
+			message: "the settle button"
+		});
+		const settled = game.messages.size;
+		settle.click();
+		const reply = await waitFor(() => messagesSince(settled).find((message) => message.content.includes("Smoke fixer")), { message: "the contact's card" });
+		expect(reply).toBeTruthy();
+		const person = contact.system.people[0];
+		if (person.summoned) {
+			// The consultant came: he makes his one check, then withdraws.
+			await waitFor(() => sheet.element.querySelector(`[data-item-id="${contact.id}"] [data-action=directContact]`), { message: "the Direct button" });
+			const directed = game.messages.size;
+			await click(sheet, `[data-item-id="${contact.id}"] [data-action=directContact]`);
+			await waitFor(() => messagesSince(directed).find((message) => cardState(message)?.skill === "analysis"), { message: "the consultant's check" });
+			await waitFor(() => contact.system.people[0].withdrawn, { message: "the consultant to withdraw" });
+		} else {
+			expect(contact.system.unavailable, "a failed call leaves the contact out of reach").toBeTruthy();
+		}
+		expectClean(sheet.element, "the agent sheet after the call");
+	}, SLOW);
+
+	it("Interests claimed on a check count against the session", async () => {
+		const agent = await levelUp(await makeActor("agent", { system: { interests: ["Chess", "Opera"] } }));
+		expect(agent.system.interestLimit, "the session's Interest bonuses").toBeGreaterThan(0);
+		let offered = null;
+		answerDialog((_dialog, element) => {
+			const count = element.querySelector("[name=interests]");
+			offered = count ? [...count.options].map((option) => option.value) : null;
+			if (count) count.value = "1";
+			const use = element.querySelector("[name=interestUse]");
+			if (use) use.value = "shared";
+		});
+		const before = game.messages.size;
+		await game.system.api.rollSkillCheck(agent, "impress");
+		expect(offered, "the dialog asks about Interests").toBeTruthy();
+		expect(offered).toContain("1");
+		await waitFor(() => messagesSince(before).length, { message: "the check card" });
+		await waitFor(() => agent.system.interestUses === 1, { message: "the Interest to count" });
+		// With both Interests' bonuses spent the next dialog offers no more than what's left.
+		await agent.update({ "system.interestUses": agent.system.interestLimit });
+		let after = null;
+		answerDialog((_dialog, element) => {
+			after = element.querySelector("[name=interests]") ? [...element.querySelector("[name=interests]").options].map((option) => option.value) : [];
+		});
+		await game.system.api.rollSkillCheck(agent, "impress");
+		expect(after).toEqual(["0"]);
+	}, SLOW);
+});

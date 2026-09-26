@@ -34,6 +34,7 @@ Full details are in `docs/LEGAL.md`.
 
 ```sh
 npm test          # vitest: rules tables, templates/localization, leak guard
+npm run smoke     # the in-Foundry suite (tests/foundry) in a throwaway sandbox; see docs/testing.md
 npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run extract   # rulebook -> .extract/pages (local only)

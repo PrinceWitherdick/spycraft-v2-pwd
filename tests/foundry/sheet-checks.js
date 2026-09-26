@@ -50,8 +50,9 @@ export async function checkSheet(document) {
 	if (!tabs.length) expectClean(sheet.element, label);
 	for (const { id } of tabs) {
 		sheet.changeTab(id, "primary", { force: true });
-		const panel = await waitFor(() => sheet.element.querySelector(`[data-group="primary"][data-tab="${id}"].active`)
-			?? sheet.element.querySelector(`.tab[data-tab="${id}"].active`), { message: `${label}'s ${id} tab` });
+		// The tab nav's links carry the same data-group and data-tab, so look only at panels.
+		const panel = await waitFor(() => [...sheet.element.querySelectorAll(`.tab[data-tab="${id}"].active`)]
+			.find((element) => !element.closest("nav") && element.tagName !== "A"), { message: `${label}'s ${id} tab` });
 		expect(panel.childElementCount, `${label}'s ${id} tab is empty`).toBeGreaterThan(0);
 		expectClean(panel, `${label}'s ${id} tab`);
 	}

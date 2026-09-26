@@ -1,0 +1,416 @@
+/**
+ * Dramatic Conflicts (M7): starting each kind, the tracker, secret Strategies and their
+ * requirements, the opposed check, Advantages, each conflict's own state, prompts and endings.
+ *
+ * A side with no characters is a flat GC side rolling d20 + its bonus, so a bonus of ±100 decides
+ * who wins a round without leaning on the dice.
+ */
+import { conflictAction, getConflict, helperRolls, readRoll } from "../../module/actions/conflict.js";
+import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
+import { cardState } from "../../module/chat/check-card.js";
+import { CONFLICT_KEYS, publicityLimit } from "../../module/rules/conflicts.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { answerDialog, describe, dialogLog, expect, it, makeActor, messagesSince, waitFor as waitShort } from "./harness.js";
+import { expectClean } from "./sheet-checks.js";
+
+/** Parallel smoke runs can slow Foundry down a lot, so tests and waits get room. */
+const SLOW = { timeout: 90_000 };
+const waitFor = (predicate, options = {}) => waitShort(predicate, { timeout: 15_000, ...options });
+
+const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
+const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+
+/**
+ * A chat card posted since `since` whose content holds the text. Conflict cards post after the
+ * conflict saves, so they are waited for rather than read at once.
+ */
+const cardWith = (text, since = 0) => waitFor(() => game.messages.contents.slice(since).find((message) => message.content.includes(text)), {
+	message: `a card saying "${text}"`
+});
+
+/** Start a conflict and return it, freshly read. */
+async function start(type, a, b, extra = {}) {
+	const answer = await game.system.api.startConflict({ type, name: `Smoke ${type}`, sides: { a, b }, ...extra });
+	expect(answer?.id, `${type} started`).toBeTruthy();
+	return getConflict(answer.id);
+}
+
+/** A side of characters, by actor. */
+const side = (...actors) => ({ actors: actors.map((actor) => actor.uuid) });
+/** A flat GC side. */
+const flat = (bonus, label = "") => ({ actors: [], bonus, label });
+
+/** The tracker, open on a conflict and rendered. */
+async function tracker(id) {
+	await ConflictTracker.show(id);
+	return waitFor(() => {
+		const app = foundry.applications.instances.get(TRACKER_ID);
+		return app?.rendered && app.element?.isConnected && app.selected === id ? app : null;
+	}, { message: "the Dramatic Conflicts window" });
+}
+
+/** Wait for a button in the tracker, as it re-renders, and click it. */
+async function click(app, selector) {
+	const button = await waitFor(() => {
+		const found = app.element?.querySelector(selector);
+		return found && !found.disabled ? found : null;
+	}, { message: `an enabled ${selector}`, timeout: 15_000 });
+	button.click();
+	return button;
+}
+
+/** Wait until the conflict matches. */
+const until = (id, predicate, message) => waitFor(() => {
+	const conflict = getConflict(id);
+	return conflict && predicate(conflict) ? conflict : null;
+}, { message, timeout: 15_000 });
+
+/** Pick both sides' Strategies from the tracker and reveal them. */
+async function pickAndReveal(app, id, strategies) {
+	for (const [key, strategy] of Object.entries(strategies)) {
+		await click(app, `[data-action=pick][data-side=${key}][data-strategy=${strategy}]`);
+		await until(id, (conflict) => conflict.picked[key], `side ${key} to pick`);
+	}
+	await click(app, "[data-action=reveal]");
+	return until(id, (conflict) => conflict.step === "roll" || conflict.status === "ended", "the reveal");
+}
+
+/** Roll both sides from the tracker; a character's check dialog is answered with its default. */
+async function rollBoth(app, id) {
+	for (const key of ["a", "b"]) {
+		await click(app, `[data-action=roll][data-side=${key}]`);
+		await waitFor(() => readRoll(getConflict(id), key), { message: `side ${key}'s roll` });
+	}
+}
+
+/** Resolve the round from the tracker. */
+async function resolve(app, id) {
+	await click(app, "[data-action=resolve]");
+	return until(id, (conflict) => conflict.step !== "roll", "the round to resolve");
+}
+
+/** Choose Advantages in the tracker's picker and apply them. */
+async function chooseAdvantages(app, id, counts, extra = () => {}) {
+	await waitFor(() => app.element.querySelector(".spycraft-conflict__picker [data-action=applyAdvantages]"), { message: "the Advantage picker" });
+	// Fill the picker and press Apply in one go, so a re-render in between can't throw the choices away.
+	const picker = app.element.querySelector(".spycraft-conflict__picker");
+	expectClean(picker, "the Advantage picker");
+	for (const [key, count] of Object.entries(counts)) {
+		const input = picker.querySelector(`input[name=${key}]`);
+		expect(input, `the ${key} Advantage`).toBeTruthy();
+		input.value = String(count);
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+	}
+	extra(picker);
+	picker.querySelector("[data-action=applyAdvantages]").click();
+	const applied = await until(id, (conflict) => conflict.step !== "advantages", "the Advantages to apply");
+	expect(applied.applied?.choices, "the Advantages applied").toEqual(counts);
+	return applied;
+}
+
+describe("conflict", () => {
+	it("every conflict type starts with a card and renders clean in the tracker", async () => {
+		const agent = await makeActor("agent");
+		const npc = await makeActor("npc");
+		for (const type of CONFLICT_KEYS) {
+			const before = game.messages.size;
+			const conflict = await start(type, side(agent), side(npc));
+			expect(conflict.type).toBe(type);
+			expect(conflict.status).toBe("active");
+			expect(conflict.step).toBe("choose");
+			expect(conflict.lead, `${type} lead`).toBeGreaterThan(0);
+			expect(conflict.lead, `${type} lead`).toBeLessThan(10);
+			expect(conflict.sides.a.roller).toBe(agent.uuid);
+			expect(conflict.sides.b.roller).toBe(npc.uuid);
+			const [card] = messagesSince(before);
+			expect(card?.content, `${type} card`).toContain(loc("spycraft.conflict.begins"));
+			const app = await tracker(conflict.id);
+			expectClean(app.element, `the ${type} tracker`);
+			// The GM sees every Strategy each side may pick, and both sides' setup.
+			expect(app.element.querySelectorAll("[data-action=pick][data-side=a]").length, `${type} predator Strategies`).toBeGreaterThan(0);
+			expect(app.element.querySelectorAll("[data-action=pick][data-side=b]").length, `${type} prey Strategies`).toBeGreaterThan(0);
+		}
+		expect(Object.keys(game.settings.get(SYSTEM_ID, "conflicts"))).toHaveLength(CONFLICT_KEYS.length);
+	}, SLOW);
+
+	it("a chase's Strategies follow the side's Acceleration and Turning", async () => {
+		// Str and Dex 8 give −1 modifiers, so this agent runs at Acceleration and Turning 0 (p366).
+		const agent = await makeActor("agent");
+		const npc = await makeActor("npc");
+		const conflict = await start("chase", side(agent), side(npc));
+		expect(conflict.sides.a.stats.acceleration).toBe(0);
+		expect(conflict.sides.a.stats.turning).toBe(0);
+		const app = await tracker(conflict.id);
+		const option = (strategy) => app.element.querySelector(`[data-action=pick][data-side=a][data-strategy=${strategy}]`);
+		expect(option("buyTime")?.disabled, "Buy Time needs nothing").toBe(false);
+		expect(option("eatMyDust")?.disabled, "Eat My Dust needs Acceleration or Turning 5").toBe(true);
+		expect(option("redline")?.disabled, "Redline needs Acceleration 6").toBe(true);
+		// The GC gives the side a vehicle's numbers, and the Strategies open up.
+		const input = app.element.querySelector("[data-path='sides.a.stats.acceleration']");
+		expect(input, "the Acceleration field").toBeTruthy();
+		input.value = "6";
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+		await until(conflict.id, (entry) => entry.sides.a.stats.acceleration === 6, "Acceleration to save");
+		await waitFor(() => option("redline") && !option("redline").disabled, { message: "Redline to open up" });
+		// Asking for a blocked Strategy anyway is refused.
+		const answer = await conflictAction("pick", { id: conflict.id, side: "a", strategy: "cutOff" });
+		expect(answer?.warning).toBe("spycraft.conflict.requirementsUnmet");
+		expect(getConflict(conflict.id).picked.a).toBe(false);
+	}, SLOW);
+
+	it("Strategies stay secret until the GM reveals them", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("chase", side(agent), flat(0, "Pursuers"));
+		const app = await tracker(conflict.id);
+		expect(app.element.querySelector("[data-action=reveal]")?.disabled, "reveal before picks").toBe(true);
+		await click(app, "[data-action=pick][data-side=a][data-strategy=buyTime]");
+		const picked = await until(conflict.id, (entry) => entry.picked.a, "the pick");
+		// The world only knows a pick was made; the GM's client holds which.
+		expect(picked.strategies.a).toBe("");
+		expect(game.settings.get(SYSTEM_ID, "conflictPicks")[conflict.id]?.a?.strategy).toBe("buyTime");
+		await click(app, "[data-action=pick][data-side=b][data-strategy=setUp]");
+		await until(conflict.id, (entry) => entry.picked.b, "the second pick");
+		const before = game.messages.size;
+		await click(app, "[data-action=reveal]");
+		const revealed = await until(conflict.id, (entry) => entry.step === "roll", "the reveal");
+		expect(revealed.strategies).toEqual({ a: "buyTime", b: "setUp" });
+		const card = await cardWith(loc("spycraft.conflict.roundTitle", { round: 1 }), before);
+		expect(card.content).toContain(loc("spycraft.conflict.strategies.buyTime"));
+		expect(card.content).toContain(loc("spycraft.conflict.strategies.setUp"));
+		expect(game.settings.get(SYSTEM_ID, "conflictPicks")[conflict.id], "picks cleared").not.toBeTruthy();
+		const fresh = await tracker(conflict.id);
+		expectClean(fresh.element, "the tracker after the reveal");
+	}, SLOW);
+
+	it("a round runs from the tracker: rolls, resolution, escalating Lead and the next round", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("chase", side(agent), flat(-100, "Stragglers"));
+		const app = await tracker(conflict.id);
+		await pickAndReveal(app, conflict.id, { a: "goGoGo", b: "buyTime" });
+		const before = game.messages.size;
+		await rollBoth(app, conflict.id);
+		// The agent's roll is a check card linked to the conflict and carries the Strategy's −4.
+		const linked = messagesSince(before).map((message) => cardState(message)).find((state) => state?.conflict?.id === conflict.id);
+		expect(linked, "the linked check card").toBeTruthy();
+		expect(linked.conflict.side).toBe("a");
+		expect(getConflict(conflict.id).flat.b?.bonus, "the flat side's bonus with Buy Time's −4").toBe(-104);
+		expectClean(app.element, "the tracker with both rolls");
+		const resolved = await resolve(app, conflict.id);
+		expect(resolved.step).toBe("advantages");
+		expect(resolved.outcome.winner).toBe("a");
+		expect(resolved.outcome.advantages, "Advantages from the margin").toBeGreaterThan(3);
+		const leadBefore = resolved.lead;
+		const beforeAdvantages = game.messages.size;
+		// Lead chosen three times moves 2 (1, and 1 more for every 2 beyond the first, p369).
+		const applied = await chooseAdvantages(app, conflict.id, { lead: 3 });
+		expect(applied.lead, "the Predator drives the Lead down").toBe(leadBefore - 2);
+		expect(applied.applied.choices).toEqual({ lead: 3 });
+		const card = await cardWith(loc("spycraft.conflict.wonRound", { name: loc("spycraft.conflict.sideName", {
+			name: agent.name, role: loc("spycraft.conflict.roles.predator") }), margin: resolved.outcome.margin }), beforeAdvantages);
+		const shownCard = await waitFor(() => document.querySelector(`#chat [data-message-id="${card.id}"]`), { message: "the resolution card in chat" });
+		expectClean(shownCard, "the resolution card");
+		const shown = await tracker(conflict.id);
+		expect(shown.element.querySelector(".spycraft-conflict__applied")?.textContent ?? "", "the applied list").toContain("×3");
+		expectClean(shown.element, "the tracker after the Advantages");
+		await click(shown, "[data-action=nextRound]");
+		const next = await until(conflict.id, (entry) => entry.round === 2, "round 2");
+		expect(next.step).toBe("choose");
+		expect(next.picked).toEqual({ a: false, b: false });
+		expect(next.elapsed, "time passes").toBeGreaterThan(0);
+	}, SLOW);
+
+	it("a Stress Advantage hurts every character on the losing side", async () => {
+		const first = await makeActor("agent");
+		const second = await makeActor("agent");
+		const conflict = await start("chase", flat(100, "Hunters"), side(first, second));
+		const app = await tracker(conflict.id);
+		await pickAndReveal(app, conflict.id, { a: "setUp", b: "buyTime" });
+		// The Prey's second agent helps its leader: resolving waits for the helper.
+		await click(app, "[data-action=roll][data-side=a]");
+		await click(app, "[data-action=roll][data-side=b]");
+		await waitFor(() => readRoll(getConflict(conflict.id), "b"), { message: "the Prey leader's roll" });
+		const answer = await conflictAction("resolve", { id: conflict.id });
+		expect(answer?.warning).toBe("spycraft.conflict.waitingForHelpers");
+		await click(app, `[data-action=helperRoll][data-side=b][data-helper="${second.uuid}"]`);
+		await waitFor(() => [...helperRolls(getConflict(conflict.id), "b").values()].every(Boolean), { message: "the helper's roll" });
+		const resolved = await resolve(app, conflict.id);
+		expect(resolved.outcome.winner).toBe("a");
+		// The helper's check reached the leader's card as cooperative help (p93).
+		const leaderCard = game.messages.contents.find((message) => {
+			const state = cardState(message);
+			return state?.conflict?.id === conflict.id && state.conflict.side === "b" && !state.conflict.prompt;
+		});
+		expect(cardState(leaderCard)?.cooperative, "the help on the leader's card").toBeTruthy();
+		await chooseAdvantages(app, conflict.id, { stress: 1 });
+		await waitFor(() => first.system.stress > 0 && second.system.stress > 0, { message: "stress on both agents" });
+		expect(first.system.stress).toBeLessThan(5);
+	}, SLOW);
+
+	it("a chase keeps its Smash and Maneuvering Room", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("chase", flat(100, "Interceptors"), side(agent));
+		const app = await tracker(conflict.id);
+		expectClean(app.element, "the chase tracker");
+		// The GC gives the Predator Smash from the setup fields.
+		const smashSide = app.element.querySelector("[data-path='setup.smash.side']");
+		smashSide.value = "a";
+		smashSide.dispatchEvent(new Event("change", { bubbles: true }));
+		await until(conflict.id, (entry) => entry.setup.smash.side === "a", "Smash's side");
+		const points = await waitFor(() => app.element.querySelector("[data-path='setup.smash.points']"), { message: "the Smash field" });
+		points.value = "1";
+		points.dispatchEvent(new Event("change", { bubbles: true }));
+		await until(conflict.id, (entry) => entry.setup.smash.points === 1, "Smash's points");
+		await waitFor(() => app.element.textContent.includes(loc("spycraft.conflict.info.smash", { name: "Interceptors", points: 1 })), {
+			message: "the Smash line"
+		});
+		await pickAndReveal(app, conflict.id, { a: "shortcut", b: "buyTime" });
+		await rollBoth(app, conflict.id);
+		const resolved = await resolve(app, conflict.id);
+		// Winning the round adds 1 Smash (p367). Threats count first: the holder's (a flat natural 20) adds
+		// 1, the agent's Maneuver threat takes 1 off, and Smash at 0 is gone.
+		const own = readRoll(resolved, "a")?.threat ? 1 : 0;
+		const theirs = readRoll(resolved, "b")?.threat && String(readRoll(resolved, "b").check ?? "").startsWith("maneuver") ? 1 : 0;
+		const expected = 1 + own - theirs <= 0 ? 0 : 1 + own - theirs + 1;
+		expect(resolved.setup.smash.points).toBe(expected);
+		// Room chosen once moves the chase one grade from Open.
+		const applied = await chooseAdvantages(app, conflict.id, { room: 1 }, (picker) => {
+			const select = picker.querySelector("select[name=roomGrade]");
+			expect(select, "the Room choice").toBeTruthy();
+			// Every grade is offered; the picks are checked when applied (one pick moves it one grade).
+			expect([...select.options].map((option) => option.value)).toContain("close");
+			select.value = "close";
+		});
+		expect(applied.setup.room).toBe("close");
+		await cardWith(loc("spycraft.conflict.roomNow", { room: loc("spycraft.conflict.room.close") }));
+	}, SLOW);
+
+	it("a hack's Trace can end it when the invader fails", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("hacking", side(agent), flat(100, "Sysop"));
+		const app = await tracker(conflict.id);
+		// Phone Phreak needs Trace software; the GC gives the defender some.
+		const option = () => app.element.querySelector("[data-action=pick][data-side=b][data-strategy=phonePhreak]");
+		expect(option()?.disabled, "Phone Phreak without Trace software").toBe(true);
+		const software = app.element.querySelector("[data-path='sides.b.software.trace']");
+		software.value = "3";
+		software.dispatchEvent(new Event("change", { bubbles: true }));
+		await until(conflict.id, (entry) => entry.sides.b.software.trace === 3, "the Trace software");
+		await waitFor(() => option() && !option().disabled, { message: "Phone Phreak to open up" });
+		await pickAndReveal(app, conflict.id, { a: "codeSlinging", b: "phonePhreak" });
+		await rollBoth(app, conflict.id);
+		const resolved = await resolve(app, conflict.id);
+		expect(resolved.outcome.winner).toBe("b");
+		const prompted = await chooseAdvantages(app, conflict.id, { trace: 1 });
+		expect(prompted.step).toBe("prompts");
+		expect(prompted.prompts).toHaveLength(1);
+		const [prompt] = prompted.prompts;
+		expect(prompt.kind).toBe("trace");
+		expect(prompt.side).toBe("a");
+		// Trace software at Power Rating 3: DC 10 + 5 × 3 (p375).
+		expect(prompt.dc).toBe(25);
+		const shown = await tracker(conflict.id);
+		expectClean(shown.element, "the tracker with a Trace");
+		await click(shown, `[data-action=promptSet][data-prompt="${prompt.id}"][data-status=fail]`);
+		await until(conflict.id, (entry) => entry.prompts[0].status === "fail", "the GM's fail");
+		const before = game.messages.size;
+		await click(shown, "[data-action=resolvePrompts]");
+		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the hack to end");
+		expect(ended.winner).toBe("b");
+		const ending = await cardWith(loc("spycraft.conflict.ended"), before);
+		expect(ending.content).toContain(loc("spycraft.conflict.checkDecides"));
+		const final = await tracker(conflict.id);
+		expect(final.element.querySelector(".spycraft-conflict__result")?.textContent ?? "").toContain(loc("spycraft.conflict.won", {
+			name: loc("spycraft.conflict.sideName", { name: "Sysop", role: loc("spycraft.conflict.roles.prey") })
+		}));
+		expectClean(final.element, "the ended hack");
+	}, SLOW);
+
+	it("conceding hands the other side the win", async () => {
+		const agent = await makeActor("agent");
+		const npc = await makeActor("npc");
+		const conflict = await start("interrogation", side(npc), side(agent));
+		const app = await tracker(conflict.id);
+		answerDialog(() => "yes");
+		await click(app, "[data-action=concede][data-side=b]");
+		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the concession");
+		expect(ended.winner).toBe("a");
+		expect(dialogLog[0]?.answered, "the confirmation").toBe("yes");
+		const card = await cardWith(loc("spycraft.conflict.conceded"));
+		expect(card.content).toContain(loc("spycraft.conflict.endings.interrogation.predator"));
+		const shownCard = await waitFor(() => document.querySelector(`#chat [data-message-id="${card.id}"]`), { message: "the ending card in chat" });
+		expectClean(shownCard, "the ending card");
+	}, SLOW);
+
+	it("the GM ends a conflict for nobody and deletes it", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("seduction", side(agent), flat(0));
+		const app = await tracker(conflict.id);
+		const winner = app.element.querySelector("select[name=endWinner]");
+		winner.value = "none";
+		await click(app, "[data-action=end]");
+		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the GM's ending");
+		expect(ended.winner).toBe("none");
+		await cardWith(loc("spycraft.conflict.noWinner"));
+		const shown = await tracker(conflict.id);
+		answerDialog(() => "yes");
+		await click(shown, "[data-action=delete]");
+		await waitFor(() => !getConflict(conflict.id), { message: "the conflict to go" });
+		await waitFor(() => shown.element.querySelector(".spycraft-placeholder"), { message: "the empty tracker" });
+		expectClean(shown.element, "the empty tracker");
+	}, SLOW);
+
+	it("the new-conflict dialog starts a manhunt from the world's actors", async () => {
+		const hunter = await makeActor("agent", { name: "Smoke Hunter" });
+		const prey = await makeActor("agent", { name: "Smoke Quarry" });
+		await game.system.api.openConflicts();
+		const app = await waitFor(() => foundry.applications.instances.get(TRACKER_ID)?.rendered && foundry.applications.instances.get(TRACKER_ID), {
+			message: "the tracker"
+		});
+		answerDialog((_dialog, element) => {
+			expectClean(element, "the new-conflict dialog");
+			element.querySelector("[name=type]").value = "manhunt";
+			element.querySelector("[name=name]").value = "Smoke hunt";
+			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
+				const name = row.querySelector("span").textContent;
+				const select = row.querySelector("select");
+				if (name === hunter.name) select.value = "predator";
+				if (name === prey.name) select.value = "prey";
+			}
+		});
+		await click(app, "[data-action=newConflict]");
+		const conflict = await waitFor(() => Object.values(game.settings.get(SYSTEM_ID, "conflicts")).find((entry) => entry.name === "Smoke hunt"), {
+			message: "the manhunt"
+		});
+		expect(conflict.type).toBe("manhunt");
+		expect(conflict.sides.a.roller).toBe(hunter.uuid);
+		expect(conflict.sides.b.roller).toBe(prey.uuid);
+		// A city-wide hunt starts at Lead 5 (Table 6.13).
+		expect(conflict.lead).toBe(5);
+		const shown = await waitFor(() => app.selected === conflict.id && app.rendered && app, { message: "the tracker on the manhunt" });
+		// A little-known group hunting an interesting Prey calls it off at its publicity limit (Table 6.15).
+		const limit = publicityLimit("littleKnown", "interesting");
+		expect(shown.element.textContent).toContain(loc("spycraft.conflict.info.publicity", { publicity: 0, limit }));
+		expectClean(shown.element, "the manhunt tracker");
+	}, SLOW);
+
+	it("a chase chain makes a pair per hunter that reveal together", async () => {
+		const front = await makeActor("agent");
+		const first = await makeActor("npc");
+		const second = await makeActor("npc");
+		const conflict = await start("chase", side(first), side(front), { pursuit: "chain", hunters: [side(second)] });
+		expect(conflict.group, "the chain").toBeTruthy();
+		const pairs = Object.values(game.settings.get(SYSTEM_ID, "conflicts")).filter((entry) => entry.group?.id === conflict.group.id);
+		expect(pairs).toHaveLength(2);
+		// A pair's own reveal is refused: the group runs each step together.
+		const app = await tracker(conflict.id);
+		expectClean(app.element, "the chain tracker");
+		expect(app.element.querySelector(".spycraft-conflict__group")).toBeTruthy();
+		for (const pair of pairs) {
+			await conflictAction("pick", { id: pair.id, side: "a", strategy: "buyTime" });
+			await conflictAction("pick", { id: pair.id, side: "b", strategy: "buyTime" });
+		}
+		expect((await conflictAction("reveal", { id: conflict.id }))?.warning).toBe("spycraft.conflict.useGroup");
+		await click(app, "[data-action=groupReveal]");
+		for (const pair of pairs) await until(pair.id, (entry) => entry.step === "roll", `${pair.name} to reveal`);
+	}, SLOW);
+});
