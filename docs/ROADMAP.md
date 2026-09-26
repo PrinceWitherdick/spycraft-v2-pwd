@@ -9,8 +9,10 @@ each one are in `docs/design/architecture.md`; the rules are in `docs/rules/`.
 - Legal files and the no-leak test.
 - Rules reference, and the `npm run extract` pipeline stage.
 - Core tables encoded and tested: attributes, Table 1.3, result caps, Request DC.
+- The in-Foundry smoke suite (`npm run smoke`), which runs every milestone's sheets, cards and
+  windows in a real server. What it can't judge is checked by hand; see `docs/testing.md`.
 
-## M1: Agent sheet (built; to be checked in a Foundry world)
+## M1: Agent sheet (built; smoke-tested in Foundry)
 - Class items with per-level tables. Derived BAB, saves, Defense, Initiative, vitality, wounds and
   Wealth.
 - Talent and specialty grants applied as data.
@@ -25,7 +27,7 @@ each one are in `docs/design/architecture.md`; the rules are in `docs/rules/`.
 The simplifications left for later are listed under "Derived stats (M1)" in
 `docs/design/architecture.md`.
 
-## M2: Rolls and action dice (built; to be checked in a Foundry world)
+## M2: Rolls and action dice (built; smoke-tested in Foundry)
 - Check roll with the modifier-stacking engine and result caps.
 - Chat card with Boost, Activate threat and Activate error. Exploding action dice.
 - Agent action-die pool, and the GC pool with a GM panel.
@@ -34,7 +36,7 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 - Threat Level (default or set by the GM) and its bonus dice. Dramatic-scene GC dice. Doubled
   action dice.
 
-## M3: Character compendiums (built; to be checked in a Foundry world)
+## M3: Character compendiums (built; smoke-tested in Foundry)
 - Compendiums: 30 classes (12 base, 18 expert) with every ability described, 28 Talents and 40
   Specialties with their benefits as grants, and 314 feats in 13 trees.
 - Prerequisites for feats and expert classes, checked on the agent sheet.
@@ -42,7 +44,7 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 - The parse stage (`npm run parse`), which reads `.extract/` into `packs/src/`, keeps written text
   on re-runs. `npm run overlap` checks the descriptions are in our own words.
 
-## M4: Gear (built; to be checked in a Foundry world)
+## M4: Gear (built; smoke-tested in Foundry)
 - Pick allocation per mission on a Gear tab: class codes, the Charisma adjustment, Reserve picks
   and Items, team picks, upgrade trades, Common Items, and Possessions against Table 4.2.
 - Weapons, armor, vehicles and gear compendiums from Tables 4.9–4.62, with parsers for qualities,
@@ -53,7 +55,7 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 
 The simplifications left for later are listed under "Gear (M4)" in `docs/design/architecture.md`.
 
-## M5: Combat (built; to be checked in a Foundry world)
+## M5: Combat (built; smoke-tested in Foundry)
 - Fluid Initiative on the combat tracker: Table 5.2's modifiers per round, the ±10 limit, reeling,
   forced Press, Press, Delay, Ready and Regroup, boostable Initiative checks, and the static
   variant as a world setting.
@@ -72,7 +74,7 @@ The simplifications left for later are listed under "Gear (M4)" in `docs/design/
 
 The simplifications left for later are listed under "Combat (M5)" in `docs/design/architecture.md`.
 
-## M6: NPCs (built; to be checked in a Foundry world)
+## M6: NPCs (built; smoke-tested in Foundry)
 - Standard NPCs, special NPCs and animals built from grades × Threat Level (Tables 7.11 and 7.13),
   following the mission's Threat Level live, with Tier offsets and squad commanders.
 - All 70-odd NPC qualities with their XP, limits and restrictions. Those with numbers (Size, Speed,
@@ -87,7 +89,7 @@ The simplifications left for later are listed under "Combat (M5)" in `docs/desig
 
 The simplifications left for later are listed under "NPCs (M6)" in `docs/design/architecture.md`.
 
-## M7: Dramatic Conflicts (built; to be checked in a Foundry world)
+## M7: Dramatic Conflicts (built; smoke-tested in Foundry)
 - All 137 Strategies from the cards as data, checked against each conflict's table, with their
   requirements checked against the side's characters (saves, Wealth, feats, class abilities,
   vehicles, cover identities, software, organization Ratings).
@@ -104,7 +106,7 @@ The simplifications left for later are listed under "NPCs (M6)" in `docs/design/
 The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
 `docs/design/architecture.md`.
 
-## M8: Game Control tools and importer (built; to be checked in a Foundry world)
+## M8: Game Control tools and importer (built; smoke-tested in Foundry)
 - All 60 campaign qualities as data, with their XP, GC dice and seasons-only flag, which exclude
   each other, and the eleven genres' suggestions. The season's qualities are a world setting,
   edited from the settings menu; a mission's are scripted or added in play from the ledger. About
@@ -130,7 +132,7 @@ The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
 The simplifications left for later are listed under "Game Control (M8)" in
 `docs/design/architecture.md`.
 
-## M9: Organizations (built; to be checked in a Foundry world)
+## M9: Organizations (built; smoke-tested in Foundry)
 - An organization actor with its five Power Ratings (p391–397): goals from Table 6.18 with their
   means, turning points from Table 6.19, each Image facet's awareness from Table 6.20, Sites from
   Table 6.21 and each category's Tools Caliber. The sheet checks the choices against the Ratings and
@@ -149,7 +151,7 @@ The simplifications left for later are listed under "Game Control (M8)" in
 The simplifications left for later are listed under "Organizations (M9)" in
 `docs/design/architecture.md`.
 
-## Simplifications pass (built; to be checked in a Foundry world)
+## Simplifications pass (built; smoke-tested in Foundry)
 - The "Known simplifications" of M1 and M4–M9 automated: skill points priced by the level that
   bought them, split and traded-down picks, area effects and hazards, grapples, stand offs, hang
   time, bleeding, cold and heat, vehicle criticals, NPC qualities, multi-character conflicts, every
