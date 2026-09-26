@@ -48,6 +48,13 @@ instances the system uses.
 - it answers each dialog with its default button, unless the test queued an answer with
   `answerDialog()`.
 
+`DialogV2.confirm` defaults to "no", so a test that means yes queues `answerDialog(() => "yes")`.
+
+A test has 60 seconds and `waitFor` 10. Call `stage("label")` as a test goes, so a timeout says
+where it stuck. A test that times out is abandoned at its next `stage` or `waitFor`, so it can't
+run on into the next one. The chat sidebar is kept open and scrolling status text is off while the
+suite runs, since both make Foundry throw during short tests.
+
 Any console error during a test fails it. `tests/foundry/sheet-checks.js` renders a sheet, visits
 every tab, and fails on unlocalized keys, `NaN`, `undefined` or `[object Object]` in the text.
 

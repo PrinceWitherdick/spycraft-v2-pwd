@@ -233,8 +233,8 @@ describe("gc", () => {
 			expect(entry.name).toBe("Operation Smoke");
 			expect(entry.agents[0].xp).toBe(agent.system.xp - xp);
 			await cardWith("Operation Smoke", before);
-			expect(currentMission().npcs).toHaveLength(0);
-			expect(currentMission().objectives).toHaveLength(0);
+			// The ledger is cleared last, in a save of its own after the card and the log.
+			await waitFor(() => !currentMission().npcs.length && !currentMission().objectives.length, { message: "the ledger to clear" });
 		});
 	}, SLOW);
 

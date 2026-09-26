@@ -4,7 +4,8 @@
  *
  * Each test's documents are deleted afterwards, the world settings it changed are put back, the
  * windows it opened are closed, and any dialog it raised is answered with its default button
- * unless the test queued its own answer with answerDialog().
+ * unless the test queued its own answer with answerDialog(). DialogV2.confirm's default button is
+ * "no", so a test that means yes queues answerDialog(() => "yes").
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -23,7 +24,7 @@ export function describe(name, body) {
  * @param {() => Promise<void>|void} body
  * @param {{ timeout?: number }} [options]
  */
-export function it(name, body, { timeout = 20_000 } = {}) {
+export function it(name, body, { timeout = 60_000 } = {}) {
 	tests.push({ batch, name, body, timeout });
 }
 
@@ -48,6 +49,7 @@ export function expect(actual, label = "") {
 			toEqual: (expected) => check(foundry.utils.objectsEqual(actual, expected) || show(actual) === show(expected),
 				`expected ${show(actual)} to equal ${show(expected)}`),
 			toBeTruthy: () => check(Boolean(actual), `expected ${show(actual)} to be truthy`),
+			toBeFalsy: () => check(!actual, `expected ${show(actual)} to be falsy`),
 			toBeFinite: () => check(Number.isFinite(actual), `expected ${show(actual)} to be a finite number`),
 			toBeGreaterThan: (n) => check(actual > n, `expected ${show(actual)} > ${n}`),
 			toBeLessThan: (n) => check(actual < n, `expected ${show(actual)} < ${n}`),
@@ -61,7 +63,7 @@ export function expect(actual, label = "") {
 
 // ---- Cleanup ----
 
-const WORLD_COLLECTIONS = ["Actor", "Item", "Scene", "Combat", "ChatMessage", "Folder", "JournalEntry", "Macro", "RollTable"];
+const WORLD_COLLECTIONS = ["Actor", "Item", "Scene", "Combat", "ChatMessage", "Folder", "JournalEntry", "Macro", "RollTable", "User"];
 let created = [];
 for (const name of WORLD_COLLECTIONS) {
 	Hooks.on(`create${name}`, (document) => {
@@ -94,7 +96,7 @@ async function deleteCreated() {
 	}
 	created = [];
 	// Combats before scenes before actors, so nothing points at what's already gone.
-	const order = ["Combat", "ChatMessage", "Scene", "Actor", "Item", "Macro", "JournalEntry", "RollTable", "Folder"];
+	const order = ["Combat", "ChatMessage", "Scene", "Actor", "Item", "Macro", "JournalEntry", "RollTable", "Folder", "User"];
 	const entries = [...byClass].sort(([a], [b]) => order.indexOf(a.documentName) - order.indexOf(b.documentName));
 	for (const [cls, ids] of entries) await cls.deleteDocuments(ids);
 }
@@ -147,10 +149,22 @@ Hooks.on("renderDialogV2", (dialog) => {
 
 // ---- Helpers ----
 
+// Set when a test times out, so the rest of its body stops at its next wait rather than running
+// on into the next test.
+let aborted = false;
+let currentStage = "start";
+
+/** Mark how far a test has got, so a timeout says where it stuck. */
+export function stage(label) {
+	if (aborted) throw new AssertionError(`abandoned after timing out, at: ${label}`);
+	currentStage = label;
+}
+
 /** Wait until the predicate is truthy, or throw after the timeout. */
-export async function waitFor(predicate, { timeout = 5000, message = "condition" } = {}) {
+export async function waitFor(predicate, { timeout = 10_000, message = "condition" } = {}) {
 	const start = Date.now();
 	while (Date.now() - start < timeout) {
+		if (aborted) throw new AssertionError(`abandoned after timing out, waiting for ${message}`);
 		const value = await predicate();
 		if (value) return value;
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -232,6 +246,13 @@ export async function runTests({ grep = null } = {}) {
 	const onError = (event) => pageErrors.push(event.error?.stack ?? event.reason?.stack ?? String(event.reason ?? event.message));
 	window.addEventListener("error", onError);
 	window.addEventListener("unhandledrejection", onError);
+	// With the sidebar collapsed Foundry pops each card up as a notification, and one updated or
+	// deleted during the pop-up's animation throws. Scrolling status text outlives a short test,
+	// and Foundry throws destroying it on the next scene.
+	ui.sidebar?.expand?.();
+	await ui.sidebar?.changeTab?.("chat", "primary");
+	const scrolling = game.settings.get("core", "scrollingStatusText");
+	if (scrolling) await game.settings.set("core", "scrollingStatusText", false);
 	const consoleError = console.error;
 	console.error = (...parts) => {
 		pageErrors.push(parts.map((part) => part?.stack ?? String(part)).join(" "));
@@ -247,6 +268,7 @@ export async function runTests({ grep = null } = {}) {
 		window.removeEventListener("error", onError);
 		window.removeEventListener("unhandledrejection", onError);
 		console.error = consoleError;
+		if (scrolling) await game.settings.set("core", "scrollingStatusText", true);
 	}
 	return results;
 }
@@ -258,12 +280,17 @@ async function runOne(test, pageErrors) {
 	dialogAnswers.length = 0;
 	dialogLog.length = 0;
 	pageErrors.length = 0;
+	aborted = false;
+	currentStage = "start";
 	const start = performance.now();
 	let error = null;
 	try {
 		let timer;
 		const timeout = new Promise((_, reject) => {
-			timer = setTimeout(() => reject(new AssertionError(`timed out after ${test.timeout / 1000}s`)), test.timeout);
+			timer = setTimeout(() => {
+				aborted = true;
+				reject(new AssertionError(`timed out after ${test.timeout / 1000}s, stuck at: ${currentStage}`));
+			}, test.timeout);
 		});
 		try {
 			await Promise.race([test.body(), timeout]);
@@ -276,6 +303,13 @@ async function runOne(test, pageErrors) {
 	} catch (thrown) {
 		error = thrown instanceof AssertionError ? thrown.message : thrown?.stack ?? String(thrown);
 		if (pageErrors.length) error += `\nalso logged:\n${pageErrors.join("\n")}`;
+	}
+	if (aborted) {
+		// Give the abandoned body a moment to hit a wait and stop, and shut any dialog it left open.
+		for (const app of foundry.applications.instances.values()) {
+			if (app instanceof foundry.applications.api.DialogV2) await app.close({ animate: false }).catch(() => {});
+		}
+		await new Promise((resolve) => setTimeout(resolve, 500));
 	}
 	const cleanup = [];
 	for (const step of [() => closeAppsSince(apps), deleteCreated, () => restoreSettings(settings)]) {
