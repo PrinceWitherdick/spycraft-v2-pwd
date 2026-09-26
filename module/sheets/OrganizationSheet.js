@@ -1,5 +1,5 @@
 import { membersOf, organizationById, organizationOptions, subsidiariesOf } from "../actions/membership.js";
-import { expandOrganization, grantGoalDice, spinOffSubsidiary } from "../actions/organization.js";
+import { expandOrganization, grantGoalDice, spinOffSubsidiary, unlockTools, useGoalDice } from "../actions/organization.js";
 import { CATEGORY_LETTERS, SKILLS } from "../config.js";
 import { checkName, checkTitle, money, t } from "../i18n.js";
 import { CHECKS } from "../rules/checks-table.js";
@@ -79,7 +79,9 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 			toggleLeader: OrganizationSheet.#onToggleLeader,
 			grantGoalDice: OrganizationSheet.#onGrantGoalDice,
 			expand: OrganizationSheet.#onExpand,
-			spinOff: OrganizationSheet.#onSpinOff
+			spinOff: OrganizationSheet.#onSpinOff,
+			useGoalDice: OrganizationSheet.#onUseGoalDice,
+			unlockTools: OrganizationSheet.#onUnlockTools
 		}
 	};
 
@@ -165,7 +167,16 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				inactive: index >= system.ratings.sites
 			})),
 			sitesLine: t("spycraft.organization.sitesLine", { count: system.sites.length, rating: system.ratings.sites }),
-			tools: CATEGORY_LETTERS.map((letter) => ({ key: letter, label: categoryLabel(letter), value: system.tools[letter] })),
+			// Distributed Tools can't go back down (p396); only Calibers from the fixed one up are offered.
+			tools: CATEGORY_LETTERS.map((letter) => {
+				const floor = system.toolsLocked ? system.toolsFixed[letter] : 0;
+				return {
+					key: letter,
+					label: categoryLabel(letter),
+					value: system.tools[letter],
+					options: Object.fromEntries(Object.entries(fixed.caliberOptions).filter(([caliber]) => Number(caliber) >= floor))
+				};
+			}),
 			toolsLine: t("spycraft.organization.toolsLine", { spent: system.toolsSpent, allowed: system.toolsAllowed }),
 			members: membersOf(actor).sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({
 				id: member.id,
@@ -173,7 +184,11 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				img: member.img,
 				type: t(`TYPES.Actor.${member.type}`),
 				leader: member.system.organization.leader,
-				editable: member.isOwner
+				editable: member.isOwner,
+				// The goal dice the leaders granted it this session (p391).
+				goalDice: member.system.organization.goalDice.filter((entry) => entry.count > 0)
+					.map((entry) => `${t(`spycraft.organization.goals.${entry.goal}`)} ${entry.count}`).join(", ") || "—",
+				spendable: member.isOwner && member.system.organization.goalDice.some((entry) => entry.count > 0)
 			})),
 			parentOptions: organizationOptions({ except: actor.id, none: "spycraft.organization.noParent" }),
 			parent: parent ? { id: parent.id, name: parent.name } : null,
@@ -273,5 +288,14 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
 	static async #onSpinOff() {
 		await spinOffSubsidiary(this.actor);
+	}
+
+	static async #onUseGoalDice(_event, target) {
+		const member = OrganizationSheet.#actorOf(target);
+		if (member) await useGoalDice(member);
+	}
+
+	static async #onUnlockTools() {
+		await unlockTools(this.actor);
 	}
 }

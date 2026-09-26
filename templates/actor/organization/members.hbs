@@ -9,6 +9,7 @@
 					<th scope="col">{{localize "spycraft.sheet.name"}}</th>
 					<th scope="col"></th>
 					<th scope="col">{{localize "spycraft.organization.leader"}}</th>
+					<th scope="col">{{localize "spycraft.organization.goalDiceHeading"}}</th>
 					<th scope="col"></th>
 				</tr>
 			</thead>
@@ -18,13 +19,16 @@
 					<td><a data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</a></td>
 					<td class="spycraft-muted">{{type}}</td>
 					<td><input type="checkbox" {{checked leader}} {{#unless editable}}disabled{{/unless}} data-action="toggleLeader" aria-label="{{localize 'spycraft.organization.leader'}}"></td>
+					<td>{{goalDice}}</td>
 					<td class="spycraft-row-buttons">
+						{{#if spendable}}<button type="button" class="spycraft-icon-button" data-action="useGoalDice" aria-label="{{localize 'spycraft.organization.useGoalDice'}}" data-tooltip="{{localize 'spycraft.organization.useGoalDice'}}"><i class="fa-solid fa-dice" inert></i></button>{{/if}}
 						{{#if editable}}<button type="button" class="spycraft-icon-button" data-action="removeMember" aria-label="{{localize 'spycraft.organization.removeMember'}}"><i class="fa-solid fa-user-minus" inert></i></button>{{/if}}
 					</td>
 				</tr>
 				{{/each}}
 			</tbody>
 		</table>
+		<p class="spycraft-hint">{{localize "spycraft.organization.goalDiceMembersHint"}}</p>
 		{{else}}
 		<p class="spycraft-muted">{{localize "spycraft.organization.noMembers"}}</p>
 		{{/if}}

@@ -1,0 +1,37 @@
+<div class="spycraft-org-dialog">
+	<p><strong>{{summary}}</strong></p>
+	{{#if found}}<p class="hint">{{localize "spycraft.organization.foundHint"}}</p>{{/if}}
+	{{#each raises}}
+	<div class="form-group">
+		<label for="spycraft-org-{{name}}">{{localize "spycraft.organization.raiseLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-org-{{name}}" name="{{name}}">
+				{{selectOptions options selected=selected valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	{{/each}}
+	{{#if raises.length}}<p class="hint">{{localize "spycraft.organization.raiseHint"}}</p>{{/if}}
+	{{#if lowerOptions.length}}
+	<div class="form-group">
+		<label for="spycraft-org-lower">{{localize "spycraft.organization.lowerLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-org-lower" name="lower">
+				{{selectOptions lowerOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.organization.lowerHint"}}</p>
+	</div>
+	{{/if}}
+	<p class="hint">{{localize "spycraft.organization.moneyLine" cost=cost recovered=recovered}}</p>
+	{{#if payer}}
+	<div class="form-group">
+		<label class="spycraft-checkbox"><input type="checkbox" name="charge" checked> {{localize "spycraft.organization.chargeLabel" name=payer}}</label>
+		<div class="form-fields">
+			<input type="number" name="amount" value="{{spent}}" min="0" step="1000" aria-label="{{localize 'spycraft.organization.amount'}}">
+		</div>
+	</div>
+	{{else}}
+	<p class="hint">{{localize "spycraft.organization.noPayer"}}</p>
+	{{/if}}
+</div>

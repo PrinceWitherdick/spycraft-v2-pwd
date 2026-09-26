@@ -2,6 +2,7 @@ import { CATEGORY_LETTERS } from "../config.js";
 import {
 	BASE_TOOL_CALIBER,
 	DEFAULT_IMAGE_LEVEL,
+	DICE_PER_GOAL,
 	FOUNDING_RATING,
 	GOALS,
 	IMAGE_FACETS,
@@ -12,7 +13,9 @@ import {
 	SITES,
 	TURNING_POINTS,
 	deriveOrganization,
-	memberPicks
+	holdTools,
+	memberPicks,
+	toolsDistributed
 } from "../rules/organizations.js";
 import { countField, htmlField, textField } from "./fields.js";
 
@@ -20,6 +23,12 @@ const fields = foundry.data.fields;
 
 /** An entry chosen from one of the organization tables. */
 const keyField = (table) => new fields.StringField({ required: true, blank: false, initial: Object.keys(table)[0], choices: Object.keys(table) });
+
+/** A Caliber for each gear category, from II (p396). */
+const toolsField = () => new fields.SchemaField(Object.fromEntries(CATEGORY_LETTERS.map((letter) => [
+	letter,
+	new fields.NumberField({ required: true, nullable: false, integer: true, min: BASE_TOOL_CALIBER, max: MAX_TOOL_CALIBER, initial: BASE_TOOL_CALIBER })
+])));
 
 /**
  * An organization (p391–397): a Faction, the Agency, a rival or a front
@@ -57,10 +66,11 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 				operational: new fields.BooleanField({ initial: true })
 			})),
 			// The highest Caliber members may have in each gear category (p396).
-			tools: new fields.SchemaField(Object.fromEntries(CATEGORY_LETTERS.map((letter) => [
-				letter,
-				new fields.NumberField({ required: true, nullable: false, integer: true, min: BASE_TOOL_CALIBER, max: MAX_TOOL_CALIBER, initial: BASE_TOOL_CALIBER })
-			]))),
+			tools: toolsField(),
+			// Once the Tools are all distributed they're fixed (p396): the Calibers given then, which
+			// only the GM may unlock. A new point of Tools can still raise a category.
+			toolsLocked: new fields.BooleanField({ initial: false }),
+			toolsFixed: toolsField(),
 			// The organization this one answers to, by actor id (p152, p396).
 			parent: textField(),
 			// Whether the leaders have granted this session's goal dice (p391).
@@ -78,6 +88,28 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 	/** @returns {null} It can't be hurt. */
 	get damageKind() {
 		return null;
+	}
+
+	/**
+	 * Distributed Tools stay put (p396): a change can't lower a Caliber below
+	 * what's fixed while they're locked, and the Tools lock, with the Calibers
+	 * given, as soon as the Rating is all spent. Only the GM unlocks them.
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const system = changes.system;
+		if (system && ("tools" in system || "toolsLocked" in system || "toolsFixed" in system || "ratings" in system)) {
+			const source = this._source;
+			if (system.toolsLocked === false && !user.isGM) delete system.toolsLocked;
+			const locked = system.toolsLocked ?? source.toolsLocked;
+			const fixed = { ...source.toolsFixed, ...system.toolsFixed };
+			const tools = holdTools({ ...source.tools, ...system.tools }, locked ? fixed : null);
+			const rating = system.ratings?.tools ?? source.ratings.tools;
+			if ("tools" in system || locked) system.tools = tools;
+			// An update that unlocks them leaves them unlocked until the next change to the Tools.
+			if (system.toolsLocked !== false && toolsDistributed(tools, rating)) Object.assign(system, { toolsLocked: true, toolsFixed: tools });
+		}
+		return super._preUpdate(changes, options, user);
 	}
 
 	/** @override */
@@ -110,11 +142,17 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 
 /**
  * The field an agent or NPC names its organization with (p396): one at a
- * time, by actor id, and whether it's one of the leaders.
+ * time, by actor id, and whether it's one of the leaders. `goalDice` are the
+ * action dice its leaders granted it this session, by goal, which may only
+ * pay for what that goal supports (p391). An NPC's are the GC's to spend.
  */
 export function membershipField() {
 	return new fields.SchemaField({
 		id: textField(),
-		leader: new fields.BooleanField({ initial: false })
+		leader: new fields.BooleanField({ initial: false }),
+		goalDice: new fields.ArrayField(new fields.SchemaField({
+			goal: keyField(GOALS),
+			count: countField({ initial: DICE_PER_GOAL })
+		}))
 	});
 }

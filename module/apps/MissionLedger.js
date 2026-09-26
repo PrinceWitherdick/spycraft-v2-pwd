@@ -7,6 +7,7 @@ import {
 	chargeExposure,
 	exposureChoices,
 	formatReward,
+	isFullSpecialNpc,
 	liveNpcs,
 	missionTotals,
 	saveMission
@@ -25,6 +26,7 @@ import {
 	OBJECTIVE_XP_PER_GRADE,
 	SCENE_XP_LIMIT,
 	SECURITY_DEVICES,
+	XP_DISTRIBUTIONS,
 	accomplishmentDc,
 	complicationXp,
 	emptyMission,
@@ -102,11 +104,17 @@ export class MissionLedger extends SingletonApp {
 			sceneOptions,
 			caliber: caliberNumeral(totals.caliber),
 			threatLevel: totals.threat.value,
-			npcs: liveNpcs(ledger).map((npc, index) => ({ ...npc, index })),
+			// How the XP is handed out (p442): splitting shows each one's share, and both but the lump sum pay only those beaten or met.
+			distributionOptions: Object.fromEntries(XP_DISTRIBUTIONS.map((key) => [key, `spycraft.mission.distributions.${key}`])),
+			split: ledger.distribution === "split",
+			tracksDone: ledger.distribution !== "lump",
+			earned: totals.distributed.earned,
+			npcs: liveNpcs(ledger).map((npc, index) => ({ ...npc, index, done: Boolean(npc.done), share: npc.share ?? "", shareXp: totals.distributed.shares.npcs[index] })),
 			objectiveTypes: Object.fromEntries(OBJECTIVE_TYPES.map((key) => [key, `spycraft.mission.objectiveTypes.${key}`])),
 			gradeOptions: Object.fromEntries(OBJECTIVE_GRADES.map((grade) => [grade, caliberNumeral(grade)])),
 			objectives: ledger.objectives.map((objective, index) => ({
-				...objective, index, xp: whole(objective.grade, 1) * OBJECTIVE_XP_PER_GRADE
+				...objective, index, xp: whole(objective.grade, 1) * OBJECTIVE_XP_PER_GRADE,
+				done: Boolean(objective.done), share: objective.share ?? "", shareXp: totals.distributed.shares.objectives[index]
 			})),
 			exposure: EXPOSURE_OBJECTIVES.map((key) => ({
 				key,
@@ -188,7 +196,7 @@ export class MissionLedger extends SingletonApp {
 				// Blank takes the count from the agent's Dossier (subplotCounts); the placeholder shows it.
 				active: own.active ?? "",
 				completed: own.completed ?? "",
-				sheetSubplots: subplotCounts(actor.system.subplots),
+				sheetSubplots: subplotCounts(actor.system.subplotEntries),
 				adjustment: own.adjustment ?? 0,
 				accomplishment: own.accomplishment ?? "none",
 				total: xp.total.toLocaleString(game.i18n.lang),
@@ -212,7 +220,8 @@ export class MissionLedger extends SingletonApp {
 		if (data?.type !== "Actor" || !data.uuid) return;
 		event.preventDefault();
 		const actor = await fromUuid(data.uuid);
-		if (actor?.type !== "npc") return ui.notifications.warn(t("spycraft.mission.onlyNpcs"));
+		// An agent no player owns is a 'full' special NPC (p454).
+		if (actor?.type !== "npc" && !isFullSpecialNpc(actor)) return ui.notifications.warn(t("spycraft.mission.onlyNpcs"));
 		await addNpc(actor);
 	}
 
@@ -231,10 +240,19 @@ export class MissionLedger extends SingletonApp {
 		ledger.scenes = whole(data.scenes, 1);
 		ledger.dramaticScenes = whole(data.dramaticScenes);
 		ledger.triumph = Boolean(data.triumph);
+		if (XP_DISTRIBUTIONS.includes(data.distribution)) ledger.distribution = data.distribution;
 		const merge = (list, rows) => list.map((entry, index) => ({ ...entry, ...(rows[index] ?? {}) }));
-		ledger.npcs = merge(ledger.npcs, rowsOf(data.npcs)).map((npc) => ({ ...npc, scene: whole(npc.scene, 1) }));
-		ledger.objectives = merge(ledger.objectives, rowsOf(data.objectives)).map((objective) => ({
-			...objective, grade: Math.min(5, whole(objective.grade, 1)), scene: whole(objective.scene, 1),
+		// Beaten or met, and a share the GC set when the reward is split (p442); only the fields the form shows change.
+		const progress = (entry, row = {}) => ({
+			done: "done" in row ? Boolean(row.done) : Boolean(entry.done),
+			share: "share" in row ? wholeOrBlank(row.share) : (entry.share ?? null)
+		});
+		const npcRows = rowsOf(data.npcs);
+		const objectiveRows = rowsOf(data.objectives);
+		ledger.npcs = merge(ledger.npcs, npcRows).map((npc, index) => ({ ...npc, scene: whole(npc.scene, 1), ...progress(ledger.npcs[index], npcRows[index]) }));
+		ledger.objectives = merge(ledger.objectives, objectiveRows).map((objective, index) => ({
+			...objective, ...progress(ledger.objectives[index], objectiveRows[index]),
+			grade: Math.min(5, whole(objective.grade, 1)), scene: whole(objective.scene, 1),
 			critical: Boolean(objective.critical), secondary: Boolean(objective.secondary), label: String(objective.label ?? "")
 		}));
 		ledger.exposure = Object.entries(data.exposure ?? {}).filter(([, on]) => on).map(([key]) => key);

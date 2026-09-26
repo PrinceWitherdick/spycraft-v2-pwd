@@ -4664,7 +4664,6 @@
       "goalDiceRule": "Once a session the leaders may give one member {count} action dice: 2 for each goal.",
       "member": "Member",
       "memberHint": "The member keeps them apart from its own pool, by goal. An NPC member's are the GC's to spend. Unspent goal dice are gone when the next session starts.",
-      "gcPool": "The GC's pool (an NPC member)",
       "npcMember": "{name} (NPC: the GC spends them)",
       "noMemberToGrant": "{name} has no members to grant goal dice to.",
       "grant": "Grant",

@@ -4,6 +4,7 @@ import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualitie
 import {
 	EXPOSURE,
 	characterXp,
+	distributedXp,
 	emptyMission,
 	exposurePenalty,
 	ledgerInput,
@@ -14,10 +15,12 @@ import {
 	standingReward,
 	subplotCounts
 } from "../rules/mission.js";
+import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign, activeQualityKeys, currentMission, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
+import { subplotPayoutUpdates } from "./dossier.js";
 
 /**
  * The mission ledger in play (p428–442): the GC records the mission's
@@ -46,26 +49,46 @@ export async function changeMission(change) {
 }
 
 /**
- * An NPC's XP for the mission: a special NPC's counts ×4 (p452).
+ * A 'full' special NPC: an agent built with the player character rules that
+ * no player owns, which the GC runs as an antagonist (p454).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const isFullSpecialNpc = (actor) => actor?.type === "agent" && !actor.hasPlayerOwner;
+
+/**
+ * An NPC's XP for the mission: a special NPC's counts ×4 (p452); a 'full'
+ * special NPC, or a standard one the GC promoted, adds 300 for each scene it
+ * appears in, one ledger row a scene (p400, p454).
  * @param {Actor} actor
  * @returns {number}
  */
-const npcMissionXp = (actor) => actor.system.xp?.mission ?? actor.system.xp?.total ?? 0;
+const npcMissionXp = (actor) => (isFullSpecialNpc(actor) ? FULL_SPECIAL_XP : actor.system.xp?.mission ?? actor.system.xp?.total ?? 0);
 
 /**
- * Add an NPC type to the ledger; each counts once however often it appears (p443).
+ * @param {Actor} actor
+ * @returns {boolean} Whether it counts once a scene rather than once a mission (p400, p454).
+ */
+const countsPerScene = (actor) => isFullSpecialNpc(actor) || Boolean(actor?.system.xp?.perScene);
+
+/**
+ * Add an NPC type to the ledger; each counts once however often it appears
+ * (p443), save a 'full' or promoted special NPC, which counts once a scene:
+ * another row goes in at the next scene.
  * @param {Actor} actor
  * @param {number} [scene=1]
  * @returns {Promise<boolean>}
  */
 export async function addNpc(actor, scene = 1) {
-	if (actor?.type !== "npc") return false;
-	if (currentMission().npcs.some((npc) => npc.uuid === actor.uuid)) {
+	if (actor?.type !== "npc" && !isFullSpecialNpc(actor)) return false;
+	const rows = currentMission().npcs.filter((npc) => npc.uuid === actor.uuid);
+	if (rows.length && !countsPerScene(actor)) {
 		warn("spycraft.mission.npcTwice", { name: actor.name });
 		return false;
 	}
+	const at = rows.length ? Math.max(scene, ...rows.map((npc) => npc.scene + 1)) : scene;
 	await changeMission((ledger) => {
-		ledger.npcs.push({ id: foundry.utils.randomID(), uuid: actor.uuid, name: actor.name, xp: npcMissionXp(actor), scene });
+		ledger.npcs.push({ id: foundry.utils.randomID(), uuid: actor.uuid, name: actor.name, xp: npcMissionXp(actor), scene: at });
 	});
 	return true;
 }
@@ -127,21 +150,24 @@ export async function addMissionQuality(key, scripted) {
  */
 export function missionTotals(ledger = currentMission()) {
 	const campaign = activeCampaign();
-	const xp = missionXp({ ...ledgerInput(ledger, { qualitiesXp: scriptedQualitiesXp() }), npcs: liveNpcs(ledger) });
+	const npcs = liveNpcs(ledger);
+	const xp = missionXp({ ...ledgerInput(ledger, { qualitiesXp: scriptedQualitiesXp() }), npcs });
+	// Only what the antagonists and objectives beaten or met carry, unless it's all paid as one (p442).
+	const distributed = distributedXp(xp, { distribution: ledger.distribution, npcs, objectives: ledger.objectives });
 	const threat = missionThreatLevel(activeAgents());
 	const caliber = getSetting(SETTINGS.missionCaliber);
 	const agents = playerAgents().map((actor) => {
 		const own = ledger.agents[actor.id] ?? {};
 		const system = actor.system;
 		const earned = characterXp({
-			base: xp.total,
+			base: distributed.earned,
 			careerLevel: system.careerLevel,
 			threatLevel: threat.value,
 			awardedDice: system.actionDice.awarded,
 			triumph: ledger.triumph,
 			triumphXp: campaign.triumphXp,
 			crossroads: system.crossroadsXp ?? 0,
-			subplots: subplotCounts(system.subplots, own),
+			subplots: subplotCounts(system.subplotEntries, own),
 			adjustment: Math.trunc(own.adjustment ?? 0)
 		});
 		const reward = standingReward({
@@ -153,7 +179,7 @@ export function missionTotals(ledger = currentMission()) {
 		});
 		return { actor, own, xp: earned, reward };
 	});
-	return { xp, threat, caliber, agents };
+	return { xp, distributed, threat, caliber, agents };
 }
 
 /**
@@ -185,9 +211,16 @@ export async function awardMission() {
 			[`system.${reward.key}`]: after,
 			"system.actionDice.awarded": 0,
 			"system.liquidationMissions": targeted ? actor.system.liquidationMissions + 1 : 0,
+			// Levels come between missions: 1, or 2 under fast growth, from here (p29, p409).
+			"system.missionLevel": actor.system.careerLevel,
 			// A completed Subplot's XP is paid once (p55).
 			"system.subplots": actor.system._source.subplots.map((subplot) => (subplot.completed ? { ...subplot, awarded: true } : subplot))
 		};
+	}));
+	// Subplot items: completion paid, and this mission's activations over (module/actions/dossier.js).
+	await Promise.all(totals.agents.map(({ actor }) => {
+		const updates = subplotPayoutUpdates(actor);
+		return updates.length ? actor.updateEmbeddedDocuments("Item", updates) : null;
 	}));
 
 	const rows = totals.agents.map(({ actor, xp, reward }) => ({
@@ -197,7 +230,7 @@ export async function awardMission() {
 	}));
 	await postCard(null, await renderCard("mission-card", {
 		title: ledger.name || t("spycraft.mission.untitled"),
-		base: totals.xp.total,
+		base: totals.distributed.earned,
 		caliber: caliberNumeral(totals.caliber),
 		threatLevel: totals.threat.value,
 		rows
@@ -206,12 +239,13 @@ export async function awardMission() {
 	await setSetting(SETTINGS.missionLog, [...log, {
 		name: ledger.name,
 		date: new Date().toISOString(),
-		base: totals.xp.total,
+		base: totals.distributed.earned,
 		caliber: totals.caliber,
 		threatLevel: totals.threat.value,
 		agents: totals.agents.map(({ actor, xp, reward }) => ({ id: actor.id, name: actor.name, xp: xp.total, [reward.key]: reward.total }))
 	}]);
-	await saveMission(emptyMission());
+	// The GC keeps the way XP is handed out from one mission to the next (p442).
+	await saveMission({ ...emptyMission(), distribution: ledger.distribution });
 	return true;
 }
 

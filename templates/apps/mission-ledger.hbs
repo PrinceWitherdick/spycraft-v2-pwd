@@ -25,6 +25,8 @@
 					<td><a data-action="openNpc">{{name}}</a></td>
 					<td>{{localize "spycraft.mission.xpValue" xp=xp}}</td>
 					<td><select name="npcs.{{index}}.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions @root.sceneOptions selected=scene}}</select></td>
+					{{#if @root.split}}<td><input type="number" name="npcs.{{index}}.share" value="{{share}}" placeholder="{{shareXp}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.shareHint'}}"></td>{{/if}}
+					{{#if @root.tracksDone}}<td><label data-tooltip="{{localize 'spycraft.mission.defeatedHint'}}"><input type="checkbox" name="npcs.{{index}}.done" {{checked done}}> {{localize "spycraft.mission.defeated"}}</label></td>{{/if}}
 					<td><a class="spycraft-icon" data-action="deleteRow" data-list="npcs" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
 				</tr>
 				{{else}}
@@ -49,6 +51,8 @@
 					<th data-tooltip="{{localize 'spycraft.mission.secondaryHint'}}">{{localize "spycraft.mission.secondary"}}</th>
 					<th>{{localize "spycraft.mission.label"}}</th>
 					<th>{{localize "spycraft.mission.xp"}}</th>
+					{{#if split}}<th>{{localize "spycraft.mission.share"}}</th>{{/if}}
+					{{#if tracksDone}}<th></th>{{/if}}
 					<th></th>
 				</tr>
 			</thead>
@@ -62,6 +66,8 @@
 					<td><input type="checkbox" name="objectives.{{index}}.secondary" {{checked secondary}}></td>
 					<td><input type="text" name="objectives.{{index}}.label" value="{{label}}" autocomplete="off"></td>
 					<td>+{{xp}}</td>
+					{{#if @root.split}}<td><input type="number" name="objectives.{{index}}.share" value="{{share}}" placeholder="{{shareXp}}" min="0" step="1" data-tooltip="{{localize 'spycraft.mission.shareHint'}}"></td>{{/if}}
+					{{#if @root.tracksDone}}<td><label data-tooltip="{{localize 'spycraft.mission.metHint'}}"><input type="checkbox" name="objectives.{{index}}.done" {{checked done}}> {{localize "spycraft.mission.met"}}</label></td>{{/if}}
 					<td><a class="spycraft-icon" data-action="deleteRow" data-list="objectives" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a></td>
 				</tr>
 				{{else}}
@@ -150,6 +156,10 @@
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.mission.baseXp"}} <span class="spycraft-stat__value">{{base}}</span></h2>
+		<div class="spycraft-ledger__row">
+			<label data-tooltip="{{localize 'spycraft.mission.distributionHint'}}">{{localize "spycraft.mission.distribution"}} <select name="distribution">{{selectOptions distributionOptions selected=ledger.distribution localize=true}}</select></label>
+			{{#if tracksDone}}<span class="spycraft-tag">{{localize "spycraft.mission.earned" xp=earned}}</span>{{/if}}
+		</div>
 		<ul class="spycraft-ledger__parts">
 			{{#each parts}}<li>{{label}} <strong>{{value}}</strong></li>{{/each}}
 		</ul>
