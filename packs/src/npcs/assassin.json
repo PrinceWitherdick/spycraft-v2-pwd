@@ -83,7 +83,7 @@
 			},
 			"ammo": 0
 		},
-		"xpAdjustment": 4,
+		"xpAdjustment": 0,
 		"vitality": {
 			"damage": 0
 		},
@@ -142,6 +142,48 @@
 			"folder": null
 		},
 		{
+			"_id": "575dc3e6d863aca3",
+			"name": "Garrote Basics",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>With a readied garrote, your threat range on skill checks for the Grapple action rises by 2, and any opponent you successfully hold is automatically mute.</p><p><strong>Stalking Stance (Stance):</strong> You get +3 on Sneak checks made during combat, but you can move no more than 20 ft. per round.</p><p><strong>Tighten the Noose (Grapple Trick):</strong> When you score a threat or critical hit against an opponent you're holding, the target immediately starts making Fortitude saves as though it had already been holding its breath for a number of rounds equal to twice its Constitution score. This goes on until you let go, the target breaks free of the hold, or the target dies.</p>",
+				"source": "Spycraft 2.0 Rulebook p180",
+				"tree": "meleeCombat",
+				"prerequisites": "Proficiency (Blunt)",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!f90c50e87bee8929.575dc3e6d863aca3",
+			"folder": null
+		},
+		{
+			"_id": "888311c594c0bebd",
+			"name": "Knife Basics",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>Drawing a knife is a free action for you, and every knife you carry counts as readied.</p><p><strong>Circling Stance (Stance):</strong> When you make a melee attack in this stance while at least 1 adjacent square is unoccupied, the target's dodge bonus to Defense is halved (rounded up) against it. Once the attack is resolved, you shift into an empty adjacent square you pick; this move is automatic.</p><p><strong>Between the Ribs (Trick):</strong> As a full action, make a Standard Attack with a knife; a hit deals 1 die of sneak attack damage.</p>",
+				"source": "Spycraft 2.0 Rulebook p181",
+				"tree": "meleeCombat",
+				"prerequisites": "Proficiency (Edged)",
+				"waived": false
+			},
+			"effects": [],
+			"sort": 400,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!f90c50e87bee8929.888311c594c0bebd",
+			"folder": null
+		},
+		{
 			"_id": "e4bbeb2877fd53d9",
 			"name": "Traceless",
 			"type": "feat",
@@ -154,7 +196,7 @@
 				"waived": false
 			},
 			"effects": [],
-			"sort": 300,
+			"sort": 500,
 			"ownership": {
 				"default": 0
 			},

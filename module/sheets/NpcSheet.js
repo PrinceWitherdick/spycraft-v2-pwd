@@ -1,20 +1,27 @@
 import { playerAgents } from "../actions/action-dice.js";
 import { rollJoinCombat, setDisposition } from "../actions/disposition.js";
+import { campaignRecordContext } from "./campaign-context.js";
+import { combatantOf } from "../actions/initiative.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
+import { commandAnimal, feralRage, promoteNpc, rollPresence, spendNpcReputation, stopGuarding, swarmAttack } from "../actions/npc-play.js";
+import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
-import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, startingEquipment } from "../rules/npc.js";
+import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
 import {
+	ANIMAL_COMMANDS,
 	ENTRY_QUALITIES,
 	NATURAL_ATTACKS,
 	NPC_QUALITIES,
+	PRESENCE_QUALITIES,
 	SEEK_TARGETS,
 	TERRAINS,
 	naturalAttack,
-	qualityXp
+	qualityXp,
+	squadSize
 } from "../rules/npc-qualities.js";
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
@@ -59,7 +66,8 @@ function lists() {
 			list("damageType", Object.keys(DAMAGE_KINDS), "spycraft.damageTypes"),
 			list("terrain", TERRAINS, "spycraft.npc.terrains"),
 			list("seekTarget", SEEK_TARGETS, "spycraft.npc.seekTargets"),
-			list("naturalAttack", Object.keys(NATURAL_ATTACKS), "spycraft.npc.naturalAttacks")
+			list("naturalAttack", Object.keys(NATURAL_ATTACKS), "spycraft.npc.naturalAttacks"),
+			{ key: "quality", options: ENTRY_QUALITIES.map((value) => ({ value, label: qualityLabel(value) })) }
 		],
 		skillNames: Object.fromEntries(Object.keys(SKILLS).map((key) => [key, t(`spycraft.skills.${key}`)])),
 		categoryNames: Object.fromEntries(NPC_CATEGORIES.map((key) => [key, t(`spycraft.npc.categories.${key}`)])),
@@ -89,6 +97,16 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
+			rollPresence: NpcSheet.#onRollPresence,
+			captivate: NpcSheet.#onCaptivate,
+			command: NpcSheet.#onCommand,
+			stopGuard: NpcSheet.#onStopGuard,
+			swarm: NpcSheet.#onSwarm,
+			feral: NpcSheet.#onFeral,
+			promote: NpcSheet.#onPromote,
+			spendReputation: NpcSheet.#onSpendReputation,
+			deleteReputation: NpcSheet.#onDeleteReputation,
+			toggleMoved: NpcSheet.#onToggleMoved,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -174,6 +192,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			reward: this.#rewardRows(),
 			statBlock: this.#statBlock(),
 			combatStats: this.#combatStats(),
+			play: this.#playContext(),
 			reminders: [...new Set(system.qualities.map((entry) => entry.key))].filter((key) => NPC_QUALITIES[key])
 				.map((key) => ({ label: qualityLabel(key), hint: qualityHint(key) })),
 			combat: combatContext(actor),
@@ -193,6 +212,13 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const cell = (entry, kind) => [signed(entry.modifier), range(entry, kind)].filter(Boolean).join(" · ");
 		return {
 			immune: system.dispositionImmune,
+			// A villain's shifts toward characters this scene, instead of a disposition (p460).
+			personal: (system.personalShifts ?? []).map((entry) => ({
+				name: game.actors.get(entry.actor)?.name ?? entry.actor, level: signed(entry.level)
+			})),
+			// Black and white's nature (p408), and whether the GC made it immune to bribes (p123).
+			nature: campaignRecordContext(this.actor).nature,
+			honorable: system.honorable,
 			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
 			rows: playerAgents().map((agent) => {
 				const key = system.dispositionToward(agent.id);
@@ -214,19 +240,87 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		};
 	}
 
+	/**
+	 * What the NPC's qualities let it do in play (p400, p447–454): presence
+	 * saves, a trained animal's commands, a swarm, a feral rage, promotion and
+	 * Reputation, with the toggles and numbers they read.
+	 */
+	#playContext() {
+		const actor = this.actor;
+		const system = actor.system;
+		const traits = new Set(system.traits ?? []);
+		const owner = actor.isOwner;
+		const button = (action, label, icon, extra = {}) => ({ action, label, icon, disabled: !owner, ...extra });
+		const name = (key) => qualityLabel(key);
+		const combat = combatantOf(actor)?.combat;
+		const buttons = [
+			...Object.keys(PRESENCE_QUALITIES).filter((key) => traits.has(key)).map((key) => button("rollPresence", t("spycraft.npc.play.presence", { quality: name(key) }),
+				"fa-solid fa-ghost", { quality: key, hint: t("spycraft.npc.play.presenceHint", { dc: system.fearDc }) })),
+			...(traits.has("captivating") ? [button("captivate", t("spycraft.npc.play.captivate"), "fa-solid fa-heart", { hint: t("spycraft.npc.play.captivateHint") })] : []),
+			...Object.keys(ANIMAL_COMMANDS).filter((key) => traits.has(key)).map((key) => button("command", name(key), "fa-solid fa-bullhorn",
+				{ quality: key, hint: qualityHint(key) })),
+			...(system.guard?.scene ? [button("stopGuard", t("spycraft.npc.play.stopGuard"), "fa-solid fa-shield-dog")] : []),
+			...(traits.has("swarm") ? [button("swarm", t("spycraft.npc.play.swarm"), "fa-solid fa-bugs", { hint: qualityHint("swarm") })] : []),
+			...(traits.has("feral") ? [button("feral", t("spycraft.npc.play.feral"), "fa-solid fa-face-angry", {
+				hint: qualityHint("feral"), disabled: !owner || Boolean(combat && system.feralCombat === combat.id)
+			})] : []),
+			...(game.user.isGM && system.category !== "special" && !system.promoted
+				? [button("promote", t("spycraft.npc.play.promote"), "fa-solid fa-arrow-up", { hint: t("spycraft.npc.play.promoteHint") })] : []),
+			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") })
+		];
+		const party = playerAgents();
+		const agents = [{ value: "", label: t("spycraft.npc.play.nobody") }, ...party.map((agent) => ({ value: agent.id, label: agent.name }))];
+		const lines = [];
+		if (system.promoted) lines.push(t("spycraft.npc.play.promotedLine"));
+		if (system.disguised) lines.push(t("spycraft.npc.play.disguisedLine"));
+		const squad = squadSize(traits, party.length);
+		if (squad) lines.push(t("spycraft.npc.play.squad", { count: squad }));
+		const { senses } = system;
+		if (senses?.hearing) lines.push(t("spycraft.npc.play.hearing", { feet: senses.hearing }));
+		if (senses?.scent) lines.push(t("spycraft.npc.play.scent", { feet: senses.scent }));
+		if (senses?.vision) lines.push(t("spycraft.npc.play.vision", { feet: senses.vision }));
+		if (senses?.breath) lines.push(t("spycraft.npc.play.breath", { minutes: senses.breath }));
+		if (system.foil) lines.push(t("spycraft.npc.play.foil", { modifier: signed(system.foil) }));
+		if (system.guard?.scene) lines.push(t("spycraft.npc.play.guarding"));
+		return {
+			buttons,
+			lines,
+			alternate: traits.has("alternateIdentity") || system.alternateForm,
+			camouflaged: traits.has("camouflaged"),
+			terrainLabel: t("spycraft.npc.play.inTerrain", {
+				terrains: (system.terrains ?? []).map((key) => (TERRAINS.includes(key) ? t(`spycraft.npc.terrains.${key}`) : key)).join(", ")
+			}),
+			clumsy: traits.has("clumsy"),
+			moved: movedThisRound(actor),
+			inCombat: Boolean(combat?.started),
+			animal: system.animal,
+			agentOptions: agents,
+			construct: system.constructCondition !== null && system.constructCondition !== undefined,
+			constructState: system.constructCondition ? t(`spycraft.damage.item.${system.constructCondition}`) : "",
+			reputation: system.reputationCosts.map((entry, index) => ({
+				index,
+				line: t("spycraft.npc.reputation.line", {
+					what: entry.label || t("spycraft.npc.reputation.something"), cost: entry.cost, xp: reputationXp(entry.cost),
+					exposure: t(`spycraft.mission.exposure.${entry.exposure}`)
+				})
+			}))
+		};
+	}
+
 	/** The header: type, Threat Level, XP and anything to check. */
 	#headerContext() {
 		const system = this.actor.system;
 		const { met, used } = system.threatLevels;
 		const type = [t(`spycraft.npc.categories.${system.category}`)];
+		if (system.promoted) type.push(t("spycraft.npc.promotedTag"));
 		if (system.villain !== "standard") type.push(t(`spycraft.npc.villains.${system.villain}`));
 		return {
 			typeLine: type.join(", "),
 			levelLine: t("spycraft.npc.usedLevel", { value: used }),
 			levelHint: t("spycraft.npc.usedLevelHint", { met }),
-			xpHint: system.special
-				? t("spycraft.npc.xpMission", { xp: system.xp.total, mission: system.xp.mission })
-				: t("spycraft.npc.xpLine", { xp: system.xp.total }),
+			xpHint: system.xp.perScene ? t("spycraft.npc.xpPerScene", { xp: system.xp.total, mission: system.xp.mission })
+				: system.special ? t("spycraft.npc.xpMission", { xp: system.xp.total, mission: system.xp.mission })
+					: t("spycraft.npc.xpLine", { xp: system.xp.total }),
 			damageSave: signed(system.damageSaveTotal),
 			warnings: system.warnings.map(({ key, data = {} }) => t(`spycraft.npc.warnings.${key}`, {
 				...data,
@@ -274,6 +368,9 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			value: entry.choice,
 			xp: signed(qualityXp(entry)),
 			attack: attack ? [attack.damage, attack.errorThreat, attack.qualities].filter(Boolean).join(" · ") : "",
+			// A removable quality's item may be lost, and its quality with it (p450).
+			removable: entry.key === "removableQuality",
+			lost: Boolean(entry.lost),
 			canMakeWeapon: this.isEditable && Boolean(attack?.damage)
 		};
 	}
@@ -315,8 +412,9 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			{ label: label("gear"), value: signed(xp.gear.total) },
 			{ label: label("qualities"), value: signed(xp.qualities) },
 			...(xp.floored ? [{ label: label("floored"), value: Math.ceil(xp.base / 2) }] : []),
+			...(xp.reputation ? [{ label: label("reputation"), value: signed(xp.reputation) }] : []),
 			{ label: label("total"), value: xp.total },
-			...(special ? [{ label: label("mission"), value: xp.mission }] : [])
+			...(special ? [{ label: label(xp.perScene ? "perScene" : "mission"), value: xp.mission }] : [])
 		];
 	}
 
@@ -476,6 +574,50 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onJoinCombat() {
 		await rollJoinCombat(this.actor);
+	}
+
+	static async #onRollPresence(_event, target) {
+		await rollPresence(this.actor, { quality: target.dataset.quality });
+	}
+
+	static async #onCaptivate() {
+		await rollPresence(this.actor, { quality: "captivating", action: true });
+	}
+
+	static async #onCommand(_event, target) {
+		await commandAnimal(this.actor, target.dataset.quality);
+	}
+
+	static async #onStopGuard() {
+		await stopGuarding(this.actor);
+	}
+
+	static async #onSwarm() {
+		await swarmAttack(this.actor);
+	}
+
+	static async #onFeral() {
+		await feralRage(this.actor);
+	}
+
+	static async #onPromote() {
+		await promoteNpc(this.actor);
+	}
+
+	static async #onSpendReputation() {
+		await spendNpcReputation(this.actor);
+	}
+
+	static async #onDeleteReputation(_event, target) {
+		const index = NpcSheet.#index(target);
+		await this.#changeList("reputationCosts", (list) => list.filter((_, other) => other !== index));
+	}
+
+	/** The GC's say on whether a clumsy NPC has moved this round (p448), when the move hook couldn't tell. */
+	static async #onToggleMoved() {
+		const combatant = combatantOf(this.actor);
+		if (!combatant?.combat?.started) return;
+		await combatant.update({ "system.moved": movedThisRound(this.actor) ? 0 : 1 });
 	}
 
 	/**

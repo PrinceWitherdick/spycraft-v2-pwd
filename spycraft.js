@@ -22,6 +22,7 @@ import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
 import { importStatBlock } from "./module/actions/npc.js";
+import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { rollSave } from "./module/actions/save.js";
 import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
@@ -155,6 +156,7 @@ Hooks.once("init", () => {
 	registerImportMacro();
 	registerOrganizations();
 	registerContacts();
+	registerNpcPlay();
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {

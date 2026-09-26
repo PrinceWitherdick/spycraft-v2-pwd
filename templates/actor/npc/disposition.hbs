@@ -42,5 +42,24 @@
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.disposition.noAgents"}}</p>
 		{{/if}}
+		{{#if disposition.personal.length}}
+		<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.disposition.personalHint'}}">{{localize "spycraft.disposition.personalTitle"}}</h3>
+		<ul class="spycraft-disposition__personal">
+			{{#each disposition.personal}}<li>{{name}} <strong>{{level}}</strong></li>{{/each}}
+		</ul>
+		{{/if}}
+		<div class="spycraft-disposition__campaign">
+			{{#if disposition.nature}}
+			<label data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">
+				{{localize "spycraft.campaign.nature"}}
+				<select name="system.nature">{{selectOptions disposition.nature.options selected=disposition.nature.selected localize=true}}</select>
+			</label>
+			{{/if}}
+			{{#if @root.isGM}}
+			<label data-tooltip="{{localize 'spycraft.campaign.honorableHint'}}">
+				<input type="checkbox" name="system.honorable" {{checked disposition.honorable}}> {{localize "spycraft.campaign.honorableNpc"}}
+			</label>
+			{{/if}}
+		</div>
 	</section>
 </section>

@@ -1,0 +1,18 @@
+<div class="spycraft-npc-swarm-dialog">
+	<p class="hint">{{localize "spycraft.npc.swarm.hint"}}</p>
+	<div class="form-group">
+		<label for="spycraft-swarm-weapon">{{localize "spycraft.npc.swarm.weapon"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-swarm-weapon" name="weapon">
+				{{selectOptions weaponOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-swarm-squares">{{localize "spycraft.npc.swarm.squares"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-swarm-squares" type="number" name="squares" value="{{squares}}" min="0" max="16" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.npc.swarm.squaresHint"}}</p>
+	</div>
+</div>

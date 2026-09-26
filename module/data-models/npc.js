@@ -2,10 +2,12 @@ import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "../rules/disposition.js";
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
-import { NPC_QUALITIES } from "../rules/npc-qualities.js";
+import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
+import { EXPOSURE } from "../rules/mission.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
-import { countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import { attributeDamageField, countField, exposureField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
+import { natureField, personalShiftsField } from "./campaign-fields.js";
 
 const fields = foundry.data.fields;
 
@@ -55,7 +57,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			qualities: new fields.ArrayField(new fields.SchemaField({
 				key: new fields.StringField({ required: true, blank: false, initial: "aquatic" }),
 				rank: signedField(1),
-				choice: textField()
+				choice: textField(),
+				// A removable quality's item is lost, taking the quality it names with it (p450).
+				lost: new fields.BooleanField({ initial: false })
 			})),
 			// The skilled quality (p452): one entry per skill.
 			skilled: new fields.ArrayField(new fields.SchemaField({
@@ -79,16 +83,60 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Standard NPCs and animals: damage this scene, which sets the Damage save's DC, and failures tough absorbed (p334).
 			sceneDamage: countField(),
 			toughUsed: countField(),
+			// A standard construct's failed Damage saves, which break and destroy it as an item's do (p449, p226).
+			failedSaves: countField(),
 			stress: countField(),
 			subdual: countField(),
 			injuries: injuriesField(),
+			// Promoted to a special NPC for the mission by the GC's 2 action dice (p400).
+			promoted: new fields.BooleanField({ initial: false }),
+			// In its alternate identity or form (p448).
+			alternateForm: new fields.BooleanField({ initial: false }),
+			// Standing in a terrain it's camouflaged for (p448).
+			inTerrain: new fields.BooleanField({ initial: true }),
+			// Reputation costs of abilities and resources it used this mission, and the exposure each counts as (p454).
+			reputationCosts: new fields.ArrayField(new fields.SchemaField({
+				cost: countField({ initial: 1 }),
+				exposure: new fields.StringField({ required: true, initial: "incidents", choices: Object.keys(EXPOSURE) }),
+				label: textField()
+			})),
+			// Saves made against its captivating, fearsome or horrific quality (npc-qualities.js PresenceRecord).
+			presence: new fields.ArrayField(new fields.SchemaField({
+				actor: new fields.StringField({ required: true, blank: false }),
+				quality: new fields.StringField({ required: true, initial: "fearsome", choices: Object.keys(PRESENCE_QUALITIES) }),
+				scope: new fields.StringField({ required: true, initial: "scene", choices: ["mission", "scene"] }),
+				resisted: new fields.BooleanField({ initial: false })
+			})),
+			// The combat it last raged in, for feral (p449).
+			feralCombat: textField(),
+			// An animal's trainer, who gives its commands, and its rider (p447–453), by actor id.
+			trainer: textField(),
+			rider: textField(),
+			// Where it guards on command (p449); an empty scene is no guard.
+			guard: new fields.SchemaField({
+				scene: textField(),
+				x: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+				y: new fields.NumberField({ required: true, nullable: false, initial: 0 })
+			}),
+			// Attribute damage (p19), and the cold and heat still being endured, which deal it (p336, p339).
+			attributeDamage: attributeDamageField(),
+			exposure: exposureField(),
 			// How it feels about each agent, by actor id (p459); `start` is where the mission began, which
 			// no shift may move more than 2 grades from.
 			dispositions: new fields.ArrayField(new fields.SchemaField({
 				actor: new fields.StringField({ required: true, blank: false }),
 				grade: new fields.StringField({ required: true, initial: DEFAULT_DISPOSITION, choices: DISPOSITION_ORDER }),
-				start: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...DISPOSITION_ORDER] })
+				start: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...DISPOSITION_ORDER] }),
+				// Grades gained only until the mission ends, as a Triumph's are (p99).
+				temporary: signedField(),
+				// The session in which a Triumph last moved this special NPC toward the agent, once a session (p99).
+				triumphSession: countField()
 			})),
+			// A villain has no disposition; shifts give others bonuses against it instead, until the scene ends (p460).
+			personalShifts: personalShiftsField(),
+			// Black and white's nature (p408), and whether the GC has made it immune to bribes (p123).
+			nature: natureField(),
+			honorable: new fields.BooleanField({ initial: false }),
 			// The organization it belongs to (p391), whose turning points help its boosts (p392).
 			organization: membershipField(),
 			notes: htmlField(),
@@ -203,7 +251,12 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			conditions: [...(this.parent.statuses ?? [])],
 			stress: this.stress,
 			subdual: this.subdual,
-			injuries: this.injuries
+			injuries: this.injuries,
+			attributeDamage: this.attributeDamage,
+			promoted: this.promoted,
+			alternateForm: this.alternateForm,
+			reputationCosts: this.reputationCosts,
+			failedSaves: this.failedSaves
 		});
 		const { attributes, vitality, wounds, ...rest } = derived;
 		for (const key of ATTRIBUTES) Object.assign(this.attributes[key], attributes[key]);

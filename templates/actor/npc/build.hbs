@@ -72,6 +72,9 @@
 						<input type="text" name="system.qualities.{{index}}.choice" value="{{value}}" {{#if list}}list="{{@root.rootId}}-choice-{{list}}"{{/if}} placeholder="{{localize 'spycraft.npc.choice'}}" aria-label="{{label}}: {{localize 'spycraft.npc.choice'}}">
 						{{/if}}
 						{{#if attack}}<span class="spycraft-muted">{{attack}}</span>{{/if}}
+						{{#if removable}}
+						<label data-tooltip="{{localize 'spycraft.npc.itemLostHint'}}"><input type="checkbox" name="system.qualities.{{index}}.lost" {{checked lost}}> {{localize "spycraft.npc.itemLost"}}</label>
+						{{/if}}
 					</td>
 					<td class="spycraft-strong">{{xp}}</td>
 					<td class="spycraft-row-buttons">

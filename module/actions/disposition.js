@@ -7,6 +7,7 @@ import {
 	dispositionOrNeutral,
 	dispositionSteps,
 	joinsCombat,
+	newMissionDisposition,
 	shiftDisposition,
 	strongestDisposition
 } from "../rules/disposition.js";
@@ -43,7 +44,7 @@ export async function setDisposition(npc, agentId, grade, { force = false } = {}
 		target = shifted.grade;
 	}
 	if (target === current) return null;
-	const entry = { actor: agentId, grade: target, start };
+	const entry = { ...(index >= 0 ? entries[index] : {}), actor: agentId, grade: target, start };
 	if (index >= 0) entries[index] = entry;
 	else entries.push(entry);
 	await npc.update({ "system.dispositions": entries });
@@ -56,10 +57,11 @@ export async function setDisposition(npc, agentId, grade, { force = false } = {}
  */
 export async function startMissionDispositions() {
 	if (!game.user.isGM) return;
+	// A Triumph's shift lasts only until the mission ends (p99).
 	const reset = (actor) => {
 		const entries = actor.system._source.dispositions ?? [];
-		if (!entries.some((entry) => entry.start)) return null;
-		return { "system.dispositions": entries.map((entry) => ({ ...entry, start: "" })) };
+		if (!entries.some((entry) => entry.start || entry.temporary)) return null;
+		return { "system.dispositions": entries.map(newMissionDisposition) };
 	};
 	const updates = game.actors.filter((actor) => actor.type === "npc").flatMap((actor) => {
 		const change = reset(actor);
@@ -110,13 +112,15 @@ export async function rollJoinCombat(npc) {
 	const grade = strongestDisposition(agents.map((agent) => npc.system.dispositionToward(agent.id)));
 	const toward = agents.filter((agent) => npc.system.dispositionToward(agent.id) === grade).map((agent) => agent.name).join(", ");
 	const roll = await new Roll("1d20").evaluate();
-	const joins = joinsCombat(grade, roll.total);
+	// A foil's decision rolls take its modifier, −5 to +5 (p449).
+	const result = roll.total + (npc.system.foil ?? 0);
+	const joins = joinsCombat(grade, result);
 	const key = joins ? "spycraft.disposition.joins" : "spycraft.disposition.staysOut";
 	await postNote(npc, t(key, {
 		name: npc.name,
 		grade: t(`spycraft.disposition.grades.${grade}`),
 		toward: toward || "—",
 		target: DISPOSITIONS[grade].combat.join,
-		roll: roll.total
+		roll: result
 	}), { rolls: [roll], mode: "gm" });
 }

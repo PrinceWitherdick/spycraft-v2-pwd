@@ -1,0 +1,10 @@
+<div class="spycraft-disposition-shift">
+	<p>{{localize "spycraft.disposition.shiftPrompt" name=name roller=roller}}</p>
+	<div class="form-group">
+		<label for="spycraft-disposition-steps">{{localize "spycraft.disposition.shiftBy"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-disposition-steps" name="steps">{{selectOptions stepOptions selected=1 valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		{{#if personal}}<p class="hint">{{localize "spycraft.disposition.personalHint"}}</p>{{/if}}
+	</div>
+</div>
