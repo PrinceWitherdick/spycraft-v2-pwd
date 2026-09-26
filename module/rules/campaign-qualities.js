@@ -8,6 +8,7 @@
  */
 
 import { DIE_STEPS } from "./action-dice.js";
+import { CQB_RANGE } from "./combat.js";
 import { MAX_LEVEL } from "./core-tables.js";
 
 /**
@@ -24,47 +25,47 @@ import { MAX_LEVEL } from "./core-tables.js";
 /** @type {Record<string, CampaignQuality>} */
 export const CAMPAIGN_QUALITIES = Object.freeze({
 	bigBudget: { xp: 0, gcDice: null, seasons: true, applied: true, page: 408 },
-	blackAndWhite: { xp: 0, gcDice: null, page: 408 },
+	blackAndWhite: { xp: 0, gcDice: null, applied: true, page: 408 },
 	bleak: { xp: 75, gcDice: null, applied: true, page: 408 },
-	blockbuster: { xp: 0, gcDice: 2, page: 408 },
-	bloodbath: { xp: 0, gcDice: 2, page: 408 },
-	bottomlessClip: { xp: -25, gcDice: 1, page: 408 },
+	blockbuster: { xp: 0, gcDice: 2, applied: true, page: 408 },
+	bloodbath: { xp: 0, gcDice: 2, applied: true, page: 408 },
+	bottomlessClip: { xp: -25, gcDice: 1, applied: true, page: 408 },
 	bulletproof: { xp: -75, gcDice: 1, applied: true, page: 408 },
 	cakewalk: { xp: -75, gcDice: 1, applied: true, page: 408 },
-	catchPhrase: { xp: -25, gcDice: 1, page: 408 },
-	theCircuit: { xp: 0, gcDice: null, seasons: true, feats: "chase", page: 408 },
-	clandestine: { xp: 0, gcDice: null, seasons: true, feats: "covert", page: 408 },
+	catchPhrase: { xp: -25, gcDice: 1, applied: true, page: 408 },
+	theCircuit: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "chase", page: 408 },
+	clandestine: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "covert", page: 408 },
 	comedyOfErrors: { xp: 75, gcDice: 3, applied: true, page: 408 },
 	commonSpectacle: { xp: -25, gcDice: null, seasons: true, applied: true, page: 408 },
 	corrupt: { xp: -25, gcDice: 1, applied: true, page: 408 },
 	diplomatic: { xp: -25, gcDice: 1, applied: true, page: 408 },
-	eliteOps: { xp: 0, gcDice: null, seasons: true, feats: "basicSkill", page: 408 },
+	eliteOps: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "basicSkill", page: 408 },
 	faction: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
 	fastAttributes: { xp: -75, gcDice: null, seasons: true, applied: true, page: 409 },
 	fastFeats: { xp: -50, gcDice: null, seasons: true, applied: true, page: 409 },
 	fastGrowth: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
 	fastInterests: { xp: -25, gcDice: null, seasons: true, applied: true, page: 409 },
 	fastProficiencies: { xp: -25, gcDice: null, seasons: true, applied: true, page: 409 },
-	featPurchase: { xp: 0, gcDice: null, seasons: true, page: 409 },
+	featPurchase: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
 	fragile: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
 	freelance: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
-	gladiators: { xp: 0, gcDice: null, seasons: true, page: 409 },
-	theGreatGame: { xp: 0, gcDice: null, seasons: true, feats: "tradecraft", page: 409 },
+	gladiators: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
+	theGreatGame: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "tradecraft", page: 409 },
 	gritty: { xp: 100, gcDice: 4, applied: true, page: 409 },
-	guerillaWarfare: { xp: 0, gcDice: null, seasons: true, feats: "terrain", page: 409 },
+	guerillaWarfare: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "terrain", page: 409 },
 	gunmen: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
-	historical: { xp: 0, gcDice: null, seasons: true, page: 409 },
-	hybrid: { xp: 0, gcDice: null, seasons: true, page: 409 },
+	historical: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
+	hybrid: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
 	jackOfAllTrades: { xp: 0, gcDice: null, seasons: true, applied: true, page: 409 },
-	theMarket: { xp: 0, gcDice: null, seasons: true, feats: "gear", page: 409 },
+	theMarket: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "gear", page: 409 },
 	mellow: { xp: -75, gcDice: null, applied: true, page: 409 },
-	mercenary: { xp: 0, gcDice: null, seasons: true, feats: "basicCombat", page: 410 },
-	modular: { xp: 0, gcDice: null, seasons: true, page: 410 },
+	mercenary: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "basicCombat", page: 410 },
+	modular: { xp: 0, gcDice: null, seasons: true, applied: true, page: 410 },
 	omniCompetent: { xp: -100, gcDice: 1, applied: true, page: 410 },
-	paranoid: { xp: 0, gcDice: 2, page: 410 },
+	paranoid: { xp: 0, gcDice: 2, applied: true, page: 410 },
 	rareSpectacle: { xp: 25, gcDice: 4, applied: true, page: 410 },
-	revolvingDoor: { xp: 0, gcDice: null, seasons: true, page: 410 },
-	routine: { xp: 0, gcDice: null, seasons: true, page: 410 },
+	revolvingDoor: { xp: 0, gcDice: null, seasons: true, applied: true, page: 410 },
+	routine: { xp: 0, gcDice: null, seasons: true, applied: true, page: 410 },
 	shoeStringBudget: { xp: 0, gcDice: null, seasons: true, applied: true, page: 410 },
 	slowAttributes: { xp: 75, gcDice: null, seasons: true, applied: true, page: 410 },
 	slowFeats: { xp: 50, gcDice: null, seasons: true, applied: true, page: 410 },
@@ -73,16 +74,16 @@ export const CAMPAIGN_QUALITIES = Object.freeze({
 	slowProficiencies: { xp: 25, gcDice: null, seasons: true, applied: true, page: 410 },
 	smallScreen: { xp: 25, gcDice: null, seasons: true, applied: true, page: 410 },
 	soap: { xp: 0, gcDice: null, seasons: true, applied: true, page: 410 },
-	speedFrame: { xp: -25, gcDice: 1, page: 410 },
+	speedFrame: { xp: -25, gcDice: 1, applied: true, page: 410 },
 	spirited: { xp: -50, gcDice: null, applied: true, page: 410 },
-	strangeProvidence: { xp: 0, gcDice: null, seasons: true, feats: "chance", page: 410 },
-	styleOverSubstance: { xp: 0, gcDice: null, seasons: true, feats: "style", page: 410 },
+	strangeProvidence: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "chance", page: 410 },
+	styleOverSubstance: { xp: 0, gcDice: null, seasons: true, applied: true, feats: "style", page: 410 },
 	subtle: { xp: -50, gcDice: 2, applied: true, page: 410 },
 	tense: { xp: 75, gcDice: 3, applied: true, page: 410 },
-	thriller: { xp: 25, gcDice: null, page: 410 },
+	thriller: { xp: 25, gcDice: null, applied: true, page: 410 },
 	violent: { xp: 50, gcDice: 2, applied: true, page: 410 },
 	virtuous: { xp: 25, gcDice: 1, applied: true, page: 410 },
-	wireFu: { xp: -25, gcDice: 1, page: 410 }
+	wireFu: { xp: -25, gcDice: 1, applied: true, page: 410 }
 });
 
 /**
@@ -261,6 +262,22 @@ export const PROGRESSIONS = Object.freeze({
  * @property {number} fallingDamage      Falling damage multiplier for player and special characters.
  * @property {number} money              Historical money multiplier.
  * @property {string[]} featTrees        Trees any feat choice may be spent on.
+ * @property {number} natureBonus        Black and white's bonus against a character of the opposite nature.
+ * @property {boolean} saveNegates       A player character's successful save for half resists the effect entirely (blockbuster).
+ * @property {boolean} interruptedBlasts An explosion's damage grows when its increments are interrupted; not under blockbuster.
+ * @property {boolean} autoCriticals     A player or special character's threat on a hit is a critical unless they pay 1 die (bloodbath).
+ * @property {number|null} bottomlessStockpile Weapons whose stockpile holds this many shots or more never run out.
+ * @property {boolean} catchPhrase
+ * @property {number} featPurchase       XP per Career Level a feat costs at a mission's end; 0 when feats can't be bought.
+ * @property {string[]} rangedDefenseTrees Trees whose feats each add 1 to Defense against ranged attacks (gladiators).
+ * @property {boolean} noStandOffJoin    Nobody may interrupt or join a Stand Off.
+ * @property {boolean} aimWhileMoving    Aim and Brace survive movement short of a Run (gunmen).
+ * @property {number|null} year          The historical quality's year.
+ * @property {number} modularFeatCost    Attribute points a feat costs at creation, or a feat choice given up returns (modular).
+ * @property {{surprise: number, persuade: number}} paranoid Morale modifiers: surprise checks, and checks to shift or convince.
+ * @property {{reputation: number, netWorth: number}|null} revival A fallen agent's price to return next mission (revolving door).
+ * @property {boolean} cakewalkPicks     Each agent picks checks up to their Int modifier each Intel Phase.
+ * @property {boolean} honorableBribes   The GC may spend dice to make a bribe's target honorable; not under corrupt.
  */
 
 /** The effects with no quality in play. */
@@ -327,9 +344,271 @@ export function campaignEffects(keys, { year = null } = {}) {
 		complexChallenges: pick([["speedFrame", -1], ["thriller", 1]], 0),
 		fallingDamage: has("wireFu") ? 0.5 : 1,
 		money: has("historical") ? historicalMultiplier(year) : 1,
-		featTrees: active.map((key) => CAMPAIGN_QUALITIES[key].feats).filter(Boolean)
+		featTrees: active.map((key) => CAMPAIGN_QUALITIES[key].feats).filter(Boolean),
+		natureBonus: has("blackAndWhite") ? 2 : 0,
+		saveNegates: has("blockbuster"),
+		interruptedBlasts: !has("blockbuster"),
+		autoCriticals: has("bloodbath"),
+		bottomlessStockpile: has("bottomlessClip") ? 5 : null,
+		catchPhrase: has("catchPhrase"),
+		featPurchase: has("featPurchase") ? 1000 : 0,
+		rangedDefenseTrees: has("gladiators") ? ["meleeCombat", "unarmedCombat"] : [],
+		noStandOffJoin: has("gladiators"),
+		aimWhileMoving: has("gunmen"),
+		year: has("historical") && Number.isFinite(year) ? year : null,
+		modularFeatCost: has("modular") ? 2 : 0,
+		paranoid: has("paranoid") ? { surprise: 4, persuade: -4 } : { surprise: 0, persuade: 0 },
+		revival: has("revolvingDoor") ? { reputation: 200, netWorth: 10000000 } : null,
+		cakewalkPicks: has("cakewalk"),
+		honorableBribes: !has("corrupt")
 	};
 }
+
+
+/**
+ * Where CQB Range ends (p329): 30 ft., or where gladiators (20 ft.) or gunmen
+ * (60 ft.) put it (p409).
+ * @param {CampaignEffects} effects
+ * @returns {number}
+ */
+export const cqbRange = (effects) => effects.cqb ?? CQB_RANGE;
+
+/**
+ * The range band a distance falls in (p329): Melee Range within Reach, CQB
+ * Range beyond it up to CQB's edge, and past that none.
+ * @param {number|null} feet
+ * @param {object} options
+ * @param {number} options.reach
+ * @param {number} [options.cqb=CQB_RANGE]
+ * @returns {"melee"|"cqb"|"long"|null} Null when the distance isn't known.
+ */
+export function rangeBand(feet, { reach, cqb = CQB_RANGE }) {
+	if (!(feet > 0)) return null;
+	if (feet <= reach) return "melee";
+	return feet <= cqb ? "cqb" : "long";
+}
+
+/**
+ * Black and white's bonus (p408): +2 to an action or attack meant to harm or
+ * hinder a character of the opposite nature. Either one without a nature gets nothing.
+ * @param {CampaignEffects} effects
+ * @param {string} own    "good", "evil" or "".
+ * @param {string} target
+ * @returns {number}
+ */
+export function natureBonus(effects, own, target) {
+	if (!effects.natureBonus || !own || !target) return 0;
+	return own !== target ? effects.natureBonus : 0;
+}
+
+/**
+ * The shots a weapon's stockpile holds (p225, p321): a magazine, belt or drum
+ * weapon's load and each reload; an internal supply's load and its loose shots.
+ * @param {{shots: number, reloads: number, type: string}|null} option The ammo code picked.
+ * @returns {number}
+ */
+export function stockpileShots(option) {
+	if (!option) return 0;
+	return option.type === "supply" ? option.shots + option.reloads : option.shots * (option.reloads + 1);
+}
+
+/**
+ * Whether bottomless clip spares a weapon counting its shots (p408): one whose
+ * stockpile holds 5 shots or more.
+ * @param {CampaignEffects} effects
+ * @param {{shots: number, reloads: number, type: string}|null} option
+ * @returns {boolean}
+ */
+export const bottomlessClip = (effects, option) => effects.bottomlessStockpile != null && stockpileShots(option) >= effects.bottomlessStockpile;
+
+/**
+ * Catch phrase (p408): a morale bonus to Defense and Resist checks of twice
+ * the Charisma modifier, at least +1, for half the Career Level in rounds,
+ * rounded up (at least 1).
+ * @param {number} chaMod
+ * @param {number} careerLevel
+ * @returns {{bonus: number, rounds: number}}
+ */
+export function catchPhrase(chaMod, careerLevel) {
+	return { bonus: Math.max(1, 2 * chaMod), rounds: Math.max(1, Math.ceil(careerLevel / 2)) };
+}
+
+/**
+ * Whether a feat fits a feat choice (p408–410): a choice limited to one tree
+ * takes a feat of that tree, or of any tree a quality opens to every choice.
+ * @param {CampaignEffects} effects
+ * @param {string} tree       The feat's tree.
+ * @param {string} choiceTree The tree the choice is limited to; "" for any feat.
+ * @returns {boolean}
+ */
+export function featFitsChoice(effects, tree, choiceTree) {
+	if (!choiceTree || tree === choiceTree) return true;
+	return effects.featTrees.includes(tree);
+}
+
+/**
+ * Feat purchase (p409): at a mission's end an agent may give up 1,000 XP per
+ * Career Level for a feat, but not drop below the XP their level needs.
+ * @param {CampaignEffects} effects
+ * @param {object} input
+ * @param {number} input.xp
+ * @param {number} input.careerLevel
+ * @param {number} input.levelXp The XP the current Career Level needs, with fast or slow growth.
+ * @returns {{cost: number, allowed: boolean}}
+ */
+export function featPurchase(effects, { xp, careerLevel, levelXp }) {
+	const cost = effects.featPurchase * Math.max(1, careerLevel);
+	return { cost, allowed: effects.featPurchase > 0 && careerLevel > 0 && xp - cost >= levelXp };
+}
+
+/**
+ * Gladiators' bonus to Defense against ranged attacks (p409): 1 for each
+ * Melee Combat and Unarmed Combat feat.
+ * @param {CampaignEffects} effects
+ * @param {string[]} trees The character's feats' trees.
+ * @returns {number}
+ */
+export const rangedDefenseBonus = (effects, trees) => trees.filter((tree) => effects.rangedDefenseTrees.includes(tree)).length;
+
+/**
+ * An item's Caliber under historical (p409): one not yet introduced in the
+ * season's year counts as a gadget 1 Caliber higher, at most V.
+ * @param {CampaignEffects} effects
+ * @param {number} caliber
+ * @param {number|null} introduced The year the item came to be; null if always known.
+ * @returns {number}
+ */
+export function historicalCaliber(effects, caliber, introduced) {
+	if (effects.year == null || !Number.isFinite(introduced) || introduced <= effects.year) return caliber;
+	return Math.min(5, caliber + 1);
+}
+
+/**
+ * Checks paranoid changes (p410): Blend/Stealth and Sneak/Hide made for
+ * surprise, and checks to shift a disposition or talk someone into acting,
+ * as `skill.check` keys.
+ */
+export const PARANOID_SURPRISE_CHECKS = Object.freeze(["blend.stealth", "sneak.hide"]);
+export const PARANOID_PERSUADE_CHECKS = Object.freeze([
+	"impress.influence", "impress.performance", "impress.persuasion", "intimidate.coercion", "intimidate.domination",
+	"manipulate.slander", "networking.endorsement", "bureaucracy.bribe", "streetwise.bribe"
+]);
+
+/**
+ * Paranoid's morale modifier with a check (p410): +4 for a player or special
+ * character's surprise check, −4 for anyone's check to shift a disposition or
+ * talk someone into acting.
+ * @param {CampaignEffects} effects
+ * @param {object} input
+ * @param {string} input.skill
+ * @param {string|null} input.check
+ * @param {boolean} [input.surprise=false] Made to find who gets the surprise round.
+ * @param {boolean} [input.player=false]   A player or special character.
+ * @returns {number}
+ */
+export function paranoidModifier(effects, { skill, check, surprise = false, player = false }) {
+	const key = `${skill}.${check}`;
+	if (surprise && player && PARANOID_SURPRISE_CHECKS.includes(key)) return effects.paranoid.surprise;
+	if (PARANOID_PERSUADE_CHECKS.includes(key)) return effects.paranoid.persuade;
+	return 0;
+}
+
+/**
+ * Modular (p410): feats bought (positive) or feat choices given up
+ * (negative) at creation, and what that does to the point buy.
+ * @param {CampaignEffects} effects
+ * @param {number} traded
+ * @returns {{feats: number, points: number}}
+ */
+export function modularTrade(effects, traded) {
+	if (!effects.modularFeatCost) return { feats: 0, points: 0 };
+	const feats = Math.trunc(traded) || 0;
+	return { feats, points: -feats * effects.modularFeatCost };
+}
+
+/**
+ * Cakewalk's Intel-Phase picks (p408): up to the Int modifier's worth of
+ * checks, each with 2 less error range (never below 1) and no doubled time
+ * to take 10.
+ * @param {CampaignEffects} effects
+ * @param {number} intMod
+ * @returns {number}
+ */
+export const cakewalkLimit = (effects, intMod) => (effects.cakewalkPicks ? Math.max(0, intMod) : 0);
+
+/** A cakewalk pick's error range cut (p408). */
+export const CAKEWALK_ERROR = 2;
+
+/**
+ * An error range top after a cakewalk pick: 2 lower, never below 1 by the cut.
+ * @param {number} error
+ * @returns {number}
+ */
+export const cakewalkError = (error) => Math.max(Math.min(error, 1), error - CAKEWALK_ERROR);
+
+/**
+ * Revolving door (p410): what bringing a fallen agent back costs in the
+ * currency they track, scaled by historical money for Net Worth.
+ * @param {CampaignEffects} effects
+ * @param {"reputation"|"netWorth"} key
+ * @returns {number|null} Null when the quality isn't in play.
+ */
+export function revivalCost(effects, key) {
+	if (!effects.revival) return null;
+	return key === "netWorth" ? Math.round(effects.revival.netWorth * effects.money) : effects.revival.reputation;
+}
+
+/**
+ * How many more levels an agent may gain before the next mission (p409):
+ * 1 between missions, 2 under fast growth. No limit before the first mission.
+ * @param {CampaignEffects} effects
+ * @param {number} careerLevel
+ * @param {number|null} missionLevel The Career Level when the last mission paid out.
+ * @returns {number}
+ */
+export function levelsLeft(effects, careerLevel, missionLevel) {
+	if (missionLevel == null) return Infinity;
+	return Math.max(0, missionLevel + effects.levelsBetweenMissions - careerLevel);
+}
+
+/**
+ * A hit on a character after blockbuster and wire fu (p408, p410): a player
+ * character's successful save for half resists it entirely (null), and a
+ * player or special character's falling damage is halved, rounded down.
+ * @template {{amounts: number[], types?: string[], half?: boolean}} H
+ * @param {CampaignEffects} effects
+ * @param {H} hit
+ * @param {object} target
+ * @param {boolean} [target.player=false]
+ * @param {boolean} [target.special=false] A player or special character.
+ * @returns {H|null}
+ */
+export function campaignHit(effects, hit, { player = false, special = false } = {}) {
+	if (hit.half && player && effects.saveNegates) return null;
+	const falling = (hit.types ?? []).length > 0 && hit.types.every((type) => type === "falling");
+	if (falling && (player || special) && effects.fallingDamage !== 1) {
+		return { ...hit, amounts: hit.amounts.map((amount) => Math.floor(amount * effects.fallingDamage)) };
+	}
+	return hit;
+}
+
+/**
+ * The Challenges a Complex Task needs (p101, p410): speed-frame takes one off
+ * (never below 1), thriller adds one (past 10 if need be).
+ * @param {CampaignEffects} effects
+ * @param {number} challenges
+ * @returns {number}
+ */
+export const complexChallenges = (effects, challenges) => Math.max(1, challenges + effects.complexChallenges);
+
+/**
+ * A Lead Advantage's effect in a Dramatic Conflict (p410): 1 more under
+ * speed-frame, 1 less (never below 0) under thriller.
+ * @param {CampaignEffects} effects
+ * @param {number} value
+ * @returns {number}
+ */
+export const leadAdvantage = (effects, value) => Math.max(0, value + effects.leadAdvantage);
 
 /** The fixed vitality a level after the first gives under the fragile quality, by vitality die (p409). */
 export const FRAGILE_VITALITY = Object.freeze({ 8: 2, 10: 3, 12: 4 });
@@ -358,11 +637,20 @@ export function campaignDcShift(effects, { medicine = false } = {}) {
  * @returns {number|null}
  */
 export function campaignDc(dc, effects, options = {}) {
-	if (dc == null) return dc;
-	const { change } = campaignDcShift(effects, options);
-	if (!change) return dc;
-	const moved = dc + change;
-	return change < 0 ? Math.max(Math.min(dc, effects.skillDc.minimum), moved) : moved;
+	return moveDc(dc, campaignDcShift(effects, options));
+}
+
+/**
+ * A DC moved by a campaign shift (campaignDcShift): a cut never takes it
+ * below the minimum (or lower than it was).
+ * @param {number|null} dc
+ * @param {{change: number, minimum: number|null}|null|undefined} shift
+ * @returns {number|null}
+ */
+export function moveDc(dc, shift) {
+	if (dc == null || !shift?.change) return dc;
+	const moved = dc + shift.change;
+	return shift.change < 0 ? Math.max(Math.min(dc, shift.minimum ?? -Infinity), moved) : moved;
 }
 
 /**
@@ -375,17 +663,24 @@ export function campaignDc(dc, effects, options = {}) {
  * @param {string} check.skill
  * @param {string} check.attribute The check's key attribute.
  * @param {Record<string, number>} check.scores The roller's six scores.
- * @returns {{errorIncrease: number, errorLimit: number|null, triumphAt: number, noTake10: boolean, choices: {noCap: boolean, allActive: boolean, halvePenalties: boolean}}}
+ * @param {boolean} [check.picked=false] One of the roller's cakewalk picks this mission (p408).
+ * @returns {{errorIncrease: number, errorLimit: number|null, triumphAt: number, noTake10: boolean, take10Time: number,
+ *   cakewalk: boolean, choices: {noCap: boolean, allActive: boolean, halvePenalties: boolean}}}
+ *   With `cakewalk`, the assembled error range goes through cakewalkError.
  */
-export function campaignCheck(effects, { skill, attribute, scores }) {
+export function campaignCheck(effects, { skill, attribute, scores, picked = false }) {
 	const values = Object.values(scores ?? {});
 	const lowest = values.length ? Math.min(...values) : null;
 	const lowestKey = effects.lowestAttributeError && lowest != null && scores[attribute] === lowest;
+	const cakewalk = Boolean(picked && effects.cakewalkPicks);
 	return {
 		errorIncrease: (skill === "medicine" ? effects.medicine.error : 0) + (lowestKey ? effects.lowestAttributeError : 0),
 		errorLimit: effects.errorActivationLimit,
 		triumphAt: effects.triumph,
 		noTake10: effects.noTake10,
+		// A cakewalk pick takes 10 in the usual time (p408); comedy of errors makes it 4 times as long.
+		take10Time: cakewalk ? 1 : effects.take10Time,
+		cakewalk,
 		choices: { noCap: effects.noResultCaps, allActive: effects.allActive, halvePenalties: effects.halvePenalties }
 	};
 }

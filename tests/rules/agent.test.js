@@ -54,11 +54,12 @@ function agent(overrides = {}) {
 		classes: CLASSES,
 		grants: TALENT,
 		skills: {
-			acrobatics: { ranks: 4, misc: 0 },
-			notice: { ranks: 6, misc: 0 },
-			bluff: { ranks: 2, misc: 0 },
-			cultures: { ranks: 4, misc: 0, focuses: ["Western Europe", "Eastern Asia"], fortes: [] },
-			drive: { ranks: 0, misc: 0, focuses: ["Ships", "Submarines"], fortes: [] }
+			acrobatics: { bought: [4], misc: 0 },
+			// Bought as the Career Levels allow: at most 4 ranks at Level 1, 5 by Level 2, 6 by Level 3 (p89).
+			notice: { bought: [4, 1, 1], misc: 0 },
+			bluff: { bought: [2], misc: 0 },
+			cultures: { bought: [4], misc: 0, focuses: ["Western Europe", "Eastern Asia"], fortes: [] },
+			drive: { bought: [], misc: 0, focuses: ["Ships", "Submarines"], fortes: [] }
 		},
 		wealth: { lifestyle: 2, possessions: 3, spendingCash: 2, liquidated: 0 },
 		interestsTaken: 3,
@@ -157,7 +158,7 @@ describe("deriveAgent: a Level 3 Operator", () => {
 			for (const stored of ["base", "bonus"]) expect(Object.keys(attribute)).not.toContain(stored);
 		}
 		for (const skill of Object.values(result.skills)) {
-			for (const stored of ["ranks", "misc", "focuses", "fortes"]) expect(Object.keys(skill)).not.toContain(stored);
+			for (const stored of ["bought", "misc", "focuses", "fortes"]) expect(Object.keys(skill)).not.toContain(stored);
 		}
 		for (const stored of ["lifestyle", "possessions", "spendingCash", "liquidated"]) {
 			expect(Object.keys(result.wealth)).not.toContain(stored);
@@ -237,6 +238,65 @@ describe("deriveAgent: levelling", () => {
 		expect(keys).not.toContain("spycraft.warnings.wealthOver");
 		expect(agent({ wealth: { lifestyle: 5, possessions: 2, spendingCash: 2, liquidated: 0 } }).warnings.map(({ key }) => key))
 			.toContain("spycraft.warnings.wealthOver");
+	});
+});
+
+describe("deriveAgent: skill points priced by the class that gave them (p66)", () => {
+	// Operator 1–4, then an Analyst level: Analysis is only the Analyst's class skill, Notice only the Operator's.
+	const advancement = [
+		...Array.from({ length: 4 }, () => ({ class: "operator", vitality: 5, attribute: "dex" })),
+		{ class: "analyst", vitality: 5, attribute: "" }
+	];
+	const multiclass = (skills, overrides = {}) => agent({ advancement, skills, ...overrides });
+
+	it("charges each level's ranks at that level's class's prices", () => {
+		const result = multiclass({ analysis: { bought: [0, 0, 0, 0, 2], misc: 0 }, notice: { bought: [1, 0, 0, 0, 1], misc: 0 } });
+		// Level 1 (Operator): Notice 1. Level 5 (Analyst): Analysis 2 + Notice 1 × 2.
+		expect(result.levels.map((row) => row.skillSpent)).toEqual([1, 0, 0, 0, 4]);
+		expect(result.skillPoints.spent).toBe(5);
+		expect(result.skills.analysis.ranks).toBe(2);
+		expect(result.skills.notice.ranks).toBe(2);
+	});
+
+	it("prices the same ranks differently at another class's level", () => {
+		const early = multiclass({ analysis: { bought: [2], misc: 0 } });
+		expect(early.levels[0].skillSpent).toBe(4);
+		// The latest level decides what the Skills tab marks as a class skill now.
+		expect(early.skills.analysis.classSkill).toBe(true);
+		expect(early.skills.notice.classSkill).toBe(false);
+	});
+
+	it("keeps each level's points to itself", () => {
+		// Level 2 has 7 points; 4 cross-class ranks cost 8, though Level 1 has points left.
+		const result = multiclass({ bluff: { bought: [0, 4], misc: 0 } });
+		expect(result.levels[1]).toMatchObject({ skillPoints: 7, skillSpent: 8, skillRemaining: -1 });
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.skillPointsOver", data: { levels: "2" } });
+	});
+
+	it("holds ranks to the limit of the level they were bought at (p89)", () => {
+		// 5 ranks at Level 1 break its limit of 4, though the agent may now hold 8.
+		const result = multiclass({ notice: { bought: [5], misc: 0 } });
+		expect(result.maxRanks).toBe(8);
+		expect(result.skills.notice.overMax).toBe(true);
+		expect(multiclass({ notice: { bought: [4, 1], misc: 0 } }).skills.notice.overMax).toBe(false);
+	});
+
+	it("ignores ranks recorded at a level the agent no longer has", () => {
+		const result = agent({ skills: { notice: { bought: [1, 1, 1, 1], misc: 0 } } });
+		expect(result.skills.notice.ranks).toBe(3);
+		expect(result.warnings).toContainEqual({ key: "spycraft.warnings.ranksStale", data: { count: 1 } });
+	});
+
+	it("adds origin skill points to the level they come with (p20)", () => {
+		const grants = [...TALENT, { type: "skillPoints", value: 2, levels: "each" }];
+		const result = agent({ grants });
+		expect(result.levels.map((row) => row.skillPoints)).toEqual([28 + 2, 7 + 1, 7 + 1]);
+		expect(result.skillPoints.budget).toBe(42 + 4);
+	});
+
+	it("makes the origin's class skills class skills at every level", () => {
+		const result = multiclass({ acrobatics: { bought: [0, 0, 0, 0, 3], misc: 0 } });
+		expect(result.levels[4].skillSpent).toBe(3);
 	});
 });
 
@@ -326,6 +386,15 @@ describe("deriveAgent: gear (Chapter 4)", () => {
 		expect(result.speed).toBe(10);
 		expect(result.warnings.map((warning) => warning.key)).toContain("spycraft.warnings.encumbered");
 	});
+
+	it("carries, defends and attacks by the agent's Size (p219, Table 5.13)", () => {
+		// Str 8 as a Large agent carries 52 lbs. light and 106 medium, so 80 lbs. is a medium load.
+		const large = agent({ inventory: [vest, kit], missionCaliber: 2, size: "L" });
+		expect(large.loadout.carrying).toMatchObject({ load: "medium", size: "L" });
+		expect(large.defense).toMatchObject({ size: -1 });
+		expect(large.combat.sizeModifier).toBe(-1);
+		expect(large.attack.melee).toBe(agent().attack.melee - 1);
+	});
 });
 
 describe("deriveAgent: Career Level 0 (Table 1.3 notes, p29)", () => {
@@ -376,6 +445,12 @@ describe("deriveAgent: conditions and injuries (p333–344)", () => {
 	it("lowers an attribute for an internal rupture or brain damage (Table 5.5)", () => {
 		const result = agent({ injuries: [{ key: "internalRupture", attribute: "dex" }, { key: "brokenLimb" }] });
 		expect(result.attributes.dex).toMatchObject({ value: 14, conditions: -2, permanent: 16 });
+	});
+
+	it("takes attribute damage off the scores, permanent damage off the lasting one too (p19)", () => {
+		const whole = agent().attributes.con;
+		const result = agent({ attributeDamage: { con: { temporary: 1, permanent: 2 } } });
+		expect(result.attributes.con).toMatchObject({ value: whole.value - 3, conditions: -1, permanent: whole.permanent - 2 });
 	});
 
 	it("gives the same combat profile NPCs have, with no DR of its own", () => {

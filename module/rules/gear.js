@@ -53,6 +53,21 @@ export function teamPickCaliber(caliber) {
 	return Math.min(5, caliber + 1);
 }
 
+/** The highest Caliber a pick reaches (p213). */
+export const MAX_PICK_CALIBER = 5;
+
+/**
+ * The picks a category's items take when big budget lifts the Caliber past V
+ * (p408): each pick also brings a Caliber I item of its kind, so every pick
+ * covers one item of any Caliber and one of Caliber I.
+ * @param {number} all  Picks the category's items would take at one each.
+ * @param {number} high Of those, the items above Caliber I.
+ * @returns {number}
+ */
+export function bigBudgetPicks(all, high) {
+	return Math.max(high, Math.ceil(all / 2));
+}
+
 /**
  * @typedef {object} PickCategory
  * @property {string} key          A category letter.
@@ -176,6 +191,74 @@ export function upgradesPerPick(caliber) {
 export function tradeDown(caliber) {
 	if (caliber < 2) return null;
 	return { caliber: caliber - 1, upgrades: caliber >= 4 ? 2 : 1 };
+}
+
+/**
+ * How a mission item's pick was made, beyond simply taking it:
+ * - `split`: one of the two picks an "Any 2 Caliber … picks" entry gives.
+ *   The Electronic, Gadget, Security and Tradecraft tables list one at
+ *   Calibers III, IV and V, each giving 2 picks 2 Calibers lower, which can't
+ *   be split again (Tables 4.9–4.12, 4.15, p228–237). Two such items share a pick.
+ * - `down`: a pick traded down for an item up to 1 Caliber below the mission's,
+ *   with 1 or 2 upgrades that go with it (p214). Only categories with
+ *   upgrades offer it.
+ */
+export const PICK_MODES = Object.freeze(["", "split", "down"]);
+
+/** Categories whose tables have split picks (p228–237). */
+export const SPLIT_PICK_CATEGORIES = Object.freeze(["E", "G", "S", "T"]);
+
+/**
+ * The highest Caliber an item may have for how its pick was made, at a
+ * mission's Caliber: a split pick's items are 2 lower than the pick, a pick
+ * traded down gives one up to 1 lower (p214, p228).
+ * @param {string} mode One of PICK_MODES.
+ * @param {number} caliber The Caliber the pick itself may have.
+ * @returns {number}
+ */
+export function pickModeCaliber(mode, caliber) {
+	if (mode === "split") return caliber - 2;
+	if (mode === "down") return caliber - 1;
+	return caliber;
+}
+
+/**
+ * Picks a category's mission items use: 1 each, but items from split picks
+ * share one per pair (p228).
+ * @param {{mode?: string}[]} items One category's items.
+ * @returns {number}
+ */
+export function picksUsed(items) {
+	const split = items.filter((item) => item.mode === "split").length;
+	return items.length - split + Math.ceil(split / 2);
+}
+
+/** What ammunition can be paid for with in the Intel Phase (p322). */
+export const AMMO_PAYMENTS = Object.freeze(["upgrades", "commonItems"]);
+
+/**
+ * What an ammunition item costs in the Intel Phase (p322). Each stockpile
+ * costs its listed upgrades or Common Items (the "1/3" column); turning the
+ * stockpile a weapon came with into this kind costs 1 upgrade or 3 Common
+ * Items less, and nothing when this is one of the weapon's first-stockpile
+ * choices. Where no Common Item price is listed, it's paid in upgrades.
+ * @param {object} input
+ * @param {{upgrades: number|null, commonItems: number|null}} input.cost  The column, as parsePair reads it.
+ * @param {number} input.stockpiles           Extra stockpiles held.
+ * @param {number} [input.conversions=0]      Weapons whose first stockpile it replaces.
+ * @param {boolean} [input.firstStockpile=false]
+ * @param {"upgrades"|"commonItems"} [input.paidWith="upgrades"]
+ * @returns {{upgrades: number, commonItems: number, stockpiles: number, conversion: number}}
+ *   The total in each currency, and the part of it for extra stockpiles and for conversions.
+ */
+export function ammunitionCost({ cost, stockpiles, conversions = 0, firstStockpile = false, paidWith = "upgrades" }) {
+	const items = paidWith === "commonItems" && cost.commonItems !== null;
+	const price = (items ? cost.commonItems : cost.upgrades) ?? 0;
+	const discount = items ? 3 : 1;
+	const extra = Math.max(0, stockpiles) * price;
+	const conversion = firstStockpile ? 0 : Math.max(0, conversions) * Math.max(0, price - discount);
+	const total = extra + conversion;
+	return { upgrades: items ? 0 : total, commonItems: items ? total : 0, stockpiles: extra, conversion };
 }
 
 /**
@@ -356,21 +439,33 @@ export const CARRYING_CAPACITY = Object.freeze([
 export const LOADS = Object.freeze(["light", "medium", "heavy", "extreme", "overloaded"]);
 
 /**
+ * What Size multiplies Table 4.3's figures by, since they're for a Medium
+ * character (p219). The book's list skips Tiny; we give it ×1/2, the d20
+ * figure the rest of the list follows, the same as Small.
+ */
+export const CARRY_SIZE_FACTORS = Object.freeze({
+	N: 1 / 16, F: 1 / 8, D: 1 / 4, T: 1 / 2, S: 1 / 2, M: 1, L: 2, H: 4, G: 8, C: 16, E: 32, V: 64
+});
+
+/**
  * The most a Strength score carries at each load. Above 29, each 10 points
  * multiplies the figures for the score 10 lower by 4 (Table 4.3 note, p220).
+ * A character other than Medium multiplies them by their Size's factor
+ * (p219), to the nearest tenth of a pound.
  * @param {number} strength
+ * @param {string} [size="M"] A Size letter.
  * @returns {{light: number, medium: number, heavy: number, extreme: number}}
  */
-export function carryingCapacity(strength) {
+export function carryingCapacity(strength, size = "M") {
 	const score = Math.max(0, Math.trunc(strength));
 	if (score < 1) return { light: 0, medium: 0, heavy: 0, extreme: 0 };
 	let row = score;
-	let factor = 1;
+	let factor = CARRY_SIZE_FACTORS[size] ?? 1;
 	while (row > 29) {
 		row -= 10;
 		factor *= 4;
 	}
-	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => pounds * factor);
+	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => Math.round(pounds * factor * 10) / 10);
 	return { light, medium, heavy, extreme };
 }
 
@@ -401,10 +496,11 @@ export const ENCUMBRANCE = Object.freeze({
  * The load a weight makes for a Strength score.
  * @param {number} strength
  * @param {number} weight Pounds carried.
+ * @param {string} [size="M"] The carrier's Size letter.
  * @returns {string} One of LOADS.
  */
-export function loadFor(strength, weight) {
-	const capacity = carryingCapacity(strength);
+export function loadFor(strength, weight, size = "M") {
+	const capacity = carryingCapacity(strength, size);
 	return LOADS.find((load) => load === "overloaded" || weight <= capacity[load]);
 }
 
@@ -542,6 +638,7 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {number} caliber
  * @property {string} category   The category its pick counts against, or "".
  * @property {string} source     One of PICK_SOURCES, or "".
+ * @property {string} [mode]     How its pick was made, one of PICK_MODES.
  * @property {number} weight     Pounds each.
  * @property {number} quantity
  * @property {boolean} carried
@@ -550,6 +647,14 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {boolean} [vehicleWeapon] A vehicle weapon, bought with Vehicle upgrades rather than a pick (p301).
  * @property {string} [size]      A Size letter, for gadget housings.
  * @property {string} [housing]   A Mechanism's housing: an owned item's id, or a Common Item's name.
+ * @property {string} [housingSize] A Mechanism's: its housing's Size letter as entered, for a housing
+ *   with none on record (a Common Item, armor) or to overrule the one it has.
+ * @property {string} [weapon]    Ammunition's: the owned weapon its stockpiles are for.
+ * @property {number} [stockpiles] Ammunition's: extra stockpiles held.
+ * @property {{upgrades: number|null, commonItems: number|null}} [ammoCost] Ammunition's cost per stockpile.
+ * @property {boolean} [firstStockpile] Ammunition that's one of a weapon's first-stockpile choices.
+ * @property {"upgrades"|"commonItems"} [paidWith] What ammunition was paid for with.
+ * @property {string} [stockpileAmmo] A weapon's: the owned ammunition its first stockpile was turned into.
  * @property {string} [kit]       A kit's name, e.g. "Forensics Kit".
  * @property {number} [grade]
  * @property {boolean} [portable]
@@ -593,6 +698,7 @@ const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.typ
  * @param {StoredGear} input.stored
  * @param {Record<string, number>} input.classPicks  The class tables' gear picks.
  * @param {number} input.strength
+ * @param {string} [input.size="M"]  The agent's Size letter, which scales carrying capacity (p219).
  * @param {number} input.wisdom
  * @param {number} input.wisMod
  * @param {number} input.chaMod
@@ -601,36 +707,52 @@ const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.typ
  * @param {number} input.possessions   The Possessions statistic, origin bonuses included.
  * @param {Record<string, number>|null} [input.toolLimits] A Faction agent's organization's Tools: the best
  *   Caliber in each category (p221, p396).
+ * @param {number} [input.pickCaliber] The mission's Caliber after big budget or shoe string, not held to I–V:
+ *   past V each pick brings a Caliber I item too, below I the picks are lost (p408, p410).
  */
 export function deriveLoadout({
-	inventory, stored, classPicks, strength, wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, toolLimits = null
+	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, toolLimits = null,
+	pickCaliber = missionCaliber
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
-	const tally = (items) => items.reduce((counts, item) => {
-		counts[item.category] = (counts[item.category] ?? 0) + 1;
-		return counts;
-	}, {});
+	const byId = new Map(inventory.map((item) => [item.id, item]));
 
-	// Mission picks (p220–221).
+	// Mission picks (p220–221), two split items sharing one (p228).
 	const picked = inventory.filter((item) => item.source === "mission" && !boughtWithUpgrades(item));
 	const unassigned = picked.filter((item) => !item.category).length;
 	if (unassigned) warning("spycraft.warnings.pickCategory", { count: unassigned });
+	const used = {};
+	for (const key of new Set(picked.map((item) => item.category).filter(Boolean))) {
+		used[key] = picksUsed(picked.filter((item) => item.category === key));
+		// Big budget past Caliber V: each pick also brings a Caliber I item of its kind (p408).
+		if (pickCaliber > MAX_PICK_CALIBER) used[key] = bigBudgetPicks(used[key], picksUsed(picked.filter((item) => item.category === key && item.caliber > 1)));
+	}
+	// Shoe string below Caliber I: the picks are lost (p410).
+	const picksLost = pickCaliber < 1;
+	if (picksLost) warning("spycraft.warnings.picksLost");
 	const picks = missionPicks({
-		classPicks,
-		chaMod,
+		classPicks: picksLost ? {} : classPicks,
+		chaMod: picksLost ? Math.min(0, chaMod) : chaMod,
 		allegiance,
-		used: tally(picked.filter((item) => item.category)),
+		used,
 		reserve: stored.reserve.picks,
 		teamPick: stored.teamPick,
 		trades: stored.upgradeTrades
 	});
 	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
+	// Split picks come only from the tables that list them, and trading down only where there are upgrades (p214, p228).
+	const wrongMode = picked.filter((item) => (item.mode === "split" && !SPLIT_PICK_CATEGORIES.includes(item.category))
+		|| (item.mode === "down" && !UPGRADE_CATEGORIES.includes(item.category))).length;
+	if (wrongMode) warning("spycraft.warnings.pickModeCategory", { count: wrongMode });
 
-	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221).
+	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221); an
+	// item from a split pick or one traded down sits lower still (p214, p228).
 	const teamCaliber = teamPickCaliber(missionCaliber);
-	const tooHigh = inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.caliber
-		> (item.source === "team" ? teamCaliber : missionCaliber)).map((item) => item.id);
+	const caliberLimit = (item) => (item.source === "team" ? teamCaliber
+		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", missionCaliber));
+	const tooHigh = inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.caliber > caliberLimit(item))
+		.map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: missionCaliber });
 	// Nor above what the Faction's Tools make available in its category (p221).
 	const outsideTools = toolLimits ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.category
@@ -643,31 +765,84 @@ export function deriveLoadout({
 	const fitted = fitPossessions(possessionPicks(possessions), personal.map((item) => item.caliber));
 	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
 
+	// What upgrades pay for (p214, p301, p322): upgrades and vehicle weapons, in the item they're
+	// installed in; ammunition's extra stockpiles, in the weapon they're for; and turning a weapon's
+	// first stockpile into other ammunition, in that weapon. Ammunition paid in Common Items takes
+	// this mission's Common Items instead.
+	const charges = [];
+	let ammoItems = 0;
+	for (const item of inventory) {
+		if (item.type === "ammunition") {
+			const price = (stockpiles, conversions) => ammunitionCost({
+				cost: item.ammoCost ?? { upgrades: null, commonItems: null }, stockpiles, conversions,
+				firstStockpile: Boolean(item.firstStockpile), paidWith: item.paidWith
+			});
+			const extra = price(item.stockpiles ?? 0, 0);
+			ammoItems += extra.commonItems;
+			if (extra.upgrades) charges.push({ host: item.weapon ?? "", category: item.category, cost: extra.upgrades });
+			for (const weapon of inventory.filter((other) => other.type === "weapon" && other.stockpileAmmo === item.id)) {
+				const conversion = price(0, 1);
+				ammoItems += conversion.commonItems;
+				if (conversion.upgrades) charges.push({ host: weapon.id, category: item.category, cost: conversion.upgrades });
+			}
+		} else if (boughtWithUpgrades(item) && item.cost) {
+			charges.push({ host: item.installedIn ?? "", category: item.category, cost: item.cost });
+		}
+	}
+
 	// Common Items and the Reserve (p219–221).
 	const allowance = commonItemAllowance(wisdom);
+	const missionItems = stored.missionItems + ammoItems;
 	if (stored.commonItems > allowance.creation) warning("spycraft.warnings.commonItemsOver", { allowed: allowance.creation });
-	if (stored.missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
+	if (missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
 	const limit = reserveLimit(wisMod);
 	const held = Object.values(stored.reserve.picks).reduce((sum, count) => sum + count, 0) + stored.reserve.items;
 	if (held > limit) warning("spycraft.warnings.reserveOver", { limit });
 
-	// Upgrades per category: those that came with items, plus picks traded at 2 × Caliber (p214).
-	// Ammunition's cost isn't counted, since it may be paid in Common Items instead (p322).
+	// Upgrades (p214): an item's own upgrades, and those a pick traded down brings with it, go
+	// only on that item. Picks traded for upgrades give 2 × Caliber of the category's, for
+	// anything in it: whatever an item's own don't cover, and upgrades not installed yet.
+	const downUpgrades = tradeDown(missionCaliber)?.upgrades ?? 0;
+	const ownUpgrades = (item) => (item.upgrades ?? 0) + (item.source === "mission" && item.mode === "down" ? downUpgrades : 0);
+	const itemUpgrades = {};
+	const pooled = {};
+	for (const { host, category, cost } of charges) {
+		const target = byId.get(host);
+		if (!target) {
+			pooled[category] = (pooled[category] ?? 0) + cost;
+			continue;
+		}
+		itemUpgrades[host] ??= { allowed: ownUpgrades(target), used: 0, category };
+		itemUpgrades[host].used += cost;
+	}
+	for (const item of inventory) {
+		if (!itemUpgrades[item.id] && ownUpgrades(item) && !boughtWithUpgrades(item)) {
+			itemUpgrades[item.id] = { allowed: ownUpgrades(item), used: 0, category: item.category };
+		}
+	}
+	for (const entry of Object.values(itemUpgrades)) {
+		const beyond = Math.max(0, entry.used - entry.allowed);
+		if (beyond) pooled[entry.category] = (pooled[entry.category] ?? 0) + beyond;
+	}
 	const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((key) => {
-		const included = inventory.filter((item) => item.category === key && !boughtWithUpgrades(item))
-			.reduce((sum, item) => sum + (item.upgrades ?? 0), 0);
 		const traded = (stored.upgradeTrades[key] ?? 0) * upgradesPerPick(missionCaliber);
-		const used = inventory.filter((item) => item.category === key && boughtWithUpgrades(item))
-			.reduce((sum, item) => sum + (item.cost ?? 0), 0);
-		return [key, { allowed: included + traded, used }];
+		const entries = Object.values(itemUpgrades).filter((entry) => entry.category === key);
+		const own = entries.reduce((sum, entry) => sum + entry.allowed, 0);
+		const used = entries.reduce((sum, entry) => sum + entry.used, 0)
+			+ charges.filter((charge) => charge.category === key && !byId.has(charge.host)).reduce((sum, charge) => sum + charge.cost, 0);
+		return [key, { allowed: own + traded, used, traded, over: (pooled[key] ?? 0) > traded }];
 	}));
-	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.used > entry.allowed).map(([key]) => key);
+	for (const entry of Object.values(itemUpgrades)) {
+		entry.over = entry.used > entry.allowed && Boolean(upgrades[entry.category]?.over ?? true);
+		delete entry.category;
+	}
+	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.over).map(([key]) => key);
 	if (overUpgrades.length) warning("spycraft.warnings.upgradesOver", { categories: overUpgrades.join(", ") });
 
 	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried.
 	const carriedItems = inventory.filter((item) => item.carried && item.type !== "vehicle" && item.portable !== false);
 	const weight = Math.round(carriedItems.reduce((sum, item) => sum + item.weight * item.quantity, 0) * 10) / 10;
-	const load = loadFor(strength, weight);
+	const load = loadFor(strength, weight, size);
 
 	// Worn armor and protective gear, Table 4.14's included, each with the
 	// upgrades installed in it (p286–288).
@@ -689,18 +864,23 @@ export function deriveLoadout({
 		if (item.type === "kit" && item.kit) kits[item.kit] = Math.max(kits[item.kit] ?? 0, item.grade ?? 1);
 	}
 
-	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280). A
-	// housing that's a Common Item has no Size on record, so only owned items count.
+	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280): owned items by id, and
+	// Common Items by name. A Size entered on a Mechanism gives its housing one where none is on
+	// record (a Common Item, armor) and overrules the one printed.
 	const housings = {};
 	for (const item of inventory) {
 		if (item.type !== "mechanism" || !item.housing) continue;
-		const housing = inventory.find((other) => other.id === item.housing);
-		if (!housing) continue;
-		housings[housing.id] ??= { count: 0, max: GADGET_HOUSINGS[housing.size]?.mechanisms ?? null };
-		housings[housing.id].count++;
+		const owned = byId.get(item.housing);
+		const key = owned ? owned.id : item.housing;
+		housings[key] ??= { count: 0, size: owned?.size ?? "", commonItem: !owned };
+		housings[key].count++;
+		if (item.housingSize) housings[key].size = item.housingSize;
 	}
+	for (const entry of Object.values(housings)) entry.max = GADGET_HOUSINGS[entry.size]?.mechanisms ?? null;
 	const overfull = Object.values(housings).filter((entry) => entry.max !== null && entry.count > entry.max).length;
 	if (overfull) warning("spycraft.warnings.housingsOver", { count: overfull });
+	const unsized = Object.values(housings).filter((entry) => entry.max === null).length;
+	if (unsized) warning("spycraft.warnings.housingsUnsized", { count: unsized });
 
 	return {
 		missionCaliber,
@@ -708,10 +888,11 @@ export function deriveLoadout({
 		picks,
 		tooHigh,
 		possessions: fitted,
-		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: stored.missionItems } },
+		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
 		reserve: { limit, held },
 		upgrades,
-		carrying: { weight, load, capacity: carryingCapacity(strength), encumbrance: ENCUMBRANCE[load] },
+		itemUpgrades,
+		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },
 		protection,
 		kits,
 		housings,

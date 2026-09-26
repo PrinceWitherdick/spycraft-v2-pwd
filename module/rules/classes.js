@@ -295,6 +295,71 @@ export function legacyAbilities(classes) {
 }
 
 /**
+ * Core abilities that roll 2 dice for each action die spent boosting some
+ * checks (p65), by ability key: accurate with attack checks (p51);
+ * dexterous with Dex-based skill checks (p39); sympathetic with Cha- or
+ * Wis-based ones (p46); astute with Int- or Wis-based ones (p49); driven with
+ * Maneuver checks and Mechanics/Repair (p52).
+ */
+export const DOUBLED_DICE_ABILITIES = Object.freeze({
+	accurate: { attack: true },
+	dexterous: { attributes: ["dex"] },
+	sympathetic: { attributes: ["cha", "wis"] },
+	astute: { attributes: ["int", "wis"] },
+	driven: {
+		checks: ["maneuverFoot", "maneuverVehicle", "maneuverPersonalVehicle", "maneuverCrewedVehicle", "maneuverAnimal", "mechanics.repair"]
+	}
+});
+
+/**
+ * @typedef {object} DoubledDice
+ * @property {string[]} abilities   The keys of the abilities that give them.
+ * @property {boolean} attack       Attack checks.
+ * @property {string[]} attributes  Skill checks with these key attributes.
+ * @property {string[]} checks      Skill checks by key, or "skill.check" for one skill's.
+ */
+
+/**
+ * Which checks roll doubled action dice, from the core abilities a
+ * character has (p65).
+ * @param {string[]} abilities Core ability names, such as "Accurate".
+ * @returns {DoubledDice}
+ */
+export function doubledDice(abilities) {
+	const result = { abilities: [], attack: false, attributes: [], checks: [] };
+	for (const name of abilities) {
+		const key = abilityKey(name);
+		const entry = DOUBLED_DICE_ABILITIES[key];
+		if (!entry) continue;
+		result.abilities.push(key);
+		if (entry.attack) result.attack = true;
+		result.attributes.push(...(entry.attributes ?? []));
+		result.checks.push(...(entry.checks ?? []));
+	}
+	result.attributes = [...new Set(result.attributes)];
+	result.checks = [...new Set(result.checks)];
+	return result;
+}
+
+/**
+ * Whether a roll gets doubled action dice (p65). Two abilities that apply
+ * still give only 2 dice a die.
+ * @param {DoubledDice|null|undefined} doubled
+ * @param {object} roll
+ * @param {boolean} [roll.attack=false]
+ * @param {string} [roll.attribute]
+ * @param {string} [roll.skill]
+ * @param {string|null} [roll.check]
+ * @returns {boolean}
+ */
+export function doublesDice(doubled, { attack = false, attribute, skill, check } = {}) {
+	if (!doubled) return false;
+	if (attack) return doubled.attack;
+	if (attribute && doubled.attributes.includes(attribute)) return true;
+	return Boolean(check) && (doubled.checks.includes(check) || doubled.checks.includes(`${skill}.${check}`));
+}
+
+/**
  * Which classes give their core ability: only the first base class and the
  * first expert class the character took (p30).
  * @param {{class: string}[]} advancement

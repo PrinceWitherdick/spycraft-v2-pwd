@@ -7,20 +7,23 @@
  */
 
 import { ATTRIBUTES, SAVES } from "../config.js";
+import { temporaryLoss } from "./attribute-damage.js";
 import { TABLE_OF_OUCH } from "./damage.js";
 
 /** Defense starts at 10 (p62). */
 export const BASE_DEFENSE = 10;
 
 /**
- * What conditions (p342–344) and critical injuries still healing (Table 5.5,
- * p334) do to each attribute score for now.
+ * What conditions (p342–344), critical injuries still healing (Table 5.5,
+ * p334) and temporary attribute damage (p19) do to each attribute score for now.
  * @param {import("./conditions.js").ConditionModifiers} conditions
  * @param {{key: string, attribute?: string}[]} [injuries]
+ * @param {Record<string, {temporary?: number}>} [damage] Attribute damage (module/rules/attribute-damage.js).
  * @returns {Record<string, number>}
  */
-export function temporaryAttributes(conditions, injuries = []) {
-	const changes = Object.fromEntries(ATTRIBUTES.map((key) => [key, conditions?.attributes?.[key] ?? 0]));
+export function temporaryAttributes(conditions, injuries = [], damage = {}) {
+	const lost = temporaryLoss(damage);
+	const changes = Object.fromEntries(ATTRIBUTES.map((key) => [key, (conditions?.attributes?.[key] ?? 0) - lost[key]]));
 	for (const injury of injuries) {
 		const rule = TABLE_OF_OUCH.find((row) => row.key === injury.key)?.attribute;
 		if (rule && rule.from.includes(injury.attribute)) changes[injury.attribute] += rule.value;

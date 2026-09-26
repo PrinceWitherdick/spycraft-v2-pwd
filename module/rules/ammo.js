@@ -182,24 +182,28 @@ export function reload({ feed, capacity, loaded, from, current = null }) {
  * - `rangeScale`: the range increment is multiplied; `rangeIncrements`: the maximum range changes by this many increments;
  * - `attack`: an untyped attack bonus; `autofireGear`: a gear bonus with Autofire;
  * - `halveDodgeSize`: the target's dodge and Size bonuses to Defense are halved;
+ * - `damageScale`: the damage is multiplied; `apFixed`: the attack's armor-piercing becomes this;
  * - `blank`, `shot`, `rockSalt`, `matchGrade`: rules with their own functions below.
+ * High-explosive, HEAT and beehive rounds deal explosive damage (Table 4.62's footnote, p277). What
+ * fills an area on the map (beehive, chemical, cluster, gas, illumination, smoke, white phosphorus,
+ * incendiary and shot's splash) is module/rules/areas.js's.
  */
 export const AMMO_KINDS = Object.freeze({
 	standard: {},
 	armorPiercing: { ap: { base: 3, step: 2 } },
 	apds: {},
-	api: { ap: { base: 3, step: 2 }, reminder: "api" },
-	beehive: { reminder: "beehive" },
+	api: { ap: { base: 3, step: 2 } },
+	beehive: { types: ["explosive"] },
 	blank: { loseAp: true, blank: true },
-	chemical: { reminder: "chemical" },
-	cluster: { reminder: "cluster" },
+	chemical: {},
+	cluster: {},
 	flashBang: { reminder: "flashBang" },
 	flechette: { halveDodgeSize: true },
 	frangible: { loseAp: true, drMultiplier: 2, rangeIncrements: -2 },
-	gas: { reminder: "gas" },
-	heat: {},
-	highExplosive: {},
-	illumination: { rangeScale: 0.5, reminder: "illumination" },
+	gas: {},
+	heat: { types: ["explosive"] },
+	highExplosive: { types: ["explosive"] },
+	illumination: { rangeScale: 0.5, types: ["fire"], damageScale: 2, apFixed: 30 },
 	jhp: { loseAp: true, drMultiplier: 2, extraDice: "1d4" },
 	lowExplosive: { types: ["explosive"], reminder: "lowExplosive" },
 	matchGrade: { matchGrade: true },
@@ -208,7 +212,7 @@ export const AMMO_KINDS = Object.freeze({
 	sabotBullet: { ap: { base: 10, step: 5 } },
 	sabotShell: { rangeScale: 1.5 },
 	shot: { attack: 1, shot: true, reminder: "shot" },
-	smoke: { reminder: "smoke" },
+	smoke: {},
 	tracer: { autofireGear: 2, reminder: "tracer" },
 	whitePhosphorus: { reminder: "whitePhosphorus" }
 });
@@ -334,6 +338,7 @@ export function loadDamage(load, cartridge) {
  */
 export function ammoAp(ap, effects) {
 	if (effects.loseAp) return null;
+	if (effects.apFixed) return effects.apFixed;
 	if (!effects.ap) return ap;
 	if (ap === "all") return ap;
 	return ap ? ap + effects.ap.step : effects.ap.base;

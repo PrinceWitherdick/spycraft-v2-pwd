@@ -191,6 +191,25 @@ export function takeTimeMultiplier(take, forte = false, take10Time = 2) {
 	return 1;
 }
 
+/**
+ * How long a check takes (p90, p99–100, p460): its listed time, times what
+ * taking 10 or 20 costs and a target's disposition Priority, rounded up.
+ * @param {{count: number|null, unit: string}|null|undefined} time The check's row time.
+ * @param {object} [options]
+ * @param {0|10|20} [options.take=0]
+ * @param {boolean} [options.forte=false]
+ * @param {number} [options.take10Time=2]
+ * @param {number} [options.priority=1] The disposition's time multiplier (Table 7.14, p460).
+ * @returns {{count: number|null, unit: string, multiplier: number}|null} Null with no time listed. A time that
+ *   varies has no count, only the multiplier on whatever it turns out to be.
+ */
+export function checkTime(time, { take = 0, forte = false, take10Time = 2, priority = 1 } = {}) {
+	if (!time?.unit) return null;
+	const multiplier = takeTimeMultiplier(take, forte, take10Time) * priority;
+	const count = time.count == null ? null : Math.ceil(time.count * multiplier);
+	return { count, unit: time.unit, multiplier };
+}
+
 /** A forte adds +1, and only one applies to a check (p100). */
 export const FORTE_BONUS = 1;
 
@@ -198,7 +217,7 @@ export const FORTE_BONUS = 1;
 export const CHECK_MODIFIER_LABELS = Object.freeze([
 	"ranks", "careerLevel", "attribute", "insight", "misc", "appearance", "forte", "synergy", "extraSynergy",
 	"multitasking", "discretionary", "gear", "kit", "armor", "morale", "quality", "unnamed", "helpers", "helperCriticals",
-	"conditions", "save", "initiative", "cover", "conflict", "disposition", "campaign", "organization"
+	"conditions", "save", "initiative", "cover", "conflict", "disposition", "campaign", "organization", "interest", "consultant"
 ]);
 
 /** Reasons canTake gives for refusing, and "shaken", which the roll dialog checks itself (p344). */
@@ -233,6 +252,8 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [unnamed=0]
  * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
  * @property {number} [organization=0]    The extra investment in an organization's Economy check (Table 2.39, p152).
+ * @property {{type?: string, value: number}[]} [campaignModifiers] Campaign qualities' modifiers with the check (p408–410).
+ * @property {number} [interest=0]        Interests' bonus: related to a Knowledge check, or shared with the NPC a check would win over (p55).
  * @property {boolean} [multitasking=false]
  * @property {number} [resolveRanks=0]     For the multi-tasking penalty.
  * @property {{untrained?: boolean, noCap?: boolean, active?: boolean}} [hailMary]
@@ -301,7 +322,11 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "conditions", value: choices.conditions ?? 0 },
 		// A target's disposition (p459), diplomatic's +1 included.
 		{ label: "disposition", value: choices.disposition ?? 0 },
-		{ label: "organization", value: choices.organization ?? 0 }
+		// Campaign qualities' own modifiers, each with its type (black and white, catch phrase, paranoid; p408–410).
+		...(choices.campaignModifiers ?? []).filter((modifier) => modifier.value).map((modifier) => ({ label: "campaign", ...modifier })),
+		{ label: "organization", value: choices.organization ?? 0 },
+		// An Interest shared with the NPC the check would win over (p55).
+		{ label: "interest", value: choices.interest ?? 0 }
 	].map(halve));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;
@@ -357,7 +382,9 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
 		{ label: "insight", type: "insight", value: insight },
 		{ label: "synergy", type: "synergy", value: synergyBonus(synergyRanks), skill: choices.synergy },
 		{ label: "discretionary", type: "discretionary", value: choices.discretionary ?? 0 },
-		{ label: "unnamed", value: choices.unnamed ?? 0 }
+		{ label: "unnamed", value: choices.unnamed ?? 0 },
+		// Interests related to the topic, +1 each (p55).
+		{ label: "interest", value: choices.interest ?? 0 }
 	]);
 	return {
 		mode: "passive",

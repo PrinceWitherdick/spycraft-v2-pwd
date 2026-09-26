@@ -4,15 +4,186 @@
  * PDF page indexes (printed page + 2).
  */
 
+import { maxSkillRank } from "./core-tables.js";
+
 /**
- * Skill points per rank (p89): 1 in a class skill, 2 cross-class. A skill is
- * a class skill if any class the character has a level in lists it (p30), or
- * an origin makes it one.
+ * Skill points per rank (p89): 1 in a class skill, 2 cross-class. Which
+ * skills are class skills depends on the Career Level spending the points
+ * (see spendSkillPoints).
  * @param {boolean} classSkill
  * @returns {number}
  */
 export function rankCost(classSkill) {
 	return classSkill ? 1 : 2;
+}
+
+/**
+ * @typedef {object} SkillLevel  One Career Level as it spends skill points.
+ * @property {number} budget                 The level's skill points: its class's, with the Int of the time, plus the origin's.
+ * @property {Iterable<string>} classSkills  Class skills for the points this level gives: its class's, the origin's and
+ *   any a campaign quality adds.
+ */
+
+/**
+ * The ranks an agent holds in each skill: those bought at the Career Levels
+ * they have. Ranks recorded against a level since lost don't count, and a
+ * Level 0 character holds none (p29).
+ * @param {Record<string, number[]>} bought Ranks bought per skill at each Career Level, Level 1 first.
+ * @param {number} careerLevel
+ * @returns {Record<string, number>}
+ */
+export function ranksHeld(bought, careerLevel) {
+	return Object.fromEntries(Object.entries(bought).map(([key, perLevel]) => [key,
+		(perLevel ?? []).slice(0, careerLevel).reduce((sum, ranks) => sum + (ranks || 0), 0)]));
+}
+
+/**
+ * Spend each Career Level's skill points on the ranks bought with them. A
+ * level's points are priced by the class that gave them: 1 per rank in that
+ * class's skills, 2 per rank in any other (p66, p89). A level's points are its
+ * own, so what one level leaves unspent doesn't pay for another's ranks. No
+ * skill may have more than Career Level + 3 ranks, counting only the levels up
+ * to the one the ranks were bought at (p89).
+ * @param {object} input
+ * @param {SkillLevel[]} input.levels         One per Career Level, Level 1 first.
+ * @param {Record<string, number[]>} input.bought Ranks bought per skill at each Career Level.
+ * @returns {{
+ *   levels: {budget: number, spent: number, remaining: number}[],
+ *   budget: number, spent: number,
+ *   overspent: number[],
+ *   overMax: string[],
+ *   stale: number,
+ *   waiting: number
+ * }} `overspent` lists the Career Levels spending more than they have, `overMax` the skills over
+ *   the limit at some level, `stale` the ranks recorded against levels the agent no longer has, and
+ *   `waiting` those a Level 0 agent has recorded for Level 1, which count once it's taken.
+ */
+export function spendSkillPoints({ levels, bought }) {
+	const classSets = levels.map((level) => new Set(level.classSkills));
+	const spending = levels.map((level) => ({ budget: level.budget, spent: 0, remaining: level.budget }));
+	const overMax = [];
+	let stale = 0;
+	let waiting = 0;
+	for (const [key, perLevel] of Object.entries(bought)) {
+		let held = 0;
+		let over = false;
+		(perLevel ?? []).forEach((ranks, index) => {
+			if (!ranks) return;
+			if (!levels.length && index === 0) {
+				waiting += ranks;
+				return;
+			}
+			if (index >= levels.length) {
+				stale += ranks;
+				return;
+			}
+			spending[index].spent += ranks * rankCost(classSets[index].has(key));
+			held += ranks;
+			if (held > maxSkillRank(index + 1)) over = true;
+		});
+		if (over) overMax.push(key);
+	}
+	for (const level of spending) level.remaining = level.budget - level.spent;
+	return {
+		levels: spending,
+		budget: spending.reduce((sum, level) => sum + level.budget, 0),
+		spent: spending.reduce((sum, level) => sum + level.spent, 0),
+		overspent: spending.flatMap((level, index) => (level.remaining < 0 ? [index + 1] : [])),
+		overMax,
+		stale,
+		waiting
+	};
+}
+
+/**
+ * One skill's per-level record with the ranks bought at one Career Level set.
+ * @param {number[]} perLevel Ranks bought at each Career Level.
+ * @param {number} index      The Career Level's index (Level 1 is 0).
+ * @param {number} ranks
+ * @returns {number[]}
+ */
+export function setRanksAt(perLevel, index, ranks) {
+	const result = Array.from({ length: Math.max(perLevel.length, index + 1) }, (_, other) => perLevel[other] || 0);
+	result[index] = Math.max(0, Math.trunc(ranks) || 0);
+	return trimmed(result);
+}
+
+/**
+ * A per-level record without the trailing zeros, which carry nothing.
+ * @param {number[]} perLevel
+ * @returns {number[]}
+ */
+function trimmed(perLevel) {
+	const result = [...perLevel];
+	while (result.length && !result.at(-1)) result.pop();
+	return result;
+}
+
+/**
+ * Spread a skill's ranks over Career Levels when nothing says which level
+ * bought them (agents from before ranks were recorded per level): as early as
+ * the rank limit allows, the rest at the last level.
+ * @param {number} ranks
+ * @param {number} careerLevel
+ * @returns {number[]}
+ */
+export function spreadRanks(ranks, careerLevel) {
+	const levels = Math.max(1, careerLevel);
+	const result = [];
+	let left = Math.max(0, Math.trunc(ranks) || 0);
+	for (let index = 0; index < levels; index++) {
+		const room = maxSkillRank(index + 1) - result.reduce((sum, count) => sum + count, 0);
+		const placed = index === levels - 1 ? left : Math.min(left, Math.max(0, room));
+		result.push(placed);
+		left -= placed;
+	}
+	return trimmed(result);
+}
+
+/**
+ * Buy the given totals again, level by level, as cheaply as the levels' own
+ * points and class skills allow: first every rank a level can buy as a class
+ * skill, starting with the skills the fewest levels count as class skills,
+ * then the rest cross-class wherever points are left, earliest first. Ranks
+ * that fit nowhere go to the last level, where they show as overspent. The
+ * rank limit at each level is kept (p89).
+ * @param {object} input
+ * @param {Record<string, number>} input.totals
+ * @param {SkillLevel[]} input.levels
+ * @returns {Record<string, number[]>} Ranks bought per skill at each Career Level.
+ */
+export function distributeRanks({ totals, levels }) {
+	const count = levels.length;
+	const classSets = levels.map((level) => new Set(level.classSkills));
+	const budget = levels.map((level) => level.budget);
+	const placed = Object.fromEntries(Object.keys(totals).map((key) => [key, Array(count).fill(0)]));
+	const left = { ...totals };
+	/** Most ranks of a skill level `index` can still add without breaking a later level's limit. */
+	const room = (key, index) => {
+		let least = Infinity;
+		let held = placed[key].slice(0, index).reduce((sum, ranks) => sum + ranks, 0);
+		for (let later = index; later < count; later++) {
+			held += placed[key][later];
+			least = Math.min(least, maxSkillRank(later + 1) - held);
+		}
+		return Math.max(0, least);
+	};
+	const buy = (key, index, cost) => {
+		const ranks = Math.min(left[key], room(key, index), Math.floor(Math.max(0, budget[index]) / cost));
+		placed[key][index] += ranks;
+		left[key] -= ranks;
+		budget[index] -= ranks * cost;
+	};
+	const scarcity = (key) => classSets.filter((set) => set.has(key)).length;
+	const order = Object.keys(totals).sort((a, b) => scarcity(a) - scarcity(b));
+	for (let index = 0; index < count; index++) {
+		for (const key of order) if (classSets[index].has(key)) buy(key, index, 1);
+	}
+	for (let index = 0; index < count; index++) {
+		for (const key of order) if (!classSets[index].has(key)) buy(key, index, 2);
+	}
+	if (count) for (const key of order) placed[key][count - 1] += left[key];
+	return Object.fromEntries(Object.entries(placed).map(([key, perLevel]) => [key, trimmed(perLevel)]));
 }
 
 /** The highest a result cap may be raised by an origin (Table 1.2, p21). */

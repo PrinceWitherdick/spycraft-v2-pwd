@@ -118,6 +118,84 @@ export const dispositionSteps = (from, to) =>
 	DISPOSITION_ORDER.indexOf(dispositionOrNeutral(from)) - DISPOSITION_ORDER.indexOf(dispositionOrNeutral(to));
 
 /**
+ * Player characters and villains have no disposition (p460). A rule that
+ * would shift one instead moves how the shifter fares against them, by one
+ * step each time, up to 2 either way; opposite shifts cancel step by step.
+ * Each step gives ±2 with Intimacy and Fondness checks against them; the
+ * second step makes it ±4 and adds 1 to the threat (better) or error (worse)
+ * range. The checks' time is ½ and ¼ of the usual when better, ×2 and ×4 when
+ * worse. It all ends with the scene.
+ */
+export const PERSONAL_SHIFTS = Object.freeze({
+	2: { modifier: 4, threat: 1, error: 0, time: 1 / 4 },
+	1: { modifier: 2, threat: 0, error: 0, time: 1 / 2 },
+	[-1]: { modifier: -2, threat: 0, error: 0, time: 2 },
+	[-2]: { modifier: -4, threat: 0, error: 1, time: 4 }
+});
+
+/** The furthest a player character's or villain's shifts go either way (p460). */
+export const PERSONAL_SHIFT_LIMIT = 2;
+
+/**
+ * A player character's or villain's standing toward one character after
+ * another shift (p460).
+ * @param {number} level Where it stands now, −2 to 2.
+ * @param {number} steps The shift: positive for better. Each rule applied counts once, whatever its grades.
+ * @returns {number}
+ */
+export function shiftPersonal(level, steps) {
+	const step = Math.sign(Math.trunc(steps) || 0);
+	return Math.max(-PERSONAL_SHIFT_LIMIT, Math.min(PERSONAL_SHIFT_LIMIT, (Math.trunc(level) || 0) + step));
+}
+
+/**
+ * What a player character's or villain's standing does to a check aimed at
+ * them (p460).
+ * @param {string} skill
+ * @param {string|null} check
+ * @param {number} level
+ * @returns {{column: "intimacy"|"fondness", modifier: number, threat: number, error: number, time: number}|null}
+ *   Null when the check doesn't read disposition or nothing has shifted.
+ */
+export function personalDispositionCheck(skill, check, level) {
+	const column = dispositionColumn(skill, check);
+	const row = PERSONAL_SHIFTS[Math.trunc(level) || 0];
+	return column && row ? { column, ...row } : null;
+}
+
+/**
+ * What a Triumph does to those who see it (p99): each standard character,
+ * standard villains included, moves 2 grades better toward the one who
+ * scored it until the mission ends; a special character who isn't a villain
+ * moves 1 grade, once a session. Villains have no disposition, so a standard
+ * villain's comes as a shift in the player character's favor instead (p460).
+ * @param {object} witness
+ * @param {boolean} witness.special
+ * @param {boolean} witness.villain
+ * @param {boolean} [witness.shiftedThisSession=false] A special character already moved by a Triumph this session.
+ * @returns {{kind: "grades", steps: number}|{kind: "personal", steps: number}|null}
+ */
+export function triumphShift({ special, villain, shiftedThisSession = false }) {
+	if (!special) return villain ? { kind: "personal", steps: 1 } : { kind: "grades", steps: 2 };
+	if (villain || shiftedThisSession) return null;
+	return { kind: "grades", steps: 1 };
+}
+
+/**
+ * A disposition as a new mission starts (p99, p459): shifts that lasted only
+ * until the mission's end (a Triumph's) are undone, and the next shifts count
+ * from where it then stands.
+ * @param {{grade: string, start?: string, temporary?: number}} entry `temporary`: grades gained for this mission only.
+ * @returns {{grade: string, start: string, temporary: number}}
+ */
+export function newMissionDisposition(entry) {
+	const index = DISPOSITION_ORDER.indexOf(dispositionOrNeutral(entry.grade));
+	const back = Math.trunc(entry.temporary ?? 0) || 0;
+	const grade = DISPOSITION_ORDER[Math.min(DISPOSITION_ORDER.length - 1, Math.max(0, index + back))];
+	return { ...entry, grade, start: "", temporary: 0 };
+}
+
+/**
  * Whose side an NPC takes in an unprompted choice (p459): it rolls a d20 for
  * each side in turn, strongest feeling first, and goes with the first whose
  * Loyalty it rolls under or equal; failing all, it settles for the last.

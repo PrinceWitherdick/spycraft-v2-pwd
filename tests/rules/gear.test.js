@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	ENCUMBRANCE,
 	LIQUIDATION,
+	ammunitionCost,
 	bundleXpCost,
 	caliberRiseReserve,
 	carryingCapacity,
@@ -16,7 +17,9 @@ import {
 	liftLimits,
 	loadFor,
 	missionPicks,
+	pickModeCaliber,
 	pickPrice,
+	picksUsed,
 	requestCalibers,
 	reserveLimit,
 	saleLoss,
@@ -118,6 +121,41 @@ describe("upgrades and trades (p214)", () => {
 		expect(tradeDown(3)).toEqual({ caliber: 2, upgrades: 1 });
 		expect(tradeDown(4)).toEqual({ caliber: 3, upgrades: 2 });
 	});
+
+	it("puts a split pick's items 2 Calibers below it and a traded-down item 1 below (p214, p228)", () => {
+		expect(pickModeCaliber("split", 3)).toBe(1);
+		expect(pickModeCaliber("down", 3)).toBe(2);
+		expect(pickModeCaliber("", 3)).toBe(3);
+	});
+
+	it("lets two items from split picks share one pick", () => {
+		expect(picksUsed([{ mode: "split" }, { mode: "split" }, { mode: "" }])).toBe(2);
+		expect(picksUsed([{ mode: "split" }, { mode: "split" }, { mode: "split" }])).toBe(2);
+		expect(picksUsed([{ mode: "down" }])).toBe(1);
+	});
+});
+
+describe("ammunition costs (p322)", () => {
+	const fmj = { upgrades: 1, commonItems: 3 };
+	const ap = { upgrades: 2, commonItems: 6 };
+
+	it("costs each extra stockpile its upgrades or Common Items", () => {
+		expect(ammunitionCost({ cost: fmj, stockpiles: 1 })).toMatchObject({ upgrades: 1, commonItems: 0 });
+		expect(ammunitionCost({ cost: ap, stockpiles: 2, paidWith: "commonItems" })).toMatchObject({ upgrades: 0, commonItems: 12 });
+		expect(ammunitionCost({ cost: ap, stockpiles: 2 })).toMatchObject({ upgrades: 4 });
+	});
+
+	it("pays in upgrades where no Common Item price is listed", () => {
+		expect(ammunitionCost({ cost: { upgrades: 1, commonItems: null }, stockpiles: 1, paidWith: "commonItems" }))
+			.toMatchObject({ upgrades: 1, commonItems: 0 });
+	});
+
+	it("turns a weapon's first stockpile for 1 upgrade or 3 Common Items less, or free for a first-stockpile choice", () => {
+		expect(ammunitionCost({ cost: ap, stockpiles: 0, conversions: 1 })).toMatchObject({ upgrades: 1, conversion: 1 });
+		expect(ammunitionCost({ cost: { upgrades: 4, commonItems: 12 }, stockpiles: 0, conversions: 1, paidWith: "commonItems" }))
+			.toMatchObject({ commonItems: 9 });
+		expect(ammunitionCost({ cost: fmj, stockpiles: 0, conversions: 1, firstStockpile: true })).toMatchObject({ upgrades: 0, commonItems: 0 });
+	});
 });
 
 describe("mission bundles (p431)", () => {
@@ -218,6 +256,15 @@ describe("carrying (Tables 4.3–4.4, p220)", () => {
 		expect(loadFor(10, 33)).toBe("light");
 		expect(loadFor(10, 34)).toBe("medium");
 		expect(loadFor(10, 201)).toBe("overloaded");
+	});
+
+	it("scales the table by Size, since it's for a Medium character (p219)", () => {
+		expect(carryingCapacity(10, "S")).toEqual({ light: 16.5, medium: 33, heavy: 50, extreme: 100 });
+		expect(carryingCapacity(10, "L")).toEqual({ light: 66, medium: 132, heavy: 200, extreme: 400 });
+		expect(carryingCapacity(10, "F").heavy).toBe(12.5);
+		expect(carryingCapacity(36, "H").light).toBe(4896);
+		expect(loadFor(10, 34, "S")).toBe("heavy");
+		expect(loadFor(10, 34, "L")).toBe("light");
 	});
 
 	it("stops an overloaded character moving", () => {
@@ -339,8 +386,8 @@ describe("deriveLoadout", () => {
 			]
 		});
 		expect(loadout.reserve).toEqual({ limit: 2, held: 3 });
-		expect(loadout.commonItems).toEqual({ allowed: { creation: 14, mission: 5 }, taken: { creation: 15, mission: 6 } });
-		expect(loadout.upgrades.W).toEqual({ allowed: 0, used: 2 });
+		expect(loadout.commonItems).toEqual({ allowed: { creation: 14, mission: 5 }, taken: { creation: 15, mission: 6 }, ammunition: 0 });
+		expect(loadout.upgrades.W).toEqual({ allowed: 0, used: 2, traded: 0, over: true });
 		expect(loadout.warnings.map((warning) => warning.key)).toEqual([
 			"spycraft.warnings.possessionsOver", "spycraft.warnings.commonItemsOver", "spycraft.warnings.missionItemsOver",
 			"spycraft.warnings.reserveOver", "spycraft.warnings.upgradesOver"
@@ -352,11 +399,75 @@ describe("deriveLoadout", () => {
 			...base,
 			inventory: [
 				item({ name: "jeep", type: "vehicle", category: "V", source: "mission", upgrades: 2 }),
-				item({ name: "cannon", type: "weapon", category: "V", source: "mission", caliber: 0, cost: 2, vehicleWeapon: true })
+				item({ name: "cannon", type: "weapon", category: "V", source: "mission", caliber: 0, cost: 2, vehicleWeapon: true, installedIn: "jeep" })
 			]
 		});
 		expect(loadout.picks.categories.find((category) => category.key === "V").spent).toBe(1);
-		expect(loadout.upgrades.V).toEqual({ allowed: 2, used: 2 });
+		expect(loadout.upgrades.V).toMatchObject({ allowed: 2, used: 2, over: false });
+		expect(loadout.itemUpgrades.jeep).toEqual({ allowed: 2, used: 2, over: false });
+	});
+
+	it("keeps upgrades to the item they came with (p214)", () => {
+		const inventory = [
+			item({ name: "ruger", type: "weapon", category: "W", source: "mission" }),
+			item({ name: "walther", type: "weapon", category: "W", source: "mission", upgrades: 1 }),
+			item({ name: "suppressor", type: "upgrade", category: "W", cost: 1, installedIn: "ruger" })
+		];
+		const loadout = deriveLoadout({ ...base, inventory });
+		// The Walther's upgrade can't go on the Ruger, though the category has as many as it uses.
+		expect(loadout.upgrades.W).toMatchObject({ allowed: 1, used: 1, over: true });
+		expect(loadout.itemUpgrades).toEqual({ ruger: { allowed: 0, used: 1, over: true }, walther: { allowed: 1, used: 0, over: false } });
+		expect(loadout.warnings).toContainEqual({ key: "spycraft.warnings.upgradesOver", data: { categories: "W" } });
+		// Upgrades from a traded pick go on any Weapon.
+		const traded = deriveLoadout({ ...base, stored: { ...stored, upgradeTrades: { W: 1 } }, inventory });
+		expect(traded.upgrades.W).toMatchObject({ allowed: 5, traded: 4, over: false });
+		expect(traded.itemUpgrades.ruger.over).toBe(false);
+	});
+
+	it("counts ammunition against its weapon's upgrades, or this mission's Common Items (p322)", () => {
+		const pistol = item({ name: "pistol", type: "weapon", category: "W", source: "mission", upgrades: 1, stockpileAmmo: "hollow" });
+		const ap = { name: "ap", type: "ammunition", category: "W", caliber: 0, weapon: "pistol", stockpiles: 1, ammoCost: { upgrades: 2, commonItems: 6 } };
+		const hollow = { name: "hollow", type: "ammunition", category: "W", caliber: 0, stockpiles: 0, ammoCost: { upgrades: 1, commonItems: 3 } };
+		const upgrades = deriveLoadout({ ...base, inventory: [pistol, item(ap), item(hollow)] });
+		// 2 for the extra stockpile and 0 to turn the first stockpile into hollow points (1 − 1).
+		expect(upgrades.itemUpgrades.pistol).toEqual({ allowed: 1, used: 2, over: true });
+		const items = deriveLoadout({ ...base, inventory: [pistol, item({ ...ap, paidWith: "commonItems" }), item(hollow)] });
+		expect(items.itemUpgrades.pistol).toEqual({ allowed: 1, used: 0, over: false });
+		expect(items.commonItems).toMatchObject({ taken: { mission: 5 + 6 }, ammunition: 6 });
+		expect(items.warnings.map((warning) => warning.key)).toContain("spycraft.warnings.missionItemsOver");
+	});
+
+	it("counts split picks in pairs and traded-down picks with their upgrades (p214, p228)", () => {
+		const loadout = deriveLoadout({
+			...base,
+			missionCaliber: 3,
+			classPicks: { ...base.classPicks, E: 1 },
+			inventory: [
+				item({ name: "bug", category: "E", source: "mission", caliber: 1, mode: "split" }),
+				item({ name: "scanner", category: "E", source: "mission", caliber: 1, mode: "split" }),
+				item({ name: "pistol", type: "weapon", category: "W", source: "mission", caliber: 2, mode: "down" }),
+				item({ name: "sight", type: "upgrade", category: "W", cost: 1, installedIn: "pistol" })
+			]
+		});
+		expect(loadout.picks.categories.find((category) => category.key === "E").spent).toBe(1);
+		expect(loadout.tooHigh).toEqual([]);
+		expect(loadout.itemUpgrades.pistol).toEqual({ allowed: 1, used: 1, over: false });
+		expect(loadout.warnings).toEqual([]);
+	});
+
+	it("holds split and traded-down items below the mission's Caliber, in the categories that offer them", () => {
+		const loadout = deriveLoadout({
+			...base,
+			missionCaliber: 3,
+			inventory: [
+				item({ name: "radio", category: "E", source: "mission", caliber: 2, mode: "split" }),
+				item({ name: "rifle", type: "weapon", category: "W", source: "mission", caliber: 3, mode: "down" }),
+				item({ name: "knife", type: "weapon", category: "W", source: "mission", caliber: 1, mode: "split" }),
+				item({ name: "bug", category: "E", source: "mission", caliber: 1, mode: "down" })
+			]
+		});
+		expect(loadout.tooHigh).toEqual(["radio", "rifle"]);
+		expect(loadout.warnings).toContainEqual({ key: "spycraft.warnings.pickModeCategory", data: { count: 2 } });
 	});
 
 	it("counts Mechanisms against their housing's Size (Table 4.66)", () => {
@@ -368,8 +479,32 @@ describe("deriveLoadout", () => {
 				item({ name: "d", type: "mechanism", category: "G", housing: "a lighter" })
 			]
 		});
-		expect(loadout.housings).toEqual({ watch: { count: 3, max: 2 } });
-		expect(loadout.warnings.map((warning) => warning.key)).toEqual(["spycraft.warnings.housingsOver"]);
+		expect(loadout.housings).toEqual({
+			watch: { count: 3, size: "D", commonItem: false, max: 2 },
+			"a lighter": { count: 1, size: "", commonItem: true, max: null }
+		});
+		expect(loadout.warnings.map((warning) => warning.key)).toEqual(["spycraft.warnings.housingsOver", "spycraft.warnings.housingsUnsized"]);
+	});
+
+	it("takes a housing's Size from its Mechanisms when it has none on record", () => {
+		const loadout = deriveLoadout({
+			...base,
+			inventory: [
+				item({ name: "vest", type: "armor" }),
+				item({ name: "a", type: "mechanism", category: "G", housing: "vest", housingSize: "M" }),
+				item({ name: "b", type: "mechanism", category: "G", housing: "a lighter", housingSize: "T" }),
+				item({ name: "c", type: "mechanism", category: "G", housing: "a lighter" })
+			]
+		});
+		expect(loadout.housings.vest).toMatchObject({ count: 1, max: 3 });
+		expect(loadout.housings["a lighter"]).toMatchObject({ count: 2, max: 2 });
+		expect(loadout.warnings).toEqual([]);
+	});
+
+	it("carries by the agent's Size (p219)", () => {
+		const inventory = [item({ name: "pack", weight: 40 })];
+		expect(deriveLoadout({ ...base, inventory }).carrying.load).toBe("medium");
+		expect(deriveLoadout({ ...base, size: "S", inventory }).carrying).toMatchObject({ load: "heavy", capacity: { heavy: 50 } });
 	});
 
 	it("wears armor and carries weight, leaving vehicles and fixed kits out", () => {

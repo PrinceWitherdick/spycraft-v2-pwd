@@ -6,6 +6,8 @@ import {
 	classLevels,
 	classTotals,
 	coreAbilityClasses,
+	doubledDice,
+	doublesDice,
 	formatGearPicks,
 	legacyAbilities,
 	maxClassLevel,
@@ -174,5 +176,25 @@ describe("canGainLevel (p29)", () => {
 
 	it("stops at Career Level 20", () => {
 		expect(canGainLevel([...levels(10), ...levels(10, "b")], "c", "base")).toEqual({ allowed: false, reason: "careerLevel", max: 20 });
+	});
+});
+
+describe("doubled action dice (p65)", () => {
+	it("gives the Soldier's accurate to attack checks only", () => {
+		const doubled = doubledDice(["Accurate"]);
+		expect(doubled.abilities).toEqual(["accurate"]);
+		expect(doublesDice(doubled, { attack: true })).toBe(true);
+		expect(doublesDice(doubled, { attribute: "str", skill: "athletics" })).toBe(false);
+	});
+
+	it("gives the skill abilities to their checks", () => {
+		const doubled = doubledDice(["Astute", "Driven", "Fight on"]);
+		expect(doubled.abilities).toEqual(["astute", "driven"]);
+		expect(doublesDice(doubled, { attack: true })).toBe(false);
+		expect(doublesDice(doubled, { attribute: "wis", skill: "notice" })).toBe(true);
+		expect(doublesDice(doubled, { attribute: "dex", skill: "drive", check: "maneuverVehicle" })).toBe(true);
+		expect(doublesDice(doubled, { attribute: "dex", skill: "electronics", check: "repair" })).toBe(false);
+		expect(doublesDice(doubled, { attribute: "dex", skill: "mechanics", check: "repair" })).toBe(true);
+		expect(doublesDice(null, { attack: true })).toBe(false);
 	});
 });

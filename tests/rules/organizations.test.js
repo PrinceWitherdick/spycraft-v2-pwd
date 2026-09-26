@@ -10,17 +10,27 @@ import {
 	TURNING_POINTS,
 	agencyPool,
 	deriveOrganization,
+	economyOutcome,
 	expansionCheck,
 	goalDice,
+	goalDiceGrant,
+	goalServes,
+	highestRatings,
+	holdTools,
 	imageCheck,
 	imageSpent,
 	marketValue,
 	memberPicks,
+	pickChanges,
 	raiseRating,
+	raiseRatings,
 	requestSites,
+	returnGoalDice,
 	siteDeliveryTime,
 	spinOff,
+	takeGoalDice,
 	toolLimit,
+	toolsDistributed,
 	toolsSpent,
 	turningPointBonus
 } from "../../module/rules/organizations.js";
@@ -74,6 +84,40 @@ describe("Tables 6.18 and 6.19 (p391–393)", () => {
 		expect(goalDice(CELL.goals, 1)).toBe(2);
 		expect(goalDice([], 5)).toBe(0);
 	});
+
+	it("keeps granted dice by goal", () => {
+		expect(goalDiceGrant(CELL.goals, 2)).toEqual([{ goal: "counter", count: 2 }, { goal: "reconstruction", count: 2 }]);
+		expect(goalDiceGrant(CELL.goals, 1)).toEqual([{ goal: "counter", count: 2 }]);
+		expect(goalDiceGrant([{ key: "greed" }, { key: "greed" }], 2)).toEqual([{ goal: "greed", count: 4 }]);
+	});
+
+	it("says what each goal's dice pay for", () => {
+		for (const goal of Object.values(GOALS)) expect(["event", "check", "opposed", "critical", "defense"]).toContain(goal.use);
+		for (const goal of Object.values(GOALS)) expect(Boolean(goal.checks), goal.activity).toBe(goal.use === "check");
+		expect(goalServes("greed", { use: "boost", skill: "streetwise", check: "bribe" })).toBe(true);
+		expect(goalServes("greed", { use: "boost", skill: "streetwise", check: "blackMarket" })).toBe(false);
+		expect(goalServes("takeover", { use: "boost", skill: "intimidate", check: "domination" })).toBe(true);
+		expect(goalServes("takeover", { use: "boost", skill: null })).toBe(false);
+		expect(goalServes("megalomania", { use: "boost", skill: "bluff", check: "deception", opposed: true })).toBe(true);
+		expect(goalServes("megalomania", { use: "boost", skill: "bluff", check: "deception" })).toBe(false);
+		expect(goalServes("enlightenedEvolution", { use: "threat" })).toBe(true);
+		expect(goalServes("enlightenedEvolution", { use: "boost", skill: "impress", check: "persuasion" })).toBe(false);
+		expect(goalServes("stability", { use: "defense" })).toBe(true);
+		expect(goalServes("anarchy", { use: "event" })).toBe(true);
+		expect(goalServes("anarchy", { use: "boost", skill: "impress", check: "persuasion" })).toBe(false);
+		expect(goalServes("nothing", { use: "event" })).toBe(false);
+	});
+
+	it("spends and returns goal dice from one goal's stack", () => {
+		const held = [{ goal: "greed", count: 2 }, { goal: "secrecy", count: 2 }];
+		expect(takeGoalDice(held, "greed", 1)).toEqual([{ goal: "greed", count: 1 }, { goal: "secrecy", count: 2 }]);
+		expect(takeGoalDice(held, "greed", 2)).toEqual([{ goal: "secrecy", count: 2 }]);
+		expect(takeGoalDice(held, "greed", 3)).toBeNull();
+		expect(takeGoalDice(held, "takeover", 1)).toBeNull();
+		expect(held).toEqual([{ goal: "greed", count: 2 }, { goal: "secrecy", count: 2 }]);
+		expect(returnGoalDice([{ goal: "secrecy", count: 2 }], "greed", 2)).toEqual([{ goal: "secrecy", count: 2 }, { goal: "greed", count: 2 }]);
+		expect(returnGoalDice(held, "greed", 1)[0]).toEqual({ goal: "greed", count: 3 });
+	});
 });
 
 describe("Table 6.20 (p395)", () => {
@@ -116,6 +160,34 @@ describe("Table 6.20 (p395)", () => {
 	});
 });
 
+describe("bonus pick items (p394)", () => {
+	const cover = { id: "c1", organization: "org", pick: "coverIdentity", rating: 3 };
+
+	it("makes the picks a new member is given", () => {
+		expect(pickChanges([], "org", { coverIdentity: 5, legalImmunity: 0 })).toEqual({ create: [{ pick: "coverIdentity", rating: 5 }], update: [], remove: [] });
+		expect(pickChanges([], "org", { coverIdentity: 0, legalImmunity: 0 })).toEqual({ create: [], update: [], remove: [] });
+	});
+
+	it("follows the table's Power Rating, and leaves one that's right alone", () => {
+		expect(pickChanges([cover], "org", { coverIdentity: 3, legalImmunity: 0 })).toEqual({ create: [], update: [], remove: [] });
+		expect(pickChanges([cover], "org", { coverIdentity: 7, legalImmunity: 0 })).toEqual({ create: [], update: [{ id: "c1", rating: 7 }], remove: [] });
+		expect(pickChanges([cover], "org", { coverIdentity: 0, legalImmunity: 3 })).toEqual({
+			create: [{ pick: "legalImmunity", rating: 3 }], update: [], remove: ["c1"]
+		});
+	});
+
+	it("takes them away from a member who leaves or moves", () => {
+		expect(pickChanges([cover], null, null)).toEqual({ create: [], update: [], remove: ["c1"] });
+		expect(pickChanges([cover], "other", { coverIdentity: 3, legalImmunity: 0 })).toEqual({
+			create: [{ pick: "coverIdentity", rating: 3 }], update: [], remove: ["c1"]
+		});
+	});
+
+	it("drops a second copy", () => {
+		expect(pickChanges([cover, { ...cover, id: "c2" }], "org", { coverIdentity: 3, legalImmunity: 0 }).remove).toEqual(["c2"]);
+	});
+});
+
 describe("Table 6.21 (p395)", () => {
 	it("lists 20 Sites, each in real gear categories", () => {
 		expect(Object.keys(SITES)).toHaveLength(20);
@@ -146,6 +218,17 @@ describe("Tools (p396)", () => {
 		expect(toolLimit(CELL.tools, "R")).toBe(4);
 		expect(toolLimit({}, "R")).toBe(2);
 		expect(toolLimit(null, "R")).toBe(5);
+	});
+
+	it("are fixed once all distributed", () => {
+		expect(toolsDistributed(CELL.tools, 5)).toBe(true);
+		expect(toolsDistributed(CELL.tools, 6)).toBe(false);
+		expect(toolsDistributed({ E: 2 }, 0)).toBe(false);
+	});
+
+	it("hold a distributed Caliber, though a new point can raise one", () => {
+		expect(holdTools({ ...CELL.tools, R: 2, V: 3 }, CELL.tools)).toEqual({ ...CELL.tools, V: 3 });
+		expect(holdTools({ ...CELL.tools, R: 2 }, null)).toEqual({ ...CELL.tools, R: 2 });
 	});
 });
 
@@ -187,6 +270,33 @@ describe("the Economy check (p152)", () => {
 		expect(raiseRating(CELL.ratings, "tools")).toEqual({ ...CELL.ratings, tools: 6 });
 		expect(raiseRating({ ...CELL.ratings, tools: 10 }, "tools")).toBeNull();
 		expect(raiseRating(CELL.ratings, "money")).toBeNull();
+	});
+
+	it("raises two different Ratings on a critical success", () => {
+		expect(raiseRatings(CELL.ratings, ["goals", "sites"])).toEqual({ ...CELL.ratings, goals: 3, sites: 3 });
+		expect(raiseRatings(CELL.ratings, ["goals", "goals"])).toBeNull();
+		expect(raiseRatings({ ...CELL.ratings, goals: 10 }, ["goals"])).toBeNull();
+	});
+
+	it("finds the highest Ratings a critical failure may cost", () => {
+		expect(highestRatings(CELL.ratings)).toEqual(["image", "tools"]);
+		expect(highestRatings({ goals: 0, history: 0, image: 0, sites: 0, tools: 0 })).toEqual([]);
+	});
+
+	it("applies each result to the Ratings and the money", () => {
+		const cost = 150000;
+		expect(economyOutcome({ success: true, cost })).toEqual({ result: "success", found: false, raises: 1, lower: false, spent: 150000, recovered: 0 });
+		expect(economyOutcome({ success: true, threat: true, cost })).toMatchObject({ result: "threat", raises: 1, spent: 75000, recovered: 75000 });
+		expect(economyOutcome({ success: true, threat: true, critical: true, cost })).toMatchObject({ result: "critical", raises: 2, spent: 150000 });
+		expect(economyOutcome({ success: false, cost })).toMatchObject({ result: "failure", raises: 0, spent: 75000, recovered: 75000 });
+		expect(economyOutcome({ success: false, error: true, cost: 125000 })).toMatchObject({ result: "error", spent: 93750, recovered: 31250 });
+		expect(economyOutcome({ success: false, criticalFailure: true, cost })).toMatchObject({ result: "criticalFailure", lower: true, spent: 150000, recovered: 0 });
+	});
+
+	it("founds an organization rather than raising a Rating", () => {
+		expect(economyOutcome({ success: true, cost: 100000, founding: true })).toMatchObject({ found: true, raises: 0 });
+		expect(economyOutcome({ success: true, critical: true, cost: 100000, founding: true })).toMatchObject({ found: true, raises: 2 });
+		expect(economyOutcome({ success: false, criticalFailure: true, cost: 100000, founding: true })).toMatchObject({ found: false, lower: false });
 	});
 
 	it("spins off a subsidiary once every Rating is 5", () => {

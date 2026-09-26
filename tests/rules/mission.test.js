@@ -25,13 +25,29 @@ describe("subplotCounts (p55)", () => {
 	];
 
 	it("counts open Subplots as active and unpaid completed ones as completed this mission", () => {
-		expect(subplotCounts(subplots)).toEqual({ active: 1, completed: 1 });
-		expect(subplotCounts(undefined)).toEqual({ active: 0, completed: 0 });
+		expect(subplotCounts(subplots)).toMatchObject({ active: 1, completed: 1 });
+		expect(subplotCounts(undefined)).toEqual({ active: 0, completed: 0, raised: { active: 0, completed: 0 } });
 	});
 
 	it("takes a number the GC typed instead", () => {
-		expect(subplotCounts(subplots, { active: 0, completed: null })).toEqual({ active: 0, completed: 1 });
-		expect(subplotCounts(subplots, { completed: 2 })).toEqual({ active: 1, completed: 2 });
+		expect(subplotCounts(subplots, { active: 0, completed: null })).toMatchObject({ active: 0, completed: 1 });
+		expect(subplotCounts(subplots, { completed: 2 })).toMatchObject({ active: 1, completed: 2 });
+	});
+
+	it("leaves out Subplots the GC didn't activate, and failed ones (p55–61)", () => {
+		const list = [...subplots, { name: "Stalker", active: false }, { name: "Truce", completed: true, failed: true }];
+		expect(subplotCounts(list)).toMatchObject({ active: 1, completed: 1 });
+	});
+
+	it("adds up how far each Subplot's own Threat Level stands above the mission's", () => {
+		const list = [{ name: "Nemesis", raise: 2 }, { name: "Crossroads", raise: 3 }, { name: "Won", completed: true, raise: 1 }];
+		expect(subplotCounts(list).raised).toEqual({ active: 5, completed: 1 });
+		expect(subplotCounts(list, { active: 1 }).raised).toEqual({ active: 0, completed: 1 });
+	});
+
+	it("pays a raised Subplot at its own Threat Level", () => {
+		const subplotsXp = characterXp({ base: 0, careerLevel: 4, threatLevel: 4, subplots: { active: 1, completed: 1, raised: { active: 2, completed: 0 } } }).subplots;
+		expect(subplotsXp).toBe(25 * 6 + 100 * 4);
 	});
 });
 

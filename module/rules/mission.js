@@ -403,6 +403,77 @@ export function missionXp(input) {
 }
 
 /**
+ * How the mission's XP is handed out (p442): split among the antagonists and
+ * objectives, each share paid once it's met (the book's recommendation); each
+ * antagonist's and objective's own XP as it's defeated or met; or the whole
+ * reward at the end. In every case it's paid when the mission ends.
+ */
+export const XP_DISTRIBUTIONS = Object.freeze(["split", "defeated", "lump"]);
+
+/**
+ * Each antagonist's and objective's share of the whole base reward (p442):
+ * the share the GC set, or else in proportion to its own XP. Shares left to
+ * the proportion take whatever the set ones leave, largest remainders first,
+ * so the shares always add up to the reward.
+ * @param {number} total The mission's base XP reward.
+ * @param {{xp: number, share?: number|null}[]} entries NPCs and objectives, in order.
+ * @returns {number[]}
+ */
+export function xpShares(total, entries) {
+	const set = entries.map((entry) => (Number.isFinite(entry.share) ? Math.max(0, Math.trunc(entry.share)) : null));
+	const left = Math.max(0, total - set.reduce((sum, share) => sum + (share ?? 0), 0));
+	const open = entries.map((entry, index) => (set[index] == null ? Math.max(0, entry.xp) : 0));
+	const weight = open.reduce((sum, xp) => sum + xp, 0);
+	const openCount = set.filter((share) => share == null).length;
+	const exact = set.map((share, index) => {
+		if (share != null) return share;
+		return weight > 0 ? (left * open[index]) / weight : openCount ? left / openCount : 0;
+	});
+	const shares = exact.map(Math.floor);
+	let remainder = set.some((share) => share == null) ? left - shares.reduce((sum, share, index) => sum + (set[index] == null ? share : 0), 0) : 0;
+	const order = exact.map((value, index) => ({ index, fraction: value - Math.floor(value) }))
+		.filter(({ index }) => set[index] == null)
+		.sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+	for (const { index } of order) {
+		if (remainder <= 0) break;
+		shares[index]++;
+		remainder--;
+	}
+	return shares;
+}
+
+/**
+ * The base reward actually earned under the ledger's distribution (p442).
+ * @param {ReturnType<typeof missionXp>} xp
+ * @param {object} ledger
+ * @param {"split"|"defeated"|"lump"} [ledger.distribution="lump"]
+ * @param {{xp: number, share?: number|null, done?: boolean}[]} ledger.npcs  Each type's mission XP.
+ * @param {{grade: number, share?: number|null, done?: boolean}[]} ledger.objectives
+ * @returns {{earned: number, shares: {npcs: number[], objectives: number[]}}} The shares each NPC and objective carries.
+ */
+export function distributedXp(xp, { distribution = "lump", npcs = [], objectives = [] }) {
+	const npcXp = npcs.map((npc) => Math.max(0, Math.trunc(npc.xp) || 0));
+	const objectiveXp = objectives.map((objective) => Math.min(5, Math.max(1, Math.trunc(objective.grade) || 1)) * OBJECTIVE_XP_PER_GRADE);
+	if (distribution === "split") {
+		const all = [...npcs.map((npc, index) => ({ xp: npcXp[index], share: npc.share })),
+			...objectives.map((objective, index) => ({ xp: objectiveXp[index], share: objective.share }))];
+		const shares = xpShares(xp.total, all);
+		const done = [...npcs, ...objectives].map((entry) => Boolean(entry.done));
+		return {
+			earned: shares.reduce((sum, share, index) => sum + (done[index] ? share : 0), 0),
+			shares: { npcs: shares.slice(0, npcs.length), objectives: shares.slice(npcs.length) }
+		};
+	}
+	if (distribution === "defeated") {
+		// Complications and the bundle count as they stand; antagonists and objectives only once beaten or met.
+		const beaten = npcXp.reduce((sum, value, index) => sum + (npcs[index].done ? value : 0), 0)
+			+ objectiveXp.reduce((sum, value, index) => sum + (objectives[index].done ? value : 0), 0);
+		return { earned: Math.max(0, beaten + xp.complicationTotal + xp.bundle), shares: { npcs: npcXp, objectives: objectiveXp } };
+	}
+	return { earned: xp.total, shares: { npcs: npcXp, objectives: objectiveXp } };
+}
+
+/**
  * Table 1.16: Crossroads Titles (p56). Each is earned in order; the XP and
  * dice benefits of a later one replace an earlier one's in the same column.
  */
@@ -434,17 +505,26 @@ export const SUBPLOT_XP = Object.freeze({ active: 25, completed: 100 });
 /**
  * The Subplots a mission's XP counts for one agent (p55), from the agent's own
  * list: those named and still open are active, and those completed whose XP
- * hasn't been paid yet were completed this mission. A number the GC typed
- * into the ledger stands instead, for a Subplot that wasn't in play.
- * @param {{name?: string, completed?: boolean, awarded?: boolean}[]} subplots
+ * hasn't been paid yet were completed this mission. One the GC left inactive
+ * this mission earns nothing, nor does one that ended in failure (p55–61).
+ * `raised` adds up how many levels each counted Subplot's own Threat Level
+ * stands above the mission's (ledgerEntry in module/rules/subplots.js), since
+ * its XP is at its own level. A number the GC typed into the ledger stands
+ * instead, for a Subplot that wasn't in play, at the mission's level.
+ * @param {{name?: string, completed?: boolean, awarded?: boolean, active?: boolean, failed?: boolean, raise?: number}[]} subplots
  * @param {{active?: number|null, completed?: number|null}} [typed]
- * @returns {{active: number, completed: number}}
+ * @returns {{active: number, completed: number, raised: {active: number, completed: number}}}
  */
 export function subplotCounts(subplots, typed = {}) {
-	const list = subplots ?? [];
-	const active = list.filter((subplot) => subplot.name && !subplot.completed).length;
-	const completed = list.filter((subplot) => subplot.completed && !subplot.awarded).length;
-	return { active: typed.active ?? active, completed: typed.completed ?? completed };
+	const list = (subplots ?? []).filter((subplot) => subplot.active !== false && !subplot.failed);
+	const active = list.filter((subplot) => subplot.name && !subplot.completed);
+	const completed = list.filter((subplot) => subplot.completed && !subplot.awarded);
+	const raised = (entries) => entries.reduce((sum, subplot) => sum + Math.max(0, subplot.raise ?? 0), 0);
+	return {
+		active: typed.active ?? active.length,
+		completed: typed.completed ?? completed.length,
+		raised: { active: typed.active == null ? raised(active) : 0, completed: typed.completed == null ? raised(completed) : 0 }
+	};
 }
 
 /**
@@ -461,7 +541,7 @@ export function subplotCounts(subplots, typed = {}) {
  * @param {boolean} [input.triumph=false] Someone on the team scored a Triumph this mission.
  * @param {number} [input.triumphXp=0.1]  A Triumph's bonus (common spectacle makes it 5%).
  * @param {number} [input.crossroads=0]   From crossroadsBenefits.
- * @param {{active?: number, completed?: number}} [input.subplots]
+ * @param {{active?: number, completed?: number, raised?: {active?: number, completed?: number}}} [input.subplots] From subplotCounts.
  * @param {number} [input.adjustment=0]   Anything else the GC adds or takes off at the end.
  */
 export function characterXp({
@@ -473,7 +553,9 @@ export function characterXp({
 	const multiplied = Math.max(0, base + dice) * multiplier;
 	const share = (triumph ? triumphXp : 0) + crossroads;
 	const bonus = Math.ceil(multiplied * share);
-	const subplotXp = threatLevel * (SUBPLOT_XP.active * Math.max(0, subplots.active ?? 0) + SUBPLOT_XP.completed * Math.max(0, subplots.completed ?? 0));
+	// Each Subplot pays at its own Threat Level when that's higher than the mission's (p55).
+	const levels = (key) => threatLevel * Math.max(0, subplots[key] ?? 0) + Math.max(0, subplots.raised?.[key] ?? 0);
+	const subplotXp = SUBPLOT_XP.active * levels("active") + SUBPLOT_XP.completed * levels("completed");
 	return {
 		dice,
 		multiplier,
@@ -546,6 +628,8 @@ export function standingReward({ allegiance, caliber, threatShift = 0, accomplis
  * @property {{key: string, scripted: boolean}[]} qualities Scripted into the mission (XP counts), or added in play (p400).
  * @property {{calibers: number[], commonItems: number}} bundle
  * @property {boolean} triumph Someone on the team scored a Triumph this mission (p99).
+ * @property {"split"|"defeated"|"lump"} distribution How the XP is handed out (p442); NPCs and objectives carry
+ *   `done` (defeated or met) and, when split, a `share` the GC may set.
  * @property {Record<string, {accomplishment: string, active: number, completed: number, adjustment: number}>} agents
  */
 
@@ -564,6 +648,7 @@ export function emptyMission() {
 		qualities: [],
 		bundle: { calibers: [], commonItems: 0 },
 		triumph: false,
+		distribution: "lump",
 		agents: {}
 	};
 }
@@ -588,6 +673,7 @@ export function normalizeMission(stored) {
 		security: list("security"),
 		qualities: list("qualities"),
 		bundle: { ...base.bundle, ...(value.bundle ?? {}) },
+		distribution: XP_DISTRIBUTIONS.includes(value.distribution) ? value.distribution : base.distribution,
 		agents: value.agents && typeof value.agents === "object" ? value.agents : {}
 	};
 }

@@ -5,6 +5,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
 import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers } from "./modifiers.js";
@@ -38,6 +39,21 @@ import { stackModifiers } from "./modifiers.js";
  * @property {object} [attack]        An attack's weapon, target and damage (module/actions/attack.js).
  * @property {object} [save]          A saving throw's save, reason and what failing it does (module/actions/damage.js).
  * @property {object} [initiative]    An Initiative check's combat and combatant.
+ * @property {{change: number, minimum: number|null}} [dcShift] How the campaign moves this skill check's DC
+ *   (campaignDcShift, p408–409), for a DC the GC sets on the card too.
+ * @property {number|null} [dcTyped]  The DC as typed, before the Image and the campaign moved it.
+ * @property {boolean} [autoCritical] Bloodbath: a player or special character's threat on a hit is a critical
+ *   unless they pay 1 die (p408).
+ * @property {boolean} [criticalDeclined] The attacker paid to keep bloodbath's critical from happening.
+ * @property {{bonus: number, rounds: number, used?: boolean}} [catchPhrase] What the roller's catch phrase
+ *   gives on a threat, once a session (p408).
+ * @property {{uuid: string, name: string}} [target] The character the check is aimed at, for disposition shifts (p457–460).
+ * @property {boolean} [triumphShared] The GC has shifted witnesses' dispositions for this Triumph (p99).
+ * @property {{dice: number, applied?: boolean}} [honorable] A Bribe's target the GC may make honorable, and at
+ *   what price (p123); absent under corrupt (p408).
+ * @property {number} [imageDc]       What an organization's Image adds to the DC of a check aimed at it (Table 6.20).
+ * @property {{organization: string, cost: number, founding: boolean, applied?: boolean}} [economy] An Economy check
+ *   building an organization, and whether the GC has applied its outcome (p152).
  */
 
 /**
@@ -74,6 +90,12 @@ export function cardModifiers(state) {
 }
 
 /**
+ * An honorable NPC (p123): the GC spends 1 die for a special character or 2
+ * for a standard one, and bribing them is 15 harder with 2 more error range.
+ */
+export const HONORABLE = Object.freeze({ dc: 15, error: 2, dice: { special: 1, standard: 2 } });
+
+/**
  * How many more dice may go into a card's error (comedy of errors, p408).
  * @param {CardState} state
  * @returns {number} Infinity with no limit.
@@ -90,8 +112,11 @@ export function cardOutcome(state) {
 	const resolved = resolveCheck({ ...state, bonus, boost });
 	// Saves and Initiative checks never threaten or err (p325, p349).
 	const outcome = state.noCriticals ? { ...resolved, threat: false, error: false, triumph: false } : resolved;
+	// Bloodbath turns a player or special character's threat on a hit into a critical unless they pay (p408).
+	const bloodbath = Boolean(state.attack && state.autoCritical && outcome.threat && outcome.success === true && !state.noCritical);
+	const autoCritical = bloodbath && !state.criticalDeclined;
 	// A Triumph with an attack counts as a 1-die critical hit, and more dice may follow (p333).
-	const freeDice = state.attack && outcome.triumph ? 1 : 0;
+	const freeDice = state.attack && (outcome.triumph || autoCritical) ? 1 : 0;
 	const critical = state.threatDice > 0 || Boolean(state.threatActivated) || freeDice > 0;
 	const criticalFailure = state.errorDice > 0 || Boolean(state.errorActivated);
 	return {
@@ -103,6 +128,9 @@ export function cardOutcome(state) {
 		boost,
 		critical,
 		criticalDice: state.threatDice + freeDice,
+		autoCritical,
+		// The attacker may still pay 1 die to hold bloodbath's critical back, before adding dice of their own.
+		canDecline: autoCritical && !outcome.triumph && state.threatDice === 0,
 		criticalFailure,
 		// Boosting stops once an error has been activated (p64).
 		canBoost: state.boostable && !criticalFailure,
@@ -143,7 +171,20 @@ export function cardFluid(state) {
  * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
-export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage"]);
+export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase"]);
+
+/**
+ * Whether a save's result is still to be applied: a failure, or a success
+ * when making the save does something too (`consequence.onSuccess`), as
+ * fearsome's stress or captivating's lost half action (p448–450).
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export function saveResolvable(state, outcome) {
+	if (!state?.save?.consequence || state.save.applied) return false;
+	return outcome.success === false || (outcome.success === true && Boolean(state.save.consequence.onSuccess));
+}
 
 /**
  * The buttons a user may press on a card (p63–64): the roller boosts and
@@ -157,7 +198,7 @@ export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage
  * @param {boolean} user.seesCard     False for a blind roll's "???", which still lets the roller boost (p91).
  * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
  *   failed save's result, which is the GM's to do.
- * @returns {("boost"|"threat"|"error"|"dc"|"damage"|"resolve")[]}
+ * @returns {("boost"|"threat"|"error"|"dc"|"damage"|"resolve"|"economy")[]}
  */
 export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard }, state = null) {
 	const actions = [];
@@ -166,7 +207,16 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (outcome.canActivateThreat && ownsRoller) actions.push("threat");
 	if (outcome.canActivateError && (isGM || (hasOpponent && !ownsRoller))) actions.push("error");
 	if (state?.attack && outcome.success === true && !state.attack.damageMessage && ownsRoller) actions.push("damage");
-	if (state?.save?.consequence && outcome.success === false && !state.save.applied && isGM) actions.push("resolve");
+	if (saveResolvable(state, outcome) && isGM) actions.push("resolve");
+	if (state?.economy && outcome.success !== null && !state.economy.applied && isGM) actions.push("economy");
+	// A Networking/Contact check's result goes to the contact once the roller settles it (p146).
+	if (state?.contact && outcome.success !== null && !state.contact.settled && ownsRoller) actions.push("contact");
+	// Campaign qualities and disposition (p99, p123, p408, p457–460).
+	if (outcome.canDecline && ownsRoller) actions.push("declineCritical");
+	if (state?.catchPhrase && !state.catchPhrase.used && outcome.threat && !outcome.criticalFailure && ownsRoller) actions.push("catchPhrase");
+	if (state?.target && !state.attack && !state.save && isGM) actions.push("shiftDisposition");
+	if (outcome.triumph && !state?.attack && !state?.save && !state?.triumphShared && isGM) actions.push("triumphDispositions");
+	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
 	if (isGM && !state?.initiative) actions.push("dc");
 	return actions;
 }
@@ -178,6 +228,12 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "dc", dc: number|null}
  *   | {type: "damage", message: string}
  *   | {type: "resolve"}
+ *   | {type: "economy"}
+ *   | {type: "contact"}
+ *   | {type: "declineCritical"}
+ *   | {type: "catchPhrase"}
+ *   | {type: "triumphDispositions"}
+ *   | {type: "honorable"}
  *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
  */
 
@@ -208,13 +264,43 @@ export function changeCard(state, change) {
 		}
 		case "dc":
 			if (change.dc !== null && !Number.isInteger(change.dc)) return null;
-			return { ...state, dc: change.dc };
+			// A check aimed at an organization's facet adds its Image to the DC set later too (Table 6.20, p394),
+			// and the campaign moves a skill check's DC however it's set (p408–409).
+			return {
+				...state,
+				dc: change.dc === null ? null : moveDc(change.dc + (state.imageDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0),
+				dcTyped: change.dc
+			};
+		case "declineCritical":
+			if (!outcome.canDecline) return null;
+			return { ...state, criticalDeclined: true };
+		case "catchPhrase":
+			if (!state.catchPhrase || state.catchPhrase.used || !outcome.threat) return null;
+			return { ...state, catchPhrase: { ...state.catchPhrase, used: true } };
+		case "triumphDispositions":
+			if (!outcome.triumph || state.triumphShared) return null;
+			return { ...state, triumphShared: true };
+		case "honorable":
+			// An honorable target makes the bribe 15 harder and widens its error range by 2 (p123).
+			if (!state.honorable || state.honorable.applied) return null;
+			return {
+				...state,
+				honorable: { ...state.honorable, applied: true },
+				dc: state.dc == null ? null : state.dc + HONORABLE.dc,
+				error: state.error + HONORABLE.error
+			};
 		case "damage":
 			if (!state.attack || outcome.success !== true || state.attack.damageMessage || !change.message) return null;
 			return { ...state, attack: { ...state.attack, damageMessage: change.message } };
 		case "resolve":
-			if (!state.save?.consequence || outcome.success !== false || state.save.applied) return null;
+			if (!saveResolvable(state, outcome)) return null;
 			return { ...state, save: { ...state.save, applied: true } };
+		case "economy":
+			if (!state.economy || state.economy.applied || outcome.success === null) return null;
+			return { ...state, economy: { ...state.economy, applied: true } };
+		case "contact":
+			if (!state.contact || state.contact.settled || outcome.success === null) return null;
+			return { ...state, contact: { ...state.contact, settled: true } };
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;

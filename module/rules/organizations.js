@@ -19,34 +19,40 @@ export const FOUNDING_RATING = 1;
 /**
  * Table 6.18: Organizational Goals (p391). Each goal supports one kind of
  * event the GC prompts or check a member makes. `activity` names it for the
- * sheet; `checks` lists the Table 2.9 checks it covers as "skill.check", or a
- * bare skill for all of that skill's checks.
+ * sheet. `use` says what its dice may pay for: prompting its "event", boosting
+ * its "check"s, boosting "opposed" skill checks, activating a "critical"
+ * success, or boosting "defense". `checks` lists the Table 2.9 checks a
+ * "check" goal covers as "skill.check", or a bare skill for all of that
+ * skill's checks.
  */
 export const GOALS = Object.freeze({
-	anarchy: { activity: "thiefEvents" },
-	conquest: { activity: "surpriseCombatEvents" },
-	counter: { activity: "shoddyItemEvents" },
-	credibility: { activity: "persuasionChecks", checks: ["impress.persuasion"] },
-	destruction: { activity: "endangeredBystanderEvents" },
-	enlightenedEvolution: { activity: "criticalSuccesses" },
-	genocide: { activity: "hazardEvents" },
-	grail: { activity: "surpriseChaseEvents" },
-	greed: { activity: "bribeChecks", checks: ["bureaucracy.bribe", "streetwise.bribe"] },
-	meddling: { activity: "underReviewEvents" },
-	megalomania: { activity: "opposedChecks" },
-	protection: { activity: "wantedEvents" },
-	reconstruction: { activity: "rivalApproachEvents" },
-	redemption: { activity: "responsibilityEvents" },
-	revelation: { activity: "undesiredAttentionEvents" },
-	secrecy: { activity: "falsifyChecks", checks: ["falsify"] },
-	stability: { activity: "defenseBonuses" },
-	takeover: { activity: "intimidateChecks", checks: ["intimidate"] },
-	terrorism: { activity: "markedForDeathEvents" },
-	visionaries: { activity: "impressChecks", checks: ["impress"] }
+	anarchy: { activity: "thiefEvents", use: "event" },
+	conquest: { activity: "surpriseCombatEvents", use: "event" },
+	counter: { activity: "shoddyItemEvents", use: "event" },
+	credibility: { activity: "persuasionChecks", use: "check", checks: ["impress.persuasion"] },
+	destruction: { activity: "endangeredBystanderEvents", use: "event" },
+	enlightenedEvolution: { activity: "criticalSuccesses", use: "critical" },
+	genocide: { activity: "hazardEvents", use: "event" },
+	grail: { activity: "surpriseChaseEvents", use: "event" },
+	greed: { activity: "bribeChecks", use: "check", checks: ["bureaucracy.bribe", "streetwise.bribe"] },
+	meddling: { activity: "underReviewEvents", use: "event" },
+	megalomania: { activity: "opposedChecks", use: "opposed" },
+	protection: { activity: "wantedEvents", use: "event" },
+	reconstruction: { activity: "rivalApproachEvents", use: "event" },
+	redemption: { activity: "responsibilityEvents", use: "event" },
+	revelation: { activity: "undesiredAttentionEvents", use: "event" },
+	secrecy: { activity: "falsifyChecks", use: "check", checks: ["falsify"] },
+	stability: { activity: "defenseBonuses", use: "defense" },
+	takeover: { activity: "intimidateChecks", use: "check", checks: ["intimidate"] },
+	terrorism: { activity: "markedForDeathEvents", use: "event" },
+	visionaries: { activity: "impressChecks", use: "check", checks: ["impress"] }
 });
 
 /** Once a session the leaders may grant one member 2 action dice per goal (p391). */
 export const DICE_PER_GOAL = 2;
+
+/** A die spent boosting Defense adds +2 for as many rounds as it rolls (p64). */
+export const DEFENSE_BOOST = 2;
 
 /**
  * Table 6.19: Turning Points (p393), each with the check its members'
@@ -254,11 +260,63 @@ export function memberPicks(image, leader = false) {
 	return { coverIdentity: row.cover[index], legalImmunity: row.immunity[index] };
 }
 
+/** The bonus picks an organization gives, as the items a member holds (p394). */
+export const MEMBER_PICKS = Object.freeze(["coverIdentity", "legalImmunity"]);
+
+/**
+ * How a member's granted pick items must change to match its organization
+ * (p394): a pick at a Power Rating the table now gives is made, one whose
+ * table Power Rating changed is set to the new one, and one from another
+ * organization, a pick no longer given, or a second copy goes. A pick keeps
+ * whatever play has done to its Power Rating until the table's own changes.
+ * @param {{id: string, organization: string, pick: string, rating: number}[]} held The granted items.
+ * @param {string|null} organization The member's organization id, or null for none.
+ * @param {{coverIdentity: number, legalImmunity: number}|null} picks What it gives now.
+ * @returns {{create: {pick: string, rating: number}[], update: {id: string, rating: number}[], remove: string[]}}
+ */
+export function pickChanges(held, organization, picks) {
+	const changes = { create: [], update: [], remove: [] };
+	const kept = new Set();
+	for (const item of held ?? []) {
+		const rating = organization && picks ? picks[item.pick] ?? 0 : 0;
+		if (item.organization !== organization || !rating || kept.has(item.pick)) {
+			changes.remove.push(item.id);
+			continue;
+		}
+		kept.add(item.pick);
+		if (item.rating !== rating) changes.update.push({ id: item.id, rating });
+	}
+	if (organization && picks) {
+		for (const pick of MEMBER_PICKS) if (picks[pick] && !kept.has(pick)) changes.create.push({ pick, rating: picks[pick] });
+	}
+	return changes;
+}
+
 /**
  * @param {Record<string, number>} tools Each gear category's highest Caliber.
  * @returns {number} Caliber raises the Tools distribution uses (p396).
  */
 export const toolsSpent = (tools) => Object.values(tools ?? {}).reduce((sum, caliber) => sum + Math.max(0, caliber - BASE_TOOL_CALIBER), 0);
+
+/**
+ * Once the Tools Rating is distributed it can't be changed (p396). A new
+ * point of Tools may still raise a category, but a Caliber once given stays.
+ * @param {Record<string, number>} tools The Calibers asked for.
+ * @param {Record<string, number>|null} fixed The Calibers distributed so far, or null when unlocked.
+ * @returns {Record<string, number>} The Calibers held to at least what's fixed.
+ */
+export function holdTools(tools, fixed) {
+	if (!fixed) return { ...tools };
+	return Object.fromEntries(Object.entries(tools ?? {}).map(([letter, caliber]) => [letter, Math.max(caliber, fixed[letter] ?? BASE_TOOL_CALIBER)]));
+}
+
+/**
+ * Whether the Tools Rating is all distributed, which fixes it (p396).
+ * @param {Record<string, number>} tools
+ * @param {number} rating The Tools Rating.
+ * @returns {boolean}
+ */
+export const toolsDistributed = (tools, rating) => rating > 0 && toolsSpent(tools) >= RAISES_PER_TOOL * rating;
 
 /**
  * The best Caliber a Faction member may have in a gear category (p221, p396).
@@ -305,6 +363,88 @@ export function requestSites(sites, category) {
 export const goalDice = (goals, rating) => DICE_PER_GOAL * Math.min((goals ?? []).length, rating);
 
 /**
+ * @typedef {{goal: string, count: number}} GoalDice  Dice a member holds from one of its organization's goals.
+ */
+
+/**
+ * The goal dice a grant gives the chosen member (p391): 2 for each goal the
+ * Goals Rating covers, kept by goal, since each goal's dice may only be
+ * spent on what it supports.
+ * @param {{key: string}[]} goals
+ * @param {number} rating The Goals Rating.
+ * @returns {GoalDice[]}
+ */
+export function goalDiceGrant(goals, rating) {
+	const granted = [];
+	for (const { key } of (goals ?? []).slice(0, rating)) {
+		const entry = granted.find((other) => other.goal === key);
+		if (entry) entry.count += DICE_PER_GOAL;
+		else granted.push({ goal: key, count: DICE_PER_GOAL });
+	}
+	return granted;
+}
+
+/**
+ * Whether a goal's dice may pay for something (p391, Table 6.18).
+ * @param {string} goal A key of GOALS.
+ * @param {object} spend
+ * @param {"boost"|"threat"|"defense"|"event"} spend.use A boost to a check, activating a threat
+ *   as a critical success, a Defense boost, or prompting an event.
+ * @param {string|null} [spend.skill] The check's skill; null for an attack, save or Initiative check.
+ * @param {string|null} [spend.check]
+ * @param {boolean} [spend.opposed=false] Whether it's an opposed skill check.
+ * @returns {boolean}
+ */
+export function goalServes(goal, { use, skill = null, check = null, opposed = false }) {
+	const row = GOALS[goal];
+	if (!row) return false;
+	switch (use) {
+		case "boost":
+			if (!skill) return false;
+			if (row.use === "opposed") return opposed;
+			return row.use === "check" && row.checks.some((key) => key === skill || key === `${skill}.${check}`);
+		case "threat":
+			return row.use === "critical";
+		case "defense":
+			return row.use === "defense";
+		case "event":
+			return row.use === "event";
+		default:
+			return false;
+	}
+}
+
+/**
+ * Take goal dice from one goal's stack.
+ * @param {GoalDice[]} held
+ * @param {string} goal
+ * @param {number} count
+ * @returns {GoalDice[]|null} What's left, or null if that goal hasn't that many.
+ */
+export function takeGoalDice(held, goal, count) {
+	const entry = (held ?? []).find((other) => other.goal === goal);
+	if (!Number.isInteger(count) || count < 0 || !entry || entry.count < count) return null;
+	return held.map((other) => (other === entry ? { ...other, count: other.count - count } : { ...other }))
+		.filter((other) => other.count > 0);
+}
+
+/**
+ * Give goal dice back to one goal's stack, as when a card refuses a boost.
+ * @param {GoalDice[]} held
+ * @param {string} goal
+ * @param {number} count
+ * @returns {GoalDice[]}
+ */
+export function returnGoalDice(held, goal, count) {
+	const list = (held ?? []).map((other) => ({ ...other }));
+	if (count <= 0) return list;
+	const entry = list.find((other) => other.goal === goal);
+	if (entry) entry.count += count;
+	else list.push({ goal, count });
+	return list;
+}
+
+/**
  * An Economy check to found or expand an organization (Table 2.39, p152).
  * @param {object} input
  * @param {Record<string, number>|null} input.ratings The organization's Ratings, or null to found one.
@@ -327,6 +467,70 @@ export function expansionCheck({ ratings, investment = 0 }) {
 export function raiseRating(ratings, key) {
 	if (!RATINGS.includes(key) || (ratings[key] ?? 0) >= RATING_MAX) return null;
 	return { ...ratings, [key]: (ratings[key] ?? 0) + 1 };
+}
+
+/**
+ * Raise different Ratings by 1 each, as a successful (1) or critically
+ * successful (2) Economy check does (p152). No Rating goes up by 2.
+ * @param {Record<string, number>} ratings
+ * @param {string[]} keys
+ * @returns {Record<string, number>|null} Null if a key repeats, isn't a Rating, or is at 10 already.
+ */
+export function raiseRatings(ratings, keys) {
+	if (new Set(keys).size !== keys.length) return null;
+	let next = { ...ratings };
+	for (const key of keys) {
+		next = raiseRating(next, key);
+		if (!next) return null;
+	}
+	return next;
+}
+
+/**
+ * @param {Record<string, number>} ratings
+ * @returns {string[]} The Ratings tied for highest, which a critical failure may cost (p152).
+ */
+export function highestRatings(ratings) {
+	const top = Math.max(...RATINGS.map((key) => ratings?.[key] ?? 0));
+	return top > 0 ? RATINGS.filter((key) => (ratings?.[key] ?? 0) === top) : [];
+}
+
+/** A threat's cost-cutting never spends less than this (p152). */
+export const THREAT_MINIMUM_SPEND = 50000;
+
+/**
+ * What an Economy check's result does (p152). A threat spends half the
+ * investment (rounded down, at least $50,000); a critical success overrides
+ * the threat and raises two different Ratings. Failure gets half the money
+ * back, an error a quarter (rounded down); a critical failure loses it all
+ * and costs the highest Rating 1. Founding an organization sets every Rating
+ * to 1 instead of raising one, and a critical failure then has no Rating to
+ * cost.
+ * @param {object} input
+ * @param {boolean} input.success
+ * @param {boolean} [input.threat=false]   A threat not activated as a critical.
+ * @param {boolean} [input.critical=false]
+ * @param {boolean} [input.error=false]    An error not activated as a critical failure.
+ * @param {boolean} [input.criticalFailure=false]
+ * @param {number} input.cost               The money put into the check.
+ * @param {boolean} [input.founding=false]
+ * @returns {{result: string, found: boolean, raises: number, lower: boolean, spent: number, recovered: number}}
+ */
+export function economyOutcome({ success, threat = false, critical = false, error = false, criticalFailure = false, cost, founding = false }) {
+	const outcome = (result, { raises = 0, lower = false, recovered = 0, spent = cost - recovered } = {}) => ({
+		result,
+		found: Boolean(success) && founding,
+		raises,
+		lower: lower && !founding,
+		spent,
+		recovered: cost - spent
+	});
+	if (success && critical) return outcome("critical", { raises: 2 });
+	if (success && threat) return outcome("threat", { raises: founding ? 0 : 1, spent: Math.max(THREAT_MINIMUM_SPEND, Math.floor(cost / 2)) });
+	if (success) return outcome("success", { raises: founding ? 0 : 1 });
+	if (criticalFailure) return outcome("criticalFailure", { lower: true });
+	if (error) return outcome("error", { recovered: Math.floor(cost / 4) });
+	return outcome("failure", { recovered: Math.floor(cost / 2) });
 }
 
 /**

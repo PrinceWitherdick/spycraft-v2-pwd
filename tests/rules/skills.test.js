@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { distributeRanks, ranksHeld, setRanksAt, spendSkillPoints, spreadRanks } from "../../module/rules/skills.js";
+
+// Two invented levels: Level 1 with 8 points and Notice as a class skill, Level 2 with 3 and Analysis.
+const LEVELS = [
+	{ budget: 8, classSkills: ["notice"] },
+	{ budget: 3, classSkills: ["analysis"] }
+];
+
+describe("ranks bought level by level (p66, p89)", () => {
+	it("counts the ranks from the levels the agent has", () => {
+		expect(ranksHeld({ notice: [2, 1, 4], bluff: [] }, 2)).toEqual({ notice: 3, bluff: 0 });
+	});
+
+	it("holds no ranks at Level 0, keeping Level 1's for when it's taken (p29)", () => {
+		expect(ranksHeld({ notice: [2, 1] }, 0)).toEqual({ notice: 0 });
+		const waiting = spendSkillPoints({ levels: [], bought: { notice: [2, 1] } });
+		expect(waiting).toMatchObject({ budget: 0, spent: 0, stale: 1, waiting: 2 });
+	});
+
+	it("prices each level's ranks by its own class skills", () => {
+		const result = spendSkillPoints({ levels: LEVELS, bought: { notice: [2, 1], analysis: [1, 1] } });
+		// Level 1: Notice 2 + Analysis 1 × 2. Level 2: Notice 1 × 2 + Analysis 1.
+		expect(result.levels).toEqual([{ budget: 8, spent: 4, remaining: 4 }, { budget: 3, spent: 3, remaining: 0 }]);
+		expect(result).toMatchObject({ budget: 11, spent: 7, overspent: [], overMax: [], stale: 0 });
+	});
+
+	it("reports levels that overspend, even with points left elsewhere", () => {
+		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [0, 2] } }).overspent).toEqual([2]);
+	});
+
+	it("checks the rank limit at the level the ranks were bought", () => {
+		// Level 1 allows 4 ranks and Level 2 allows 5.
+		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [5] } }).overMax).toEqual(["notice"]);
+		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [4, 1] } }).overMax).toEqual([]);
+		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [4, 2] } }).overMax).toEqual(["notice"]);
+	});
+
+	it("sets one level's ranks, without trailing zeros", () => {
+		expect(setRanksAt([2], 2, 1)).toEqual([2, 0, 1]);
+		expect(setRanksAt([2, 0, 1], 2, 0)).toEqual([2]);
+		expect(setRanksAt([], 0, -3)).toEqual([]);
+	});
+
+	it("spreads older flat ranks as early as the limit allows", () => {
+		expect(spreadRanks(6, 3)).toEqual([4, 1, 1]);
+		expect(spreadRanks(3, 3)).toEqual([3]);
+		// More than any level allows: the rest waits at the last level, where it shows as over.
+		expect(spreadRanks(9, 2)).toEqual([4, 5]);
+		expect(spreadRanks(2, 0)).toEqual([2]);
+	});
+
+	it("buys totals again as cheaply as the levels allow", () => {
+		const bought = distributeRanks({ totals: { notice: 4, analysis: 3, bluff: 1 }, levels: LEVELS });
+		// Analysis is a class skill only at Level 2, so it goes there first; Bluff fits into Level 1's leftovers.
+		expect(bought).toEqual({ notice: [4], analysis: [0, 3], bluff: [1] });
+		const spent = spendSkillPoints({ levels: LEVELS, bought });
+		expect(spent.overspent).toEqual([]);
+		expect(spent.levels.map((level) => level.spent)).toEqual([6, 3]);
+	});
+
+	it("leaves what fits nowhere at the last level", () => {
+		expect(distributeRanks({ totals: { bluff: 7 }, levels: LEVELS })).toEqual({ bluff: [4, 3] });
+	});
+});
