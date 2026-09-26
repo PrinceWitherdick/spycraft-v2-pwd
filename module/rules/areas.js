@@ -1,0 +1,564 @@
+/**
+ * Area effects: blast (p345–347), deviation (p348), gas spread and dispersal
+ * (p348), smoke inhalation and holding one's breath (p351), fire (p339–340),
+ * acid's persistence (p335–336), the explosive saves (p338) and the special
+ * ammunition that fills an area (p322–323). Everything is counted in 5-ft.
+ * squares, with the grid's origin at the top left and y growing downward, as
+ * on a Foundry scene. Pure functions with no Foundry dependency. Page numbers
+ * are PDF page indexes (printed page + 2).
+ */
+
+import { COVER } from "./combat.js";
+import { damageSaveDc } from "./damage.js";
+
+/** One square is 5 ft. */
+export const SQUARE_FEET = 5;
+
+/* -------------------------------------------- */
+/*  Blast                                        */
+/* -------------------------------------------- */
+
+/**
+ * The feet a blast quality's parameter gives, e.g. "10 ft.", "2.5 ft.",
+ * "400 ft., special" or "25 ft. radius"; null when it names none.
+ * @param {string|null|undefined} param
+ * @returns {number|null}
+ */
+export function blastFeet(param) {
+	const match = String(param ?? "").replace(/,(?=\d{3})/g, "").match(/(\d+(?:\.\d+)?)\s*ft/i);
+	return match ? Number(match[1]) : null;
+}
+
+/**
+ * A blast's increment in squares (p303, p345): its quality's feet, rounded up
+ * to whole squares, 1 square when it names none. Blockbuster triples it
+ * (p408) and an explosive set off underwater doubles it (p351).
+ * @param {string|null|undefined} param
+ * @param {object} [options]
+ * @param {number} [options.scale=1]      The campaign's multiplier.
+ * @param {boolean} [options.underwater=false]
+ * @returns {number}
+ */
+export function blastIncrement(param, { scale = 1, underwater = false } = {}) {
+	const feet = blastFeet(param);
+	const squares = Math.max(1, Math.ceil((feet ?? SQUARE_FEET) / SQUARE_FEET));
+	return squares * Math.max(1, scale) * (underwater ? 2 : 1);
+}
+
+/**
+ * Squares between two squares, the way the book's blast diagrams count them
+ * (p346): each second diagonal step counts double (5/10/5 ft.).
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {number}
+ */
+export function squareDistance(dx, dy) {
+	const a = Math.abs(dx);
+	const b = Math.abs(dy);
+	return Math.max(a, b) + Math.floor(Math.min(a, b) / 2);
+}
+
+/**
+ * A blast's damage (or numerical effect) in a ring: full at Ground Zero, then
+ * halved, rounded down, for each increment out; below 1 it has none (p345).
+ * @param {number} amount
+ * @param {number} ring 0 for Ground Zero.
+ * @returns {number}
+ */
+export function blastDamage(amount, ring) {
+	if (!(ring >= 0)) return 0;
+	let value = Math.max(0, Math.trunc(amount));
+	for (let step = 0; step < ring && value > 0; step++) value = Math.floor(value / 2);
+	return value >= 1 ? value : 0;
+}
+
+/**
+ * How many rings past Ground Zero a blast still does something in.
+ * @param {number} amount
+ * @returns {number} −1 when even Ground Zero takes nothing.
+ */
+export function blastRings(amount) {
+	let ring = -1;
+	while (blastDamage(amount, ring + 1) > 0) ring++;
+	return ring;
+}
+
+/**
+ * Ground Zero for a circle: the square the blast lands in, or with a larger
+ * increment the block of increment × increment squares nearest the point
+ * (p345). Coordinates are in squares; a point may fall anywhere in one.
+ * @param {{x: number, y: number}} point
+ * @param {number} increment
+ * @returns {{x: number, y: number, size: number}} The block's top-left square.
+ */
+export function groundZero(point, increment) {
+	const size = Math.max(1, Math.trunc(increment));
+	const corner = (value) => (size === 1 ? Math.floor(value) : Math.round(value - size / 2));
+	return { x: corner(point.x), y: corner(point.y), size };
+}
+
+/**
+ * The ring a square falls in around a circular blast: 0 inside Ground Zero,
+ * then 1 more for each increment out (p345–346).
+ * @param {{x: number, y: number}} square
+ * @param {{x: number, y: number, size: number}} zero From groundZero.
+ * @returns {number}
+ */
+export function circleRing(square, zero) {
+	const gap = (value, start) => Math.max(start - value, 0, value - (start + zero.size - 1));
+	const distance = squareDistance(gap(square.x, zero.x), gap(square.y, zero.y));
+	return Math.ceil(distance / zero.size);
+}
+
+/**
+ * The ring a square falls in along a 90-degree cone, or null outside it
+ * (p345–346). The cone opens from its origin square toward `direction`
+ * (degrees, 0 to the right, 90 down). A directional mine's own square is
+ * Ground Zero; a weapon's cone (`fromEdge`) starts in front of the weapon,
+ * so its first increment of squares is Ground Zero and the shooter isn't in it.
+ * @param {{x: number, y: number}} square
+ * @param {object} cone
+ * @param {{x: number, y: number}} cone.origin
+ * @param {number} cone.direction
+ * @param {number} cone.increment
+ * @param {boolean} [cone.fromEdge=false]
+ * @returns {number|null}
+ */
+export function coneRing(square, { origin, direction, increment, fromEdge = false }) {
+	const dx = square.x - origin.x;
+	const dy = square.y - origin.y;
+	const size = Math.max(1, Math.trunc(increment));
+	if (!dx && !dy) return fromEdge ? null : 0;
+	const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+	const off = Math.abs(((angle - direction + 540) % 360) - 180);
+	if (off > 45 + 1e-6) return null;
+	const distance = squareDistance(dx, dy);
+	return fromEdge ? Math.ceil(distance / size) - 1 : Math.ceil((distance + 1) / size) - 1;
+}
+
+/**
+ * A contained blast's extra damage: 2d6 for each increment the space cut off (p345).
+ * @param {number} interrupted
+ * @returns {string} A dice formula, or "" for none.
+ */
+export function containedDice(interrupted) {
+	const count = Math.max(0, Math.trunc(interrupted));
+	return count ? `${count * 2}d6` : "";
+}
+
+/**
+ * A blast smothered by a character's body (p345): the character takes the
+ * dice's maximum, and the blast spreads with their Con score less.
+ * @param {number} maximum The formula's highest result.
+ * @param {number} con
+ * @returns {{smothering: number, spreads: number}}
+ */
+export function smothered(maximum, con) {
+	return { smothering: Math.max(0, maximum), spreads: Math.max(0, maximum - Math.max(0, con)) };
+}
+
+/* -------------------------------------------- */
+/*  Saves against explosions                     */
+/* -------------------------------------------- */
+
+/** The bonus to both explosive saves for moving in the character's last Initiative Count (p338). */
+export const MOVE_BONUS = Object.freeze({ none: 0, half: 4, full: 8 });
+
+/** A character who fails the explosive Fortitude save is stunned for a quarter of the margin, rounded up (p338). */
+export const BLAST_STUN_DIVISOR = 4;
+
+/**
+ * The two saves each character in an explosion makes (p338): Reflex to halve
+ * the damage and move out a ring, Fortitude against being stunned, both
+ * against the damage in their square. Moving last turn helps both, unless
+ * toward the blast. Cover beyond the character adds to the Reflex save
+ * (p347); one who can't move away and has less than ½ cover fails it.
+ * @param {object} input
+ * @param {number} input.damage    The explosive damage in the character's square.
+ * @param {number} [input.cover=0] Quarters of cover between the character and the blast.
+ * @param {"none"|"half"|"full"} [input.moved="none"]
+ * @param {boolean} [input.toward=false] Moved toward the blast.
+ * @param {boolean} [input.trapped=false] Can't move into the next ring.
+ * @param {number} [input.dcBonus=0] Anything that makes the Reflex save harder (an airburst's +5, p317).
+ * @returns {{reflex: {dc: number, bonus: number, autoFail: boolean}, fortitude: {dc: number, bonus: number}}}
+ */
+export function explosiveSaves({ damage, cover = 0, moved = "none", toward = false, trapped = false, dcBonus = 0 }) {
+	const move = toward ? 0 : MOVE_BONUS[moved] ?? 0;
+	const quarters = Math.max(0, Math.min(4, Math.trunc(cover)));
+	return {
+		reflex: { dc: Math.max(0, damage) + dcBonus, bonus: move + (COVER[quarters]?.reflex ?? 0), autoFail: trapped && quarters < 2 },
+		fortitude: { dc: Math.max(0, damage), bonus: move }
+	};
+}
+
+/**
+ * Rounds a failed explosive Fortitude save stuns for (p338).
+ * @param {number} margin How far the save fell short.
+ * @returns {number}
+ */
+export function blastStunRounds(margin) {
+	return margin > 0 ? Math.ceil(margin / BLAST_STUN_DIVISOR) : 0;
+}
+
+/* -------------------------------------------- */
+/*  Deviation                                    */
+/* -------------------------------------------- */
+
+/** Table 5.11: the deviation die by range increments to the target (p348). */
+export const DEVIATION_DICE = Object.freeze([
+	Object.freeze({ upTo: 2, die: "1d2" }),
+	Object.freeze({ upTo: 4, die: "1d4" }),
+	Object.freeze({ upTo: 6, die: "1d6" }),
+	Object.freeze({ upTo: 8, die: "1d8" }),
+	Object.freeze({ upTo: 10, die: "1d10" })
+]);
+
+/** Weapon categories whose misses deviate (p299–300, p307, p315–317). */
+export const DEVIATING_CATEGORIES = Object.freeze(["flamethrower", "grenadeLauncher", "missileLauncher", "mortar", "rocketLauncher"]);
+
+/** Vehicle weapon types whose misses deviate (p299–300, p313). */
+export const DEVIATING_VEHICLE_WEAPONS = Object.freeze([
+	"artillery", "bomb", "cannon", "flamethrower", "grenadeLauncher", "missileLauncher", "torpedo"
+]);
+
+/** Mortars and rocket launchers deviate twice as far (p317). */
+export const DOUBLE_DEVIATION = Object.freeze(["mortar", "rocketLauncher"]);
+
+/**
+ * Whether a weapon's misses deviate. Launchers, mortars, flamethrowers and
+ * the heavier vehicle weapons say so (p299–300, p315–317); hurled explosives
+ * and caltrops do too, since a critical miss with one "goes wild" by its
+ * deviation (Table 5.4, p332) and caltrops say so outright (p307).
+ * @param {object} weapon
+ * @param {string} weapon.category
+ * @param {string} [weapon.subCategory=""]
+ * @param {boolean} [weapon.blast=false] The attack has a blast increment.
+ * @param {string} [weapon.name=""]
+ * @returns {boolean}
+ */
+export function deviates({ category, subCategory = "", blast = false, name = "" }) {
+	if (DEVIATING_CATEGORIES.includes(category)) return true;
+	if (category === "vehicle") return DEVIATING_VEHICLE_WEAPONS.includes(subCategory);
+	if (category === "hurled" || category === "exoticHurled") return blast || /caltrop/i.test(name);
+	return false;
+}
+
+/**
+ * The deviation die for a miss (p348): by range increments to the target,
+ * doubled for mortars and rocket launchers (p317).
+ * @param {number} increments The range increment the target was in.
+ * @param {string} [category=""]
+ * @returns {string} A dice formula.
+ */
+export function deviationDie(increments, category = "") {
+	const row = DEVIATION_DICE.find((entry) => Math.max(1, increments) <= entry.upTo) ?? DEVIATION_DICE.at(-1);
+	return DOUBLE_DEVIATION.includes(category) ? `(${row.die}) * 2` : row.die;
+}
+
+/**
+ * The square step the deviation diagram's d8 points to (p348): 1 carries on
+ * past the target in the direction of the attack, and the numbers go round
+ * clockwise, so 5 falls back toward the attacker.
+ * @param {number} roll 1–8.
+ * @param {number} attackAngle The attack's direction in degrees (0 right, 90 down).
+ * @returns {{dx: number, dy: number}}
+ */
+export function deviationStep(roll, attackAngle) {
+	const angle = ((attackAngle + (Math.trunc(roll) - 1) * 45) * Math.PI) / 180;
+	const dx = Math.round(Math.cos(angle));
+	const dy = Math.round(Math.sin(angle));
+	return { dx: dx || 0, dy: dy || 0 };
+}
+
+/**
+ * Where a deviating shot lands (p348): that many squares from the square
+ * aimed at, in the direction rolled.
+ * @param {{x: number, y: number}} target The square aimed at.
+ * @param {object} input
+ * @param {number} input.attackAngle
+ * @param {number} input.distance Squares.
+ * @param {number} input.direction The d8.
+ * @returns {{x: number, y: number}}
+ */
+export function deviate(target, { attackAngle, distance, direction }) {
+	const step = deviationStep(direction, attackAngle);
+	const squares = Math.max(0, Math.trunc(distance));
+	return { x: target.x + step.dx * squares, y: target.y + step.dy * squares };
+}
+
+/**
+ * A ricochet's remaining distance: half, rounded down (p348).
+ * @param {number} remaining
+ * @returns {number}
+ */
+export function ricochetDistance(remaining) {
+	return Math.floor(Math.max(0, remaining) / 2);
+}
+
+/* -------------------------------------------- */
+/*  Gas and smoke                                */
+/* -------------------------------------------- */
+
+/** Rounds after release at which a gas cloud reaches its 1st to 5th increments (p348). */
+export const GAS_SCHEDULE = Object.freeze([0, 1, 3, 6, 10]);
+
+/** Rounds in a minute (6-second rounds). */
+export const ROUNDS_PER_MINUTE = 10;
+
+/** Wind (p348): the furthest increment a cloud reaches, and how many times as fast it dissipates. */
+export const WIND = Object.freeze({
+	none: Object.freeze({ max: 5, rate: 1 }),
+	light: Object.freeze({ max: 4, rate: 2 }),
+	moderate: Object.freeze({ max: 3, rate: 3 }),
+	strong: Object.freeze({ max: 1, rate: Infinity })
+});
+
+/** The minutes a gas cloud lingers once it's done spreading (p348). */
+export const GAS_LINGER = "2d4";
+
+/**
+ * A gas cloud's increments some rounds after its release (p348): it spreads to
+ * each increment on schedule as far as the wind allows, lingers for its
+ * minutes (the wind shortening them), then loses an increment a minute from
+ * the outside in, faster in wind. A strong wind clears it at once.
+ * @param {object} input
+ * @param {number} input.round   Rounds since release; 0 on the round it's released.
+ * @param {string} [input.wind="none"]
+ * @param {number} input.linger  Minutes rolled for it to linger.
+ * @returns {{increments: number, phase: "spreading"|"lingering"|"dissipating"|"gone"}}
+ */
+export function gasState({ round, wind = "none", linger }) {
+	const { max, rate } = WIND[wind] ?? WIND.none;
+	if (!Number.isFinite(rate)) return round < 1 ? { increments: 1, phase: "spreading" } : { increments: 0, phase: "gone" };
+	const reached = GAS_SCHEDULE.filter((start) => round >= start).length;
+	const full = GAS_SCHEDULE[max - 1];
+	if (reached < max) return { increments: reached, phase: "spreading" };
+	const lingerRounds = Math.ceil((Math.max(0, linger) * ROUNDS_PER_MINUTE) / rate);
+	const since = round - full;
+	if (since <= lingerRounds) return { increments: max, phase: round === full ? "spreading" : "lingering" };
+	const lost = Math.ceil((since - lingerRounds) / (ROUNDS_PER_MINUTE / rate));
+	const increments = Math.max(0, max - lost);
+	return { increments, phase: increments ? "dissipating" : "gone" };
+}
+
+/** Table 5.14's fog and smoke (p353): Vision checks' penalty and targets' Defense bonus. */
+export const SMOKE_DENSITY = Object.freeze({
+	light: Object.freeze({ vision: -1, defense: 1, visual: -10 }),
+	moderate: Object.freeze({ vision: -2, defense: 2, visual: -20 }),
+	dense: Object.freeze({ vision: -4, defense: 4, visual: -40 })
+});
+
+/** Smoke inhalation (p351): Fortitude at DC 15 + 1 per earlier save, or 1d4 lethal and no action that round. */
+export const SMOKE_INHALATION = Object.freeze({ dc: 15, damage: "1d4" });
+
+/**
+ * The Fortitude DC against smoke inhalation (p351).
+ * @param {number} previous Saves already made against it.
+ * @returns {number}
+ */
+export function smokeDc(previous) {
+	return SMOKE_INHALATION.dc + Math.max(0, Math.trunc(previous));
+}
+
+/**
+ * Holding one's breath (p351): 2 × Con rounds free, then a Fortitude save at
+ * DC 10 + 1 per earlier save each round.
+ * @param {object} input
+ * @param {number} input.rounds   Rounds held so far, this one included.
+ * @param {number} input.con
+ * @param {number} input.previous Saves made so far.
+ * @returns {number|null} The save's DC, or null while no save is needed.
+ */
+export function breathSaveDc({ rounds, con, previous }) {
+	return rounds > 2 * Math.max(0, con) ? 10 + Math.max(0, Math.trunc(previous)) : null;
+}
+
+/* -------------------------------------------- */
+/*  Fire                                         */
+/* -------------------------------------------- */
+
+/** Fire (p339): 10 or more damage in a square sets characters in it alight; a fire never passes 100. */
+export const FIRE = Object.freeze({ ignites: 10, max: 100, burnDown: 5, spreadEvery: 5, grow: "1d6" });
+
+/** Putting out a fire (p339): water per gallon, a blanket, an extinguisher each round. */
+export const FIRE_DOUSING = Object.freeze({ water: "1d6", blanket: "1d4", extinguisher: "2d6" });
+
+/** 25 or more acid or fire from one source calls for a Fortitude save (DC 15) against 1 permanent Cha (p336, p339). */
+export const SCARRING = Object.freeze({ threshold: 25, dc: 15, attribute: "cha", loss: 1 });
+
+/**
+ * Whether fire damage in a square sets the characters in it alight, unless
+ * they make a Reflex save against it (p339).
+ * @param {number} damage
+ * @returns {boolean}
+ */
+export function fireIgnites(damage) {
+	return damage >= FIRE.ignites;
+}
+
+/**
+ * The fire's Damage save at the end of a round (p339), against its own
+ * damage with the lowest Damage save bonus next to its edge: succeeding by 5
+ * or more halves it; failing spreads it 1 square, and 1 more per 5 it failed
+ * by, and it grows (by 1d6, rolled by the caller, at most 100).
+ * @param {object} input
+ * @param {number} input.damage
+ * @param {number} input.result The Damage save's result.
+ * @returns {{dc: number, damage: number, spread: number, grows: boolean}}
+ */
+export function fireRoundEnd({ damage, result }) {
+	const dc = damageSaveDc(damage);
+	if (result - dc >= FIRE.burnDown) return { dc, damage: Math.floor(damage / 2), spread: 0, grows: false };
+	if (result >= dc) return { dc, damage, spread: 0, grows: false };
+	return { dc, damage, spread: 1 + Math.floor((dc - result) / FIRE.spreadEvery), grows: true };
+}
+
+/**
+ * A fire that spreads grows by the roll, to at most 100 (p339).
+ * @param {number} damage
+ * @param {number} roll
+ * @returns {number}
+ */
+export function fireGrows(damage, roll) {
+	return Math.min(FIRE.max, damage + Math.max(0, roll));
+}
+
+/**
+ * Where a fire spreads (p339): for each square, a d8 on the deviation diagram
+ * picks a direction (1 up, going round clockwise), and the fire takes the
+ * first unburnt square that way from its furthest edge in that direction.
+ * @param {{x: number, y: number}[]} squares Burning now.
+ * @param {number[]} rolls One d8 per square of spread.
+ * @returns {{x: number, y: number}[]} The squares it spreads to.
+ */
+export function spreadFire(squares, rolls) {
+	const burning = new Set(squares.map(({ x, y }) => `${x},${y}`));
+	const added = [];
+	for (const roll of rolls) {
+		const step = deviationStep(roll, -90);
+		const reach = (square) => square.x * step.dx + square.y * step.dy;
+		const all = [...burning].map((key) => {
+			const [x, y] = key.split(",").map(Number);
+			return { x, y };
+		});
+		if (!all.length) break;
+		const edge = all.reduce((best, square) => (reach(square) > reach(best) ? square : best));
+		let next = { x: edge.x + step.dx, y: edge.y + step.dy };
+		while (burning.has(`${next.x},${next.y}`)) next = { x: next.x + step.dx, y: next.y + step.dy };
+		burning.add(`${next.x},${next.y}`);
+		added.push(next);
+	}
+	return added;
+}
+
+/**
+ * A burning character or fire after water, a blanket or an extinguisher: the
+ * roll comes off for good (p339).
+ * @param {number} damage
+ * @param {number} roll
+ * @returns {number}
+ */
+export function douse(damage, roll) {
+	return Math.max(0, damage - Math.max(0, roll));
+}
+
+/**
+ * Halving that persistent harm allows: each half action rolling on the ground
+ * against a fire, each full action washing off acid, and acid at the end of
+ * each round (p336, p339). Rounded down.
+ * @param {number} damage
+ * @returns {number}
+ */
+export function halve(damage) {
+	return Math.floor(Math.max(0, damage) / 2);
+}
+
+/**
+ * The fire a burning character in a burning square suffers: the higher of
+ * the two (p339).
+ * @param {number} own   What they burn with.
+ * @param {number} square The square's fire.
+ * @returns {number}
+ */
+export function burningDamage(own, square) {
+	return Math.max(own ?? 0, square ?? 0);
+}
+
+/**
+ * Whether harm from one source has just passed the scarring threshold (p336, p339).
+ * @param {number} before Total suffered before.
+ * @param {number} after  Total suffered now.
+ * @returns {boolean}
+ */
+export function scars(before, after) {
+	return before < SCARRING.threshold && after >= SCARRING.threshold;
+}
+
+/* -------------------------------------------- */
+/*  Special ammunition                           */
+/* -------------------------------------------- */
+
+/**
+ * Illumination (p323): the round's "damage" is how many rounds it burns and
+ * its "blast increment" the radius it lights as day. A hit deals fire damage
+ * of twice the burn, with AP 30.
+ * @param {number} rounds
+ * @returns {{amount: number, types: string[], ap: number}}
+ */
+export function illuminationHit(rounds) {
+	return { amount: 2 * Math.max(0, rounds), types: ["fire"], ap: 30 };
+}
+
+/** Cluster ammunition (p322): a fragmentation grenade per square (4d10 explosive, 10-ft. increment, p254). */
+export const CLUSTER = Object.freeze({ damage: "4d10", types: Object.freeze(["explosive"]), increment: 2, leap: 8 });
+
+/**
+ * Whether a character who made the Reflex save against a cluster bomblet
+ * leaps into another hit square anyway, with no second save (p322).
+ * @param {number} roll The GC's d20.
+ * @returns {boolean}
+ */
+export function clusterLeap(roll) {
+	return roll <= CLUSTER.leap;
+}
+
+/**
+ * Shot's splash (p323): everyone else in the target's square takes half the
+ * target's damage, rounded down.
+ * @param {number} amount
+ * @returns {number}
+ */
+export function splashDamage(amount) {
+	return Math.floor(Math.max(0, amount) / 2);
+}
+
+/** Armor-piercing incendiary (p322): on a critical hit, 1 more action die makes the damage fire. */
+export const INCENDIARY = Object.freeze({ dice: 1, types: Object.freeze(["fire"]) });
+
+/**
+ * What kind of area an attack leaves, from its ammunition and damage (p322–323,
+ * p306–307): a cone for beehive, a bomblet field for cluster, light for
+ * illumination, gas for tear gas and chemical rounds, smoke, fire where fire
+ * damage has a blast, or an ordinary blast.
+ * @param {object} input
+ * @param {string} [input.ammo="standard"] The loaded round's kind (module/rules/ammo.js).
+ * @param {string[]} [input.types=[]]    The attack's damage types.
+ * @param {boolean} [input.blast=false]  Whether it has a blast increment.
+ * @param {string} [input.name=""]       The weapon's name, for hurled smoke and tear gas grenades.
+ * @param {boolean} [input.smokeQuality=false] A "Smoke (n ft. radius)" quality.
+ * @returns {{kind: string, smoke: boolean, contagion: string|null, fire: boolean}|null} Null for no area.
+ */
+export function areaKind({ ammo = "standard", types = [], blast = false, name = "", smokeQuality = false }) {
+	const fire = types.includes("fire");
+	if (ammo === "beehive") return { kind: "cone", smoke: false, contagion: null, fire: false };
+	if (ammo === "cluster") return { kind: "cluster", smoke: false, contagion: null, fire: false };
+	if (ammo === "illumination") return { kind: "light", smoke: false, contagion: null, fire: false };
+	if (ammo === "gas") return { kind: "gas", smoke: false, contagion: "blisterAgent", blinding: true, fire: false };
+	if (ammo === "chemical") return { kind: "gas", smoke: false, contagion: "any", fire: false };
+	if (ammo === "smoke" || smokeQuality || /\bsmoke\b/i.test(name)) return { kind: "gas", smoke: true, contagion: null, fire: false };
+	if (/tear gas/i.test(name)) return { kind: "gas", smoke: false, contagion: "blisterAgent", fire: false };
+	if (!blast) return null;
+	// White phosphorus also works like smoke of its size (p323, p307).
+	const smoke = ammo === "whitePhosphorus" || /white phosphorus/i.test(name);
+	return { kind: "blast", smoke, contagion: null, fire };
+}

@@ -89,7 +89,23 @@ export const CONDITIONS = Object.freeze({
 	totalDefense: { img: "icons/svg/holy-shield.svg", effects: { dodge: 4 } },
 	// Not a condition the book names: −4 with attack and skill checks for a round after failing
 	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
-	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } }
+	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } },
+	// Not a condition the book names: a construct that fails its Damage saves as an item is broken, out of action
+	// until repaired with Mechanics, and destroyed at twice as many failures (p449, p226).
+	broken: { img: "icons/svg/cog.svg", implies: ["helpless"], effects: { noActions: true } },
+	// Not a condition the book names: a catch phrase's morale bonus to Defense and Resist checks, twice the
+	// Charisma modifier, which attacks and checks read from the character (p408).
+	catchPhrase: { img: "icons/svg/sound.svg" },
+	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
+	// Vision checks suffer, and so does anyone attacking into or out of the cloud (p353).
+	smokeLight: { img: "icons/svg/fog.svg", effects: { tags: { VIS: -1 }, targetDefense: 1, attackers: { all: -1 } } },
+	smokeModerate: { img: "icons/svg/fog.svg", effects: { tags: { VIS: -2 }, targetDefense: 2, attackers: { all: -2 } } },
+	smokeDense: { img: "icons/svg/fog.svg", effects: { tags: { VIS: -4 }, targetDefense: 4, attackers: { all: -4 } } },
+	// Not conditions the book names: on fire (p339), holding one's breath (p351), and breathing from a mask or
+	// air supply, which ignores smoke and gas (p351). The fire's damage lives on the actor (module/actions/hazards.js).
+	burning: { img: "icons/svg/fire.svg" },
+	holdingBreath: { img: "icons/svg/windmill.svg" },
+	airSupply: { img: "icons/svg/oak.svg" }
 });
 
 /** Shaken I–IV by numeral (p344). */

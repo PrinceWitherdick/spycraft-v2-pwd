@@ -1,0 +1,294 @@
+/**
+ * Area effects (module/rules/areas.js): blast p345–347, deviation p348, gas
+ * p348, smoke and breath p351, fire p339–340, acid p335–336, explosive saves
+ * p338, special ammunition p322–323.
+ */
+import { describe, expect, it } from "vitest";
+import {
+	CLUSTER,
+	areaKind,
+	blastDamage,
+	blastFeet,
+	blastIncrement,
+	blastRings,
+	blastStunRounds,
+	breathSaveDc,
+	burningDamage,
+	circleRing,
+	clusterLeap,
+	coneRing,
+	containedDice,
+	deviate,
+	deviates,
+	deviationDie,
+	deviationStep,
+	douse,
+	explosiveSaves,
+	fireGrows,
+	fireIgnites,
+	fireRoundEnd,
+	gasState,
+	groundZero,
+	halve,
+	illuminationHit,
+	ricochetDistance,
+	scars,
+	smokeDc,
+	smothered,
+	splashDamage,
+	spreadFire,
+	squareDistance
+} from "../../module/rules/areas.js";
+
+/** The damage in each square of a grid around a circular blast, as the book's diagrams print them. */
+function circleGrid(amount, increment, point, size) {
+	const zero = groundZero(point, increment);
+	return Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => blastDamage(amount, circleRing({ x, y }, zero))));
+}
+
+describe("blast increments", () => {
+	it("reads the quality's feet", () => {
+		expect(blastFeet("10 ft.")).toBe(10);
+		expect(blastFeet("2.5 ft.")).toBe(2.5);
+		expect(blastFeet("1,000 ft., special")).toBe(1000);
+		expect(blastFeet("25 ft. radius")).toBe(25);
+		expect(blastFeet("")).toBeNull();
+	});
+
+	it("counts whole squares, at least 1", () => {
+		expect(blastIncrement("10 ft.")).toBe(2);
+		expect(blastIncrement("2.5 ft.")).toBe(1);
+		expect(blastIncrement("5 ft.")).toBe(1);
+		expect(blastIncrement(null)).toBe(1);
+	});
+
+	it("triples for blockbuster and doubles underwater", () => {
+		expect(blastIncrement("10 ft.", { scale: 3 })).toBe(6);
+		expect(blastIncrement("5 ft.", { underwater: true })).toBe(2);
+	});
+});
+
+describe("blast damage", () => {
+	it("halves, rounded down, each increment out until it drops below 1", () => {
+		expect([0, 1, 2, 3, 4, 5].map((ring) => blastDamage(24, ring))).toEqual([24, 12, 6, 3, 1, 0]);
+		expect(blastDamage(10, 3)).toBe(1);
+		expect(blastDamage(1, 1)).toBe(0);
+	});
+
+	it("counts the rings a blast reaches", () => {
+		expect(blastRings(24)).toBe(4);
+		expect(blastRings(1)).toBe(0);
+		expect(blastRings(0)).toBe(-1);
+	});
+
+	it("counts diagonals 5/10/5, as the diagrams do", () => {
+		expect(squareDistance(1, 1)).toBe(1);
+		expect(squareDistance(2, 2)).toBe(3);
+		expect(squareDistance(-3, 1)).toBe(3);
+		expect(squareDistance(4, 4)).toBe(6);
+	});
+
+	it("draws the 24-point, 1-square radius diagram", () => {
+		const grid = circleGrid(24, 1, { x: 4.5, y: 4.5 }, 9);
+		expect(grid[4]).toEqual([1, 3, 6, 12, 24, 12, 6, 3, 1]);
+		expect(grid[2]).toEqual([0, 1, 3, 6, 6, 6, 3, 1, 0]);
+		expect(grid[1]).toEqual([0, 1, 1, 3, 3, 3, 1, 1, 0]);
+		expect(grid[0]).toEqual([0, 0, 0, 1, 1, 1, 0, 0, 0]);
+	});
+
+	it("draws the 10-point, 2-square radius diagram around a 2 × 2 Ground Zero", () => {
+		const grid = circleGrid(10, 2, { x: 7, y: 7 }, 14);
+		expect(groundZero({ x: 7, y: 7 }, 2)).toEqual({ x: 6, y: 6, size: 2 });
+		expect(grid[6]).toEqual([1, 1, 2, 2, 5, 5, 10, 10, 5, 5, 2, 2, 1, 1]);
+	});
+
+	it("draws the cone diagrams from a mine's own square", () => {
+		const cone = { origin: { x: 0, y: 0 }, direction: -45, increment: 1 };
+		const row = (y) => [0, 1, 2, 3, 4].map((x) => blastDamage(24, coneRing({ x, y }, cone) ?? -1));
+		expect(row(0)).toEqual([24, 12, 6, 3, 1]);
+		expect(row(-1)).toEqual([12, 12, 6, 3, 1]);
+		expect(row(-2)).toEqual([6, 6, 3, 1, 0]);
+		expect(coneRing({ x: -1, y: 0 }, cone)).toBeNull();
+		const wide = { origin: { x: 0, y: 0 }, direction: -45, increment: 2 };
+		expect([0, 1, 2, 3, 4, 5, 6, 7].map((x) => blastDamage(10, coneRing({ x, y: 0 }, wide) ?? -1))).toEqual([10, 10, 5, 5, 2, 2, 1, 1]);
+	});
+
+	it("draws the off-grid cone", () => {
+		const cone = { origin: { x: 0, y: 0 }, direction: -90, increment: 1 };
+		expect([-1, 0, 1].map((x) => blastDamage(80, coneRing({ x, y: -1 }, cone)))).toEqual([40, 40, 40]);
+		expect([-2, -1, 0, 1, 2].map((x) => blastDamage(80, coneRing({ x, y: -2 }, cone)))).toEqual([10, 20, 20, 20, 10]);
+	});
+
+	it("starts a weapon's cone in front of it", () => {
+		const cone = { origin: { x: 0, y: 0 }, direction: 0, increment: 1, fromEdge: true };
+		expect(coneRing({ x: 0, y: 0 }, cone)).toBeNull();
+		expect(coneRing({ x: 1, y: 0 }, cone)).toBe(0);
+		expect(coneRing({ x: 2, y: 1 }, cone)).toBe(1);
+	});
+
+	it("adds 2d6 per interrupted increment", () => {
+		expect(containedDice(0)).toBe("");
+		expect(containedDice(2)).toBe("4d6");
+	});
+
+	it("smothers a blast under a body", () => {
+		expect(smothered(40, 14)).toEqual({ smothering: 40, spreads: 26 });
+		expect(smothered(10, 14)).toEqual({ smothering: 10, spreads: 0 });
+	});
+});
+
+describe("explosive saves", () => {
+	it("sets both DCs at the damage in the square", () => {
+		expect(explosiveSaves({ damage: 12 })).toEqual({ reflex: { dc: 12, bonus: 0, autoFail: false }, fortitude: { dc: 12, bonus: 0 } });
+	});
+
+	it("adds cover to Reflex and movement to both, unless toward the blast", () => {
+		const saves = explosiveSaves({ damage: 20, cover: 2, moved: "half" });
+		expect(saves.reflex.bonus).toBe(6);
+		expect(saves.fortitude.bonus).toBe(4);
+		expect(explosiveSaves({ damage: 20, moved: "full", toward: true }).reflex.bonus).toBe(0);
+	});
+
+	it("fails the Reflex save of one who can't move away without ½ cover", () => {
+		expect(explosiveSaves({ damage: 20, trapped: true, cover: 1 }).reflex.autoFail).toBe(true);
+		expect(explosiveSaves({ damage: 20, trapped: true, cover: 2 }).reflex.autoFail).toBe(false);
+	});
+
+	it("raises the Reflex DC for an airburst", () => {
+		expect(explosiveSaves({ damage: 20, dcBonus: 5 }).reflex.dc).toBe(25);
+	});
+
+	it("stuns for a quarter of the margin, rounded up", () => {
+		expect(blastStunRounds(0)).toBe(0);
+		expect(blastStunRounds(1)).toBe(1);
+		expect(blastStunRounds(9)).toBe(3);
+	});
+});
+
+describe("deviation", () => {
+	it("picks the die by range increments (Table 5.11)", () => {
+		expect(deviationDie(1)).toBe("1d2");
+		expect(deviationDie(4)).toBe("1d4");
+		expect(deviationDie(9)).toBe("1d10");
+		expect(deviationDie(14)).toBe("1d10");
+		expect(deviationDie(3, "mortar")).toBe("(1d4) * 2");
+	});
+
+	it("knows which weapons deviate", () => {
+		expect(deviates({ category: "grenadeLauncher" })).toBe(true);
+		expect(deviates({ category: "vehicle", subCategory: "bomb" })).toBe(true);
+		expect(deviates({ category: "vehicle", subCategory: "machineGun" })).toBe(false);
+		expect(deviates({ category: "hurled", blast: true })).toBe(true);
+		expect(deviates({ category: "hurled" })).toBe(false);
+		expect(deviates({ category: "exoticHurled", name: "Caltrops, 1 set" })).toBe(true);
+		expect(deviates({ category: "assaultRifle", blast: true })).toBe(false);
+	});
+
+	it("reads the diagram: 1 carries on, 5 falls back, clockwise between", () => {
+		// An attack heading up the map (−90°).
+		expect(deviationStep(1, -90)).toEqual({ dx: 0, dy: -1 });
+		expect(deviationStep(2, -90)).toEqual({ dx: 1, dy: -1 });
+		expect(deviationStep(3, -90)).toEqual({ dx: 1, dy: 0 });
+		expect(deviationStep(5, -90)).toEqual({ dx: 0, dy: 1 });
+		expect(deviationStep(7, -90)).toEqual({ dx: -1, dy: 0 });
+		expect(deviate({ x: 10, y: 10 }, { attackAngle: 0, distance: 3, direction: 1 })).toEqual({ x: 13, y: 10 });
+		expect(deviate({ x: 10, y: 10 }, { attackAngle: 0, distance: 2, direction: 4 })).toEqual({ x: 8, y: 12 });
+	});
+
+	it("halves the rest of a ricochet", () => {
+		expect(ricochetDistance(5)).toBe(2);
+	});
+});
+
+describe("gas", () => {
+	it("spreads to each increment on schedule", () => {
+		expect([0, 1, 2, 3, 5, 6, 9, 10].map((round) => gasState({ round, linger: 4 }).increments)).toEqual([1, 2, 2, 3, 3, 4, 4, 5]);
+	});
+
+	it("lingers its minutes, then loses an increment a minute", () => {
+		expect(gasState({ round: 30, linger: 2 })).toEqual({ increments: 5, phase: "lingering" });
+		expect(gasState({ round: 31, linger: 2 })).toEqual({ increments: 4, phase: "dissipating" });
+		expect(gasState({ round: 41, linger: 2 }).increments).toBe(3);
+		expect(gasState({ round: 80, linger: 2 })).toEqual({ increments: 0, phase: "gone" });
+	});
+
+	it("stops short and clears faster in wind", () => {
+		expect(gasState({ round: 20, wind: "moderate", linger: 8 }).increments).toBe(3);
+		expect(gasState({ round: 6, wind: "light", linger: 2 }).increments).toBe(4);
+		expect(gasState({ round: 17, wind: "light", linger: 2 })).toEqual({ increments: 3, phase: "dissipating" });
+		expect(gasState({ round: 0, wind: "strong", linger: 8 }).increments).toBe(1);
+		expect(gasState({ round: 1, wind: "strong", linger: 8 }).phase).toBe("gone");
+	});
+
+	it("raises smoke and breath DCs with each save", () => {
+		expect(smokeDc(0)).toBe(15);
+		expect(smokeDc(3)).toBe(18);
+		expect(breathSaveDc({ rounds: 20, con: 10, previous: 0 })).toBeNull();
+		expect(breathSaveDc({ rounds: 21, con: 10, previous: 2 })).toBe(12);
+	});
+});
+
+describe("fire", () => {
+	it("sets characters alight from 10 damage", () => {
+		expect(fireIgnites(9)).toBe(false);
+		expect(fireIgnites(10)).toBe(true);
+	});
+
+	it("burns down, holds or spreads at the end of a round", () => {
+		// DC 10 + half of 10 = 15.
+		expect(fireRoundEnd({ damage: 10, result: 22 })).toEqual({ dc: 15, damage: 5, spread: 0, grows: false });
+		expect(fireRoundEnd({ damage: 10, result: 16 })).toEqual({ dc: 15, damage: 10, spread: 0, grows: false });
+		expect(fireRoundEnd({ damage: 11, result: 7 })).toEqual({ dc: 15, damage: 11, spread: 2, grows: true });
+		expect(fireGrows(98, 5)).toBe(100);
+	});
+
+	it("spreads from the edge in the direction rolled", () => {
+		const burning = [{ x: 5, y: 5 }];
+		expect(spreadFire(burning, [5])).toEqual([{ x: 5, y: 6 }]);
+		expect(spreadFire(burning, [1, 1])).toEqual([{ x: 5, y: 4 }, { x: 5, y: 3 }]);
+		expect(spreadFire([{ x: 5, y: 5 }, { x: 6, y: 5 }], [3])).toEqual([{ x: 7, y: 5 }]);
+	});
+
+	it("douses, halves and takes the higher fire", () => {
+		expect(douse(5, 3)).toBe(2);
+		expect(douse(2, 6)).toBe(0);
+		expect(halve(5)).toBe(2);
+		expect(burningDamage(5, 13)).toBe(13);
+		expect(burningDamage(5, 0)).toBe(5);
+	});
+
+	it("scars once 25 is passed", () => {
+		expect(scars(20, 24)).toBe(false);
+		expect(scars(20, 25)).toBe(true);
+		expect(scars(26, 30)).toBe(false);
+	});
+});
+
+describe("special ammunition", () => {
+	it("makes illumination's hit fire of twice its burn", () => {
+		expect(illuminationHit(7)).toEqual({ amount: 14, types: ["fire"], ap: 30 });
+	});
+
+	it("drops cluster bomblets that follow a saving character on 8 or less", () => {
+		expect(CLUSTER.damage).toBe("4d10");
+		expect(clusterLeap(8)).toBe(true);
+		expect(clusterLeap(9)).toBe(false);
+	});
+
+	it("splashes half to the rest of the square", () => {
+		expect(splashDamage(15)).toBe(7);
+	});
+
+	it("tells what kind of area an attack leaves", () => {
+		expect(areaKind({ ammo: "beehive", blast: true }).kind).toBe("cone");
+		expect(areaKind({ ammo: "cluster" }).kind).toBe("cluster");
+		expect(areaKind({ ammo: "illumination", blast: true }).kind).toBe("light");
+		expect(areaKind({ ammo: "gas" })).toMatchObject({ kind: "gas", contagion: "blisterAgent", blinding: true });
+		expect(areaKind({ ammo: "smoke" })).toMatchObject({ kind: "gas", smoke: true });
+		expect(areaKind({ name: "Grenade, smoke (×5)", smokeQuality: true })).toMatchObject({ kind: "gas", smoke: true });
+		expect(areaKind({ name: "Grenade, tear gas (×3)", blast: true })).toMatchObject({ kind: "gas", contagion: "blisterAgent" });
+		expect(areaKind({ types: ["fire"], blast: true, name: "Grenade, white phosphorus" })).toMatchObject({ kind: "blast", smoke: true, fire: true });
+		expect(areaKind({ types: ["explosive"], blast: true })).toMatchObject({ kind: "blast", fire: false });
+		expect(areaKind({ types: ["lethal"] })).toBeNull();
+	});
+});

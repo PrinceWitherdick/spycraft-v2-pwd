@@ -143,10 +143,20 @@ export const ACTIONS = Object.freeze({
 	finalAttack: { group: "attack", time: "free", shots: 1, modes: ["S"], error: 0 }
 });
 
-/** The attacks the attack dialog makes. The others are described in the rules reference and played by hand. */
+/**
+ * The attacks the attack dialog makes. Grapple starts or continues an opposed
+ * Athletics contest (module/rules/grapple.js). The others are described in the
+ * rules reference and played by hand.
+ */
 export const ATTACK_ACTIONS = Object.freeze([
-	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel"
+	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel", "grapple"
 ]);
+
+/** A square's Defense, occupied or not (p331). */
+export const SQUARE_DEFENSE = 15;
+
+/** CQB Range's far edge in feet (p329), unless a campaign quality moves it (p408–409). */
+export const CQB_RANGE = 30;
 
 /** What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). */
 export const FINAL_ATTACK = Object.freeze({
@@ -173,8 +183,15 @@ export const CHEAP_SHOT = Object.freeze({ attack: -4, checks: -2, speed: -10 });
 /** Bounce: −2 per surface, at most the Dex modifier's worth of surfaces (p356). */
 export const BOUNCE_PENALTY = -2;
 
-/** Autofire: at most 10 volleys, −1 each, 1 more hit per 4 over Defense (per 2 with gatling) (p356, p303). */
-export const AUTOFIRE = Object.freeze({ maxVolleys: 10, penalty: -1, step: 4, gatlingStep: 2, shots: 3, gatlingShots: 25 });
+/**
+ * Autofire: at least 6 shots left, at most 10 volleys and a third of the shots
+ * left, −1 each, 1 more hit per 4 over Defense (per 2 with gatling) (p356,
+ * p303). A gatling's Strafe and Suppressive Fire final attacks land 1 more hit
+ * per 5 over each target's Defense (p303).
+ */
+export const AUTOFIRE = Object.freeze({
+	minShots: 6, maxVolleys: 10, penalty: -1, step: 4, gatlingStep: 2, shots: 3, gatlingShots: 25, gatlingSpreadStep: 5
+});
 
 /**
  * How an attack with a weapon category is made, for the critical miss table
@@ -313,7 +330,7 @@ export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands
 export const ATTACK_MODIFIER_LABELS = Object.freeze([
 	"bab", "attack", "attribute", "untrained", "range", "recoil", "intoMelee", "outOfMelee", "oneHand", "thrown", "inaccurate",
 	"massive", "reach", "improvised", "aim", "brace", "flanking", "target", "conditions", "calledShot", "cheapShot", "convert",
-	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed", "campaign", "ammo", "finalAttack"
+	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed", "campaign", "quality", "ammo", "finalAttack"
 ]);
 
 /**
@@ -386,6 +403,8 @@ export function assembleAttack({
 		{ label: "morale", type: "morale", value: options.morale ?? 0 },
 		{ label: "unnamed", value: options.unnamed ?? 0 },
 		{ label: "campaign", value: options.campaign ?? 0 },
+		// An NPC quality's penalty, such as diurnal's −4 at night (p449).
+		{ label: "quality", value: options.quality ?? 0 },
 		// Special ammunition: shot's +1, a tracer's gear bonus with Autofire, match grade's calculated shot (p323).
 		...(options.ammo ?? []).map((modifier) => ({ label: "ammo", ...modifier })),
 		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 }
@@ -434,15 +453,18 @@ export function shotsUsed({ action = "standardAttack", trick = "none", volleys =
 
 /**
  * The most Autofire volleys a weapon with some shots left may fire (p356):
- * a third of them, at most 10, and none below 6 shots. A gatling's volleys
- * are 25 shots each (p303), so its shots must cover them.
+ * none below 6 shots, and at most 10 and a third of the shots left. A
+ * gatling's volleys are 25 shots each (p303), so its shots must also cover
+ * them; all three limits apply, and whichever is tightest wins.
  * @param {number} shots
  * @param {boolean} [gatling=false]
  * @returns {number}
  */
 export function maxVolleys(shots, gatling = false) {
-	if (shots < 2 * AUTOFIRE.shots) return 0;
-	return Math.min(AUTOFIRE.maxVolleys, Math.floor(shots / (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots)));
+	if (!(shots >= AUTOFIRE.minShots)) return 0;
+	const third = Math.floor(shots / AUTOFIRE.shots);
+	const covered = gatling ? Math.floor(shots / AUTOFIRE.gatlingShots) : Infinity;
+	return Math.max(0, Math.min(AUTOFIRE.maxVolleys, third, covered));
 }
 
 /**
@@ -459,15 +481,22 @@ export function maxSquares(shots) {
 /**
  * One Strafe check against each target in its chain of squares (p363): each
  * target's Defense rises by 2 per square along the chain, empty ones
- * included, and each target hit takes the attack's damage once.
+ * included, and each target hit takes the attack's damage once. Each target
+ * keeps its own cover and range penalty (p347, p349): the one check is made
+ * without a range penalty, and each target's penalty raises its DC instead.
+ * A gatling lands 1 more hit per 5 over a target's Defense (p303).
  * @param {number} result The attack's result.
- * @param {{square: number, defense: number, cover?: number}[]} targets
- * @returns {{square: number, dc: number, hit: boolean}[]} In the same order.
+ * @param {{square: number, defense: number, cover?: number, range?: number}[]} targets
+ *   `range` is the range penalty at that target's distance (0 or less).
+ * @param {object} [options]
+ * @param {boolean} [options.gatling=false]
+ * @returns {{square: number, dc: number, hit: boolean, hits: number}[]} In the same order.
  */
-export function strafeHits(result, targets) {
-	return targets.map(({ square, defense, cover = 0 }) => {
-		const dc = defense + cover + STRAFE.defenseStep * Math.max(1, square);
-		return { square, dc, hit: result >= dc };
+export function strafeHits(result, targets, { gatling = false } = {}) {
+	return targets.map(({ square, defense, cover = 0, range = 0 }) => {
+		const dc = defense + cover + STRAFE.defenseStep * Math.max(1, square) - Math.min(0, range);
+		const hit = result >= dc;
+		return { square, dc, hit, hits: hit ? 1 + (gatling ? Math.floor((result - dc) / AUTOFIRE.gatlingSpreadStep) : 0) : 0 };
 	});
 }
 
@@ -483,21 +512,24 @@ export function coverFireDc(attackBonus) {
 /**
  * Hits from one attack check (p356–357): a Burst lands 1, 2 at 5 over
  * Defense and 3 at 10 over; Autofire lands 1 plus 1 per 4 over (per 2 with
- * gatling), at most one per volley.
+ * gatling), at most one per volley. A gatling's final attack through
+ * Suppressive Fire lands 1 more per 5 over (p303).
  * @param {object} input
  * @param {number} input.margin   Result − Defense; negative misses.
  * @param {string} [input.action="standardAttack"]
  * @param {string} [input.trick="none"]
  * @param {number} [input.volleys=1]
  * @param {boolean} [input.gatling=false]
+ * @param {string|null} [input.finalFrom] What a final attack comes from.
  * @returns {number}
  */
-export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false }) {
+export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null }) {
 	if (margin < 0) return 0;
 	if (action === "autofire") {
 		const step = gatling ? AUTOFIRE.gatlingStep : AUTOFIRE.step;
 		return Math.min(Math.max(1, volleys), 1 + Math.floor(margin / step));
 	}
+	if (action === "finalAttack" && finalFrom === "suppressiveFire" && gatling) return 1 + Math.floor(margin / AUTOFIRE.gatlingSpreadStep);
 	if (trick === "burst") return margin >= 10 ? 3 : margin >= 5 ? 2 : 1;
 	return 1;
 }
@@ -669,6 +701,51 @@ export function vehicleDefense({ base, moving = false, driverDex = 0, vehicle = 
 		defense += Math.max(0, (vehicle.turning ?? 0) - attacker.turning);
 	}
 	return defense;
+}
+
+/**
+ * Table 4.79: Hang Time (p302), in rounds by range increments to the target:
+ * none within the first, then 1, 2 and 3 rounds.
+ */
+export const HANG_TIME = Object.freeze([
+	{ upTo: 1, rounds: 0 },
+	{ upTo: 3, rounds: 1 },
+	{ upTo: 6, rounds: 2 },
+	{ upTo: 10, rounds: 3 }
+]);
+
+/**
+ * The rounds of hang time for an attack at some range increment (Table
+ * 4.79, p302). Beyond the table's 10 increments the last row still holds.
+ * @param {number} increments The increment the target square is in (1 for the first).
+ * @returns {number}
+ */
+export function hangTime(increments) {
+	const row = HANG_TIME.find((entry) => increments <= entry.upTo) ?? HANG_TIME.at(-1);
+	return row.rounds;
+}
+
+/** Personal weapon categories whose every attack has hang time (p314–315). */
+const HANG_TIME_CATEGORIES = Object.freeze(["grenadeLauncher", "missileLauncher", "mortar", "rocketLauncher"]);
+
+/** Vehicle weapon types whose every attack has hang time (p299–300); artillery only when indirect. */
+const HANG_TIME_VEHICLE = Object.freeze(["bomb", "torpedo", "grenadeLauncher", "missileLauncher", "rocketLauncher"]);
+
+/**
+ * Whether a weapon's attacks have hang time (p299–302, p314–315): grenade,
+ * missile and rocket launchers, mortars, vehicular bombs and torpedoes, and
+ * indirect artillery. Cruise missiles fly like vehicles instead (p300).
+ * @param {object} input
+ * @param {string} input.category
+ * @param {string} [input.subCategory=""] A vehicle weapon's type.
+ * @param {boolean} [input.indirect=false] Fired at a square out of sight.
+ * @param {string} [input.name=""]
+ * @returns {boolean}
+ */
+export function hasHangTime({ category, subCategory = "", indirect = false, name = "" }) {
+	if (/cruise/i.test(name)) return false;
+	if (category === "vehicle") return HANG_TIME_VEHICLE.includes(subCategory) || (subCategory === "artillery" && indirect);
+	return HANG_TIME_CATEGORIES.includes(category);
 }
 
 /**

@@ -5,7 +5,10 @@ import {
 	ATTACK_TRICKS,
 	COVER,
 	FINAL_ATTACK,
+	SQUARE_DEFENSE,
 	assembleAttack,
+	hangTime,
+	hasHangTime,
 	attackKind,
 	attributeDamage,
 	coverFireDc,
@@ -74,6 +77,17 @@ describe("Table 5.15", () => {
 		expect(maxVolleys(1000, true)).toBe(10);
 	});
 
+	it("holds Autofire to 6 shots at least and a third of the shots left (p356)", () => {
+		expect(maxVolleys(6)).toBe(2);
+		expect(maxVolleys(8)).toBe(2);
+		expect(maxVolleys(9)).toBe(3);
+		expect(maxVolleys(Number.NaN)).toBe(0);
+		// A gatling's 25 shots a volley are the tightest limit, but the others still apply.
+		expect(maxVolleys(5, true)).toBe(0);
+		expect(maxVolleys(75, true)).toBe(3);
+		expect(maxVolleys(299, true)).toBe(10);
+	});
+
 	it("counts Strafe, Cover Fire, Suppressive Fire and final attack shots (p358, p362–363)", () => {
 		expect(shotsUsed({ action: "strafe", volleys: 4 })).toBe(12);
 		expect(shotsUsed({ action: "coverFire" })).toBe(5);
@@ -89,10 +103,22 @@ describe("Strafe (p362–363)", () => {
 	it("checks one result against each target, 2 more Defense per square", () => {
 		const targets = [{ square: 1, defense: 14 }, { square: 2, defense: 12 }, { square: 4, defense: 13, cover: 2 }];
 		expect(strafeHits(19, targets)).toEqual([
-			{ square: 1, dc: 16, hit: true },
-			{ square: 2, dc: 16, hit: true },
-			{ square: 4, dc: 23, hit: false }
+			{ square: 1, dc: 16, hit: true, hits: 1 },
+			{ square: 2, dc: 16, hit: true, hits: 1 },
+			{ square: 4, dc: 23, hit: false, hits: 0 }
 		]);
+	});
+
+	it("gives each target its own cover and range penalty (p347, p349)", () => {
+		const targets = [{ square: 1, defense: 14, cover: 4, range: 0 }, { square: 2, defense: 12, range: -2 }];
+		expect(strafeHits(20, targets).map((entry) => entry.dc)).toEqual([20, 18]);
+	});
+
+	it("lands a gatling's extra hits per 5 over each target's Defense (p303)", () => {
+		const targets = [{ square: 1, defense: 10 }, { square: 3, defense: 10 }];
+		expect(strafeHits(24, targets, { gatling: true }).map((entry) => entry.hits)).toEqual([3, 2]);
+		expect(hitsFor({ margin: 11, action: "finalAttack", finalFrom: "suppressiveFire", gatling: true })).toBe(3);
+		expect(hitsFor({ margin: 11, action: "finalAttack", finalFrom: "coverFire", gatling: true })).toBe(1);
 	});
 
 	it("doubles the recoil penalty", () => {
@@ -351,5 +377,31 @@ describe("vehicleDefense (p289)", () => {
 		expect(vehicleDefense({ base: 10 })).toBe(10);
 		expect(vehicleDefense({ base: 10, moving: true, driverDex: 3 })).toBe(13);
 		expect(vehicleDefense({ base: 10, vehicle: { acceleration: 4, turning: 2 }, attacker: { acceleration: 1, turning: 3 } })).toBe(13);
+	});
+});
+
+describe("hang time (Table 4.79, p302)", () => {
+	it("delays the attack by range increments", () => {
+		expect(hangTime(1)).toBe(0);
+		expect(hangTime(2)).toBe(1);
+		expect(hangTime(3)).toBe(1);
+		expect(hangTime(4)).toBe(2);
+		expect(hangTime(6)).toBe(2);
+		expect(hangTime(7)).toBe(3);
+		expect(hangTime(10)).toBe(3);
+	});
+
+	it("applies to launchers, mortars, bombs, torpedoes and indirect artillery (p299–302, p314–315)", () => {
+		expect(hasHangTime({ category: "grenadeLauncher" })).toBe(true);
+		expect(hasHangTime({ category: "mortar" })).toBe(true);
+		expect(hasHangTime({ category: "assaultRifle" })).toBe(false);
+		expect(hasHangTime({ category: "vehicle", subCategory: "torpedo" })).toBe(true);
+		expect(hasHangTime({ category: "vehicle", subCategory: "artillery" })).toBe(false);
+		expect(hasHangTime({ category: "vehicle", subCategory: "artillery", indirect: true })).toBe(true);
+		expect(hasHangTime({ category: "vehicle", subCategory: "missileLauncher", name: "Cruise missile" })).toBe(false);
+	});
+
+	it("targets a square, whose Defense is 15 (p331)", () => {
+		expect(SQUARE_DEFENSE).toBe(15);
 	});
 });
