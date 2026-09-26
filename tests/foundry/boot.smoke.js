@@ -38,4 +38,18 @@ describe("boot", () => {
 	it("loads every compendium", () => {
 		expect(game.packs.filter((pack) => pack.metadata.packageName === SYSTEM_ID)).toHaveLength(12);
 	});
+
+	it("every condition's and compendium entry's image exists", async () => {
+		const images = new Set(CONFIG.statusEffects.map((effect) => effect.img));
+		for (const pack of game.packs.filter((entry) => entry.metadata.packageName === SYSTEM_ID)) {
+			const index = await pack.getIndex({ fields: ["img"] });
+			for (const entry of index) if (entry.img) images.add(entry.img);
+		}
+		const missing = [];
+		await Promise.all([...images].map(async (img) => {
+			const response = await fetch(foundry.utils.getRoute(img), { method: "HEAD" });
+			if (!response.ok) missing.push(img);
+		}));
+		expect(missing, "missing images").toEqual([]);
+	});
 });
