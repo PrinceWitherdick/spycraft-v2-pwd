@@ -146,7 +146,9 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Thug",
-		"actorLink": false
+		"actorLink": false,
+		"width": 1,
+		"height": 1
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 2200,

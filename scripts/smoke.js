@@ -121,7 +121,7 @@ async function joinGame(page, port) {
 	await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 120_000 });
 }
 
-function report(outcome, pageErrors) {
+function report(outcome, pageErrors, serverWarnings) {
 	const { results } = outcome;
 	let batch = null;
 	for (const result of results) {
@@ -132,8 +132,9 @@ function report(outcome, pageErrors) {
 	const failures = results.filter((result) => !result.ok);
 	for (const failure of failures) console.log(`\n--- ${failure.batch} > ${failure.name}\n${failure.error}`);
 	if (pageErrors.length) console.log(`\n--- Page errors outside tests (${pageErrors.length})\n${pageErrors.join("\n")}`);
-	console.log(`\n${results.length - failures.length} passed, ${failures.length} failed, ${pageErrors.length} page errors`);
-	return failures.length === 0 && pageErrors.length === 0;
+	if (serverWarnings.length) console.log(`\n--- Documents the server found invalid (${serverWarnings.length})\n${serverWarnings.slice(0, 20).join("\n")}`);
+	console.log(`\n${results.length - failures.length} passed, ${failures.length} failed, ${pageErrors.length} page errors, ${serverWarnings.length} invalid documents`);
+	return failures.length === 0 && pageErrors.length === 0 && serverWarnings.length === 0;
 }
 
 async function main() {
@@ -175,7 +176,10 @@ async function main() {
 		writeFileSync(join(root, ".smoke/results.json"), JSON.stringify({ ...outcome, pageErrors }, null, 2));
 		writeFileSync(join(root, ".smoke/foundry.log"), log.join(""));
 		await page.screenshot({ path: join(root, ".smoke/final.png") });
-		passed = report(outcome, pageErrors);
+		// Pack or world data that fails validation, which Foundry repairs on load and only logs.
+		// eslint-disable-next-line no-control-regex
+		const serverWarnings = log.join("").split("\n").filter((line) => line.includes("validation errors")).map((line) => line.replace(/\x1b\[\d+m/g, "").trim());
+		passed = report(outcome, pageErrors, serverWarnings);
 		if (flag("keep")) {
 			console.log(`\nLeft running at http://localhost:${port} (Gamemaster, no password). Ctrl+C to stop.`);
 			await new Promise(() => {});

@@ -212,7 +212,9 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Femme Fatale",
-		"actorLink": true
+		"actorLink": true,
+		"width": 1,
+		"height": 1
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 3300,

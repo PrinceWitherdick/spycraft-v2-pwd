@@ -145,7 +145,8 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		items,
 		effects: [],
 		// A special NPC is one person, so its tokens share the actor; a standard NPC type's don't.
-		prototypeToken: { name: parsed.name, actorLink: special },
+		// The size is written out because Foundry's v14 migration works out a token's depth from it.
+		prototypeToken: { name: parsed.name, actorLink: special, width: 1, height: 1 },
 		folder,
 		sort,
 		ownership: { default: 0 },
