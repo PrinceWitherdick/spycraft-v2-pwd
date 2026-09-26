@@ -2309,7 +2309,6 @@
       "saveFailed": "{save} {result} against DC {dc} ({reason}): failed",
       "saveSaved": "{save} {result} against DC {dc} ({reason}): saved",
       "itemSaveLine": "{amount} damage: Damage save {result} against DC {dc}, {failures} failed",
-      "vehicleCritical": "Critical hit: roll on Table 4.72 {count} times",
       "constructSaveLine": "{amount} damage: Damage save {result} against DC {dc} as an item, {failures} failed, {absorbed} shrugged off",
       "internalDamage": "Severe internal damage: {value} {attribute} for good",
       "vehicleCalledShot": "Called Shot: the {count} failed saves pick a Vehicle Damage result instead",

@@ -1,7 +1,8 @@
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postCard, renderCard } from "../chat/cards.js";
-import { t, warn } from "../i18n.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { localizeMessage, t, warn } from "../i18n.js";
+import { EXPOSURE } from "../rules/attribute-damage.js";
+import { cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
 import {
 	DAMAGE_KINDS,
@@ -15,11 +16,15 @@ import {
 	ruggedBonus
 } from "../rules/damage.js";
 import { planDazzle, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
+import { CONSTRUCT_INTERNAL_DAMAGE, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { electricalFluid } from "../rules/initiative.js";
+import { damageAttribute } from "./attribute-damage.js";
 import { activeCampaign } from "./campaign.js";
+import { campaignHit } from "../rules/campaign-qualities.js";
 import { addStatus, addStatuses, gainConditionOn, removeStatuses } from "./conditions.js";
 import { setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
+import { registerVehicleDamage, vehicleCritical } from "./vehicle-damage.js";
 
 /**
  * Applying damage (p331–342). A hit is a list of per-shot totals with their
@@ -70,10 +75,12 @@ function hitTarget(actor) {
 		stress: system.stress,
 		subdual: system.subdual,
 		injuries: system.injuries ?? [],
+		exposure: system.exposure,
 		sceneDamage: system.sceneDamage,
 		toughUsed: system.toughUsed,
 		tough: system.tough,
 		damageSave: system.damageSaveTotal,
+		failedSaves: system.failedSaves ?? 0,
 		// Campaign qualities (p408–410): mellow and tense, bulletproof and gritty.
 		stressScale: activeCampaign().stress,
 		massiveDamage: activeCampaign().massiveDamage
@@ -94,17 +101,6 @@ function foundryDice() {
 			return roll.total;
 		}
 	};
-}
-
-/**
- * Localize a plan's message, and any messages in its data.
- * @param {import("../rules/hits.js").Message} entry
- * @returns {string}
- */
-function localize(entry) {
-	const data = entry.data && Object.fromEntries(Object.entries(entry.data)
-		.map(([key, value]) => [key, value?.key ? localize(value) : value]));
-	return t(entry.key, data);
 }
 
 /**
@@ -140,12 +136,19 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	const update = {};
 	for (const [key, value] of Object.entries(plan.update)) {
 		if (key === "vitality" || key === "wounds") Object.assign(update, system.healthUpdate(key, value));
-		else update[`system.${key}`] = value;
+		// A construct's severe internal damage is permanent attribute damage (p449).
+		else if (key === "internalDamage") {
+			for (const attribute of value) {
+				const path = `system.attributeDamage.${attribute}.permanent`;
+				const permanent = update[path] ?? system._source.attributeDamage?.[attribute]?.permanent ?? 0;
+				update[path] = permanent - CONSTRUCT_INTERNAL_DAMAGE.value;
+			}
+		} else update[`system.${key}`] = value;
 	}
 	if (!foundry.utils.isEmpty(update)) await actor.update(update);
 	if (plan.remove.length) await removeStatuses(actor, plan.remove);
 
-	const lines = plan.lines.map(localize);
+	const lines = plan.lines.map(localizeMessage);
 	// Statuses that last as long go on together; the report already says how long timed ones last.
 	const added = [];
 	const byRounds = Map.groupBy(plan.add, (entry) => entry.rounds ?? 0);
@@ -158,37 +161,53 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 
 	if (plan.fluid.length) await setFluid(actor, `${source}.hurt`, plan.fluid);
 	if (!silent) await postReport(actor, { title, reason, lines, rolls });
-	for (const request of plan.saves) await rollSave(actor, request.key, { ...request, reason: localize(request.reason) });
+	for (const request of plan.saves) await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
 }
 
 /**
  * Apply a hit to an actor and report what happened.
  * @param {Actor} actor
  * @param {Hit} hit
+ * @returns {Promise<boolean>} Whether the hit landed on a character, for what it leaves
+ *   (module/actions/hazards.js): false for an item, or one who resisted it entirely.
  */
 export async function applyDamage(actor, hit) {
 	const kind = targetKind(actor);
-	if (!kind) return warn("spycraft.damage.cantBeHurt", { name: actor.name });
+	if (!kind) {
+		warn("spycraft.damage.cantBeHurt", { name: actor.name });
+		return false;
+	}
 	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	if (kind === "item") {
-		const report = await damageItem(actor, hit);
+		const { vehicleHit, ...report } = await damageItem(actor, hit);
 		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, ...report });
-		return;
+		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
+		return false;
+	}
+	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
+	const landed = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
+	if (!landed) {
+		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })], rolls: [] });
+		return false;
 	}
 	const dice = foundryDice();
 	const target = hitTarget(actor);
-	const plan = kind === "standard" ? await planStandardHit(target, hit, dice) : await planSpecialHit(target, hit, dice);
+	const plan = kind === "standard" ? await planStandardHit(target, landed, dice) : await planSpecialHit(target, landed, dice);
 	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });
+	return true;
 }
 
 /**
  * A vehicle (or other item) takes a hit: a Damage save per shot against 10 +
  * half its damage, which doesn't linger; failures break it and then destroy
- * it by Size (p226, p289). A critical hit doubles the failures, and each
- * then calls for a roll on Table 4.72, left to the GM.
+ * it by Size (p226, p289). A critical hit doubles the failures. On a vehicle,
+ * a critical hit that makes it fail rolls on Table 4.72, and a vehicle Called
+ * Shot picks the result instead, its failed saves then counting for nothing
+ * else (p291–292, module/actions/vehicle-damage.js).
  * @param {Actor} actor
  * @param {Hit} hit
- * @returns {Promise<{lines: string[], rolls: Roll[]}>}
+ * @returns {Promise<{lines: string[], rolls: Roll[], vehicleHit: object|null}>} `vehicleHit` is
+ *   vehicleCritical's input, for a Table 4.72 result to follow the report.
  */
 async function damageItem(actor, hit) {
 	const system = actor.system;
@@ -197,7 +216,9 @@ async function damageItem(actor, hit) {
 	const size = system.sizeCategory ?? "";
 	const rugged = system.qualityList?.some((quality) => quality.code === "RGD") ? ruggedBonus(size) : 0;
 	const bonus = itemSaveBonus({ bonus: (system.save ?? 0) + rugged, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
-	let failures = system.failedSaves;
+	const vehicle = actor.type === "vehicle";
+	let failures = 0;
+	let criticalFailures = 0;
 	const lines = [];
 	const rolls = [];
 	for (const [index, raw] of hit.amounts.entries()) {
@@ -211,29 +232,89 @@ async function damageItem(actor, hit) {
 			const critical = index === 0 && (hit.criticalDice ?? 0) > 0;
 			const failed = itemFailedSaves({ dc, result: roll.total, blast: hit.blast, critical });
 			failures += failed;
+			if (critical) criticalFailures += failed;
 			lines.push(t("spycraft.damage.itemSaveLine", { amount: reduction.amount, result: roll.total, dc, failures: failed }));
-			if (critical && failed) lines.push(t("spycraft.damage.vehicleCritical", { count: failed }));
 		}
 	}
-	await actor.update({ "system.failedSaves": failures });
-	const condition = itemCondition(failures, size);
+	// A vehicle Called Shot's failed saves only pick the Vehicle Damage result (p292).
+	const called = vehicle && hit.calledShot && failures > 0;
+	if (called) lines.push(t("spycraft.damage.vehicleCalledShot", { count: failures }));
+	const total = system.failedSaves + (called ? 0 : failures);
+	await actor.update({ "system.failedSaves": total });
+	const condition = itemCondition(total, size);
 	if (condition !== "intact") lines.push(t(`spycraft.damage.item.${condition}`));
-	return { lines, rolls };
+	const vehicleHit = vehicle && (called || criticalFailures > 0) ? {
+		failures: called ? failures : criticalFailures, called, hit,
+		damage: shotAmount(hit.amounts[0] ?? 0, hit.half), saveBonus: (system.save ?? 0) + rugged
+	} : null;
+	return { lines, rolls, vehicleHit };
 }
 
 /**
- * Apply what a failed save does (the save card's "Apply" button, GM only).
+ * What making or failing a save against an NPC's captivating, fearsome or
+ * horrific quality does (p448–450): the condition on a failure; on a success,
+ * stress, or for captivating a lost half action and immunity to that NPC's
+ * captivating for the mission, recorded on the NPC.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @param {{quality: string, npc: string, name: string}} consequence
+ * @param {boolean} success
+ * @param {string[]} lines Changed in place.
+ */
+async function resolvePresence(message, actor, consequence, success, lines) {
+	const def = PRESENCE_QUALITIES[consequence.quality];
+	if (!def) return;
+	if (!success) {
+		const added = await gainConditionOn(actor, def.failure);
+		for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
+		return;
+	}
+	if (def.success.stress) {
+		const roll = await new Roll(def.success.stress).evaluate();
+		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: consequence.name ?? "", source: message.id });
+	}
+	if (def.success.halfAction) lines.push(t("spycraft.npc.presence.halfAction", { name: actor.name }));
+	const npc = def.success.immune ? fromUuidSync(consequence.npc) : null;
+	if (npc?.type === "npc") {
+		const records = (npc.system._source.presence ?? []).map((record) => (record.actor === actor.id && record.quality === consequence.quality
+			? { ...record, resisted: true } : record));
+		await npc.update({ "system.presence": records });
+	}
+}
+
+/**
+ * What failing a save does, for consequences other modules add.
+ * @type {Map<string, (actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[]}) => Promise<void>>}
+ */
+const SAVE_CONSEQUENCES = new Map();
+
+/**
+ * Add a consequence the save card's "Apply" button carries out.
+ * @param {string} type
+ * @param {(actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[]}) => Promise<void>} handler
+ */
+export function registerSaveConsequence(type, handler) {
+	SAVE_CONSEQUENCES.set(type, handler);
+}
+
+/**
+ * Apply what a save's result does (the save card's "Apply" button, GM only):
+ * a failure's consequence, or a success's where making the save does
+ * something too.
  * @param {ChatMessage} message
  * @param {object} state The check card's state.
  */
 async function resolveSave(message, state) {
 	const actor = fromUuidSync(state.actor);
 	const outcome = cardOutcome(state);
-	if (!actor || outcome.success !== false) return;
+	if (!actor || !saveResolvable(state, outcome)) return;
 	const consequence = state.save.consequence;
 	const margin = Math.max(1, (state.dc ?? 0) - outcome.result);
 	const lines = [];
 	switch (consequence.type) {
+		case "presence":
+			await resolvePresence(message, actor, consequence, outcome.success === true, lines);
+			break;
 		case "ouch": {
 			// A critical injury, and for a severe one wounds at −9 and the dying that brings (p333).
 			const dice = foundryDice();
@@ -246,6 +327,10 @@ async function resolveSave(message, state) {
 			await addStatus(actor, "unconscious", { rounds: time.unit === "round" ? time.count : undefined });
 			lines.push(t("spycraft.damage.knockedOut", { count: time.count, unit: t(`spycraft.time.${time.unit}`) }));
 			if (consequence.fatigue) await gainConditionOn(actor, "fatigued");
+			// Cold costs a point of temporary Con, heat one of Str (p336, p339).
+			if (EXPOSURE[consequence.exposure]) {
+				lines.push(...(await damageAttribute(actor, { attribute: EXPOSURE[consequence.exposure].attribute, amount: 1 })));
+			}
 			if (consequence.electric) {
 				await addStatus(actor, "nauseated", { rounds: (await new Roll("1d6").evaluate()).total });
 				await setFluid(actor, `${message.id}.electric`, [{ event: "electrical", value: electricalFluid(consequence.electric) }]);
@@ -262,6 +347,10 @@ async function resolveSave(message, state) {
 		case "bleed":
 			await gainConditionOn(actor, "bleeding");
 			break;
+		case "attribute":
+			// Attribute damage, such as long exposure's permanent point (p336, p339).
+			lines.push(...(await damageAttribute(actor, consequence)));
+			break;
 		case "coverFire":
 			// −4 with attacks and skills for a round; failing by 5 or more opens a final attack (p358).
 			await addStatus(actor, "suppressed", { rounds: 1 });
@@ -276,6 +365,9 @@ async function resolveSave(message, state) {
 			await applyPlan(actor, plan, { title: actor.name, rolls: dice.rolls });
 			break;
 		}
+		default:
+			// Consequences other modules add, such as area effects' (module/actions/area.js, hazards.js).
+			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { margin, message, lines });
 	}
 	await commitCheckChange(message, { type: "resolve" });
 	await postReport(actor, { title: actor.name, lines });
@@ -288,4 +380,5 @@ export function registerDamage() {
 		label: (state) => t("spycraft.save.apply", { consequence: t(`spycraft.save.consequences.${state.save.consequence.type}`) }),
 		run: resolveSave
 	});
+	registerVehicleDamage();
 }

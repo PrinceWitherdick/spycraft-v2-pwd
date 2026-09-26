@@ -31,7 +31,10 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// Conditions held at some point this round, which cost Initiative even if they end (Table 5.2 †).
 			seen: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Weapons used untrained this round, which cost −4 once each (Table 5.2 *).
-			untrained: new fields.SetField(new fields.StringField({ required: true, blank: false }))
+			untrained: new fields.SetField(new fields.StringField({ required: true, blank: false })),
+			// Whether it attacked, and the squares it moved, this round: bleeding hurts more after either (p342).
+			attacked: new fields.BooleanField({ initial: false }),
+			moved: countField()
 		};
 	}
 

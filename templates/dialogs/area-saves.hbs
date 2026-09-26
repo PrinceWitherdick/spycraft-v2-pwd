@@ -1,0 +1,12 @@
+<div class="spycraft-check-dialog">
+	<p class="hint">{{localize "spycraft.area.savesHint"}}</p>
+	{{#each targets}}
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{name}}</legend>
+		<label>{{localize "spycraft.attack.cover"}} <select name="cover-{{index}}">{{selectOptions @root.coverOptions selected=0 valueAttr="value" labelAttr="label"}}</select></label>
+		<label>{{localize "spycraft.area.movedLabel"}} <select name="moved-{{index}}">{{selectOptions @root.moveOptions selected="none" valueAttr="value" labelAttr="label"}}</select></label>
+		<label><input type="checkbox" name="toward-{{index}}"> {{localize "spycraft.area.toward"}}</label>
+		<label><input type="checkbox" name="trapped-{{index}}"> {{localize "spycraft.area.trapped"}}</label>
+	</fieldset>
+	{{/each}}
+</div>

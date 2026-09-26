@@ -1,5 +1,6 @@
 import { VEHICLE_TYPES } from "../config.js";
 import { t } from "../i18n.js";
+import { harmOf } from "../rules/vehicle-damage.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichNotes } from "./actor-sheets.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
@@ -9,8 +10,8 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 /**
  * A vehicle on the map (p289): the pick table's columns, the actor driving
- * it (drop one on the sheet), whether it's moving, and the Damage saves it
- * has failed.
+ * it (drop one on the sheet), whether it's moving, the Damage saves it has
+ * failed, and what vehicle damage results have done to it (p292–293).
  */
 export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
@@ -19,7 +20,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
-			clearDriver: VehicleSheet.#onClearDriver
+			clearDriver: VehicleSheet.#onClearDriver,
+			repair: VehicleSheet.#onRepair
 		}
 	};
 
@@ -44,6 +46,15 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			driver: driver?.name ?? "",
 			driverDex: driver?.system.attributes?.dex?.mod ?? null,
 			state: t(`spycraft.damage.item.${system.state}`),
+			// What Table 4.72's results have done, and the numbers they leave (p292–293).
+			harm: Object.entries(system.harm).map(([key, value]) => ({
+				key, value, label: t(`spycraft.vehicle.harmFields.${key}`), flag: typeof value === "boolean"
+			})),
+			harmed: Object.values(system.harm).some(Boolean),
+			harmedNow: t("spycraft.vehicle.now", {
+				acceleration: system.acceleration ?? "—", turning: system.turning ?? "—",
+				cruise: system.cruise ?? "—", top: system.top ?? "—", fuel: system.fuelHours ?? "—"
+			}),
 			enrichedNotes: await enrichNotes(actor)
 		});
 	}
@@ -60,5 +71,10 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onClearDriver() {
 		await this.actor.update({ "system.driver": "" });
+	}
+
+	/** Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone. */
+	static async #onRepair() {
+		await this.actor.update({ "system.harm": harmOf() });
 	}
 }

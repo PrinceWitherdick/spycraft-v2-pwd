@@ -1,0 +1,25 @@
+<div class="spycraft spycraft-card spycraft-group-card spycraft-contest-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		{{#if tags.length}}<p class="spycraft-card__tags">{{#each tags}}<span class="spycraft-tag">{{this}}</span>{{/each}}</p>{{/if}}
+	</header>
+
+	<table class="spycraft-group-card__table">
+		<tbody>
+			{{#each sides}}
+			<tr>
+				<th scope="row">{{name}}{{#if members}} <span class="spycraft-muted">{{members}}</span>{{/if}}{{#if check}}<br><small class="spycraft-muted">{{check}}</small>{{/if}}</th>
+				<td class="spycraft-group-card__result">{{result}}{{#if rollOff}} <small class="spycraft-muted" data-tooltip="{{localize 'spycraft.group.rollOff'}}">({{rollOff}})</small>{{/if}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+
+	{{#if lines.length}}
+	<ul class="spycraft-card__outcome">
+		{{#each lines}}
+		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{text}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

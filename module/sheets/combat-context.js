@@ -1,9 +1,11 @@
 import { askDice, healWithDice } from "../actions/action-dice.js";
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
+import { escapeExposure } from "../actions/attribute-damage.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { promptSave } from "../actions/save.js";
 import { SAVES } from "../config.js";
 import { signed, t } from "../i18n.js";
+import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
 
@@ -98,7 +100,14 @@ export function statusContext(actor) {
 			missions: injury.missions,
 			attribute: injury.attribute ? t(`spycraft.attributes.${injury.attribute}`) : "",
 			penalty: signed(TABLE_OF_OUCH.find((row) => row.key === injury.key)?.attribute?.value ?? 0)
-		}))
+		})),
+		// Attribute damage (p19), and the cold or heat still being endured (p336, p339).
+		attributeDamage: Object.entries(attributeDamageOf(system.attributeDamage)).map(([key, damage]) => ({
+			key, label: t(`spycraft.attributesAbbr.${key}`), ...damage
+		})),
+		attributeDamaged: Object.values(attributeDamageOf(system.attributeDamage)).some((damage) => damage.temporary || damage.permanent),
+		exposure: Object.entries(exposureOf(system.exposure)).filter(([, amount]) => amount > 0)
+			.map(([type, amount]) => ({ type, amount, label: t(`spycraft.damageTypes.${type}`), attribute: t(`spycraft.attributesAbbr.${EXPOSURE[type].attribute}`) }))
 	};
 }
 
@@ -129,6 +138,11 @@ export const combatActions = {
 	async removeInjury(_event, target) {
 		const index = Number(target.dataset.index);
 		await this.actor.update({ "system.injuries": this.actor.system.injuries.filter((_, other) => other !== index) });
+	},
+
+	/** The character escapes the cold or heat, so its fatigue and attribute damage may heal (p336, p339). */
+	async escapeExposure() {
+		await escapeExposure(this.actor);
 	},
 
 	/** Spend action dice on vitality or wounds (p335). */

@@ -1,0 +1,1041 @@
+import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
+import { cardState } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
+import {
+	CLUSTER,
+	INCENDIARY,
+	areaKind,
+	blastDamage,
+	blastFeet,
+	blastIncrement,
+	blastRings,
+	blastStunRounds,
+	circleRing,
+	clusterLeap,
+	coneRing,
+	containedDice,
+	deviate,
+	deviates,
+	deviationDie,
+	explosiveSaves,
+	groundZero,
+	splashDamage
+} from "../rules/areas.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { CONTAGIONS } from "../rules/contagions.js";
+import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { refundRollerDice, spendRollerDice } from "./action-dice.js";
+import { activeCampaign } from "./campaign.js";
+import { coverOptions, formDialog, num } from "./check.js";
+import { addStatus } from "./conditions.js";
+import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
+import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
+import { flatSave, rollSave } from "./save.js";
+import { actorToken } from "./scene.js";
+
+/**
+ * Area attacks on the map (p322–323, p345–348): a blast placed as a Region,
+ * the tokens it catches and the damage each takes by its ring, their Reflex
+ * saves to halve explosive damage and Fortitude saves against being stunned,
+ * a missed shot's deviation, a beehive's cone, cluster bomblets, shot's
+ * splash and armor-piercing incendiary rounds. Blasts that leave fire, smoke
+ * or gas behind hand over to module/actions/hazards.js. The GM applies the
+ * damage from the area card, as from a damage card.
+ */
+
+/** Chat flag holding an area card's state. */
+const AREA_FLAG = "area";
+
+/** Chat flag on a damage card: the Reflex saves rolled against its acid, by actor uuid. */
+const HALF_FLAG = "halfSaves";
+
+/** GM query that places a Region for a player who may not. */
+const REGION_QUERY = `${SYSTEM_ID}.region`;
+
+/** Region colors by kind. */
+const COLORS = Object.freeze({ blast: "#ff6a00", cone: "#ff6a00", cluster: "#ff3300", gas: "#9aa0a6", fire: "#ff3d00", light: "#ffe082" });
+
+/* -------------------------------------------- */
+/*  Where things are                             */
+/* -------------------------------------------- */
+
+/**
+ * A point in pixels as squares, fractions kept.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @returns {{x: number, y: number}}
+ */
+export const toSquares = (scene, point) => ({ x: point.x / scene.grid.size, y: point.y / scene.grid.size });
+
+/**
+ * The squares a token covers, at least 1.
+ * @param {TokenDocument} token
+ * @returns {{x: number, y: number}[]}
+ */
+export function tokenSquares(token) {
+	const size = token.parent.grid.size;
+	const x = Math.round(token.x / size);
+	const y = Math.round(token.y / size);
+	const squares = [];
+	for (let i = 0; i < Math.max(1, Math.ceil(token.width)); i++) {
+		for (let j = 0; j < Math.max(1, Math.ceil(token.height)); j++) squares.push({ x: x + i, y: y + j });
+	}
+	return squares;
+}
+
+/**
+ * The centre of a token in pixels.
+ * @param {TokenDocument} token
+ * @returns {{x: number, y: number}}
+ */
+export function tokenCenter(token) {
+	const size = token.parent.grid.size;
+	return { x: token.x + (token.width * size) / 2, y: token.y + (token.height * size) / 2 };
+}
+
+/**
+ * The shape of an area, in squares, from its Region: a circle's Ground Zero
+ * or a cone's origin and direction.
+ * @param {RegionDocument} region
+ * @param {number} increment
+ * @param {boolean} [fromEdge=false]
+ * @returns {{type: "circle", zero: object}|{type: "cone", cone: object}|null}
+ */
+export function areaShape(region, increment, fromEdge = false) {
+	const shape = region?.shapes?.[0];
+	if (!shape) return null;
+	const scene = region.parent;
+	if (shape.type === "cone") {
+		const origin = toSquares(scene, shape);
+		return { type: "cone", cone: { origin: { x: Math.floor(origin.x), y: Math.floor(origin.y) }, direction: shape.rotation ?? 0, increment, fromEdge } };
+	}
+	return { type: "circle", zero: groundZero(toSquares(scene, shape), increment) };
+}
+
+/**
+ * The ring a token stands in: the nearest of the squares it covers, since an
+ * object across several squares saves once against the worst of them (p338).
+ * @param {TokenDocument} token
+ * @param {ReturnType<typeof areaShape>} shape
+ * @returns {number|null} Null outside a cone.
+ */
+export function tokenRing(token, shape) {
+	const rings = tokenSquares(token)
+		.map((square) => (shape.type === "cone" ? coneRing(square, shape.cone) : circleRing(square, shape.zero)))
+		.filter((ring) => ring !== null);
+	return rings.length ? Math.min(...rings) : null;
+}
+
+/**
+ * The tokens with actors that can be hurt on a region's scene.
+ * @param {Scene} scene
+ * @returns {TokenDocument[]}
+ */
+export const hurtableTokens = (scene) => scene.tokens.filter((token) => token.actor && targetKind(token.actor));
+
+/**
+ * Region data for an area: a circle reaching `extent` squares past Ground
+ * Zero's middle, or a cone from an origin.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {string} input.name
+ * @param {string} input.kind
+ * @param {{x: number, y: number}} input.center In pixels.
+ * @param {number} input.radius In squares.
+ * @param {number} [input.rotation] For a cone.
+ * @param {object} [input.flags]
+ * @returns {object}
+ */
+export function regionData({ scene, name, kind, center, radius, rotation = null, flags = {} }) {
+	const size = scene.grid.size;
+	const shape = rotation === null
+		? { type: "circle", x: center.x, y: center.y, radius: Math.max(0.5, radius) * size }
+		: { type: "cone", x: center.x, y: center.y, radius: Math.max(1, radius) * size, angle: 90, rotation, curvature: "round" };
+	return {
+		name,
+		color: COLORS[kind] ?? "#ff6a00",
+		shapes: [shape],
+		displayMeasurements: true,
+		visibility: CONST.REGION_VISIBILITY.ALWAYS,
+		flags: { [SYSTEM_ID]: flags }
+	};
+}
+
+/**
+ * Create a Region, asking the active GM when this user may not.
+ * @param {Scene} scene
+ * @param {object} data
+ * @returns {Promise<string|null>} The Region's uuid.
+ */
+export async function createRegion(scene, data) {
+	if (game.user.isGM || game.user.can("REGION_CREATE")) {
+		const [region] = await scene.createEmbeddedDocuments("Region", [data]);
+		return region?.uuid ?? null;
+	}
+	return askActiveGm(REGION_QUERY, { scene: scene.id, data });
+}
+
+/**
+ * The GM's side of createRegion. Players may only place the system's own areas.
+ * @param {{scene: string, data: object}} input
+ * @returns {Promise<string|null>}
+ */
+async function onRegionQuery({ scene, data }) {
+	const document = game.scenes.get(scene);
+	if (!document || !data?.flags?.[SYSTEM_ID]) return null;
+	const [region] = await document.createEmbeddedDocuments("Region", [data]);
+	return region?.uuid ?? null;
+}
+
+/**
+ * Let the user pick a point on the map, starting at a suggestion.
+ * @param {string} name
+ * @param {number} radius Squares, for the preview.
+ * @param {string} [kind="blast"] The preview's look, as regionData takes it.
+ * @returns {Promise<{x: number, y: number}|null>} In pixels.
+ */
+export async function pickPoint(name, radius, kind = "blast") {
+	if (!canvas.ready) return null;
+	ui.notifications.info(t("spycraft.area.placeHint"));
+	const placed = await canvas.regions.placeRegion(regionData({ scene: canvas.scene, name, kind, center: { x: 0, y: 0 }, radius }), {
+		create: false, allowRotation: false
+	});
+	const shape = placed?.shapes?.[0];
+	return shape ? { x: shape.x, y: shape.y } : null;
+}
+
+/**
+ * Snap a point to the middle of the Ground Zero it gives.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @param {number} increment
+ * @returns {{x: number, y: number}}
+ */
+export function snapToZero(scene, point, increment) {
+	const zero = groundZero(toSquares(scene, point), increment);
+	const size = scene.grid.size;
+	return { x: (zero.x + zero.size / 2) * size, y: (zero.y + zero.size / 2) * size };
+}
+
+/* -------------------------------------------- */
+/*  What an attack fills                         */
+/* -------------------------------------------- */
+
+/**
+ * @typedef {object} AttackArea  The area part of an attack's damage (module/actions/attack.js).
+ * @property {string} kind        "blast", "cone", "cluster", "gas" or "light".
+ * @property {number} increment   The blast increment in squares.
+ * @property {number|null} feet   The blast quality's feet, for a cluster's radius or a light's.
+ * @property {boolean} deviates
+ * @property {string} category
+ * @property {boolean} fire       It leaves a fire.
+ * @property {boolean} smoke      It leaves smoke.
+ * @property {string|null} contagion A contagion id it releases, "any" to choose one.
+ * @property {boolean} splash     Shot: half to the rest of the target's square.
+ * @property {boolean} incendiary Armor-piercing incendiary.
+ * @property {string} burn        An illumination round's burn dice.
+ */
+
+/**
+ * The area an attack fills, from the weapon and the round loaded (p303,
+ * p322–323, p345). Null for an attack that fills none and needs no area
+ * button.
+ * @param {object} input
+ * @param {Item|null} input.weapon
+ * @param {{code: string, param?: string}[]} input.qualities The weapon's and the round's.
+ * @param {import("./ammo.js").AmmoProfile} input.profile
+ * @param {string[]} input.types
+ * @param {string} [input.formula=""] The round's damage dice, for an illumination round's burn.
+ * @returns {AttackArea|null}
+ */
+export function attackArea({ weapon, qualities, profile, types, formula = "" }) {
+	const blast = qualities.find((quality) => quality.code === "BLS");
+	const smokeQuality = qualities.find((quality) => /^smoke/i.test(quality.code) || /^smoke/i.test(quality.name ?? ""));
+	const name = weapon?.name ?? "";
+	const found = areaKind({ ammo: profile.kind, types, blast: Boolean(blast), name, smokeQuality: Boolean(smokeQuality) || /smoke \(/i.test(weapon?.system.qualities ?? "") });
+	const splash = Boolean(profile.effects?.shot);
+	const incendiary = profile.kind === "api";
+	if (!found && !splash && !incendiary) return null;
+	const param = blast?.param ?? smokeQuality?.param ?? (weapon?.system.qualities ?? "").match(/smoke \(([^)]*)\)/i)?.[1] ?? "";
+	const category = weapon?.system.category ?? "";
+	// A hurled smoke grenade prints the radius its cloud reaches, 5 increments out (p254, p348).
+	const radius = !blast && /radius/i.test(param) ? blastFeet(param) : null;
+	return {
+		kind: found?.kind ?? "",
+		increment: radius ? Math.max(1, Math.round(radius / 25)) : blastIncrement(param, { scale: activeCampaign().blastIncrement ?? 1 }),
+		feet: blastFeet(param),
+		// Any hurled weapon that fills an area deviates, a smoke grenade as much as a fragmentation one.
+		deviates: Boolean(found) && deviates({ category, subCategory: weapon?.system.subCategory ?? "", blast: true, name }),
+		category,
+		fire: Boolean(found?.fire),
+		smoke: Boolean(found?.smoke),
+		contagion: found?.contagion ? (found.blinding ? "gas.blisterAgent" : found.contagion === "any" ? "any" : `basic.${found.contagion}`) : null,
+		splash,
+		incendiary,
+		burn: found?.kind === "light" ? formula : ""
+	};
+}
+
+/* -------------------------------------------- */
+/*  The area card                                */
+/* -------------------------------------------- */
+
+/**
+ * @param {ChatMessage|undefined} message
+ * @returns {object|null}
+ */
+const areaState = (message) => flagState(message, AREA_FLAG);
+
+/**
+ * The line an area card shows for one target.
+ * @param {object} state
+ * @param {object} entry
+ * @returns {object}
+ */
+function targetLine(state, entry) {
+	const save = (part) => {
+		if (!part) return "";
+		if (part.autoFail) return t("spycraft.area.autoFail");
+		const success = saveSuccess(part);
+		if (success === null) return part.message ? t("spycraft.area.saveRolled") : "";
+		return t(success ? "spycraft.area.saveMade" : "spycraft.area.saveFailed", { result: part.result ?? saveResult(part) ?? "?", dc: part.dc });
+	};
+	return {
+		name: entry.name,
+		ring: entry.ring === 0 ? t("spycraft.area.groundZero") : t("spycraft.area.ring", { ring: entry.ring }),
+		amount: entry.amount,
+		attack: entry.attack ? t(entry.attack.hit ? "spycraft.area.bomblet" : "spycraft.area.bombletMiss", entry.attack) : "",
+		reflex: save(entry.reflex),
+		fortitude: save(entry.fortitude),
+		applied: entry.applied
+	};
+}
+
+/**
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderAreaCard(state) {
+	return renderCard("area-card", {
+		title: state.name,
+		kind: t(`spycraft.area.kinds.${state.kind}`),
+		types: state.types.map((type) => t(`spycraft.damageTypes.${type}`)).join(", "),
+		ap: state.ap ? `AP ${state.ap}` : "",
+		amount: state.amount,
+		increment: t("spycraft.area.increment", { feet: state.increment * 5 }),
+		deviation: state.deviation ? t("spycraft.area.deviated", state.deviation) : "",
+		leaves: [state.fire ? t("spycraft.area.leavesFire") : "", state.smoke ? t("spycraft.area.leavesSmoke") : ""].filter(Boolean).join(" "),
+		targets: state.targets.map((entry) => targetLine(state, entry)),
+		empty: !state.targets.length,
+		applied: state.applied
+	});
+}
+
+/**
+ * Save a new state to an area card (the GM, or the card's author).
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function saveArea(message, state) {
+	if (!message.isOwner) return;
+	await message.update({ content: await renderAreaCard(state), [`flags.${SYSTEM_ID}.${AREA_FLAG}`]: state });
+}
+
+/**
+ * The outcome of a save part: a check card's, which boosts can change, or one
+ * rolled on the spot for a standard NPC.
+ * @param {object} part
+ * @returns {boolean|null}
+ */
+function saveSuccess(part) {
+	if (part.autoFail) return false;
+	if (part.message) {
+		const state = cardState(game.messages.get(part.message));
+		return state ? cardOutcome(state).success ?? null : null;
+	}
+	return part.success ?? null;
+}
+
+/**
+ * @param {object} part
+ * @returns {number|null}
+ */
+function saveResult(part) {
+	const state = part.message ? cardState(game.messages.get(part.message)) : null;
+	return state ? cardOutcome(state).result : null;
+}
+
+/**
+ * Whether any square a token covers has its middle inside a circular Region.
+ * @param {TokenDocument} token
+ * @param {RegionDocument} region
+ * @returns {boolean}
+ */
+function inCircle(token, region) {
+	const shape = region.shapes?.[0];
+	if (shape?.type !== "circle") return false;
+	const size = region.parent.grid.size;
+	return tokenSquares(token).some((square) => Math.hypot((square.x + 0.5) * size - shape.x, (square.y + 0.5) * size - shape.y) <= shape.radius);
+}
+
+/**
+ * Who a blast catches, and the damage in each one's ring (p345–346).
+ * @param {RegionDocument} region
+ * @param {object} state
+ * @returns {object[]}
+ */
+function areaTargets(region, state) {
+	const shape = areaShape(region, state.increment, state.kind === "cone");
+	if (!shape) return [];
+	const attacker = state.attackerToken;
+	const cluster = state.kind === "cluster";
+	return hurtableTokens(region.parent).flatMap((token) => {
+		// A weapon's cone starts in front of it; a thrower caught in their own blast takes it like anyone.
+		if (state.kind === "cone" && token.uuid === attacker) return [];
+		// A cluster's bomblets fall anywhere in its radius; each one's damage is rolled by clusterAttacks.
+		if (cluster && !inCircle(token, region)) return [];
+		const ring = tokenRing(token, shape);
+		const amount = ring === null ? 0 : cluster ? 1 : blastDamage(state.amount, ring);
+		if (!amount) return [];
+		return [{
+			actor: token.actor.uuid, token: token.uuid, name: token.name, kind: targetKind(token.actor),
+			ring, amount, reflex: null, fortitude: null, attack: null, applied: false
+		}];
+	});
+}
+
+/**
+ * Post an area card for a region on the map, catching the tokens in it.
+ * @param {Actor|null} actor
+ * @param {object} state Without targets.
+ * @param {RegionDocument} region
+ * @param {Roll[]} [rolls]
+ * @returns {Promise<ChatMessage>}
+ */
+async function postArea(actor, state, region, rolls = []) {
+	state.targets = areaTargets(region, state);
+	if (state.kind === "cluster") await clusterAttacks(state, rolls);
+	return postCard(actor, await renderAreaCard(state), { rolls, flags: { [AREA_FLAG]: state } });
+}
+
+/**
+ * Each target of a cluster munition is attacked by its own bomblet, a
+ * fragmentation grenade, at the heavy weapon's attack bonus against the
+ * square's Defense (p322, p331).
+ * @param {object} state
+ * @param {Roll[]} rolls
+ */
+async function clusterAttacks(state, rolls) {
+	for (const entry of state.targets) {
+		const attack = await new Roll(`1d20 + ${state.attackBonus ?? 0}`).evaluate();
+		rolls.push(attack);
+		entry.attack = { result: attack.total, dc: SQUARE_DEFENSE, hit: attack.total >= SQUARE_DEFENSE };
+		if (!entry.attack.hit) {
+			entry.amount = 0;
+			continue;
+		}
+		const damage = await new Roll(CLUSTER.damage).evaluate();
+		rolls.push(damage);
+		entry.amount = damage.total;
+	}
+}
+
+/* -------------------------------------------- */
+/*  Placing an area                              */
+/* -------------------------------------------- */
+
+/**
+ * Ask how a blast goes off: a contained space's extra dice, underwater, and a
+ * harder Reflex save (an airburst, Indirect Fire's +2).
+ * @param {string} name
+ * @returns {Promise<{contained: number, underwater: boolean, dcBonus: number}|null>}
+ */
+async function askBlast(name) {
+	const form = await formDialog("area", {}, t("spycraft.area.placeTitle", { name }), {
+		label: t("spycraft.area.place"), icon: "fa-solid fa-burst", okIcon: "fa-solid fa-location-crosshairs", width: 420
+	});
+	if (!form) return null;
+	return { contained: Math.max(0, Math.trunc(num(form.contained))), underwater: Boolean(form.underwater), dcBonus: Math.trunc(num(form.dcBonus)) };
+}
+
+/**
+ * Put an attack's area on the map and post its card, or hand gas, smoke,
+ * light and fire to module/actions/hazards.js.
+ * @param {object} input
+ * @param {Actor|null} input.actor     The attacker.
+ * @param {AttackArea} input.area
+ * @param {object} input.damage       The damage part: types, ap, qualities.
+ * @param {number} input.amount       The blast's rolled damage.
+ * @param {string} input.name
+ * @param {{x: number, y: number}|null} input.point Where it lands, in pixels; null to let the user place it.
+ * @param {boolean} [input.fixed=false] A deviated shot lands where it lands.
+ * @param {string} [input.source=""]  The card it came from.
+ * @param {number} [input.attackBonus=0] For cluster bomblets.
+ * @param {object|null} [input.deviation]
+ * @param {Roll[]} [input.rolls]
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function placeArea({ actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [] }) {
+	if (!canvas.ready) return warn("spycraft.area.noScene");
+	const scene = canvas.scene;
+	const attackerToken = actorToken(actor);
+
+	if (area.kind === "light") return startLight({ scene, name, point: point ?? (await pickPoint(name, 1)), feet: area.feet, burn: area.burn, rounds: amount });
+	if (area.kind === "gas") {
+		const at = fixed ? point : await pickPoint(name, area.increment / 2);
+		if (!at) return null;
+		return startGas({ scene, name, point: snapToZero(scene, at, area.increment), increment: area.increment, smoke: area.smoke, contagion: area.contagion });
+	}
+
+	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name) : { contained: 0, underwater: false, dcBonus: 0 };
+	if (!options) return null;
+	const increment = options.underwater ? area.increment * 2 : area.increment;
+	let full = Math.max(0, Math.trunc(amount));
+	// Blockbuster: an explosion's damage doesn't grow when its increments are interrupted (p408).
+	if (options.contained && activeCampaign().interruptedBlasts !== false) {
+		const extra = await new Roll(containedDice(options.contained)).evaluate();
+		rolls.push(extra);
+		full += extra.total;
+	}
+
+	let regionUuid;
+	if (area.kind === "cone") {
+		// A beehive round spreads like a directional mine, from the weapon toward the target (p322).
+		const origin = attackerToken ? tokenCenter(attackerToken) : point;
+		const toward = point ?? origin;
+		if (!origin) return null;
+		const rotation = (Math.atan2(toward.y - origin.y, toward.x - origin.x) * 180) / Math.PI;
+		regionUuid = await createRegion(scene, regionData({
+			scene, name, kind: "cone", center: origin, radius: (blastRings(full) + 1) * increment, rotation, flags: { [AREA_FLAG]: true }
+		}));
+	} else {
+		const radius = area.kind === "cluster" ? (area.feet ?? 5) / 5 : (blastRings(full) + 0.5) * increment;
+		const at = fixed ? point : await pickPoint(name, radius);
+		if (!at) return null;
+		const center = area.kind === "cluster" ? at : snapToZero(scene, at, increment);
+		regionUuid = await createRegion(scene, regionData({ scene, name, kind: area.kind, center, radius, flags: { [AREA_FLAG]: true } }));
+	}
+	const region = regionUuid ? fromUuidSync(regionUuid) : null;
+	if (!region) return warn("spycraft.area.noRegion");
+
+	const types = area.kind === "cluster" ? [...CLUSTER.types] : damage.types;
+	const state = {
+		kind: area.kind,
+		name,
+		attacker: actor?.uuid ?? null,
+		attackerToken: attackerToken?.uuid ?? null,
+		source,
+		region: region.uuid,
+		amount: full,
+		types,
+		ap: area.kind === "cluster" ? null : damage.ap ?? null,
+		qualities: damage.qualities ?? [],
+		// A cluster's bomblets are fragmentation grenades with their own 10-ft. increment (p322, p254).
+		increment: area.kind === "cluster" ? CLUSTER.increment : increment,
+		dcBonus: options.dcBonus,
+		attackBonus,
+		deviation,
+		fire: area.fire,
+		smoke: area.smoke,
+		applied: false,
+		targets: []
+	};
+	return postArea(actor, state, region, rolls);
+}
+
+/* -------------------------------------------- */
+/*  Saves and damage                             */
+/* -------------------------------------------- */
+
+/**
+ * Ask for each target's cover and movement before the saves (p338, p347).
+ * @param {object[]} targets
+ * @returns {Promise<object|null>}
+ */
+async function askSaveOptions(targets) {
+	return formDialog("area-saves", {
+		targets: targets.map((entry, index) => ({ index, name: entry.name })),
+		coverOptions: coverOptions(),
+		moveOptions: ["none", "half", "full"].map((value) => ({ value, label: t(`spycraft.area.moved.${value}`) }))
+	}, t("spycraft.area.savesTitle"), { label: t("spycraft.area.rollSaves"), icon: "fa-solid fa-person-running", width: 560 });
+}
+
+/**
+ * Roll every target's saves against an explosion (p338): Reflex to halve the
+ * damage and Fortitude against being stunned. Agents and special NPCs roll
+ * check cards they may boost; standard NPCs roll now.
+ * @param {ChatMessage} message
+ */
+async function rollAreaSaves(message) {
+	const state = areaState(message);
+	if (!state || !state.types.includes("explosive")) return;
+	const pending = state.targets.filter((entry) => !entry.reflex && !entry.applied && entry.amount > 0 && entry.kind !== "item");
+	if (!pending.length) return;
+	const form = await askSaveOptions(pending);
+	if (!form) return;
+	for (const [index, entry] of pending.entries()) {
+		const actor = fromUuidSync(entry.actor);
+		if (!actor) continue;
+		const saves = explosiveSaves({
+			damage: entry.amount,
+			cover: num(form[`cover-${index}`]),
+			moved: form[`moved-${index}`] ?? "none",
+			toward: Boolean(form[`toward-${index}`]),
+			trapped: Boolean(form[`trapped-${index}`]),
+			dcBonus: state.dcBonus ?? 0
+		});
+		const reason = t("spycraft.area.saveReason", { name: state.name, amount: entry.amount });
+		if (entry.kind === "standard") {
+			entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true }
+				: { dc: saves.reflex.dc, ...(await flatSave(actor, "reflex", saves.reflex.dc, saves.reflex.bonus)) };
+			entry.fortitude = { dc: saves.fortitude.dc, ...(await flatSave(actor, "fortitude", saves.fortitude.dc, saves.fortitude.bonus)) };
+			continue;
+		}
+		// Cover is already in the Reflex bonus; the card shows it as its own line.
+		const reflex = saves.reflex.autoFail ? null : await rollSave(actor, "reflex", {
+			dc: saves.reflex.dc, reason, against: "explosive", cover: num(form[`cover-${index}`]),
+			modifiers: { unnamed: saves.fortitude.bonus }
+		});
+		const fortitude = await rollSave(actor, "fortitude", {
+			dc: saves.fortitude.dc, reason, against: "explosive", modifiers: { unnamed: saves.fortitude.bonus },
+			consequence: { type: "blastStun" }
+		});
+		entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true } : { dc: saves.reflex.dc, message: reflex?.id ?? null };
+		entry.fortitude = { dc: saves.fortitude.dc, message: fortitude?.id ?? null };
+	}
+	await saveArea(message, state);
+}
+
+/**
+ * Apply an area card: each target takes the damage in its ring, halved when
+ * its Reflex save succeeded (p338). A cluster bomblet still finds one who
+ * saved on 8 or less on the GC's d20 (p322). Standard NPCs who failed the
+ * Fortitude save are stunned now; special characters' cards are settled by
+ * the GM. Fire, smoke and gas the blast leaves then take over the map.
+ * @param {ChatMessage} message
+ */
+async function applyArea(message) {
+	const state = areaState(message);
+	if (!state || state.applied) return;
+	for (const [index, entry] of state.targets.entries()) {
+		if (entry.applied || !entry.amount) continue;
+		const actor = fromUuidSync(entry.actor);
+		if (!actor) continue;
+		let half = entry.reflex ? saveSuccess(entry.reflex) === true : false;
+		if (half && state.kind === "cluster" && clusterLeap((await new Roll("1d20").evaluate()).total)) {
+			half = false;
+			entry.leapt = true;
+		}
+		const hit = {
+			amounts: [entry.amount], types: state.types, ap: state.ap, against: "ranged", blast: true, half,
+			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`
+		};
+		const landed = await applyDamage(actor, hit);
+		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
+			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin) });
+		}
+		await afterHit(actor, hit, landed);
+		entry.applied = true;
+	}
+	state.applied = true;
+	await saveArea(message, state);
+	await leaveBehind(state);
+}
+
+/**
+ * Fire, smoke or gas a blast leaves on the map (p307, p323, p339), then clear
+ * the blast's own Region.
+ * @param {object} state
+ */
+async function leaveBehind(state) {
+	const region = fromUuidSync(state.region);
+	if (!region) return;
+	const scene = region.parent;
+	const shape = region.shapes[0];
+	const center = { x: shape.x, y: shape.y };
+	if (state.fire && state.amount > 0) {
+		const zero = groundZero(toSquares(scene, center), state.increment);
+		const squares = [];
+		for (let i = 0; i < zero.size; i++) for (let j = 0; j < zero.size; j++) squares.push({ x: zero.x + i, y: zero.y + j });
+		await startFire({ scene, name: state.name, squares, damage: state.amount });
+	}
+	if (state.smoke) await startGas({ scene, name: state.name, point: center, increment: state.increment, smoke: true, contagion: null });
+	if (region.isOwner || game.user.isGM) await region.delete();
+}
+
+/**
+ * Count the tokens again after the GM moves the area.
+ * @param {ChatMessage} message
+ */
+async function recount(message) {
+	const state = areaState(message);
+	const region = state && fromUuidSync(state.region);
+	if (!region) return warn("spycraft.area.noRegion");
+	const done = new Map(state.targets.filter((entry) => entry.applied || entry.reflex).map((entry) => [entry.actor, entry]));
+	const found = areaTargets(region, state);
+	const rolls = [];
+	const fresh = found.filter((entry) => !done.has(entry.actor));
+	if (state.kind === "cluster") await clusterAttacks({ ...state, targets: fresh }, rolls);
+	state.targets = [...done.values(), ...fresh];
+	await saveArea(message, state);
+}
+
+/* -------------------------------------------- */
+/*  Deviation                                    */
+/* -------------------------------------------- */
+
+/**
+ * A miss that deviates (p348): roll the distance by range increments and the
+ * direction on the diagram, stop at the first wall in the way, and put the
+ * area down where it lands. A cone doesn't deviate; it's fired from the weapon.
+ * @param {ChatMessage} message The attack card.
+ * @param {object} [options]
+ * @param {boolean} [options.hit=false] A hit with gas or bomblets, which lands where aimed.
+ */
+async function deviateMiss(message, { hit = false } = {}) {
+	const state = cardState(message);
+	const attack = state?.attack;
+	const area = attack?.damage?.area;
+	const actor = state && fromUuidSync(state.actor);
+	if (!area || !actor || !canvas.ready) return;
+	const scene = canvas.scene;
+	const from = actorToken(actor);
+	const target = attack.target ? fromUuidSync(attack.target.uuid) : null;
+	const targetToken = actorToken(target);
+	const aimed = targetToken ? tokenCenter(targetToken) : await pickPoint(attack.weapon.name, 0.5);
+	if (!aimed) return;
+	const rolls = [];
+	let deviation = null;
+	let point = aimed;
+	if (area.kind !== "cone" && !hit) {
+		const origin = from ? tokenCenter(from) : aimed;
+		const weapon = actor.items.get(attack.weapon.id);
+		const increment = parseRange(weapon?.system.range).increment;
+		const feet = Math.hypot(aimed.x - origin.x, aimed.y - origin.y) / scene.grid.size * scene.grid.distance;
+		const increments = rangePenalty(feet, increment).increments;
+		const distance = await new Roll(deviationDie(increments, area.category)).evaluate();
+		const direction = await new Roll("1d8").evaluate();
+		rolls.push(distance, direction);
+		const angle = (Math.atan2(aimed.y - origin.y, aimed.x - origin.x) * 180) / Math.PI;
+		const start = toSquares(scene, aimed);
+		const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: distance.total, direction: direction.total });
+		const size = scene.grid.size;
+		let landing = { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size };
+		landing = stopAtWalls(aimed, landing);
+		const rect = scene.dimensions?.sceneRect;
+		if (rect) landing = { x: Math.clamp(landing.x, rect.x, rect.x + rect.width - 1), y: Math.clamp(landing.y, rect.y, rect.y + rect.height - 1) };
+		point = landing;
+		deviation = { distance: distance.total, direction: direction.total };
+	}
+	const amount = await areaAmount(attack, rolls);
+	if (amount === null) return;
+	await placeArea({
+		actor, area, damage: attack.damage, amount, name: attack.weapon.name, point, fixed: true, source: message.id,
+		attackBonus: state.bonus ?? 0, deviation, rolls
+	});
+}
+
+/**
+ * The damage a missed area attack still deals where it lands, or an
+ * illumination round's burn.
+ * @param {object} attack
+ * @param {Roll[]} rolls
+ * @returns {Promise<number|null>}
+ */
+async function areaAmount(attack, rolls) {
+	const area = attack.damage.area;
+	const formula = area.kind === "light" ? area.burn : area.kind === "cluster" || area.kind === "gas" ? "" : attack.damage.formula;
+	if (!formula) return 0;
+	if (!Roll.validate(formula)) return null;
+	const roll = await new Roll(formula).evaluate();
+	rolls.push(roll);
+	return Math.max(0, roll.total);
+}
+
+/**
+ * Where a deviating shot stops: at the first wall between the square aimed at
+ * and where it would land, which it hits instead (p348).
+ * @param {{x: number, y: number}} origin
+ * @param {{x: number, y: number}} destination
+ * @returns {{x: number, y: number}}
+ */
+function stopAtWalls(origin, destination) {
+	try {
+		const collision = CONFIG.Canvas.polygonBackends.move.testCollision(origin, destination, { type: "move", mode: "closest" });
+		if (!collision) return destination;
+		// Just short of the wall, on the near side.
+		const back = Math.hypot(destination.x - origin.x, destination.y - origin.y) || 1;
+		const step = canvas.grid.size / 2;
+		return { x: collision.x - ((destination.x - origin.x) / back) * step, y: collision.y - ((destination.y - origin.y) / back) * step };
+	} catch {
+		return destination;
+	}
+}
+
+/* -------------------------------------------- */
+/*  Damage cards: splash, incendiary, acid        */
+/* -------------------------------------------- */
+
+/**
+ * Put a damage card's area on the map, with the hit's damage.
+ * @param {ChatMessage} message
+ */
+async function placeFromDamage(message) {
+	const state = flagState(message, "damage");
+	const area = state?.area;
+	if (!area) return;
+	const actor = state.attacker ? fromUuidSync(state.attacker) : null;
+	const target = state.target ? fromUuidSync(state.target) : null;
+	const token = actorToken(target);
+	const total = state.hits[0]?.total ?? 0;
+	// An illumination round's hit deals twice its burn (p323).
+	const amount = area.kind === "light" ? Math.floor(total / 2) : total;
+	const posted = await placeArea({
+		actor, area, damage: state, amount, name: state.weapon, point: token ? tokenCenter(token) : null, source: message.id
+	});
+	if (posted && message.isOwner) await message.setFlag(SYSTEM_ID, "areaPlaced", true);
+}
+
+/**
+ * Shot's splash (p323): everyone else in the target's square takes half the
+ * damage the target did, rounded down.
+ * @param {ChatMessage} message
+ */
+async function splash(message) {
+	const state = flagState(message, "damage");
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	const token = actorToken(target);
+	if (!token) return warn("spycraft.damage.noTargets");
+	const squares = new Set(tokenSquares(token).map(({ x, y }) => `${x},${y}`));
+	const others = hurtableTokens(token.parent).filter((other) => other !== token && tokenSquares(other).some(({ x, y }) => squares.has(`${x},${y}`)));
+	if (!others.length) return warn("spycraft.area.noSplash");
+	const amounts = state.hits.map((hit) => splashDamage(hit.total)).filter((amount) => amount > 0);
+	for (const other of others) {
+		await applyDamage(other.actor, { amounts, types: state.types, ap: state.ap, against: state.against, reason: t("spycraft.area.splash"), source: `${message.id}-splash` });
+	}
+	if (message.isOwner) await message.setFlag(SYSTEM_ID, "splashed", true);
+}
+
+/**
+ * Armor-piercing incendiary (p322): on a critical hit, 1 more action die turns
+ * the damage to fire.
+ * @param {ChatMessage} message
+ */
+async function incendiary(message) {
+	const state = flagState(message, "damage");
+	const actor = state?.attacker ? fromUuidSync(state.attacker) : null;
+	if (!actor || !message.isOwner) return;
+	const spent = await spendRollerDice(actor, INCENDIARY.dice);
+	if (spent === false) return;
+	const fresh = flagState(message, "damage");
+	if (!fresh || fresh.applied.length || fresh.types.includes("fire")) {
+		await refundRollerDice(actor, spent);
+		return;
+	}
+	await message.update({ [`flags.${SYSTEM_ID}.damage.types`]: [...INCENDIARY.types] });
+	// The card draws its types from its state, so draw it again.
+	ui.chat?.updateMessage?.(message);
+}
+
+/**
+ * Roll the Reflex save each target makes against acid before it lands (p335):
+ * against the damage, and success halves it. The damage card reads the saves
+ * when it's applied.
+ * @param {ChatMessage} message
+ * @param {Actor[]} actors
+ */
+async function acidSaves(message, actors) {
+	const state = flagState(message, "damage");
+	if (!state) return;
+	const amount = state.hits.reduce((sum, hit) => sum + hit.total, 0);
+	const saves = { ...(message.getFlag(SYSTEM_ID, HALF_FLAG) ?? {}) };
+	for (const actor of actors) {
+		const key = keyOf(actor.uuid);
+		if (saves[key] || !actor.system.saves) continue;
+		if (targetKind(actor) === "standard") {
+			saves[key] = { success: (await flatSave(actor, "reflex", amount)).success };
+			continue;
+		}
+		const card = await rollSave(actor, "reflex", { dc: amount, reason: t("spycraft.area.acidReason", { amount }) });
+		saves[key] = { message: card?.id ?? null };
+	}
+	await message.setFlag(SYSTEM_ID, HALF_FLAG, saves);
+}
+
+/**
+ * Whether an actor's Reflex save against a damage card's acid succeeded, for
+ * module/chat/damage-card.js.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export function savedHalf(message, actor) {
+	const part = message.getFlag(SYSTEM_ID, HALF_FLAG)?.[keyOf(actor.uuid)];
+	return part ? saveSuccess(part) === true : false;
+}
+
+/**
+ * Expose a damage card's target, or the selected tokens, to a contagion the
+ * GM picks (p337): a weapon or syringe carries whichever was loaded.
+ * @param {ChatMessage} message
+ */
+async function exposeFromDamage(message) {
+	const state = flagState(message, "damage");
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	const selected = canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? [];
+	const actors = selected.length ? selected : target ? [target] : [];
+	if (!actors.length) return warn("spycraft.damage.noTargets");
+	const form = await formDialog("contagion", {
+		contagionOptions: Object.keys(CONTAGIONS).map((value) => ({ value, label: contagionName(value) }))
+	}, t("spycraft.area.exposeButton"), { label: t("spycraft.area.exposeButton"), icon: "fa-solid fa-biohazard", okIcon: "fa-solid fa-biohazard", width: 400 });
+	if (!form || !CONTAGIONS[form.contagion]) return;
+	const lines = [];
+	for (const actor of actors) {
+		const line = await exposeTo(actor, form.contagion, state.weapon);
+		if (line) lines.push(line);
+	}
+	if (lines.length) await postCard(null, await renderCard("round-summary", { title: t("spycraft.area.contagionTitle"), lines }), { mode: "gm" });
+}
+
+/* -------------------------------------------- */
+/*  Buttons                                      */
+/* -------------------------------------------- */
+
+/**
+ * The buttons an attack card gets for its area: deviate a miss, or fire a
+ * beehive's cone whatever the roll.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateAttackCard(message, html) {
+	const state = cardState(message);
+	const area = state?.attack?.damage?.area;
+	if (!area?.kind || !message.isContentVisible) return;
+	const actor = fromUuidSync(state.actor);
+	if (!actor?.isOwner) return;
+	const outcome = cardOutcome(state);
+	if (outcome.success === null || message.getFlag(SYSTEM_ID, "deviated")) return;
+	// A hit with gas or bomblets goes down where aimed; its damage card, if any, has nothing to roll (p322).
+	const place = outcome.success === true && (area.kind === "gas" || area.kind === "cluster");
+	if (outcome.success === true && !place) return;
+	if (!place && !area.deviates && area.kind !== "cone") return;
+	const label = place ? t(`spycraft.area.placeKind.${area.kind}`) : area.kind === "cone" ? t("spycraft.area.fireCone") : t("spycraft.area.deviate");
+	appendControls(html, [{ action: "deviate", label, icon: "fa-solid fa-shuffle" }], "areaAction", async () => {
+		await deviateMiss(message, { hit: place });
+		if (message.isOwner) await message.setFlag(SYSTEM_ID, "deviated", true);
+	});
+}
+
+/**
+ * The buttons a damage card gets: place its area, splash the square, turn an
+ * incendiary critical to fire, and roll the Reflex saves against acid.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDamageCard(message, html) {
+	const state = flagState(message, "damage");
+	if (!state) return;
+	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
+	const controls = [];
+	const area = state.area;
+	const mine = game.user.isGM || attacker?.isOwner;
+	if (area?.kind && mine && !message.getFlag(SYSTEM_ID, "areaPlaced")) {
+		controls.push({ action: "place", label: t(`spycraft.area.placeKind.${area.kind}`), icon: "fa-solid fa-location-crosshairs" });
+	}
+	if (area?.splash && game.user.isGM && !message.getFlag(SYSTEM_ID, "splashed")) {
+		controls.push({ action: "splash", label: t("spycraft.area.splashButton"), icon: "fa-solid fa-people-arrows" });
+	}
+	if (area?.incendiary && state.criticalDice > 0 && attacker?.isOwner && message.isOwner && !state.types.includes("fire") && !state.applied.length) {
+		controls.push({ action: "incendiary", label: t("spycraft.area.incendiary"), icon: "fa-solid fa-fire" });
+	}
+	if (state.types.includes("acid") && game.user.isGM && !state.applied.length) {
+		controls.push({ action: "acid", label: t("spycraft.area.acidSaves"), icon: "fa-solid fa-flask" });
+	}
+	if (state.types.includes("contagion") && game.user.isGM) {
+		controls.push({ action: "expose", label: t("spycraft.area.exposeButton"), icon: "fa-solid fa-biohazard" });
+	}
+	if (!controls.length) return;
+	appendControls(html, controls, "areaAction", async (button) => {
+		switch (button.dataset.areaAction) {
+			case "place": return placeFromDamage(message);
+			case "expose": return exposeFromDamage(message);
+			case "splash": return splash(message);
+			case "incendiary": return incendiary(message);
+			case "acid": {
+				const target = state.target ? fromUuidSync(state.target) : null;
+				const selected = canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? [];
+				return acidSaves(message, selected.length ? selected : target ? [target] : []);
+			}
+		}
+	});
+}
+
+/**
+ * The GM's buttons on an area card.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateAreaCard(message, html) {
+	const state = areaState(message);
+	if (!state || !game.user.isGM || state.applied) return;
+	const controls = [];
+	if (state.types.includes("explosive") && state.targets.some((entry) => !entry.reflex && entry.kind !== "item" && entry.amount > 0)) {
+		controls.push({ action: "saves", label: t("spycraft.area.rollSaves"), icon: "fa-solid fa-person-running" });
+	}
+	controls.push({ action: "apply", label: t("spycraft.area.apply"), icon: "fa-solid fa-heart-crack" });
+	controls.push({ action: "recount", label: t("spycraft.area.recount"), icon: "fa-solid fa-arrows-rotate" });
+	appendControls(html, controls, "areaAction", async (button) => {
+		switch (button.dataset.areaAction) {
+			case "saves": return rollAreaSaves(message);
+			case "apply": return applyArea(message);
+			case "recount": return recount(message);
+		}
+	});
+}
+
+/**
+ * Add the area buttons to whichever card is rendering.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCards(message, html) {
+	if (areaState(message)) return activateAreaCard(message, html);
+	if (flagState(message, "damage")) return activateDamageCard(message, html);
+	if (cardState(message)?.attack) return activateAttackCard(message, html);
+}
+
+/**
+ * Draw an area card again when one of its save cards changes, so a boosted
+ * save shows (the active GM's client).
+ * @param {ChatMessage} message
+ */
+async function onSaveChange(message) {
+	if (!game.users.activeGM?.isSelf || !cardState(message)?.save) return;
+	const card = flaggedMessages(AREA_FLAG).findLast((other) => areaState(other).targets
+		.some((entry) => entry.reflex?.message === message.id || entry.fortitude?.message === message.id));
+	if (card) await card.update({ content: await renderAreaCard(areaState(card)) });
+}
+
+/**
+ * The explosive Fortitude save's failure: stunned for a quarter of the margin (p338).
+ * @param {Actor} actor
+ * @param {object} consequence
+ * @param {{margin: number, lines: string[]}} context
+ */
+async function resolveBlastStun(actor, consequence, { margin, lines }) {
+	const rounds = blastStunRounds(margin);
+	await addStatus(actor, "stunned", { rounds });
+	lines.push(t("spycraft.area.stunnedFor", { count: rounds }));
+}
+
+/** Called during init. */
+export function registerAreas() {
+	CONFIG.queries[REGION_QUERY] = onRegionQuery;
+	Hooks.on("renderChatMessageHTML", activateCards);
+	Hooks.on("updateChatMessage", onSaveChange);
+	registerSaveConsequence("blastStun", resolveBlastStun);
+	registerSaveConsequence("ignite", igniteSave);
+}
+

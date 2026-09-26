@@ -1,0 +1,17 @@
+<div class="spycraft-check-dialog">
+	<div class="form-group">
+		<label for="spycraft-hazard-kind">{{localize "spycraft.area.startKind"}}</label>
+		<div class="form-fields"><select id="spycraft-hazard-kind" name="kind">{{selectOptions kindOptions selected="fire" valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-hazard-name">{{localize "spycraft.damage.label"}}</label>
+		<div class="form-fields"><input id="spycraft-hazard-name" type="text" name="name"></div>
+	</div>
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.damage.details"}}</legend>
+		<label>{{localize "spycraft.area.fireDamage"}} <input type="number" name="damage" value="10" min="1" max="100" step="1"></label>
+		<label>{{localize "spycraft.area.feet"}} <input type="number" name="feet" value="10" min="5" step="5"></label>
+		<label>{{localize "spycraft.area.rounds"}} <input type="number" name="rounds" value="10" min="1" step="1"></label>
+	</fieldset>
+	<p class="hint">{{localize "spycraft.area.startHint"}}</p>
+</div>

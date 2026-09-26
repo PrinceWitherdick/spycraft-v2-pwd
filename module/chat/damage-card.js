@@ -1,5 +1,7 @@
 import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
+import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
+import { afterHit } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -17,6 +19,9 @@ const FLAG = "damage";
 
 /** Damage types a GC may deal by hand from the panel. */
 export const MANUAL_TYPES = Object.freeze(Object.keys(DAMAGE_KINDS).filter((type) => type !== "sneakAttack"));
+
+/** Areas whose card deals the damage to everyone caught, the target included. */
+const AREA_DAMAGE = new Set(["blast", "cone", "cluster"]);
 
 /**
  * @param {ChatMessage|undefined} message
@@ -54,14 +59,26 @@ function renderDamageCard(state) {
 }
 
 /**
+ * A card's state before its caller fills in the hit: no one's, ranged, with
+ * none of a weapon's extras, and applied to no one yet.
+ * @returns {object}
+ */
+const cardDefaults = () => ({
+	attacker: null, attackerName: "", target: null, targetName: "", weapon: "", formula: "", hits: [], types: ["lethal"],
+	ap: null, against: "ranged", criticalDice: 0, calledShot: false, ignoreDr: false, drMultiplier: 1, perDie: 1,
+	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
+});
+
+/**
  * Post a damage card.
  * @param {Actor|null} actor Who dealt it; null for the GC's own damage.
- * @param {object} state
+ * @param {object} state Whatever differs from the defaults above.
  * @param {Roll[]} rolls
  * @returns {Promise<ChatMessage>}
  */
 export async function postDamageCard(actor, state, rolls = []) {
-	return postCard(actor, await renderDamageCard(state), { rolls, flags: { [FLAG]: state } });
+	const full = { ...cardDefaults(), ...state };
+	return postCard(actor, await renderDamageCard(full), { rolls, flags: { [FLAG]: full } });
 }
 
 /**
@@ -122,7 +139,11 @@ async function applyTo(message, actors, options) {
 		else warn("spycraft.damage.notOwner", { name: actor.name });
 	}
 	// Each target takes the hit on its own, so they can all take it at once.
-	await Promise.all(hit.map((actor) => applyDamage(actor, hitFrom(message, state, options))));
+	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
+	await Promise.all(hit.map(async (actor) => {
+		const dealt = hitFrom(message, state, { ...options, half: Boolean(options?.half) || savedHalf(message, actor) });
+		await afterHit(actor, dealt, await applyDamage(actor, dealt));
+	}));
 	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
 	await saveState(message, state);
 }
@@ -198,7 +219,9 @@ function controlsFor(state, message) {
 	}
 	const canApply = (actor) => game.user.isGM || (actor?.isOwner && message.isOwner);
 	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);
-	if (target && targetKind(target) && canApply(target) && !hitAlready(target)) {
+	// A blast, cone or cluster hits its target through the area card (module/actions/area.js), with everyone else caught.
+	const byArea = AREA_DAMAGE.has(state.area?.kind);
+	if (target && targetKind(target) && canApply(target) && !hitAlready(target) && !byArea) {
 		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
 		// Two dice or more on a critical may buy a critical injury instead of wounds (p331).
 		if (state.criticalDice >= 2 && targetKind(target) === "special") {
@@ -240,10 +263,6 @@ export async function dealDamage(form) {
 	for (let index = 0; index < hits; index++) rolls.push(await new Roll(formula).evaluate());
 	const types = [form.type, form.secondType].filter((type) => MANUAL_TYPES.includes(type));
 	return postDamageCard(null, {
-		attacker: null,
-		attackerName: "",
-		target: null,
-		targetName: "",
 		weapon: String(form.label ?? "").trim(),
 		formula,
 		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true })),
@@ -251,16 +270,8 @@ export async function dealDamage(form) {
 		ap: form.ap === "all" ? "all" : Math.max(0, Math.trunc(Number(form.ap)) || 0) || null,
 		against: form.against === "melee" ? "melee" : "ranged",
 		criticalDice: Math.max(0, Math.trunc(Number(form.critical)) || 0),
-		calledShot: false,
 		ignoreDr: Boolean(form.ignoreDr),
-		blast: Boolean(form.blast),
-		qualities: [],
-		keen: 0,
-		subdualDcBonus: 0,
-		sneak: false,
-		muscle: false,
-		source: "",
-		applied: []
+		blast: Boolean(form.blast)
 	}, rolls);
 }
 

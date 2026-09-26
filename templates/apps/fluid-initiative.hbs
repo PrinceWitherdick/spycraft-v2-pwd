@@ -16,6 +16,12 @@
 
 	{{#if mustPress}}<p class="spycraft-hint spycraft-hint--bad"><i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.mustPressShort"}}</p>{{/if}}
 
+	{{#if bleeding}}
+	<label class="spycraft-fluid__exerted" data-tooltip="{{localize 'spycraft.combat.exertedHint'}}">
+		<input type="checkbox" data-action="exerted" {{checked exerted}}> {{localize "spycraft.combat.exerted"}}
+	</label>
+	{{/if}}
+
 	{{#if pending.length}}
 	<ul class="spycraft-fluid__pending">
 		{{#each pending}}

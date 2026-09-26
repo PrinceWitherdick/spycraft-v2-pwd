@@ -1,5 +1,6 @@
 import { combatProfile } from "../rules/character.js";
 import { itemCondition } from "../rules/damage.js";
+import { harmedVehicle } from "../rules/vehicle-damage.js";
 import { deriveVehicleStats, vehicleStatFields } from "./gear.js";
 import { countField, htmlField, textField } from "./fields.js";
 
@@ -10,7 +11,10 @@ const fields = foundry.data.fields;
  * (Tables 4.16–4.27), the same ones the vehicle item an agent picks carries,
  * so a picked vehicle can become a token. In combat it takes damage like any
  * item, with Damage saves (p226, p289), and while moving its driver's Dex
- * modifier adds to its Defense. Chases come with Dramatic Conflicts (M7).
+ * modifier adds to its Defense. A critical hit rolls on Table 4.72 (p292),
+ * and what those results take off its Ratings, MPH, fuel and Lift is kept in
+ * `harm`; the numbers it moves and defends with are worked out from it.
+ * Chases come with Dramatic Conflicts (M7).
  */
 export class VehicleModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
@@ -21,6 +25,19 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			moving: new fields.BooleanField({ initial: false }),
 			// Failed Damage saves, which break and then destroy it by Size (p226).
 			failedSaves: countField(),
+			// What Table 4.72's results have done (module/rules/vehicle-damage.js), until it's repaired (p292–293).
+			harm: new fields.SchemaField({
+				acceleration: countField(),
+				turning: countField(),
+				engine: countField(),
+				fuel: countField(),
+				lift: countField(),
+				tires: countField(),
+				flooded: countField(),
+				rotors: new fields.BooleanField({ initial: false })
+			}),
+			// Burning: a fuel hit then sets off what's left in the tank (p292).
+			onFire: new fields.BooleanField({ initial: false }),
 			notes: htmlField()
 		};
 	}
@@ -38,6 +55,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 	/** @override */
 	prepareDerivedData() {
 		deriveVehicleStats(this);
+		// The printed numbers, then what its harm leaves of them (p292–293).
+		this.printed = { acceleration: this.acceleration, turning: this.turning, cruise: this.cruise, top: this.top };
+		Object.assign(this, harmedVehicle({ ...this.printed, range: this.range }, this.harm));
 		this.state = itemCondition(this.failedSaves, this.sizeCategory);
 		// A vehicle takes hits as an item, with Damage saves rather than DR (p226).
 		this.combat = combatProfile();

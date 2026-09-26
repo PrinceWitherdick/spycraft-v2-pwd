@@ -9,6 +9,7 @@ import {
 	regroupCombatant,
 	removeFluid
 } from "../actions/initiative.js";
+import { combatantExerted, setExerted } from "../actions/exertion.js";
 import { parseDc, signed, t } from "../i18n.js";
 import { FLUID_EVENTS, PRESS_MINIMUM, delayFloor, limitFluid, regroupGain } from "../rules/initiative.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -66,7 +67,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			event: FluidInitiativeApp.#onEvent,
 			diversion: FluidInitiativeApp.#onDiversion,
 			other: FluidInitiativeApp.#onOther,
-			remove: FluidInitiativeApp.#onRemove
+			remove: FluidInitiativeApp.#onRemove,
+			exerted: FluidInitiativeApp.#onExerted
 		}
 	};
 
@@ -110,6 +112,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			isGM: game.user.isGM,
 			canPress: fluid && !system.pressed && Number.isFinite(count) && count >= PRESS_MINIMUM,
 			mustPress: system.mustPress,
+			// Bleeding hurts more after attacking or moving (p342); the owner or GM may correct what was recorded.
+			bleeding: Boolean(combatant.actor?.statuses.has("bleeding")),
+			exerted: combatantExerted(combatant),
 			pressed: system.pressed,
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
 			regroup: signed(regroupGain(combatant.actor?.system.attributes?.int?.mod ?? 0)),
@@ -155,6 +160,10 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 
 	static async #onRemove(_event, target) {
 		await removeFluid(this.combatant, target.dataset.source, Number(target.dataset.index));
+	}
+
+	static async #onExerted(_event, target) {
+		await setExerted(this.combatant, target.checked);
 	}
 }
 

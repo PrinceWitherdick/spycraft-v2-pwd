@@ -1,4 +1,5 @@
 import { registerAmmo } from "./module/actions/ammo.js";
+import { registerAreas } from "./module/actions/area.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
@@ -18,6 +19,7 @@ import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { registerStatusEffects } from "./module/actions/conditions.js";
 import { registerConflicts, startConflict } from "./module/actions/conflict.js";
 import { applyDamage, registerDamage } from "./module/actions/damage.js";
+import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { rollSave } from "./module/actions/save.js";
@@ -137,6 +139,8 @@ Hooks.once("init", () => {
 	registerAttacks();
 	registerAmmo();
 	registerDamage();
+	registerAreas();
+	registerHazards();
 	registerInitiative();
 	registerFluidInitiativeApp();
 	registerActorPartials();

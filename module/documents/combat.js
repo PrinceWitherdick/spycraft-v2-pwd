@@ -1,9 +1,11 @@
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
 import { applyDamage } from "../actions/damage.js";
+import { registerExertion } from "../actions/exertion.js";
 import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck } from "../actions/initiative.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { signed, t } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
+import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { compareInitiative, endRound } from "../rules/initiative.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -100,8 +102,13 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const lines = [];
 		for (const combatant of this.combatants) {
 			const actor = combatant.actor;
-			if (actor) lines.push(...(await this.#endOfRoundHarm(actor)));
-			if (!Number.isFinite(combatant.initiative)) continue;
+			if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
+			// What bleeding looks back on starts afresh each round (p342).
+			const rested = { "system.attacked": false, "system.moved": 0 };
+			if (!Number.isFinite(combatant.initiative)) {
+				updates.push({ _id: combatant.id, ...rested });
+				continue;
+			}
 			const statuses = [...(actor?.statuses ?? [])];
 			const seen = [...new Set([...combatant.system.seen, ...statuses])];
 			const conditionModifiers = mode === "static" ? [] : roundConditionFluid(seen).map((entry) => entry.value);
@@ -124,6 +131,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				"system.readyAt": null,
 				"system.mustPress": result.mustPress,
 				"system.untrained": [],
+				...rested,
 				// Conditions still held carry into the next round's costs.
 				"system.seen": statuses.filter(costsInitiative)
 			});
@@ -149,13 +157,14 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	/**
 	 * Dying and bleeding at the end of a round (p343, p342). A dying special
 	 * character rolls d% against Con: at or under it they stabilize at 0
-	 * wounds, otherwise they lose a wound. A bleeding one takes 1 subdual;
-	 * the book makes it 1d4 lethal after attacking or moving, which the GM
-	 * applies by hand.
+	 * wounds, otherwise they lose a wound. A bleeding one takes 1 subdual,
+	 * or 1d4 lethal if they attacked or moved past the bonus 5-ft. step this
+	 * round (module/actions/exertion.js).
 	 * @param {Actor} actor
+	 * @param {Combatant} combatant
 	 * @returns {Promise<string[]>} Lines for the round's summary.
 	 */
-	async #endOfRoundHarm(actor) {
+	async #endOfRoundHarm(actor, combatant) {
 		const lines = [];
 		const name = actor.name;
 		const system = actor.system;
@@ -173,8 +182,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 		}
 		if (actor.statuses.has("bleeding") && !actor.statuses.has("dead")) {
-			await applyDamage(actor, { amounts: [1], types: ["subdual"], ignoreDr: true, silent: true, reason: t("spycraft.conditions.bleeding") });
-			lines.push(t("spycraft.combat.bleeds", { name }));
+			const bleed = bleedDamage({ attacked: combatant.system.attacked, moved: combatant.system.moved });
+			const roll = await new Roll(bleed.formula).evaluate();
+			await applyDamage(actor, { amounts: [roll.total], types: [bleed.type], ignoreDr: true, silent: true, reason: t("spycraft.conditions.bleeding") });
+			lines.push(t(bleed === BLEED.exerted ? "spycraft.combat.bleedsExerted" : "spycraft.combat.bleeds", { name, amount: roll.total }));
 		}
 		return lines;
 	}
@@ -269,4 +280,5 @@ export function registerCombat() {
 	CONFIG.Combatant.documentClass = SpycraftCombatant;
 	CONFIG.queries[ROUND_QUERY] = onRoundQuery;
 	Hooks.on("combatTurnChange", noticeMustPress);
+	registerExertion();
 }

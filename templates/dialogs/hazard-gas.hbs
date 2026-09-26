@@ -1,0 +1,24 @@
+<div class="spycraft-check-dialog">
+	{{#if smoke}}
+	<div class="form-group">
+		<label for="spycraft-gas-density">{{localize "spycraft.area.densityLabel"}}</label>
+		<div class="form-fields"><select id="spycraft-gas-density" name="density">{{selectOptions densityOptions selected="moderate" valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-gas-inhale">{{localize "spycraft.area.inhale"}}</label>
+		<div class="form-fields"><input id="spycraft-gas-inhale" type="checkbox" name="inhale" checked></div>
+		<p class="hint">{{localize "spycraft.area.inhaleHint"}}</p>
+	</div>
+	{{/if}}
+	{{#if choose}}
+	<div class="form-group">
+		<label for="spycraft-gas-contagion">{{localize "spycraft.area.contagionLabel"}}</label>
+		<div class="form-fields"><select id="spycraft-gas-contagion" name="contagion">{{selectOptions contagionOptions valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	{{/if}}
+	<div class="form-group">
+		<label for="spycraft-gas-wind">{{localize "spycraft.area.windLabel"}}</label>
+		<div class="form-fields"><select id="spycraft-gas-wind" name="wind">{{selectOptions windOptions selected="none" valueAttr="value" labelAttr="label"}}</select></div>
+		<p class="hint">{{localize "spycraft.area.windHint"}}</p>
+	</div>
+</div>

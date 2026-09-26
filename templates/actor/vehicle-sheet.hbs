@@ -29,6 +29,25 @@
 	</section>
 
 	<section class="spycraft-panel">
+		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.vehicle.harmHint'}}">{{localize "spycraft.vehicle.harm"}}</h2>
+		<label data-tooltip="{{localize 'spycraft.vehicle.onFireHint'}}"><input type="checkbox" name="system.onFire" {{checked system.onFire}}> {{localize "spycraft.vehicle.onFire"}}</label>
+		{{#if system.immobilized}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.vehicle.immobilized"}}</p>{{/if}}
+		{{#if harmed}}<p class="spycraft-hint">{{harmedNow}}</p>{{/if}}
+		<div class="spycraft-npc__grid">
+			{{#each harm}}
+			{{#if flag}}
+			<label><input type="checkbox" name="system.harm.{{key}}" {{checked value}}> {{label}}</label>
+			{{else}}
+			<label>{{label}} <input type="number" name="system.harm.{{key}}" value="{{value}}" min="0" step="1"></label>
+			{{/if}}
+			{{/each}}
+		</div>
+		<button type="button" data-action="repair" data-tooltip="{{localize 'spycraft.vehicle.repairHint'}}" {{#unless harmed}}disabled{{/unless}}>
+			<i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "spycraft.vehicle.repair"}}
+		</button>
+	</section>
+
+	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.vehicle.statistics"}}</h2>
 		<div class="spycraft-npc__grid">
 			{{#each columns}}

@@ -1,0 +1,1000 @@
+import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { cardState } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
+import {
+	FIRE,
+	FIRE_DOUSING,
+	GAS_LINGER,
+	SCARRING,
+	SMOKE_DENSITY,
+	SMOKE_INHALATION,
+	WIND,
+	breathSaveDc,
+	burningDamage,
+	circleRing,
+	douse,
+	fireGrows,
+	fireIgnites,
+	fireRoundEnd,
+	gasState,
+	groundZero,
+	halve,
+	scars,
+	smokeDc,
+	spreadFire
+} from "../rules/areas.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds } from "../rules/contagions.js";
+import { shotAmount } from "../rules/hits.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenSquares } from "./area.js";
+import { damageAttribute } from "./attribute-damage.js";
+import { formDialog, num } from "./check.js";
+import { addStatus, removeStatuses } from "./conditions.js";
+import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
+import { flatSave, rollSave } from "./save.js";
+import { actorsInPlay } from "./scene.js";
+
+/**
+ * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
+ * spread and thin out, fires that burn, spread and burn down, illumination's
+ * light, acid that keeps eating, characters on fire, breath held in a cloud,
+ * and contagions running their course. Clouds and fires are Regions on the
+ * map, lights are ambient lights, and what a character suffers is kept in the
+ * actor's `hazards` flag. The active GM's client moves them on at each new
+ * combat round, or from a hazard card's "Next round" outside combat;
+ * contagions follow the game clock.
+ */
+
+/** Region, light and actor flag holding a hazard's state. */
+const FLAG = "hazards";
+
+/** Chat flag on a hazard card: the fires and actors it offers to tend. */
+const CARD_FLAG = "hazardCard";
+
+/** GM query that starts a hazard for a player. */
+const HAZARD_QUERY = `${SYSTEM_ID}.hazard`;
+
+/** Smoke's statuses by density. */
+const SMOKE_STATUSES = Object.freeze({ light: "smokeLight", moderate: "smokeModerate", dense: "smokeDense" });
+
+/** A uuid as a flag key. */
+export const keyOf = (uuid) => uuid.replaceAll(".", "_");
+
+/**
+ * An actor's lasting harm.
+ * @param {Actor} actor
+ * @returns {{acid: object[], burning: object|null, contagions: object[], breath: {rounds: number, saves: number}}}
+ */
+export function hazardsOf(actor) {
+	const stored = actor?.getFlag(SYSTEM_ID, FLAG) ?? {};
+	return {
+		acid: stored.acid ?? [],
+		burning: stored.burning ?? null,
+		contagions: stored.contagions ?? [],
+		breath: stored.breath ?? { rounds: 0, saves: 0 }
+	};
+}
+
+/**
+ * Save an actor's lasting harm.
+ * @param {Actor} actor
+ * @param {object} hazards
+ */
+async function saveHazards(actor, hazards) {
+	await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}`]: hazards });
+}
+
+/**
+ * Whether a character is breathing the air around them.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !actor.statuses.has("dead");
+
+/**
+ * Whether a special character takes this save on a card, or a standard NPC on the spot.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const onCard = (actor) => targetKind(actor) === "special";
+
+/**
+ * Hand a hazard to the active GM when this user can't place it.
+ * @param {string} action
+ * @param {object} args
+ * @returns {Promise<boolean>} Whether it went to the GM.
+ */
+async function viaGm(action, args) {
+	if (game.user.isGM) return false;
+	await askActiveGm(HAZARD_QUERY, { action, args: { ...args, scene: args.scene?.id ?? args.scene } });
+	return true;
+}
+
+/**
+ * The GM's side of viaGm.
+ * @param {{action: string, args: object}} data
+ * @returns {Promise<boolean>}
+ */
+async function onHazardQuery({ action, args }) {
+	const scene = game.scenes.get(args.scene);
+	if (!scene) return false;
+	const run = { gas: startGas, fire: startFire, light: startLight }[action];
+	if (!run) return false;
+	await run({ ...args, scene });
+	return true;
+}
+
+/**
+ * Post a hazard card: what happened, and buttons for the GM to tend fires,
+ * burning characters and acid.
+ * @param {string} title
+ * @param {string[]} lines
+ * @param {object} [tend]
+ * @param {Roll[]} [rolls]
+ */
+async function postHazardCard(title, lines, tend = {}, rolls = []) {
+	if (!lines.length) return;
+	const content = await renderCard("round-summary", { title, lines });
+	await postCard(null, content, { mode: "gm", rolls, flags: { [CARD_FLAG]: { scene: canvas.scene?.id ?? null, ...tend } } });
+}
+
+/* -------------------------------------------- */
+/*  Starting hazards                             */
+/* -------------------------------------------- */
+
+/**
+ * Release gas or smoke (p348): its density, whether breathing it harms, the
+ * wind, and the contagion it carries.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {string} input.name
+ * @param {{x: number, y: number}} input.point In pixels, Ground Zero's middle.
+ * @param {number} input.increment Squares.
+ * @param {boolean} input.smoke
+ * @param {string|null} input.contagion An id, "any" to choose one, or null.
+ * @returns {Promise<void>}
+ */
+export async function startGas({ scene, name, point, increment, smoke, contagion: carried }) {
+	if (!point) return;
+	if (await viaGm("gas", { scene, name, point, increment, smoke, contagion: carried })) return;
+	const form = await formDialog("hazard-gas", {
+		name,
+		smoke,
+		choose: carried === "any",
+		densityOptions: Object.keys(SMOKE_DENSITY).map((value) => ({ value, label: t(`spycraft.area.density.${value}`) })),
+		windOptions: Object.keys(WIND).map((value) => ({ value, label: t(`spycraft.area.wind.${value}`) })),
+		contagionOptions: Object.keys(CONTAGIONS).map((value) => ({ value, label: contagionName(value) }))
+	}, t("spycraft.area.gasTitle", { name }), { label: t("spycraft.area.release"), icon: "fa-solid fa-smog", okIcon: "fa-solid fa-smog", width: 440 });
+	if (!form) return;
+	const linger = await new Roll(GAS_LINGER).evaluate();
+	const hazard = {
+		kind: "gas",
+		name,
+		round: 0,
+		increment,
+		wind: form.wind in WIND ? form.wind : "none",
+		linger: linger.total,
+		smoke: smoke ? (form.density in SMOKE_DENSITY ? form.density : "moderate") : "",
+		inhale: Boolean(form.inhale),
+		contagion: carried === "any" ? (CONTAGIONS[form.contagion] ? form.contagion : null) : carried,
+		exposed: [],
+		inhaled: {}
+	};
+	const [region] = await scene.createEmbeddedDocuments("Region", [
+		regionData({ scene, name, kind: "gas", center: point, radius: increment / 2, flags: { [FLAG]: hazard } })
+	]);
+	const lines = [t("spycraft.area.released", { name, minutes: linger.total })];
+	if (region) lines.push(...(await breatheGas(region, { first: true })));
+	await postHazardCard(name, lines, {}, [linger]);
+}
+
+/**
+ * Start a fire in some squares (p339), with the Damage save bonus of what's
+ * around it, which its spread is saved against.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {string} input.name
+ * @param {{x: number, y: number}[]} input.squares
+ * @param {number} input.damage
+ * @returns {Promise<void>}
+ */
+export async function startFire({ scene, name, squares, damage }) {
+	if (!squares?.length || damage <= 0) return;
+	if (await viaGm("fire", { scene, name, squares, damage })) return;
+	const form = await formDialog("hazard-fire", { name, damage }, t("spycraft.area.fireTitle", { name }), {
+		label: t("spycraft.area.ignite"), icon: "fa-solid fa-fire", okIcon: "fa-solid fa-fire", width: 400
+	});
+	if (!form) return;
+	const hazard = {
+		kind: "fire", name, damage: Math.min(FIRE.max, Math.max(1, Math.trunc(num(form.damage)) || damage)),
+		saveBonus: Math.trunc(num(form.saveBonus)), squares, totals: {}
+	};
+	await scene.createEmbeddedDocuments("Region", [{ ...fireRegion(scene, name, squares), flags: { [SYSTEM_ID]: { [FLAG]: hazard } } }]);
+	await postHazardCard(name, [t("spycraft.area.fireStarted", { name, damage: hazard.damage })]);
+}
+
+/**
+ * Region data for a fire's squares.
+ * @param {Scene} scene
+ * @param {string} name
+ * @param {{x: number, y: number}[]} squares
+ * @returns {object}
+ */
+function fireRegion(scene, name, squares) {
+	const size = scene.grid.size;
+	const base = regionData({ scene, name, kind: "fire", center: { x: 0, y: 0 }, radius: 0.5 });
+	return { ...base, shapes: squares.map(({ x, y }) => ({ type: "rectangle", x: x * size, y: y * size, width: size, height: size })) };
+}
+
+/**
+ * Light the sky with an illumination round (p323): day within its radius
+ * for as many rounds as its burn.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {string} input.name
+ * @param {{x: number, y: number}|null} input.point
+ * @param {number|null} input.feet Its radius.
+ * @param {string} [input.burn] Dice for the burn, when no rounds are given.
+ * @param {number} [input.rounds]
+ * @returns {Promise<void>}
+ */
+export async function startLight({ scene, name, point, feet, burn = "", rounds = 0 }) {
+	if (!point) return;
+	if (await viaGm("light", { scene, name, point, feet, burn, rounds })) return;
+	let burning = Math.trunc(rounds);
+	const rolls = [];
+	if (!burning && burn && Roll.validate(burn)) {
+		const roll = await new Roll(burn).evaluate();
+		rolls.push(roll);
+		burning = roll.total;
+	}
+	burning = Math.max(1, burning);
+	const radius = feet ?? 100;
+	await scene.createEmbeddedDocuments("AmbientLight", [{
+		x: Math.round(point.x), y: Math.round(point.y), walls: false,
+		config: { bright: radius, dim: radius, color: "#fff4d6", alpha: 0.3 },
+		flags: { [SYSTEM_ID]: { [FLAG]: { kind: "light", name, rounds: burning } } }
+	}]);
+	await postHazardCard(name, [t("spycraft.area.lit", { name, feet: radius, rounds: burning })], {}, rolls);
+}
+
+/* -------------------------------------------- */
+/*  What a hit leaves                            */
+/* -------------------------------------------- */
+
+/**
+ * What a hit leaves on a character (p335, p339): acid that keeps eating, and
+ * fire of 10 or more that sets them alight unless they make a Reflex save.
+ * Called once the hit has been applied.
+ *
+ * The acid itself persists, at its damage after the Reflex save; DR meets it
+ * again each round (p336). A hit resisted entirely, as blockbuster's save for
+ * half does (p408), leaves none. Catching fire turns on the fire damage dealt
+ * in the square, whatever this character's armor or save stops (p339).
+ * @param {Actor} actor
+ * @param {import("./damage.js").Hit} hit
+ * @param {boolean} landed applyDamage's result.
+ */
+export async function afterHit(actor, hit, landed) {
+	const kind = targetKind(actor);
+	if (kind !== "special" && kind !== "standard") return;
+	const acid = hit.amounts.reduce((sum, raw) => sum + shotAmount(raw, hit.half), 0);
+	if (landed && acid > 0 && hit.types?.includes("acid")) {
+		const hazards = hazardsOf(actor);
+		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "" });
+		await saveHazards(actor, hazards);
+		if (acid >= SCARRING.threshold) await scarSave(actor, "acid");
+	}
+	const fire = hit.amounts.reduce((sum, raw) => sum + Math.max(0, Math.trunc(raw) || 0), 0);
+	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
+		await catchFire(actor, fire, hit.reason ?? "");
+	}
+}
+
+/**
+ * The Reflex save against catching fire (p339).
+ * @param {Actor} actor
+ * @param {number} damage
+ * @param {string} reason
+ * @returns {Promise<string>} A line for the report.
+ */
+async function catchFire(actor, damage, reason) {
+	if (onCard(actor)) {
+		await rollSave(actor, "reflex", {
+			dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", damage, reason }
+		});
+		return t("spycraft.area.catchRolled", { name: actor.name });
+	}
+	const save = await flatSave(actor, "reflex", damage);
+	if (save.success) return t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage });
+	await setBurning(actor, damage, reason);
+	return t("spycraft.area.catches", { name: actor.name, damage });
+}
+
+/**
+ * The failed save's consequence: the character is on fire.
+ * @param {Actor} actor
+ * @param {{damage: number, reason?: string}} consequence
+ * @param {{lines: string[]}} context
+ */
+export async function igniteSave(actor, consequence, { lines }) {
+	await setBurning(actor, consequence.damage, consequence.reason ?? "");
+	lines.push(t("spycraft.area.catches", { name: actor.name, damage: consequence.damage }));
+}
+
+/**
+ * Set a character on fire at some damage.
+ * @param {Actor} actor
+ * @param {number} damage
+ * @param {string} reason
+ */
+async function setBurning(actor, damage, reason) {
+	const hazards = hazardsOf(actor);
+	hazards.burning = { damage, total: hazards.burning?.total ?? 0, reason };
+	await saveHazards(actor, hazards);
+	await addStatus(actor, "burning");
+}
+
+/**
+ * The Fortitude save against scarring from 25 acid or fire (p336, p339).
+ * @param {Actor} actor
+ * @param {"acid"|"fire"} type
+ */
+async function scarSave(actor, type) {
+	if (!onCard(actor)) return;
+	await rollSave(actor, "fortitude", {
+		dc: SCARRING.dc,
+		reason: t("spycraft.area.scarReason", { type: t(`spycraft.damageTypes.${type}`) }),
+		consequence: { type: "attribute", attribute: SCARRING.attribute, amount: SCARRING.loss, permanent: true }
+	});
+}
+
+/**
+ * Expose a character to a contagion (p337): a first dose starts its primary
+ * onset; another dose of one already running makes its saves harder.
+ * @param {Actor} actor
+ * @param {string} id
+ * @param {string} [reason=""]
+ * @returns {Promise<string>} A line for the report, or "".
+ */
+export async function exposeTo(actor, id, reason = "") {
+	const entry = contagion(id);
+	if (!entry || !actor.system.saves || actor.system.construct) return "";
+	const hazards = hazardsOf(actor);
+	const running = hazards.contagions.find((other) => other.contagion === id);
+	if (running) {
+		running.doses += 1;
+	} else {
+		const onset = await new Roll(entry.primary.onset.formula).evaluate();
+		hazards.contagions.push({
+			id: foundry.utils.randomID(), contagion: id, doses: 1, stage: "primary", saves: 0, pending: null, reason,
+			due: game.time.worldTime + toSeconds(onset.total, entry.primary.onset.unit)
+		});
+	}
+	await saveHazards(actor, hazards);
+	return t("spycraft.area.exposedTo", { name: actor.name, contagion: contagionName(id) });
+}
+
+/**
+ * A contagion's name.
+ * @param {string} id
+ * @returns {string}
+ */
+export function contagionName(id) {
+	const [group, key] = id.split(".");
+	const name = t(`spycraft.area.contagions.${key}`);
+	return group === "disease" ? name : t("spycraft.area.contagionGrade", { name, grade: t(`spycraft.area.contagionGroups.${group === "gas" ? "basic" : group}`) });
+}
+
+/* -------------------------------------------- */
+/*  Contagions over time                         */
+/* -------------------------------------------- */
+
+/**
+ * The actors in the world with contagions running, the unlinked tokens' included.
+ * @returns {Actor[]}
+ */
+function infectedActors() {
+	return actorsInPlay({ allScenes: true }).filter((actor) => hazardsOf(actor).contagions.length);
+}
+
+/**
+ * Roll the saves contagions call for once their onset has passed.
+ */
+async function tickContagions() {
+	const now = game.time.worldTime;
+	for (const actor of infectedActors()) {
+		const hazards = hazardsOf(actor);
+		let changed = false;
+		const lines = [];
+		for (const entry of [...hazards.contagions]) {
+			const table = contagion(entry.contagion);
+			if (!table) continue;
+			// A save a boost turned into a success never gets an "Apply"; it's shrugged off here.
+			if (entry.pending) {
+				const state = cardState(game.messages.get(entry.pending));
+				if (!state) entry.pending = null;
+				else if (cardOutcome(state).success === true && !state.save?.applied) {
+					hazards.contagions = hazards.contagions.filter((other) => other.id !== entry.id);
+					lines.push(t("spycraft.area.cured", { name: actor.name, contagion: contagionName(entry.contagion) }));
+					changed = true;
+				}
+				continue;
+			}
+			if (entry.due > now) continue;
+			const save = contagionSave(table, entry.stage, entry.doses);
+			const reason = t("spycraft.area.contagionReason", { contagion: contagionName(entry.contagion), stage: t(`spycraft.area.stages.${entry.stage}`) });
+			if (onCard(actor)) {
+				const card = await rollSave(actor, "fortitude", {
+					dc: save.dc, reason, modifiers: { unnamed: save.modifier },
+					consequence: { type: "contagion", id: entry.id, onSuccess: true }
+				});
+				entry.pending = card?.id ?? null;
+				changed = true;
+				continue;
+			}
+			const result = await flatSave(actor, "fortitude", save.dc, save.modifier);
+			lines.push(...(await stepContagion(actor, hazards, entry, result.success)));
+			changed = true;
+		}
+		if (changed) await saveHazards(actor, hazards);
+		await postHazardCard(t("spycraft.area.contagionTitle"), lines);
+	}
+}
+
+/**
+ * Move a contagion on after its save (p337), in the hazards given.
+ * @param {Actor} actor
+ * @param {object} hazards Changed in place.
+ * @param {object} entry
+ * @param {boolean} saved
+ * @returns {Promise<string[]>}
+ */
+async function stepContagion(actor, hazards, entry, saved) {
+	const table = contagion(entry.contagion);
+	const step = contagionStep(entry.stage, saved);
+	const name = contagionName(entry.contagion);
+	if (step.cured) {
+		hazards.contagions = hazards.contagions.filter((other) => other.id !== entry.id);
+		return [t("spycraft.area.cured", { name: actor.name, contagion: name })];
+	}
+	const lines = [t("spycraft.area.contagionStrikes", { name: actor.name, contagion: name, effect: table[step.effect].text })];
+	lines.push(...(await contagionEffect(actor, table[step.effect].effect, name)));
+	const onset = await new Roll(table[step.next].onset.formula).evaluate();
+	Object.assign(entry, {
+		stage: step.next, saves: entry.saves + 1, pending: null,
+		due: game.time.worldTime + toSeconds(onset.total, table[step.next].onset.unit)
+	});
+	return lines;
+}
+
+/**
+ * What a contagion's phase does (Table 4.70): attribute damage, part of it
+ * permanent, with as much stress (p337); a timed condition; or lethal damage.
+ * @param {Actor} actor
+ * @param {import("../rules/contagions.js").ContagionEffect} effect
+ * @param {string} reason
+ * @returns {Promise<string[]>}
+ */
+async function contagionEffect(actor, effect, reason) {
+	const lines = [];
+	let lost = 0;
+	for (const loss of effect.attributes) {
+		const amount = (await new Roll(loss.amount).evaluate()).total;
+		const split = splitLoss(amount, loss.permanent);
+		if (split.temporary) lines.push(...(await damageAttribute(actor, { attribute: loss.attribute, amount: split.temporary })));
+		if (split.permanent) lines.push(...(await damageAttribute(actor, { attribute: loss.attribute, amount: split.permanent, permanent: true })));
+		lost += amount;
+	}
+	if (lost) await applyDamage(actor, { amounts: [lost], types: ["stress"], ignoreDr: true, reason });
+	if (effect.condition) {
+		const count = (await new Roll(effect.condition.duration).evaluate()).total;
+		const rounds = Math.max(1, Math.round(toSeconds(count, effect.condition.unit) / toSeconds(1, "round")));
+		await addStatus(actor, effect.condition.id, { rounds });
+		lines.push(t("spycraft.area.conditionFor", { condition: t(`spycraft.conditions.${effect.condition.id}`), count, unit: t(`spycraft.time.${effect.condition.unit}`) }));
+	}
+	if (effect.lethal) await applyDamage(actor, { amounts: [(await new Roll(effect.lethal).evaluate()).total], types: ["lethal"], ignoreDr: true, reason });
+	return lines;
+}
+
+/**
+ * A contagion's save card, settled by the GM: success shrugs it off, failure
+ * brings the phase's effect.
+ * @param {Actor} actor
+ * @param {{id: string}} consequence
+ * @param {{message: ChatMessage, lines: string[]}} context
+ */
+async function resolveContagion(actor, consequence, { message, lines }) {
+	const hazards = hazardsOf(actor);
+	const entry = hazards.contagions.find((other) => other.id === consequence.id);
+	if (!entry) return;
+	const saved = cardOutcome(cardState(message)).success === true;
+	lines.push(...(await stepContagion(actor, hazards, entry, saved)));
+	await saveHazards(actor, hazards);
+}
+
+/* -------------------------------------------- */
+/*  A round passes                               */
+/* -------------------------------------------- */
+
+/**
+ * A scene's hazards of one kind.
+ * @param {Scene} scene
+ * @param {string} kind
+ * @returns {RegionDocument[]}
+ */
+const regionsOf = (scene, kind) => scene.regions.filter((region) => region.getFlag(SYSTEM_ID, FLAG)?.kind === kind);
+
+/**
+ * The squares a fire burns in, as a set of "x,y".
+ * @param {object} fire
+ * @returns {Set<string>}
+ */
+const fireSquares = (fire) => new Set(fire.squares.map(({ x, y }) => `${x},${y}`));
+
+/**
+ * Whether a token stands inside a gas cloud now.
+ * @param {TokenDocument} token
+ * @param {RegionDocument} region
+ * @returns {boolean}
+ */
+function inCloud(token, region) {
+	const gas = region.getFlag(SYSTEM_ID, FLAG);
+	const shape = region.shapes[0];
+	if (!gas || !shape) return false;
+	const increments = gasState({ round: gas.round, wind: gas.wind, linger: gas.linger }).increments;
+	const zero = groundZero(toSquares(region.parent, shape), gas.increment);
+	return tokenSquares(token).some((square) => circleRing(square, zero) < increments);
+}
+
+/**
+ * What a cloud does to those in it: smoke's statuses, smoke inhalation, and a
+ * contagion's exposure for those breathing it (p337, p351, p353).
+ * @param {RegionDocument} region
+ * @param {{first?: boolean}} [options] The round it's released: no inhalation saves yet.
+ * @returns {Promise<string[]>}
+ */
+async function breatheGas(region, { first = false } = {}) {
+	const gas = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
+	const lines = [];
+	for (const token of hurtableTokens(region.parent)) {
+		const actor = token.actor;
+		if (!inCloud(token, region) || targetKind(actor) === "item") continue;
+		if (gas.smoke) await addStatus(actor, SMOKE_STATUSES[gas.smoke]);
+		if (!breathing(actor)) continue;
+		if (gas.contagion && !gas.exposed.includes(actor.uuid)) {
+			gas.exposed.push(actor.uuid);
+			const line = await exposeTo(actor, gas.contagion, gas.name);
+			if (line) lines.push(line);
+		}
+		if (gas.smoke && gas.inhale && !first) lines.push(...(await inhaleSmoke(actor, gas)));
+	}
+	await region.setFlag(SYSTEM_ID, FLAG, gas);
+	return lines;
+}
+
+/**
+ * Smoke inhalation (p351): a Fortitude save at DC 15 + 1 per earlier save, or
+ * 1d4 lethal damage and no chance to act this round.
+ * @param {Actor} actor
+ * @param {object} gas Changed in place.
+ * @returns {Promise<string[]>}
+ */
+async function inhaleSmoke(actor, gas) {
+	const key = keyOf(actor.uuid);
+	const previous = gas.inhaled[key] ?? 0;
+	gas.inhaled[key] = previous + 1;
+	const dc = smokeDc(previous);
+	if (onCard(actor)) {
+		await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.smokeReason"), consequence: { type: "smoke" } });
+		return [];
+	}
+	const save = await flatSave(actor, "fortitude", dc);
+	if (save.success) return [];
+	await chokeOnSmoke(actor);
+	return [t("spycraft.area.chokes", { name: actor.name })];
+}
+
+/**
+ * Failing the save against smoke: 1d4 lethal damage and no action this round (p351).
+ * @param {Actor} actor
+ */
+async function chokeOnSmoke(actor) {
+	const roll = await new Roll(SMOKE_INHALATION.damage).evaluate();
+	await applyDamage(actor, { amounts: [roll.total], types: ["lethal"], ignoreDr: true, reason: t("spycraft.area.smokeReason") });
+	await addStatus(actor, "dazed", { rounds: 1 });
+}
+
+/**
+ * Holding one's breath (p351): 2 × Con rounds free, then a Fortitude save each
+ * round at DC 10 + 1 per earlier save; failing, the character breathes.
+ * @param {Actor} actor
+ * @returns {Promise<string[]>}
+ */
+async function holdBreath(actor) {
+	const hazards = hazardsOf(actor);
+	if (!actor.statuses.has("holdingBreath")) {
+		if (hazards.breath.rounds) {
+			hazards.breath = { rounds: 0, saves: 0 };
+			await saveHazards(actor, hazards);
+		}
+		return [];
+	}
+	hazards.breath.rounds += 1;
+	const dc = breathSaveDc({ rounds: hazards.breath.rounds, con: actor.system.attributes?.con?.value ?? 10, previous: hazards.breath.saves });
+	const lines = [];
+	if (dc !== null) {
+		hazards.breath.saves += 1;
+		if (onCard(actor)) {
+			await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" } });
+		} else if (!(await flatSave(actor, "fortitude", dc)).success) {
+			await removeStatuses(actor, ["holdingBreath"]);
+			lines.push(t("spycraft.area.breathes", { name: actor.name }));
+		}
+	}
+	await saveHazards(actor, hazards);
+	return lines;
+}
+
+/**
+ * The end of a round for the map's fires (p339): each makes its Damage save,
+ * burning down or spreading and growing.
+ * @param {Scene} scene
+ * @param {Roll[]} rolls
+ * @returns {Promise<string[]>}
+ */
+async function fireRoundEnds(scene, rolls) {
+	const lines = [];
+	for (const region of regionsOf(scene, "fire")) {
+		const fire = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
+		const save = await new Roll(`1d20 + ${fire.saveBonus ?? 0}`).evaluate();
+		rolls.push(save);
+		const outcome = fireRoundEnd({ damage: fire.damage, result: save.total });
+		fire.damage = outcome.damage;
+		if (outcome.spread) {
+			const directions = [];
+			for (let index = 0; index < outcome.spread; index++) directions.push((await new Roll("1d8").evaluate()).total);
+			const grow = await new Roll(FIRE.grow).evaluate();
+			rolls.push(grow);
+			fire.squares = [...fire.squares, ...spreadFire(fire.squares, directions)];
+			fire.damage = fireGrows(fire.damage, grow.total);
+			lines.push(t("spycraft.area.fireSpreads", { name: fire.name, squares: outcome.spread, damage: fire.damage }));
+		} else if (save.total - outcome.dc >= FIRE.burnDown) {
+			lines.push(t("spycraft.area.fireDies", { name: fire.name, damage: fire.damage }));
+		}
+		if (fire.damage <= 0) {
+			await region.delete();
+			lines.push(t("spycraft.area.fireOut", { name: fire.name }));
+			continue;
+		}
+		await region.update({ shapes: fireRegion(scene, fire.name, fire.squares).shapes, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
+	}
+	return lines;
+}
+
+/**
+ * The end of a round for the map's clouds (p348): each spreads or thins out,
+ * and those no longer in smoke lose its status.
+ * @param {Scene} scene
+ * @returns {Promise<string[]>}
+ */
+async function gasRoundEnds(scene) {
+	const lines = [];
+	for (const region of regionsOf(scene, "gas")) {
+		const gas = region.getFlag(SYSTEM_ID, FLAG);
+		const round = gas.round + 1;
+		const state = gasState({ round, wind: gas.wind, linger: gas.linger });
+		if (state.phase === "gone") {
+			await region.delete();
+			lines.push(t("spycraft.area.gasGone", { name: gas.name }));
+			continue;
+		}
+		const radius = (state.increments - 0.5) * gas.increment * scene.grid.size;
+		const shape = { ...foundry.utils.deepClone(region._source.shapes[0]), radius: Math.max(scene.grid.size / 2, radius) };
+		await region.update({ shapes: [shape], [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
+	}
+	// Smoke's statuses follow the clouds.
+	for (const token of hurtableTokens(scene)) {
+		const clouds = regionsOf(scene, "gas").filter((region) => region.getFlag(SYSTEM_ID, FLAG).smoke && inCloud(token, region));
+		const densest = Object.keys(SMOKE_DENSITY).findLast((density) => clouds.some((region) => region.getFlag(SYSTEM_ID, FLAG).smoke === density));
+		const drop = Object.entries(SMOKE_STATUSES).filter(([density]) => density !== densest).map(([, id]) => id)
+			.filter((id) => token.actor.statuses.has(id));
+		if (drop.length) await removeStatuses(token.actor, drop);
+	}
+	return lines;
+}
+
+/**
+ * The end of a round for illumination: another round of its burn gone.
+ * @param {Scene} scene
+ * @returns {Promise<string[]>}
+ */
+async function lightRoundEnds(scene) {
+	const lines = [];
+	for (const light of scene.lights.filter((document) => document.getFlag(SYSTEM_ID, FLAG)?.kind === "light")) {
+		const state = light.getFlag(SYSTEM_ID, FLAG);
+		if (state.rounds <= 1) {
+			await light.delete();
+			lines.push(t("spycraft.area.lightOut", { name: state.name }));
+		} else await light.setFlag(SYSTEM_ID, FLAG, { ...state, rounds: state.rounds - 1 });
+	}
+	return lines;
+}
+
+/**
+ * The start of a round for one character (p336, p339): acid eats again after
+ * halving, fire burns them where they stand or on their body, and breath
+ * held runs short.
+ * @param {TokenDocument} token
+ * @param {RegionDocument[]} fires
+ * @returns {Promise<{lines: string[], tend: boolean}>}
+ */
+async function characterRound(token, fires) {
+	const actor = token.actor;
+	const lines = [];
+	if (actor.statuses.has("dead")) return { lines, tend: false };
+	const hazards = hazardsOf(actor);
+	// Only acid and burning change here; untouched characters aren't written every round.
+	let changed = hazards.acid.length > 0;
+	// Acid halves at the end of the round, then deals what's left at the start of the next (p336).
+	for (const entry of hazards.acid) entry.damage = halve(entry.damage);
+	hazards.acid = hazards.acid.filter((entry) => entry.damage > 0);
+	for (const entry of hazards.acid) {
+		await applyDamage(actor, { amounts: [entry.damage], types: ["acid"], ap: entry.ap, reason: entry.reason || t("spycraft.damageTypes.acid") });
+		const before = entry.total;
+		entry.total += entry.damage;
+		if (scars(before, entry.total)) await scarSave(actor, "acid");
+		lines.push(t("spycraft.area.acidEats", { name: actor.name, damage: entry.damage }));
+	}
+
+	// Fire where the character stands, and on them (p339). Anyone 10 ft. above a fire is left to the GM.
+	const squares = tokenSquares(token).map(({ x, y }) => `${x},${y}`);
+	const underfoot = fires.filter((region) => squares.some((square) => fireSquares(region.getFlag(SYSTEM_ID, FLAG)).has(square)));
+	const square = Math.max(0, ...underfoot.map((region) => region.getFlag(SYSTEM_ID, FLAG).damage));
+	const own = hazards.burning?.damage ?? 0;
+	const damage = burningDamage(own, square);
+	if (damage > 0) {
+		await applyDamage(actor, { amounts: [damage], types: ["fire"], ap: FIRE_AP, reason: t("spycraft.damageTypes.fire") });
+		lines.push(t("spycraft.area.burns", { name: actor.name, damage }));
+		if (hazards.burning) {
+			changed = true;
+			const before = hazards.burning.total;
+			hazards.burning.total += damage;
+			if (scars(before, hazards.burning.total)) await scarSave(actor, "fire");
+			// A burning character must save to do anything but flee, drop and roll (p339).
+			if (onCard(actor)) await rollSave(actor, "will", { dc: damage, reason: t("spycraft.area.panicReason") });
+			else if (!(await flatSave(actor, "will", damage)).success) lines.push(t("spycraft.area.panics", { name: actor.name }));
+		}
+	}
+	if (changed) await saveHazards(actor, hazards);
+	if (!hazards.burning && fireIgnites(square)) lines.push(await catchFire(actor, square, t("spycraft.damageTypes.fire")));
+	lines.push(...(await holdBreath(actor)));
+	const after = hazardsOf(actor);
+	return { lines, tend: Boolean(after.burning || after.acid.length) };
+}
+
+/**
+ * Fire's armor-piercing: burning gasoline's 12 from Table 5.7 (p339), for the
+ * fires the system keeps. A GM wanting a hotter fire deals it by hand.
+ */
+const FIRE_AP = 12;
+
+/**
+ * A round passes for a scene's hazards (the active GM): fires save, spread or
+ * burn down, clouds spread or thin, lights burn out; then acid, fire, smoke,
+ * gas and held breath act on the characters.
+ * @param {Scene} scene
+ */
+export async function advanceHazards(scene) {
+	if (!scene) return;
+	const rolls = [];
+	const lines = [
+		...(await fireRoundEnds(scene, rolls)),
+		...(await gasRoundEnds(scene)),
+		...(await lightRoundEnds(scene))
+	];
+	const fires = regionsOf(scene, "fire");
+	const tend = [];
+	const seen = new Set();
+	for (const token of hurtableTokens(scene)) {
+		if (seen.has(token.actor.uuid)) continue;
+		seen.add(token.actor.uuid);
+		const result = await characterRound(token, fires);
+		lines.push(...result.lines);
+		if (result.tend) tend.push(token.actor.uuid);
+	}
+	for (const region of regionsOf(scene, "gas")) lines.push(...(await breatheGas(region)));
+	const title = t("spycraft.area.roundTitle");
+	const any = lines.length || fires.length || tend.length;
+	if (any) await postHazardCard(title, lines.length ? lines : [t("spycraft.area.quiet")], { scene: scene.id, fires: regionsOf(scene, "fire").map((region) => region.uuid), actors: tend }, rolls);
+}
+
+/* -------------------------------------------- */
+/*  Tending                                      */
+/* -------------------------------------------- */
+
+/**
+ * Put out a fire or a burning character, or wash off acid (p336, p339).
+ * @param {string} uuid A fire's Region or an actor.
+ */
+async function tend(uuid) {
+	const document = fromUuidSync(uuid);
+	if (!document) return;
+	const fire = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG) : null;
+	const hazards = fire ? null : hazardsOf(document);
+	const methods = [...Object.keys(FIRE_DOUSING).filter(() => fire || hazards?.burning), ...(hazards?.burning ? ["roll"] : []), ...(hazards?.acid.length ? ["wash"] : [])];
+	if (!methods.length) return;
+	const form = await formDialog("hazard-tend", {
+		methodOptions: methods.map((value) => ({ value, label: t(`spycraft.area.tend.${value}`) }))
+	}, t("spycraft.area.tendTitle", { name: fire?.name ?? document.name }), { label: t("spycraft.area.tendButton"), icon: "fa-solid fa-bucket", okIcon: "fa-solid fa-bucket", width: 380 });
+	if (!form || !methods.includes(form.method)) return;
+	const times = Math.max(1, Math.trunc(num(form.times)) || 1);
+	const lines = [];
+	const rolls = [];
+	const lower = async (damage) => {
+		let value = damage;
+		for (let index = 0; index < times; index++) {
+			if (form.method === "roll" || form.method === "wash") value = halve(value);
+			else {
+				const roll = await new Roll(FIRE_DOUSING[form.method]).evaluate();
+				rolls.push(roll);
+				value = douse(value, roll.total);
+			}
+		}
+		return value;
+	};
+	if (fire) {
+		const damage = await lower(fire.damage);
+		if (damage <= 0) await document.delete();
+		else await document.setFlag(SYSTEM_ID, FLAG, { ...fire, damage });
+		lines.push(t("spycraft.area.tended", { name: fire.name, damage }));
+	} else if (form.method === "wash") {
+		for (const entry of hazards.acid) entry.damage = await lower(entry.damage);
+		hazards.acid = hazards.acid.filter((entry) => entry.damage > 0);
+		await saveHazards(document, hazards);
+		lines.push(t("spycraft.area.washed", { name: document.name }));
+	} else {
+		const damage = await lower(hazards.burning.damage);
+		hazards.burning = damage > 0 ? { ...hazards.burning, damage } : null;
+		await saveHazards(document, hazards);
+		if (!hazards.burning) await removeStatuses(document, ["burning"]);
+		lines.push(t("spycraft.area.tended", { name: document.name, damage }));
+	}
+	await postHazardCard(t("spycraft.area.tendTitle", { name: fire?.name ?? document.name }), lines, {}, rolls);
+}
+
+/**
+ * The GM's buttons on a hazard card: tend each fire and each burning or
+ * acid-eaten character, and move hazards on a round outside combat.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateHazardCard(message, html) {
+	const state = flagState(message, CARD_FLAG);
+	if (!state || !game.user.isGM) return;
+	const controls = [];
+	for (const uuid of [...(state.fires ?? []), ...(state.actors ?? [])]) {
+		const document = fromUuidSync(uuid);
+		if (!document) continue;
+		const name = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG)?.name ?? document.name : document.name;
+		controls.push({ action: "tend", label: t("spycraft.area.tendOne", { name }), icon: "fa-solid fa-bucket", data: { uuid } });
+	}
+	const inCombat = game.combats.some((combat) => combat.started && combat.scene?.id === state.scene);
+	if (!inCombat && state.scene) controls.push({ action: "round", label: t("spycraft.area.nextRound"), icon: "fa-solid fa-hourglass-half" });
+	if (!controls.length) return;
+	appendControls(html, controls, "hazardAction", async (button) => {
+		if (button.dataset.hazardAction === "tend") return tend(button.dataset.uuid);
+		return advanceHazards(game.scenes.get(state.scene));
+	});
+}
+
+/* -------------------------------------------- */
+/*  The GM's tool                                */
+/* -------------------------------------------- */
+
+/**
+ * Start a hazard by hand from the Token controls: a fire, a cloud of smoke or
+ * gas, or a light, placed on the map.
+ */
+export async function openHazardTool() {
+	if (!canvas.ready) return warn("spycraft.area.noScene");
+	const form = await formDialog("hazard-start", {
+		kindOptions: ["fire", "smoke", "gas", "light"].map((value) => ({ value, label: t(`spycraft.area.start.${value}`) }))
+	}, t("spycraft.area.toolTitle"), { label: t("spycraft.area.place"), icon: "fa-solid fa-fire-flame-curved", okIcon: "fa-solid fa-location-crosshairs", width: 400 });
+	if (!form) return;
+	const name = String(form.name ?? "").trim() || t(`spycraft.area.start.${form.kind}`);
+	const scene = canvas.scene;
+	const increment = Math.max(1, Math.ceil(num(form.feet) / 5) || 1);
+	const point = await pickPoint(name, form.kind === "fire" ? 0.5 : increment / 2, form.kind === "light" ? "light" : "gas");
+	if (!point) return;
+	switch (form.kind) {
+		case "fire": {
+			const square = toSquares(scene, point);
+			return startFire({ scene, name, squares: [{ x: Math.floor(square.x), y: Math.floor(square.y) }], damage: Math.max(1, Math.trunc(num(form.damage)) || 1) });
+		}
+		case "light":
+			return startLight({ scene, name, point, feet: num(form.feet) || 100, rounds: Math.trunc(num(form.rounds)) || 1 });
+		default:
+			return startGas({
+				scene, name, point: snapToZero(scene, point, increment), increment,
+				smoke: form.kind === "smoke", contagion: form.kind === "gas" ? "any" : null
+			});
+	}
+}
+
+/**
+ * Add the Hazards tool to the Token controls, for the GM.
+ * @param {object} controls
+ */
+function addTool(controls) {
+	const tools = controls.tokens?.tools;
+	if (!tools) return;
+	tools.spycraftHazards = {
+		name: "spycraftHazards",
+		title: "spycraft.area.toolTitle",
+		icon: "fa-solid fa-fire-flame-curved",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: game.user.isGM,
+		onChange: () => openHazardTool()
+	};
+}
+
+/* -------------------------------------------- */
+/*  Save consequences                            */
+/* -------------------------------------------- */
+
+/**
+ * Failing the save against smoke inhalation.
+ * @param {Actor} actor
+ * @param {object} consequence
+ * @param {{lines: string[]}} context
+ */
+async function resolveSmoke(actor, consequence, { lines }) {
+	await chokeOnSmoke(actor);
+	lines.push(t("spycraft.area.chokes", { name: actor.name }));
+}
+
+/**
+ * Failing the save to keep holding one's breath: the character breathes.
+ * @param {Actor} actor
+ * @param {object} consequence
+ * @param {{lines: string[]}} context
+ */
+async function resolveBreath(actor, consequence, { lines }) {
+	await removeStatuses(actor, ["holdingBreath"]);
+	lines.push(t("spycraft.area.breathes", { name: actor.name }));
+}
+
+/**
+ * Round changes, on the active GM's client: a new round moves the combat's
+ * scene's hazards on.
+ * @param {Combat} combat
+ * @param {object} changed
+ * @param {object} options
+ */
+function onCombatUpdate(combat, changed, options) {
+	if (!game.users.activeGM?.isSelf || !("round" in changed) || options.direction !== 1 || changed.round <= 1) return;
+	advanceHazards(combat.scene ?? canvas.scene).catch((error) => console.error(error));
+}
+
+/** The contagion tick in progress; each waits for the last so none sees a phase another is still rolling. */
+let contagionTick = Promise.resolve();
+
+/** Called during init. */
+export function registerHazards() {
+	CONFIG.queries[HAZARD_QUERY] = onHazardQuery;
+	registerSaveConsequence("contagion", resolveContagion);
+	registerSaveConsequence("smoke", resolveSmoke);
+	registerSaveConsequence("breath", resolveBreath);
+	Hooks.on("updateCombat", onCombatUpdate);
+	Hooks.on("updateWorldTime", () => {
+		if (!game.users.activeGM?.isSelf) return;
+		contagionTick = contagionTick.then(tickContagions).catch((error) => console.error(error));
+	});
+	Hooks.on("renderChatMessageHTML", activateHazardCard);
+	Hooks.on("getSceneControlButtons", addTool);
+}
+

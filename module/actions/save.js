@@ -71,6 +71,19 @@ export async function rollSave(actor, key, {
 }
 
 /**
+ * Roll a save on the spot for a standard NPC or vehicle, as its damage does.
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {number} dc
+ * @param {number} [bonus=0]
+ * @returns {Promise<{result: number, success: boolean, margin: number}>}
+ */
+export async function flatSave(actor, key, dc, bonus = 0) {
+	const roll = await new Roll(`1d20 + ${(actor.system.saves?.[key]?.total ?? 0) + bonus}`).evaluate();
+	return { result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
+}
+
+/**
  * Ask for a save's DC and modifiers, then roll it, from a sheet.
  * @param {Actor} actor
  * @param {string} key

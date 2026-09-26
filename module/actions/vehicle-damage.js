@@ -1,0 +1,231 @@
+import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { postDamageCard } from "../chat/damage-card.js";
+import { localizeMessage, t } from "../i18n.js";
+import { SYSTEM_ID } from "../system-id.js";
+import {
+	canApplyVehicleDamage,
+	harmOf,
+	planVehicleDamage,
+	rollVehicleDamage,
+	vehicleDamageChoices
+} from "../rules/vehicle-damage.js";
+import { chooseOption } from "./check.js";
+
+/**
+ * Vehicle damage in play (p291–293). A critical hit that makes a vehicle fail
+ * Damage saves rolls on Table 4.72 (module/rules/vehicle-damage.js), rolling
+ * again for results the vehicle can't take; a vehicle Called Shot picks the
+ * result instead. The result's harm goes onto the vehicle at once, and a card
+ * reports it. Damage it passes on to an occupant or draft animal, and a fuel
+ * explosion, come as damage cards for the GM to apply to the tokens hit. The
+ * GM may reroll a result the system couldn't tell was impossible (no cargo
+ * aboard, no one inside): the card takes back what the result did and rolls
+ * again without it.
+ */
+
+/** Flag holding the card's state. */
+const FLAG = "vehicleDamage";
+
+/**
+ * A vehicle's numbers now, as its data model worked them out, with its cargo column.
+ * @param {object} system A vehicle actor's system data.
+ * @returns {import("../rules/vehicle-damage.js").VehicleState & {cargo: string}}
+ */
+function vehicleNow(system) {
+	return {
+		acceleration: system.acceleration, turning: system.turning, cruise: system.cruise, top: system.top,
+		fuelHours: system.fuelHours, liftError: system.liftError, immobilized: system.immobilized,
+		rotorsShattered: system.rotorsShattered, cargo: system.cargo
+	};
+}
+
+/**
+ * Ask which result a vehicle Called Shot picks (p292).
+ * @param {Actor} actor
+ * @returns {Promise<string|null>}
+ */
+function chooseResult(actor) {
+	return chooseOption({
+		title: t("spycraft.vehicleDamage.choose", { name: actor.name }),
+		options: vehicleDamageChoices(actor.system.vehicleType).map((result) => ({ value: result, label: t(`spycraft.vehicleDamage.results.${result}`) }))
+	});
+}
+
+/**
+ * The harm a result added, so a reroll can take it back.
+ * @param {object} before
+ * @param {object} after
+ * @returns {object}
+ */
+function harmAdded(before, after) {
+	const from = harmOf(before);
+	const to = harmOf(after);
+	return Object.fromEntries(Object.keys(to).map((key) => [key, key === "rotors" ? to.rotors && !from.rotors : to[key] - from[key]]));
+}
+
+/**
+ * Take a result's harm back off a vehicle.
+ * @param {object} harm   The vehicle's harm now.
+ * @param {object} added  What the result added.
+ * @returns {object}
+ */
+function harmWithout(harm, added) {
+	const now = harmOf(harm);
+	return Object.fromEntries(Object.keys(now).map((key) => [key, key === "rotors"
+		? now.rotors && !added.rotors
+		: Math.max(0, now[key] - (added[key] ?? 0))]));
+}
+
+/**
+ * Roll (or take the chosen) result, apply its harm, and post the damage cards it passes on.
+ * @param {Actor} actor
+ * @param {object} state The card's state; `result`, `roll`, `rolls`, `added`, `lines` and `followUps` are filled in.
+ * @returns {Promise<Roll[]>}
+ */
+async function applyResult(actor, state) {
+	const system = actor.system;
+	const rolls = [];
+	const roll = async (formula) => {
+		const result = await new Roll(formula).evaluate();
+		rolls.push(result);
+		return result.total;
+	};
+	const now = vehicleNow(system);
+	const picked = state.chosen
+		? { result: state.chosen, roll: null, rolls: [], applies: true }
+		: await rollVehicleDamage(system.vehicleType, (result) => canApplyVehicleDamage(result, now), () => roll("1d20"), state.excluded);
+	const plan = await planVehicleDamage({
+		result: picked.result, failures: state.failures, vehicle: now, harm: system.harm, damage: state.damage, ap: state.ap,
+		saveBonus: state.saveBonus, size: system.sizeCategory, fuel: system.fuel, onFire: system.onFire || state.fire, blast: state.blast
+	}, roll);
+	state.added = harmAdded(system.harm, plan.harm);
+	await actor.update({ "system.harm": plan.harm });
+
+	state.result = picked.result;
+	state.roll = picked.roll;
+	state.rolls = picked.rolls;
+	state.lines = [
+		...(picked.applies ? [] : [t("spycraft.vehicleDamage.nothingApplies")]),
+		...plan.lines.map(localizeMessage),
+		...(plan.crashed ? [t("spycraft.vehicleDamage.crashes")] : [])
+	];
+	state.followUps = [];
+
+	// Damage passed on to someone aboard or pulling it, for the GM to apply to the tokens hit.
+	for (const entry of plan.passedOn.filter((passed) => passed.target === "occupant" || passed.target === "animal")) {
+		const amounts = entry.standard === undefined ? [["", entry.amount]] : [["special", entry.amount], ["standard", entry.standard]];
+		for (const [who, amount] of amounts) {
+			const label = t(`spycraft.vehicleDamage.card.${entry.target}.${who || "all"}`, { name: actor.name, count: entry.count });
+			const message = await postDamageCard(null, damageState({ label, amount, types: state.types, ap: state.ap }));
+			state.followUps.push(message.id);
+		}
+	}
+	// What's left in the tank goes up, times the hours left (Table 4.73, p293).
+	if (plan.explosion) {
+		const blast = await new Roll(plan.explosion.formula).evaluate();
+		rolls.push(blast);
+		const message = await postDamageCard(null, damageState({
+			label: t("spycraft.vehicleDamage.card.explosion", { name: actor.name, squares: plan.explosion.blast, hours: plan.explosion.multiplier }),
+			amount: blast.total * plan.explosion.multiplier,
+			formula: `(${plan.explosion.formula}) × ${plan.explosion.multiplier}`,
+			types: ["explosive", "fire"],
+			ap: plan.explosion.ap,
+			blast: true
+		}), [blast]);
+		state.followUps.push(message.id);
+	}
+	return rolls;
+}
+
+/**
+ * A damage card's state for damage a vehicle hit passes on (module/chat/damage-card.js).
+ * @param {object} input
+ * @returns {object}
+ */
+function damageState({ label, amount, formula = String(amount), types, ap = null, blast = false }) {
+	return { weapon: label, formula, hits: [{ total: Math.max(0, amount), boosted: true }], types: types?.length ? types : ["lethal"], ap, blast };
+}
+
+/**
+ * @param {Actor} actor
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderVehicleCard(actor, state) {
+	const result = t(`spycraft.vehicleDamage.results.${state.result}`);
+	return renderCard("vehicle-damage", {
+		title: t("spycraft.vehicleDamage.title", { name: actor.name }),
+		subtitle: state.chosen
+			? t("spycraft.vehicleDamage.chosen", { result, count: state.failures })
+			: t("spycraft.vehicleDamage.rolled", { rolls: state.rolls.join(", "), result, count: state.failures }),
+		lines: state.lines
+	});
+}
+
+/**
+ * A critical hit, or a vehicle Called Shot, lands on a vehicle that failed
+ * Damage saves (p291–292): roll or pick the result, apply it and report it.
+ * @param {Actor} actor A vehicle.
+ * @param {object} input
+ * @param {number} input.failures  Damage saves the hit made it fail.
+ * @param {boolean} [input.called=false] A vehicle Called Shot, which picks the result.
+ * @param {number} input.damage    The attack's damage.
+ * @param {number} input.saveBonus The vehicle's Damage save bonus.
+ * @param {import("./damage.js").Hit} input.hit
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function vehicleCritical(actor, { failures, called = false, damage, saveBonus, hit }) {
+	const chosen = called ? await chooseResult(actor) : null;
+	if (called && !chosen) return null;
+	const types = hit.types?.length ? hit.types : ["lethal"];
+	const state = {
+		actor: actor.uuid, failures, chosen, damage, saveBonus, ap: hit.ap ?? null, blast: Boolean(hit.blast), types,
+		fire: types.includes("fire"), excluded: []
+	};
+	const rolls = await applyResult(actor, state);
+	return postCard(actor, await renderVehicleCard(actor, state), { rolls, flags: { [FLAG]: state } });
+}
+
+/**
+ * Take a result back and roll another in its place (GM only): its harm comes
+ * off the vehicle, its damage cards go, and the result is left out of the
+ * new roll. A Called Shot picks again instead.
+ * @param {ChatMessage} message
+ */
+async function reroll(message) {
+	const state = foundry.utils.deepClone(flagState(message, FLAG));
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor || !game.user.isGM) return;
+	// Pick first, so closing the chooser leaves the old result standing.
+	if (state.chosen) {
+		const chosen = await chooseResult(actor);
+		if (!chosen) return;
+		state.chosen = chosen;
+	} else {
+		state.excluded = [...new Set([...state.excluded, state.result])];
+	}
+	await actor.update({ "system.harm": harmWithout(actor.system.harm, state.added ?? {}) });
+	const stale = (state.followUps ?? []).map((id) => game.messages.get(id)).filter(Boolean);
+	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale.map((entry) => entry.id));
+	const rolls = await applyResult(actor, state);
+	await message.update({
+		content: await renderVehicleCard(actor, state),
+		rolls: [...message.rolls, ...rolls].map((entry) => entry.toJSON()),
+		[`flags.${SYSTEM_ID}.${FLAG}`]: state
+	});
+}
+
+/**
+ * Add the GM's reroll button to a rendered vehicle damage card.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateVehicleCard(message, html) {
+	if (!game.user.isGM || !flagState(message, FLAG)) return;
+	appendControls(html, [{ action: "reroll", icon: "fa-solid fa-rotate", label: t("spycraft.vehicleDamage.reroll") }], "vehicleAction", () => reroll(message));
+}
+
+/** Called during init. */
+export function registerVehicleDamage() {
+	Hooks.on("renderChatMessageHTML", activateVehicleCard);
+}

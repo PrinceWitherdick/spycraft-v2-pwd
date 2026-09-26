@@ -11,3 +11,21 @@
 {{else}}
 <p class="spycraft-placeholder">{{localize "spycraft.combat.noInjuries"}}</p>
 {{/if}}
+
+<details class="spycraft-attribute-damage"{{#if combat.attributeDamaged}} open{{/if}}>
+	<summary data-tooltip="{{localize 'spycraft.combat.attributeDamageHint'}}">{{localize "spycraft.combat.attributeDamage"}}</summary>
+	<div class="spycraft-attribute-damage__grid">
+		<span></span>
+		{{#each combat.attributeDamage}}<span class="spycraft-attribute-damage__label">{{label}}</span>{{/each}}
+		<span>{{localize "spycraft.combat.attributeTemporary"}}</span>
+		{{#each combat.attributeDamage}}<input type="number" name="system.attributeDamage.{{key}}.temporary" value="{{temporary}}" min="0" step="1" aria-label="{{label}} {{localize 'spycraft.combat.attributeTemporary'}}">{{/each}}
+		<span>{{localize "spycraft.combat.attributePermanent"}}</span>
+		{{#each combat.attributeDamage}}<input type="number" name="system.attributeDamage.{{key}}.permanent" value="{{permanent}}" min="0" step="1" aria-label="{{label}} {{localize 'spycraft.combat.attributePermanent'}}">{{/each}}
+	</div>
+</details>
+{{#each combat.exposure}}
+<p class="spycraft-attribute-damage__exposure">
+	<span>{{localize "spycraft.combat.exposed" type=label amount=amount attribute=attribute}}</span>
+	<button type="button" class="spycraft-icon-button" data-action="escapeExposure" aria-label="{{localize 'spycraft.combat.escapeExposure'}}" data-tooltip="{{localize 'spycraft.combat.escapeExposure'}}"><i class="fa-solid fa-person-running" inert></i></button>
+</p>
+{{/each}}

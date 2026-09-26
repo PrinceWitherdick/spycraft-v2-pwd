@@ -1,0 +1,31 @@
+<div class="spycraft spycraft-card spycraft-area-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{kind}}</span>
+			{{#if types}}<span class="spycraft-tag">{{types}}</span>{{/if}}
+			{{#if ap}}<span class="spycraft-tag">{{ap}}</span>{{/if}}
+			<span class="spycraft-tag">{{increment}}</span>
+		</p>
+		{{#if deviation}}<p class="spycraft-card__reason">{{deviation}}</p>{{/if}}
+	</header>
+	<div class="spycraft-card__roll">
+		<strong class="spycraft-card__result">{{amount}}</strong>
+	</div>
+	{{#if empty}}
+	<p class="spycraft-muted">{{localize "spycraft.area.nobody"}}</p>
+	{{else}}
+	<ul class="spycraft-card__outcome">
+		{{#each targets}}
+		<li class="{{#if applied}}spycraft-muted{{/if}}">
+			<strong>{{name}}</strong> <span>{{ring}}</span> <span class="spycraft-tag">{{amount}}</span>
+			{{#if attack}}<span>{{attack}}</span>{{/if}}
+			{{#if reflex}}<span>{{localize "spycraft.saves.reflex"}}: {{reflex}}</span>{{/if}}
+			{{#if fortitude}}<span>{{localize "spycraft.saves.fortitude"}}: {{fortitude}}</span>{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if leaves}}<p class="spycraft-muted">{{leaves}}</p>{{/if}}
+	{{#if applied}}<p class="spycraft-muted">{{localize "spycraft.area.applied"}}</p>{{/if}}
+</div>
