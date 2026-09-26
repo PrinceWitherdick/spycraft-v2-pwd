@@ -57,6 +57,8 @@ export const MAX_EXTRA_PAGES = 2;
  * @property {boolean} heading    Every piece of it is heading-sized.
  * @property {number} size        Its tallest piece.
  * @property {string|null} lead   A bold "Name:" run it starts with, without the colon.
+ * @property {boolean} [bold]     All of it is in one bold font with no colon: a lead-in's first line, when it wraps.
+ * @property {boolean} [bullet]   Its lead-in follows a list bullet.
  */
 
 /**
@@ -128,7 +130,12 @@ export function pageLines(items) {
 		const visible = pieces.filter((item) => item.str.trim());
 		const size = Math.max(0, ...visible.map((item) => item.height));
 		const heading = visible.length > 0 && bodySize > 0 && visible.every((item) => item.height >= bodySize * HEADING_SCALE);
-		return { text: joinPieces(pieces), x: visible[0]?.transform[4] ?? 0, y, heading, size, lead: heading ? null : leadIn(pieces, body, bodySize) };
+		const lead = heading ? null : leadIn(pieces, body, bodySize);
+		return {
+			text: joinPieces(pieces), x: visible[0]?.transform[4] ?? 0, y, heading, size, lead,
+			bold: !heading && !lead && boldLine(pieces, body, bodySize),
+			bullet: Boolean(lead) && BULLET.test(visible[0].str)
+		};
 	}).filter((line) => line.text.trim());
 }
 
@@ -184,11 +191,36 @@ function leadIn(pieces, body, bodySize) {
 			if (run.length) run.push(item);
 			continue;
 		}
-		if (item.fontName === body || Math.abs(item.height - bodySize) > 1) break;
+		// A bullet before it is set smaller, in a font of its own.
+		if (!run.length && BULLET.test(item.str)) continue;
+		// The run is one font: the words after it may be in a body font variant.
+		if (item.fontName === body || Math.abs(item.height - bodySize) > 1 || (run.length && item.fontName !== run[0].fontName)) break;
 		run.push(item);
+		if (item.str.trim().endsWith(":")) break;
 	}
 	const text = joinPieces(run);
 	return text.endsWith(":") && text.length > 1 ? text.slice(0, -1).trim() : null;
+}
+
+/** A list bullet on its own. */
+const BULLET = /^\s*[•●▪■*–-]\s*$/;
+
+/** A line opening with a list bullet. */
+const BULLET_START = /^[•●▪■]\s/;
+
+/**
+ * Whether a line is all in one font other than the body's, at the body's
+ * size, with no colon: the first line of a lead-in too long for one.
+ * @param {TextItem[]} pieces
+ * @param {string} body
+ * @param {number} bodySize
+ * @returns {boolean}
+ */
+function boldLine(pieces, body, bodySize) {
+	const visible = pieces.filter((item) => item.str.trim());
+	return visible.length > 0
+		&& visible.every((item) => item.fontName === visible[0].fontName && item.fontName !== body && Math.abs(item.height - bodySize) <= 1)
+		&& !joinPieces(visible).includes(":");
 }
 
 /**
@@ -200,11 +232,14 @@ function leadIn(pieces, body, bodySize) {
  * @property {string} name     As printed.
  * @property {string} key      normalizeName of it.
  * @property {number} lines    How many lines it takes (a heading may wrap).
+ * @property {string} [short]  A wrapped lead-in's words on its own line, without the bold line before.
+ * @property {boolean} [sub]   A bulleted lead-in: one of a list inside another entry's text.
  */
 
 /**
  * Every heading and lead-in on a page. Consecutive heading lines of one size
- * are one heading that wrapped.
+ * are one heading that wrapped; a bold line just above a lead-in is the start
+ * of its name.
  * @param {number} page
  * @param {Line[]} lines
  * @returns {Start[]}
@@ -222,7 +257,14 @@ export function pageStarts(page, lines) {
 			}
 			starts.push({ page, line: index, lines: 1, kind: "heading", size: line.size, name: line.text, key: normalizeName(line.text) });
 		} else if (line.lead) {
-			starts.push({ page, line: index, lines: 1, kind: "lead", size: line.size, name: line.lead, key: normalizeName(line.lead) });
+			const above = lines[index - 1];
+			// Text set around a picture can start each line a little further left or right.
+			const wrapped = above?.bold && Math.abs(above.x - line.x) <= 24 && above.y - line.y > 0 && above.y - line.y < line.size * 2;
+			const name = wrapped ? `${above.text} ${line.lead}` : line.lead;
+			starts.push({
+				page, line: index, lines: 1, kind: "lead", size: line.size, name, key: normalizeName(name),
+				...(wrapped ? { short: line.lead } : {}), ...(line.bullet ? { sub: true } : {})
+			});
 		}
 	}
 	return starts;
@@ -237,8 +279,13 @@ export function pageStarts(page, lines) {
 export function linesToText(lines) {
 	const paragraphs = [];
 	let previous = null;
+	// A bulleted paragraph's lines after its first hang indented.
+	let bulleted = false;
 	for (const line of lines) {
-		const newParagraph = !previous || line.lead || line.heading || previous.heading || line.x > previous.x + 4 || line.y > previous.y + 30;
+		const bullet = line.bullet || BULLET_START.test(line.text);
+		const newParagraph = !previous || bullet || line.lead || line.heading || previous.heading
+			|| (line.x > previous.x + 4 && !bulleted) || line.y > previous.y + 30;
+		if (newParagraph) bulleted = bullet;
 		if (newParagraph) paragraphs.push(line.text);
 		else {
 			const last = paragraphs.length - 1;
@@ -256,36 +303,244 @@ export function linesToText(lines) {
  * @property {string} key    Where the text is filed, such as "feats.<id>".
  * @property {string} name
  * @property {number} page   The page the entry cites.
+ * @property {string} [type] Its item type; ammunition is described by its kind alone.
  * @property {string[]} [aliases] Other names it may be printed under.
  */
 
 /**
  * Other names a variant may be described under: without its bracketed notes,
- * and the base item before the comma ("Acid, corrosive" is described as "Acid").
+ * the base item before the comma ("Acid, corrosive" is described as "Acid"),
+ * and without a closing stage numeral ("Reworked action II" as "Reworked
+ * Action I–III"). Ammunition is described by its kind, so a round also goes by
+ * the last words of its name, without "ammo" ("40mm smoke" as "Smoke").
  * @param {string} name
+ * @param {string} [type]
  * @returns {string[]}
  */
-export function nameAliases(name) {
+export function nameAliases(name, type) {
 	const plain = String(name ?? "").replace(/\s*\([^)]*\)/g, "").trim();
 	const base = plain.split(",")[0].trim();
-	return [...new Set([plain, base])].filter((alias) => alias && alias !== name);
+	const aliases = [plain, base, plain.replace(ROMAN_END, ""), base.replace(ROMAN_END, "")];
+	if (type === "ammunition") {
+		const words = base.replace(/\bammo\b/i, "").trim().split(/\s+/);
+		for (let from = 0; from < words.length; from++) aliases.push(words.slice(from).join(" "));
+	}
+	return [...new Set(aliases)].filter((alias) => alias && alias !== name);
+}
+
+/** A stage numeral closing a name: "I", or a range such as "I–III". */
+const ROMAN_END = /\s+[IVX]+(?:\s*[–-]\s*[IVX]+)?$/;
+
+/** Words a fuzzy match ignores. */
+const STOP_WORDS = new Set(["a", "an", "and", "of", "the", "model", "kit", "upgrade", "ammo"]);
+
+/** Words the book writes more than one way, as one form. */
+const WORD_FORMS = new Map([
+	["mk", "mark"], ["no", "number"], ["i", "1"], ["ii", "2"], ["iii", "3"], ["iv", "4"], ["v", "5"], ["vi", "6"]
+]);
+
+/**
+ * A word without a plural ending.
+ * @param {string} word
+ * @returns {string}
+ */
+const singular = (word) => {
+	if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+	if (word.length > 3 && /[^su]s$/.test(word)) return word.slice(0, -1);
+	return word;
+};
+
+/**
+ * A name's words for a fuzzy match, in order: lower case, singular, with
+ * abbreviations spelled one way and a trailing bracketed note and stop words
+ * dropped. "Lee-Enfield No. 4 Mk. 1" and "Lee-Enfield Number 4 Mark I (UK)"
+ * share their words, and "Glock 17/17L" holds both models' words.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function nameWords(text) {
+	const words = String(text ?? "")
+		.normalize("NFKD")
+		.replace(/[̀-ͯ]/g, "")
+		.replace(/\s*\([^)]*\)\s*$/, "")
+		.toLowerCase()
+		.replace(/&/g, "")
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean)
+		.map((word) => WORD_FORMS.get(word) ?? singular(word))
+		.filter((word) => !STOP_WORDS.has(word));
+	return [...new Set(words)];
+}
+
+/**
+ * The keys a start can be found by: its name; its bracketed note too, when
+ * one of the two is an abbreviation ("High Explosive Anti-Tank (HEAT)",
+ * "WP (White Phosphorus)"); its name without a closing stage range
+ * ("Precision Upgrade I–III"). A wrapped lead-in is also found by its own
+ * line's words.
+ * @param {Start} start
+ * @returns {string[]}
+ */
+export function startKeys(start) {
+	const names = [start.name, ...(start.short ? [start.short] : [])];
+	const keys = [];
+	for (const name of names) {
+		const bracketed = String(name).match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+		keys.push(normalizeName(name), normalizeName(String(name).replace(/\s*\([^)]*\)\s*$/, "").replace(ROMAN_END, "")));
+		if (bracketed && (ABBREVIATION.test(bracketed[1]) || ABBREVIATION.test(bracketed[2]))) keys.push(normalizeName(bracketed[2]));
+	}
+	return [...new Set(keys)].filter(Boolean);
+}
+
+/**
+ * A key in the singular, for a start that names a kind of item in the plural
+ * ("Bugs", "Bodies"). Only starts near the cited page are found this way.
+ * @param {string} key
+ * @returns {string}
+ */
+export const singularKey = (key) => (key.endsWith("ies") ? `${key.slice(0, -3)}y` : key.replace(/([^s])s$/, "$1"));
+
+/**
+ * The models a name with slashes covers, each with the first one's maker:
+ * "Bofors AT4/AT4 CS (Sweden)" is "Bofors AT4" and "Bofors AT4 CS".
+ * @param {string} name
+ * @returns {string[]} Nothing when it has no slash.
+ */
+export function slashModels(name) {
+	const [first, ...others] = String(name ?? "").replace(/\s*\([^)]*\)\s*$/, "").split("/");
+	if (!others.length) return [];
+	const maker = first.trim().split(/\s+/).slice(0, -1).join(" ");
+	return [first.trim(), ...others.map((other) => `${maker} ${other.trim()}`.trim())];
+}
+
+/** A short abbreviation in capitals, such as "HEAT" or "APC". */
+const ABBREVIATION = /^[A-Z][A-Z0-9-]{1,6}$/;
+
+/** How far a fuzzy match may be from the page an entry cites: gear is described up to about 80 pages after its table. */
+const FUZZY_PAGES = Object.freeze({ before: 5, after: 90 });
+
+/** The longest name, in words, a fuzzy match considers; longer "headings" are captions or display text. */
+const FUZZY_MAX_WORDS = 8;
+
+/**
+ * How far an entry's name is from a start's, in words, or null when they don't
+ * match:
+ * - the same words: 0;
+ * - the entry's words, at least two, all in the start's name ("Glock 17" in
+ *   "Glock 17/17L"): the start's extra words;
+ * - the start's words, at least two, all in the entry's name, with the
+ *   entry's first word or at least three ("Mosin-Nagant M1891" for its sniper
+ *   model, but not "Flash-Bang" rounds for a flash/bang grenade): the entry's
+ *   extra words;
+ * - for a base item's name (before a comma), a start of one word that is its
+ *   last, when it has at most three ("Poison" for "Basic poison, fear").
+ * @param {string[]} entry From nameWords.
+ * @param {string[]} start From nameWords.
+ * @param {boolean} [base] Whether the entry's words are its base item's name.
+ * @returns {number|null}
+ */
+export function wordDistance(entry, start, base = false) {
+	if (!entry.length || !start.length) return null;
+	const inStart = new Set(start);
+	const inEntry = new Set(entry);
+	// Words in another order are a little further ("Threaded Barrel" is further than "Barrel, Threaded" from "Barrel, extended/threaded").
+	const shared = entry.filter((word) => inStart.has(word));
+	const order = shared.join() === start.filter((word) => inEntry.has(word)).join() ? 0 : 0.25;
+	const entryInStart = shared.length === entry.length;
+	if (entryInStart && entry.length === start.length) return order;
+	if (entryInStart && entry.length >= 2) return start.length - entry.length + order;
+	if (shared.length === start.length && start.length >= 2 && (inStart.has(entry[0]) || start.length >= 3)) return entry.length - start.length + order;
+	if (base && start.length === 1 && entry.length <= 3 && entry.at(-1) === start[0]) return entry.length - 0.5;
+	return null;
 }
 
 /**
  * Whether a start ends the text of an entry that began at another: a lead-in's
- * runs to the next start of any kind, a heading's to the next heading at
- * least as large.
+ * runs to the next start of any kind but the bulleted lead-ins of its own list,
+ * a heading's to the next heading at least as large.
  * @param {Start} from
  * @param {Start} next
  * @returns {boolean}
  */
-const ends = (from, next) => (from.kind === "lead" ? true : next.kind === "heading" && next.size >= from.size - 0.5);
+const ends = (from, next) => {
+	if (from.kind === "lead") return from.sub || !next.sub;
+	return next.kind === "heading" && next.size >= from.size - 0.5;
+};
+
+/**
+ * A bulleted lead-in inside a start's text that names a variant's own part:
+ * "Medical gear, blood expander" is its list's "Blood Expander".
+ * @param {Start[]} starts
+ * @param {number} index The start its base item matched.
+ * @param {string} name  The entry's name.
+ * @returns {number|null}
+ */
+function listItem(starts, index, name) {
+	const tail = nameTail(name);
+	if (!tail) return null;
+	const from = starts[index];
+	for (let next = index + 1; next < starts.length && starts[next].page <= from.page + MAX_EXTRA_PAGES && !ends(from, starts[next]); next++) {
+		if (starts[next].sub && namesTail(starts[next], tail)) return next;
+	}
+	return null;
+}
+
+/**
+ * A name's part after its first comma, without bracketed notes.
+ * @param {string} name
+ * @returns {string}
+ */
+const nameTail = (name) => String(name).replace(/\s*\([^)]*\)/g, "").split(",").slice(1).join(" ").trim();
+
+/**
+ * Whether a start is named by a variant's own part, its words in any order
+ * ("antibiotic shot" is "Shot, Antibiotic").
+ * @param {Start} start
+ * @param {string} tail From nameTail.
+ * @returns {boolean}
+ */
+const namesTail = (start, tail) => {
+	if (startKeys(start).includes(normalizeName(tail))) return true;
+	const words = nameWords(tail);
+	const own = nameWords(start.name);
+	return words.length > 0 && words.length === own.length && words.every((word) => own.includes(word));
+};
+
+/**
+ * A bulleted lead-in near a page that names a variant's own part, in the list
+ * of a start whose name holds all its base item's words: "Software, probe" is
+ * "Probe" in the list under "Computer Software".
+ * @param {Start[]} starts
+ * @param {string} name
+ * @param {number} page
+ * @returns {number[]}
+ */
+function listItemsNear(starts, name, page) {
+	const tail = nameTail(name);
+	const base = nameWords(String(name).split(",")[0]);
+	if (!tail || !base.length) return [];
+	const found = [];
+	let parent = null;
+	for (const [index, start] of starts.entries()) {
+		if (!start.sub) {
+			parent = start;
+			continue;
+		}
+		if (start.page < page - FUZZY_PAGES.before || start.page > page + FUZZY_PAGES.after || !parent) continue;
+		const own = new Set(nameWords(parent.name));
+		if (namesTail(start, tail) && base.every((word) => own.has(word))) found.push(index);
+	}
+	return found;
+}
 
 /**
  * Find each entry's text in the book. An entry matches a start whose name is
- * its own; the one nearest the page it cites wins, pages after it before
- * pages before. Its text runs to the next start that ends it, across at most
- * two more pages.
+ * its own or one of its aliases; the one nearest the page it cites wins, pages
+ * after it before pages before. With no such start, it matches the start near
+ * that page whose words are closest to its own (wordDistance), such as "Glock
+ * 17/17L (Austria)" for "Glock 17L, 9mm P" or "Red Dot Sight" for "Sight, red
+ * dot". Its text runs to the next start that ends it, across at most two more
+ * pages.
  * @param {Map<number, Line[]>} pages Lines by page number.
  * @param {EntryWanted[]} entries
  * @returns {{found: Record<string, {page: number, text: string}>, missing: string[]}}
@@ -293,29 +548,54 @@ const ends = (from, next) => (from.kind === "lead" ? true : next.kind === "headi
 export function findEntries(pages, entries) {
 	const numbers = [...pages.keys()].sort((a, b) => a - b);
 	const starts = numbers.flatMap((page) => pageStarts(page, pages.get(page)));
+	// Names in the plural and bulleted list items (such as the campaign types' "Transport") are only taken near the cited page.
 	const byKey = new Map();
+	const nearOnly = new Map();
+	const file = (map, key, index) => {
+		if (!map.has(key)) map.set(key, []);
+		map.get(key).push(index);
+	};
 	for (const [index, start] of starts.entries()) {
-		if (!start.key) continue;
-		if (!byKey.has(start.key)) byKey.set(start.key, []);
-		byKey.get(start.key).push(index);
+		for (const key of startKeys(start)) {
+			file(start.sub ? nearOnly : byKey, key, index);
+			if (singularKey(key) !== key) file(nearOnly, singularKey(key), index);
+		}
 	}
+	const words = starts.map((start) => [start.name, ...(start.short ? [start.short] : []), ...slashModels(start.name)]
+		.map(nameWords)
+		.filter((list) => list.length <= FUZZY_MAX_WORDS));
 
 	const found = {};
 	const missing = [];
 	for (const entry of entries) {
-		// The first name printed anywhere wins, so a variant falls back on its base item only when it has no text of its own.
-		const keys = [entry.name, ...(entry.aliases ?? nameAliases(entry.name))].map(normalizeName).filter(Boolean);
-		const candidates = byKey.get(keys.find((key) => byKey.has(key))) ?? [];
-		if (!candidates.length) {
-			missing.push(entry.key);
-			continue;
-		}
 		const distance = (index) => {
 			const gap = starts[index].page - entry.page;
 			return gap >= 0 ? gap : -gap + 0.5;
 		};
-		const best = candidates.reduce((a, b) => (distance(b) < distance(a) ? b : a));
-		const text = entryText(pages, starts, best);
+		const near = (index) => starts[index].page >= entry.page - FUZZY_PAGES.before && starts[index].page <= entry.page + FUZZY_PAGES.after;
+		// The first name printed anywhere wins, so a variant falls back on its base item only when it has no text of its own.
+		const names = [entry.name, ...(entry.aliases ?? nameAliases(entry.name, entry.type))];
+		let candidates = [];
+		let exact = false;
+		for (const key of names.map(normalizeName).filter(Boolean)) {
+			exact = byKey.has(key);
+			candidates = byKey.get(key) ?? (nearOnly.get(key) ?? []).filter(near);
+			if (candidates.length) break;
+		}
+		if (!candidates.length) {
+			const base = entry.name.includes(",") ? normalizeName(entry.name.split(",")[0]) : null;
+			const fuzzyNames = names.map((name) => ({ words: nameWords(name), base: normalizeName(name) === base }));
+			candidates = fuzzyCandidates(starts, words, fuzzyNames, entry.page);
+		}
+		if (!candidates.length) candidates = listItemsNear(starts, entry.name, entry.page);
+		if (!candidates.length) {
+			missing.push(entry.key);
+			continue;
+		}
+		const nearest = candidates.reduce((a, b) => (distance(b) < distance(a) ? b : a));
+		const best = listItem(starts, nearest, entry.name) ?? nearest;
+		// A heading found by a looser name is a category's ("Computers", "Missile Launchers"): only its opening words are about the entry.
+		const text = entryText(pages, starts, best, !exact);
 		if (text) found[entry.key] = { page: starts[best].page, text };
 		else missing.push(entry.key);
 	}
@@ -323,22 +603,53 @@ export function findEntries(pages, entries) {
 }
 
 /**
+ * The starts near a page whose words are closest to any of an entry's names.
+ * @param {Start[]} starts
+ * @param {string[][][]} words Each start's names' words.
+ * @param {{words: string[], base: boolean}[]} names The entry's names' words; which is its base item's name.
+ * @param {number} page        The page the entry cites.
+ * @returns {number[]} Start indexes, all equally close.
+ */
+function fuzzyCandidates(starts, words, names, page) {
+	let closest = Infinity;
+	let candidates = [];
+	for (const [index, start] of starts.entries()) {
+		if (start.page < page - FUZZY_PAGES.before || start.page > page + FUZZY_PAGES.after) continue;
+		for (const own of words[index]) {
+			for (const name of names) {
+				// A base item's name doesn't match another variant of it ("Stun gun" in "Stun Gun, Melee").
+				if (name.base && start.name.includes(",")) continue;
+				const apart = wordDistance(name.words, own, name.base);
+				if (apart === null || apart > closest) continue;
+				if (apart < closest) candidates = [];
+				closest = apart;
+				if (!candidates.includes(index)) candidates.push(index);
+			}
+		}
+	}
+	return candidates;
+}
+
+/**
  * The text from one start to whatever ends it.
  * @param {Map<number, Line[]>} pages
  * @param {Start[]} starts In page and line order.
  * @param {number} index
+ * @param {boolean} [intro] A heading's text stops at its first lead-in too.
  * @returns {string}
  */
-function entryText(pages, starts, index) {
+function entryText(pages, starts, index, intro = false) {
 	const from = starts[index];
-	const stop = starts.slice(index + 1).find((next) => ends(from, next) && next.page <= from.page + MAX_EXTRA_PAGES);
+	const stops = (next) => ends(from, next) || (intro && from.kind === "heading" && !next.sub);
+	const stop = starts.slice(index + 1).find((next) => stops(next) && next.page <= from.page + MAX_EXTRA_PAGES);
 	const lines = [];
 	for (let page = from.page; page <= from.page + MAX_EXTRA_PAGES; page++) {
 		const onPage = pages.get(page);
 		if (!onPage) break;
 		// A heading's text starts on the line after it; a lead-in's own line carries its first words.
 		const first = page === from.page ? from.line + (from.kind === "heading" ? from.lines : 0) : 0;
-		const last = stop && stop.page === page ? stop.line : onPage.length;
+		// A wrapped lead-in's name starts on the line above it.
+		const last = stop && stop.page === page ? stop.line - (stop.short ? 1 : 0) : onPage.length;
 		lines.push(...onPage.slice(first, last));
 		if (stop && stop.page === page) break;
 	}
@@ -366,4 +677,149 @@ export function missingLandmarks(pages) {
 export function sourcePage(source) {
 	const match = String(source ?? "").match(/\bp(\d+)/);
 	return match ? Number(match[1]) : null;
+}
+
+/*
+ * Pictures. Most of the book's are frames behind tables and sidebars, or
+ * scenes that aren't about any one entry; the pictures of weapons on the
+ * weapon tables have no caption to say which weapon they are. What can be
+ * tied to an entry is a class's portrait: each core class has a card with its
+ * name on it on its opening pages (p32–53), and each expert class a small
+ * portrait beside its requirements (p67–86).
+ */
+
+/** Packs whose entries get a picture. */
+export const ART_PACKS = Object.freeze(["classes"]);
+
+/**
+ * A class portrait's size as placed on the page, in points: the expert
+ * classes' are about 110 wide, the core classes' cards about 250. Height over
+ * width; an expert class's requirements box beside its portrait is a picture
+ * too, but narrower and flatter.
+ */
+export const PORTRAIT = Object.freeze({ minWidth: 90, maxWidth: 300, minAspect: 0.95, maxAspect: 1.9 });
+
+/**
+ * @typedef {object} PaintedImage
+ * @property {string|null} key    pdf.js's id for it; images shared between pages start "g_".
+ * @property {number} width       In the image's own pixels.
+ * @property {number} height
+ * @property {number[]} box       Where it lands on the page: [left, bottom, right, top] in points.
+ * @property {object} [inline]    An inline image's pixels.
+ */
+
+/**
+ * Multiply two PDF transformation matrices.
+ * @param {number[]} m
+ * @param {number[]} n
+ * @returns {number[]}
+ */
+const multiply = (m, n) => [
+	m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+	m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+	m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]
+];
+
+/**
+ * Every picture a page paints, in drawing order, with where it lands, from
+ * pdf.js's operator list (the transforms are followed through saves,
+ * restores and forms).
+ * @param {number[]} fnArray From `page.getOperatorList()`.
+ * @param {any[]} argsArray
+ * @param {object} OPS pdf.js's operator codes.
+ * @returns {PaintedImage[]}
+ */
+export function paintedImages(fnArray, argsArray, OPS) {
+	let matrix = [1, 0, 0, 1, 0, 0];
+	const saved = [];
+	const images = [];
+	for (const [index, fn] of fnArray.entries()) {
+		const args = argsArray[index];
+		if (fn === OPS.save) saved.push(matrix);
+		else if (fn === OPS.restore) matrix = saved.pop() ?? matrix;
+		else if (fn === OPS.transform) matrix = multiply(matrix, args);
+		else if (fn === OPS.paintFormXObjectBegin) {
+			saved.push(matrix);
+			if (args?.[0]) matrix = multiply(matrix, args[0]);
+		} else if (fn === OPS.paintFormXObjectEnd) matrix = saved.pop() ?? matrix;
+		else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) {
+			const inline = fn === OPS.paintInlineImageXObject;
+			// An image fills the unit square, carried onto the page by the current matrix.
+			const xs = [0, matrix[0], matrix[2], matrix[0] + matrix[2]].map((x) => x + matrix[4]);
+			const ys = [0, matrix[1], matrix[3], matrix[1] + matrix[3]].map((y) => y + matrix[5]);
+			images.push({
+				key: inline ? null : args[0],
+				width: inline ? args[0].width : args[1],
+				height: inline ? args[0].height : args[2],
+				box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+				...(inline ? { inline: args[0] } : {})
+			});
+		}
+	}
+	return images;
+}
+
+/**
+ * Whether a picture is shaped like a class portrait: one page's own (not a
+ * frame shared between pages), about as tall as wide or taller, and of a
+ * portrait's size. Tables' and sidebars' frames are wider or much flatter.
+ * @param {PaintedImage} image
+ * @returns {boolean}
+ */
+export function isPortrait(image) {
+	if (!image.key || image.key.startsWith("g_")) return false;
+	const [width, height] = placedSize(image);
+	const aspect = height / width;
+	return width >= PORTRAIT.minWidth && width <= PORTRAIT.maxWidth && aspect >= PORTRAIT.minAspect && aspect <= PORTRAIT.maxAspect;
+}
+
+/**
+ * @param {PaintedImage} image
+ * @returns {number[]} Its width and height on the page, in points.
+ */
+const placedSize = ({ box }) => [box[2] - box[0], box[3] - box[1]];
+
+/**
+ * A class's portrait: the largest portrait-shaped picture on the page it
+ * cites, or else the page after (a core class's card can face its opening
+ * page).
+ * @param {(page: number) => PaintedImage[]} imagesOn
+ * @param {number} page
+ * @returns {{page: number, image: PaintedImage}|null}
+ */
+export function portraitFor(imagesOn, page) {
+	for (const onPage of [page, page + 1]) {
+		const portraits = (imagesOn(onPage) ?? []).filter(isPortrait);
+		if (!portraits.length) continue;
+		const area = (image) => placedSize(image)[0] * placedSize(image)[1];
+		const image = portraits.reduce((a, b) => (area(b) > area(a) ? b : a));
+		return { page: onPage, image };
+	}
+	return null;
+}
+
+/** pdf.js's pixel layouts (its ImageKind). */
+const IMAGE_KIND = Object.freeze({ GRAYSCALE_1BPP: 1, RGB_24BPP: 2, RGBA_32BPP: 3 });
+
+/**
+ * Pixels ready for `ImageData`, keeping any transparency. pdf.js hands back
+ * RGBA for images with a soft mask and RGB for the rest (as
+ * mythic-bastionland-pwd/module/rules/book-art.js reads them).
+ * @param {{width: number, height: number, data: Uint8ClampedArray, kind?: number}} image
+ * @returns {Uint8ClampedArray|null} Null for a layout this can't read.
+ */
+export function rgbaPixels({ width, height, data, kind }) {
+	const count = width * height;
+	if (!data || !count) return null;
+	const resolved = kind ?? (data.length === count * 4 ? IMAGE_KIND.RGBA_32BPP : IMAGE_KIND.RGB_24BPP);
+	if (resolved === IMAGE_KIND.RGBA_32BPP && data.length === count * 4) return new Uint8ClampedArray(data);
+	if (resolved !== IMAGE_KIND.RGB_24BPP || data.length !== count * 3) return null;
+	const out = new Uint8ClampedArray(count * 4);
+	for (let pixel = 0; pixel < count; pixel++) {
+		out[pixel * 4] = data[pixel * 3];
+		out[pixel * 4 + 1] = data[pixel * 3 + 1];
+		out[pixel * 4 + 2] = data[pixel * 3 + 2];
+		out[pixel * 4 + 3] = 255;
+	}
+	return out;
 }

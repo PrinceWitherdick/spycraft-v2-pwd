@@ -8,6 +8,7 @@
 	{{#if bookText}}
 	<details class="spycraft-book-text">
 		<summary>{{localize "spycraft.importer.fromTheBook" page=bookText.page}}</summary>
+		{{#if bookText.art}}<img class="spycraft-book-text__art" src="{{bookText.art}}" alt="{{item.name}}">{{/if}}
 		<div class="spycraft-book-text__body">{{bookText.text}}</div>
 	</details>
 	{{/if}}

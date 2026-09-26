@@ -1,7 +1,15 @@
+import { paintedImages, rgbaPixels } from "../rules/book-text.js";
+
 /**
  * Foundry's own copy of pdf.js, as mythic-bastionland-pwd/module/book-art/pdf.js
  * loads it. The user's PDF is read in their browser and never uploaded.
  */
+
+/** How long to wait for pdf.js to hand over one decoded picture. */
+const RESOLVE_TIMEOUT_MS = 30_000;
+
+/** WebP quality for saved pictures. */
+const WEBP_QUALITY = 0.9;
 
 let pdfjsPromise = null;
 
@@ -28,7 +36,12 @@ function loadPdfjs() {
  */
 export async function openPdf(file) {
 	const pdfjs = await loadPdfjs();
-	const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+	const task = pdfjs.getDocument({
+		data: new Uint8Array(await file.arrayBuffer()),
+		isEvalSupported: false,
+		// Without OffscreenCanvas pdf.js hands back raw pixels instead of an ImageBitmap.
+		isOffscreenCanvasSupported: false
+	});
 	try {
 		return await task.promise;
 	} catch (error) {
@@ -49,5 +62,61 @@ export async function pageItems(pdf, number) {
 		return (await page.getTextContent()).items;
 	} finally {
 		page.cleanup();
+	}
+}
+
+/**
+ * The pictures a page paints, with where they land. Call `page.cleanup()`
+ * when done with it.
+ * @param {object} pdf
+ * @param {number} number
+ * @returns {Promise<{page: object, images: import("../rules/book-text.js").PaintedImage[]}>}
+ */
+export async function pagePictures(pdf, number) {
+	const { OPS } = await loadPdfjs();
+	const page = await pdf.getPage(number);
+	const { fnArray, argsArray } = await page.getOperatorList();
+	return { page, images: paintedImages(fnArray, argsArray, OPS) };
+}
+
+/**
+ * A picture's decoded pixels. pdf.js keeps pictures shared between pages in
+ * `commonObjs` under a `g_` id.
+ * @param {object} page
+ * @param {import("../rules/book-text.js").PaintedImage} image
+ * @returns {Promise<object>}
+ */
+function resolveImage(page, image) {
+	if (image.inline) return Promise.resolve(image.inline);
+	const pool = image.key.startsWith("g_") ? page.commonObjs : page.objs;
+	if (pool.has(image.key)) return Promise.resolve(pool.get(image.key));
+	let timer;
+	return Promise.race([
+		new Promise((resolve) => pool.get(image.key, resolve)),
+		new Promise((_resolve, reject) => {
+			timer = setTimeout(() => reject(new Error(`Timed out waiting for image ${image.key}`)), RESOLVE_TIMEOUT_MS);
+		})
+	]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * A picture as a WebP file (PNG where the browser can't write WebP).
+ * @param {object} page
+ * @param {import("../rules/book-text.js").PaintedImage} image
+ * @returns {Promise<Blob|null>} Null when it can't be read.
+ */
+export async function pictureBlob(page, image) {
+	const decoded = await resolveImage(page, image);
+	const pixels = rgbaPixels(decoded ?? {});
+	if (!pixels) return null;
+	const canvas = document.createElement("canvas");
+	canvas.width = decoded.width;
+	canvas.height = decoded.height;
+	try {
+		canvas.getContext("2d").putImageData(new ImageData(pixels, decoded.width, decoded.height), 0, 0);
+		return await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
+	} finally {
+		canvas.width = 0;
+		canvas.height = 0;
 	}
 }

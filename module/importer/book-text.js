@@ -1,15 +1,18 @@
 import { t, warn } from "../i18n.js";
-import { EXPECTED_PAGES, LANDMARKS, findEntries, missingLandmarks, pageLines, sourcePage } from "../rules/book-text.js";
+import {
+	ART_PACKS, EXPECTED_PAGES, LANDMARKS, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
+} from "../rules/book-text.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
-import { openPdf, pageItems } from "./pdf.js";
+import { openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
 
 /**
  * The optional importer (docs/LEGAL.md): the GM picks their own copy of the
  * rulebook, it's read in their browser, and the book's own text for each
- * compendium entry is saved to a file in the Data folder, outside `systems/`,
- * where an update can't touch it. Item sheets then show it under "From the
- * book". Nothing it produces is part of the system or its repository.
+ * compendium entry, and each class's portrait, are saved in the Data folder,
+ * outside `systems/`, where an update can't touch them. Item sheets then show
+ * them under "From the book". Nothing it produces is part of the system or
+ * its repository.
  */
 
 /** Folder under Data the text goes to. Foundry serves Data, so anyone signed in could fetch it; the dialog says so. */
@@ -17,6 +20,9 @@ export const BOOK_DIR = `${SYSTEM_ID}-book`;
 
 /** The saved file's name. */
 export const BOOK_FILE = "book-text.json";
+
+/** Folder under BOOK_DIR the pictures go to. */
+export const ART_DIR = `${BOOK_DIR}/art`;
 
 /** Packs whose entries have text worth reading. The NPCs' stat blocks are already in their sheets. */
 export const TEXT_PACKS = Object.freeze(["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"]);
@@ -29,12 +35,12 @@ export function registerBookText() {
 /** Stops a second import starting while one runs. */
 let running = false;
 
-/** The loaded text, by "<pack>.<id>". @type {Promise<Map<string, {page: number, text: string}>>|null} */
+/** The loaded text, by "<pack>.<id>". @type {Promise<Map<string, {page: number, text: string, art?: string}>>|null} */
 let loaded = null;
 
 /**
  * The saved text, fetched once per client. An empty map when there's none.
- * @returns {Promise<Map<string, {page: number, text: string}>>}
+ * @returns {Promise<Map<string, {page: number, text: string, art?: string}>>}
  */
 export function bookText() {
 	loaded ??= (async () => {
@@ -78,7 +84,7 @@ export function bookKey(item) {
 /**
  * The book's text for an item, if the importer found it.
  * @param {Item} item
- * @returns {Promise<{page: number, text: string}|null>}
+ * @returns {Promise<{page: number, text: string, art?: string}|null>}
  */
 export async function bookTextFor(item) {
 	const key = bookKey(item);
@@ -121,7 +127,7 @@ async function wantedEntries() {
 		const index = await pack.getIndex({ fields: ["system.source"] });
 		for (const entry of index) {
 			const page = sourcePage(entry.system?.source);
-			if (page) entries.push({ key: `${name}.${entry._id}`, name: entry.name, page });
+			if (page) entries.push({ key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type });
 		}
 	}
 	return entries;
@@ -186,6 +192,8 @@ export async function importBookText() {
 		const entries = await wantedEntries();
 		const { found } = findEntries(pages, entries);
 		const count = Object.keys(found).length;
+		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(entry.key.split(".")[0])));
+		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
 		const saved = await saveText({ entries: found, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version });
 		if (!saved) {
 			ui.notifications.error(t("spycraft.importer.saveFailed"));
@@ -200,17 +208,66 @@ export async function importBookText() {
 }
 
 /**
+ * Make a folder under Data, if it isn't there.
+ * @param {string} path
+ */
+async function makeFolder(path) {
+	try {
+		await foundry.applications.apps.FilePicker.implementation.createDirectory("data", path, {});
+	} catch {
+		// Already there, or the upload will fail and say so.
+	}
+}
+
+/**
+ * Save each class's portrait (portraitFor) to ART_DIR. A picture that can't
+ * be read or saved is skipped.
+ * @param {object} pdf
+ * @param {import("../rules/book-text.js").EntryWanted[]} entries
+ * @returns {Promise<Record<string, {art: string, page: number}>>} Saved paths and the pages they're on, by entry key.
+ */
+async function savePortraits(pdf, entries) {
+	if (!entries.length) return {};
+	await makeFolder(BOOK_DIR);
+	await makeFolder(ART_DIR);
+	const opened = new Map();
+	const open = async (number) => {
+		if (number < 1 || number > pdf.numPages) return null;
+		if (!opened.has(number)) opened.set(number, await pagePictures(pdf, number).catch(() => null));
+		return opened.get(number);
+	};
+	const saved = {};
+	try {
+		for (const entry of entries) {
+			await open(entry.page);
+			await open(entry.page + 1);
+			const portrait = portraitFor((number) => opened.get(number)?.images ?? [], entry.page);
+			if (!portrait) continue;
+			try {
+				const blob = await pictureBlob(opened.get(portrait.page).page, portrait.image);
+				if (!blob) continue;
+				const name = `${entry.key}.${blob.type === "image/webp" ? "webp" : "png"}`;
+				const result = await foundry.applications.apps.FilePicker.implementation.upload("data", ART_DIR, new File([blob], name, { type: blob.type }), {}, { notify: false });
+				// A cache-busting query shows a new import's picture where an old one was cached.
+				if (result?.path) saved[entry.key] = { art: `${result.path}?v=${Date.now()}`, page: portrait.page };
+			} catch (error) {
+				console.error(`${SYSTEM_ID} | Couldn't save the picture for ${entry.name}`, error);
+			}
+		}
+	} finally {
+		for (const pictures of opened.values()) pictures?.page.cleanup();
+	}
+	return saved;
+}
+
+/**
  * Save the text and point the world at it.
  * @param {object} data
  * @returns {Promise<string|null>} The saved path.
  */
 async function saveText(data) {
 	const FilePicker = foundry.applications.apps.FilePicker.implementation;
-	try {
-		await FilePicker.createDirectory("data", BOOK_DIR, {});
-	} catch {
-		// Already there, or the upload will fail and say so.
-	}
+	await makeFolder(BOOK_DIR);
 	let path = null;
 	try {
 		const result = await FilePicker.upload("data", BOOK_DIR, new File([JSON.stringify(data)], BOOK_FILE, { type: "application/json" }), {}, { notify: false });
