@@ -30,7 +30,9 @@ export const SETTINGS = Object.freeze({
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
-	bookMacroSeeded: "bookMacroSeeded"
+	bookMacroSeeded: "bookMacroSeeded",
+	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
+	agentsLinked: "agentsLinked"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -112,6 +114,7 @@ export function registerSettings() {
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 }
 
 /**

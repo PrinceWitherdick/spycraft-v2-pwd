@@ -552,6 +552,9 @@
     "dossier": {
       "unnamed": "{type} {number}"
     },
+    "migration": {
+      "agentTokensKept": "Agents' tokens are now linked to their sheets. {count} placed agent token(s) hold changes of their own and were left unlinked; link them from the token's configuration once those changes don't matter."
+    },
     "warnings": {
       "contactsOver": "Contacts from Networking and their improvements come to {spent}, but Networking gives {allowed} (1 at Level 1, then 1 per 4 ranks).",
       "contactPeople": "{name} knows more consultants and specialists than its grade allows, or one above its grade.",

@@ -63,6 +63,7 @@ import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.j
 import { ContactModel, SubplotModel } from "./module/data-models/dossier.js";
 import { callContact, registerContacts } from "./module/actions/contacts.js";
 import { migrateDossiers } from "./module/actions/dossier.js";
+import { linkAgentTokens } from "./module/actions/link-agents.js";
 import {
 	AmmunitionModel,
 	ArmorModel,
@@ -210,6 +211,8 @@ Hooks.once("init", () => {
 
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());
+// Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
+Hooks.once("ready", () => linkAgentTokens());
 
 // The GC's action dice panel and group checks sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {
