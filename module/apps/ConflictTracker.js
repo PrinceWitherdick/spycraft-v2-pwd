@@ -654,7 +654,8 @@ export class ConflictTracker extends SingletonApp {
 		const picker = this.element.querySelector(".spycraft-conflict__picker");
 		const counts = Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
 		const spendSmash = Boolean(picker.querySelector("[name=spendSmash]")?.checked);
-		const room = picker.querySelector("[name=room]")?.value || null;
+		// Not "room": that's the Room Advantage's own count input.
+		const room = picker.querySelector("[name=roomGrade]")?.value || null;
 		const smashInstead = Number(picker.querySelector("[name=smashInstead]")?.value) || 0;
 		const impactTarget = picker.querySelector("[name=impactTarget]")?.value ?? "";
 		await conflictAction("advantages", { id: this.selected, choices: counts, spendSmash, room, smashInstead, impactTarget });

@@ -175,7 +175,7 @@
 			{{/each}}
 		</ul>
 		{{#if smash}}<label><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
-		{{#if roomOptions}}<label>{{localize "spycraft.conflict.roomTo"}} <select name="room">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+		{{#if roomOptions}}<label>{{localize "spycraft.conflict.roomTo"}} <select name="roomGrade">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
 		{{#if smashInstead}}<label>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
 		{{#if impactOptions}}<label>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
 		<button type="button" data-action="applyAdvantages"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>

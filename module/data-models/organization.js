@@ -80,6 +80,15 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 		};
 	}
 
+	/**
+	 * The parent organization's id. Read it here, not as `system.parent`: DataModel#parent (the
+	 * actor) shadows the stored field of that name, which lives only in the source.
+	 * @returns {string}
+	 */
+	get parentId() {
+		return this._source.parent ?? "";
+	}
+
 	/** @returns {boolean} Not a character: it never rolls, and gives a side its Ratings (p391). */
 	get isCharacter() {
 		return false;

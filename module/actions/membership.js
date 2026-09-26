@@ -34,7 +34,7 @@ export const membersOf = (organization) => game.actors.filter((actor) => actor.s
  * @returns {Actor[]} The organizations that answer to it (p396).
  */
 export const subsidiariesOf = (organization) => game.actors.filter((actor) => actor.type === "organization"
-	&& actor.system.parent === organization.id);
+	&& actor.system.parentId === organization.id);
 
 /**
  * The organizations this user can see, as choices for a select.

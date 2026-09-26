@@ -113,10 +113,11 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 		const actor = this.actor;
 		const system = actor.system;
 		const fixed = lists();
-		const parent = organizationById(system.parent);
+		const parent = organizationById(system.parentId);
 		return Object.assign(context, {
 			actor,
 			system,
+			parentId: system.parentId,
 			isGM: game.user.isGM,
 			...fixed,
 			header: {
