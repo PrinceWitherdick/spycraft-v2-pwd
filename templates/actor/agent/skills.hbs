@@ -7,6 +7,25 @@
 		<p class="spycraft-summary">
 			<span class="{{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
 		</p>
+		{{!-- Each Career Level's points buy ranks at its own class's prices (p66). --}}
+		{{#if skillSpending.hasLevels}}
+		<div class="spycraft-skill-spending">
+			<label data-tooltip="{{localize 'spycraft.agent.spendLevelHint'}}">
+				{{localize "spycraft.agent.spendLevel"}}
+				<select data-skill-level aria-label="{{localize 'spycraft.agent.spendLevel'}}">
+					{{selectOptions skillSpending.options selected=skillSpending.index valueAttr="value" labelAttr="label"}}
+				</select>
+			</label>
+			<span class="{{#if skillSpending.over}}spycraft-hint--bad{{/if}}">{{skillSpending.line}}</span>
+			{{#if skillSpending.canRespread}}{{#if editable}}
+			<button type="button" class="spycraft-button" data-action="respreadRanks" data-tooltip="{{localize 'spycraft.agent.respreadRanksHint'}}">
+				<i class="fa-solid fa-shuffle" inert></i> {{localize "spycraft.agent.respreadRanks"}}
+			</button>
+			{{/if}}{{/if}}
+		</div>
+		{{else}}
+		<p class="spycraft-hint">{{localize "spycraft.agent.noSkillLevel"}}</p>
+		{{/if}}
 		<table class="spycraft-table spycraft-grid-table spycraft-skills">
 			<thead>
 				<tr>
@@ -16,6 +35,7 @@
 					<th scope="col" data-tooltip="{{localize 'spycraft.agent.capHint'}}">{{localize "spycraft.agent.cap"}}</th>
 					<th scope="col">{{localize "spycraft.agent.bonus"}}</th>
 					<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHereHint'}}">{{localize "spycraft.agent.boughtHere" level=skillSpending.careerLevel}}</th>
 					<th scope="col" data-tooltip="{{localize 'spycraft.agent.miscHint'}}">{{localize "spycraft.agent.misc"}}</th>
 					<th scope="col">{{localize "spycraft.agent.error"}}</th>
 					<th scope="col">{{localize "spycraft.agent.threat"}}</th>
@@ -37,7 +57,8 @@
 					<td>{{attributes}}</td>
 					<td>{{resultCap}}</td>
 					<td class="spycraft-strong">{{bonus}}</td>
-					<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.ranks" value="{{ranks}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}"></td>
+					<td class="spycraft-strong {{#if overMax}}spycraft-hint--bad{{/if}}">{{ranks}}</td>
+					<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" data-skill-bought="{{key}}" value="{{boughtHere}}" min="0" step="1" {{#unless @root.skillSpending.hasLevels}}disabled{{/unless}} aria-label="{{label}}: {{localize 'spycraft.agent.boughtHere' level=@root.skillSpending.careerLevel}}"></td>
 					<td><input type="number" name="system.skills.{{key}}.misc" value="{{misc}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.misc'}}"></td>
 					<td>{{errorRange}}</td>
 					<td>{{threatRange}}</td>

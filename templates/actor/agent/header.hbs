@@ -45,6 +45,12 @@
 				<span class="spycraft-line__value">{{header.speed}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.baseSpeed"}}</span>
 			</div>
+			<label class="spycraft-line" data-tooltip="{{localize 'spycraft.agent.sizeHint'}}">
+				<span class="spycraft-line__value">
+					<select name="system.size">{{selectOptions header.sizeOptions selected=system.size valueAttr="value" labelAttr="label"}}</select>
+				</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.size"}}</span>
+			</label>
 		</div>
 	</header>
 	{{#if header.warnings.length}}

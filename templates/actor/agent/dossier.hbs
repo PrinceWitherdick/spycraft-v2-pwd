@@ -45,6 +45,32 @@
 				<span class="spycraft-line__value">{{#if dossier.campaignQualities}}{{dossier.campaignQualities}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noCampaignQualities"}}</span>{{/if}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.campaignQualities"}}</span>
 			</div>
+			{{#with dossier.campaign}}
+			{{#if nature}}
+			<label class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">
+				<select name="system.nature">{{selectOptions nature.options selected=nature.selected localize=true}}</select>
+				<span class="spycraft-line__caption">{{localize "spycraft.campaign.nature"}}</span>
+			</label>
+			{{/if}}
+			{{#if modular}}
+			<label class="spycraft-line" data-tooltip="{{modular.hint}}">
+				<input type="number" name="system.modularFeats" value="{{modular.value}}" step="1">
+				<span class="spycraft-line__caption">{{localize "spycraft.campaign.modularFeats"}}</span>
+			</label>
+			{{/if}}
+			{{#if featPurchase}}
+			<div class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.featPurchaseHint'}}">
+				<span class="spycraft-line__value">{{featPurchase.bought}} <button type="button" data-action="buyFeat"><i class="fa-solid fa-coins" inert></i> {{localize "spycraft.campaign.buyFeat"}}</button></span>
+				<span class="spycraft-line__caption">{{localize "spycraft.campaign.purchasedFeats"}}</span>
+			</div>
+			{{/if}}
+			{{#if cakewalk}}
+			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.campaign.cakewalkHint'}}">
+				<multi-select name="system.cakewalkChecks">{{selectOptions cakewalk.options selected=cakewalk.selected valueAttr="value" labelAttr="label"}}</multi-select>
+				<span class="spycraft-line__caption">{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}</span>
+			</div>
+			{{/if}}
+			{{/with}}
 		</div>
 	</section>
 
@@ -56,36 +82,48 @@
 			<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}}</span>
 		</h2>
 		<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
+		<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.interests.hint'}}">{{dossier.interestLine}}</p>
 	</section>
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
 			{{localize "spycraft.agent.subplotsTitle"}}
 			<span class="spycraft-muted{{#if dossier.subplotsOver}} spycraft-hint--bad{{/if}}">{{dossier.subplotLine}}</span>
-			{{#if editable}}<a class="spycraft-icon" data-action="addRow" data-list="subplots" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+			{{#if editable}}<a class="spycraft-icon" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
 		</h2>
-		<table class="spycraft-table spycraft-grid-table spycraft-rows">
+		<table class="spycraft-table spycraft-grid-table spycraft-rows spycraft-subplots">
 			<thead>
 				<tr>
 					<th scope="col">{{localize "spycraft.agent.subplot"}}</th>
+					<th scope="col">{{localize "spycraft.subplot.status"}}</th>
 					<th scope="col">{{localize "spycraft.agent.completed"}}</th>
-					<th scope="col"><span class="sr-only">{{localize "spycraft.agent.delete"}}</span></th>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.subplot.actions"}}</span></th>
 				</tr>
 			</thead>
 			<tbody>
-				{{#each dossier.subplots}}
-				<tr>
-					<td><input type="text" name="system.subplots.{{index}}.name" value="{{name}}" autocomplete="off" aria-label="{{localize 'spycraft.agent.subplot'}}"></td>
+				{{#each dossier.subplotItems}}
+				<tr data-item-id="{{id}}">
 					<td>
-						<input type="checkbox" name="system.subplots.{{index}}.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}">
-						{{!-- Array rows are saved whole, so the award mark rides along. --}}
-						<input type="hidden" name="system.subplots.{{index}}.awarded" value="{{#if awarded}}true{{else}}false{{/if}}" data-dtype="Boolean">
-						{{#if awarded}}<i class="fa-solid fa-coins spycraft-muted" data-tooltip="{{localize 'spycraft.agent.subplotAwarded'}}" aria-label="{{localize 'spycraft.agent.subplotAwarded'}}"></i>{{/if}}
+						<a data-action="editItem">{{name}}</a> <span class="spycraft-muted">({{kind}})</span>
+						<div class="spycraft-muted spycraft-subplots__summary">{{summary}}</div>
 					</td>
-					<td>{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteRow" data-list="subplots" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}</td>
+					<td>
+						{{#if @root.dossier.isGM}}
+						<a class="spycraft-tag{{#if active}} spycraft-tag--on{{/if}}" data-action="toggleSubplot" data-tooltip="{{localize 'spycraft.subplot.toggleHint'}}">{{#if active}}{{localize "spycraft.subplot.active"}}{{else}}{{localize "spycraft.subplot.inactive"}}{{/if}}</a>
+						{{#if active}}<a class="spycraft-tag" data-action="raiseSubplot" data-tooltip="{{localize 'spycraft.subplot.raiseHint'}}">{{raiseLabel}}</a>{{/if}}
+						{{else if showActive}}
+						<span class="spycraft-tag spycraft-tag--on">{{localize "spycraft.subplot.active"}}</span>
+						{{/if}}
+						{{#if failed}}<span class="spycraft-tag">{{localize "spycraft.subplot.failed"}}</span>{{/if}}
+					</td>
+					<td><input type="checkbox" data-item-field="system.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+					<td class="spycraft-row-actions">
+						{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{localize 'spycraft.subplot.roll'}}" aria-label="{{localize 'spycraft.subplot.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></a>{{/if}}
+						{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
+					</td>
 				</tr>
 				{{else}}
-				<tr><td colspan="3" class="spycraft-placeholder">{{localize "spycraft.agent.noSubplots"}}</td></tr>
+				<tr><td colspan="4" class="spycraft-placeholder">{{localize "spycraft.agent.noSubplots"}}</td></tr>
 				{{/each}}
 			</tbody>
 		</table>
@@ -94,29 +132,38 @@
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
 			{{localize "spycraft.agent.contacts"}}
-			{{#if editable}}<a class="spycraft-icon" data-action="addRow" data-list="contacts" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+			<span class="spycraft-muted{{#if dossier.contactsOver}} spycraft-hint--bad{{/if}}">{{dossier.contactLine}}</span>
+			{{#if editable}}<a class="spycraft-icon" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
 		</h2>
 		<p class="spycraft-hint">{{localize "spycraft.agent.contactsHint"}}</p>
-		{{#each dossier.contacts}}
-		<table class="spycraft-table spycraft-contact">
+		{{#each dossier.contactItems}}
+		<table class="spycraft-table spycraft-contact" data-item-id="{{id}}">
 			<thead>
 				<tr>
 					<th scope="colgroup" colspan="2">
-						{{title}}
-						{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteRow" data-list="contacts" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
+						<a data-action="editItem">{{name}}</a>
+						<span class="spycraft-muted">{{grade}}{{#if circle}} · {{circle}}{{/if}}</span>
+						{{#if status}}<span class="spycraft-hint--bad">{{status}}</span>{{/if}}
+						{{#if @root.editable}}<a class="spycraft-icon" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
 					</th>
 				</tr>
 			</thead>
 			<tbody>
+				{{#each people}}
 				<tr>
-					<th scope="row">{{localize "spycraft.sheet.name"}}</th>
-					<td><input type="text" name="system.contacts.{{index}}.name" value="{{name}}" autocomplete="off" aria-label="{{title}}: {{localize 'spycraft.sheet.name'}}"></td>
+					<td>{{label}}</td>
+					<td class="spycraft-row-actions">
+						{{#if ready}}
+						<button type="button" data-action="directContact" data-index="{{index}}"{{#unless @root.editable}} disabled{{/unless}}><i class="fa-solid fa-handshake" inert></i> {{localize "spycraft.contacts.direct"}}</button>
+						{{else if done}}
+						<span class="spycraft-muted">{{localize "spycraft.contacts.withdrawn"}}</span>
+						{{else}}
+						<button type="button" data-action="callContact" data-index="{{index}}"{{#unless callable}} disabled{{else}}{{#unless @root.editable}} disabled{{/unless}}{{/unless}}><i class="fa-solid fa-phone" inert></i> {{localize "spycraft.contacts.call"}}</button>
+						{{/if}}
+					</td>
 				</tr>
-				{{#each grades}}
-				<tr>
-					<th scope="row">{{label}}</th>
-					<td><input type="text" name="system.contacts.{{../index}}.{{key}}" value="{{value}}" autocomplete="off" aria-label="{{../title}}: {{label}}"></td>
-				</tr>
+				{{else}}
+				<tr><td colspan="2" class="spycraft-placeholder">{{localize "spycraft.contacts.noPeople"}}</td></tr>
 				{{/each}}
 			</tbody>
 		</table>

@@ -26,7 +26,7 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
-import { ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_SOURCES } from "../module/rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_MODES, PICK_SOURCES } from "../module/rules/gear.js";
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
@@ -36,7 +36,9 @@ import { CONDITIONS } from "../module/rules/conditions.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
 import { FLUID_EVENTS, INITIATIVE_MODES } from "../module/rules/initiative.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, NPC_GRADES } from "../module/rules/npc.js";
-import { NATURAL_ATTACKS, NPC_QUALITIES, QUALITY_RESTRICTIONS, SEEK_TARGETS, TERRAINS, VILLAIN_RANKS } from "../module/rules/npc-qualities.js";
+import {
+	ANIMAL_COMMANDS, NATURAL_ATTACKS, NPC_QUALITIES, QUALITY_RESTRICTIONS, SEEK_TARGETS, TERRAINS, VILLAIN_RANKS
+} from "../module/rules/npc-qualities.js";
 import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
 import {
@@ -49,6 +51,8 @@ import {
 	ACCOMPLISHMENT, CROSSROADS_ORDER, EXPOSURE, GEAR_RESTRICTIONS, OBJECTIVE_TYPES, SCRIPTED, SECURITY_DEVICES
 } from "../module/rules/mission.js";
 import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
+import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/contacts.js";
+import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
@@ -71,7 +75,7 @@ const NPC_WARNINGS = [
 ];
 
 // What a failed save can do (module/actions/damage.js), and why Press may be refused (module/actions/initiative.js).
-const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind", "coverFire"];
+const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind", "coverFire", "presence"];
 
 // Rules the ammunition leaves to the table, and loads it can't take (module/actions/ammo.js).
 const AMMO_REMINDERS = [
@@ -87,6 +91,7 @@ const CONFLICT_FIELDS = [
 	"room", "ships", "smashSide", "smashPoints", "approach", "access", "security", "priorBackDoor", "silhouettes", "backDoor",
 	"contactMinutes", "force", "risk", "repeat", "situation", "hope", "duress", "incentive", "moneyDoublings", "clues", "radius",
 	"authority", "notoriety", "publicity", "fakeOuts", "label", "roller", "bonus", "acceleration", "turning", "top", "chaseClass", "mode",
+	"helpers", "reserve", "combat",
 	"computer", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
 ];
 const CONFLICT_MODIFIERS = [
@@ -154,6 +159,9 @@ describe("localization", () => {
 		...under("group.teamRoller", TEAM_NEEDS),
 		...under("gearCategories", Object.keys(GEAR_CATEGORIES)),
 		...under("pickSources", ["none", ...PICK_SOURCES]),
+		...under("pickModes", PICK_MODES.map((mode) => mode || "whole")),
+		...under("gear.payments", AMMO_PAYMENTS),
+		...under("gear.paidIn", AMMO_PAYMENTS),
 		...under("weaponCategories", Object.keys(WEAPON_CATEGORIES)),
 		...under("fireModes", Object.keys(FIRE_MODES)),
 		...under("vehicleTypes", VEHICLE_TYPES),
@@ -204,7 +212,9 @@ describe("localization", () => {
 		...under("npc.naturalAttacks", Object.keys(NATURAL_ATTACKS)),
 		...under("npc.villains", ["standard", ...VILLAIN_RANKS]),
 		...under("npc.equipmentKinds", EQUIPMENT_KINDS),
-		...under("npc.rewardParts", ["base", "gear", "qualities", "floored", "total", "mission"]),
+		...under("npc.rewardParts", ["base", "gear", "qualities", "floored", "total", "mission", "reputation", "perScene"]),
+		...under("npc.commands", Object.keys(ANIMAL_COMMANDS).filter((key) => ANIMAL_COMMANDS[key] === "task")),
+		...under("npc.commands", [...new Set(Object.values(ANIMAL_COMMANDS).filter((command) => command !== "task"))]),
 		...under("npc.derivedQualities", ["feat", "specialty", "talented", "attributes", "skilled"]),
 		// Dramatic Conflicts (M7).
 		...under("conflict.types", CONFLICT_KEYS),
@@ -240,6 +250,10 @@ describe("localization", () => {
 		...under("conflict.modes", Object.keys(CHASE_MODES)),
 		...under("conflict.stats", REQUIREMENT_STATS),
 		...under("conflict.requires.software", SOFTWARE),
+		...under("conflict.pursuits", ["single", "chain", "hunters"]),
+		...under("conflict.pursuitOrder", ["chain", "hunters"]),
+		...under("conflict.help", ["pass", "fail"]),
+		...under("conflict.changes", ["cover", "coverBlown", "coverNew", "disposition", "memory", "brainwashed", "files", "relocate", "raid"]),
 		// Game Control tools (M8).
 		...Object.keys(CAMPAIGN_QUALITIES).flatMap((key) => under(`campaign.qualities.${key}`, ["name", "text"])),
 		...under("campaign.genres", Object.keys(GENRES)),
@@ -268,7 +282,16 @@ describe("localization", () => {
 		...under("organization.siteRequests", Object.keys(SITES)),
 		...under("organization.pools", ["none", ...AGENCY_POOLS.map((pool) => pool.key)]),
 		...under("organization.warnings", ORGANIZATION_WARNINGS),
-		...under("organization", MEMBERSHIP_LINES)
+		...under("organization", MEMBERSHIP_LINES),
+		// Subplots, contacts and Interests (module/sheets/dossier-context.js, module/actions/contacts.js).
+		...under("subplot.kinds", Object.keys(SUBPLOT_KINDS)),
+		...under("subplot.hints", Object.keys(SUBPLOT_KINDS)),
+		...under("contacts.sources", CONTACT_SOURCES),
+		...under("contacts.circles", ["none", ...Object.keys(CONTACT_CIRCLES)]),
+		...under("contacts.kinds", ["unchosen", ...PERSON_KINDS]),
+		...under("contacts.availability", ["available", "scene", "mission"]),
+		...under("contacts.unavailable", ["scene", "mission"]),
+		...under("interests.uses", ["boost", "shared"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
@@ -276,7 +299,7 @@ describe("localization", () => {
 		"spycraft.agent.tabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
-		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.organization.tabs",
+		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites"
 	]);
 

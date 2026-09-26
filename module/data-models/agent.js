@@ -2,11 +2,19 @@ import { activeCampaign } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
+import { SIZE_ORDER } from "../rules/gear-codes.js";
+import { spreadRanks } from "../rules/skills.js";
+import { contactAllowance } from "../rules/contacts.js";
+import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
-import { HEALTH_TRACKS, countField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import {
+	HEALTH_TRACKS, attributeDamageField, countField, exposureField, healthUpdate, htmlField, injuriesField, signedField, textField
+} from "./fields.js";
 import { membershipField } from "./organization.js";
+import { natureField, personalShiftsField } from "./campaign-fields.js";
+import { historicalCaliber } from "../rules/campaign-qualities.js";
 
 const fields = foundry.data.fields;
 
@@ -93,10 +101,15 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// Critical injuries still healing (Table 5.5, p334): missions left (0 heals at the scene's end),
 			// and the attribute an internal rupture or brain damage lowered.
 			injuries: injuriesField(),
+			// Attribute damage (p19), and the cold and heat still being endured, which deal it (p336, p339).
+			attributeDamage: attributeDamageField(),
+			exposure: exposureField(),
 			skills: new fields.SchemaField(Object.fromEntries(Object.entries(SKILLS).map(([key, { focus }]) => [
 				key,
 				new fields.SchemaField({
-					ranks: countField(),
+					// Ranks bought at each Career Level, Level 1 first: that level's class prices them (p66).
+					// The total, `ranks`, is derived.
+					bought: new fields.ArrayField(countField()),
 					misc: signedField(),
 					...(focus ? { focuses: tagsField(), fortes: fortesField() } : {})
 				})
@@ -104,9 +117,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			proficiencyFortes: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			interests: tagsField(),
+			// Interest bonuses taken this session, up to the starting action dice (p55); a new session clears it.
+			interestUses: countField(),
 			// The description step (p14, p62–63): all free text, since none of it feeds a rule.
 			details: new fields.SchemaField(Object.fromEntries(AGENT_DETAILS.map((key) => [key, textField()]))),
-			// Subplots (p55–61); the active limit is derived from Career Level.
+			// Subplots (p55–61) from before they were items (module/data-models/dossier.js). The GM's client moves
+			// them to items when the world loads (module/actions/dossier.js); until then they still count.
 			subplots: new fields.ArrayField(new fields.SchemaField({
 				name: textField(),
 				completed: new fields.BooleanField({ initial: false }),
@@ -117,7 +133,22 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			crossroads: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...CROSSROADS_ORDER] }),
 			// Consecutive missions spent targeted for liquidation (p442).
 			liquidationMissions: countField(),
-			// Contacts (p459–461): who they are, and what they offer at each grade reached.
+			// Medium unless the GC says otherwise: Size scales carrying capacity and changes Defense and attacks (p219, p351).
+			size: new fields.StringField({ required: true, initial: "M", choices: SIZE_ORDER }),
+			// The Career Level when the last mission paid out; 1 level may follow before the next, 2 under
+			// fast growth (p29, p409). Null before the first mission.
+			missionLevel: new fields.NumberField({ required: true, nullable: true, integer: true, min: 0, initial: null }),
+			// Campaign qualities' records (p408–410): black and white's nature; modular's feats bought (positive) or
+			// feat choices given up (negative) at creation; feats bought under feat purchase; this mission's
+			// cakewalk checks, as "skill.check" keys.
+			nature: natureField(),
+			modularFeats: signedField(),
+			purchasedFeats: countField(),
+			cakewalkChecks: new fields.SetField(new fields.StringField({ required: true, blank: false })),
+			// Shifts toward others that a player character has instead of a disposition, until the scene ends (p460).
+			personalShifts: personalShiftsField(),
+			// Contacts (p459–461) from before they were items: who they are, and what they offer at each grade
+			// reached. Moved to contact items like the Subplots above.
 			contacts: new fields.ArrayField(new fields.SchemaField({
 				name: textField(),
 				...Object.fromEntries(CONTACT_GRADES.map((grade) => [grade, textField()]))
@@ -165,6 +196,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		for (const skill of Object.values(source.skills ?? {})) {
 			if (Array.isArray(skill?.fortes)) {
 				skill.fortes = skill.fortes.map((forte) => (typeof forte === "string" ? { focus: "", detail: forte } : forte));
+			}
+			// Ranks were one total; spread them over the Career Levels as early as the rank limit allows.
+			// The Skills tab can buy them again by class once the classes are known.
+			if (skill && (typeof skill.ranks === "number") && !("bought" in skill)) {
+				skill.bought = spreadRanks(skill.ranks, source.advancement?.length ?? 0);
+				delete skill.ranks;
 			}
 		}
 		// The scaffold stored attribute scores as `value`.
@@ -219,11 +256,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				proficiencies: item.system.proficiencies,
 				classSkills: [...item.system.classSkills],
 				requirements: item.system.requirements,
-				table: item.system.rows
+				table: item.system.rows,
+				coreAbility: item.system.coreAbility
 			}])),
 			grants: items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) => item.system.grants),
 			skills: Object.fromEntries(Object.entries(this.skills).map(([key, skill]) => [key, {
-				ranks: skill.ranks,
+				bought: [...skill.bought],
 				misc: skill.misc,
 				focuses: [...(skill.focuses ?? [])],
 				fortes: (skill.fortes ?? []).map((forte) => ({ focus: forte.focus, detail: forte.detail }))
@@ -235,7 +273,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				name: item.name,
 				tree: item.system.tree,
 				requirements: item.system.requirements,
-				waived: item.system.waived
+				waived: item.system.waived,
+				choiceTree: item.system.choiceTree ?? ""
 			})),
 			proficiencies: [...this.proficiencies],
 			proficiencyFortes: [...this.proficiencyFortes],
@@ -251,14 +290,22 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			},
 			// Big budget and shoe string budget move every pick's Caliber (p408, p410).
 			missionCaliber: Math.clamp(missionCaliber() + activeCampaign().caliberShift, Math.min(...CALIBERS), Math.max(...CALIBERS)),
+			// Past Caliber V a pick brings an extra Caliber I item; below Caliber I it's lost (p408, p410).
+			pickCaliber: missionCaliber() + activeCampaign().caliberShift,
+			modularFeats: this.modularFeats,
+			purchasedFeats: this.purchasedFeats,
+			missionLevel: this.missionLevel,
+			cakewalkChecks: this.cakewalkChecks.size,
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,
+			attributeDamage: this.attributeDamage,
 			campaign: activeCampaign(),
 			crossroads: this.crossroads,
-			toolLimits: this.toolLimits
+			toolLimits: this.toolLimits,
+			size: this.size
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
@@ -272,6 +319,35 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
 		const key = standingKey(this.allegiance);
 		this.standing = standing(this[key], key);
+		this.#prepareDossier(ofType);
+	}
+
+	/**
+	 * Subplots, contacts and Interests (p55, p146, p460): what the mission
+	 * ledger counts, Networking's contacts against those spent, and the
+	 * session's Interest bonuses.
+	 * @param {(type: string) => Item[]} ofType
+	 */
+	#prepareDossier(ofType) {
+		const subplots = ofType("subplot");
+		// Rows from before Subplots were items count until they're moved.
+		this.subplotEntries = [...subplots.map((item) => item.system.ledger), ...this.subplots.map(ledgerEntry)];
+		this.subplotsOpen = subplots.filter((item) => item.system.open).length + this.subplots.filter((row) => row.name && !row.completed).length;
+		this.subplotsCompleted = subplots.filter((item) => item.system.completed && !item.system.failed).length
+			+ this.subplots.filter((row) => row.completed).length;
+		const contacts = ofType("contact");
+		this.contactAllowance = contactAllowance({
+			careerLevel: this.careerLevel,
+			networkingRanks: this.skills.networking.ranks,
+			contacts: contacts.map((item) => ({ source: item.system.gainedFrom, improvements: item.system.improvements }))
+		});
+		if (this.contactAllowance.over) this.warnings.push({ key: "spycraft.warnings.contactsOver", data: this.contactAllowance });
+		for (const item of contacts) {
+			const { tooMany, tooHigh } = item.system.peopleWarnings;
+			if (tooMany || tooHigh) this.warnings.push({ key: "spycraft.warnings.contactPeople", data: { name: item.name } });
+		}
+		// No more Interest bonuses a session than the starting action dice (p55).
+		this.interestLimit = this.actionDice.count ?? 0;
 	}
 }
 
@@ -286,9 +362,11 @@ function inventoryEntry(item) {
 	return {
 		id: item.id,
 		type: item.type,
-		caliber: system.caliber,
+		// Under historical, an item from after the season's year is a gadget 1 Caliber higher (p409).
+		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10)),
 		category: system.pickCategory,
 		source: system.pick.source,
+		mode: system.pick.mode ?? "",
 		weight: system.weight,
 		quantity: system.quantity,
 		carried: system.carried,
@@ -297,6 +375,14 @@ function inventoryEntry(item) {
 		vehicleWeapon,
 		size: system.sizeCategory ?? "",
 		housing: system.housing,
+		housingSize: system.housingSize ?? "",
+		// Ammunition's stockpiles and their price, and the weapon whose first stockpile it replaces (p322).
+		weapon: system.weapon,
+		stockpiles: system.stockpiles,
+		ammoCost: system.costParts,
+		firstStockpile: system.firstStockpile,
+		paidWith: system.paidWith,
+		stockpileAmmo: system.stockpileAmmo,
 		kit: system.kit,
 		grade: system.grade,
 		portable: system.portable,

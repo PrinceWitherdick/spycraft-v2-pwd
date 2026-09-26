@@ -57,6 +57,9 @@ import { AgentModel } from "./module/data-models/agent.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
 import { CombatantModel } from "./module/data-models/combatant.js";
 import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
+import { ContactModel, SubplotModel } from "./module/data-models/dossier.js";
+import { callContact, registerContacts } from "./module/actions/contacts.js";
+import { migrateDossiers } from "./module/actions/dossier.js";
 import {
 	AmmunitionModel,
 	ArmorModel,
@@ -92,7 +95,10 @@ const ITEM_MODELS = {
 	mechanism: MechanismModel,
 	upgrade: UpgradeModel,
 	ammunition: AmmunitionModel,
-	vehicle: VehicleItemModel
+	vehicle: VehicleItemModel,
+	// The Dossier's Subplots and contacts (module/data-models/dossier.js).
+	subplot: SubplotModel,
+	contact: ContactModel
 };
 
 Hooks.once("init", () => {
@@ -144,6 +150,7 @@ Hooks.once("init", () => {
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
 	registerImportMacro();
 	registerOrganizations();
+	registerContacts();
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
@@ -190,9 +197,13 @@ Hooks.once("init", () => {
 		openCampaign: () => CampaignQualitiesApp.open(),
 		grantGoalDice,
 		expandOrganization,
-		spinOffSubsidiary
+		spinOffSubsidiary,
+		callContact
 	};
 });
+
+// Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
+Hooks.once("ready", () => migrateDossiers());
 
 // The GC's action dice panel and group checks sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {

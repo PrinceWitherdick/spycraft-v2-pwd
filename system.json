@@ -180,6 +180,12 @@
       },
       "vehicle": {
         "htmlFields": ["description"]
+      },
+      "subplot": {
+        "htmlFields": ["description"]
+      },
+      "contact": {
+        "htmlFields": ["description"]
       }
     }
   },

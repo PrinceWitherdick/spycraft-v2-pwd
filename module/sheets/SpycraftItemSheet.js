@@ -12,11 +12,13 @@ import {
 	VEHICLE_TYPES,
 	VITALITY_DICE
 } from "../config.js";
+import { activeCampaign } from "../actions/campaign.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
-import { ARMOR_TYPES } from "../rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
+import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { OPEN_KEYS } from "../rules/grants.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -24,6 +26,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
+import { contactContext, subplotContext } from "./dossier-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -31,7 +34,9 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 /** What the add buttons put in each editable list. */
 const NEW_ENTRIES = {
 	grants: () => ({ type: "note" }),
-	abilities: () => ({ name: t("spycraft.class.newAbility"), description: "" })
+	abilities: () => ({ name: t("spycraft.class.newAbility"), description: "" }),
+	// A contact's new consultant or specialist, at the contact's grade now (p460).
+	people: (item) => ({ kind: "consultant", grade: item.system.grade })
 };
 
 /**
@@ -58,7 +63,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		grants: { template: templatePath("item/grants.hbs") },
 		gear: { template: templatePath("item/gear.hbs") },
 		description: { template: templatePath("item/description.hbs") },
-		abilities: { template: templatePath("item/abilities.hbs") }
+		abilities: { template: templatePath("item/abilities.hbs") },
+		subplot: { template: templatePath("item/subplot.hbs") },
+		contact: { template: templatePath("item/contact.hbs") }
 	};
 
 	/** @override */
@@ -79,6 +86,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (this.item.type !== "feat") delete parts.feat;
 		if (!ORIGIN_TYPES.includes(this.item.type)) delete parts.grants;
 		if (!GEAR_TYPES.includes(this.item.type)) delete parts.gear;
+		if (this.item.type !== "subplot") delete parts.subplot;
+		if (this.item.type !== "contact") delete parts.contact;
 		return parts;
 	}
 
@@ -102,6 +111,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) context.grants = this.#grantsContext();
 		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
+		if (item.type === "subplot") context.subplot = subplotContext(item);
+		if (item.type === "contact") context.contact = contactContext(item);
 		return context;
 	}
 
@@ -182,8 +193,33 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				},
 				...categoryOptions()
 			],
-			links: actor ? (GEAR_LINKS[item.type] ?? []).map((link) => this.#linkContext(link)) : []
+			links: actor ? (GEAR_LINKS[item.type] ?? []).map((link) => this.#linkContext(link)) : [],
+			ownedSelects: actor ? this.#ownedSelects() : []
 		};
+	}
+
+	/**
+	 * The owned item's selects beyond its source and category: how its pick was
+	 * made (p214, p228), a Mechanism's housing Size (Table 4.66) and what
+	 * ammunition was paid with (p322).
+	 */
+	#ownedSelects() {
+		const item = this.item;
+		const system = item.system;
+		const entry = (name, label, value, values, optionLabel, hint) => ({
+			name, label, hint, value, options: values.map((option) => ({ value: option, label: optionLabel(option) }))
+		});
+		const selects = [entry("system.pick.mode", "spycraft.gear.pickMode", system.pick.mode, PICK_MODES,
+			(mode) => t(`spycraft.pickModes.${mode || "whole"}`), "spycraft.gear.pickModeHint")];
+		if (item.type === "mechanism") {
+			selects.push(entry("system.housingSize", "spycraft.gear.housingSize", system.housingSize, ["", ...SIZE_ORDER],
+				(size) => (size ? t(`spycraft.sizes.${size}`) : t("spycraft.gear.housingSizeOwn")), "spycraft.gear.housingSizeHint"));
+		}
+		if (item.type === "ammunition") {
+			selects.push(entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
+				(payment) => t(`spycraft.gear.payments.${payment}`), "spycraft.gear.paidWithHint"));
+		}
+		return selects;
 	}
 
 	/**
@@ -274,6 +310,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			treeOptions: FEAT_TREES.map((tree) => ({ value: tree, label: t(`spycraft.featTrees.${tree}`) })),
 			chain: system.chain,
 			owned: Boolean(this.item.parent),
+			// Trees campaign qualities open to every feat choice (p408–410).
+			openTrees: activeCampaign().featTrees.map((tree) => t(`spycraft.featTrees.${tree}`)).join(", "),
 			requirements: terms.map(({ text, status }) => ({ text, status, tooltip: t(`spycraft.feat.status.${status}`) }))
 		};
 	}
@@ -364,7 +402,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const { list } = target.dataset;
 		if (!(list in NEW_ENTRIES)) return;
 		const entries = foundry.utils.deepClone(this.item.system._source[list]);
-		entries.push(NEW_ENTRIES[list]());
+		entries.push(NEW_ENTRIES[list](this.item));
 		await this.item.update({ [`system.${list}`]: entries });
 	}
 

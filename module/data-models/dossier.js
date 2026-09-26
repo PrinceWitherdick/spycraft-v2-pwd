@@ -1,0 +1,119 @@
+import { CONTACT_GRADES, SKILLS } from "../config.js";
+import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, contactGrade, peopleWarnings } from "../rules/contacts.js";
+import { CROSSROADS_ORDER } from "../rules/mission.js";
+import { MAX_RAISE, SUBPLOT_KINDS, ledgerEntry } from "../rules/subplots.js";
+import { countField, htmlField, signedField, textField } from "./fields.js";
+
+const fields = foundry.data.fields;
+
+/**
+ * The record sheet's second page as items (p502): Subplots and contacts.
+ * Each has its own sheet, drags between agents, and carries the state the
+ * rules track for it.
+ */
+
+/** A choice among fixed keys, blank allowed when `blank` is set. */
+function choiceField(choices, initial = choices[0], blank = false) {
+	return new fields.StringField({ required: true, blank, initial, choices: blank ? ["", ...choices] : choices });
+}
+
+/** Fields every item type shares: a description and the book page it comes from. */
+const describedFields = () => ({ description: htmlField(), source: textField() });
+
+/**
+ * A Subplot (p55–61): its kind and the plot details the player defines, and
+ * what the GC and the rules track: whether the GC activated it this mission,
+ * how far he raised its Threat Level, a Crossroads Subplot's Title, the
+ * missions it's been active, and its progress towards completion.
+ */
+export class SubplotModel extends foundry.abstract.TypeDataModel {
+	static defineSchema() {
+		return {
+			...describedFields(),
+			kind: choiceField(Object.keys(SUBPLOT_KINDS), "custom"),
+			// The "Required Plot Details" each kind asks for (the person hunting you, the debt's holder…).
+			details: textField(),
+			// The Title a Crossroads Subplot earns, which also raises its Threat Level (Table 1.16, p56).
+			crossroads: choiceField(CROSSROADS_ORDER, "", true),
+			// The GC decides each mission which Subplots are active, for a die each (p55); an inactive one earns
+			// nothing. Paying the mission out clears it for the next.
+			active: new fields.BooleanField({ initial: false }),
+			// The GC's raise to its Threat Level this mission, 1 die each (p55); an Impending Doom's finale adds 1 (p58).
+			raise: countField({ max: MAX_RAISE }),
+			finale: new fields.BooleanField({ initial: false }),
+			// Missions in which it has been active, for surprise dice, the climax roll and a nemesis' Tier (p57–60).
+			missionsActive: countField(),
+			// Challenges or Will saves won, and a Complex Task's length (3–7, p56–59).
+			progress: countField(),
+			challenges: countField({ max: 7 }),
+			// A Discredited Subplot's Reputation or Net Worth to win back (p57).
+			target: signedField(),
+			completed: new fields.BooleanField({ initial: false }),
+			// A Complex Task or Conflict lost: the Subplot ends without XP (p56–61).
+			failed: new fields.BooleanField({ initial: false }),
+			// Its completion XP has been paid, so the mission ledger doesn't count it again (p55).
+			awarded: new fields.BooleanField({ initial: false })
+		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		this.kindRules = SUBPLOT_KINDS[this.kind] ?? {};
+		this.open = !this.completed && !this.failed;
+		// What the mission ledger counts (subplotCounts in module/rules/mission.js).
+		this.ledger = ledgerEntry({
+			name: this.parent?.name ?? "",
+			active: this.active,
+			completed: this.completed,
+			failed: this.failed,
+			awarded: this.awarded,
+			raise: this.raise,
+			crossroads: this.crossroads,
+			finale: this.finale
+		});
+	}
+}
+
+/**
+ * A contact (p146, p460–461): the grade it entered play at and the
+ * improvements bought for it, what gave it, the circle it moves in, whether a
+ * contact feat favors it, the consultants and specialists it knows, and this
+ * mission's state: errors that have it dodging the agent, and whether it's
+ * unavailable for the scene or the mission.
+ */
+export class ContactModel extends foundry.abstract.TypeDataModel {
+	static defineSchema() {
+		return {
+			...describedFields(),
+			base: choiceField(CONTACT_GRADES),
+			improvements: countField({ max: CONTACT_GRADES.length - 1 }),
+			gainedFrom: choiceField(CONTACT_SOURCES),
+			circle: choiceField(Object.keys(CONTACT_CIRCLES), "", true),
+			favored: new fields.BooleanField({ initial: false }),
+			people: new fields.ArrayField(new fields.SchemaField({
+				// Blank for a row from before contacts were items, until the player picks.
+				kind: choiceField(PERSON_KINDS, "consultant", true),
+				// Fixed at the contact's grade when introduced (p460).
+				grade: choiceField(CONTACT_GRADES),
+				name: textField(),
+				// A consultant's one skill; a specialist's one class ability.
+				skill: choiceField(Object.keys(SKILLS), "", true),
+				ability: textField(),
+				// Called on this mission: each comes once a mission (p461)…
+				summoned: new fields.BooleanField({ initial: false }),
+				// …and withdraws after helping, or unused at the scene's end.
+				withdrawn: new fields.BooleanField({ initial: false })
+			})),
+			dodging: countField(),
+			unavailable: choiceField(["scene", "mission"], "", true)
+		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		// Items are prepared before their actor's derived data, so count the Career Levels it stores.
+		const careerLevel = this.parent?.actor?.system?.advancement?.length ?? 0;
+		this.grade = contactGrade({ base: this.base, improvements: this.improvements, source: this.gainedFrom }, careerLevel);
+		this.peopleWarnings = peopleWarnings(this.grade, this.people);
+	}
+}

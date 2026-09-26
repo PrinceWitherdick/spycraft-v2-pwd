@@ -26,5 +26,12 @@
 		</div>
 		<p class="hint">{{localize "spycraft.feat.waivedHint"}}</p>
 	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-choiceTree">{{localize "spycraft.feat.choiceTree"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-choiceTree" name="system.choiceTree">{{selectOptions treeOptions selected=system.choiceTree blank=(localize "spycraft.feat.anyChoice")}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.feat.choiceTreeHint"}}{{#if openTrees}} {{localize "spycraft.feat.openTrees" trees=openTrees}}{{/if}}</p>
+	</div>
 	{{/if}}
 </section>

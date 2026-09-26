@@ -1,0 +1,17 @@
+<div class="spycraft-check-dialog">
+	<p class="hint">{{reason}} {{localize "spycraft.contacts.consultantHint" bonus=bonus}}</p>
+
+	<div class="form-group">
+		<label for="spycraft-consultant-check">{{localize "spycraft.check.check"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-consultant-check" name="check">
+				{{selectOptions checkOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-consultant-dc">{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><input id="spycraft-consultant-dc" type="number" name="dc" value="" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+	</div>
+</div>

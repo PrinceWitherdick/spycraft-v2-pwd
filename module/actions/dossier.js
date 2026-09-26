@@ -1,0 +1,159 @@
+import { postNote } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import { legacyContact } from "../rules/contacts.js";
+import {
+	ACTIVATION_LIMITS,
+	SUBPLOT_KINDS,
+	activationDice,
+	climaxReached,
+	legacySubplot,
+	subplotDc,
+	subplotThreatLevel
+} from "../rules/subplots.js";
+import { adjustGcDice, playerAgents } from "./action-dice.js";
+import { rollSkillCheck } from "./check.js";
+import { rollSave } from "./save.js";
+import { actorsInPlay } from "./scene.js";
+import { currentThreatLevel } from "./threat-level.js";
+
+/**
+ * Subplots in play (p55–61) and moving the Dossier's old rows into items.
+ * The GC activates Subplots at the start of each mission, gaining a die for
+ * each and one per level he raises its Threat Level; the agent rolls its
+ * Challenges and saves from the Dossier; paying the mission out marks
+ * completed Subplots paid and clears the activations.
+ */
+
+/**
+ * A Subplot's Threat Level this mission (p55–58).
+ * @param {Item} item
+ * @returns {number}
+ */
+export const itemThreatLevel = (item) => subplotThreatLevel({
+	threatLevel: currentThreatLevel(), raise: item.system.raise, crossroads: item.system.crossroads, finale: item.system.finale
+});
+
+/**
+ * @param {Actor} actor
+ * @returns {{mine: number, team: number}} Subplots the GC chose to activate: the agent's and the team's.
+ */
+function activeCounts(actor) {
+	const chosen = (agent) => agent.items.filter((item) => item.type === "subplot" && item.system.active
+		&& !SUBPLOT_KINDS[item.system.kind]?.encounter).length;
+	return { mine: chosen(actor), team: playerAgents().reduce((sum, agent) => sum + chosen(agent), 0) };
+}
+
+/**
+ * Activate a Subplot for this mission, or take it back (p55). The GC gains
+ * 1 die, and 1 per level raised; taking it back returns them. He may choose
+ * 1 per character and 3 per mission; a Compulsion or Fear activates itself
+ * when its focus turns up, so it doesn't count. GM only.
+ * @param {Item} item
+ * @returns {Promise<boolean>}
+ */
+export async function toggleSubplot(item) {
+	if (!game.user.isGM || item.type !== "subplot") return false;
+	const system = item.system;
+	if (!system.open && !system.active) { warn("spycraft.subplot.closed"); return false; }
+	const dice = activationDice(system.raise);
+	if (system.active) {
+		await item.update({ "system.active": false, "system.missionsActive": Math.max(0, system.missionsActive - 1) });
+		await adjustGcDice(-dice);
+		return true;
+	}
+	if (!SUBPLOT_KINDS[system.kind]?.encounter) {
+		const counts = activeCounts(item.parent);
+		if (counts.mine >= ACTIVATION_LIMITS.character) { warn("spycraft.subplot.limitCharacter", { name: item.parent.name }); return false; }
+		if (counts.team >= ACTIVATION_LIMITS.mission) { warn("spycraft.subplot.limitMission"); return false; }
+	}
+	await item.update({ "system.active": true, "system.missionsActive": system.missionsActive + 1 });
+	await adjustGcDice(dice);
+	await postNote(null, t("spycraft.subplot.activated", { name: item.name, agent: item.parent.name, dice }), { mode: "gm" });
+	return true;
+}
+
+/**
+ * Raise or lower an active Subplot's Threat Level (p55): the GC's dice
+ * follow, 1 a level. GM only.
+ * @param {Item} item
+ * @param {number} raise 0–2.
+ */
+export async function setSubplotRaise(item, raise) {
+	if (!game.user.isGM || item.type !== "subplot") return;
+	const before = item.system.raise;
+	await item.update({ "system.raise": raise });
+	const after = item.system.raise;
+	if (item.system.active && after !== before) await adjustGcDice(after - before);
+}
+
+/**
+ * Roll what the Subplot calls for (p56–61): a Challenge's check, a Will save
+ * against a Compulsion or Fear, or the GC's climax roll.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollSubplot(item) {
+	const actor = item.parent;
+	const rules = SUBPLOT_KINDS[item.system.kind] ?? {};
+	const threatLevel = itemThreatLevel(item);
+	const dc = subplotDc(item.system.kind, threatLevel);
+	switch (rules.progress) {
+		case "challenges":
+			return rollSkillCheck(actor, rules.check.skill, { check: rules.check.check, attribute: rules.check.attribute, dc });
+		case "saves":
+			return rollSave(actor, "will", { dc, reason: t("spycraft.subplot.saveReason", { name: item.name }) });
+		case "climax": {
+			if (!game.user.isGM) return warn("spycraft.subplot.gmRolls");
+			const roll = await new Roll("1d20").evaluate();
+			const climax = climaxReached(roll.total, item.system.missionsActive);
+			return postNote(null, t(climax ? "spycraft.subplot.climax" : "spycraft.subplot.noClimax", {
+				name: item.name, roll: roll.total, most: 2 * item.system.missionsActive
+			}), { mode: "gm", rolls: [roll] });
+		}
+		default:
+			return null;
+	}
+}
+
+/**
+ * The item updates paying a mission out makes to an agent's Subplots (p55):
+ * a completed one's XP is paid, and every activation ends with the mission.
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+export function subplotPayoutUpdates(actor) {
+	return actor.items.filter((item) => item.type === "subplot").flatMap((item) => {
+		const system = item.system;
+		const update = {};
+		if ((system.completed || system.failed) && !system.awarded) update["system.awarded"] = true;
+		if (system.active || system.raise || system.finale) Object.assign(update, { "system.active": false, "system.raise": 0, "system.finale": false });
+		return foundry.utils.isEmpty(update) ? [] : [{ _id: item.id, ...update }];
+	});
+}
+
+/**
+ * Move Subplot and contact rows from before they were items into items, on
+ * the active GM's client when the world loads. The rows are cleared once the
+ * items exist, so nothing is lost if it fails halfway.
+ */
+export async function migrateDossiers() {
+	if (game.user !== game.users.activeGM) return;
+	for (const actor of actorsInPlay({ allScenes: true, type: "agent" })) {
+		const { subplots = [], contacts = [] } = actor._source.system ?? {};
+		if (!subplots.length && !contacts.length) continue;
+		const named = (entry, type, index) => ({
+			type,
+			name: entry.name || t("spycraft.dossier.unnamed", { type: t(`TYPES.Item.${type}`), number: index + 1 }),
+			system: entry.system
+		});
+		try {
+			await actor.createEmbeddedDocuments("Item", [
+				...subplots.map((row, index) => named(legacySubplot(row), "subplot", index)),
+				...contacts.map((row, index) => named(legacyContact(row), "contact", index))
+			]);
+			await actor.update({ "system.subplots": [], "system.contacts": [] });
+		} catch (error) {
+			console.error(error);
+		}
+	}
+}

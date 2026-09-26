@@ -1,0 +1,98 @@
+<section class="spycraft-page spycraft-contact-editor">
+	<div class="form-group">
+		<label for="{{rootId}}-base">{{localize "spycraft.contacts.base"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-base" name="system.base">{{selectOptions contact.gradeOptions selected=system.base valueAttr="value" labelAttr="label"}}</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-improvements">{{localize "spycraft.contacts.improvements"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-improvements" type="number" name="system.improvements" value="{{system.improvements}}" min="0" max="3" step="1">
+		</div>
+		<p class="hint">{{contact.gradeLine}}</p>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-gainedFrom">{{localize "spycraft.contacts.gainedFrom"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-gainedFrom" name="system.gainedFrom">{{selectOptions contact.sourceOptions selected=system.gainedFrom valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.contacts.gainedFromHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-circle">{{localize "spycraft.contacts.circle"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-circle" name="system.circle">{{selectOptions contact.circleOptions selected=system.circle valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.contacts.circleHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-favored">{{localize "spycraft.contacts.favored"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-favored" type="checkbox" name="system.favored" {{checked system.favored}}>
+		</div>
+		<p class="hint">{{localize "spycraft.contacts.favoredHint"}}</p>
+	</div>
+
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.contacts.people"}}
+		<span class="spycraft-muted{{#if contact.peopleBad}} spycraft-hint--bad{{/if}}">{{contact.peopleLine}}</span>
+		{{#if editable}}<a class="spycraft-icon" data-action="addEntry" data-list="people" data-tooltip="{{localize 'spycraft.contacts.addPerson'}}" aria-label="{{localize 'spycraft.contacts.addPerson'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h2>
+	<p class="hint">{{localize "spycraft.contacts.peopleHint"}}</p>
+	{{#each contact.people}}
+	<fieldset class="spycraft-grant">
+		<legend>{{label}}</legend>
+		<div class="spycraft-grant__fields">
+			<label>
+				<span>{{localize "spycraft.contacts.kind"}}</span>
+				<select name="system.people.{{index}}.kind">{{selectOptions kindOptions selected=kind valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			<label>
+				<span>{{localize "spycraft.contacts.grade"}}</span>
+				<select name="system.people.{{index}}.grade">{{selectOptions @root.contact.gradeOptions selected=grade valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			<label class="spycraft-grant__wide">
+				<span>{{localize "spycraft.sheet.name"}}</span>
+				<input type="text" name="system.people.{{index}}.name" value="{{name}}" autocomplete="off">
+			</label>
+			{{#if consultant}}
+			<label>
+				<span>{{localize "spycraft.contacts.skill"}}</span>
+				<select name="system.people.{{index}}.skill">{{selectOptions @root.contact.skillOptions selected=skill valueAttr="value" labelAttr="label"}}</select>
+			</label>
+			<input type="hidden" name="system.people.{{index}}.ability" value="{{ability}}">
+			{{else}}
+			<input type="hidden" name="system.people.{{index}}.skill" value="{{skill}}">
+			<label class="spycraft-grant__wide" data-tooltip="{{abilityHint}}">
+				<span>{{localize "spycraft.contacts.ability"}}</span>
+				<input type="text" name="system.people.{{index}}.ability" value="{{ability}}" autocomplete="off">
+			</label>
+			{{/if}}
+			{{!-- Array rows are saved whole, so the mission's marks ride along. --}}
+			<input type="hidden" name="system.people.{{index}}.summoned" value="{{#if summoned}}true{{else}}false{{/if}}" data-dtype="Boolean">
+			<input type="hidden" name="system.people.{{index}}.withdrawn" value="{{#if withdrawn}}true{{else}}false{{/if}}" data-dtype="Boolean">
+			{{#if @root.editable}}
+			<a class="spycraft-icon" data-action="removeEntry" data-list="people" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{/if}}
+		</div>
+	</fieldset>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.contacts.noPeople"}}</p>
+	{{/each}}
+
+	<h2 class="spycraft-heading">{{localize "spycraft.contacts.thisMission"}}</h2>
+	<div class="form-group">
+		<label for="{{rootId}}-dodging">{{localize "spycraft.contacts.dodgingLabel"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-dodging" type="number" name="system.dodging" value="{{system.dodging}}" min="0" step="1">
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-unavailable">{{localize "spycraft.contacts.unavailableLabel"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-unavailable" name="system.unavailable">{{selectOptions contact.unavailableOptions selected=system.unavailable valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.contacts.resetHint"}}</p>
+	</div>
+</section>

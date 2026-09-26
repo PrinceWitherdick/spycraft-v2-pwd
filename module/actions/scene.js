@@ -1,6 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { removeStatuses } from "./conditions.js";
+import { endSceneContacts } from "./contacts.js";
 
 /**
  * The end of a scene (p333–335): standard NPCs lose all their damage, and
@@ -12,14 +13,26 @@ import { removeStatuses } from "./conditions.js";
  * sits apart from the world actor's.
  * @param {object} [options]
  * @param {boolean} [options.allScenes=false] Unlinked tokens on every scene, not only the one on the canvas.
+ * @param {string|null} [options.type=null] Only actors of this type; other tokens' actors aren't built at all.
  * @returns {Actor[]}
  */
-export function actorsInPlay({ allScenes = false } = {}) {
+export function actorsInPlay({ allScenes = false, type = null } = {}) {
 	const scenes = allScenes ? game.scenes.contents : [canvas.scene].filter(Boolean);
-	const actors = new Set(game.actors.contents);
-	for (const token of scenes.flatMap((scene) => scene.tokens.contents)) if (token.actor && !token.actorLink) actors.add(token.actor);
+	const wanted = (actor) => !type || actor?.type === type;
+	const actors = new Set(game.actors.filter(wanted));
+	for (const token of scenes.flatMap((scene) => scene.tokens.contents)) {
+		if (!token.actorLink && wanted(token.baseActor) && token.actor) actors.add(token.actor);
+	}
 	return [...actors];
 }
+
+/**
+ * The token that stands for an actor: an unlinked token's own, else its first
+ * on the scene being viewed.
+ * @param {Actor|null|undefined} actor
+ * @returns {TokenDocument|null}
+ */
+export const actorToken = (actor) => actor?.token ?? actor?.getActiveTokens?.(false, true)[0] ?? null;
 
 /**
  * Work actors out again after something they read from elsewhere changed.
@@ -48,6 +61,11 @@ export async function endScene() {
 			Object.assign(update, { "system.sceneDamage": 0, "system.toughUsed": 0 });
 			npcs++;
 		}
+		// Shifts a player character or villain took instead of a disposition end with the scene (p460).
+		if (system.personalShifts?.length) update["system.personalShifts"] = [];
+		// Fearsome, horrific and captivating's full action are owed afresh each scene (p448–450).
+		const presence = system._source?.presence ?? [];
+		if (presence.some((record) => record.scope === "scene")) update["system.presence"] = presence.filter((record) => record.scope !== "scene");
 		const healed = (system.injuries ?? []).filter((injury) => injury.missions <= 0);
 		if (healed.length) {
 			update["system.injuries"] = system.injuries.filter((injury) => injury.missions > 0);
@@ -61,5 +79,7 @@ export async function endScene() {
 	if (worldUpdates.length) tokenUpdates.push(Actor.implementation.updateDocuments(worldUpdates));
 	await Promise.all(tokenUpdates);
 	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
+	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
+	await endSceneContacts();
 	await postNote(null, t("spycraft.combat.sceneEnded", { npcs, injuries }), { mode: "gm" });
 }

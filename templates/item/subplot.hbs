@@ -1,0 +1,68 @@
+<section class="spycraft-page spycraft-subplot">
+	<div class="form-group">
+		<label for="{{rootId}}-kind">{{localize "spycraft.subplot.kind"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-kind" name="system.kind">{{selectOptions subplot.kindOptions selected=system.kind valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{subplot.kindHint}}</p>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-details">{{localize "spycraft.subplot.details"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-details" type="text" name="system.details" value="{{system.details}}" autocomplete="off">
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.detailsHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-crossroads">{{localize "spycraft.subplot.crossroads"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-crossroads" name="system.crossroads">{{selectOptions subplot.crossroadsOptions selected=system.crossroads valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		{{#if subplot.crossroadsHint}}<p class="hint{{#if subplot.crossroadsBad}} spycraft-hint--bad{{/if}}">{{subplot.crossroadsHint}}</p>{{/if}}
+	</div>
+
+	{{#if subplot.challenges}}
+	<div class="form-group">
+		<label for="{{rootId}}-challenges">{{localize "spycraft.subplot.challenges"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-challenges" type="number" name="system.challenges" value="{{system.challenges}}" min="3" max="7" step="1" placeholder="3–7">
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.challengesHint"}}</p>
+	</div>
+	{{/if}}
+	{{#if subplot.counts}}
+	<div class="form-group">
+		<label for="{{rootId}}-progress">{{subplot.progressLabel}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-progress" type="number" name="system.progress" value="{{system.progress}}" min="0" step="1">
+		</div>
+	</div>
+	{{/if}}
+	{{#if subplot.standing}}
+	<div class="form-group">
+		<label for="{{rootId}}-target">{{localize "spycraft.subplot.target"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-target" type="number" name="system.target" value="{{system.target}}" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.targetHint"}}</p>
+	</div>
+	{{/if}}
+
+	<div class="form-group">
+		<label for="{{rootId}}-completed">{{localize "spycraft.agent.completed"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-completed" type="checkbox" name="system.completed" {{checked system.completed}}>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="{{rootId}}-failed">{{localize "spycraft.subplot.failed"}}</label>
+		<div class="form-fields">
+			<input id="{{rootId}}-failed" type="checkbox" name="system.failed" {{checked system.failed}}>
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.failedHint"}}</p>
+	</div>
+
+	<ul class="spycraft-summary">
+		{{#each subplot.lines}}<li>{{this}}</li>{{/each}}
+	</ul>
+</section>
