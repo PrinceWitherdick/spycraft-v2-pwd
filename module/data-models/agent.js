@@ -219,6 +219,16 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 	}
 
 	/**
+	 * A player character's token is linked to it, so the sheet, the token and its combatant are one
+	 * character: Initiative rolled from the sheet reaches the combatant, and damage to the token the sheet.
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		if (data.prototypeToken?.actorLink === undefined) this.parent.updateSource({ "prototypeToken.actorLink": true });
+	}
+
+	/**
 	 * The update that sets a health track's current value (module/data-models/fields.js).
 	 * @param {"vitality"|"wounds"} track
 	 * @param {number} value
