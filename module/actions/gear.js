@@ -20,9 +20,14 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { agentDice, playerAgents, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
+import { healedAttributes } from "./attribute-damage.js";
+import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { formDialog } from "./check.js";
+import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
+import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
+import { actorsInPlay } from "./scene.js";
 
 /**
  * The gear system in play (p221–224): Request checks and Gear checks in the
@@ -236,7 +241,8 @@ function clearedGear() {
 /**
  * End the mission (p224): every agent loses their mission gear and this
  * mission's Common Items, Reserve, team pick and upgrade trades. Possessions
- * and personal Common Items stay. The GM confirms first.
+ * and personal Common Items stay. Agents and NPCs heal temporary attribute
+ * damage and exposure. The GM confirms first.
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
@@ -254,8 +260,13 @@ export async function endMission() {
 		for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
 		if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	}));
-	const cleared = clearedGear();
+	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
+	const healed = healedAttributes();
+	const cleared = { ...clearedGear(), ...healed };
 	await Actor.implementation.updateDocuments(gear.map(({ actor }) => ({ _id: actor.id, ...cleared })));
+	await Promise.all(actorsInPlay({ allScenes: true, type: "npc" })
+		.filter((actor) => Object.entries(healed).some(([path, value]) => (foundry.utils.getProperty(actor._source, path) ?? value) !== value))
+		.map((actor) => actor.update(healed)));
 	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
 	return count;
 }
@@ -274,8 +285,12 @@ export async function newMission() {
 	if (!form) return null;
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	await setSetting(SETTINGS.missionCaliber, caliber);
-	// Each NPC's disposition may move 2 grades again this mission (p459).
-	await Promise.all([startMissionDispositions(), rollLiquidations()]);
+	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
+	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454).
+	await Promise.all([startMissionDispositions(), rollLiquidations(), startMissionContacts(), startMissionNpcs()]);
+	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
+	await reviveFallen();
+	await clearCakewalkPicks();
 	return caliber;
 }
 

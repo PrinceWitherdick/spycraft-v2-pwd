@@ -1,6 +1,6 @@
 import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
 import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo } from "../rules/ammo.js";
-import { ARMOR_TYPES, PICK_SOURCES } from "../rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES } from "../rules/gear.js";
 import {
 	parseAmmo,
 	parseArmorDr,
@@ -15,7 +15,8 @@ import {
 	parseSizeHands,
 	parseSizeName,
 	parseStreetValue,
-	parseVehicleSize
+	parseVehicleSize,
+	SIZE_ORDER
 } from "../rules/gear-codes.js";
 import { WEAPON_CATEGORIES, fireModes, upgradeLocations } from "../rules/weapons.js";
 import { countField, htmlField, textField } from "./fields.js";
@@ -97,7 +98,9 @@ function gearSchema() {
 		// when that isn't the item's own (a kit, say, comes from any category, p217).
 		pick: new fields.SchemaField({
 			source: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...PICK_SOURCES] }),
-			category: new fields.StringField({ required: true, blank: true, initial: "", choices: CATEGORY_CHOICES })
+			category: new fields.StringField({ required: true, blank: true, initial: "", choices: CATEGORY_CHOICES }),
+			// A mission pick that was one half of a split pick, or traded down for a lower item and upgrades (p214, p228).
+			mode: new fields.StringField({ required: true, blank: true, initial: "", choices: PICK_MODES })
 		}),
 		// On an agent: whether it counts toward the weight carried (p219).
 		carried: new fields.BooleanField({ required: true, initial: true })
@@ -199,7 +202,9 @@ export class MechanismModel extends GearItemModel {
 			...super.defineSchema(),
 			...electronicFields(),
 			// On an agent: the owned item it's built into, or the name of a Common Item.
-			housing: textField()
+			housing: textField(),
+			// On an agent: the housing's Size, for one with none on record (a Common Item, armor) or to overrule it (Table 4.66).
+			housingSize: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...SIZE_ORDER] })
 		};
 	}
 
@@ -416,6 +421,8 @@ export class AmmunitionModel extends GearItemModel {
 			// On an agent: stockpiles held, and the weapon they're for.
 			stockpiles: countField({ initial: 1 }),
 			weapon: textField(),
+			// On an agent: whether they were paid for with upgrades or this mission's Common Items (p322).
+			paidWith: new fields.StringField({ required: true, initial: "upgrades", choices: AMMO_PAYMENTS }),
 			// Reloads left across those stockpiles, or null for all of them, and partly used
 			// magazines set aside (module/rules/ammo.js).
 			reloads: ammoLeftField(),

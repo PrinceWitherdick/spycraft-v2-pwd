@@ -75,6 +75,8 @@
 		<string-tags name="system.gear.commonItems" value="{{gear.personalItems}}"></string-tags>
 		<h3 class="spycraft-subheading {{#if gear.missionOver}}spycraft-hint--bad{{/if}}">{{gear.missionLabel}}</h3>
 		<string-tags name="system.gear.missionItems" value="{{gear.missionItems}}"></string-tags>
+		{{#if gear.ammoItemsLine}}<p class="spycraft-hint">{{gear.ammoItemsLine}}</p>{{/if}}
+		{{#if gear.commonHousings}}<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.gear.housingHint'}}">{{localize "spycraft.loadout.commonHousings"}}: {{gear.commonHousings}}</p>{{/if}}
 	</section>
 
 	<section class="spycraft-panel">
@@ -90,6 +92,7 @@
 			{{localize "spycraft.loadout.carryingCapacity"}}
 			<span class="spycraft-muted {{#if gear.encumbered}}spycraft-hint--bad{{/if}}">{{localize "spycraft.loadout.carryingNow" weight=gear.weight load=gear.load}}</span>
 		</h2>
+		{{#if gear.sizeLine}}<p class="spycraft-hint">{{gear.sizeLine}}</p>{{/if}}
 		<table class="spycraft-table spycraft-grid-table spycraft-loads">
 			<caption class="sr-only">{{localize "spycraft.loadout.capacityCaption"}}</caption>
 			<thead>

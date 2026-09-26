@@ -69,6 +69,12 @@
 			<span>{{localize "spycraft.gear.pickCategory"}}</span>
 			<select name="system.pick.category">{{selectOptions gear.categoryOptions selected=system.pick.category valueAttr="value" labelAttr="label"}}</select>
 		</label>
+		{{#each gear.ownedSelects}}
+		<label data-tooltip="{{localize hint}}">
+			<span>{{localize label}}</span>
+			<select name="{{name}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
 		{{#each gear.links}}
 		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>
 			<span>{{localize label}}</span>
