@@ -18,6 +18,16 @@
 		{{/each}}
 	</fieldset>
 
+	{{#if interests}}
+	<div class="form-group">
+		<label for="spycraft-knowledge-interests">{{localize "spycraft.interests.related"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-knowledge-interests" name="interests">{{selectOptions interests.countOptions selected="0" valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{interests.hint}}</p>
+	</div>
+	{{/if}}
+
 	<div class="form-group">
 		<label for="spycraft-knowledge-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields">

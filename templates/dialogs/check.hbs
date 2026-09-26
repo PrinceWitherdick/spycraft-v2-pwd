@@ -75,6 +75,25 @@
 	</div>
 	{{/if}}
 
+	{{#if surprise}}
+	<div class="form-group">
+		<label for="spycraft-check-surprise">{{localize "spycraft.campaign.surpriseCheck"}}</label>
+		<div class="form-fields"><input id="spycraft-check-surprise" type="checkbox" name="surprise"></div>
+		<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if interests}}
+	<div class="form-group">
+		<label for="spycraft-check-interests">{{localize "spycraft.interests.related"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-interests" name="interests">{{selectOptions interests.countOptions selected="0" valueAttr="value" labelAttr="label"}}</select>
+			<select name="interestUse" aria-label="{{localize 'spycraft.interests.use'}}">{{selectOptions interests.useOptions valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{interests.hint}}</p>
+	</div>
+	{{/if}}
+
 	{{#if imageTarget}}
 	<div class="form-group">
 		<label for="spycraft-check-organization">{{localize "spycraft.organization.targetLabel"}}</label>

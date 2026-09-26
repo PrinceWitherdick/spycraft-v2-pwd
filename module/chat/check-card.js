@@ -6,7 +6,7 @@ import {
 	spendGcDice,
 	spendRollerDice
 } from "../actions/action-dice.js";
-import { boostBonus } from "../actions/membership.js";
+import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft } from "../rules/check-card.js";
 import { formatRanges } from "../rules/checks.js";
@@ -50,6 +50,23 @@ export function registerCardAction(action, control) {
 }
 
 /**
+ * Dice set aside for some checks only, such as a manhunt's Chase dice (p387), by name. Each offers its
+ * own boost button wherever the roller may boost and `available` finds dice for the card.
+ * @type {Map<string, {available: (state: object) => number, label: (state: object, count: number) => string,
+ *   spend: (state: object, count: number) => Promise<boolean>, refund: (state: object, count: number) => Promise<unknown>}>}
+ */
+const RESERVES = new Map();
+
+/**
+ * Add a reserve of dice that boost only the cards it says.
+ * @param {string} name
+ * @param {object} reserve See RESERVES.
+ */
+export function registerDiceReserve(name, reserve) {
+	RESERVES.set(name, reserve);
+}
+
+/**
  * @param {ChatMessage|undefined} message
  * @returns {object|null}
  */
@@ -84,12 +101,13 @@ function attackContext(state, outcome) {
 	const result = resolveAttack({ ...state, bonus: outcome.bonus, defense, cover, boost: outcome.boost });
 	// A Strafe's one result against each target in its chain (p363).
 	const strafed = attack.targets?.length
-		? strafeHits(outcome.result, attack.targets).map((entry, index) => ({
+		? strafeHits(outcome.result, attack.targets, { gatling: attack.gatling }).map((entry, index) => ({
 			hit: entry.hit,
+			hits: entry.hits,
 			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc })
 		}))
 		: null;
-	const hits = strafed ? strafed.filter((entry) => entry.hit).length : outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
+	const hits = strafed ? strafed.reduce((sum, entry) => sum + (entry.hits ?? (entry.hit ? 1 : 0)), 0) : outcome.success ? hitsFor({ margin: result.margin, ...attack }) : 0;
 	const damage = attack.damage;
 	return {
 		action: t(`spycraft.attack.actions.${attack.action}`),
@@ -98,6 +116,8 @@ function attackContext(state, outcome) {
 			: attack.action === "strafe" ? t("spycraft.attack.squaresTag", { count: attack.volleys }) : "",
 		final: attack.finalFrom ? t(`spycraft.attack.finalFrom.${attack.finalFrom}`) : "",
 		ammo: attack.ammoName ?? "",
+		// Melee, CQB or beyond, where the campaign may have moved CQB's edge (p329, p409).
+		band: attack.band ? t(`spycraft.attack.bands.${attack.band}`) : "",
 		target: attack.target?.name ?? "",
 		defense,
 		cover: cover ? signed(cover) : "",
@@ -118,6 +138,34 @@ function attackContext(state, outcome) {
 			: attack.ammo ? t("spycraft.attack.shotsLeft", { count: attack.shots, left: attack.ammo.left, capacity: attack.ammo.capacity })
 				: t("spycraft.attack.shots", { count: attack.shots })
 	};
+}
+
+/**
+ * What the card says about the campaign's rules and dispositions: the DC's
+ * campaign shift, the check's time, bloodbath's critical, a catch phrase and
+ * an honorable target (p99, p123, p408–410, p460).
+ * @param {object} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {string[]}
+ */
+function campaignNotes(state, outcome) {
+	const notes = [];
+	if (state.dcShift?.change && state.dc != null) {
+		notes.push(t("spycraft.campaign.cardDcShift", { change: signed(state.dcShift.change), typed: state.dcTyped ?? "—" }));
+	}
+	if (state.time) {
+		const unit = t(`spycraft.check.timeUnits.${state.time.unit}`);
+		notes.push(state.time.count == null
+			? t("spycraft.check.timeVaries", { multiplier: state.time.multiplier })
+			: t("spycraft.check.timeLine", { count: state.time.count, unit }));
+	}
+	if (outcome.autoCritical) notes.push(t("spycraft.campaign.bloodbathCritical"));
+	else if (state.criticalDeclined) notes.push(t("spycraft.campaign.criticalDeclined"));
+	if (state.catchPhrase?.used) notes.push(t("spycraft.campaign.catchPhraseUsedCard", { bonus: signed(state.catchPhrase.bonus), rounds: state.catchPhrase.rounds }));
+	if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
+	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
+	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
+	return notes;
 }
 
 /**
@@ -143,6 +191,7 @@ function renderCheckCard(state) {
 		focus: state.focus,
 		role: state.group ? t(`spycraft.group.roles.${state.group.role}`) : "",
 		doubled: (state.perDie ?? 1) > 1,
+		interests: state.interestBoost ? t("spycraft.check.interestBoostTag", { bonus: signed(state.interestBoost) }) : "",
 		ruined: outcome.ruined,
 		natural: state.take ? t("spycraft.check.took", { take: state.take }) : state.natural,
 		bonus: signed(outcome.bonus),
@@ -169,9 +218,11 @@ function renderCheckCard(state) {
 		errorDice: state.errorDice,
 		errorBy: state.errorBy,
 		triumph: outcome.triumph,
+		// Campaign qualities and dispositions the card applied (p99, p123, p408–410, p460).
+		campaignNotes: campaignNotes(state, outcome),
 		untrained: state.untrained,
 		pending: outcome.success === null,
-		reason: state.save?.reason ?? "",
+		reason: state.save?.reason ?? state.reason ?? "",
 		consequence: state.save?.consequence ? t(`spycraft.save.consequences.${state.save.consequence.type}`) : "",
 		applied: Boolean(state.save?.applied),
 		attack: attackContext(state, outcome)
@@ -291,10 +342,15 @@ async function onChangeQuery({ messageId, change }, { user }) {
  *   An NPC pays from the GC's pool (module/actions/action-dice.js).
  * @param {number} options.count
  * @param {object|(() => Promise<object>)} options.change The change, or a function making it once the dice are spent.
+ * @param {string|null} [options.goal] Pay with the payer's goal dice from this goal instead (p391).
+ * @param {{spend: (count: number) => Promise<boolean>, refund: (count: number) => Promise<unknown>}|null} [options.reserve]
+ *   Pay from a reserve of dice set aside for this card instead (registerDiceReserve).
  * @returns {Promise<boolean>}
  */
-async function spendOn(message, { payer, count, change }) {
-	const spent = payer ? await spendRollerDice(payer, count) : (await spendGcDice(count)) && count;
+async function spendOn(message, { payer, count, change, goal = null, reserve = null }) {
+	const spent = reserve ? (await reserve.spend(count)) && count
+		: goal ? await spendGoalDice(payer, goal, count)
+			: payer ? await spendRollerDice(payer, count) : (await spendGcDice(count)) && count;
 	if (spent === false) return false;
 	let saved = false;
 	try {
@@ -304,7 +360,9 @@ async function spendOn(message, { payer, count, change }) {
 	}
 	if (saved) return true;
 	warn("spycraft.check.changeRefused");
-	await refundRollerDice(payer, spent);
+	if (reserve) await reserve.refund(spent);
+	else if (goal) await refundGoalDice(payer, goal, spent);
+	else await refundRollerDice(payer, spent);
 	return false;
 }
 
@@ -312,19 +370,25 @@ async function spendOn(message, { payer, count, change }) {
  * Boost the roll with one of the roller's dice, which explodes (p63), or two
  * when an ability doubles them (p65). An NPC's boost comes from the GC's pool.
  * A check one of the roller's organization's turning points supports adds +2
- * to each die (p392).
+ * to each die (p392). Goal dice may pay for a check their goal supports (p391).
  * @param {ChatMessage} message
  * @param {Actor} actor
+ * @param {object|null} [reserve] Dice set aside for this card to pay with instead, as for spendOn.
  */
-async function boost(message, actor) {
+export async function boost(message, actor, reserve = null) {
 	const { die, bonus, dramatic, explode } = rollerDice(actor);
 	const state = cardState(message);
+	const goal = reserve ? null : await chooseGoalDice(actor, cardGoalUse(state, "boost"));
+	if (goal === undefined) return;
 	await spendOn(message, {
 		payer: actor,
 		count: 1,
+		goal,
+		reserve,
 		change: async () => {
 			const roll = await rollActionDice({
-				count: 1, die, bonus: bonus + boostBonus(actor, state), dramatic, explode, perDie: state?.perDie ?? 1
+				// Related Interests add to each die boosting the check (p55).
+				count: 1, die, bonus: bonus + boostBonus(actor, state) + (state?.interestBoost ?? 0), dramatic, explode, perDie: state?.perDie ?? 1
 			});
 			await showDice(roll, message);
 			return { type: "boost", total: roll.total };
@@ -376,7 +440,10 @@ async function onAction(message, button) {
 		case "threat": {
 			const outcome = cardOutcome(state);
 			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: outcome.critical ? 1 : state.threatCost });
-			if (dice !== null) await spendOn(message, { payer: actor, count: dice, change: { type: "threat", dice } });
+			if (dice === null) return;
+			// Goal dice may pay for a critical success (p391).
+			const goal = await chooseGoalDice(actor, cardGoalUse(state, "threat"));
+			if (goal !== undefined) await spendOn(message, { payer: actor, count: dice, goal, change: { type: "threat", dice } });
 			return;
 		}
 		case "error": {
@@ -388,12 +455,18 @@ async function onAction(message, button) {
 			return;
 		}
 		case "dc": {
-			const dc = await askDc(state.dc);
+			// The GC types the DC before an organization's Image, which the card adds (Table 6.20).
+			// The campaign's shift goes on after, as in the roll dialog (p408–409), so the GC sees the DC as typed.
+			const dc = await askDc(state.dcTyped !== undefined ? state.dcTyped : state.dc == null ? null : state.dc - (state.imageDc ?? 0));
 			if (dc !== undefined && !(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
 			return;
 		}
-		default:
+		default: {
+			// A boost paid from dice set aside for this card.
+			const reserve = action?.startsWith("reserve.") ? RESERVES.get(action.slice("reserve.".length)) : null;
+			if (reserve) return boost(message, actor, { spend: (count) => reserve.spend(state, count), refund: (count) => reserve.refund(state, count) });
 			return EXTRA_ACTIONS.get(action)?.run(message, state);
+		}
 	}
 }
 
@@ -423,10 +496,14 @@ function controlsFor(state, actor, seesCard) {
 		},
 		dc: { icon: "fa-solid fa-bullseye", label: () => (state.attack ? t("spycraft.attack.setDefense") : t("spycraft.check.setDc")) }
 	};
-	return actions.flatMap((action) => {
+	const reserved = actions.includes("boost") ? [...RESERVES].flatMap(([name, reserve]) => {
+		const count = reserve.available(state);
+		return count > 0 ? [{ action: `reserve.${name}`, icon: "fa-solid fa-dice-d6", label: reserve.label(state, count) }] : [];
+	}) : [];
+	return [...actions.flatMap((action) => {
 		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
 		return control ? [{ action, icon: control.icon, label: control.label(state) }] : [];
-	});
+	}), ...reserved];
 }
 
 /**

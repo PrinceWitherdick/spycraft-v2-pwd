@@ -8,10 +8,12 @@
 			{{#if attack.volleys}}<span class="spycraft-tag">{{attack.volleys}}</span>{{/if}}
 			{{#if attack.final}}<span class="spycraft-tag">{{attack.final}}</span>{{/if}}
 			{{#if attack.ammo}}<span class="spycraft-tag">{{attack.ammo}}</span>{{/if}}
+			{{#if attack.band}}<span class="spycraft-tag">{{attack.band}}</span>{{/if}}
 			{{/if}}
 			{{#if role}}<span class="spycraft-tag">{{role}}</span>{{/if}}
 			{{#if mode}}<span class="spycraft-tag">{{mode}}</span>{{/if}}
 			{{#if doubled}}<span class="spycraft-tag">{{localize "spycraft.check.doubledTag"}}</span>{{/if}}
+			{{#if interests}}<span class="spycraft-tag">{{interests}}</span>{{/if}}
 			{{#if focus}}<span class="spycraft-tag">{{focus}}</span>{{/if}}
 			{{#if untrained}}<span class="spycraft-tag">{{localize "spycraft.check.untrained"}}</span>{{/if}}
 			{{#if hailMary}}<span class="spycraft-tag">{{hailMary}}</span>{{/if}}
@@ -69,6 +71,7 @@
 		{{#if error}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if pending}}{{localize "spycraft.check.errorIfFailure"}}{{else}}{{localize "spycraft.check.error"}}{{/if}}</li>{{/if}}
 		{{#if triumph}}<li class="spycraft-outcome--good"><i class="fa-solid fa-trophy" inert></i> {{localize "spycraft.check.triumph"}}</li>{{/if}}
 		{{#if ruined}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.group.ruined"}}</li>{{/if}}
+		{{#each campaignNotes}}<li class="spycraft-muted spycraft-card__option"><i class="fa-solid fa-masks-theater" inert></i> {{this}}</li>{{/each}}
 		{{#if consequence}}
 		<li class="{{#if applied}}spycraft-outcome--bad{{else}}spycraft-muted{{/if}}">
 			<i class="fa-solid fa-circle-exclamation" inert></i> {{#if applied}}{{localize "spycraft.save.applied" consequence=consequence}}{{else}}{{localize "spycraft.save.onFailure" consequence=consequence}}{{/if}}

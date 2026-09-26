@@ -1,8 +1,9 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
 import { parseDc, signed, t, warn } from "../i18n.js";
-import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, checkMode } from "../rules/checks.js";
+import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, checkMode, checkTime } from "../rules/checks.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
+import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS } from "../rules/combat.js";
 import { checkConditions } from "../rules/conditions.js";
 import { checkGearEffect } from "../rules/gear.js";
@@ -10,12 +11,18 @@ import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS } from "../rules/npc-qualities.js";
-import { campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
+import { cakewalkError, campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
+import { HONORABLE } from "../rules/check-card.js";
+import { DISPOSITIONS } from "../rules/disposition.js";
 import { IMAGE_CHECKS, IMAGE_FACETS, imageCheck } from "../rules/organizations.js";
 import { templatePath } from "../system-id.js";
+import { personalShiftToward } from "../data-models/campaign-fields.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
+import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, takesPersonalShifts } from "./campaign-play.js";
 import { dispositionFor, targetedNpc } from "./disposition.js";
+import { checkQualityEffects } from "./npc-situation.js";
+import { interestDialog, interestPlan, takeInterests } from "./interests.js";
 import { organizationById, organizationOptions } from "./membership.js";
 
 /**
@@ -84,16 +91,26 @@ export function checkChoices(skill, prefix = "", { only, extraAttribute } = {}) 
 /**
  * What an NPC's qualities do to a check (p447–453): a bonus with the check
  * itself (fearless with Morale, strong-minded with Resist checks, an animal's
- * training with Morale), and all thumbs widening the error range of checks
- * that need a tool or hands. Nothing for an agent.
+ * training with Morale), all thumbs widening the error range of checks that
+ * need a tool or hands, and what the situation brings (module/actions/npc-situation.js:
+ * clumsy after moving, the light, camouflage, surprise, seduction, a trained
+ * animal's Morale range and its rider's cap). An agent only feels a wild
+ * animal they handle.
  * @param {Actor} actor
  * @param {object|null} row
- * @returns {{quality: number, errorIncrease: number}}
+ * @param {object} [options]
+ * @param {string|null} [options.conflict] The Dramatic Conflict's type.
+ * @returns {{quality: number, errorIncrease: number, qualityCap: number}}
  */
-function qualityChoices(actor, row) {
-	if (actor.type !== "npc") return { quality: 0, errorIncrease: 0 };
+function qualityChoices(actor, row, { conflict = null } = {}) {
+	const situation = checkQualityEffects(actor, row, { conflict });
+	if (actor.type !== "npc") return { quality: situation.bonus, errorIncrease: situation.errorIncrease, qualityCap: situation.capBonus };
 	const clumsyHands = actor.system.allThumbs && (row?.tags ?? []).some((tag) => ALL_THUMBS_TAGS.includes(tag));
-	return { quality: actor.system.checkBonuses?.[row?.key] ?? 0, errorIncrease: clumsyHands ? ALL_THUMBS_ERROR : 0 };
+	return {
+		quality: (actor.system.checkBonuses?.[row?.key] ?? 0) + situation.bonus,
+		errorIncrease: (clumsyHands ? ALL_THUMBS_ERROR : 0) + situation.errorIncrease,
+		qualityCap: situation.capBonus
+	};
 }
 
 /**
@@ -144,6 +161,29 @@ export async function formDialog(template, context, title, {
 	});
 }
 
+/**
+ * Ask for one of several options from a drop-down.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} [input.label]  The drop-down's label, the title by default.
+ * @param {{value: string|number, label: string}[]} input.options
+ * @param {string} [input.hint]
+ * @param {string} [input.ok]     The OK button's label.
+ * @returns {Promise<string|null>} The chosen value, or null if closed.
+ */
+export async function chooseOption({ title, label = title, options, hint = "", ok }) {
+	const escape = foundry.utils.escapeHTML;
+	const select = options.map((option) => `<option value="${escape(String(option.value))}">${escape(option.label)}</option>`).join("");
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title },
+		content: `<div class="form-group"><label>${label}</label><div class="form-fields"><select name="choice">${select}</select></div>`
+			+ `${hint ? `<p class="hint">${hint}</p>` : ""}</div>`,
+		...(ok ? { ok: { label: ok } } : {}),
+		rejectClose: false
+	});
+	return form ? String(form.choice) : null;
+}
+
 /** @param {unknown} value @returns {number} A number typed into a dialog, or 0. */
 export const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
@@ -172,9 +212,15 @@ const focusesBySkill = (actor) => Object.fromEntries(Object.entries(actor.system
  * The best synergy a check gets without the player choosing (p94).
  * @param {Actor} actor
  * @param {object|null} row
+ * @param {string[]} [extra=[]] Skills a rule lets lend synergy too, such as Tactics to a cooperating
+ *   side in a Dramatic Conflict (p365).
  * @returns {string|null}
  */
-const autoSynergy = (actor, row) => automaticSynergy(row, ranksBySkill(actor), focusesBySkill(actor));
+const autoSynergy = (actor, row, extra = []) => automaticSynergy(
+	extra.length ? { ...(row ?? {}), synergy: [...(row?.synergy ?? []), ...extra] } : row,
+	ranksBySkill(actor),
+	focusesBySkill(actor)
+);
 
 /** The dialog's gear choices: the agent's own gear, none, or a kit grade. */
 const gearOptions = () => [
@@ -215,9 +261,39 @@ function conditionChoices(actor, row, attribute) {
 }
 
 /**
- * An agent's bonus with a check before rolling, with the usual choices: the
- * focus if they have one, the best listed synergy, and their own gear and
- * armor. Group checks use it to pick a team's roller (p93).
+ * A check put together with the usual choices and no dialog: the focus if the
+ * character has one, the best listed synergy, their own gear and armor, their
+ * conditions and an NPC's qualities. Group checks pick a team's roller by it
+ * (p93), and contests roll it (module/actions/contest.js).
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {object|null} row The check's Table 2.9 row, or null for an untyped check.
+ * @param {string} attribute
+ * @param {object} [options]
+ * @param {string[]} [options.tags] Tags an untyped check carries, such as a stand off's Vision (p362).
+ * @returns {object} As assembleCheck.
+ */
+export function defaultCheck(actor, skill, row, attribute, { tags = [] } = {}) {
+	const data = actor.system.skills[skill];
+	const tagged = row ?? (tags.length ? { tags } : null);
+	return assembleCheck({
+		skill: { ...data, focusSkill: SKILLS[skill].focus },
+		attributeMod: actor.system.attributes[attribute]?.mod ?? 0,
+		check: row ?? {},
+		ranksBySkill: ranksBySkill(actor),
+		choices: {
+			mode: checkMode(row),
+			hasFocus: (data.focuses?.size ?? 0) > 0,
+			synergy: autoSynergy(actor, row),
+			...gearChoices(actor, tagged).choices,
+			...conditionChoices(actor, tagged, attribute).choices,
+			...qualityChoices(actor, tagged)
+		}
+	});
+}
+
+/**
+ * An agent's bonus with a check before rolling, as defaultCheck puts it together.
  * @param {Actor} actor
  * @param {string} skill
  * @param {string|null} checkKey
@@ -225,23 +301,8 @@ function conditionChoices(actor, row, attribute) {
  * @returns {{bonus: number, ranks: number}}
  */
 export function previewCheck(actor, skill, checkKey, attribute) {
-	const data = actor.system.skills[skill];
 	const row = checkKey ? findCheck(skill, checkKey) : null;
-	const { bonus } = assembleCheck({
-		skill: { ...data, focusSkill: SKILLS[skill].focus },
-		attributeMod: actor.system.attributes[attribute].mod,
-		check: row ?? {},
-		ranksBySkill: ranksBySkill(actor),
-		choices: {
-			mode: checkMode(row),
-			hasFocus: (data.focuses?.size ?? 0) > 0,
-			synergy: autoSynergy(actor, row),
-			...gearChoices(actor, row).choices,
-			...conditionChoices(actor, row, attribute).choices,
-			...qualityChoices(actor, row)
-		}
-	});
-	return { bonus, ranks: data.ranks };
+	return { bonus: defaultCheck(actor, skill, row, attribute).bonus, ranks: actor.system.skills[skill].ranks };
 }
 
 /**
@@ -255,23 +316,31 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {{message: string, role: string}} [options.group] The group check this roll belongs to.
  * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
  *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
- *   without a `prompt` is the round's opposed check.
- * @param {{modifier: number, error: number}} [options.organization] What building an organization's
- *   investment and value do to its Economy check (Table 2.39, p152).
+ *   without a `prompt` is the round's opposed check. `role` names a group role (a cooperating side's "helper"),
+ *   `tags` the skill tags the conflict gives an untyped check (p370–389), and `synergy` skills that may lend
+ *   synergy besides the check's own (Tactics for a cooperating side, p365).
+ * @param {{modifier: number, error: number, id?: string, cost?: number, founding?: boolean}} [options.organization]
+ *   What building an organization's investment and value do to its Economy check (Table 2.39, p152), and
+ *   which organization it builds, with how much money, so the GC can apply the outcome from the card.
+ * @param {{errorIncrease: number, reason: string, link: object}} [options.contact] A Networking/Contact check
+ *   calling on a contact (module/actions/contacts.js): Table 2.35's error range, a line for the card, and what the
+ *   card settles once rolled.
+ * @param {{error: number}} [options.command] A trained animal's commanded action, such as entertain on command's
+ *   Diversion with Acrobatics (p449, p358): an untyped check the animal may make, with its error range increase.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
 	if (!config || !data) return null;
 	if (data.available === false) return warn("spycraft.npc.animalCantUse", { skill: t(`spycraft.skills.${skill}`) });
-	// An animal makes only some checks (p447).
-	const only = actor.system.animal ? ANIMAL_CHECKS : undefined;
+	// An animal makes only some checks (p447), and those its trainer commands.
+	const only = actor.system.animal && !command ? ANIMAL_CHECKS : undefined;
 	const checks = checksFor(skill).filter((row) => !only || only.includes(row.key));
 	// A group check's role may rule out taking 10 or 20, or force the mode (p93–94). A conflict's round is an opposed check (p365).
-	const role = GROUP_ROLE_RULES[group?.role] ?? (conflict && !conflict.prompt ? GROUP_ROLE_RULES.side : null);
+	const role = GROUP_ROLE_RULES[group?.role ?? conflict?.role] ?? (conflict && !conflict.prompt ? GROUP_ROLE_RULES.side : null);
 	const noTake = Boolean(role?.opposed || role?.cooperative);
 	const forceMode = role?.mode ?? null;
 
@@ -291,9 +360,12 @@ export async function rollSkillCheck(actor, skill, {
 	const choiceAttribute = allowedAttributes.includes(preselectAttribute) ? preselectAttribute : firstAttribute;
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
 	const npc = actor.type === "agent" ? targetedNpc() : null;
+	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460).
+	const aimedAt = game.user.targets.first()?.actor ?? null;
+	const personalLevel = takesPersonalShifts(aimedAt) && aimedAt !== actor ? personalShiftToward(aimedAt.system, actor.id) : 0;
 	const target = npc && !npc.system.dispositionImmune
 		? { name: npc.name, grade: t(`spycraft.disposition.grades.${npc.system.dispositionToward(actor.id)}`) }
-		: null;
+		: personalLevel ? { name: aimedAt.name, grade: t("spycraft.disposition.personalLevel", { level: signed(personalLevel) }) } : null;
 	const campaign = activeCampaign();
 	const dcShift = campaignDcShift(campaign, { medicine: skill === "medicine" });
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
@@ -305,6 +377,8 @@ export async function rollSkillCheck(actor, skill, {
 	const form = await formDialog("check", {
 		target,
 		imageTarget,
+		// Paranoid's +4 for checks made to find who gets the surprise round (p410).
+		surprise: Boolean(campaign.paranoid.surprise) && ["blend", "sneak"].includes(skill),
 		campaignDc: !dcShift.change ? ""
 			: dcShift.minimum === null ? t("spycraft.campaign.dcShift", { change: signed(dcShift.change) })
 				: t("spycraft.campaign.dcShiftFloor", { change: signed(dcShift.change), minimum: dcShift.minimum }),
@@ -328,36 +402,50 @@ export async function rollSkillCheck(actor, skill, {
 		modifierFields: modifierFields(["discretionary", "gear", "morale", "extraSynergy", "unnamed"]),
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
 		untrained: data.ranks === 0 || config.focus,
-		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die })
+		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
+		interests: interestDialog(actor)
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
 	if (!form) return null;
 
 	// The chosen check and attribute; an untyped check follows the player's mode choice.
 	const [checkKey, attribute] = String(form.check).split("|");
 	const row = checkKey ? findCheck(skill, checkKey) : null;
+	// A construct never makes Resolve/Morale checks (p449).
+	if (row?.key === "morale" && actor.system.noMorale) return warn("spycraft.npc.constructMorale", { name: actor.name });
+	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389).
+	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : null);
 	const mode = forceMode ?? checkMode(row, form.mode);
-	const synergy = form.synergy === "auto" ? autoSynergy(actor, row) : (form.synergy || null);
+	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
-	const { gear, choices: gearModifiers } = gearChoices(actor, row, form.gearGrade);
+	const { gear, choices: gearModifiers } = gearChoices(actor, tagged, form.gearGrade);
 	if (gear.fails) {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
 	}
-	const conditions = conditionChoices(actor, row, attribute);
+	const conditions = conditionChoices(actor, tagged, attribute);
 	if (take && conditions.noTake) {
 		warn("spycraft.check.cantTake.shaken", { take });
 		return null;
 	}
-	const quality = qualityChoices(actor, row);
+	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
-	const fromCampaign = campaignCheck(campaign, { skill, attribute, scores });
-	const disposition = form.useDisposition ? dispositionFor(actor, npc, skill, row?.key ?? null) : null;
+	const picked = actor.type === "agent" && Boolean(row) && actor.system.cakewalkChecks?.has(`${skill}.${row.key}`);
+	const fromCampaign = campaignCheck(campaign, { skill, attribute, scores, picked });
+	// A targeted NPC's disposition, or how a targeted player character or villain stands toward the roller (p459–460).
+	const disposition = !form.useDisposition ? null
+		: npc && !npc.system.dispositionImmune ? dispositionFor(actor, npc, skill, row?.key ?? null)
+			: personalFor(actor, aimedAt, skill, row?.key ?? null);
+	// An honorable NPC makes a bribe 15 harder, with 2 more error range (p123).
+	const honorable = honorableOffer(aimedAt, row?.key ?? null);
 	const targeted = organizationById(form.targetOrganization);
 	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
 	let dc = parseDc(form.dc);
+	const dcTyped = dc;
+	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
 	else if (image && dc !== null) dc += image.dc;
+	const interests = interestPlan(actor, form);
 	const choices = {
 		mode,
 		// An empty choice may come back as "" or null.
@@ -376,14 +464,20 @@ export async function rollSkillCheck(actor, skill, {
 		take,
 		...conditions.choices,
 		...quality,
+		// A trained animal's rider raises its Morale result cap (p447).
+		capBonus: gearModifiers.capBonus + quality.qualityCap,
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,
 		threatIncrease: disposition?.threat ?? 0,
 		organization: organization?.modifier ?? 0,
+		interest: interests.check,
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
-			+ (organization?.error ?? 0) + (image?.error ?? 0),
-		campaign: fromCampaign.choices
+			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
+			+ (honorable?.applied ? HONORABLE.error : 0),
+		campaign: fromCampaign.choices,
+		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
+		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })
 	};
 	const assembled = assembleCheck({
 		skill: { ...data, focusSkill: config.focus },
@@ -392,13 +486,15 @@ export async function rollSkillCheck(actor, skill, {
 		ranksBySkill: ranksBySkill(actor),
 		choices
 	});
+	// A cakewalk pick's error range is 2 lower, never below 1 by the cut (p408).
+	if (fromCampaign.cakewalk) assembled.error = cakewalkError(assembled.error);
 
 	if (take) {
 		const allowed = canTake({
 			take,
 			allowed: row ? row[`take${take}`] : true,
 			error: assembled.error,
-			tags: row?.tags ?? [],
+			tags: tagged?.tags ?? [],
 			mode: assembled.mode,
 			opposed: Boolean(role?.opposed),
 			cooperative: Boolean(role?.cooperative),
@@ -413,8 +509,10 @@ export async function rollSkillCheck(actor, skill, {
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
 	const hailMaryCost = assembled.hailMaryCost ? await spendRollerDice(actor, assembled.hailMaryCost) : 0;
 	if (hailMaryCost === false) return null;
+	const interestBoost = await takeInterests(actor, interests, assembled.boostable);
 
 	const { natural, roll } = await rollD20(take);
+	const catchPhrase = catchPhraseOffer(actor);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
@@ -425,17 +523,37 @@ export async function rollSkillCheck(actor, skill, {
 		hailMaryCost,
 		natural,
 		take,
-		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409).
-		dc: campaignDc(dc, campaign, { medicine: skill === "medicine" }),
+		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), a DC the GC
+		// sets on the card later as well; an honorable bribe's target adds 15 (p123).
+		dc: dc == null ? null : campaignDc(dc, campaign, { medicine: skill === "medicine" }) + (honorable?.applied ? HONORABLE.dc : 0),
+		dcShift,
+		dcTyped,
+		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
+		time: checkTime(row?.time, {
+			take, forte: Boolean(form.forte), take10Time: fromCampaign.take10Time,
+			priority: disposition?.time ?? (row?.tags.includes("DSP") && npc && !npc.system.dispositionImmune
+				? DISPOSITIONS[npc.system.dispositionToward(actor.id)].priority : 1)
+		}),
+		...(catchPhrase ? { catchPhrase } : {}),
+		...(aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? { target: { uuid: aimedAt.uuid, name: aimedAt.name } } : {}),
+		...(honorable ? { honorable } : {}),
+		// Speed-frame and thriller change how many Challenges a Complex Task needs (p101, p410).
+		...(row?.complex && campaign.complexChallenges ? { complexShift: campaign.complexChallenges } : {}),
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
-		// An ability that doubles action dice rolls 2 per die spent, never more (p65).
-		perDie: form.doubled ? 2 : 1,
+		// An ability that doubles action dice rolls 2 per die spent, never more (p65): a core ability such as astute
+		// or dexterous (module/rules/classes.js), or the box for any other.
+		perDie: form.doubled || doublesDice(actor.system.doubledDice, { attribute, skill, check: row?.key ?? null }) ? 2 : 1,
+		// Related Interests add to each boosting die (p55).
+		...(interestBoost ? { interestBoost } : {}),
+		...(contact ? { reason: contact.reason, contact: contact.link } : {}),
 		// A standard NPC's threats stay threats unless it's a prodigy (p450, p454).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		...(group ? { group } : {}),
-		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {})
+		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {}),
+		...(image?.dc ? { imageDc: image.dc } : {}),
+		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {})
 	}, roll);
 }
 
@@ -448,17 +566,20 @@ export async function rollSkillCheck(actor, skill, {
 export async function rollKnowledgeCheck(actor) {
 	const form = await formDialog("knowledge", {
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
-		modifierFields: modifierFields(["discretionary", "unnamed"])
+		modifierFields: modifierFields(["discretionary", "unnamed"]),
+		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"));
 	if (!form) return null;
 
 	const synergy = form.synergy || null;
+	const interests = interestPlan(actor, form, { knowledge: true });
+	await takeInterests(actor, interests);
 	const assembled = assembleKnowledgeCheck({
 		careerLevel: actor.system.careerLevel,
 		intMod: actor.system.attributes.int.mod,
 		insight: actor.system.knowledgeInsight,
 		synergyRanks: synergy ? actor.system.skills[synergy].ranks : 0,
-		choices: { synergy, discretionary: num(form.discretionary), unnamed: num(form.unnamed) }
+		choices: { synergy, discretionary: num(form.discretionary), unnamed: num(form.unnamed), interest: interests.check }
 	});
 	const { natural, roll } = await rollD20(0);
 	return postCheckCard(actor, {
