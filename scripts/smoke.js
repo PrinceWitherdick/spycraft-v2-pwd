@@ -5,7 +5,8 @@
  * may stay open: a data folder with a copy of the system (packs compiled from packs/src), a fresh
  * world with a password-less Gamemaster, and the license copied from your Foundry's Config. It
  * then starts Foundry headless on a free port, joins as the Gamemaster in Chromium, runs the
- * suite in the page and prints the results.
+ * suite in the page and prints the results. A player is logged in too, in a browser context of
+ * its own, which tests drive through tests/foundry/player.js.
  *
  *   npm run smoke                      every batch
  *   npm run smoke -- --batch combat    only tests/foundry/combat.smoke.js (comma-separate several)
@@ -32,8 +33,9 @@ const WORLD = "spycraft-smoke";
 // What system.json loads, plus the suite itself. Packs are compiled rather than copied, since the
 // built ones may be locked by an open world.
 const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry"];
-// Foundry ids are 16 letters or digits.
+// Foundry ids are 16 letters or digits. tests/foundry/player.js knows the player's.
 const GM_ID = "smokeGamemaster1";
+const PLAYER_ID = "smokePlayer00001";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -77,6 +79,9 @@ async function buildSandbox(dataPath, port) {
 	writeFileSync(join(users, "gamemaster.json"), JSON.stringify({
 		_id: GM_ID, name: "Gamemaster", role: 4, password: "", _key: `!users!${GM_ID}`
 	}));
+	writeFileSync(join(users, "player.json"), JSON.stringify({
+		_id: PLAYER_ID, name: "Player", role: 1, password: "", _key: `!users!${PLAYER_ID}`
+	}));
 	await compileQuietly(users, join(world, "data/users"));
 }
 
@@ -112,13 +117,27 @@ async function startFoundry(dataPath, port) {
 	throw new Error(`Foundry didn't answer on port ${port} within 90s:\n${log.join("")}`);
 }
 
-/** Join as the Gamemaster and wait for the game to be ready. */
-async function joinGame(page, port) {
-	await page.goto(`http://localhost:${port}/join`);
-	await page.locator("select[name=userid]").selectOption(GM_ID);
+/** A console message, with the URL a failed load was for. */
+const describe = (message) => {
+	const url = message.location()?.url;
+	return message.text().startsWith("Failed to load resource") && url ? `${message.text()} ${url}` : message.text();
+};
+
+/** Join as a user and wait for the game to be ready. A busy machine gets a second try. */
+async function joinGame(page, port, userId) {
+	const url = `http://localhost:${port}/join`;
+	await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90_000 })
+		.catch(() => page.goto(url, { waitUntil: "domcontentloaded", timeout: 90_000 }));
+	await page.locator("select[name=userid]").selectOption(userId);
 	await page.locator("button[name=join]").click();
-	await page.waitForURL("**/game", { timeout: 60_000 });
-	await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 120_000 });
+	try {
+		await page.waitForURL("**/game", { timeout: 60_000 });
+		await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 120_000 });
+	} catch (error) {
+		mkdirSync(join(root, ".smoke"), { recursive: true });
+		await page.screenshot({ path: join(root, `.smoke/join-${userId}.png`) }).catch(() => {});
+		throw error;
+	}
 }
 
 function report(outcome, pageErrors, serverWarnings) {
@@ -135,6 +154,38 @@ function report(outcome, pageErrors, serverWarnings) {
 	if (serverWarnings.length) console.log(`\n--- Documents the server found invalid (${serverWarnings.length})\n${serverWarnings.slice(0, 20).join("\n")}`);
 	console.log(`\n${results.length - failures.length} passed, ${failures.length} failed, ${pageErrors.length} page errors, ${serverWarnings.length} invalid documents`);
 	return failures.length === 0 && pageErrors.length === 0 && serverWarnings.length === 0;
+}
+
+/**
+ * Log the player in, in a context of its own so it has its own session, and let the GM's page run
+ * code there: window.smokePlayer(source, arg) evaluates a function's source on the player's page,
+ * and window.smokePlayerErrors() hands over (and clears) the errors the player's page logged.
+ */
+async function joinPlayer(browser, gmPage, port, pageErrors) {
+	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+	const page = await context.newPage();
+	const errors = [];
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(`player console: ${describe(message)}`);
+	});
+	page.on("pageerror", (error) => errors.push(`player page: ${error.stack ?? error.message}`));
+	await joinGame(page, port, PLAYER_ID);
+	// Dialogs on the player's page are answered with their default button, as the GM's are by the
+	// harness, unless the function the test runs there answers them itself first.
+	await page.evaluate(() => {
+		Hooks.on("renderDialogV2", (dialog) => setTimeout(() => {
+			if (!dialog.element?.isConnected || dialog.smokeAnswered) return;
+			const buttons = [...dialog.element.querySelectorAll("footer button[data-action], .form-footer button[data-action]")];
+			(buttons.find((b) => b.classList.contains("default") || b.autofocus) ?? buttons[0])?.click();
+		}, 50));
+	});
+	// Anything the player's page logged while it loaded counts against the run.
+	pageErrors.push(...errors.splice(0));
+	await gmPage.exposeFunction("smokePlayer", (source, arg) => page.evaluate(({ source, arg }) => {
+		const body = (0, eval)(`(${source})`);
+		return body(arg);
+	}, { source, arg }));
+	await gmPage.exposeFunction("smokePlayerErrors", () => errors.splice(0));
 }
 
 async function main() {
@@ -160,12 +211,13 @@ async function main() {
 		const pageErrors = [];
 		let inSuite = false;
 		page.on("console", (message) => {
-			if (message.type() === "error" && !inSuite) pageErrors.push(`console: ${message.text()}`);
+			if (message.type() === "error" && !inSuite) pageErrors.push(`console: ${describe(message)}`);
 		});
 		page.on("pageerror", (error) => {
 			if (!inSuite) pageErrors.push(`page: ${error.stack ?? error.message}`);
 		});
-		await joinGame(page, port);
+		await joinGame(page, port, GM_ID);
+		await joinPlayer(browser, page, port, pageErrors);
 		inSuite = true;
 		const outcome = await page.evaluate(async ({ id, batches, grep }) => {
 			const { run } = await import(`/systems/${id}/tests/foundry/run.js`);
@@ -181,7 +233,7 @@ async function main() {
 		const serverWarnings = log.join("").split("\n").filter((line) => line.includes("validation errors")).map((line) => line.replace(/\x1b\[\d+m/g, "").trim());
 		passed = report(outcome, pageErrors, serverWarnings);
 		if (flag("keep")) {
-			console.log(`\nLeft running at http://localhost:${port} (Gamemaster, no password). Ctrl+C to stop.`);
+			console.log(`\nLeft running at http://localhost:${port} (Gamemaster or Player, no passwords). Ctrl+C to stop.`);
 			await new Promise(() => {});
 		}
 	} catch (error) {
