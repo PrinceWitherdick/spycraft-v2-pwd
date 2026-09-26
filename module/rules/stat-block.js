@@ -160,6 +160,9 @@ export function parseQualities(text) {
 		}
 		const [first] = numbers(inner);
 		const rank = trailing ? Math.abs(Number(trailing[2])) : Math.abs(first ?? 1);
+		// A quality taken more than once prints "×2" after its choice, as formatQuality writes it.
+		const times = def.rank === "times" ? inner.match(/(?:^|,\s*)[×x](\d+)$/i) : null;
+		const listed = times ? inner.slice(0, times.index).trim() : inner;
 		switch (key) {
 			case "feat":
 				result.feats.push(...splitOutside(inner, ",").filter(Boolean).map((feat) => FEAT_RENAMES[feat] ?? feat));
@@ -221,7 +224,7 @@ export function parseQualities(text) {
 				}
 				break;
 			case "extendedTraining":
-				add(key, Math.max(1, splitOutside(inner, ",").length), inner);
+				add(key, times ? Number(times[1]) : Math.max(1, splitOutside(listed, ",").length), listed);
 				break;
 			case "camouflaged": {
 				// "forest or jungle" is one terrain of the GC's choosing.
@@ -241,7 +244,9 @@ export function parseQualities(text) {
 				break;
 			}
 			default:
-				add(key, def.rank ? rank : 1, def.choice ? inner : "");
+				// A "times" rank is only ever the ×N; a number in the choice ("9mm pistol") isn't one.
+				if (def.rank === "times") add(key, times ? Number(times[1]) : 1, def.choice ? listed : "");
+				else add(key, def.rank ? rank : 1, def.choice ? inner : "");
 		}
 	}
 	return result;

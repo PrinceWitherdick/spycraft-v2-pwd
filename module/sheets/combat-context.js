@@ -6,7 +6,7 @@ import { promptSave } from "../actions/save.js";
 import { SAVES } from "../config.js";
 import { signed, t } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
-import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
+import { CONDITIONS, SHAKEN, expandConditions } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
 
 /**
@@ -82,7 +82,8 @@ export function combatContext(actor) {
 export function statusContext(actor) {
 	const system = actor.system;
 	const own = ownStatuses(actor);
-	const held = actor.statuses;
+	// actor.statuses holds only the effects' own statuses; what they imply (flat-footed → vulnerable) comes from the rules.
+	const held = expandConditions(actor.statuses);
 	return {
 		stress: buildUp(system.stress, system.stressThreshold, system.stressLevel, STRESS_THRESHOLDS),
 		subdual: buildUp(system.subdual, system.subdualThreshold, system.subdualLevel, SUBDUAL_THRESHOLDS),

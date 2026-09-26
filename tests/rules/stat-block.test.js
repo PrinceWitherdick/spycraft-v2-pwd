@@ -129,6 +129,20 @@ describe("writing stat blocks", () => {
 		expect(formatQuality({ key: "minion", rank: 1 }, "minion")).toBe("minion");
 	});
 
+	it("reads back a quality taken more than once with its choice", () => {
+		const cases = [
+			{ key: "extendedTraining", rank: 2, choice: "Hurled, Rotor-Wing Air Vehicles", label: "extended training" },
+			{ key: "extendedTraining", rank: 3, choice: "Hurled", label: "extended training" },
+			{ key: "squadItem", rank: 2, choice: "9mm pistol", label: "squad item" },
+			{ key: "storyCritical", rank: 2, choice: "", label: "story-critical" }
+		];
+		for (const { label, ...entry } of cases) {
+			expect(parseQualities(formatQuality(entry, label)).qualities).toEqual([entry]);
+		}
+		// Printed without a ×N, extended training counts the kinds it lists.
+		expect(parseQualities("extended training (Hurled, Explosives)").qualities).toEqual([{ key: "extendedTraining", rank: 2, choice: "Hurled, Explosives" }]);
+	});
+
 	it("round-trips a stat block through the parser", () => {
 		const parsed = parseStatBlock(DOCK_WORKER);
 		const text = formatStatBlock({ ...parsed, xp: 30, qualities: ["tough (1 save)"] }, {
