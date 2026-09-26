@@ -4,6 +4,8 @@
 	<div class="form-fields">
 		{{#if select}}
 		<select data-path="{{path}}" data-kind="select">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		{{else if multi}}
+		<select data-path="{{path}}" data-kind="multi" multiple>{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
 		{{else if checkbox}}
 		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}}>
 		{{else if number}}
@@ -21,7 +23,7 @@
 <div class="spycraft-page spycraft-conflict">
 	<nav class="spycraft-conflict__tabs">
 		{{#each tabs}}
-		<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}">{{name}} <span class="spycraft-muted">({{type}})</span></button>
+		<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}">{{name}} <span class="spycraft-muted">({{type}}{{#if pair}} · {{pair}}{{/if}})</span></button>
 		{{/each}}
 		{{#if isGM}}<button type="button" data-action="newConflict"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.conflict.new"}}</button>{{/if}}
 	</nav>
@@ -59,6 +61,24 @@
 	{{/if}}
 	{{#if impervious}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.conflict.impervious"}}</p>{{/if}}
 	{{#each info}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+	{{#if combat}}<p class="spycraft-hint"><i class="fa-solid fa-swords" inert></i> {{combat}}</p>{{/if}}
+
+	{{#if group}}
+	<section class="spycraft-conflict__group">
+		<h3 class="spycraft-heading">{{group.name}}</h3>
+		<p class="spycraft-muted">{{group.order}}</p>
+		<ol>
+			{{#each group.pairs}}<li class="{{#if here}}here{{/if}}"><button type="button" class="spycraft-link" data-action="select" data-id="{{id}}">{{name}}</button> <span class="spycraft-muted">{{localize "spycraft.conflict.lead"}} {{lead}} · {{step}}</span></li>{{/each}}
+		</ol>
+		{{#if @root.isGM}}
+		<div class="spycraft-conflict__buttons">
+			{{#if group.isChoose}}<button type="button" data-action="groupReveal" {{#unless group.canReveal}}disabled{{/unless}}><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.conflict.groupReveal"}}</button>{{/if}}
+			{{#if group.canResolve}}<button type="button" data-action="groupResolve"><i class="fa-solid fa-gavel" inert></i> {{localize "spycraft.conflict.groupResolve"}}</button>{{/if}}
+			{{#if group.canNext}}<button type="button" data-action="groupNext"><i class="fa-solid fa-forward-step" inert></i> {{localize "spycraft.conflict.groupNext"}}</button>{{/if}}
+		</div>
+		{{/if}}
+	</section>
+	{{/if}}
 
 	{{#if ended}}<p class="spycraft-hint spycraft-conflict__result">{{winnerText}}</p>{{/if}}
 
@@ -67,6 +87,8 @@
 		<section class="spycraft-conflict__side {{#if isPredator}}spycraft-conflict__side--predator{{/if}}">
 			<h3 class="spycraft-heading">{{role}}: {{label}}</h3>
 			<p class="spycraft-muted">{{localize "spycraft.conflict.rolls"}}: {{roller}}{{#if members}} · {{members}}{{/if}}</p>
+			{{#if splintered}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.conflict.splintered"}}</p>{{/if}}
+			{{#if reserve}}<p class="spycraft-hint">{{reserve}}</p>{{/if}}
 
 			{{#if strategy}}
 			<p><strong>{{strategy}}</strong> ({{strategyModifier}}){{#if check}} · {{check}}{{/if}}</p>
@@ -92,6 +114,23 @@
 				<button type="button" data-action="roll" data-side="{{key}}"><i class="fa-solid fa-dice-d20" inert></i> {{localize "spycraft.conflict.roll"}}</button>
 				{{#each twists}}<button type="button" data-action="roll" data-side="{{../key}}" data-twist="{{index}}" data-tooltip="{{localize 'spycraft.conflict.twistHint'}}"><i class="fa-solid fa-shuffle" inert></i> {{label}}</button>{{/each}}
 			</div>
+			{{/if}}
+
+			{{#if helpers.length}}
+			<ul class="spycraft-conflict__helpers" aria-label="{{localize 'spycraft.conflict.helpers'}}">
+				{{#each helpers}}
+				<li>
+					<span>{{localize "spycraft.conflict.helperName" name=name}}</span>
+					{{#if roll}}<span class="spycraft-muted">{{roll}}</span>{{/if}}
+					{{#if canRoll}}<button type="button" data-action="helperRoll" data-side="{{../key}}" data-helper="{{uuid}}"><i class="fa-solid fa-hands-helping" inert></i> {{localize "spycraft.conflict.help.roll"}}</button>{{/if}}
+				</li>
+				{{/each}}
+			</ul>
+			{{/if}}
+
+			{{#if favors}}
+			<p class="spycraft-muted">{{localize "spycraft.conflict.favorsOwed" count=favors}}
+				{{#if canDemand}}<button type="button" data-action="demandFavor" data-side="{{key}}" data-tooltip="{{localize 'spycraft.conflict.favorHint'}}">{{localize "spycraft.conflict.demandFavor"}}</button>{{/if}}</p>
 			{{/if}}
 
 			{{#if options}}
@@ -136,6 +175,9 @@
 			{{/each}}
 		</ul>
 		{{#if smash}}<label><input type="checkbox" name="spendSmash"> {{localize "spycraft.conflict.spendSmash"}}</label>{{/if}}
+		{{#if roomOptions}}<label>{{localize "spycraft.conflict.roomTo"}} <select name="room">{{selectOptions roomOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+		{{#if smashInstead}}<label>{{localize "spycraft.conflict.smashInstead"}} <input type="number" name="smashInstead" min="0" max="{{smashInstead}}" step="1" value="0"></label>{{/if}}
+		{{#if impactOptions}}<label>{{localize "spycraft.conflict.impactTarget"}} <select name="impactTarget">{{selectOptions impactOptions valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
 		<button type="button" data-action="applyAdvantages"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.apply"}}</button>
 	</section>
 	{{else if isAdvantages}}
@@ -174,6 +216,24 @@
 	{{/if}}
 
 	{{#if @root.isGM}}
+	{{#if changes.length}}
+	<section class="spycraft-conflict__changes">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.changesTitle"}}</h3>
+		<p class="spycraft-muted">{{localize "spycraft.conflict.changesHint"}}</p>
+		<ul>
+			{{#each changes}}
+			<li>
+				<span>{{text}}</span>
+				<span class="spycraft-conflict__buttons">
+					<button type="button" data-action="settleChange" data-change="{{id}}" data-apply="1"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.applyChange"}}</button>
+					<button type="button" class="spycraft-icon-button" data-action="settleChange" data-change="{{id}}" data-apply="0" aria-label="{{localize 'spycraft.conflict.dismissChange'}}"><i class="fa-solid fa-xmark" inert></i></button>
+				</span>
+			</li>
+			{{/each}}
+		</ul>
+	</section>
+	{{/if}}
+
 	<section class="spycraft-conflict__controls">
 		{{#if isChoose}}<button type="button" data-action="reveal" {{#unless canReveal}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.conflict.revealHint'}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.conflict.reveal"}}</button>{{/if}}
 		{{#if needsRollOff}}<button type="button" data-action="rollOff"><i class="fa-solid fa-scale-balanced" inert></i> {{localize "spycraft.conflict.rollOff"}}</button>{{/if}}

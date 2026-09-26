@@ -10,6 +10,14 @@
 		<div class="form-fields"><input id="spycraft-new-conflict-name" type="text" name="name" placeholder="{{localize 'spycraft.conflict.namePlaceholder'}}"></div>
 	</div>
 
+	<div class="form-group">
+		<label for="spycraft-new-conflict-pursuit">{{localize "spycraft.conflict.pursuit"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-new-conflict-pursuit" name="pursuit">{{selectOptions pursuitOptions valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.conflict.pursuitHint" types=pursuitTypes}}</p>
+	</div>
+
 	<fieldset>
 		<legend>{{localize "spycraft.conflict.participants"}}</legend>
 		<p class="hint">{{localize "spycraft.conflict.participantsHint"}}</p>
@@ -23,6 +31,7 @@
 					<option value="">—</option>
 					<option value="predator">{{localize "spycraft.conflict.roles.predator"}}</option>
 					<option value="prey">{{localize "spycraft.conflict.roles.prey"}}</option>
+					{{#each @root.hunterRoles}}<option value="{{value}}">{{label}}</option>{{/each}}
 				</select>
 			</li>
 			{{/each}}

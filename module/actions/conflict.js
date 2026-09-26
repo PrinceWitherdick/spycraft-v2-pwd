@@ -1,8 +1,27 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
-import { cardState } from "../chat/check-card.js";
+import { cardState, checkCardUpdate, registerDiceReserve } from "../chat/check-card.js";
+import { postDamageCard } from "../chat/damage-card.js";
+import { SKILLS } from "../config.js";
 import { signed, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { findCheck } from "../rules/checks-table.js";
 import { abilityKey } from "../rules/classes.js";
+import {
+	PURSUITS,
+	PURSUIT_TYPES,
+	combatCue,
+	dispositionShift,
+	endingDisposition,
+	fadeIdentities,
+	impactDamage,
+	limitedShift,
+	pairOrder,
+	pairsReached,
+	pursuitPairs,
+	shredIdentities,
+	sideHelp,
+	splinterRoller
+} from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
 	CHASE_CLASS_BY_VEHICLE,
@@ -10,6 +29,7 @@ import {
 	CONFLICT_TYPES,
 	LEAD_MAX,
 	MANHUNT_RADIUS,
+	PROMPT_TAGS,
 	ROLES,
 	SIDES,
 	SOFTWARE_SKIP,
@@ -17,9 +37,12 @@ import {
 	applyAdvantages,
 	brainwashStartingLead,
 	chaseModeFor,
+	chaseSpeed,
 	chaseStartingLead,
+	conflictTags,
 	conflictWinner,
 	crisisCheck,
+	demandFavor,
 	footRatings,
 	hackStartingLead,
 	holdLead,
@@ -38,6 +61,7 @@ import {
 	sideOf,
 	situationModifiers,
 	smashAfter,
+	splintered,
 	splitDuration,
 	strategyOptions
 } from "../rules/conflicts.js";
@@ -46,8 +70,10 @@ import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice } from "./action-dice.js";
-import { rollSkillCheck } from "./check.js";
+import { activeCampaign } from "./campaign.js";
+import { chooseOption, previewCheck, rollSkillCheck } from "./check.js";
 import { applyDamage } from "./damage.js";
+import { setDisposition } from "./disposition.js";
 import { organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { currentThreatLevel } from "./threat-level.js";
@@ -55,13 +81,20 @@ import { currentThreatLevel } from "./threat-level.js";
 /**
  * Dramatic Conflicts (Chapter 6): the conflicts in play, kept in a world
  * setting by the active GM; each side's secret Strategy; the round's
- * opposed check, rolled as ordinary check cards linked to the conflict;
- * and the Advantages the winner chooses (module/rules/conflicts.js).
+ * opposed check, rolled as ordinary check cards linked to the conflict,
+ * with any helpers' cooperative checks; and the Advantages the winner
+ * chooses (module/rules/conflicts.js, module/rules/conflict-play.js).
  *
  * Everything that changes a conflict runs on the active GM's client. Other
  * users ask through the `conflict` query, which checks they control the
  * side they act for. A Strategy picked but not yet revealed lives only in
  * the GM's own client setting, so no player can read it early (p365).
+ *
+ * A chase chain or a manhunt with several hunters is one conflict made of
+ * pairs (p366, p385): each pair is a conflict of its own, sharing a `group`,
+ * and the GM runs each step for all of them at once, in the book's order.
+ * What an Advantage or ending does to items, dispositions, notes and Sites
+ * waits in the conflict's `changes` until the GM applies it.
  */
 
 /** GM query that runs a conflict action for another user. */
@@ -89,6 +122,12 @@ const DAILY_MODIFIERS = Object.freeze([
 	"publicTransport", "traceableCalls", "traceableId", "medical", "spentThousands", "spentTensOfThousands", "spentFiftyThousandsPlus", "traveled"
 ]);
 
+/** A manhunt's Chase gives the Predator 2 dice for the chase's checks alone (p387). */
+const CHASE_RESERVE = 2;
+
+/** The prompt id a helper's cooperative check is linked by. */
+const helpId = (uuid) => `help:${uuid}`;
+
 // ---------- Reading conflicts ----------
 
 /** @returns {Record<string, object>} Every conflict, by id. */
@@ -104,11 +143,23 @@ export function getConflict(id) {
 }
 
 /**
- * Conflicts in the order they began, active ones first.
+ * Conflicts in the order they began, active ones first, a group's pairs together.
  * @returns {object[]}
  */
 export function conflictList() {
-	return Object.values(allConflicts()).sort((a, b) => (a.status === b.status ? a.created - b.created : a.status === "active" ? -1 : 1));
+	return Object.values(allConflicts()).sort((a, b) => (a.status === b.status ? a.created - b.created || (a.group?.order ?? 0) - (b.group?.order ?? 0)
+		: a.status === "active" ? -1 : 1));
+}
+
+/**
+ * The pairs of a conflict's group, in the order they resolve a step (p366, p385); just the conflict if it has no group.
+ * @param {object} conflict
+ * @returns {object[]}
+ */
+export function groupPairs(conflict) {
+	if (!conflict.group) return [conflict];
+	const pairs = Object.values(getSetting(SETTINGS.conflicts) ?? {}).filter((entry) => entry.group?.id === conflict.group.id);
+	return pairOrder(foundry.utils.deepClone(pairs));
 }
 
 /**
@@ -116,6 +167,13 @@ export function conflictList() {
  * @returns {Actor|null}
  */
 const actorOf = (uuid) => (uuid ? fromUuidSync(uuid) : null) ?? null;
+
+/**
+ * The characters on a side: those who can roll.
+ * @param {object} side
+ * @returns {Actor[]}
+ */
+const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((actor) => actor?.system?.isCharacter);
 
 /**
  * Whether a user speaks for a side: the GM always; a player who owns one of its actors.
@@ -212,29 +270,32 @@ export function sideStrategies(conflict, side) {
 
 /**
  * What a side rolls for the round's opposed check: its Strategy's skill, a
- * Twist's, or the conflict's own (p366–389).
+ * Twist's, or the conflict's own (p366–389), and the skill tags it carries.
  * @param {object} conflict
  * @param {string} side
  * @param {number|null} [twist] An index into the conflict's Twist skills.
- * @returns {{skill: string, check: string|null, attribute: string|null}}
+ * @returns {{skill: string, check: string|null, attribute: string|null, tags: string[]|null}}
  */
 export function sideCheck(conflict, side, twist = null) {
 	const type = CONFLICT_TYPES[conflict.type];
+	const role = roleOf(conflict, side);
+	// A Strategy's or a Twist's other skill carries no tags (Tables 6.5–6.17 *, p369).
+	const alternate = { tags: conflictTags(conflict.type, role, { alternate: true }) };
 	if (twist != null && type.twist[twist]) {
 		const [skill, attribute] = type.twist[twist];
-		return { skill, check: null, attribute };
+		return { skill, check: null, attribute, ...alternate };
 	}
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
-	if (strategy?.skill) return { skill: strategy.skill[0], check: null, attribute: strategy.skill[1] };
+	if (strategy?.skill) return { skill: strategy.skill[0], check: null, attribute: strategy.skill[1], ...alternate };
 	if (conflict.type === "chase") {
 		const [skill, check] = CHASE_MODES[conflict.sides[side].stats?.mode] ?? CHASE_MODES.foot;
-		return { skill, check, attribute: null };
+		return { skill, check, attribute: null, tags: null };
 	}
-	const role = roleOf(conflict, side);
 	const [skill, attribute] = type.checks[role];
+	const tags = conflictTags(conflict.type, role);
 	// An interrogator uses Str for physical force and Wis for mental tricks (p382).
-	if (conflict.type === "interrogation" && role === "predator") return { skill, check: null, attribute: conflict.setup?.force === "physical" ? "str" : "wis" };
-	return { skill, check: null, attribute };
+	if (conflict.type === "interrogation" && role === "predator") return { skill, check: null, attribute: conflict.setup?.force === "physical" ? "str" : "wis", tags };
+	return { skill, check: null, attribute, tags };
 }
 
 /**
@@ -281,6 +342,50 @@ export function flatBonus(conflict, side) {
 	return conflict.sides[side].bonus ?? 0;
 }
 
+/**
+ * A character's bonus with a check before rolling, for a splintered side's team check (p93).
+ * @param {Actor} actor
+ * @param {{skill: string, check: string|null, attribute: string|null}} check
+ * @returns {number}
+ */
+function bonusWith(actor, { skill, check, attribute }) {
+	const chosen = attribute ?? (check ? findCheck(skill, check)?.attributes[0] : null) ?? SKILLS[skill]?.attributes[0];
+	try {
+		return previewCheck(actor, skill, check, chosen).bonus;
+	} catch {
+		return 0;
+	}
+}
+
+/**
+ * Who rolls a side's opposed check this round: its leader, or while a
+ * Splinter lasts the member with the lowest bonus, making a team check (p372).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {Actor|null}
+ */
+export function sideRoller(conflict, side) {
+	const entry = conflict.sides[side];
+	const leader = actorOf(entry.roller);
+	if (!leader || !splintered(conflict, side)) return leader;
+	const check = sideCheck(conflict, side);
+	const members = charactersOf(entry).map((actor) => ({ id: actor.uuid, actor, bonus: bonusWith(actor, check) }));
+	return splinterRoller(members)?.actor ?? leader;
+}
+
+/**
+ * The characters helping a side's leader this round (p93, p365): those the
+ * side names, while they're still on it. A splintered side has none (p372).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {Actor[]}
+ */
+export function sideHelpers(conflict, side) {
+	const entry = conflict.sides[side];
+	if (splintered(conflict, side) || !actorOf(entry.roller)) return [];
+	return (entry.helpers ?? []).filter((uuid) => uuid !== entry.roller && entry.actors.includes(uuid)).map(actorOf).filter((actor) => actor?.system?.isCharacter);
+}
+
 // ---------- Linked check cards ----------
 
 /** Check cards linked to a conflict, by "id|round|prompt|side", latest last. */
@@ -302,29 +407,55 @@ function indexMessage(message) {
 }
 
 /**
- * A roll for a side this round, or for one of its prompts: from its linked
- * check card, or the GM's flat roll.
+ * The card linked to a side this round, or to one of its prompts or helpers.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {string|null} [prompt]
+ * @returns {ChatMessage|undefined}
+ */
+const linkedCard = (conflict, side, prompt = null) => game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt })));
+
+/**
+ * A roll for a side this round, or for one of its prompts or helpers: from
+ * its linked check card, or the GM's flat roll.
  * @param {object} conflict
  * @param {string} side
  * @param {object|null} [prompt]
- * @returns {{result: number, bonus: number, natural: number|null, critical: boolean, criticalFailure: boolean, success: boolean|null, hidden: boolean}|null}
+ * @returns {{result: number, bonus: number, natural: number|null, critical: boolean, criticalFailure: boolean, threat: boolean,
+ *   success: boolean|null, ruined: boolean, hidden: boolean, check: string|null}|null}
  */
 export function readRoll(conflict, side, prompt = null) {
 	const flat = prompt ? prompt.flat : conflict.flat?.[side];
-	if (flat) return { ...flat, hidden: false };
-	const message = game.messages.get(linkedCards.get(linkKey({ id: conflict.id, round: conflict.round, side, prompt: prompt?.id })));
+	if (flat) return { threat: flat.natural === 20, ruined: false, check: null, ...flat, hidden: false };
+	const message = linkedCard(conflict, side, prompt?.id);
 	const state = cardState(message);
 	if (!state) return null;
 	const outcome = cardOutcome(state);
 	return {
 		result: outcome.result,
 		bonus: outcome.bonus,
+		baseResult: outcome.baseResult,
 		natural: state.natural,
 		critical: outcome.critical,
 		criticalFailure: outcome.criticalFailure,
+		threat: Boolean(outcome.threat),
 		success: outcome.success,
-		hidden: !message.isContentVisible
+		ruined: Boolean(outcome.ruined),
+		hidden: !message.isContentVisible,
+		skill: state.skill,
+		check: state.check ?? null,
+		attribute: state.attribute
 	};
+}
+
+/**
+ * The helpers' rolls for a side this round, by helper UUID.
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {Map<string, object|null>}
+ */
+export function helperRolls(conflict, side) {
+	return new Map(sideHelpers(conflict, side).map((actor) => [actor.uuid, readRoll(conflict, side, { id: helpId(actor.uuid) })]));
 }
 
 /**
@@ -340,23 +471,72 @@ export function promptStatus(conflict, prompt) {
 	return roll.result >= prompt.dc ? "pass" : "fail";
 }
 
+/**
+ * Pass a cooperating side's help to its leader's card (p93), if it has
+ * changed. Runs on the active GM's client.
+ * @param {object} conflict
+ * @param {string} side
+ */
+async function syncHelp(conflict, side) {
+	const message = linkedCard(conflict, side);
+	const state = cardState(message);
+	if (!state || conflict.flat?.[side]) return;
+	const rolled = [...helperRolls(conflict, side).values()].filter(Boolean);
+	if (!rolled.length && !state.cooperative) return;
+	const help = sideHelp({ leaderResult: cardOutcome(state).baseResult, helpers: rolled });
+	const current = state.cooperative;
+	if (current?.synergy === help.synergy && current?.unnamed === help.unnamed && current?.ruined === help.ruined) return;
+	const update = await checkCardUpdate(message, { type: "cooperative", cooperative: { synergy: help.synergy, unnamed: help.unnamed, ruined: help.ruined } });
+	if (update) await ChatMessage.implementation.updateDocuments([update]);
+}
+
 // ---------- Rolling (any user, for a side they control) ----------
 
 /**
- * Roll a side's opposed check for the round.
+ * Roll a side's opposed check for the round. A cooperating side's leader
+ * may take Tactics synergy (p365).
  * @param {object} conflict
  * @param {string} side
  * @param {number|null} [twist]
  */
 export async function rollForSide(conflict, side, twist = null) {
-	const actor = actorOf(conflict.sides[side].roller);
+	const actor = sideRoller(conflict, side);
 	if (!actor) return conflictAction("flatRoll", { id: conflict.id, side });
-	const { skill, check, attribute } = sideCheck(conflict, side, twist);
+	const { skill, check, attribute, tags } = sideCheck(conflict, side, twist);
 	const { modifier, error } = sideModifiers(conflict, side);
 	return rollSkillCheck(actor, skill, {
 		check: check ?? "",
 		attribute,
-		conflict: { id: conflict.id, round: conflict.round, side, modifier, error }
+		conflict: {
+			id: conflict.id, round: conflict.round, side, modifier, error, tags,
+			// A seductive NPC's +4 in a seduction (p452).
+			type: conflict.type,
+			synergy: sideHelpers(conflict, side).length ? ["tactics"] : []
+		}
+	});
+}
+
+/**
+ * Roll a helper's cooperative check (p93): the leader's own check, with the
+ * round's modifiers, against the leader's result − 10 (at least 15).
+ * @param {object} conflict
+ * @param {string} side
+ * @param {string} uuid The helper.
+ */
+export async function rollForHelper(conflict, side, uuid) {
+	const actor = actorOf(uuid);
+	const leader = readRoll(conflict, side);
+	if (!actor || !leader) return warn("spycraft.conflict.leaderFirst");
+	// The leader's own skill carries the conflict's tags; a Strategy's or Twist's other skill carries none.
+	const own = sideCheck(conflict, side);
+	const tags = leader.check ? null : (leader.skill === own.skill ? own.tags : []);
+	const { modifier, error } = sideModifiers(conflict, side);
+	const help = sideHelp({ leaderResult: leader.baseResult ?? leader.result, helpers: [] });
+	return rollSkillCheck(actor, leader.skill, {
+		check: leader.check ?? "",
+		attribute: leader.attribute,
+		dc: help.helperDc,
+		conflict: { id: conflict.id, round: conflict.round, side, prompt: helpId(uuid), role: "helper", modifier, error, tags }
 	});
 }
 
@@ -385,7 +565,7 @@ export async function rollForPrompt(conflict, prompt, save) {
 		profile: { skill: "investigation", check: "canvassArea", attribute: null }
 	};
 	const { skill, check = null, attribute } = checks[prompt.kind];
-	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: link });
+	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null } });
 }
 
 // ---------- Running an action on the active GM ----------
@@ -479,6 +659,212 @@ export function advantageEntry(type, key, count) {
 	return { name: t(`spycraft.conflict.advantages.${key}`), count, text: t(text, { count, ...numbers }) };
 }
 
+// ---------- Changes to documents ----------
+
+/**
+ * A side's cover identities (p236): gear named as one, with a Power Rating,
+ * on any of its characters, and not yet blown.
+ * @param {object} side
+ * @returns {{id: string, rating: number, owner: string}[]}
+ */
+function coverItemsOf(side) {
+	return charactersOf(side).flatMap((actor) => actor.items
+		.filter((item) => /cover identity/i.test(item.name) && !item.getFlag(SYSTEM_ID, "blown"))
+		.map((item) => ({ id: item.uuid, rating: Number.parseInt(item.system.powerRating, 10), owner: actor.uuid }))
+		.filter((entry) => Number.isFinite(entry.rating)));
+}
+
+/**
+ * A change waiting for the GM.
+ * @param {string} kind "cover", "disposition", "note" or "site".
+ * @param {string} text What it does, in words.
+ * @param {object} data What applying it needs.
+ * @returns {object}
+ */
+const change = (kind, text, data) => ({ id: foundry.utils.randomID(), kind, text, status: "", ...data });
+
+/**
+ * The changes to cover identity items a Shred, Fade or blowing every identity makes (p372, p379–381, p387).
+ * @param {object} side
+ * @param {object} options
+ * @param {number} [options.shred=0]
+ * @param {number} [options.fade=0]
+ * @param {boolean} [options.blowAll=false]
+ * @returns {object[]}
+ */
+function coverChanges(side, { shred = 0, fade = 0, blowAll = false }) {
+	const items = coverItemsOf(side);
+	const name = (id) => actorOf(items.find((entry) => entry.id === id)?.owner)?.name ?? side.label;
+	const entries = [];
+	const shredded = blowAll ? items.map((entry) => ({ id: entry.id, from: entry.rating, to: 0, blown: true })) : shred ? shredIdentities(items, shred) : [];
+	for (const entry of shredded) {
+		const text = entry.blown ? t("spycraft.conflict.changes.coverBlown", { name: name(entry.id), from: entry.from })
+			: t("spycraft.conflict.changes.cover", { name: name(entry.id), from: entry.from, to: entry.to });
+		entries.push(change("cover", text, { item: entry.id, to: entry.to, blown: entry.blown }));
+	}
+	if (fade) {
+		const { change: raised, create } = fadeIdentities(items, fade);
+		if (raised) entries.push(change("cover", t("spycraft.conflict.changes.cover", { name: name(raised.id), from: raised.from, to: raised.to }), { item: raised.id, to: raised.to, blown: false }));
+		const owner = actorOf(side.roller);
+		if (create && owner) entries.push(change("cover", t("spycraft.conflict.changes.coverNew", { name: owner.name, rating: create }), { owner: owner.uuid, to: create, blown: false }));
+	}
+	return entries;
+}
+
+/**
+ * The changes to NPCs' dispositions toward the agents of the other side: a
+ * shift that stops at a limit, or a grade set outright (p383, p389, p459).
+ * @param {object} conflict
+ * @param {object} shift {from, toward} roles, and `steps` and `limit`, or `grade`.
+ * @returns {object[]}
+ */
+function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, grade = null }) {
+	const npcs = charactersOf(conflict.sides[sideOf(conflict, from)]).filter((actor) => actor.type === "npc" && !actor.system.dispositionImmune);
+	const agents = charactersOf(conflict.sides[sideOf(conflict, toward)]).filter((actor) => actor.type === "agent");
+	return npcs.flatMap((npc) => agents.flatMap((agent) => {
+		const current = npc.system.dispositionToward(agent.id);
+		const to = grade ?? limitedShift(current, steps, limit);
+		if (to === current) return [];
+		return [change("disposition", t("spycraft.conflict.changes.disposition", {
+			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
+		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade) })];
+	}));
+}
+
+/**
+ * A line for an actor's notes.
+ * @param {Actor|null} actor
+ * @param {string} key A localization key under spycraft.conflict.changes.
+ * @param {object} data
+ * @returns {object[]}
+ */
+function noteChange(actor, key, data) {
+	if (!actor) return [];
+	const text = t(`spycraft.conflict.changes.${key}`, { name: actor.name, ...data });
+	return [change("note", text, { actor: actor.uuid, note: text })];
+}
+
+/**
+ * What a round's Advantages change beyond the tracker (p369–390): cover
+ * identities, dispositions, memories and files noted on the characters, and
+ * an infiltrated organization's Sites.
+ * @param {object} conflict The conflict the round was fought in.
+ * @param {string} winnerSide
+ * @param {Record<string, number>} counts
+ * @returns {object[]}
+ */
+function advantageChanges(conflict, winnerSide, counts) {
+	const winner = roleOf(conflict, winnerSide);
+	const loserSide = otherSide(winnerSide);
+	const entries = [];
+	if (counts.shred) entries.push(...coverChanges(conflict.sides[loserSide], { shred: counts.shred }));
+	if (counts.fade) entries.push(...coverChanges(conflict.sides[winnerSide], { fade: counts.fade }));
+	for (const key of ["charm", "disappoint"]) {
+		const shift = dispositionShift(conflict.type, key, counts[key] ?? 0, winner);
+		if (shift) entries.push(...dispositionChanges(conflict, shift));
+	}
+	const preySide = conflict.sides[sideOf(conflict, "prey")];
+	const predatorSide = conflict.sides[sideOf(conflict, "predator")];
+	if (counts.alterMemory) {
+		for (const actor of charactersOf(preySide)) entries.push(...noteChange(actor, "memory", { count: counts.alterMemory, conflict: conflict.name }));
+	}
+	if (counts.extractFile) {
+		const files = advantageNumbers(conflict.type, "extractFile", counts.extractFile).files;
+		entries.push(...noteChange(actorOf(conflict.sides[winnerSide].roller), "files", { count: files, from: conflict.sides[loserSide].label }));
+	}
+	const organization = actorOf(preySide.organization);
+	if (organization) {
+		if (counts.raid) entries.push(change("site", t("spycraft.conflict.changes.raid", { name: organization.name }), { organization: organization.uuid }));
+		if (counts.relocate) {
+			const sites = advantageNumbers(conflict.type, "relocate", counts.relocate).sites;
+			entries.push(...noteChange(organization, "relocate", { count: sites, from: predatorSide.label }));
+		}
+	}
+	return entries;
+}
+
+/**
+ * What an ending changes beyond the tracker (p372, p381, p389): a seduction's
+ * final disposition, a brainwashed Prey's lost memory of it, and an unmasked
+ * infiltrator's blown cover identities.
+ * @param {object} conflict
+ * @param {string} winnerSide The winning side, or "none".
+ * @returns {object[]}
+ */
+function endingChanges(conflict, winnerSide) {
+	if (!SIDES.includes(winnerSide)) return [];
+	const winner = roleOf(conflict, winnerSide);
+	const entries = [];
+	const grade = endingDisposition(conflict.type, winner);
+	if (grade) entries.push(...dispositionChanges(conflict, { from: "prey", toward: "predator", grade }));
+	if (conflict.type === "brainwashing" && winner === "predator") {
+		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) entries.push(...noteChange(actor, "brainwashed", { conflict: conflict.name }));
+	}
+	if (conflict.type === "infiltration" && winner === "prey") entries.push(...coverChanges(conflict.sides[sideOf(conflict, "predator")], { blowAll: true }));
+	return entries;
+}
+
+/**
+ * Apply one waiting change. GM only.
+ * @param {object} entry
+ * @returns {Promise<boolean>} Whether it was applied.
+ */
+async function applyChange(entry) {
+	switch (entry.kind) {
+		case "cover": {
+			if (entry.owner) {
+				const owner = actorOf(entry.owner);
+				if (!owner) return false;
+				await owner.createEmbeddedDocuments("Item", [{
+					name: t("spycraft.conflict.coverName"), type: "gear", img: "icons/tools/tech/camera.webp",
+					system: { category: "T", powerRating: String(entry.to), source: "Spycraft 2.0 Rulebook p236" }
+				}]);
+				return true;
+			}
+			const item = actorOf(entry.item);
+			if (!item) return false;
+			await item.update({ "system.powerRating": String(Math.max(0, entry.to)), ...(entry.blown ? { [`flags.${SYSTEM_ID}.blown`]: true } : {}) });
+			return true;
+		}
+		case "disposition": {
+			const npc = actorOf(entry.npc);
+			if (!npc) return false;
+			await setDisposition(npc, entry.agent, entry.to, { force: entry.force });
+			return true;
+		}
+		case "note": {
+			const actor = actorOf(entry.actor);
+			if (!actor) return false;
+			const escaped = foundry.utils.escapeHTML(entry.note);
+			await actor.update({ "system.notes": `${actor.system.notes ?? ""}<p>${escaped}</p>` });
+			return true;
+		}
+		case "site": {
+			const organization = actorOf(entry.organization);
+			const sites = foundry.utils.deepClone(organization?.system._source.sites ?? []);
+			const open = sites.map((site, index) => ({ site, index })).filter(({ site }) => site.operational);
+			if (!open.length) {
+				warn("spycraft.conflict.noSites", { name: organization?.name ?? "" });
+				return false;
+			}
+			const choice = await chooseOption({
+				title: t("spycraft.conflict.advantages.raid"),
+				label: t("spycraft.conflict.siteToLose"),
+				options: open.map(({ site, index }) => ({ value: index, label: site.name || t(`spycraft.organization.sites.${site.key}`) })),
+				ok: t("spycraft.conflict.applyChange")
+			});
+			if (choice === null) return false;
+			sites[Number(choice)].operational = false;
+			await organization.update({ "system.sites": sites });
+			return true;
+		}
+		default:
+			return false;
+	}
+}
+
+// ---------- Endings ----------
+
 /**
  * @typedef {object} Ending
  * @property {string} winner  The winning side, or "none".
@@ -498,7 +884,8 @@ function leadEnding(conflict) {
 }
 
 /**
- * Mark a conflict ended (p365), to be saved with the rest of an action's changes.
+ * Mark a conflict ended (p365), to be saved with the rest of an action's
+ * changes, with what the ending does to documents waiting for the GM.
  * @param {object} conflict
  * @param {string} winner The winning side, or "none".
  */
@@ -506,10 +893,12 @@ function markEnded(conflict, winner) {
 	conflict.status = "ended";
 	conflict.winner = winner;
 	conflict.step = "outside";
+	conflict.changes = [...(conflict.changes ?? []), ...endingChanges(conflict, winner)];
 }
 
 /**
- * Post the card that ends a conflict.
+ * Post the card that ends a conflict. A chase a manhunt's Chase started
+ * decides the manhunt too (p387).
  * @param {object} conflict
  * @param {Ending} ending
  */
@@ -523,6 +912,8 @@ async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
 	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines });
+	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
+	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
 }
 
 /**
@@ -542,7 +933,8 @@ async function finish(conflict, winner, reason) {
 /**
  * A side from the actors taking part, with what can be read from them. An
  * organization among them, or else the roller's own, gives the side its
- * Ratings (p391); it never rolls.
+ * Ratings (p391); it never rolls. Every other character helps the one who
+ * rolls (p365).
  * @param {string} type
  * @param {object} input {actors, roller, label, bonus}
  * @returns {object}
@@ -570,24 +962,31 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	} else if (rollerActor?.system.attributes) {
 		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod));
 	}
-	// A cover identity is a Tradecraft pick with a Power Rating (p236); a computer is an Electronic one.
-	const ratingsNamed = (pattern) => (rollerActor?.items ?? [])
-		.filter((item) => pattern.test(item.name) && Number.isFinite(Number.parseInt(item.system.powerRating, 10)))
+	// A computer is an Electronic pick with a Power Rating.
+	const computers = (rollerActor?.items ?? [])
+		.filter((item) => /computer/i.test(item.name) && Number.isFinite(Number.parseInt(item.system.powerRating, 10)))
 		.map((item) => Number.parseInt(item.system.powerRating, 10));
-	const computers = ratingsNamed(/computer/i);
 	if (computers.length) stats.computer = Math.max(...computers);
-	return {
+	const side = {
 		label: label.trim() || found.map((actor) => actor.name).join(", ") || t("spycraft.conflict.gcSide"),
 		actors: uuids,
 		roller: rollerActor?.uuid ?? "",
+		helpers: found.filter((actor) => actor.system.isCharacter && actor !== rollerActor).map((actor) => actor.uuid),
+		vehicle: vehicle?.uuid ?? "",
+		organization: organization?.uuid ?? "",
 		bonus: Math.trunc(Number(bonus) || 0),
 		stats,
 		software: { trace: 0, probe: 0 },
-		covers: ratingsNamed(/cover identity/i),
+		covers: [],
 		org: Object.fromEntries(RATINGS.map((key) => [key, ratings?.[key] ?? null])),
 		twist: 0,
-		elude: 0
+		elude: 0,
+		reserve: 0,
+		favors: [],
+		splinter: null
 	};
+	side.covers = coverItemsOf(side).map((entry) => entry.rating);
+	return side;
 }
 
 /**
@@ -627,11 +1026,23 @@ export function suggestedLead(conflict) {
 }
 
 /**
+ * The combat a new chase runs alongside (p367): the one under way that any of its actors fights in.
+ * @param {object} conflict
+ * @returns {string} The combat's id, or "".
+ */
+function combatFor(conflict) {
+	if (conflict.type !== "chase") return "";
+	const actors = new Set(SIDES.flatMap((side) => conflict.sides[side].actors));
+	const combat = game.combats.find((entry) => entry.started && entry.combatants.some((combatant) => actors.has(combatant.actor?.uuid)));
+	return combat?.id ?? "";
+}
+
+/**
  * A new conflict.
- * @param {object} input {type, name, sides: {a, b}} with side a the Predator.
+ * @param {object} input {type, name, sides: {a, b}} with side a the Predator, and a `group` if it's one pair of several.
  * @returns {object}
  */
-function buildConflict({ type, name, sides }) {
+function buildConflict({ type, name, sides, group = null }) {
 	const conflict = {
 		id: foundry.utils.randomID(),
 		type,
@@ -648,12 +1059,17 @@ function buildConflict({ type, name, sides }) {
 		hasteNext: 0,
 		elapsed: 0,
 		duration: null,
+		combat: "",
+		group,
+		parent: null,
+		changes: [],
 		sides: { a: buildSide(type, sides.a), b: buildSide(type, sides.b) },
 		setup: foundry.utils.deepClone(SETUP[type] ?? {}),
 		...freshRound()
 	};
 	conflict.lead = suggestedLead(conflict).lead;
 	conflict.duration = roundLength(conflict);
+	conflict.combat = combatFor(conflict);
 	return conflict;
 }
 
@@ -671,7 +1087,40 @@ function freshRound() {
 	};
 }
 
+/**
+ * The conflicts a new conflict's groups make (p366, p385): one, or a pair for
+ * each hunting group in a chain or a hunt with several hunters.
+ * @param {object} data {type, name, pursuit, sides: {a, b}, hunters: side inputs for the second hunter on}
+ * @returns {object[]}
+ */
+function buildPairs(data) {
+	const hunters = [data.sides.a, ...(data.hunters ?? []).filter((entry) => entry?.actors?.length)];
+	const pursuit = PURSUIT_TYPES.includes(data.type) && PURSUITS.includes(data.pursuit) && hunters.length > 1 ? data.pursuit : "single";
+	const pairs = pursuitPairs(pursuit, hunters.length);
+	if (pairs.length === 1) return [buildConflict({ type: data.type, name: data.name, sides: data.sides })];
+	const group = { id: foundry.utils.randomID(), kind: pursuit, size: pairs.length };
+	const name = String(data.name ?? "").trim() || t(`spycraft.conflict.types.${data.type}`);
+	const label = (input) => buildSide(data.type, input).label;
+	return pairs.map((pair, order) => {
+		const prey = pair.prey === "prey" ? data.sides.b : hunters[pair.prey];
+		return buildConflict({
+			type: data.type,
+			name: t("spycraft.conflict.pairName", { name, predator: label(hunters[pair.predator]), prey: label(prey) }),
+			sides: { a: hunters[pair.predator], b: prey },
+			group: { ...group, order, name }
+		});
+	});
+}
+
 // ---------- The actions ----------
+
+/**
+ * Whether a step may run on its own: a group's pairs run each step together (p366, p385).
+ * @param {object} conflict
+ * @param {object} data
+ * @returns {object|null} A warning, or null.
+ */
+const needsGroup = (conflict, data) => (conflict.group && !data?.internal ? { warning: "spycraft.conflict.useGroup" } : null);
 
 /**
  * What each action does, and who may ask for it. `gm` actions are the GM's
@@ -683,17 +1132,20 @@ const HANDLERS = {
 		create: true,
 		async run(_conflict, data) {
 			if (!CONFLICT_TYPES[data.type]) return null;
-			const conflict = buildConflict(data);
-			await save(conflict);
-			await postConflictCard(conflict, {
-				title: t("spycraft.conflict.begins"),
-				lines: [
-					{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides.a.label }) },
-					{ text: t("spycraft.conflict.preyIs", { name: conflict.sides.b.label }) },
-					{ text: t("spycraft.conflict.startingLead", { lead: conflict.lead }) }
-				]
-			});
-			return { id: conflict.id };
+			const pairs = buildPairs(data);
+			for (const conflict of pairs) await save(conflict);
+			for (const conflict of pairs) {
+				await postConflictCard(conflict, {
+					title: t("spycraft.conflict.begins"),
+					lines: [
+						{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides.a.label }) },
+						{ text: t("spycraft.conflict.preyIs", { name: conflict.sides.b.label }) },
+						{ text: t("spycraft.conflict.startingLead", { lead: conflict.lead }) },
+						...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
+					]
+				});
+			}
+			return { id: pairs[0].id };
 		}
 	},
 
@@ -701,7 +1153,7 @@ const HANDLERS = {
 	patch: {
 		gm: true,
 		async run(conflict, { path, value }) {
-			if (!/^(name|lead|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
+			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
 			foundry.utils.setProperty(conflict, path, value);
 			// Before anyone has rolled, the first round's length follows the setup.
 			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = roundLength(conflict);
@@ -738,7 +1190,9 @@ const HANDLERS = {
 	/** Both sides show their Strategies at once (p365). */
 	reveal: {
 		gm: true,
-		async run(conflict) {
+		async run(conflict, data) {
+			const grouped = needsGroup(conflict, data);
+			if (grouped) return grouped;
 			if (conflict.step !== "choose" || !SIDES.every((side) => conflict.picked[side])) return { warning: "spycraft.conflict.notBothPicked" };
 			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
 			const mine = picks[conflict.id] ?? {};
@@ -815,11 +1269,20 @@ const HANDLERS = {
 		}
 	},
 
-	/** Compare the rolls (p365): the winner, the margin, and critical results' shift to the Lead. */
+	/**
+	 * Compare the rolls (p365): the winner, the margin, and critical results'
+	 * shift to the Lead. Helpers must have rolled, and their help reaches the
+	 * leaders' cards first (p93). A chase's Smash follows the Maneuver threats
+	 * and the winner (p367).
+	 */
 	resolve: {
 		gm: true,
-		async run(conflict) {
+		async run(conflict, data) {
+			const grouped = needsGroup(conflict, data);
+			if (grouped) return grouped;
 			if (conflict.step !== "roll") return { warning: "spycraft.conflict.notNow" };
+			if (SIDES.some((side) => [...helperRolls(conflict, side).values()].some((roll) => !roll))) return { warning: "spycraft.conflict.waitingForHelpers" };
+			for (const side of SIDES) await syncHelp(conflict, side);
 			const rolls = Object.fromEntries(SIDES.map((side) => [side, readRoll(conflict, side)]));
 			if (SIDES.some((side) => !rolls[side])) return { warning: "spycraft.conflict.waitingForRolls" };
 			const byRole = Object.fromEntries(ROLES.map((role) => {
@@ -828,11 +1291,22 @@ const HANDLERS = {
 			}));
 			const round = resolveRound(byRole);
 			if (round.needsRollOff) return { warning: "spycraft.conflict.needsRollOff" };
-			const winner = sideOf(conflict, round.winner);
 			conflict.results = rolls;
-			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift };
+			if (conflict.type === "chase") {
+				const threats = SIDES.filter((side) => rolls[side].threat && (conflict.flat?.[side] || String(rolls[side].check ?? "").startsWith("maneuver")));
+				conflict.setup.smash = smashAfter(conflict.setup.smash, round.winner ? sideOf(conflict, round.winner) : null, threats);
+			}
+			if (round.noContest) {
+				// Both sides' help went wrong: nobody wins the round (p93).
+				conflict.outcome = null;
+				conflict.step = "outside";
+				await save(conflict);
+				await postConflictCard(conflict, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.noContest"), tone: "bad" }] });
+				return null;
+			}
+			const winner = sideOf(conflict, round.winner);
+			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift, ruined: SIDES.filter((side) => rolls[side].ruined) };
 			conflict.lead += round.shift;
-			if (conflict.type === "chase") conflict.setup.smash = smashAfter(conflict.setup.smash, winner);
 			conflict.step = "advantages";
 			await save(conflict);
 		}
@@ -840,7 +1314,7 @@ const HANDLERS = {
 
 	/** The winner's Advantages (p365–390). */
 	advantages: {
-		async run(conflict, { choices = {}, spendSmash = false }, user) {
+		async run(conflict, { choices = {}, spendSmash = false, room = null, smashInstead = 0, impactTarget = "" }, user) {
 			if (conflict.step !== "advantages" || !conflict.outcome) return { warning: "spycraft.conflict.notNow" };
 			const winnerSide = conflict.outcome.winner;
 			if (!controlsSide(conflict, winnerSide, user)) return { warning: "spycraft.conflict.notYourSide" };
@@ -854,10 +1328,12 @@ const HANDLERS = {
 			if (total > conflict.outcome.advantages) return { warning: "spycraft.conflict.tooManyAdvantages" };
 
 			const levels = levelsOf(conflict);
-			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels });
+			// Speed-frame and thriller move each Lead Advantage (p410).
+			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels, room, smashInstead, leadShift: activeCampaign().leadAdvantage });
 			const next = result.conflict;
 			next.applied = { choices: counts, lead: result.lead };
 			next.prompts = result.prompts.map((prompt) => ({ ...prompt, id: foundry.utils.randomID(), status: "", flat: null }));
+			next.changes = [...(next.changes ?? []), ...advantageChanges(conflict, winnerSide, counts)];
 			next.step = next.prompts.length ? "prompts" : "outside";
 			const ending = result.ended ? { winner: result.ended, reason: "spycraft.conflict.advantageEnds" } : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
@@ -870,14 +1346,16 @@ const HANDLERS = {
 			if (conflict.outcome.shift) lines.push({ text: t("spycraft.conflict.criticalShift", { shift: signed(conflict.outcome.shift) }) });
 			if (result.lead.from !== result.lead.to) lines.push({ text: t("spycraft.conflict.leadMoved", result.lead) });
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
+			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
 
 			// Stress hits everyone but the winner, and can't be recovered until the conflict ends (p369).
 			if (result.stress) await stressSide(next, loserSide, result.stress);
-			// Revelation's bonus dice (p372, p380).
+			// Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them.
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
+			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (ending) await postEnding(next, ending);
 		}
 	},
@@ -939,6 +1417,11 @@ const HANDLERS = {
 				}
 				if (settled.winner === "none") winner = "none";
 				else if (settled.winner) winner = sideOf(conflict, settled.winner);
+				// A threat with a Crisis's Maneuver check moves Smash too (p367).
+				if (conflict.type === "chase") {
+					const threats = crisis.filter((prompt) => readRoll(conflict, prompt.side, prompt)?.threat).map((prompt) => prompt.side);
+					conflict.setup.smash = smashAfter(conflict.setup.smash, null, threats);
+				}
 			}
 			for (const prompt of conflict.prompts.filter((entry) => entry.kind !== "crisis")) {
 				const status = promptStatus(conflict, prompt);
@@ -978,7 +1461,9 @@ const HANDLERS = {
 	/** On to the next round (p365), or through a paused one (p369). */
 	nextRound: {
 		gm: true,
-		async run(conflict) {
+		async run(conflict, data) {
+			const grouped = needsGroup(conflict, data);
+			if (grouped) return grouped;
 			if (conflict.status !== "active" || !["outside", "paused"].includes(conflict.step)) return { warning: "spycraft.conflict.notNow" };
 			const checked = Boolean(conflict.outcome);
 			conflict.elapsed += conflict.duration ?? 0;
@@ -1004,6 +1489,92 @@ const HANDLERS = {
 				conflict.duration = roundLength(conflict);
 			}
 			await save(conflict);
+		}
+	},
+
+	/** Reveal every pair's Strategies, in the group's order (p366, p385). */
+	groupReveal: {
+		gm: true,
+		async run(conflict) {
+			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			if (pairs.some((pair) => pair.step !== "choose" || !SIDES.every((side) => pair.picked[side]))) return { warning: "spycraft.conflict.groupNotPicked" };
+			return runPairs(pairs, "reveal");
+		}
+	},
+
+	/** Resolve every pair's opposed check, in the group's order (p366, p385). */
+	groupResolve: {
+		gm: true,
+		async run(conflict) {
+			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			if (!pairsReached(pairs, "roll")) return { warning: "spycraft.conflict.groupBehind" };
+			return runPairs(pairs.filter((pair) => pair.step === "roll"), "resolve");
+		}
+	},
+
+	/** Start the next round for every pair, once all have finished this one (p366, p385). */
+	groupNext: {
+		gm: true,
+		async run(conflict) {
+			const pairs = groupPairs(conflict).filter((pair) => pair.status === "active");
+			if (pairs.some((pair) => !["outside", "paused"].includes(pair.step))) return { warning: "spycraft.conflict.groupBehind" };
+			return runPairs(pairs, "nextRound");
+		}
+	},
+
+	/** A side calls in a Favor it's owed, giving its opponent a point of Lead (p389). */
+	demandFavor: {
+		async run(conflict, { side }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			if (conflict.status !== "active") return { warning: "spycraft.conflict.notNow" };
+			const result = demandFavor(conflict, side);
+			if (!result) return null;
+			const next = result.conflict;
+			const ending = leadEnding(next);
+			if (ending) markEnded(next, ending.winner);
+			await save(next);
+			await postConflictCard(next, {
+				title: t("spycraft.conflict.favorTitle"),
+				lines: [
+					{ text: t("spycraft.conflict.favorCalled", { name: sideName(next, side), penalty: result.favor.penalty }) },
+					{ text: t("spycraft.conflict.leadMoved", { from: conflict.lead, to: next.lead }) }
+				]
+			});
+			if (ending) await postEnding(next, ending);
+		}
+	},
+
+	/** Spend dice set aside for a side's checks in this conflict (p387). */
+	spendReserve: {
+		async run(conflict, { side, count }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			const amount = Math.max(0, Math.trunc(Number(count) || 0));
+			if (conflict.status !== "active" || (conflict.sides[side].reserve ?? 0) < amount) return { warning: "spycraft.conflict.noReserve" };
+			conflict.sides[side].reserve -= amount;
+			await save(conflict);
+			return { spent: true };
+		}
+	},
+
+	/** Hand back reserved dice a card refused. */
+	refundReserve: {
+		async run(conflict, { side, count }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return null;
+			conflict.sides[side].reserve = (conflict.sides[side].reserve ?? 0) + Math.max(0, Math.trunc(Number(count) || 0));
+			await save(conflict);
+		}
+	},
+
+	/** The GM applies a waiting change to its document, or sets it aside. */
+	settleChange: {
+		gm: true,
+		async run(conflict, { change: changeId, apply = true }) {
+			const entry = (conflict.changes ?? []).find((item) => item.id === changeId && !item.status);
+			if (!entry) return null;
+			if (apply && !(await applyChange(entry))) return null;
+			const fresh = getConflict(conflict.id) ?? conflict;
+			fresh.changes = (fresh.changes ?? []).map((item) => (item.id === changeId ? { ...item, status: apply ? "applied" : "dismissed" } : item));
+			await save(fresh);
 		}
 	},
 
@@ -1034,8 +1605,9 @@ const HANDLERS = {
 	},
 
 	/**
-	 * A manhunt's Chase Advantage (p387): a chase at the manhunt's Lead,
-	 * with 2 bonus dice for the Predator's chase checks.
+	 * A manhunt's Chase Advantage (p387): a chase at the manhunt's Lead, with
+	 * 2 bonus dice the Predator may spend only on the chase's checks. Whoever
+	 * wins the chase wins the manhunt.
 	 */
 	startChase: {
 		gm: true,
@@ -1046,16 +1618,36 @@ const HANDLERS = {
 			}));
 			const chase = buildConflict({ type: "chase", name: t("spycraft.conflict.chaseFrom", { name: conflict.name }), sides });
 			chase.lead = holdLead(conflict.lead);
+			chase.sides.a.reserve = CHASE_RESERVE;
+			chase.parent = { id: conflict.id, sides: { a: sideOf(conflict, "predator"), b: sideOf(conflict, "prey") } };
 			await save(chase);
-			await giveDice(chase, "a", 2);
 			await postConflictCard(chase, {
 				title: t("spycraft.conflict.begins"),
-				lines: [{ text: t("spycraft.conflict.chaseDice", { name: chase.sides.a.label }) }, { text: t("spycraft.conflict.startingLead", { lead: chase.lead }) }]
+				lines: [
+					{ text: t("spycraft.conflict.chaseDice", { name: chase.sides.a.label, count: CHASE_RESERVE }) },
+					{ text: t("spycraft.conflict.startingLead", { lead: chase.lead }) }
+				]
 			});
 			return { id: chase.id };
 		}
 	}
 };
+
+/**
+ * Run one step for each of a group's pairs in turn, stopping at the first that can't.
+ * @param {object[]} pairs In the order they resolve.
+ * @param {string} action A key of HANDLERS.
+ * @returns {Promise<object|null>} The first warning, if any.
+ */
+async function runPairs(pairs, action) {
+	for (const pair of pairs) {
+		const fresh = getConflict(pair.id);
+		if (!fresh || fresh.status !== "active") continue;
+		const answer = await HANDLERS[action].run(fresh, { internal: true }, game.user);
+		if (answer?.warning) return answer;
+	}
+	return null;
+}
 
 /**
  * Roll a Stress Advantage's damage for each character on a side (p369):
@@ -1065,9 +1657,7 @@ const HANDLERS = {
  * @param {number} dice
  */
 async function stressSide(conflict, side, dice) {
-	for (const uuid of conflict.sides[side].actors) {
-		const actor = actorOf(uuid);
-		if (!actor?.system.isCharacter) continue;
+	for (const actor of charactersOf(conflict.sides[side])) {
 		const roll = await new Roll(`${dice}d4`).evaluate();
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.conflict.stressReason", { name: conflict.name }) });
 	}
@@ -1085,17 +1675,140 @@ async function giveDice(conflict, side, count) {
 }
 
 /**
+ * Who in a chase an Impact strikes on a side (p369): the one chosen, else its
+ * vehicle, else the character who rolls.
+ * @param {object} side
+ * @param {string} [chosen]
+ * @returns {Actor|null}
+ */
+function impactTargetOf(side, chosen = "") {
+	return (side.actors.includes(chosen) ? actorOf(chosen) : null) ?? actorOf(side.vehicle) ?? actorOf(side.roller);
+}
+
+/**
+ * Post Impact's collision damage (p369) as damage cards, one for the winner
+ * and one for the opponent they struck, for the GM or owners to apply
+ * (module/chat/damage-card.js).
+ * @param {object} conflict The chase as the round was fought.
+ * @param {string} winnerSide
+ * @param {number} count
+ * @param {string} [chosen] The opponent struck, by UUID.
+ */
+async function dealImpact(conflict, winnerSide, count, chosen = "") {
+	const loserSide = otherSide(winnerSide);
+	const targets = { [winnerSide]: impactTargetOf(conflict.sides[winnerSide]), [loserSide]: impactTargetOf(conflict.sides[loserSide], chosen) };
+	const participant = (side) => {
+		const target = targets[side];
+		const foot = target?.type !== "vehicle";
+		return { foot, size: (foot ? target?.system?.size : target?.system?.sizeCategory) || "M", result: conflict.results?.[side]?.result ?? 0 };
+	};
+	const speed = chaseSpeed(conflict.setup.room, SIDES.map((side) => conflict.sides[side].stats?.top));
+	const damage = impactDamage({ count, speed, winner: participant(winnerSide), loser: participant(loserSide) });
+	for (const [side, hit] of [[winnerSide, damage.winner], [loserSide, damage.loser]]) {
+		const target = targets[side];
+		if (!hit || !target) continue;
+		const rolls = hit.formula ? [await new Roll(hit.formula).evaluate()] : [];
+		const total = Math.max(0, (rolls[0]?.total ?? hit.amount) - hit.minus);
+		await postDamageCard(null, {
+			target: target.uuid,
+			targetName: target.name,
+			weapon: t("spycraft.conflict.impactTitle", { name: conflict.name }),
+			formula: hit.formula ?? String(hit.amount),
+			hits: [{ total, boosted: true }],
+			types: hit.types,
+			ap: hit.ap || null,
+			against: "melee",
+			qualities: hit.takedown ? ["TKD"] : []
+		}, rolls);
+	}
+}
+
+// ---------- Alongside combat ----------
+
+/**
+ * Keep a chase run alongside combat in step with it (p367): a new combat
+ * round starts the next Conflict round, and the (first) Predator's
+ * Initiative Count reveals the Strategies for the opposed check. Runs on the
+ * active GM's client.
+ * @param {Combat} combat
+ * @param {object} changed
+ */
+async function onCombatUpdate(combat, changed) {
+	if (game.users.activeGM !== game.user || !combat.started) return;
+	const newRound = Object.hasOwn(changed, "round");
+	if (!newRound && !Object.hasOwn(changed, "turn")) return;
+	const seen = new Set();
+	// Read-only here: combatStep takes its own copies.
+	const running = Object.values(getSetting(SETTINGS.conflicts) ?? {})
+		.filter((conflict) => conflict.status === "active" && conflict.combat === combat.id)
+		.sort((a, b) => a.created - b.created);
+	for (const conflict of running) {
+		const key = conflict.group?.id ?? conflict.id;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		await combatStep(combat, conflict, newRound);
+	}
+}
+
+/**
+ * One cue from the combat for a conflict and its group.
+ * @param {Combat} combat
+ * @param {object} conflict
+ * @param {boolean} newRound
+ */
+async function combatStep(combat, conflict, newRound) {
+	const state = () => {
+		const pairs = groupPairs(getConflict(conflict.id) ?? conflict).filter((pair) => pair.status === "active");
+		const step = pairs.every((pair) => ["outside", "paused"].includes(pair.step)) ? "outside" : pairs.every((pair) => pair.step === "choose") ? "choose" : "mixed";
+		const predators = new Set(pairs.flatMap((pair) => pair.sides[sideOf(pair, "predator")].actors));
+		return { pairs, step, picked: pairs.every((pair) => SIDES.every((side) => pair.picked[side])), predators };
+	};
+	let current = state();
+	if (!current.pairs.length) return;
+	const run = (action) => (conflict.group ? HANDLERS[`group${action[0].toUpperCase()}${action.slice(1)}`] : HANDLERS[action]).run(getConflict(conflict.id), { internal: true }, game.user);
+	if (combatCue({ step: current.step, newRound, predatorTurn: false, picked: current.picked }) === "nextRound") {
+		await run(conflict.group ? "next" : "nextRound");
+		current = state();
+		await postNote(null, t("spycraft.conflict.combatChoose", { name: conflict.group?.name ?? conflict.name, round: combat.round }), { mode: "public" });
+	}
+	const predatorTurn = current.predators.has(combat.combatant?.actor?.uuid);
+	const cue = combatCue({ step: current.step, newRound: false, predatorTurn, picked: current.picked });
+	if (cue === "reveal") await run("reveal");
+	else if (cue === "remindPicks") await postNote(null, t("spycraft.conflict.combatPicksMissing", { name: conflict.group?.name ?? conflict.name }), { mode: "gm" });
+}
+
+/**
  * Start a conflict (GM).
- * @param {object} input {type, name, sides: {a, b}}; side a is the Predator.
+ * @param {object} input {type, name, pursuit, sides: {a, b}, hunters}; side a is the Predator.
  * @returns {Promise<{id: string}|null>}
  */
 export const startConflict = (input) => conflictAction("create", input);
+
+/** Conflicts whose helpers' cards wait to reach their leaders, so a burst of updates syncs once. */
+const pendingHelp = new Map();
+
+/**
+ * Pass a helper's card to its leader soon, on the active GM's client only.
+ * @param {{id: string, side: string, prompt?: string|null}} link
+ */
+function scheduleHelp(link) {
+	if (!String(link.prompt ?? "").startsWith("help:") || game.users.activeGM !== game.user) return;
+	const key = `${link.id}|${link.side}`;
+	clearTimeout(pendingHelp.get(key));
+	pendingHelp.set(key, setTimeout(() => {
+		pendingHelp.delete(key);
+		const conflict = getConflict(link.id);
+		if (conflict?.step === "roll") syncHelp(conflict, link.side);
+	}, 100));
+}
 
 /** Called during init. */
 export function registerConflicts() {
 	CONFIG.queries[QUERY] = async (data, { user }) => runAction(data?.action, data ?? {}, user);
 	const refresh = (message) => {
-		if (indexMessage(message)) Hooks.callAll(CONFLICT_HOOK);
+		if (!indexMessage(message)) return;
+		scheduleHelp(cardState(message).conflict);
+		Hooks.callAll(CONFLICT_HOOK);
 	};
 	Hooks.on("createChatMessage", refresh);
 	Hooks.on("updateChatMessage", refresh);
@@ -1105,8 +1818,22 @@ export function registerConflicts() {
 		if (linkedCards.get(linkKey(link)) === message.id) linkedCards.delete(linkKey(link));
 		Hooks.callAll(CONFLICT_HOOK);
 	});
+	Hooks.on("updateCombat", onCombatUpdate);
 	Hooks.once("ready", () => {
 		for (const message of game.messages) indexMessage(message);
 	});
+	// A manhunt's Chase dice boost only the chase's own checks (p387).
+	registerDiceReserve("conflict", {
+		available(state) {
+			const link = state?.conflict;
+			const conflict = link?.id ? getSetting(SETTINGS.conflicts)?.[link.id] : null;
+			return conflict?.status === "active" ? (conflict.sides[link.side]?.reserve ?? 0) : 0;
+		},
+		label: (_state, count) => t("spycraft.conflict.reserveBoost", { count }),
+		async spend(state, count) {
+			const answer = await conflictAction("spendReserve", { id: state.conflict.id, side: state.conflict.side, count });
+			return Boolean(answer?.spent);
+		},
+		refund: (state, count) => conflictAction("refundReserve", { id: state.conflict.id, side: state.conflict.side, count })
+	});
 }
-

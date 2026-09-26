@@ -44,13 +44,16 @@ const HASTE_FLOOR = 5 * MINUTE;
 
 /**
  * The seven conflicts: their pages, each role's own check as `[skill,
- * attribute]` (a chase's comes from how each side travels), the Advantages
- * their Strategies offer, and the skills a Twist opens up.
+ * attribute]` (a chase's comes from how each side travels), the skill tags
+ * those checks carry (codes of CHECK_TAGS, module/rules/checks-table.js; a
+ * chase's Maneuver checks carry their own), the Advantages their Strategies
+ * offer, and the skills a Twist opens up.
  */
 export const CONFLICT_TYPES = Object.freeze({
 	chase: {
 		page: 366,
 		checks: null,
+		tags: null,
 		advantages: ["attack", "crisis", "defense", "impact", "lead", "pause", "room", "stress", "swap", "twist", "victory"],
 		// p369. Intimidate (Cha) as printed.
 		twist: [["blend", "dex"], ["bluff", "cha"], ["impress", "cha"], ["intimidate", "cha"], ["mechanics", "int"], ["senseMotive", "wis"], ["streetwise", "wis"]]
@@ -58,6 +61,8 @@ export const CONFLICT_TYPES = Object.freeze({
 	brainwashing: {
 		page: 370,
 		checks: { predator: ["manipulate", "wis"], prey: ["resolve", "wis"] },
+		// p370: Concentration, Grasp, Hearing and Language; the Prey's check has none.
+		tags: { predator: ["CNC", "GSP", "HER", "LNG"], prey: [] },
 		advantages: ["alterMemory", "crisis", "haste", "lead", "newApproach", "pause", "revelation", "shred", "slip", "splinter", "stress", "twist", "victory"],
 		// p372. Intimidate (Cha), Investigation (Cha) and Tactics (Int) as printed.
 		twist: [["analysis", "wis"], ["cultures", "int"], ["falsify", "wis"], ["intimidate", "cha"], ["investigation", "cha"], ["science", "int"], ["tactics", "int"]]
@@ -65,6 +70,8 @@ export const CONFLICT_TYPES = Object.freeze({
 	hacking: {
 		page: 373,
 		checks: { predator: ["computers", "int"], prey: ["computers", "int"] },
+		// p373: Concentration, Hands-On and Vision for both.
+		tags: { predator: ["CNC", "HDO", "VIS"], prey: ["CNC", "HDO", "VIS"] },
 		advantages: ["backDoor", "coreCommand", "elude", "extractFile", "lead", "pause", "probe", "seizeControl", "silhouette", "stress", "trace", "victory"],
 		twist: []
 	},
@@ -72,6 +79,8 @@ export const CONFLICT_TYPES = Object.freeze({
 		page: 377,
 		// The Prey is the organization, whose Security bonus is 2 × its Sites or Tools Rating (p377).
 		checks: { predator: ["bureaucracy", "int"], prey: ["security", "int"] },
+		// p377: Bribe, Disposition and Language; the organization's check has none.
+		tags: { predator: ["BRB", "DSP", "LNG"], prey: [] },
 		advantages: [
 			"accessPoint", "conspiracy", "convert", "crisis", "extraction", "fade", "freeTime", "haste", "intelligence", "lead", "newApproach",
 			"pause", "raid", "reconnaissance", "relocate", "revelation", "showdown", "shred", "stress", "transfer"
@@ -82,12 +91,16 @@ export const CONFLICT_TYPES = Object.freeze({
 		page: 382,
 		// Intimidate uses Str for physical force and Wis for mental tricks (p382).
 		checks: { predator: ["intimidate", "wis"], prey: ["resolve", "wis"] },
+		// p382: Bribe, Disposition and Language; the Prey's check has none.
+		tags: { predator: ["BRB", "DSP", "LNG"], prey: [] },
 		advantages: ["charm", "crisis", "lead", "pause", "slip", "stress", "victory"],
 		twist: []
 	},
 	manhunt: {
 		page: 384,
 		checks: { predator: ["investigation", "wis"], prey: ["blend", "cha"] },
+		// p384: Bribe and Language; the Prey's check has none.
+		tags: { predator: ["BRB", "LNG"], prey: [] },
 		advantages: ["chase", "confront", "fade", "fakeOut", "lead", "outcry", "pause", "profile", "publicSupport", "shred", "slip", "stress", "twist", "victory"],
 		// p388.
 		twist: [["athletics", "str"], ["bureaucracy", "cha"], ["computers", "int"], ["drive", "dex"], ["networking", "cha"], ["search", "int"], ["sneak", "dex"], ["streetwise", "wis"]]
@@ -95,6 +108,8 @@ export const CONFLICT_TYPES = Object.freeze({
 	seduction: {
 		page: 389,
 		checks: { predator: ["impress", "cha"], prey: ["senseMotive", "wis"] },
+		// p389: Bribe, Disposition, Hearing and Language; Disposition, Hearing and Language for the Prey.
+		tags: { predator: ["BRB", "DSP", "HER", "LNG"], prey: ["DSP", "HER", "LNG"] },
 		advantages: ["charm", "crisis", "disappoint", "favor", "halt", "lead", "pause", "stress", "swap", "twist", "victory"],
 		// p390.
 		twist: [["bluff", "cha"], ["cultures", "int"], ["drive", "dex"], ["manipulate", "cha"], ["networking", "cha"], ["profession", "cha"], ["resolve", "wis"]]
@@ -324,16 +339,40 @@ export function chaseSpeed(room, tops) {
 }
 
 /**
- * Smash after an opposed check (p367): the holder gains 1 when they win and
- * loses 1 when anyone else does; at 0 it's gone until they qualify again.
+ * Smash after an opposed check (p367): the holder gains 1 for each threat
+ * they score with a Maneuver check and loses 1 for each anyone else scores,
+ * then gains 1 when they win and loses 1 when anyone else does; at 0 or less
+ * it's gone until they qualify again. Threats are rolled before anyone wins,
+ * so they count first.
  * @param {{side: string|null, points: number}} smash
- * @param {string} winner The winning side.
+ * @param {string|null} winner The winning side, or null when no one won.
+ * @param {string[]} [threats=[]] The sides that scored a threat with a Maneuver check, once per threat.
  * @returns {{side: string|null, points: number}}
  */
-export function smashAfter(smash, winner) {
+export function smashAfter(smash, winner, threats = []) {
 	if (!smash?.side) return { side: null, points: 0 };
-	const points = smash.points + (smash.side === winner ? 1 : -1);
+	let points = smash.points + threats.reduce((sum, side) => sum + (side === smash.side ? 1 : -1), 0);
+	if (points <= 0) return { side: null, points: 0 };
+	if (winner) points += smash.side === winner ? 1 : -1;
 	return points > 0 ? { side: smash.side, points } : { side: null, points: 0 };
+}
+
+/** Choosing Room 3 times in a round sets any grade (p369). */
+export const ROOM_ANY = 3;
+
+/**
+ * The grades a Room Advantage chosen `count` times may leave the chase in
+ * (p369): 1 grade either way per pick, or any grade at 3 picks. One pick
+ * must move it; with two, the second may undo the first.
+ * @param {string} current
+ * @param {number} count
+ * @returns {string[]}
+ */
+export function roomChoices(current, count) {
+	if (count <= 0) return [current];
+	if (count >= ROOM_ANY) return [...ROOM_GRADES];
+	const index = Math.max(0, ROOM_GRADES.indexOf(current));
+	return ROOM_GRADES.filter((_, other) => Math.abs(other - index) <= count && (count > 1 || other !== index));
 }
 
 // ---------- Brainwashing and infiltration ----------
@@ -794,17 +833,43 @@ export function situationModifiers(conflict, role) {
 }
 
 /**
+ * The skill tags a side's opposed check carries (p370–389): its conflict's own
+ * for its role. A Strategy's or a Twist's other skill has none (Tables 6.5–6.17
+ * *, p369), and a chase's Maneuver check keeps its own Table 2.9 tags.
+ * @param {string} type
+ * @param {string} role
+ * @param {object} [options]
+ * @param {boolean} [options.alternate=false] The check uses a Strategy's or a Twist's skill.
+ * @returns {string[]|null} Null when the check's own tags stand.
+ */
+export function conflictTags(type, role, { alternate = false } = {}) {
+	const tags = CONFLICT_TYPES[type]?.tags;
+	if (!tags) return null;
+	return alternate ? [] : [...tags[role]];
+}
+
+/** The tags of the checks a Trace, Probe or Conspiracy calls for (p375–376, p378). */
+export const PROMPT_TAGS = Object.freeze({
+	trace: ["CNC", "HDO", "VIS"],
+	probe: ["CNC", "HDO", "VIS"],
+	conspiracy: ["BRB", "DSP", "LNG"]
+});
+
+/**
  * The result of a round's opposed check (p365): who wins and by how much,
  * how many Advantages that earns, and how far critical results move the Lead.
- * Equal results go to the higher bonus, then a roll-off (p93).
- * @param {{predator: object, prey: object}} rolls Each `{result, bonus, critical, criticalFailure, rollOff}`.
- * @returns {{winner: "predator"|"prey"|null, margin: number, advantages: number, shift: number, needsRollOff: boolean}}
+ * Equal results go to the higher bonus, then a roll-off (p93). A cooperating
+ * side a helper's critical failure ruined (p93) loses; if both are ruined,
+ * nobody wins the round.
+ * @param {{predator: object, prey: object}} rolls Each `{result, bonus, critical, criticalFailure, rollOff, ruined}`.
+ * @returns {{winner: "predator"|"prey"|null, margin: number, advantages: number, shift: number, needsRollOff: boolean, noContest?: boolean}}
  */
 export function resolveRound(rolls) {
 	const { predator, prey } = rolls;
+	if (predator.ruined && prey.ruined) return { winner: null, margin: 0, advantages: 0, shift: 0, needsRollOff: false, noContest: true };
 	const keys = ["result", "bonus", "rollOff"];
-	let winner = null;
-	for (const key of keys) {
+	let winner = predator.ruined ? "prey" : prey.ruined ? "predator" : null;
+	for (const key of winner ? [] : keys) {
 		const diff = (predator[key] ?? 0) - (prey[key] ?? 0);
 		if (diff) {
 			winner = diff > 0 ? "predator" : "prey";
@@ -813,7 +878,7 @@ export function resolveRound(rolls) {
 	}
 	if (!winner) return { winner: null, margin: 0, advantages: 0, shift: 0, needsRollOff: true };
 	const loser = otherRole(winner);
-	const margin = rolls[winner].result - rolls[loser].result;
+	const margin = Math.max(0, rolls[winner].result - rolls[loser].result);
 	// A critical success by the winner, and a critical failure by the loser, each shift the Lead 1 their way.
 	const steps = (rolls[winner].critical ? 1 : 0) + (rolls[loser].criticalFailure ? 1 : 0);
 	return { winner, margin, advantages: advantageCount(margin), shift: inFavorOf(winner, steps), needsRollOff: false };
@@ -1026,10 +1091,14 @@ export function advantageNumbers(type, key, count) {
  * @param {Record<string, number>} input.choices Times each Advantage was chosen.
  * @param {boolean} [input.spendSmash=false] A winner with Smash spends 1 (p367).
  * @param {object} [input.levels] Career Levels by role, for Crisis DCs.
+ * @param {string} [input.room] The grade a chase's Room Advantage leaves it in (roomChoices).
+ * @param {number} [input.smashInstead=0] Extra Lead from a chase's Lead Advantage taken off the
+ *   opponent's Smash instead (p369).
+ * @param {number} [input.leadShift=0] What the campaign adds to a Lead Advantage (speed-frame, thriller; p410).
  *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
  * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
  */
-export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {} }) {
+export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0 }) {
 	const next = structuredClone(conflict);
 	const setup = next.setup ?? (next.setup = {});
 	const loser = otherRole(winner);
@@ -1041,8 +1110,24 @@ export function applyAdvantages(conflict, { winner, choices, spendSmash = false,
 	const notes = [];
 	let ended = null;
 
-	// The Lead first, so a back door records where it ends up.
-	if (count("lead")) next.lead += inFavorOf(winner, advantageNumbers(next.type, "lead", count("lead")).amount);
+	// The Lead first, so a back door records where it ends up. In a chase, each extra point may come off
+	// the opponent's Smash instead (p369).
+	if (count("lead")) {
+		// Speed-frame adds 1 to a Lead Advantage, thriller takes 1 off, never below 0 (p410).
+		const amount = Math.max(0, advantageNumbers(next.type, "lead", count("lead")).amount + (Math.trunc(leadShift) || 0));
+		const opponentSmash = next.type === "chase" && setup.smash?.side === loserSide ? setup.smash.points : 0;
+		const instead = Math.max(0, Math.min(Math.trunc(smashInstead) || 0, amount - 1, opponentSmash));
+		next.lead += inFavorOf(winner, amount - instead);
+		if (instead) setup.smash = setup.smash.points - instead > 0 ? { side: loserSide, points: setup.smash.points - instead } : { side: null, points: 0 };
+	}
+	if (count("room") && next.type === "chase" && room && roomChoices(setup.room, count("room")).includes(room)) setup.room = room;
+	// A Favor is owed until the winner calls it in, which costs a point of Lead (p389).
+	if (count("favor")) {
+		const favors = next.sides[winnerSide].favors ?? [];
+		next.sides[winnerSide].favors = [...favors, { penalty: advantageNumbers(next.type, "favor", count("favor")).penalty, round: next.round ?? 1 }];
+	}
+	// Splinter turns the Prey group's next checks into team checks at its lowest bonus (p372).
+	if (count("splinter")) next.sides[loserSide].splinter = { from: (next.round ?? 1) + 1, rounds: count("splinter") };
 	if (next.type === "chase" && spendSmash && setup.smash?.side === winnerSide && setup.smash.points > 0) {
 		setup.smash = { side: winnerSide, points: setup.smash.points - 1 };
 		if (setup.smash.points <= 0) setup.smash = { side: null, points: 0 };
@@ -1124,6 +1209,35 @@ export function applyAdvantages(conflict, { winner, choices, spendSmash = false,
 		ended,
 		notes
 	};
+}
+
+/**
+ * Call in a Favor a side is owed (p389): the loser does the favor, and the
+ * Lead moves 1 toward the side that owed it.
+ * @param {object} conflict
+ * @param {string} side The side calling it in.
+ * @returns {{conflict: object, favor: {penalty: number, round: number}}|null} Null when none is owed.
+ */
+export function demandFavor(conflict, side) {
+	const favors = conflict.sides[side]?.favors ?? [];
+	if (!favors.length) return null;
+	const next = structuredClone(conflict);
+	const [favor, ...rest] = favors;
+	next.sides[side].favors = rest;
+	next.lead += inFavorOf(otherRole(roleOf(next, side)), 1);
+	return { conflict: next, favor };
+}
+
+/**
+ * Whether a Splinter has a side making team checks this round (p372).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {boolean}
+ */
+export function splintered(conflict, side) {
+	const splinter = conflict.sides[side]?.splinter;
+	const round = conflict.round ?? 1;
+	return Boolean(splinter) && round >= splinter.from && round < splinter.from + splinter.rounds;
 }
 
 /**

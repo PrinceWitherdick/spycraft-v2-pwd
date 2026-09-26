@@ -9,18 +9,24 @@ import {
 	durationLabel,
 	flatBonus,
 	getConflict,
+	groupPairs,
+	helperRolls,
 	promptStatus,
 	readRoll,
+	rollForHelper,
 	rollForPrompt,
 	rollForSide,
 	sideCheck,
+	sideHelpers,
 	sideModifiers,
 	sideName,
+	sideRoller,
 	sideStrategies,
 	startConflict,
 	suggestedLead
 } from "../actions/conflict.js";
 import { checkTitle, signed, t } from "../i18n.js";
+import { PURSUITS, PURSUIT_TYPES } from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import {
 	ACCESS,
@@ -41,9 +47,12 @@ import {
 	chaseSpeed,
 	crisisCheck,
 	offeredAdvantages,
+	otherSide,
 	publicityLimit,
 	roleOf,
-	sideOf
+	roomChoices,
+	sideOf,
+	splintered
 } from "../rules/conflicts.js";
 import { CONFLICT_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -54,6 +63,9 @@ const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
 
 /** Conflicts where cover identities can be shredded or faded (p372, p379, p387). */
 const COVER_TYPES = Object.freeze(["brainwashing", "infiltration", "manhunt"]);
+
+/** The roles for a second, third and fourth hunting group in a chain or a hunt (p366, p385). */
+const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
 
 /**
  * Choices for a select, localized under a prefix.
@@ -85,6 +97,13 @@ function setupFields(conflict) {
 	switch (conflict.type) {
 		case "chase":
 			return [
+				// A chase may run alongside a combat, in step with its rounds (p367).
+				field("combat", "select", conflict.combat ?? "", {
+					options: [
+						{ value: "", label: t("spycraft.conflict.noCombat") },
+						...game.combats.filter((combat) => combat.started).map((combat) => ({ value: combat.id, label: combat.scene?.name ?? combat.id }))
+					]
+				}),
 				field(s("room"), "select", setup.room, { options: choices(ROOM_GRADES, "spycraft.conflict.room") }),
 				field(s("ships"), "checkbox", setup.ships),
 				field(s("smash.side"), "select", setup.smash?.side ?? "", {
@@ -153,6 +172,15 @@ function sideFields(conflict, key) {
 		field(p("roller"), "select", side.roller, { options: [{ value: "", label: t("spycraft.conflict.flatSide") }, ...rollers] }),
 		field(p("bonus"), "number", side.bonus, { hint: t("spycraft.conflict.fields.bonusHint") })
 	];
+	// The side's other characters help its leader with a cooperative check (p93, p365).
+	const helpers = rollers.filter((option) => option.value !== side.roller);
+	if (helpers.length) {
+		fields.push(field(p("helpers"), "multi", "", {
+			options: helpers.map((option) => ({ ...option, selected: (side.helpers ?? []).includes(option.value) })),
+			hint: t("spycraft.conflict.fields.helpersHint")
+		}));
+	}
+	fields.push(field(p("reserve"), "number", side.reserve ?? 0, { hint: t("spycraft.conflict.fields.reserveHint") }));
 	if (conflict.type === "chase") {
 		fields.push(
 			field(p("stats.acceleration"), "number", side.stats.acceleration, { nullable: true }),
@@ -190,6 +218,7 @@ function inputValue(input) {
 		return Number.isFinite(value) ? value : 0;
 	}
 	if (kind === "list") return input.value.split(/[,\s]+/).map((part) => Math.trunc(Number(part))).filter((value) => Number.isFinite(value) && value > 0);
+	if (kind === "multi") return [...input.selectedOptions].map((option) => option.value);
 	if (kind === "select" && input.value === "" && input.dataset.path.endsWith("smash.side")) return null;
 	return input.value;
 }
@@ -218,7 +247,13 @@ export class ConflictTracker extends SingletonApp {
 			nextRound: ConflictTracker.#onSimple,
 			useSuggestedLead: ConflictTracker.#onSimple,
 			startChase: ConflictTracker.#onSimple,
+			groupReveal: ConflictTracker.#onSimple,
+			groupResolve: ConflictTracker.#onSimple,
+			groupNext: ConflictTracker.#onSimple,
 			roll: ConflictTracker.#onRoll,
+			helperRoll: ConflictTracker.#onHelperRoll,
+			demandFavor: ConflictTracker.#onDemandFavor,
+			settleChange: ConflictTracker.#onSettleChange,
 			promptRoll: ConflictTracker.#onPromptRoll,
 			promptSkip: ConflictTracker.#onPromptSkip,
 			promptSet: ConflictTracker.#onPromptSet,
@@ -266,7 +301,8 @@ export class ConflictTracker extends SingletonApp {
 		return Object.assign(context, {
 			isGM,
 			tabs: list.map((entry) => ({
-				id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended"
+				id: entry.id, name: entry.name, type: t(`spycraft.conflict.types.${entry.type}`), active: entry.id === conflict?.id, ended: entry.status === "ended",
+				pair: entry.group ? t("spycraft.conflict.pairOf", { order: (entry.group.order ?? 0) + 1, size: entry.group.size ?? 1 }) : ""
 			})),
 			conflict: conflict ? this.#conflictContext(conflict) : null
 		});
@@ -283,6 +319,10 @@ export class ConflictTracker extends SingletonApp {
 		const sides = ROLES.map((role) => this.#sideContext(conflict, sideOf(conflict, role)));
 		const winner = conflict.outcome?.winner;
 		const suggestion = suggestedLead(conflict);
+		// A chain or several hunters run each step for every pair at once (p366, p385).
+		const grouped = Boolean(conflict.group);
+		const allPairs = grouped ? groupPairs(conflict) : [];
+		const pairs = allPairs.filter((pair) => pair.status === "active");
 		const context = {
 			id: conflict.id,
 			name: conflict.name,
@@ -302,13 +342,24 @@ export class ConflictTracker extends SingletonApp {
 			ended: !active,
 			winnerText: !active ? (conflict.winner === "none" ? t("spycraft.conflict.noWinner") : t("spycraft.conflict.won", { name: sideName(conflict, conflict.winner) })) : "",
 			canReveal: isGM && active && step === "choose" && conflict.picked.a && conflict.picked.b,
-			isChoose: active && step === "choose",
+			isChoose: active && step === "choose" && !grouped,
 			isRoll: active && step === "roll",
-			canResolve: isGM && active && step === "roll",
+			canResolve: isGM && active && step === "roll" && !grouped,
 			needsRollOff: isGM && active && step === "roll" && this.#tied(conflict),
 			isAdvantages: active && step === "advantages",
 			isPrompts: active && step === "prompts",
-			canNext: isGM && active && ["outside", "paused"].includes(step),
+			canNext: isGM && active && ["outside", "paused"].includes(step) && !grouped,
+			group: grouped ? {
+				name: conflict.group.name,
+				order: t(`spycraft.conflict.pursuitOrder.${conflict.group.kind}`),
+				pairs: allPairs.map((pair) => ({ id: pair.id, name: pair.name, lead: pair.lead, step: t(`spycraft.conflict.steps.${pair.step}`), here: pair.id === conflict.id })),
+				canReveal: isGM && active && pairs.every((pair) => pair.step === "choose" && pair.picked.a && pair.picked.b),
+				isChoose: active && step === "choose",
+				canResolve: isGM && active && pairs.some((pair) => pair.step === "roll") && pairs.every((pair) => pair.step !== "choose"),
+				canNext: isGM && active && pairs.every((pair) => ["outside", "paused"].includes(pair.step))
+			} : null,
+			combat: conflict.combat ? t("spycraft.conflict.info.combat") : "",
+			changes: (conflict.changes ?? []).filter((entry) => !entry.status).map((entry) => ({ id: entry.id, text: entry.text })),
 			isPaused: step === "paused",
 			suggested: isGM && active && conflict.round === 1 && step === "choose" && suggestion.lead !== conflict.lead ? suggestion.lead : null,
 			impervious: Boolean(suggestion.impervious),
@@ -324,10 +375,21 @@ export class ConflictTracker extends SingletonApp {
 			context.advantageCount = conflict.outcome.advantages;
 			if (context.isAdvantages && controlsSide(conflict, winner)) {
 				const strategy = findStrategy(conflict.type, conflict.strategies[winner]);
-				context.picker = offeredAdvantages(conflict.type, strategy, roleOf(conflict, winner)).map((key) => ({
-					key, ...advantageEntry(conflict.type, key, 1)
-				}));
+				const offered = offeredAdvantages(conflict.type, strategy, roleOf(conflict, winner));
+				context.picker = offered.map((key) => ({ key, ...advantageEntry(conflict.type, key, 1) }));
 				context.smash = conflict.type === "chase" && conflict.setup.smash?.side === winner && conflict.setup.smash.points > 0;
+				if (conflict.type === "chase") {
+					const loser = otherSide(winner);
+					// Room: the grade to leave the chase in, checked against the picks when applied (p369).
+					if (offered.includes("room")) context.roomOptions = choices(roomChoices(conflict.setup.room, 3), "spycraft.conflict.room");
+					// Lead: extra points may come off the opponent's Smash (p369).
+					if (offered.includes("lead") && conflict.setup.smash?.side === loser) context.smashInstead = conflict.setup.smash.points;
+					// Impact: the opponent the winner strikes (p369).
+					if (offered.includes("impact")) {
+						context.impactOptions = conflict.sides[loser].actors.map((uuid) => fromUuidSync(uuid))
+							.filter((actor) => actor && actor.type !== "organization").map((actor) => ({ value: actor.uuid, label: actor.name }));
+					}
+				}
 			}
 		}
 		if (conflict.applied) {
@@ -359,8 +421,20 @@ export class ConflictTracker extends SingletonApp {
 		const isGM = game.user.isGM;
 		const revealed = Boolean(conflict.strategies[key]);
 		const strategy = findStrategy(conflict.type, conflict.strategies[key]);
-		const roller = fromUuidSync(side.roller);
+		const roller = sideRoller(conflict, key);
 		const roll = conflict.step === "roll" || conflict.outcome ? (conflict.results?.[key] ?? readRoll(conflict, key)) : null;
+		const rollStep = conflict.status === "active" && conflict.step === "roll";
+		// Helpers roll once the leader has (p93).
+		const helpRolls = rollStep ? helperRolls(conflict, key) : new Map();
+		const helpers = sideHelpers(conflict, key).map((actor) => {
+			const rolled = helpRolls.get(actor.uuid);
+			return {
+				uuid: actor.uuid,
+				name: actor.name,
+				roll: rolled ? (rolled.hidden && !isGM ? t("spycraft.conflict.rolledHidden") : t(`spycraft.conflict.help.${rolled.success ? "pass" : "fail"}`, { result: rolled.result })) : "",
+				canRoll: rollStep && Boolean(roll) && !rolled && (isGM || actor.isOwner)
+			};
+		});
 		const modifiers = revealed ? sideModifiers(conflict, key) : null;
 		const check = revealed ? sideCheck(conflict, key) : null;
 		const context = {
@@ -392,7 +466,12 @@ export class ConflictTracker extends SingletonApp {
 				: [],
 			fields: isGM ? sideFields(conflict, key) : [],
 			covers: (side.covers ?? []).join(", "),
-			canConcede: conflict.status === "active" && controls
+			canConcede: conflict.status === "active" && controls,
+			helpers,
+			splintered: splintered(conflict, key),
+			reserve: side.reserve ? t("spycraft.conflict.reserveLeft", { count: side.reserve }) : "",
+			favors: (side.favors ?? []).length,
+			canDemand: conflict.status === "active" && controls && (side.favors ?? []).length > 0
 		};
 		// Only the side's own users (and the GM) see the Strategies it may pick.
 		if (conflict.status === "active" && conflict.step === "choose" && controls) {
@@ -479,7 +558,7 @@ export class ConflictTracker extends SingletonApp {
 		const picker = this.element.querySelector(".spycraft-conflict__picker");
 		if (picker) {
 			const update = () => {
-				const total = [...picker.querySelectorAll("input[type=number]")].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+				const total = [...picker.querySelectorAll("li input[type=number]")].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
 				const counter = picker.querySelector(".spycraft-conflict__chosen");
 				if (counter) counter.textContent = String(total);
 			};
@@ -508,6 +587,9 @@ export class ConflictTracker extends SingletonApp {
 		for (const actor of game.actors.filter((entry) => entry.type === "organization")) add(actor);
 		const form = await formDialog("new-conflict", {
 			typeOptions: choices(CONFLICT_KEYS, "spycraft.conflict.types"),
+			pursuitOptions: choices(PURSUITS, "spycraft.conflict.pursuits"),
+			pursuitTypes: PURSUIT_TYPES.map((key) => t(`spycraft.conflict.types.${key}`)).join(", "),
+			hunterRoles: HUNTER_ROLES.map((role, index) => ({ value: role, label: t("spycraft.conflict.hunter", { number: index + 2 }) })),
 			candidates
 		}, t("spycraft.conflict.newTitle"), { label: t("spycraft.conflict.start"), icon: "fa-solid fa-chess-knight", okIcon: "fa-solid fa-flag" });
 		if (!form) return;
@@ -518,7 +600,9 @@ export class ConflictTracker extends SingletonApp {
 			label: data[role]?.label ?? "",
 			bonus: Number(data[role]?.bonus) || 0
 		}]));
-		const answer = await startConflict({ type: data.type, name: data.name, sides });
+		// More hunting groups make a chain or several hunters after one Prey (p366, p385).
+		const hunters = HUNTER_ROLES.map((role) => ({ actors: members(role), label: "", bonus: 0 }));
+		const answer = await startConflict({ type: data.type, name: data.name, pursuit: data.pursuit, sides, hunters });
 		if (answer?.id) ConflictTracker.show(answer.id);
 	}
 
@@ -539,6 +623,19 @@ export class ConflictTracker extends SingletonApp {
 		await rollForSide(conflict, target.dataset.side, twist);
 	}
 
+	static async #onHelperRoll(_event, target) {
+		const conflict = getConflict(this.selected);
+		if (conflict) await rollForHelper(conflict, target.dataset.side, target.dataset.helper);
+	}
+
+	static async #onDemandFavor(_event, target) {
+		await conflictAction("demandFavor", { id: this.selected, side: target.dataset.side });
+	}
+
+	static async #onSettleChange(_event, target) {
+		await conflictAction("settleChange", { id: this.selected, change: target.dataset.change, apply: target.dataset.apply === "1" });
+	}
+
 	static async #onPromptRoll(_event, target) {
 		const conflict = getConflict(this.selected);
 		const prompt = conflict?.prompts.find((entry) => entry.id === target.dataset.prompt);
@@ -555,9 +652,12 @@ export class ConflictTracker extends SingletonApp {
 
 	static async #onApplyAdvantages() {
 		const picker = this.element.querySelector(".spycraft-conflict__picker");
-		const counts = Object.fromEntries([...picker.querySelectorAll("input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
+		const counts = Object.fromEntries([...picker.querySelectorAll("li input[type=number]")].map((input) => [input.name, Number(input.value) || 0]));
 		const spendSmash = Boolean(picker.querySelector("[name=spendSmash]")?.checked);
-		await conflictAction("advantages", { id: this.selected, choices: counts, spendSmash });
+		const room = picker.querySelector("[name=room]")?.value || null;
+		const smashInstead = Number(picker.querySelector("[name=smashInstead]")?.value) || 0;
+		const impactTarget = picker.querySelector("[name=impactTarget]")?.value ?? "";
+		await conflictAction("advantages", { id: this.selected, choices: counts, spendSmash, room, smashInstead, impactTarget });
 	}
 
 	/** The GM nudges the Lead by hand. */
