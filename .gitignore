@@ -13,6 +13,8 @@
 node_modules/
 dist/
 coverage/
+# npm run smoke's results, log and screenshot
+/.smoke/
 *.bak
 *.log
 

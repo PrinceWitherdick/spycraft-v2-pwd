@@ -1,0 +1,196 @@
+/**
+ * Run the in-Foundry smoke suite (tests/foundry/) in a real Foundry server.
+ *
+ * Every run builds a throwaway sandbox of its own, so your worlds are never touched and Foundry
+ * may stay open: a data folder with a copy of the system (packs compiled from packs/src), a fresh
+ * world with a password-less Gamemaster, and the license copied from your Foundry's Config. It
+ * then starts Foundry headless on a free port, joins as the Gamemaster in Chromium, runs the
+ * suite in the page and prints the results.
+ *
+ *   npm run smoke                      every batch
+ *   npm run smoke -- --batch combat    only tests/foundry/combat.smoke.js (comma-separate several)
+ *   npm run smoke -- --grep reload     tests whose "batch > name" contains the text
+ *   npm run smoke -- --headed          watch it in a browser window
+ *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
+ *
+ * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
+ * Config/license.json) and SMOKE_ROOT (where sandboxes go).
+ */
+import { spawn } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { compilePack } from "@foundryvtt/foundryvtt-cli";
+import { chromium } from "playwright-core";
+import { SYSTEM_ID } from "../module/system-id.js";
+
+const root = join(import.meta.dirname, "..");
+const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
+const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
+const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
+const WORLD = "spycraft-smoke";
+// What system.json loads, plus the suite itself. Packs are compiled rather than copied, since the
+// built ones may be locked by an open world.
+const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry"];
+// Foundry ids are 16 letters or digits.
+const GM_ID = "smokeGamemaster1";
+
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(`--${name}`);
+const option = (name) => {
+	const at = args.indexOf(`--${name}`);
+	return at === -1 ? null : args[at + 1];
+};
+
+const freePort = (port) => new Promise((resolve) => {
+	const server = createServer().once("error", () => resolve(freePort(port + 1)));
+	server.listen(port, "127.0.0.1", () => server.close(() => resolve(port)));
+});
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Build the sandbox's data folder: Config, the system and a fresh world. */
+async function buildSandbox(dataPath, port) {
+	rmSync(dataPath, { recursive: true, force: true });
+	const config = join(dataPath, "Config");
+	mkdirSync(config, { recursive: true });
+	const license = join(FOUNDRY_DATA, "Config/license.json");
+	if (!existsSync(license)) throw new Error(`No Foundry license at ${license}. Set FOUNDRY_DATA to your Foundry dataPath.`);
+	cpSync(license, join(config, "license.json"));
+	writeFileSync(join(config, "options.json"), JSON.stringify({
+		dataPath, port, hostname: "localhost", upnp: false, world: WORLD, telemetry: false, hotReload: false
+	}, null, 2));
+
+	const system = join(dataPath, "Data/systems", SYSTEM_ID);
+	for (const file of SYSTEM_FILES) cpSync(join(root, file), join(system, file), { recursive: true });
+	const { packs = [] } = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
+	for (const pack of packs) await compileQuietly(join(root, "packs/src", pack.name), join(system, pack.path));
+
+	const world = join(dataPath, "Data/worlds", WORLD);
+	mkdirSync(world, { recursive: true });
+	writeFileSync(join(world, "world.json"), JSON.stringify({
+		id: WORLD, title: "Spycraft smoke test", system: SYSTEM_ID, coreVersion: "14.363",
+		compatibility: { minimum: "14", verified: "14" }, description: ""
+	}, null, 2));
+	const users = join(dataPath, "users-src");
+	mkdirSync(users, { recursive: true });
+	writeFileSync(join(users, "gamemaster.json"), JSON.stringify({
+		_id: GM_ID, name: "Gamemaster", role: 4, password: "", _key: `!users!${GM_ID}`
+	}));
+	await compileQuietly(users, join(world, "data/users"));
+}
+
+async function compileQuietly(src, dest) {
+	try {
+		await compilePack(src, dest);
+	} catch (error) {
+		// On Node 24 the database can close before an iterator does. Everything is written by then.
+		if (error.code !== "LEVEL_ITERATOR_NOT_OPEN") throw error;
+	}
+}
+
+/** Start Foundry and resolve once it answers on the port. */
+async function startFoundry(dataPath, port) {
+	const server = spawn(process.execPath, [join(APP, "main.js"), `--dataPath=${dataPath}`, `--port=${port}`, `--world=${WORLD}`, "--noupnp"], {
+		stdio: ["ignore", "pipe", "pipe"]
+	});
+	const log = [];
+	server.stdout.on("data", (chunk) => log.push(String(chunk)));
+	server.stderr.on("data", (chunk) => log.push(String(chunk)));
+	const deadline = Date.now() + 90_000;
+	while (Date.now() < deadline) {
+		if (server.exitCode !== null) throw new Error(`Foundry exited early:\n${log.join("")}`);
+		try {
+			const response = await fetch(`http://localhost:${port}/join`);
+			if (response.ok) return { server, log };
+		} catch {
+			// Not listening yet.
+		}
+		await sleep(500);
+	}
+	server.kill();
+	throw new Error(`Foundry didn't answer on port ${port} within 90s:\n${log.join("")}`);
+}
+
+/** Join as the Gamemaster and wait for the game to be ready. */
+async function joinGame(page, port) {
+	await page.goto(`http://localhost:${port}/join`);
+	await page.locator("select[name=userid]").selectOption(GM_ID);
+	await page.locator("button[name=join]").click();
+	await page.waitForURL("**/game", { timeout: 60_000 });
+	await page.waitForFunction(() => globalThis.game?.ready === true, null, { timeout: 120_000 });
+}
+
+function report(outcome, pageErrors) {
+	const { results } = outcome;
+	let batch = null;
+	for (const result of results) {
+		if (result.batch !== batch) console.log(`\n${batch = result.batch}`);
+		const mark = result.ok ? "  ok  " : "  FAIL";
+		console.log(`${mark} ${result.name}${result.ms > 2000 ? ` (${(result.ms / 1000).toFixed(1)}s)` : ""}`);
+	}
+	const failures = results.filter((result) => !result.ok);
+	for (const failure of failures) console.log(`\n--- ${failure.batch} > ${failure.name}\n${failure.error}`);
+	if (pageErrors.length) console.log(`\n--- Page errors outside tests (${pageErrors.length})\n${pageErrors.join("\n")}`);
+	console.log(`\n${results.length - failures.length} passed, ${failures.length} failed, ${pageErrors.length} page errors`);
+	return failures.length === 0 && pageErrors.length === 0;
+}
+
+async function main() {
+	// Several runs may go at once (each in a sandbox of its own), so they start looking at different ports.
+	const port = await freePort(30100 + (process.pid % 400) * 2);
+	const dataPath = join(SMOKE_ROOT, `p${port}`).replaceAll("\\", "/");
+	const wanted = option("batch")?.split(",");
+	const batches = readdirSync(join(root, "tests/foundry"))
+		.filter((file) => file.endsWith(".smoke.js"))
+		.map((file) => file.slice(0, -".smoke.js".length))
+		.filter((name) => !wanted || wanted.includes(name));
+	if (!batches.length) throw new Error(`No batches match ${wanted}.`);
+	console.log(`Building the sandbox in ${dataPath}`);
+	await buildSandbox(dataPath, port);
+	console.log(`Starting Foundry on port ${port}`);
+	const { server, log } = await startFoundry(dataPath, port);
+	const browser = await chromium.launch({ headless: !flag("headed") });
+	let passed = false;
+	try {
+		const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+		// Errors before the suite starts (boot, ready hooks) count against the run; the suite
+		// catches its own while tests run.
+		const pageErrors = [];
+		let inSuite = false;
+		page.on("console", (message) => {
+			if (message.type() === "error" && !inSuite) pageErrors.push(`console: ${message.text()}`);
+		});
+		page.on("pageerror", (error) => {
+			if (!inSuite) pageErrors.push(`page: ${error.stack ?? error.message}`);
+		});
+		await joinGame(page, port);
+		inSuite = true;
+		const outcome = await page.evaluate(async ({ id, batches, grep }) => {
+			const { run } = await import(`/systems/${id}/tests/foundry/run.js`);
+			return run({ batches, grep });
+		}, { id: SYSTEM_ID, batches, grep: option("grep") });
+		inSuite = false;
+		mkdirSync(join(root, ".smoke"), { recursive: true });
+		writeFileSync(join(root, ".smoke/results.json"), JSON.stringify({ ...outcome, pageErrors }, null, 2));
+		writeFileSync(join(root, ".smoke/foundry.log"), log.join(""));
+		await page.screenshot({ path: join(root, ".smoke/final.png") });
+		passed = report(outcome, pageErrors);
+		if (flag("keep")) {
+			console.log(`\nLeft running at http://localhost:${port} (Gamemaster, no password). Ctrl+C to stop.`);
+			await new Promise(() => {});
+		}
+	} catch (error) {
+		console.error(error);
+		console.error(`\nFoundry's log:\n${log.join("").slice(-4000)}`);
+	} finally {
+		await browser.close();
+		server.kill();
+	}
+	// The server may hold its databases a moment after it's told to stop.
+	await sleep(1000);
+	rmSync(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+	process.exit(passed ? 0 : 1);
+}
+
+await main();

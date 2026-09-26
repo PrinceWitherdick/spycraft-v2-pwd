@@ -1,0 +1,290 @@
+/**
+ * A small test runner for the in-Foundry smoke suite (run by scripts/smoke.js). It runs in the
+ * browser with Foundry's globals, so it can't be Vitest.
+ *
+ * Each test's documents are deleted afterwards, the world settings it changed are put back, the
+ * windows it opened are closed, and any dialog it raised is answered with its default button
+ * unless the test queued its own answer with answerDialog().
+ */
+import { SYSTEM_ID } from "../../module/system-id.js";
+
+const tests = [];
+let batch = "";
+
+/** @param {string} name @param {() => void} body */
+export function describe(name, body) {
+	batch = name;
+	body();
+	batch = "";
+}
+
+/**
+ * @param {string} name
+ * @param {() => Promise<void>|void} body
+ * @param {{ timeout?: number }} [options]
+ */
+export function it(name, body, { timeout = 20_000 } = {}) {
+	tests.push({ batch, name, body, timeout });
+}
+
+class AssertionError extends Error {}
+
+const show = (value) => {
+	try {
+		return typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value) ?? String(value);
+	} catch {
+		return String(value);
+	}
+};
+
+/** A few Jest-like matchers; `expect(x).not.toBe(y)` negates. */
+export function expect(actual, label = "") {
+	const make = (negate) => {
+		const check = (pass, message) => {
+			if (pass === negate) throw new AssertionError(`${label ? `${label}: ` : ""}${negate ? "not " : ""}${message}`);
+		};
+		return {
+			toBe: (expected) => check(Object.is(actual, expected), `expected ${show(actual)} to be ${show(expected)}`),
+			toEqual: (expected) => check(foundry.utils.objectsEqual(actual, expected) || show(actual) === show(expected),
+				`expected ${show(actual)} to equal ${show(expected)}`),
+			toBeTruthy: () => check(Boolean(actual), `expected ${show(actual)} to be truthy`),
+			toBeFinite: () => check(Number.isFinite(actual), `expected ${show(actual)} to be a finite number`),
+			toBeGreaterThan: (n) => check(actual > n, `expected ${show(actual)} > ${n}`),
+			toBeLessThan: (n) => check(actual < n, `expected ${show(actual)} < ${n}`),
+			toContain: (item) => check(actual?.includes?.(item), `expected ${show(actual)} to contain ${show(item)}`),
+			toHaveLength: (n) => check(actual?.length === n, `expected length ${actual?.length} to be ${n}`),
+			toMatch: (pattern) => check(pattern.test(String(actual)), `expected ${show(actual)} to match ${pattern}`)
+		};
+	};
+	return Object.assign(make(false), { not: make(true) });
+}
+
+// ---- Cleanup ----
+
+const WORLD_COLLECTIONS = ["Actor", "Item", "Scene", "Combat", "ChatMessage", "Folder", "JournalEntry", "Macro", "RollTable"];
+let created = [];
+for (const name of WORLD_COLLECTIONS) {
+	Hooks.on(`create${name}`, (document) => {
+		if (!document.parent && !document.pack) created.push(document);
+	});
+}
+
+const worldSettings = () => [...game.settings.settings.values()]
+	.filter((setting) => setting.namespace === SYSTEM_ID && setting.scope === "world");
+
+function snapshotSettings() {
+	return new Map(worldSettings().map((setting) => [setting.key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, setting.key))]));
+}
+
+async function restoreSettings(snapshot) {
+	for (const [key, value] of snapshot) {
+		const now = game.settings.get(SYSTEM_ID, key);
+		if (show(now) !== show(value)) await game.settings.set(SYSTEM_ID, key, value);
+	}
+}
+
+async function deleteCreated() {
+	const byClass = new Map();
+	for (const document of created.reverse()) {
+		// Already gone, or a world document that now lives in a pack.
+		if (!document.collection?.has(document.id)) continue;
+		const cls = document.constructor;
+		if (!byClass.has(cls)) byClass.set(cls, []);
+		byClass.get(cls).push(document.id);
+	}
+	created = [];
+	// Combats before scenes before actors, so nothing points at what's already gone.
+	const order = ["Combat", "ChatMessage", "Scene", "Actor", "Item", "Macro", "JournalEntry", "RollTable", "Folder"];
+	const entries = [...byClass].sort(([a], [b]) => order.indexOf(a.documentName) - order.indexOf(b.documentName));
+	for (const [cls, ids] of entries) await cls.deleteDocuments(ids);
+}
+
+const openApps = () => new Set(foundry.applications.instances.keys());
+
+async function closeAppsSince(before) {
+	for (const [id, app] of foundry.applications.instances) {
+		if (before.has(id)) continue;
+		try {
+			await app.close({ animate: false });
+		} catch {
+			// Closing a window that's half torn down is fine to skip.
+		}
+	}
+}
+
+// ---- Dialogs ----
+
+const dialogAnswers = [];
+/** Every DialogV2 the current test raised: { title, answered }. */
+export const dialogLog = [];
+
+/**
+ * Queue an answer for the next dialog. The function gets the dialog and its element, and may fill
+ * fields; return the data-action of the button to press, or nothing for the default button.
+ * @param {(dialog: object, element: HTMLElement) => (string|void|Promise<string|void>)} answer
+ */
+export function answerDialog(answer) {
+	dialogAnswers.push(answer);
+}
+
+Hooks.on("renderDialogV2", (dialog) => {
+	// Let the dialog finish rendering and binding before pressing anything.
+	setTimeout(async () => {
+		const element = dialog.element;
+		if (!element?.isConnected) return;
+		const entry = { title: dialog.title, answered: null };
+		dialogLog.push(entry);
+		const answer = dialogAnswers.shift();
+		const action = answer ? await answer(dialog, element) : undefined;
+		const buttons = [...element.querySelectorAll("footer button[data-action], .form-footer button[data-action]")];
+		const button = (action && buttons.find((b) => b.dataset.action === action))
+			?? buttons.find((b) => b.classList.contains("default") || b.autofocus)
+			?? buttons[0];
+		entry.answered = button?.dataset.action ?? null;
+		button?.click();
+	}, 50);
+});
+
+// ---- Helpers ----
+
+/** Wait until the predicate is truthy, or throw after the timeout. */
+export async function waitFor(predicate, { timeout = 5000, message = "condition" } = {}) {
+	const start = Date.now();
+	while (Date.now() - start < timeout) {
+		const value = await predicate();
+		if (value) return value;
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+	throw new AssertionError(`timed out waiting for ${message}`);
+}
+
+/** The newest chat message and its rendered element in the chat log. */
+export async function lastCard() {
+	const message = game.messages.contents.at(-1);
+	if (!message) return { message: null, element: null };
+	const element = await waitFor(() => document.querySelector(`#chat .chat-log [data-message-id="${message.id}"]`)
+		?? document.querySelector(`[data-message-id="${message.id}"]`), { message: "the chat card to render" }).catch(() => null);
+	return { message, element };
+}
+
+/** Messages posted since `count` (take game.messages.size before acting). */
+export const messagesSince = (count) => game.messages.contents.slice(count);
+
+/** A document from one of the system's packs, by name. */
+export async function fromPack(pack, name) {
+	const collection = game.packs.get(`${SYSTEM_ID}.${pack}`);
+	const entry = collection.index.find((row) => row.name === name) ?? (name ? null : collection.index.contents[0]);
+	if (!entry) throw new AssertionError(`${pack} has no entry named ${name}`);
+	return collection.getDocument(entry._id);
+}
+
+/** Import a pack document into the world (it's cleaned up with the test). */
+export async function importFromPack(pack, name) {
+	const document = await fromPack(pack, name);
+	return document.constructor.create(document.toObject());
+}
+
+/** Add pack items to an actor, as a drop onto its sheet would. */
+export async function giveItems(actor, pack, names) {
+	const items = [];
+	for (const name of [].concat(names)) items.push((await fromPack(pack, name)).toObject());
+	return actor.createEmbeddedDocuments("Item", items);
+}
+
+let counter = 0;
+/** A world actor of the given type, with extra data merged in. */
+export function makeActor(type, data = {}) {
+	return Actor.create(foundry.utils.mergeObject({ name: `Smoke ${type} ${++counter}`, type }, data));
+}
+
+/** Render a document's sheet and resolve once it's in the DOM. */
+export async function renderSheet(document) {
+	const sheet = document.sheet;
+	await sheet.render({ force: true });
+	await waitFor(() => sheet.rendered && sheet.element?.isConnected, { message: `${document.name}'s sheet` });
+	return sheet;
+}
+
+/** A scene with a token for each actor, viewed so the canvas has them. */
+export async function sceneWithTokens(actors) {
+	const scene = await CONFIG.Scene.documentClass.create({ name: `Smoke scene ${++counter}`, width: 3000, height: 2000, grid: { size: 100 } });
+	await scene.view();
+	const tokens = await Promise.all(actors.map(async (actor, index) => {
+		const data = await actor.getTokenDocument({ x: 500 + index * 200, y: 500 });
+		return data.toObject();
+	}));
+	await scene.createEmbeddedDocuments("Token", tokens);
+	await waitFor(() => canvas.ready && canvas.scene?.id === scene.id && canvas.tokens.placeables.length === actors.length, {
+		message: "the scene's tokens", timeout: 10_000
+	});
+	return scene;
+}
+
+// ---- Running ----
+
+/**
+ * Run the registered tests whose "batch > name" contains grep.
+ * @param {{ grep?: string|null }} options
+ */
+export async function runTests({ grep = null } = {}) {
+	const results = [];
+	const pageErrors = [];
+	const onError = (event) => pageErrors.push(event.error?.stack ?? event.reason?.stack ?? String(event.reason ?? event.message));
+	window.addEventListener("error", onError);
+	window.addEventListener("unhandledrejection", onError);
+	const consoleError = console.error;
+	console.error = (...parts) => {
+		pageErrors.push(parts.map((part) => part?.stack ?? String(part)).join(" "));
+		consoleError.apply(console, parts);
+	};
+	try {
+		for (const test of tests) {
+			const title = `${test.batch} > ${test.name}`;
+			if (grep && !title.toLowerCase().includes(grep.toLowerCase())) continue;
+			results.push(await runOne(test, pageErrors));
+		}
+	} finally {
+		window.removeEventListener("error", onError);
+		window.removeEventListener("unhandledrejection", onError);
+		console.error = consoleError;
+	}
+	return results;
+}
+
+async function runOne(test, pageErrors) {
+	const settings = snapshotSettings();
+	const apps = openApps();
+	created = [];
+	dialogAnswers.length = 0;
+	dialogLog.length = 0;
+	pageErrors.length = 0;
+	const start = performance.now();
+	let error = null;
+	try {
+		let timer;
+		const timeout = new Promise((_, reject) => {
+			timer = setTimeout(() => reject(new AssertionError(`timed out after ${test.timeout / 1000}s`)), test.timeout);
+		});
+		try {
+			await Promise.race([test.body(), timeout]);
+		} finally {
+			clearTimeout(timer);
+		}
+		// Let hooks the test set off settle, so their errors land on this test.
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		if (pageErrors.length) error = `errors logged during the test:\n${pageErrors.join("\n")}`;
+	} catch (thrown) {
+		error = thrown instanceof AssertionError ? thrown.message : thrown?.stack ?? String(thrown);
+		if (pageErrors.length) error += `\nalso logged:\n${pageErrors.join("\n")}`;
+	}
+	const cleanup = [];
+	for (const step of [() => closeAppsSince(apps), deleteCreated, () => restoreSettings(settings)]) {
+		try {
+			await step();
+		} catch (thrown) {
+			cleanup.push(thrown?.stack ?? String(thrown));
+		}
+	}
+	if (cleanup.length) error = `${error ? `${error}\n` : ""}cleanup failed:\n${cleanup.join("\n")}`;
+	return { batch: test.batch, name: test.name, ok: !error, error, ms: Math.round(performance.now() - start), dialogs: [...dialogLog] };
+}
