@@ -229,12 +229,19 @@ export async function startSession(agents) {
 	const teamLevels = agents.map((actor) => actor.system.careerLevel);
 	await Actor.implementation.updateDocuments(agents.map((actor) => ({
 		_id: actor.id,
-		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count, threatLevel, teamLevels })
+		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count, threatLevel, teamLevels }),
+		// Interest bonuses are counted per session (p55).
+		"system.interestUses": 0
 	})));
 	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: agents.length, caliber: getSetting(SETTINGS.missionCaliber) }));
+	// A new session: what's allowed once a session may happen again (p99, p408).
+	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
 	// Each organization's leaders may grant their goal dice again (p391).
 	const granted = game.actors.filter((actor) => actor.type === "organization" && actor.system.goalDiceGranted);
 	if (granted.length) await Actor.implementation.updateDocuments(granted.map((actor) => ({ _id: actor.id, "system.goalDiceGranted": false })));
+	// Goal dice are action dice, so last session's unspent ones are gone too.
+	const holding = game.actors.filter((actor) => actor.system.organization?.goalDice?.length);
+	if (holding.length) await Actor.implementation.updateDocuments(holding.map((actor) => ({ _id: actor.id, "system.organization.goalDice": [] })));
 	ui.notifications.info(t("spycraft.dice.sessionStarted", { count: agents.length, gc: gcDice() }));
 }
 

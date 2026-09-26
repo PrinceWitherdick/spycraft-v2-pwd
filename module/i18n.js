@@ -11,6 +11,17 @@
 export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
 /**
+ * Localize a message a rules plan returns (module/rules/hits.js), and any messages in its data.
+ * @param {{key: string, data?: object}} entry
+ * @returns {string}
+ */
+export function localizeMessage(entry) {
+	const data = entry.data && Object.fromEntries(Object.entries(entry.data)
+		.map(([key, value]) => [key, value?.key ? localizeMessage(value) : value]));
+	return t(entry.key, data);
+}
+
+/**
  * Warn this user with a localized string.
  * @param {string} key
  * @param {object} [data]

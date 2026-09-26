@@ -1,3 +1,6 @@
+import { ATTRIBUTES } from "../config.js";
+import { EXPOSURE_TYPES } from "../rules/attribute-damage.js";
+
 const fields = foundry.data.fields;
 
 /** The health tracks stored as damage taken. */
@@ -55,4 +58,23 @@ export function injuriesField() {
 		missions: countField(),
 		attribute: textField()
 	}));
+}
+
+/**
+ * Attribute damage (p19): temporary points, which heal at the end of the
+ * mission, and permanent ones, which only surgery heals, by attribute.
+ */
+export function attributeDamageField() {
+	return new fields.SchemaField(Object.fromEntries(ATTRIBUTES.map((key) => [
+		key,
+		new fields.SchemaField({ temporary: countField(), permanent: countField() })
+	])));
+}
+
+/**
+ * Uninterrupted cold and heat damage from the source the character is in
+ * now (p336, p339). It ends when they escape it.
+ */
+export function exposureField() {
+	return new fields.SchemaField(Object.fromEntries(EXPOSURE_TYPES.map((type) => [type, countField()])));
 }

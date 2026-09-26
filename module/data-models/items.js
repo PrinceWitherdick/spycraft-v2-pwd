@@ -148,7 +148,10 @@ export class FeatModel extends DescribedModel {
 			// In the shorthand module/rules/prerequisites.js reads, e.g. "BAB +6, Cleave Basics".
 			prerequisites: textField(),
 			// On an agent: a class ability or Specialty granted this feat by name, which waives its prerequisites (p173).
-			waived: new fields.BooleanField({ required: true, initial: false })
+			waived: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: the tree the feat choice it fills is limited to, such as a Specialty's "any Style feat";
+			// "" for a free choice. Some campaign qualities open other trees to such choices (p408–410).
+			choiceTree: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...FEAT_TREES] })
 		};
 	}
 

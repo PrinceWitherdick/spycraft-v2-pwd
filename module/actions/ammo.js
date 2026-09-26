@@ -11,6 +11,8 @@ import {
 	sourceShots,
 	stockpileReloads
 } from "../rules/ammo.js";
+import { bottomlessClip } from "../rules/campaign-qualities.js";
+import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
 
 /**
@@ -31,7 +33,9 @@ export const AMMO_FLAG = "ammo";
  * @returns {boolean}
  */
 export function tracksAmmo(actor, weapon) {
-	return (actor?.type === "agent") && Boolean(weapon?.system.ammoState?.tracked);
+	if (actor?.type !== "agent" || !weapon?.system.ammoState?.tracked) return false;
+	// Bottomless clip: a weapon whose stockpile holds 5 shots or more never runs out (p408).
+	return !bottomlessClip(activeCampaign(), chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice));
 }
 
 /**

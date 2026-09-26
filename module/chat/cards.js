@@ -13,6 +13,37 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
  */
 export const flagState = (message, flag) => message?.flags?.[SYSTEM_ID]?.[flag] ?? null;
 
+/** By flag, the ids of the messages carrying it, so hooks that run often needn't scan the whole chat log. */
+const FLAG_INDEX = new Map();
+
+/**
+ * Keep every flag's index current as a message changes.
+ * @param {ChatMessage} message
+ * @param {boolean} deleted
+ */
+function trackFlags(message, deleted) {
+	for (const [flag, ids] of FLAG_INDEX) {
+		if (!deleted && flagState(message, flag)) ids.add(message.id);
+		else ids.delete(message.id);
+	}
+}
+
+/**
+ * The messages carrying one of the system's flags, oldest first. The index is
+ * built on first use and kept up by the chat message hooks after that.
+ * @param {string} flag
+ * @returns {ChatMessage[]}
+ */
+export function flaggedMessages(flag) {
+	if (!FLAG_INDEX.size) {
+		Hooks.on("createChatMessage", (message) => trackFlags(message, false));
+		Hooks.on("updateChatMessage", (message) => trackFlags(message, false));
+		Hooks.on("deleteChatMessage", (message) => trackFlags(message, true));
+	}
+	if (!FLAG_INDEX.has(flag)) FLAG_INDEX.set(flag, new Set(game.messages.filter((message) => flagState(message, flag)).map((message) => message.id)));
+	return [...FLAG_INDEX.get(flag)].map((id) => game.messages.get(id)).filter((message) => flagState(message, flag));
+}
+
 /**
  * Render one of the templates in templates/chat.
  * @param {string} template Name without extension.

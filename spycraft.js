@@ -1,6 +1,7 @@
 import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
+import { registerCampaignPlay } from "./module/actions/campaign-play.js";
 import { awardMission, chargeExposure } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
@@ -137,6 +138,7 @@ Hooks.once("init", () => {
 	registerConflicts();
 	registerConflictTracker();
 	registerCampaign();
+	registerCampaignPlay();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

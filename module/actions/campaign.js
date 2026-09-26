@@ -1,6 +1,6 @@
 import { NO_CAMPAIGN, campaignEffects, isCampaignQuality, qualitiesXp } from "../rules/campaign-qualities.js";
 import { normalizeMission } from "../rules/mission.js";
-import { CAMPAIGN_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
+import { CAMPAIGN_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
@@ -12,20 +12,6 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /** @type {import("../rules/campaign-qualities.js").CampaignEffects|null} */
 let cached = null;
-
-/**
- * @template T
- * @param {string} key
- * @param {T} fallback
- * @returns {T} The setting, or the fallback before settings are ready.
- */
-function safeSetting(key, fallback) {
-	try {
-		return getSetting(key) ?? fallback;
-	} catch {
-		return fallback;
-	}
-}
 
 /** @returns {{qualities: string[], year: number|null}} The season's qualities and the historical year. */
 export function seasonCampaign() {
@@ -81,9 +67,9 @@ export async function saveSeason({ qualities, year }) {
 function rederive() {
 	// Nothing has read the qualities yet, so nothing was worked out with old ones.
 	if (!cached) return;
-	const before = JSON.stringify([cached.keys, cached.money]);
+	const before = JSON.stringify([cached.keys, cached.money, cached.year]);
 	cached = null;
-	if (before === JSON.stringify([activeCampaign().keys, activeCampaign().money])) return;
+	if (before === JSON.stringify([activeCampaign().keys, activeCampaign().money, activeCampaign().year])) return;
 	rederiveActors(actorsInPlay({ allScenes: true }));
 }
 

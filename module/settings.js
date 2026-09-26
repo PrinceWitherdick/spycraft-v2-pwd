@@ -25,6 +25,8 @@ export const SETTINGS = Object.freeze({
 	mission: "mission",
 	// Missions already rewarded, newest last.
 	missionLog: "missionLog",
+	// Counts sessions started, for what's allowed once a session (catch phrase, a Triumph's shift; p99, p408).
+	session: "session",
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
@@ -101,6 +103,7 @@ export function registerSettings() {
 		}
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
+	game.settings.register(SYSTEM_ID, SETTINGS.session, { scope: "world", config: false, type: Number, default: 1 });
 	game.settings.register(SYSTEM_ID, SETTINGS.bookText, {
 		scope: "world",
 		config: false,
@@ -116,6 +119,20 @@ export function registerSettings() {
  * @returns {*}
  */
 export const getSetting = (key) => game.settings.get(SYSTEM_ID, key);
+
+/**
+ * @template T
+ * @param {string} key One of SETTINGS.
+ * @param {T} fallback
+ * @returns {T} The setting, or the fallback before settings are ready.
+ */
+export function safeSetting(key, fallback) {
+	try {
+		return getSetting(key) ?? fallback;
+	} catch {
+		return fallback;
+	}
+}
 
 /**
  * @param {string} key One of SETTINGS.
