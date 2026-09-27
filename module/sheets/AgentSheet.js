@@ -3,6 +3,7 @@ import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel } from "../actions/campaign-play.js";
 import { campaignRecordContext } from "./campaign-context.js";
+import { featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
@@ -684,16 +685,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	/** A feat row: its tree, and whether its prerequisites are met (p173). */
 	#featContext(feat) {
-		const check = this.actor.system.featChecks[feat.id];
-		let status = "";
-		if (check?.waived) status = t("spycraft.feat.waivedShort");
-		else if (check && !check.met) status = t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") });
-		return {
-			...feat,
-			treeLabel: feat.system.tree ? t(`spycraft.featTrees.${feat.system.tree}`) : "",
-			unmet: Boolean(check && !check.met && !check.waived),
-			status
-		};
+		return { ...feat, treeLabel: featTreeLabel(feat.system.tree), ...featStatus(this.actor.system.featChecks[feat.id]) };
 	}
 
 	/** The record sheet's top lines: classes, Career Level, XP, Speed, and anything the rules want looked at. */
