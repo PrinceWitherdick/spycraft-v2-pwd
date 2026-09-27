@@ -6,6 +6,7 @@ import {
 	dispositionCheck,
 	dispositionOrNeutral,
 	dispositionSteps,
+	endSceneDisposition,
 	joinsCombat,
 	newMissionDisposition,
 	shiftDisposition,
@@ -29,9 +30,10 @@ import { activeCampaign } from "./campaign.js";
  * @param {string} grade
  * @param {object} [options]
  * @param {boolean} [options.force=false] The GC setting it outright, past the limit.
+ * @param {"scene"|"mission"|null} [options.lasts=null] A change undone when the scene or mission ends (p382, p389).
  * @returns {Promise<string|null>} The grade set, or null if nothing changed.
  */
-export async function setDisposition(npc, agentId, grade, { force = false } = {}) {
+export async function setDisposition(npc, agentId, grade, { force = false, lasts = null } = {}) {
 	if (!npc?.isOwner || npc.type !== "npc") return null;
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
 	const index = entries.findIndex((entry) => entry.actor === agentId);
@@ -45,6 +47,10 @@ export async function setDisposition(npc, agentId, grade, { force = false } = {}
 	}
 	if (target === current) return null;
 	const entry = { ...(index >= 0 ? entries[index] : {}), actor: agentId, grade: target, start };
+	// The grades moved, kept to be undone as the scene or mission ends.
+	const moved = dispositionSteps(current, target);
+	if (lasts === "scene") entry.scene = (entry.scene ?? 0) + moved;
+	if (lasts === "mission") entry.temporary = (entry.temporary ?? 0) + moved;
 	if (index >= 0) entries[index] = entry;
 	else entries.push(entry);
 	await npc.update({ "system.dispositions": entries });
@@ -60,7 +66,7 @@ export async function startMissionDispositions() {
 	// A Triumph's shift lasts only until the mission ends (p99).
 	const reset = (actor) => {
 		const entries = actor.system._source.dispositions ?? [];
-		if (!entries.some((entry) => entry.start || entry.temporary)) return null;
+		if (!entries.some((entry) => entry.start || entry.temporary || entry.scene)) return null;
 		return { "system.dispositions": entries.map(newMissionDisposition) };
 	};
 	const updates = game.actors.filter((actor) => actor.type === "npc").flatMap((actor) => {
@@ -73,6 +79,18 @@ export async function startMissionDispositions() {
 		const change = reset(token.actor);
 		return change ? token.actor.update(change) : null;
 	}));
+}
+
+/**
+ * The dispositions change as a scene ends: shifts that lasted only until then
+ * are undone (p382). Returns the update for an NPC, or null.
+ * @param {Actor} actor
+ * @returns {object|null}
+ */
+export function endSceneDispositionUpdate(actor) {
+	const entries = actor.type === "npc" ? actor.system._source.dispositions ?? [] : [];
+	if (!entries.some((entry) => entry.scene)) return null;
+	return { "system.dispositions": entries.map(endSceneDisposition) };
 }
 
 /**

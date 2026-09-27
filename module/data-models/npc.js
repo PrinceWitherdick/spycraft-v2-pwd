@@ -129,6 +129,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				start: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...DISPOSITION_ORDER] }),
 				// Grades gained only until the mission ends, as a Triumph's are (p99).
 				temporary: signedField(),
+				// Grades gained only until the scene ends, as an interrogation's Charm's are (p382).
+				scene: signedField(),
 				// The session in which a Triumph last moved this special NPC toward the agent, once a session (p99).
 				triumphSession: countField()
 			})),

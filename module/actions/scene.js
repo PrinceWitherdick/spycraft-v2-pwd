@@ -2,10 +2,12 @@ import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { removeStatuses } from "./conditions.js";
 import { endSceneContacts } from "./contacts.js";
+import { endSceneDispositionUpdate } from "./disposition.js";
 
 /**
- * The end of a scene (p333–335): standard NPCs lose all their damage, and
- * critical injuries that heal with the scene (bleeding) are gone. GM only.
+ * The end of a scene (p333–335): standard NPCs lose all their damage,
+ * critical injuries that heal with the scene (bleeding) are gone, and scene-long
+ * disposition shifts are undone. GM only.
  */
 
 /**
@@ -46,7 +48,10 @@ export function rederiveActors(actors) {
 	}
 }
 
-/** End the scene. */
+/**
+ * End the scene: the story's, so every Foundry scene's actors, as the
+ * mission's end reaches them.
+ */
 export async function endScene() {
 	if (!game.user.isGM) return;
 	let npcs = 0;
@@ -54,7 +59,7 @@ export async function endScene() {
 	const worldUpdates = [];
 	const tokenUpdates = [];
 	const bleeding = [];
-	for (const actor of actorsInPlay()) {
+	for (const actor of actorsInPlay({ allScenes: true })) {
 		const system = actor.system;
 		const update = {};
 		if (actor.type === "npc" && !system.special && (system.sceneDamage || system.toughUsed)) {
@@ -63,6 +68,8 @@ export async function endScene() {
 		}
 		// Shifts a player character or villain took instead of a disposition end with the scene (p460).
 		if (system.personalShifts?.length) update["system.personalShifts"] = [];
+		// So do dispositions an interrogation's Charm moved (p382).
+		Object.assign(update, endSceneDispositionUpdate(actor) ?? {});
 		// Fearsome, horrific and captivating's full action are owed afresh each scene (p448–450).
 		const presence = system._source?.presence ?? [];
 		if (presence.some((record) => record.scope === "scene")) update["system.presence"] = presence.filter((record) => record.scope !== "scene");

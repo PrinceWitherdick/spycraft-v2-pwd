@@ -201,10 +201,10 @@ describe("Table 5.6: Collision Damage (p337)", () => {
 });
 
 describe("dispositions (p383, p389)", () => {
-	it("moves Charm and Disappoint by 1, and 1 more every 3 picks beyond the first", () => {
-		expect(dispositionShift("interrogation", "charm", 1, "prey")).toEqual({ from: "predator", toward: "prey", steps: 1, limit: "friendly" });
-		expect(dispositionShift("seduction", "charm", 4, "prey")).toEqual({ from: "prey", toward: "predator", steps: 2, limit: "supportive" });
-		expect(dispositionShift("seduction", "disappoint", 1, "prey")).toEqual({ from: "prey", toward: "predator", steps: -1, limit: "hostile" });
+	it("moves Charm and Disappoint by 1, and 1 more every 3 picks beyond the first, for the scene or the mission", () => {
+		expect(dispositionShift("interrogation", "charm", 1, "prey")).toEqual({ from: "predator", toward: "prey", steps: 1, limit: "friendly", lasts: "scene" });
+		expect(dispositionShift("seduction", "charm", 4, "prey")).toEqual({ from: "prey", toward: "predator", steps: 2, limit: "supportive", lasts: "mission" });
+		expect(dispositionShift("seduction", "disappoint", 1, "prey")).toEqual({ from: "prey", toward: "predator", steps: -1, limit: "hostile", lasts: "mission" });
 		expect(dispositionShift("chase", "charm", 1, "prey")).toBeNull();
 	});
 

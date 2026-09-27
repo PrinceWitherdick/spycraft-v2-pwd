@@ -714,11 +714,12 @@ function coverChanges(side, { shred = 0, fade = 0, blowAll = false }) {
 /**
  * The changes to NPCs' dispositions toward the agents of the other side: a
  * shift that stops at a limit, or a grade set outright (p383, p389, p459).
+ * A shift that `lasts` only until the scene or mission ends is undone then.
  * @param {object} conflict
- * @param {object} shift {from, toward} roles, and `steps` and `limit`, or `grade`.
+ * @param {object} shift {from, toward} roles, and `steps` and `limit`, or `grade`; and `lasts`.
  * @returns {object[]}
  */
-function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, grade = null }) {
+function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, grade = null, lasts = null }) {
 	const npcs = charactersOf(conflict.sides[sideOf(conflict, from)]).filter((actor) => actor.type === "npc" && !actor.system.dispositionImmune);
 	const agents = charactersOf(conflict.sides[sideOf(conflict, toward)]).filter((actor) => actor.type === "agent");
 	return npcs.flatMap((npc) => agents.flatMap((agent) => {
@@ -727,7 +728,7 @@ function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, g
 		if (to === current) return [];
 		return [change("disposition", t("spycraft.conflict.changes.disposition", {
 			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
-		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade) })];
+		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
 	}));
 }
 
@@ -829,7 +830,7 @@ async function applyChange(entry) {
 		case "disposition": {
 			const npc = actorOf(entry.npc);
 			if (!npc) return false;
-			await setDisposition(npc, entry.agent, entry.to, { force: entry.force });
+			await setDisposition(npc, entry.agent, entry.to, { force: entry.force, lasts: entry.lasts ?? null });
 			return true;
 		}
 		case "note": {

@@ -34,6 +34,7 @@ import {
 import { allowedActions, cardOutcome, changeCard } from "../../module/rules/check-card.js";
 import { checkTime } from "../../module/rules/checks.js";
 import {
+	endSceneDisposition,
 	newMissionDisposition,
 	personalDispositionCheck,
 	shiftPersonal,
@@ -219,6 +220,12 @@ describe("disposition for player characters and villains (p99, p460)", () => {
 	it("undoes a mission-long shift when the next mission starts", () => {
 		expect(newMissionDisposition({ grade: "friendly", start: "neutral", temporary: 2 })).toMatchObject({ grade: "neutral", start: "", temporary: 0 });
 		expect(newMissionDisposition({ grade: "aloof", start: "neutral" })).toMatchObject({ grade: "aloof", start: "" });
+		expect(newMissionDisposition({ grade: "friendly", start: "neutral", scene: 1, temporary: 1 })).toMatchObject({ grade: "neutral", scene: 0, temporary: 0 });
+	});
+
+	it("undoes a scene-long shift, such as an interrogation's Charm, as the scene ends (p382)", () => {
+		expect(endSceneDisposition({ grade: "friendly", start: "neutral", scene: 1 })).toMatchObject({ grade: "intrigued", start: "neutral", scene: 0 });
+		expect(endSceneDisposition({ grade: "friendly", start: "neutral", temporary: 1 })).toMatchObject({ grade: "friendly", temporary: 1 });
 	});
 });
 

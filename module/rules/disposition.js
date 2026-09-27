@@ -189,10 +189,30 @@ export function triumphShift({ special, villain, shiftedThisSession = false }) {
  * @returns {{grade: string, start: string, temporary: number}}
  */
 export function newMissionDisposition(entry) {
-	const index = DISPOSITION_ORDER.indexOf(dispositionOrNeutral(entry.grade));
-	const back = Math.trunc(entry.temporary ?? 0) || 0;
-	const grade = DISPOSITION_ORDER[Math.min(DISPOSITION_ORDER.length - 1, Math.max(0, index + back))];
-	return { ...entry, grade, start: "", temporary: 0 };
+	const grade = undoShifts(entry.grade, (Math.trunc(entry.temporary ?? 0) || 0) + (Math.trunc(entry.scene ?? 0) || 0));
+	return { ...entry, grade, start: "", temporary: 0, scene: 0 };
+}
+
+/**
+ * A grade with some shifts in the character's favor taken back, held to the list.
+ * @param {string} grade
+ * @param {number} steps Grades gained that no longer count.
+ * @returns {string}
+ */
+function undoShifts(grade, steps) {
+	const index = DISPOSITION_ORDER.indexOf(dispositionOrNeutral(grade));
+	return DISPOSITION_ORDER[Math.min(DISPOSITION_ORDER.length - 1, Math.max(0, index + steps))];
+}
+
+/**
+ * A disposition as a scene ends: shifts that lasted only until then (an
+ * interrogation's Charm, p382) are undone. The mission's limit still counts
+ * from where it started.
+ * @param {{grade: string, scene?: number}} entry `scene`: grades gained for this scene only.
+ * @returns {{grade: string, scene: number}}
+ */
+export function endSceneDisposition(entry) {
+	return { ...entry, grade: undoShifts(entry.grade, Math.trunc(entry.scene ?? 0) || 0), scene: 0 };
 }
 
 /**

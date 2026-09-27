@@ -149,21 +149,22 @@ export function impactDamage({ count, speed, winner, loser }) {
  * it stops at (p383, p389): an interrogation's Charm to Friendly at best, a
  * seduction's to Supportive, a Disappointment to Hostile at worst. Each
  * moves 1 grade, and 1 more for every 3 picks beyond the first. An
- * interrogation's Charm is the loser's feeling toward the winner; a
- * seduction's Charm and Disappoint are the Prey's toward the Predator.
+ * interrogation's Charm is the loser's feeling toward the winner and lasts
+ * until the scene ends; a seduction's Charm and Disappoint are the Prey's
+ * toward the Predator and last until the mission ends.
  * @param {string} type
  * @param {string} key "charm" or "disappoint".
  * @param {number} count
  * @param {string} winner The winning role.
- * @returns {{from: string, toward: string, steps: number, limit: string}|null}
+ * @returns {{from: string, toward: string, steps: number, limit: string, lasts: "scene"|"mission"}|null}
  */
 export function dispositionShift(type, key, count, winner) {
 	if (count <= 0) return null;
 	const grades = 1 + beyondFirst(count, 3);
-	if (type === "interrogation" && key === "charm") return { from: otherRole(winner), toward: winner, steps: grades, limit: "friendly" };
+	if (type === "interrogation" && key === "charm") return { from: otherRole(winner), toward: winner, steps: grades, limit: "friendly", lasts: "scene" };
 	if (type !== "seduction") return null;
-	if (key === "charm") return { from: "prey", toward: "predator", steps: grades, limit: "supportive" };
-	if (key === "disappoint") return { from: "prey", toward: "predator", steps: -grades, limit: "hostile" };
+	if (key === "charm") return { from: "prey", toward: "predator", steps: grades, limit: "supportive", lasts: "mission" };
+	if (key === "disappoint") return { from: "prey", toward: "predator", steps: -grades, limit: "hostile", lasts: "mission" };
 	return null;
 }
 
