@@ -19,6 +19,9 @@ export class SpycraftCombatTracker extends CombatTracker {
 
 	/** @override */
 	async _onRender(context, options) {
+		// Foundry's tracker looks up the viewed combat's change in renderData and throws when an update
+		// was to another combat (one on another scene, say). A placeholder gives it nothing to scroll for.
+		if (Array.isArray(options.renderData)) options.renderData = [...options.renderData, { _id: this.viewed?.id }];
 		await super._onRender(context, options);
 		const combat = this.viewed;
 		if (!combat) return;
