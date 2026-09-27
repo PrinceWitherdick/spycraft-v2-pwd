@@ -85,6 +85,7 @@
 						<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
 						<th scope="col">{{localize "spycraft.agent.cost"}}</th>
 						<th scope="col">{{localize "spycraft.agent.talent"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.agingHint'}}">{{localize "spycraft.agent.aging"}}</th>
 						<th scope="col" data-tooltip="{{localize 'spycraft.agent.otherHint'}}">{{localize "spycraft.agent.other"}}</th>
 					</tr>
 				</thead>
@@ -99,6 +100,7 @@
 						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
 						<td class="spycraft-muted">{{cost}}</td>
 						<td>{{talentLabel}}</td>
+						<td>{{agingLabel}}</td>
 						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.bonus" value="{{bonus}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.other'}}"></td>
 					</tr>
 					{{/each}}

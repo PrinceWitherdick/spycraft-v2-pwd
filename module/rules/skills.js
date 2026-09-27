@@ -22,7 +22,18 @@ export function rankCost(classSkill) {
  * @property {number} budget                 The level's skill points: its class's, with the Int of the time, plus the origin's.
  * @property {Iterable<string>} classSkills  Class skills for the points this level gives: its class's, the origin's and
  *   any a campaign quality adds.
+ * @property {Record<string, number>} [maxBonus] Skills whose maximum rank an origin raises at this level (p24–25).
  */
+
+/**
+ * Most ranks a skill may hold at a Career Level: Level + 3 (p89), plus any
+ * rise the origin gives it there.
+ * @param {SkillLevel} level
+ * @param {number} index The level's index (Level 1 is 0).
+ * @param {string} key
+ * @returns {number}
+ */
+const levelMax = (level, index, key) => maxSkillRank(index + 1) + (level.maxBonus?.[key] ?? 0);
 
 /**
  * The ranks an agent holds in each skill: those bought at the Career Levels
@@ -79,7 +90,7 @@ export function spendSkillPoints({ levels, bought }) {
 			}
 			spending[index].spent += ranks * rankCost(classSets[index].has(key));
 			held += ranks;
-			if (held > maxSkillRank(index + 1)) over = true;
+			if (held > levelMax(levels[index], index, key)) over = true;
 		});
 		if (over) overMax.push(key);
 	}
@@ -164,7 +175,7 @@ export function distributeRanks({ totals, levels }) {
 		let held = placed[key].slice(0, index).reduce((sum, ranks) => sum + ranks, 0);
 		for (let later = index; later < count; later++) {
 			held += placed[key][later];
-			least = Math.min(least, maxSkillRank(later + 1) - held);
+			least = Math.min(least, levelMax(levels[later], later, key) - held);
 		}
 		return Math.max(0, least);
 	};

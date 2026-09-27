@@ -261,6 +261,37 @@ export function classAbilityLevels(classes) {
 }
 
 /**
+ * The class ability that gives 1 more feat, from the trees it names, at each
+ * class level its table lists it (the Explorer's, p35).
+ */
+export const BONUS_FEAT_ABILITY = "bonus feat";
+
+/**
+ * Class abilities that lend a temporary feat for the mission at each class
+ * level their table lists them: the Faceman's smooth operator (p37) and the
+ * Snoop's black hat (p50).
+ */
+export const TEMPORARY_FEAT_ABILITIES = Object.freeze(["smooth operator", "black hat"]);
+
+/**
+ * Feats the classes' abilities give: bonus feats to keep, and temporary feats
+ * an agent may hold for a mission on top of their choices.
+ * @param {{abilities?: {key: string, levels: number[]}[]}[]} classes
+ *   Each class's abilities up to its class level, as abilityLevels gives them.
+ * @returns {{bonus: number, temporary: number}}
+ */
+export function classFeats(classes) {
+	const counts = { bonus: 0, temporary: 0 };
+	for (const { abilities = [] } of classes) {
+		for (const { key, levels } of abilities) {
+			if (key === BONUS_FEAT_ABILITY) counts.bonus += levels.length;
+			else if (TEMPORARY_FEAT_ABILITIES.includes(key)) counts.temporary += levels.length;
+		}
+	}
+	return counts;
+}
+
+/**
  * Legacy abilities (p31): abilities with a Roman numeral that more than one
  * class grants. The numerals gained from each class add together, up to the
  * highest numeral any of the character's classes offers.

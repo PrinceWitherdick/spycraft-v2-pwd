@@ -4,7 +4,8 @@ import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, 
 import { deriveAgent } from "../rules/agent.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { spreadRanks } from "../rules/skills.js";
-import { contactAllowance } from "../rules/contacts.js";
+import { contactAllowance, originContactsHeld } from "../rules/contacts.js";
+import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting } from "../settings.js";
@@ -315,7 +316,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			campaign: activeCampaign(),
 			crossroads: this.crossroads,
 			toolLimits: this.toolLimits,
-			size: this.size
+			size: this.size,
+			// Table 1.17 reads the age typed on the sheet, when it holds a number (p62–63).
+			age: ageYears(this.details.age)
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
@@ -346,12 +349,21 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.subplotsCompleted = subplots.filter((item) => item.system.completed && !item.system.failed).length
 			+ this.subplots.filter((row) => row.completed).length;
 		const contacts = ofType("contact");
+		const contactSources = contacts.map(({ system }) => ({ source: system.gainedFrom, base: system.base, improvements: system.improvements }));
 		this.contactAllowance = contactAllowance({
 			careerLevel: this.careerLevel,
 			networkingRanks: this.skills.networking.ranks,
-			contacts: contacts.map((item) => ({ source: item.system.gainedFrom, improvements: item.system.improvements }))
+			contacts: contactSources
 		});
 		if (this.contactAllowance.over) this.warnings.push({ key: "spycraft.warnings.contactsOver", data: this.contactAllowance });
+		// The origin's own contacts, merged or not (p20).
+		this.originContacts = {
+			granted: this.origin.contacts,
+			held: originContactsHeld(contactSources)
+		};
+		if (this.originContacts.held > this.originContacts.granted) {
+			this.warnings.push({ key: "spycraft.warnings.originContactsOver", data: this.originContacts });
+		}
 		for (const item of contacts) {
 			const { tooMany, tooHigh } = item.system.peopleWarnings;
 			if (tooMany || tooHigh) this.warnings.push({ key: "spycraft.warnings.contactPeople", data: { name: item.name } });

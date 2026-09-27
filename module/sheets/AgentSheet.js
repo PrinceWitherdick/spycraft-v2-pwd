@@ -161,6 +161,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				tempValue: system.attributes[key].conditions ? system.attributes[key].value : "—",
 				tempModLabel: system.attributes[key].conditions ? signed(system.attributes[key].mod) : "—",
 				talentLabel: system.attributes[key].talent ? signed(system.attributes[key].talent) : "",
+				agingLabel: system.attributes[key].aging ? signed(system.attributes[key].aging) : "",
 				cost: pointBuyCost(system.attributes[key].base) ?? "—"
 			})),
 			...this.#mainContext(),
@@ -910,7 +911,12 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const entries = new Set(foundry.utils.getProperty(this.actor._source, path) ?? []);
 		if (input.checked) entries.add(input.value);
 		else entries.delete(input.value);
-		await this.actor.update({ [path]: [...entries] });
+		const update = { [path]: [...entries] };
+		// A proficiency's forte is +1 with it held, so it goes with the proficiency.
+		if (path === "system.proficiencies" && !input.checked) {
+			update["system.proficiencyFortes"] = this.actor._source.system.proficiencyFortes.filter((key) => key !== input.value);
+		}
+		await this.actor.update(update);
 	}
 
 	/**
@@ -983,7 +989,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		if (!confirmed) return;
 		const bought = distributeRanks({
 			totals: Object.fromEntries(Object.keys(SKILLS).map((key) => [key, system.skills[key].ranks])),
-			levels: system.levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills }))
+			levels: system.levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus }))
 		});
 		await this.actor.update(Object.fromEntries(Object.entries(bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));
 	}

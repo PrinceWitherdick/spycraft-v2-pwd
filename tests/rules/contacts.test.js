@@ -8,10 +8,22 @@ import {
 	contactOutcome,
 	legacyContact,
 	missionCondition,
+	originContactsHeld,
 	peopleWarnings,
 	responseMinutes,
 	SPECIALIST_LEVELS
 } from "../../module/rules/contacts.js";
+
+describe("origin contacts (p20)", () => {
+	it("counts a merged contact once for each acquaintance-grade contact in it", () => {
+		expect(originContactsHeld([
+			{ source: "origin", base: "associate" },
+			{ source: "origin", base: "acquaintance" },
+			{ source: "networking", base: "acquaintance" }
+		])).toBe(3);
+		expect(originContactsHeld()).toBe(0);
+	});
+});
 
 describe("contact grades (p146, p460)", () => {
 	it("adds improvements to the grade a contact entered play at, up to partner", () => {

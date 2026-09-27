@@ -63,6 +63,25 @@ Class values are **summed across every class the character has levels in**.
 - Damage past 0 wounds carries over as stress damage, and the character falls unconscious.
 - Level 0 characters have 6 vitality and only their origin.
 
+## Age, height and weight (p62–63)
+
+- **Random age:** 2d6 + 22, or 4d6 + 16 for a broader spread. The GC signs off on the age.
+- **Table 1.17:** each category's modifiers replace the last one's rather than adding to them.
+
+| Age | Category | Modifiers |
+|---|---|---|
+| 1–11 | Child | −3 Str and Con, −1 Dex, Int, Wis and Cha; Small |
+| 12–15 | Young Adult | −1 to every attribute |
+| 16–40 | Adult | none |
+| 41–59 | Middle Age | −1 Str, Dex and Con, +1 Int, Wis and Cha |
+| 60–79 | Old | −2 Str, Dex and Con, +1 Int, Wis and Cha |
+| 80+ | Venerable | −3 Str, Dex and Con, +1 Int, Wis and Cha |
+
+- **Table 1.18:** height is a base plus 2d12 inches. Weight is a base plus 2d4 × that height roll,
+  in pounds. The bases are 4 ft. 10 in. and 120 lb. for men, and 4 ft. 5 in. and 85 lb. for women.
+  Unusual proportions need the GC's approval.
+- These are in `module/rules/creation.js`.
+
 ## Level-dependent benefits (Table 1.3, p29)
 
 Columns:
@@ -233,6 +252,10 @@ are met:
 - **Other abilities with the same name** don't stack, and their uses are tracked separately.
 - **"Starting action dice" as a use count:** many abilities get that many uses per session: 3, 4,
   5 or 6 by level band.
+- **Feats from classes:** a "Bonus feat" entry in a class table is 1 more feat, from the trees the
+  ability names (e.g. the Explorer's, p35). The Faceman's smooth operator (p37) and the Snoop's
+  black hat (p50) instead lend a temporary feat for the mission at each level their table lists
+  them.
 
 ## Multiclassing (p66)
 

@@ -125,6 +125,17 @@ export function contactAllowance({ careerLevel, networkingRanks, contacts = [] }
 }
 
 /**
+ * How many of the origin's acquaintance-grade contacts an agent's origin
+ * contacts use (p20): one merged from several at creation entered play a
+ * grade up for each extra one.
+ * @param {{source?: string, base?: string}[]} contacts
+ * @returns {number}
+ */
+export function originContactsHeld(contacts = []) {
+	return contacts.filter((contact) => contact.source === "origin").reduce((sum, contact) => sum + gradeIndex(contact.base) + 1, 0);
+}
+
+/**
  * What's wrong with a contact's people (p460): more than 1 per grade, or one
  * introduced at a grade the contact hasn't reached.
  * @param {string} grade The contact's grade now.

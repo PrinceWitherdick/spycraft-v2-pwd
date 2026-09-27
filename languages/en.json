@@ -185,6 +185,8 @@
       "boughtHint": "The score bought with the 36 creation points, before the Talent",
       "cost": "Cost",
       "talent": "Talent",
+      "aging": "Age",
+      "agingHint": "Table 1.17's modifiers for the age on the Description tab, when it's a plain number of years",
       "other": "Other",
       "otherHint": "Temporary effects, attribute damage and class abilities. These don't add skill points or focuses.",
       "score": "Score",
@@ -287,7 +289,7 @@
       "taken": "{taken} of {allowed}",
       "addFeat": "Add a feat",
       "originFeats": "From your origin: {feats}",
-      "featsHint": "The count covers Table 1.3 and the origin. Class abilities can grant more.",
+      "featsHint": "The count covers Table 1.3, the origin and class bonus feats. Black hat and smooth operator lend temporary feats on top for a mission.",
       "proficiencies": "Weapon proficiencies",
       "proficiencyForteHint": "Give up a new proficiency for +1 with attacks using one you already have.",
       "proficient": "Proficient",
@@ -555,6 +557,25 @@
     "migration": {
       "agentTokensKept": "Agents' tokens are now linked to their sheets. {count} placed agent token(s) hold changes of their own and were left unlinked; link them from the token's configuration once those changes don't matter."
     },
+    "builder": {
+      "issues": {
+        "nameMissing": "The agent needs a name.",
+        "talentMissing": "Choose a Talent.",
+        "specialtyMissing": "Choose a Specialty.",
+        "classMissing": "Choose a base class for Career Level {level}.",
+        "pointsUnspent": "{count} attribute point(s) are left unspent. They're lost once the agent is finished.",
+        "skillPointsUnspent": "{count} skill point(s) are left unspent. They're lost once the agent is finished.",
+        "focusesUnchosen": "{count} focus(es) still need choosing.",
+        "fortesUnchosen": "{count} forte(s) from the origin still need choosing.",
+        "proficienciesUnchosen": "{count} weapon proficiency(ies) still need choosing.",
+        "contactsUnchosen": "{count} contact(s) from Networking still need making. Every agent starts with one.",
+        "originContactsUnchosen": "{count} contact(s) from the origin still need making, or merging into one of a higher grade.",
+        "featsUnchosen": "{count} feat(s) still need choosing.",
+        "interestsOpen": "{count} Interest(s) are still open.",
+        "subplotsOver": "More Subplots are open than the {allowed} allowed.",
+        "wealthUnspent": "{count} Wealth point(s) are left unspent."
+      }
+    },
     "warnings": {
       "contactsOver": "Contacts from Networking and their improvements come to {spent}, but Networking gives {allowed} (1 at Level 1, then 1 per 4 ranks).",
       "contactPeople": "{name} knows more consultants and specialists than its grade allows, or one above its grade.",
@@ -596,7 +617,11 @@
       "levelsBetweenMissions": "Only {count} Career Level(s) may be gained between missions.",
       "cakewalkOver": "Cakewalk allows at most {max} checks this mission (the Int modifier).",
       "featOutsideTree": "{count} feat(s) fill a feat choice limited to another tree.",
-      "picksLost": "Shoe string budget takes the mission's gear picks below Caliber I, so they're lost."
+      "picksLost": "Shoe string budget takes the mission's gear picks below Caliber I, so they're lost.",
+      "featsOver": "{taken} feats are taken, but the agent has {allowed} feat choices.",
+      "interestsOver": "More Interests are taken than the {allowed} allowed.",
+      "originFeatMissing": "The Specialty's bonus feat isn't taken yet: {names}.",
+      "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}."
     },
     "class": {
       "tier": "Tier",
