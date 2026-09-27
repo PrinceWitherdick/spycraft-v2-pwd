@@ -5,6 +5,7 @@
 import { SpycraftCombatTracker } from "../../module/apps/CombatTracker.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
+import { openWindow, pause, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Each opener and the id of the window it opens. */
@@ -24,14 +25,6 @@ const TOOLS = {
 	spycraftGroupCheck: `${SYSTEM_ID}-group-check`,
 	spycraftConflicts: `${SYSTEM_ID}-conflicts`
 };
-
-/** An open application by id, once it's rendered. */
-async function openWindow(id) {
-	return waitFor(() => {
-		const app = foundry.applications.instances.get(id);
-		return app?.rendered && app.element?.isConnected ? app : null;
-	}, { message: `the ${id} window` });
-}
 
 /** The system's tools on the Token controls. */
 const tokenTools = () => {
@@ -126,7 +119,7 @@ describe("apps", () => {
 		const app = await openWindow(`${SYSTEM_ID}-campaign-qualities`);
 		expectClean(app.element, "campaign qualities from settings");
 		// The settings window filters its list a moment after rendering; let it before closing.
-		await new Promise((resolve) => setTimeout(resolve, 600));
+		await pause(600);
 		await config.close({ animate: false });
 	});
 
@@ -149,7 +142,7 @@ describe("apps", () => {
 		await waitFor(() => dialogLog.length && dialogLog[0].answered, { message: "the PDF dialog" });
 		expect(asked?.file, "a file input").toBeTruthy();
 		await waitFor(() => app.rendered && !document.querySelector(".application.dialog"), { message: "the dialog to close" });
-		expect(game.settings.get(SYSTEM_ID, "bookText")).toBe("");
+		expect(setting("bookText")).toBe("");
 		expectClean(app.element, "importer after cancelling");
 	});
 

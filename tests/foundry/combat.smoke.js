@@ -15,114 +15,18 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import {
-	answerDialog, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it as harnessIt, makeActor, messagesSince,
-	renderSheet, sceneWithTokens, waitFor
+	answerDialog, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage,
+	waitFor
 } from "./harness.js";
+import {
+	cardElement, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, rendered, setSetting, setting, tokenOf, withDice
+} from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 const RIFLE = "Colt M4A1, 5.56x45mm NATO";
 const PISTOL = "Glock 17, 9mm P";
 
 // ---- Helpers ----
-
-let stage = "start";
-/** Mark how far a test has got, so a hang says where it stuck. */
-const at = (name) => {
-	stage = name;
-};
-
-/** The harness's `it`, failing a little before its timeout with the stage the test stuck at. */
-function it(name, body, { timeout = 20_000 } = {}) {
-	harnessIt(name, async () => {
-		stage = "start";
-		// A status's scrolling text outlives a test that ends first, and Foundry throws destroying it on the next scene.
-		const scrolling = game.settings.get("core", "scrollingStatusText");
-		if (scrolling) await game.settings.set("core", "scrollingStatusText", false);
-		let timer;
-		const stuck = new Promise((_, reject) => {
-			timer = setTimeout(() => reject(new Error(`stuck at: ${stage}`)), timeout - 1500);
-		});
-		try {
-			await Promise.race([body(), stuck]);
-		} finally {
-			clearTimeout(timer);
-			if (scrolling) await game.settings.set("core", "scrollingStatusText", true);
-		}
-	}, { timeout });
-}
-
-/**
- * Keep the chat log open in the sidebar. With it collapsed, Foundry pops each new card up as a
- * notification, and a card updated or deleted within the pop-up's 100 ms animation makes Foundry's
- * own notification code throw.
- */
-async function showChat() {
-	ui.sidebar?.expand?.();
-	await ui.sidebar?.changeTab?.("chat", "primary");
-}
-
-/** A system flag on a message. */
-const flagOf = (message, key) => message?.flags?.[SYSTEM_ID]?.[key] ?? null;
-
-/**
- * The random number that makes a die land on a face: Foundry maps u to ceil((1 − u) × faces), so
- * every other die rolled with it lands on the same fraction of its faces.
- */
-const face = (n, faces = 20) => 1 - n / faces + 0.5 / faces;
-
-/** Roll everything inside `body` with a fixed random number. */
-async function withDice(u, body) {
-	const original = CONFIG.Dice.randomUniform;
-	CONFIG.Dice.randomUniform = () => u;
-	try {
-		return await body();
-	} finally {
-		CONFIG.Dice.randomUniform = original;
-	}
-}
-
-/** Set a dialog's fields by name. */
-function fill(element, values) {
-	for (const [name, value] of Object.entries(values)) {
-		const field = element.querySelector(`[name="${name}"]`);
-		if (!field) throw new Error(`the dialog has no field ${name}`);
-		if (field.type === "checkbox") field.checked = Boolean(value);
-		else field.value = String(value);
-		field.dispatchEvent(new Event("change", { bubbles: true }));
-	}
-}
-
-/** Queue an answer for the attack dialog. */
-const answerAttack = (values = {}) => answerDialog((_dialog, element) => fill(element, values));
-
-/** The rendered chat card for a message, newest render first. */
-function cardElement(message) {
-	const id = message.id ?? message;
-	return document.querySelector(`#chat .chat-log [data-message-id="${id}"]`) ?? document.querySelector(`[data-message-id="${id}"]`);
-}
-
-/** Wait for a button on a message's card and click it. */
-/** A message's card, once it's in the DOM. */
-const rendered = (message) => waitFor(() => cardElement(message), { message: "the card to render" });
-
-async function clickCard(message, selector) {
-	const button = await waitFor(() => {
-		const found = cardElement(message)?.querySelector(selector);
-		return found && !found.disabled ? found : null;
-	}, { message: `${selector} on the card` });
-	button.click();
-	return button;
-}
-
-/** Wait for a message posted since `count` that matches. */
-const newMessage = (count, predicate, message = "a new chat message") => waitFor(() => messagesSince(count).find(predicate), { message });
-
-/** Wait for a sheet element and click it. */
-async function clickIn(root, selector) {
-	const element = await waitFor(() => root.querySelector(selector), { message: selector });
-	element.click();
-	return element;
-}
 
 /** An agent with three Soldier levels, some action dice, a rifle and a pistol. */
 async function agentWithGear() {
@@ -141,15 +45,13 @@ async function agentWithGear() {
  * targeted. The NPC's token is unlinked, as a pack NPC's is.
  */
 async function battlefield(npcName = "Thug") {
-	await showChat();
-	at("battlefield: the agent");
+	stage("battlefield: the agent");
 	const agent = await agentWithGear();
-	at("battlefield: the NPC");
+	stage("battlefield: the NPC");
 	const npc = await importFromPack("npcs", npcName);
-	at("battlefield: the scene");
+	stage("battlefield: the scene");
 	await viewScene([agent, npc]);
-	at("battlefield: dispositions");
-	const tokenOf = (actor) => canvas.tokens.placeables.find((token) => token.document.actorId === actor.id);
+	stage("battlefield: dispositions");
 	await tokenOf(agent).document.update({ disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY });
 	await tokenOf(npc).document.update({ disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE });
 	const agentToken = tokenOf(agent);
@@ -171,54 +73,41 @@ async function viewScene(actors) {
 	}
 }
 
-/** A combat on the scene with both tokens, optionally at set counts. */
-async function fight(tokens, counts = null) {
-	const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene.id, active: true });
-	await combat.createEmbeddedDocuments("Combatant", tokens.map((token) => ({ tokenId: token.id, sceneId: canvas.scene.id, actorId: token.document.actorId })));
-	if (counts) {
-		await combat.updateEmbeddedDocuments("Combatant", tokens.map((token, index) => ({ _id: combat.combatants.find((c) => c.tokenId === token.id).id, initiative: counts[index] })));
-	}
-	return combat;
-}
-
 const combatantFor = (combat, token) => combat.combatants.find((combatant) => combatant.tokenId === token.id);
 
 /** Open a combatant's Fluid Initiative window from the tracker's bolt. */
 async function openFluid(combat, combatant) {
-	at("rendering the tracker");
+	stage("rendering the tracker");
 	await ui.combat.render({ force: true });
-	at("opening the Fluid Initiative window");
+	stage("opening the Fluid Initiative window");
 	const bolt = await waitFor(() => ui.combat.element?.querySelector(`li.combatant[data-combatant-id="${combatant.id}"] [data-action="spycraftFluid"]`),
 		{ message: "the tracker's bolt" });
 	bolt.click();
-	const app = await waitFor(() => {
-		const found = foundry.applications.instances.get(`${SYSTEM_ID}-fluid-${combatant.id}`);
-		return found?.rendered ? found : null;
-	}, { message: "the Fluid Initiative window" });
+	const app = await openWindow(`${SYSTEM_ID}-fluid-${combatant.id}`);
 	expectClean(app.element, "the Fluid Initiative window");
 	return app;
 }
 
 /** Attack from the agent's sheet: the rifle's row, or the unarmed row. */
 async function attackFromSheet(agent, weapon, values = {}) {
-	at("attack: rendering the sheet");
+	stage("attack: rendering the sheet");
 	const sheet = await renderSheet(agent);
 	sheet.changeTab("main", "primary", { force: true });
 	const count = game.messages.size;
-	answerAttack(values);
+	fillNext(values);
 	const selector = weapon ? `[data-item-id="${weapon.id}"] [data-action="rollAttack"]` : "[data-action=\"rollAttack\"]:not([data-item-id] *)";
-	at("attack: clicking the button");
-	await clickIn(sheet.element, selector);
-	at("attack: waiting for the card");
+	stage("attack: clicking the button");
+	await click(sheet.element, selector);
+	stage("attack: waiting for the card");
 	const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
-	at("attack: posted");
+	stage("attack: posted");
 	return card;
 }
 
 /** As the GM, set a card's DC (Defense) from its button. */
 async function setDc(message, dc) {
-	at("setting the DC");
-	answerDialog((_dialog, element) => fill(element, { dc }));
+	stage("setting the DC");
+	fillNext({ dc });
 	await clickCard(message, "[data-check-action=dc]");
 	await waitFor(() => game.messages.get(message.id) && cardState(game.messages.get(message.id)).dc === dc, { message: "the DC to change" });
 }
@@ -262,7 +151,7 @@ describe("combat", () => {
 		await combat.activate();
 		const sheet = await renderSheet(agent);
 		const count = game.messages.size;
-		await clickIn(sheet.element, "[data-action=rollInitiative]");
+		await click(sheet.element, "[data-action=rollInitiative]");
 		await waitFor(() => combatantFor(combat, agentToken)?.initiative != null, { message: "the agent to join with a count" });
 		await newMessage(count, (message) => cardState(message)?.initiative, "the Initiative card");
 	});
@@ -285,7 +174,7 @@ describe("combat", () => {
 		await combat.startCombat();
 		const combatant = combatantFor(combat, agentToken);
 		const app = await openFluid(combat, combatant);
-		await clickIn(app.element, "[data-action=event][data-event=aim]");
+		await click(app.element, "[data-action=event][data-event=aim]");
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "aim"), { message: "Aim to be pending" });
 		// The tracker shows the pending change on the combatant's row.
 		await waitFor(() => ui.combat.element?.querySelector(`li.combatant[data-combatant-id="${combatant.id}"] .spycraft-fluid-badge`)?.textContent.includes("+1"),
@@ -304,22 +193,22 @@ describe("combat", () => {
 		const combatant = combatantFor(combat, agentToken);
 		const app = await openFluid(combat, combatant);
 		// Press: 20 off a count of 25 or more, once a round.
-		await clickIn(app.element, "[data-action=press]:not([disabled])");
+		await click(app.element, "[data-action=press]:not([disabled])");
 		await waitFor(() => combatant.initiative === 20 && combatant.system.pressed, { message: "Press to take 20" });
 		await waitFor(() => app.element.querySelector("[data-action=press]")?.disabled, { message: "Press to grey out" });
 		// Delay to a lower count; it's still this combatant's turn.
 		const delayTo = 18;
 		await waitFor(() => app.element.querySelector("[name=delayTo]"), { message: "the Delay field" });
 		app.element.querySelector("[name=delayTo]").value = String(delayTo);
-		await clickIn(app.element, "[data-action=delay]");
+		await click(app.element, "[data-action=delay]");
 		await waitFor(() => combatant.initiative === delayTo, { message: "Delay to move the count" });
 		expect(combatant.system.delayed).toBe(2);
 		// Ready at a lower count waits for the round's end.
 		app.element.querySelector("[name=readyAt]").value = "12";
-		await clickIn(app.element, "[data-action=ready]");
+		await click(app.element, "[data-action=ready]");
 		await waitFor(() => combatant.system.readyAt === 12, { message: "Ready to note its count" });
 		// Regroup: 5 + the Int bonus.
-		await clickIn(app.element, "[data-action=regroup]");
+		await click(app.element, "[data-action=regroup]");
 		const gain = 5 + Math.max(0, agent.system.attributes.int.mod);
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "regroup" && entry.value === gain), { message: "Regroup to be pending" });
 		await combat.nextRound();
@@ -342,32 +231,32 @@ describe("combat", () => {
 	});
 
 	it("the static variant ignores fluid modifiers and holds counts to 20 + the bonus", async () => {
-		await game.settings.set(SYSTEM_ID, "initiativeMode", "static");
+		await setSetting("initiativeMode", "static");
 		const { agentToken, npcToken, agent } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [40, 10]);
-		at("starting the combat");
+		stage("starting the combat");
 		await combat.startCombat();
 		const combatant = combatantFor(combat, agentToken);
 		const app = await openFluid(combat, combatant);
-		at("checking the window");
+		stage("checking the window");
 		expect(app.element.querySelector("[data-action=press]"), "no Press button").toBe(null);
 		expect(app.element.querySelector("[data-action=event]"), "no Table 5.2 buttons").toBe(null);
-		at("adding Aim");
+		stage("adding Aim");
 		await addFluid(agent, "aim", 1, "", { combatant });
 		expect(combatant.system.pendingEntries).toHaveLength(0);
-		at("the next round");
+		stage("the next round");
 		await combat.nextRound();
-		at("waiting for the count");
+		stage("waiting for the count");
 		const ceiling = 20 + agent.system.initiative.total;
 		await waitFor(() => combatant.initiative === ceiling, { message: `the count to drop to ${ceiling}` });
 	});
 
 	it("a Standard Attack from the sheet hits, rolls damage and applies it", async () => {
 		// A Threat Level high enough that the hit leaves the Hitman some vitality.
-		await game.settings.set(SYSTEM_ID, "threatLevel", 10);
+		await setSetting("threatLevel", 10);
 		const { agent, npc, rifle } = await battlefield("Hitman");
 		const loaded = rifle.system.ammoState.loaded;
-		const card = await withDice(face(10), () => attackFromSheet(agent, rifle));
+		const card = await withDice(everyDie(10), () => attackFromSheet(agent, rifle));
 		const state = cardState(card);
 		expect(state.attack.action).toBe("standardAttack");
 		expect(state.attack.target.uuid).toBe(npc.uuid);
@@ -393,7 +282,7 @@ describe("combat", () => {
 		await waitFor(() => flagOf(game.messages.get(damageCard.id), "damage").applied.length === 1, { message: "the card to note who was hit" });
 		// The attack card no longer offers damage.
 		await waitFor(() => !cardElement(card)?.querySelector("[data-check-action=damage]"), { message: "Roll damage to go" });
-	}, { timeout: 40_000 });
+	});
 
 	it("damage to a standard NPC makes its Damage save and reports it", async () => {
 		const { agent, npc, pistol } = await battlefield("Thug");
@@ -407,16 +296,16 @@ describe("combat", () => {
 		const report = await newMessage(count, (message) => message.content.includes(game.i18n.format("spycraft.damage.reportTitle", { name: npc.name })), "the damage report");
 		expectClean(await rendered(report), "the damage report");
 		expect(npc.system.damageKind).toBe("standard");
-	}, { timeout: 40_000 });
+	});
 
 	it("a threat activated with action dice becomes a critical that costs wounds", async () => {
 		const { agent, npc, pistol } = await battlefield("Hitman");
-		const card = await withDice(face(20), () => attackFromSheet(agent, pistol));
+		const card = await withDice(everyDie(20), () => attackFromSheet(agent, pistol));
 		await setDc(card, 1);
 		const state = cardState(game.messages.get(card.id));
 		expect(cardOutcome(state).threat, "a natural 20 threatens").toBeTruthy();
 		const dice = agent.system.actionDice.value;
-		answerDialog((_dialog, element) => fill(element, { dice: Math.max(1, state.threatCost) }));
+		fillNext({ dice: Math.max(1, state.threatCost) });
 		await clickCard(card, "[data-check-action=threat]");
 		await waitFor(() => cardOutcome(cardState(game.messages.get(card.id))).critical, { message: "the critical" });
 		expect(agent.system.actionDice.value).toBe(dice - Math.max(1, state.threatCost));
@@ -429,7 +318,7 @@ describe("combat", () => {
 		await clickCard(damageCard, "[data-damage-action=apply]");
 		await waitFor(() => npc.system.wounds.value < wounds, { message: "the critical to cost wounds" });
 		expect(npc.system.vitality.value, "vitality untouched").toBe(vitality);
-	}, { timeout: 40_000 });
+	});
 
 	it("Autofire and Burst use the shots they say", async () => {
 		const { agent, rifle } = await battlefield();
@@ -449,7 +338,7 @@ describe("combat", () => {
 		expect(trick.shots).toBeGreaterThan(1);
 		expect(rifle.system.ammoState.loaded).toBe(loaded - trick.shots);
 		expectClean(await rendered(burst), "the burst card");
-	}, { timeout: 40_000 });
+	});
 
 	it("a Kick in combat costs 2 from the count", async () => {
 		const { agent, agentToken, npcToken } = await battlefield();
@@ -463,7 +352,7 @@ describe("combat", () => {
 		const combatant = combatantFor(combat, agentToken);
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "kick" && entry.value === -2), { message: "the Kick's −2 to be pending" });
 		await waitFor(() => combatant.system.attacked, { message: "the combatant marked as having attacked" });
-	}, { timeout: 30_000 });
+	});
 
 	it("reloading refills the rifle, and a deleted card gives its shots back", async () => {
 		const { agent, rifle } = await battlefield();
@@ -480,20 +369,20 @@ describe("combat", () => {
 		const sheet = await renderSheet(agent);
 		sheet.changeTab("main", "primary", { force: true });
 		const count = game.messages.size;
-		await clickIn(sheet.element, `[data-item-id="${rifle.id}"] [data-action=reloadWeapon]`);
+		await click(sheet.element, `[data-item-id="${rifle.id}"] [data-action=reloadWeapon]`);
 		await waitFor(() => rifle.system.ammoState.loaded === capacity, { message: "the rifle to reload" });
 		await newMessage(count, (message) => message.content.includes(rifle.name), "the reload note");
 		expect(rifle.system.ammoState.reloads, "a magazine taken from the stockpile").toBe(reloads - 1);
 		// Reloading a full weapon says so and changes nothing.
 		await reloadWeapon(agent, rifle);
 		expect(rifle.system.ammoState.reloads).toBe(reloads - 1);
-	}, { timeout: 40_000 });
+	});
 
 	it("an attack needing more shots than are loaded is refused", async () => {
 		const { agent, rifle } = await battlefield();
 		await rifle.update({ "system.shots": 0 });
 		const count = game.messages.size;
-		answerAttack({});
+		fillNext({});
 		await rollAttack(agent, { weapon: rifle.id });
 		expect(messagesSince(count).some((message) => cardState(message)?.attack)).toBe(false);
 	});
@@ -504,15 +393,15 @@ describe("combat", () => {
 		sheet.changeTab("main", "primary", { force: true });
 		const str = agent.system.attributes.str.value;
 		const defense = agent.system.defense.total;
-		await clickIn(sheet.element, "[data-action=toggleCondition][data-condition=fatigued]");
+		await click(sheet.element, "[data-action=toggleCondition][data-condition=fatigued]");
 		await waitFor(() => agent.statuses.has("fatigued"), { message: "fatigued to go on" });
 		expect(agent.system.attributes.str.value).toBe(str - 2);
 		await waitFor(() => sheet.element.querySelector("[data-condition=fatigued]")?.getAttribute("aria-pressed") === "true", { message: "the button to show it" });
-		await clickIn(sheet.element, "[data-action=toggleCondition][data-condition=fatigued]");
+		await click(sheet.element, "[data-action=toggleCondition][data-condition=fatigued]");
 		await waitFor(() => !agent.statuses.has("fatigued"), { message: "fatigued to come off" });
 		expect(agent.system.attributes.str.value).toBe(str);
 		// Flat-footed implies vulnerable, which loses the Dex bonus to Defense.
-		await clickIn(sheet.element, "[data-action=toggleCondition][data-condition=flatFooted]");
+		await click(sheet.element, "[data-action=toggleCondition][data-condition=flatFooted]");
 		await waitFor(() => agent.statuses.has("flatFooted"), { message: "flat-footed to go on" });
 		expect(agent.system.defense.total, "vulnerable loses the Dex bonus").toBeLessThan(defense);
 		await waitFor(() => sheet.element.querySelector("[data-condition=vulnerable]")?.classList.contains("spycraft-condition--implied"), { message: "vulnerable shown as implied" });
@@ -545,7 +434,7 @@ describe("combat", () => {
 	});
 
 	it("damage reduction, armor-piercing, stress and subdual", async () => {
-		await game.settings.set(SYSTEM_ID, "threatLevel", 10);
+		await setSetting("threatLevel", 10);
 		const brute = await importFromPack("npcs", "Giant Brute");
 		expect(brute.system.special).toBe(true);
 		expect(brute.system.vitality.value, "enough vitality for the test").toBeGreaterThan(30);
@@ -568,10 +457,10 @@ describe("combat", () => {
 	it("a grapple posts a contest both sides roll and the GM resolves", async () => {
 		const { agent, npc } = await battlefield("Thug");
 		const count = game.messages.size;
-		answerAttack({ action: "grapple", distance: 5 });
+		fillNext({ action: "grapple", distance: 5 });
 		const sheet = await renderSheet(agent);
 		sheet.changeTab("main", "primary", { force: true });
-		await clickIn(sheet.element, "[data-action=\"rollAttack\"]:not([data-item-id] *)");
+		await click(sheet.element, "[data-action=\"rollAttack\"]:not([data-item-id] *)");
 		const contest = await newMessage(count, (message) => flagOf(message, "contest")?.kind === "grapple", "the grapple card");
 		await clickCard(contest, "[data-contest-action=roll][data-side=a]");
 		await clickCard(contest, "[data-contest-action=roll][data-side=b]");
@@ -583,43 +472,43 @@ describe("combat", () => {
 		expect(held || pushed, "the target held, or the grappler pushed back").toBeTruthy();
 		if (held) expect(agent.statuses.has("vulnerable"), "the grappler vulnerable").toBe(true);
 		expectClean(await rendered(contest), "the grapple card");
-	}, { timeout: 40_000 });
+	});
 
 	it("a special NPC answers an attack from CQB Range with a stand off", async () => {
-		await game.settings.set(SYSTEM_ID, "gcActionDice", 3);
+		await setSetting("gcActionDice", 3);
 		const { agent, npc, pistol } = await battlefield("Hitman");
 		const count = game.messages.size;
-		answerAttack({});
+		fillNext({});
 		answerDialog(() => "yes");
-		const result = await withDice(face(20), () => rollAttack(agent, { weapon: pistol.id }));
+		const result = await withDice(everyDie(20), () => rollAttack(agent, { weapon: pistol.id }));
 		expect(result ?? null, "the attack is cancelled").toBe(null);
 		expect(dialogLog.some((entry) => entry.answered === "yes"), "the offer was accepted").toBe(true);
 		const contest = await newMessage(count, (message) => flagOf(message, "contest")?.kind === "standOff", "the stand off card");
-		await waitFor(() => cardElement(contest), { message: "the stand off card to render" });
+		await rendered(contest);
 		expect(messagesSince(count).some((message) => cardState(message)?.attack)).toBe(false);
-		expect(game.settings.get(SYSTEM_ID, "gcActionDice"), "the GC's die spent").toBe(2);
+		expect(setting("gcActionDice"), "the GC's die spent").toBe(2);
 		expect(flagOf(contest, "contest").sides[1].members[0].uuid).toBe(npc.uuid);
 		expectClean(await rendered(contest), "the stand off card");
-	}, { timeout: 40_000 });
+	});
 
 	it("Cover Fire posts the target's Will save, and the GM applies suppressed", async () => {
 		const { agent, npc, rifle } = await battlefield("Thug");
 		const loaded = rifle.system.ammoState.loaded;
 		const count = game.messages.size;
-		answerAttack({ action: "coverFire" });
-		await withDice(face(1), () => rollAttack(agent, { weapon: rifle.id }));
+		fillNext({ action: "coverFire" });
+		await withDice(everyDie(1), () => rollAttack(agent, { weapon: rifle.id }));
 		expect(rifle.system.ammoState.loaded, "5 shots").toBe(loaded - 5);
 		const save = await newMessage(count, (message) => cardState(message)?.save?.consequence?.type === "coverFire", "the Will save");
 		expect(cardOutcome(cardState(save)).success).toBe(false);
 		await clickCard(save, "[data-check-action=resolve]");
 		await waitFor(() => npc.statuses.has("suppressed"), { message: "the Thug to be suppressed" });
 		expect(npc.system.conditionEffects.attack, "−4 with attacks").toBe(-4);
-	}, { timeout: 40_000 });
+	});
 
 	it("Suppressive Fire covers a square, and moving through it suppresses", async () => {
 		const { agent, rifle, npcToken } = await battlefield("Thug");
 		const count = game.messages.size;
-		answerAttack({ action: "suppressiveFire" });
+		fillNext({ action: "suppressiveFire" });
 		answerDialog(() => "no");
 		const attack = rollAttack(agent, { weapon: rifle.id });
 		// An empty square two to the right of the Thug.
@@ -637,7 +526,7 @@ describe("combat", () => {
 		await npcToken.document.move([{ x: through.x, y: through.y }, { x: beyond.x, y: beyond.y }]);
 		await waitFor(() => canvas.scene.tokens.get(npcToken.id).actor.statuses.has("suppressed"), { message: "the Thug to be suppressed", timeout: 10_000 });
 		expect(flagOf(game.messages.get(note.id), "suppression").triggered).toContain(npcToken.id);
-	}, { timeout: 40_000 });
+	});
 
 	it("a blast lists who it catches and applies to everyone", async () => {
 		const { agent, npc, npcToken } = await battlefield("Hitman");
@@ -658,27 +547,27 @@ describe("combat", () => {
 		await clickCard(area, "[data-area-action=apply]");
 		await waitFor(() => flagOf(game.messages.get(area.id), "area").applied, { message: "the blast to apply" });
 		expect(npc.system.vitality.value).toBeLessThan(vitality);
-	}, { timeout: 40_000 });
+	});
 
 	it("a fire burns whoever stands in it as the round moves on", async () => {
-		await game.settings.set(SYSTEM_ID, "threatLevel", 10);
+		await setSetting("threatLevel", 10);
 		const { npc, npcToken } = await battlefield("Hitman");
 		const size = canvas.scene.grid.size;
 		const square = { x: Math.round(npcToken.document.x / size), y: Math.round(npcToken.document.y / size) };
 		let count = game.messages.size;
 		answerDialog(() => undefined);
-		at("starting the fire");
+		stage("starting the fire");
 		await startFire({ scene: canvas.scene, name: "Smoke fire", squares: [square], damage: 10 });
 		await waitFor(() => canvas.scene.regions.some((region) => region.name === "Smoke fire"), { message: "the fire's Region" });
 		await newMessage(count, (message) => message.content.includes("Smoke fire"), "the fire's card");
 		const vitality = npc.system.vitality.value;
 		count = game.messages.size;
-		at("advancing the hazards");
+		stage("advancing the hazards");
 		await advanceHazards(canvas.scene);
 		const card = await newMessage(count, (message) => message.content.includes(game.i18n.localize("spycraft.area.roundTitle")), "the round's hazard card");
 		expectClean(await rendered(card), "the hazard card");
 		expect(npc.system.vitality.value, "the fire burns the Hitman").toBeLessThan(vitality);
-	}, { timeout: 30_000 });
+	});
 
 	it("the vehicle sheet shows its driver, and vehicle damage breaks it", async () => {
 		const agent = await agentWithGear();
@@ -698,7 +587,7 @@ describe("combat", () => {
 		expect(defenseAgainst(vehicle, { attacker: agent })).toBeGreaterThan(parked - 1);
 		// A critical hit it fails its saves against rolls on Table 4.72.
 		const count = game.messages.size;
-		await withDice(face(1), () => applyDamage(vehicle, { amounts: [60], types: ["lethal"], criticalDice: 1, reason: "smoke" }));
+		await withDice(everyDie(1), () => applyDamage(vehicle, { amounts: [60], types: ["lethal"], criticalDice: 1, reason: "smoke" }));
 		expect(vehicle.system.failedSaves).toBeGreaterThan(0);
 		await newMessage(count, (message) => message.content.includes(game.i18n.format("spycraft.damage.reportTitle", { name: vehicle.name })), "the damage report");
 		await waitFor(() => Object.values(vehicle.system.harm).some(Boolean) || messagesSince(count).length > 1, { message: "the vehicle damage result" });
@@ -706,10 +595,10 @@ describe("combat", () => {
 		await waitFor(() => sheet.element.querySelector("[data-action=repair]"), { message: "the repair button" });
 		expectClean(sheet.element, "the damaged vehicle sheet");
 		if (Object.values(vehicle.system.harm).some(Boolean)) {
-			await clickIn(sheet.element, "[data-action=repair]:not([disabled])");
+			await click(sheet.element, "[data-action=repair]:not([disabled])");
 			await waitFor(() => !Object.values(vehicle.system.harm).some(Boolean), { message: "the repair" });
 		}
-		await clickIn(sheet.element, "[data-action=clearDriver]");
+		await click(sheet.element, "[data-action=clearDriver]");
 		await waitFor(() => vehicle.system.driver === "", { message: "the driver to be cleared" });
-	}, { timeout: 40_000 });
+	});
 });

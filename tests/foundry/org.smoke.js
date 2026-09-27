@@ -9,60 +9,14 @@ import { cardState } from "../../module/chat/check-card.js";
 import { organizationSecurity } from "../../module/rules/conflicts.js";
 import { memberPicks, RATINGS } from "../../module/rules/organizations.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor as waitShort } from "./harness.js";
+import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
+import { cardWith, change, click, clickCard, fill, fillNext, flagOf, loc, newMessage, openTab, pause, setSetting, sheetOn, SLOW } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
-/** Parallel smoke runs can slow Foundry down a lot, so tests and waits get room. */
-const SLOW = { timeout: 90_000 };
-const waitFor = (predicate, options = {}) => waitShort(predicate, { timeout: 15_000, ...options });
-
 const PICK_FLAG = "organizationPick";
-const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
-
-/** Wait for a button in a window, as it re-renders, and click it. */
-async function click(app, selector) {
-	const button = await waitFor(() => {
-		const found = app.element?.querySelector(selector);
-		return found && !found.disabled ? found : null;
-	}, { message: `an enabled ${selector}` });
-	button.click();
-	return button;
-}
-
-/** Change a form field and let the form hear it. */
-function change(field, value) {
-	if (field.type === "checkbox") field.checked = Boolean(value);
-	else field.value = String(value);
-	field.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-/** An organization sheet, open on a tab. */
-async function orgSheet(organization, tab) {
-	const sheet = await renderSheet(organization);
-	if (tab) {
-		sheet.changeTab(tab, "primary", { force: true });
-		await waitFor(() => sheet.element.querySelector(`.tab[data-tab=${tab}].active`), { message: `the ${tab} tab` });
-	}
-	return sheet;
-}
-
-/** Visit every tab and check the panel itself (the tab nav's links carry the same data-tab). */
-async function checkPanels(sheet, label) {
-	for (const { id } of sheet.constructor.TABS.primary.tabs) {
-		sheet.changeTab(id, "primary", { force: true });
-		const panel = await waitFor(() => sheet.element.querySelector(`.tab[data-tab=${id}].active`), { message: `${label}'s ${id} panel` });
-		expect(panel.childElementCount, `${label}'s ${id} panel is empty`).toBeGreaterThan(0);
-		expectClean(panel, `${label}'s ${id} panel`);
-	}
-}
 
 /** The bonus pick items an organization gave an actor. */
-const picksOf = (actor) => actor.items.filter((item) => item.flags?.[SYSTEM_ID]?.[PICK_FLAG]);
-
-/** A chat message since `since` whose content holds the text. */
-const cardWith = (text, since = 0) => waitFor(() => messagesSince(since).find((message) => message.content.includes(text)), {
-	message: `a card saying "${text}"`
-});
+const picksOf = (actor) => actor.items.filter((item) => flagOf(item, PICK_FLAG));
 
 describe("org", () => {
 	it("each sample Agency imports and its sheet renders every tab clean", async () => {
@@ -73,11 +27,9 @@ describe("org", () => {
 			// Only a Triumphant turning point waiting for the GC to pick its check is flagged (the Global Protectorate's).
 			expect(system.warnings.filter((entry) => entry.key !== "spycraft.organization.warnings.triumphantCheck"), `${name} warnings`).toHaveLength(0);
 			const sheet = await checkSheet(organization);
-			await checkPanels(sheet, name);
 			// Only as many goals, turning points and Sites as the Ratings allow count (p391–396).
 			expect(system.active.sites.length, `${name} active Sites`).toBe(Math.min(system.sites.length, system.ratings.sites));
-			sheet.changeTab("assets", "primary", { force: true });
-			const assets = await waitFor(() => sheet.element.querySelector(".tab[data-tab=assets].active"), { message: "the Assets tab" });
+			const assets = await openTab(sheet, "assets");
 			expect(assets.querySelectorAll("[name^='system.sites']").length, `${name} Site fields`).toBeGreaterThan(0);
 			expect(assets.querySelectorAll("[name^='system.image']").length, `${name} Image facets`).toBe(5);
 			expect(assets.querySelectorAll("[name^='system.tools']").length, `${name} Tools`).toBe(7);
@@ -87,7 +39,7 @@ describe("org", () => {
 
 	it("the sheet edits a Rating and adds a goal", async () => {
 		const organization = await importFromPack("organizations", "Isolated Cell");
-		const sheet = await orgSheet(organization, "power");
+		const sheet = await sheetOn(organization, "power");
 		const goals = organization.system.goals.length;
 		change(sheet.element.querySelector("input[name='system.ratings.goals']"), 3);
 		await waitFor(() => organization.system.ratings.goals === 3, { message: "the Goals Rating" });
@@ -100,7 +52,7 @@ describe("org", () => {
 	it("an agent joins by a drop, gets its bonus picks, leads, and leaves", async () => {
 		const organization = await importFromPack("organizations", "Global Protectorate");
 		const agent = await makeActor("agent");
-		const sheet = await orgSheet(organization, "members");
+		const sheet = await sheetOn(organization, "members");
 		await sheet._onDropActor(new DragEvent("drop"), agent);
 		await waitFor(() => agent.system.organization.id === organization.id, { message: "the agent to join" });
 		expect(membersOf(organization).map((actor) => actor.id)).toContain(agent.id);
@@ -137,17 +89,17 @@ describe("org", () => {
 		expect([...select.options].map((option) => option.value)).toContain(organization.id);
 		change(select, organization.id);
 		await waitFor(() => npc.system.organization.id === organization.id, { message: "the NPC to join" });
-		const orgView = await orgSheet(organization, "members");
+		const orgView = await sheetOn(organization, "members");
 		await waitFor(() => orgView.element.querySelector(`tr[data-actor-id="${npc.id}"]`), { message: "the NPC in the member list" });
 	}, SLOW);
 
 	it("the GM grants goal dice once a session, and the member spends them", async () => {
 		const organization = await importFromPack("organizations", "Global Protectorate");
 		const agent = await makeActor("agent", { system: { organization: { id: organization.id, leader: false } } });
-		const sheet = await orgSheet(organization);
+		const sheet = await sheetOn(organization);
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the goal dice dialog");
-			element.querySelector("[name=member]").value = agent.id;
+			fill(element, { member: agent.id });
 		});
 		const before = game.messages.size;
 		await click(sheet, "[data-action=grantGoalDice]");
@@ -167,8 +119,7 @@ describe("org", () => {
 		sheet.changeTab("members", "primary", { force: true });
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the spend dialog");
-			element.querySelector("[name=use]").value = `${goal}|release`;
-			element.querySelector("[name=count]").value = "1";
+			fill(element, { use: `${goal}|release`, count: 1 });
 		});
 		await click(sheet, `tr[data-actor-id="${agent.id}"] [data-action=useGoalDice]`);
 		await waitFor(() => agent.system.organization.goalDice.find((entry) => entry.goal === goal)?.count === 1, { message: "a goal die spent" });
@@ -180,22 +131,21 @@ describe("org", () => {
 		const organization = await importFromPack("organizations", "Isolated Cell");
 		const agent = await makeActor("agent", { name: "Smoke Investor" });
 		const ratings = { ...organization.system.ratings };
-		const sheet = await orgSheet(organization);
+		const sheet = await sheetOn(organization);
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the expansion dialog");
-			element.querySelector("[name=agent]").value = agent.id;
+			fill(element, { agent: agent.id });
 		});
 		const before = game.messages.size;
 		await click(sheet, "[data-action=expand]");
-		const check = await waitFor(() => messagesSince(before).find((message) => cardState(message)?.economy), { message: "the Economy check" });
+		const check = await newMessage(before, (message) => cardState(message)?.economy, "the Economy check");
 		const state = cardState(check);
 		expect(state.skill).toBe("science");
 		expect(state.check).toBe("economy");
 		expect(state.economy.organization).toBe(organization.id);
 		expect(state.dc).toBeFinite();
-		const apply = await waitFor(() => document.querySelector(`#chat [data-message-id="${check.id}"] [data-check-action=economy]`), { message: "the Apply button" });
 		const applied = game.messages.size;
-		apply.click();
+		await clickCard(check, "[data-check-action=economy]");
 		await cardWith(organization.name, applied);
 		const outcome = state.natural;
 		const after = organization.system.ratings;
@@ -211,7 +161,7 @@ describe("org", () => {
 		expect(small.system.canSpinOff, "Isolated Cell is too small").toBe(false);
 		const organization = await importFromPack("organizations", "Global Protectorate");
 		const ratings = { ...organization.system.ratings };
-		const sheet = await orgSheet(organization);
+		const sheet = await sheetOn(organization);
 		answerDialog(() => "yes");
 		await click(sheet, "[data-action=spinOff]");
 		await waitFor(() => dialogLog[0]?.answered, { message: "the spin-off confirmation" });
@@ -229,14 +179,14 @@ describe("org", () => {
 		childView.changeTab("members", "primary", { force: true });
 		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=members].active select[name='system.parent']"), { message: "the parent select" });
 		expect(parentSelect.value, "the parent chosen").toBe(organization.id);
-		const parentView = await orgSheet(organization, "members");
+		const parentView = await sheetOn(organization, "members");
 		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=members] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
 	}, SLOW);
 
 	it("Tools limit a Faction agent's mission gear and Request checks", async () => {
 		// Isolated Cell's Tools give Electronic picks up to Caliber III.
 		const organization = await importFromPack("organizations", "Isolated Cell");
-		await game.settings.set(SYSTEM_ID, "missionCaliber", 5);
+		await setSetting("missionCaliber", 5);
 		const agent = await makeActor("agent", {
 			system: { allegiance: "faction", organization: { id: organization.id, leader: false }, gear: { reserve: { bonusPicks: 2 } } }
 		});
@@ -250,23 +200,16 @@ describe("org", () => {
 		await agent.update({ "system.allegiance": "faction" });
 		// A Request for Electronic gear above Caliber III is refused before anything is spent.
 		const before = game.messages.size;
-		answerDialog((_dialog, element) => {
-			element.querySelector("[name=category]").value = "E";
-			element.querySelector("[name=caliber]").value = "4";
-		});
+		fillNext({ category: "E", caliber: 4 });
 		const sheet = await renderSheet(agent);
 		sheet.changeTab("gear", "primary", { force: true });
 		await click(sheet, "[data-action=requestCheck]");
 		await waitFor(() => dialogLog[0]?.answered, { message: "the Request dialog" });
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		await pause();
 		expect(messagesSince(before)).toHaveLength(0);
 		expect(agent.system.gear.reserve.bonusPicks).toBe(2);
 		// Within the Tools it goes ahead.
-		answerDialog((_dialog, element) => {
-			element.querySelector("[name=category]").value = "E";
-			element.querySelector("[name=caliber]").value = "3";
-			element.querySelector("[name=diceSpent]").value = "0";
-		});
+		fillNext({ category: "E", caliber: 3, diceSpent: 0 });
 		await click(sheet, "[data-action=requestCheck]");
 		await waitFor(() => messagesSince(before).length === 1, { message: "the Request card" });
 		expect(agent.system.gear.reserve.bonusPicks).toBe(1);
@@ -307,14 +250,11 @@ describe("org", () => {
 		const agent = await makeActor("agent");
 		answerDialog((_dialog, element) => {
 			const check = [...element.querySelector("[name=check]").options].find((option) => option.value.startsWith("canvassArea|"));
-			element.querySelector("[name=check]").value = check.value;
-			element.querySelector("[name=dc]").value = "15";
-			element.querySelector("[name=targetOrganization]").value = organization.id;
-			element.querySelector("[name=targetFacet]").value = "methods";
+			fill(element, { check: check.value, dc: 15, targetOrganization: organization.id, targetFacet: "methods" });
 		});
 		const before = game.messages.size;
 		await game.system.api.rollSkillCheck(agent, "investigation");
-		const card = await waitFor(() => messagesSince(before).find((message) => cardState(message)?.skill === "investigation"), { message: "the check" });
+		const card = await newMessage(before, (message) => cardState(message)?.skill === "investigation", "the check");
 		// A secretive Methods facet adds 5 to a Canvass Area DC (Table 6.20).
 		expect(cardState(card).dc).toBe(20);
 	}, SLOW);

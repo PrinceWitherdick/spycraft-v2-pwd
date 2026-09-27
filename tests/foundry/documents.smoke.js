@@ -1,4 +1,5 @@
 import { describe, expect, it, makeActor, waitFor } from "./harness.js";
+import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
 
 const ACTOR_TYPES = ["agent", "npc", "vehicle", "organization"];
@@ -36,8 +37,7 @@ describe("documents", () => {
 		const sheet = await checkSheet(actor);
 		const input = sheet.element.querySelector("input[name=name]");
 		expect(input, "name input").toBeTruthy();
-		input.value = "Renamed Agent";
-		input.dispatchEvent(new Event("change", { bubbles: true }));
+		change(input, "Renamed Agent");
 		await waitFor(() => actor.name === "Renamed Agent", { message: "the name to save" });
 	});
 
@@ -46,8 +46,7 @@ describe("documents", () => {
 		const sheet = await checkSheet(actor);
 		const input = sheet.element.querySelector("input[name=name]");
 		expect(input, "name input").toBeTruthy();
-		input.value = "Renamed NPC";
-		input.dispatchEvent(new Event("change", { bubbles: true }));
+		change(input, "Renamed NPC");
 		await waitFor(() => actor.name === "Renamed NPC", { message: "the name to save" });
 	});
 });

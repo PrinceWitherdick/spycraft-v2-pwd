@@ -10,23 +10,11 @@ import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { CONFLICT_KEYS, publicityLimit } from "../../module/rules/conflicts.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, dialogLog, expect, it, makeActor, messagesSince, waitFor as waitShort } from "./harness.js";
+import { answerDialog, describe, dialogLog, expect, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { cardWith, change, click, fill, loc, rendered, setting, SLOW } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
-/** Parallel smoke runs can slow Foundry down a lot, so tests and waits get room. */
-const SLOW = { timeout: 90_000 };
-const waitFor = (predicate, options = {}) => waitShort(predicate, { timeout: 15_000, ...options });
-
 const TRACKER_ID = `${SYSTEM_ID}-conflicts`;
-const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
-
-/**
- * A chat card posted since `since` whose content holds the text. Conflict cards post after the
- * conflict saves, so they are waited for rather than read at once.
- */
-const cardWith = (text, since = 0) => waitFor(() => game.messages.contents.slice(since).find((message) => message.content.includes(text)), {
-	message: `a card saying "${text}"`
-});
 
 /** Start a conflict and return it, freshly read. */
 async function start(type, a, b, extra = {}) {
@@ -49,21 +37,11 @@ async function tracker(id) {
 	}, { message: "the Dramatic Conflicts window" });
 }
 
-/** Wait for a button in the tracker, as it re-renders, and click it. */
-async function click(app, selector) {
-	const button = await waitFor(() => {
-		const found = app.element?.querySelector(selector);
-		return found && !found.disabled ? found : null;
-	}, { message: `an enabled ${selector}`, timeout: 15_000 });
-	button.click();
-	return button;
-}
-
 /** Wait until the conflict matches. */
 const until = (id, predicate, message) => waitFor(() => {
 	const conflict = getConflict(id);
 	return conflict && predicate(conflict) ? conflict : null;
-}, { message, timeout: 15_000 });
+}, { message });
 
 /** Pick both sides' Strategies from the tracker and reveal them. */
 async function pickAndReveal(app, id, strategies) {
@@ -130,7 +108,7 @@ describe("conflict", () => {
 			expect(app.element.querySelectorAll("[data-action=pick][data-side=a]").length, `${type} predator Strategies`).toBeGreaterThan(0);
 			expect(app.element.querySelectorAll("[data-action=pick][data-side=b]").length, `${type} prey Strategies`).toBeGreaterThan(0);
 		}
-		expect(Object.keys(game.settings.get(SYSTEM_ID, "conflicts"))).toHaveLength(CONFLICT_KEYS.length);
+		expect(Object.keys(setting("conflicts"))).toHaveLength(CONFLICT_KEYS.length);
 	}, SLOW);
 
 	it("a chase's Strategies follow the side's Acceleration and Turning", async () => {
@@ -148,8 +126,7 @@ describe("conflict", () => {
 		// The GC gives the side a vehicle's numbers, and the Strategies open up.
 		const input = app.element.querySelector("[data-path='sides.a.stats.acceleration']");
 		expect(input, "the Acceleration field").toBeTruthy();
-		input.value = "6";
-		input.dispatchEvent(new Event("change", { bubbles: true }));
+		change(input, "6");
 		await until(conflict.id, (entry) => entry.sides.a.stats.acceleration === 6, "Acceleration to save");
 		await waitFor(() => option("redline") && !option("redline").disabled, { message: "Redline to open up" });
 		// Asking for a blocked Strategy anyway is refused.
@@ -167,7 +144,7 @@ describe("conflict", () => {
 		const picked = await until(conflict.id, (entry) => entry.picked.a, "the pick");
 		// The world only knows a pick was made; the GM's client holds which.
 		expect(picked.strategies.a).toBe("");
-		expect(game.settings.get(SYSTEM_ID, "conflictPicks")[conflict.id]?.a?.strategy).toBe("buyTime");
+		expect(setting("conflictPicks")[conflict.id]?.a?.strategy).toBe("buyTime");
 		await click(app, "[data-action=pick][data-side=b][data-strategy=setUp]");
 		await until(conflict.id, (entry) => entry.picked.b, "the second pick");
 		const before = game.messages.size;
@@ -177,7 +154,7 @@ describe("conflict", () => {
 		const card = await cardWith(loc("spycraft.conflict.roundTitle", { round: 1 }), before);
 		expect(card.content).toContain(loc("spycraft.conflict.strategies.buyTime"));
 		expect(card.content).toContain(loc("spycraft.conflict.strategies.setUp"));
-		expect(game.settings.get(SYSTEM_ID, "conflictPicks")[conflict.id], "picks cleared").not.toBeTruthy();
+		expect(setting("conflictPicks")[conflict.id], "picks cleared").not.toBeTruthy();
 		const fresh = await tracker(conflict.id);
 		expectClean(fresh.element, "the tracker after the reveal");
 	}, SLOW);
@@ -207,7 +184,7 @@ describe("conflict", () => {
 		expect(applied.applied.choices).toEqual({ lead: 3 });
 		const card = await cardWith(loc("spycraft.conflict.wonRound", { name: loc("spycraft.conflict.sideName", {
 			name: agent.name, role: loc("spycraft.conflict.roles.predator") }), margin: resolved.outcome.margin }), beforeAdvantages);
-		const shownCard = await waitFor(() => document.querySelector(`#chat [data-message-id="${card.id}"]`), { message: "the resolution card in chat" });
+		const shownCard = await rendered(card);
 		expectClean(shownCard, "the resolution card");
 		const shown = await tracker(conflict.id);
 		expect(shown.element.querySelector(".spycraft-conflict__applied")?.textContent ?? "", "the applied list").toContain("×3");
@@ -253,12 +230,10 @@ describe("conflict", () => {
 		expectClean(app.element, "the chase tracker");
 		// The GC gives the Predator Smash from the setup fields.
 		const smashSide = app.element.querySelector("[data-path='setup.smash.side']");
-		smashSide.value = "a";
-		smashSide.dispatchEvent(new Event("change", { bubbles: true }));
+		change(smashSide, "a");
 		await until(conflict.id, (entry) => entry.setup.smash.side === "a", "Smash's side");
 		const points = await waitFor(() => app.element.querySelector("[data-path='setup.smash.points']"), { message: "the Smash field" });
-		points.value = "1";
-		points.dispatchEvent(new Event("change", { bubbles: true }));
+		change(points, "1");
 		await until(conflict.id, (entry) => entry.setup.smash.points === 1, "Smash's points");
 		await waitFor(() => app.element.textContent.includes(loc("spycraft.conflict.info.smash", { name: "Interceptors", points: 1 })), {
 			message: "the Smash line"
@@ -292,8 +267,7 @@ describe("conflict", () => {
 		const option = () => app.element.querySelector("[data-action=pick][data-side=b][data-strategy=phonePhreak]");
 		expect(option()?.disabled, "Phone Phreak without Trace software").toBe(true);
 		const software = app.element.querySelector("[data-path='sides.b.software.trace']");
-		software.value = "3";
-		software.dispatchEvent(new Event("change", { bubbles: true }));
+		change(software, "3");
 		await until(conflict.id, (entry) => entry.sides.b.software.trace === 3, "the Trace software");
 		await waitFor(() => option() && !option().disabled, { message: "Phone Phreak to open up" });
 		await pickAndReveal(app, conflict.id, { a: "codeSlinging", b: "phonePhreak" });
@@ -337,7 +311,7 @@ describe("conflict", () => {
 		expect(dialogLog[0]?.answered, "the confirmation").toBe("yes");
 		const card = await cardWith(loc("spycraft.conflict.conceded"));
 		expect(card.content).toContain(loc("spycraft.conflict.endings.interrogation.predator"));
-		const shownCard = await waitFor(() => document.querySelector(`#chat [data-message-id="${card.id}"]`), { message: "the ending card in chat" });
+		const shownCard = await rendered(card);
 		expectClean(shownCard, "the ending card");
 	}, SLOW);
 
@@ -368,8 +342,7 @@ describe("conflict", () => {
 		});
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the new-conflict dialog");
-			element.querySelector("[name=type]").value = "manhunt";
-			element.querySelector("[name=name]").value = "Smoke hunt";
+			fill(element, { type: "manhunt", name: "Smoke hunt" });
 			for (const row of element.querySelectorAll(".spycraft-new-conflict__candidates li")) {
 				const name = row.querySelector("span").textContent;
 				const select = row.querySelector("select");
@@ -378,7 +351,7 @@ describe("conflict", () => {
 			}
 		});
 		await click(app, "[data-action=newConflict]");
-		const conflict = await waitFor(() => Object.values(game.settings.get(SYSTEM_ID, "conflicts")).find((entry) => entry.name === "Smoke hunt"), {
+		const conflict = await waitFor(() => Object.values(setting("conflicts")).find((entry) => entry.name === "Smoke hunt"), {
 			message: "the manhunt"
 		});
 		expect(conflict.type).toBe("manhunt");
@@ -399,7 +372,7 @@ describe("conflict", () => {
 		const second = await makeActor("npc");
 		const conflict = await start("chase", side(first), side(front), { pursuit: "chain", hunters: [side(second)] });
 		expect(conflict.group, "the chain").toBeTruthy();
-		const pairs = Object.values(game.settings.get(SYSTEM_ID, "conflicts")).filter((entry) => entry.group?.id === conflict.group.id);
+		const pairs = Object.values(setting("conflicts")).filter((entry) => entry.group?.id === conflict.group.id);
 		expect(pairs).toHaveLength(2);
 		// A pair's own reveal is refused: the group runs each step together.
 		const app = await tracker(conflict.id);

@@ -52,11 +52,37 @@ instances the system uses.
 
 A test has 60 seconds and `waitFor` 10. Call `stage("label")` as a test goes, so a timeout says
 where it stuck. A test that times out is abandoned at its next `stage` or `waitFor`, so it can't
-run on into the next one. The chat sidebar is kept open and scrolling status text is off while the
-suite runs, since both make Foundry throw during short tests.
+run on into the next one. The chat sidebar is opened before each test and scrolling status text is off while
+the suite runs, since both make Foundry throw during short tests.
 
 Any console error during a test fails it. `tests/foundry/sheet-checks.js` renders a sheet, visits
 every tab, and fails on unlocalized keys, `NaN`, `undefined` or `[object Object]` in the text.
+
+`tests/foundry/helpers.js` holds the helpers the batches share. Use them rather than writing your
+own, and keep helpers only one batch needs in that batch:
+
+- `withDice(dice, body)`: fixes the dice rolled inside `body`. Pass `[[face, sides], ...]` for the
+  next dice in order (random again after), or `everyDie(n, sides)` to land every die on that face.
+- `change(field, value)`: sets a field or checkbox and fires its change event.
+- `fill(element, values)`: changes a form's fields by name, and fails if one is missing.
+- `fillNext(values, action)`: answers the next dialog by filling it, then pressing `action` or its
+  default button.
+- `find(app, selector)`: one element in a window or element, and fails if it's missing.
+- `click(app, selector)`: waits for an enabled element in a window or element, then clicks it.
+- `openTab(sheet, id)` and `sheetOn(document, tab)`: show a sheet's tab, or render a sheet on one.
+- `redraw(sheet, act)`: runs `act` and waits for the sheet to finish redrawing.
+- `openWindow(id)`: waits for an application to render.
+- `drop(element, document)`: drops a document on an element.
+- `cardElement(message)`, `rendered(message, until)` and `clickCard(message, selector)`: a card in
+  the chat log, waiting for it (optionally until it passes a check), and clicking a button on it.
+- `newMessage(count, predicate)` and `cardWith(text, count)`: wait for a message posted since
+  `count` that matches, or whose content holds the text.
+- `flagOf(message, key)`: a system flag on a message.
+- `setting(key)` and `setSetting(key, value)`: read or change a system setting.
+- `makePlayer()`: a player user.
+- `tokenOf(actor)` and `fight(tokens, counts)`: an actor's token, and a combat of tokens.
+- `warningKeys(actor)`, `loc(key, data)`, `pause(ms)` and `SLOW`: an actor's warning keys, a
+  localized string, a short wait, and the options for a test that needs 90 seconds.
 
 ## Checking by hand
 

@@ -10,28 +10,8 @@ import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.j
 import { rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, waitFor } from "./harness.js";
+import { change, fillNext, flagOf, pause, rendered, setSetting, setting, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
-
-const setting = (key) => game.settings.get(SYSTEM_ID, key);
-const setSetting = (key, value) => game.settings.set(SYSTEM_ID, key, value);
-
-/**
- * Run the body with the dice fixed: each entry of `faces` is [face, sides] for the next die rolled,
- * in order; once they run out the dice are random again.
- */
-async function withDice(faces, body) {
-	const original = CONFIG.Dice.randomUniform;
-	const queue = [...faces];
-	CONFIG.Dice.randomUniform = () => {
-		const next = queue.shift();
-		return next ? 1 - ((next[0] - 0.5) / next[1]) : original();
-	};
-	try {
-		return await body();
-	} finally {
-		CONFIG.Dice.randomUniform = original;
-	}
-}
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
 async function roller({ dice = 3, name } = {}) {
@@ -50,30 +30,8 @@ async function roller({ dice = 3, name } = {}) {
 	return actor;
 }
 
-/** Answer the next dialog by filling named fields, then pressing its default button. */
-function fillNext(values, action) {
-	answerDialog((_dialog, element) => {
-		for (const [name, value] of Object.entries(values)) {
-			const field = element.querySelector(`[name="${name}"]`);
-			if (!field) throw new Error(`the dialog has no ${name} field`);
-			if (field.type === "checkbox") field.checked = Boolean(value);
-			else field.value = String(value);
-		}
-		return action;
-	});
-}
-
-/** A message's card as the chat log shows it now, waiting for a redraw that passes the check. */
-function cardOf(message, until = () => true) {
-	return waitFor(() => {
-		const element = document.querySelector(`#chat .chat-log [data-message-id="${message.id}"]`)
-			?? document.querySelector(`[data-message-id="${message.id}"]`);
-		return element && until(element) ? element : null;
-	}, { message: `the card ${message.id} to show` });
-}
-
 /** The card's state flag. */
-const stateOf = (message) => game.messages.get(message.id)?.flags[SYSTEM_ID]?.check;
+const stateOf = (message) => flagOf(game.messages.get(message.id), "check");
 
 /** Click one of a card's buttons and wait for the message to change. */
 async function press(message, element, action, until) {
@@ -81,7 +39,7 @@ async function press(message, element, action, until) {
 	expect(button, `the card's ${action} button`).toBeTruthy();
 	button.click();
 	await waitFor(() => until(stateOf(message)), { message: `the card to record ${action}` });
-	return cardOf(message, (el) => !el.querySelector(`[data-check-action="${action}"]`)?.disabled);
+	return rendered(message, (el) => !el.querySelector(`[data-check-action="${action}"]`)?.disabled);
 }
 
 /** Roll a skill check through its dialog, with a DC, and return the new card. */
@@ -91,7 +49,7 @@ async function rollSkill(actor, skill, { dc = 15, faces = [], fields = {} } = {}
 	const message = await withDice(faces, () => rollSkillCheck(actor, skill));
 	expect(message, "the check card").toBeTruthy();
 	expect(game.messages.size).toBe(count + 1);
-	return { message, element: await cardOf(message) };
+	return { message, element: await rendered(message) };
 }
 
 describe("rolls", () => {
@@ -143,7 +101,7 @@ describe("rolls", () => {
 		const actor = await roller({ dice: 0 });
 		const { message, element } = await rollSkill(actor, "athletics", { faces: [[5, 20]] });
 		element.querySelector("[data-check-action=boost]").click();
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		await pause();
 		expect(stateOf(message).boosts).toEqual([]);
 		expect(actor.system.actionDice.value).toBe(0);
 	});
@@ -206,7 +164,7 @@ describe("rolls", () => {
 		expect(message.blind).toBe(true);
 		expect(state.bonus, "Career Level + Int").toBe(actor.system.knowledge);
 		expect(state.dc).toBe(20);
-		const element = await cardOf(message);
+		const element = await rendered(message);
 		expectClean(element, "the Knowledge card");
 		expect(element.querySelector("[data-check-action=boost]"), "Knowledge checks can't be boosted").toBe(null);
 	});
@@ -230,7 +188,7 @@ describe("rolls", () => {
 		expectClean(element, "the save card");
 
 		const reflex = await withDice([[2, 20]], () => rollSave(actor, "reflex", { dc: 25, reason: "Smoke" }));
-		const reflexCard = await cardOf(reflex);
+		const reflexCard = await rendered(reflex);
 		expect(stateOf(reflex).save.reason).toBe("Smoke");
 		expect(reflexCard.querySelector(".spycraft-outcome--bad")).toBeTruthy();
 		expect(reflexCard.querySelector("[data-check-action=error]"), "nor err").toBe(null);
@@ -266,8 +224,7 @@ describe("rolls", () => {
 		expect(actor.system.actionDice.value).toBe(1);
 		// Typing the dice left on the sheet.
 		const input = sheet.element.querySelector("input[name='system.actionDice.value']");
-		input.value = "3";
-		input.dispatchEvent(new Event("change", { bubbles: true }));
+		change(input, 3);
 		await waitFor(() => actor.system.actionDice.value === 3, { message: "the typed dice to save" });
 	});
 
@@ -332,19 +289,16 @@ describe("rolls", () => {
 		const input = () => panel.element.querySelector("input[name=threatLevel]");
 		expect(input().placeholder).toBe(String(fallback));
 		// Within 2 of the team's default (p425).
-		input().value = "10";
-		input().dispatchEvent(new Event("change", { bubbles: true }));
+		change(input(), "10");
 		await waitFor(() => setting("threatLevel") === fallback + 2, { message: "the Threat Level to clamp" });
 		expect(missionThreatLevel([]).value).toBe(fallback + 2);
 		await waitFor(() => input()?.value === String(fallback + 2), { message: "the panel to redraw" });
-		input().value = "";
-		input().dispatchEvent(new Event("change", { bubbles: true }));
+		change(input(), "");
 		await waitFor(() => setting("threatLevel") === 0, { message: "the Threat Level back to the default" });
 		expect(missionThreatLevel([]).set).toBe(false);
 
 		const dramatic = panel.element.querySelector("input[name=dramatic]");
-		dramatic.checked = true;
-		dramatic.dispatchEvent(new Event("change", { bubbles: true }));
+		change(dramatic, true);
 		await waitFor(() => setting("dramaticScene") === true, { message: "the dramatic scene" });
 		// An NPC's boost is a GC die, which explodes on a 1 now.
 		await setSetting("gcActionDice", 1);
@@ -354,7 +308,7 @@ describe("rolls", () => {
 		fillNext({ dc: 10 });
 		const message = await withDice([[10, 20]], () => rollSkillCheck(npc, "athletics"));
 		expect(game.messages.size).toBe(count + 1);
-		const element = await cardOf(message);
+		const element = await rendered(message);
 		await withDice([[1, npc.system.gcDie ?? 4], [2, npc.system.gcDie ?? 4]], () => press(message, element, "boost", (state) => state.boosts.length === 1));
 		expect(stateOf(message).boosts).toEqual([3]);
 		expect(setting("gcActionDice")).toBe(0);
@@ -368,8 +322,7 @@ describe("rolls", () => {
 		await waitFor(() => app.rendered, { message: "the Group Check window" });
 		expectClean(app.element, "the Group Check window");
 		const form = app.element;
-		form.querySelector("[name=mode]").value = "cooperative";
-		form.querySelector("[name=mode]").dispatchEvent(new Event("change", { bubbles: true }));
+		change(form.querySelector("[name=mode]"), "cooperative");
 		form.querySelector("[name=check]").value = "athletics||str";
 		expect(form.querySelector("[name=check]").value, "an untyped Athletics check to choose").toBe("athletics||str");
 		form.querySelector("[name=dc]").value = "15";
@@ -385,7 +338,7 @@ describe("rolls", () => {
 		expect(group.flags[SYSTEM_ID].group.participants.map((entry) => entry.role).sort()).toEqual(["helper", "leader"]);
 
 		// Only the leader may roll first.
-		let card = await cardOf(group, (el) => el.querySelector("[data-group-action=roll]"));
+		let card = await rendered(group, (el) => el.querySelector("[data-group-action=roll]"));
 		let buttons = [...card.querySelectorAll("[data-group-action=roll]")];
 		expect(buttons.map((button) => button.dataset.actor)).toEqual([leader.uuid]);
 		await withDice([[14, 20]], async () => {
@@ -397,7 +350,7 @@ describe("rolls", () => {
 		expect(stateOf(leaderCard).dc).toBe(15);
 
 		// Then the helper, against the DC the leader's result sets (p93).
-		card = await cardOf(group, (el) => el.querySelector(`[data-group-action=roll][data-actor="${helper.uuid}"]`));
+		card = await rendered(group, (el) => el.querySelector(`[data-group-action=roll][data-actor="${helper.uuid}"]`));
 		buttons = [...card.querySelectorAll("[data-group-action=roll]")];
 		expect(buttons.map((button) => button.dataset.actor)).toEqual([helper.uuid]);
 		await withDice([[18, 20]], async () => {
@@ -413,9 +366,9 @@ describe("rolls", () => {
 		expect(leaderState.cooperative.unnamed).toBe(0);
 		// +1 synergy on the leader's result (p93).
 		expect(cardOutcome(leaderState).bonus).toBe(leaderState.bonus + 1);
-		card = await cardOf(group, (el) => !el.querySelector("[data-group-action=roll]"));
+		card = await rendered(group, (el) => !el.querySelector("[data-group-action=roll]"));
 		expectClean(card, "the group card");
-		expectClean(await cardOf(leaderCard), "the leader's card");
+		expectClean(await rendered(leaderCard), "the leader's card");
 	}, { timeout: 30_000 });
 
 	it("runs an opposed check against the GC's side", async () => {
@@ -424,8 +377,7 @@ describe("rolls", () => {
 		const app = await game.system.api.openGroupCheck();
 		await waitFor(() => app.rendered, { message: "the Group Check window" });
 		const form = app.element;
-		form.querySelector("[name=mode]").value = "opposed";
-		form.querySelector("[name=mode]").dispatchEvent(new Event("change", { bubbles: true }));
+		change(form.querySelector("[name=mode]"), "opposed");
 		form.querySelector("[name=check]").value = "athletics||str";
 		for (const actor of [first, second]) form.querySelector(`[name="agents.${actor.id}.include"]`).checked = true;
 		form.querySelector("[name=gcLabel]").value = "Guards";
@@ -437,7 +389,7 @@ describe("rolls", () => {
 		expect(group.flags[SYSTEM_ID].group.gcSide.label).toBe("Guards");
 
 		const rollFor = async (uuid, face) => {
-			const card = await cardOf(group, (el) => el.querySelector(`[data-group-action=roll][data-actor="${uuid}"]`));
+			const card = await rendered(group, (el) => el.querySelector(`[data-group-action=roll][data-actor="${uuid}"]`));
 			const before = game.messages.size;
 			await withDice([[face, 20]], async () => {
 				card.querySelector(`[data-group-action=roll][data-actor="${uuid}"]`).click();
@@ -448,7 +400,7 @@ describe("rolls", () => {
 		const firstCard = await rollFor(first.uuid, 19);
 		expect(stateOf(firstCard).take, "no taking 10 in an opposed check").toBe(0);
 		await rollFor(second.uuid, 3);
-		let card = await cardOf(group, (el) => el.querySelector("[data-group-action=gc]"));
+		let card = await rendered(group, (el) => el.querySelector("[data-group-action=gc]"));
 		const before = game.messages.size;
 		await withDice([[4, 20]], async () => {
 			card.querySelector("[data-group-action=gc]").click();
@@ -456,7 +408,7 @@ describe("rolls", () => {
 		});
 		await waitFor(() => game.messages.get(group.id).flags[SYSTEM_ID].group.gcSide.result === 6, { message: "the GC's result on the card" });
 		const winner = game.i18n.format("spycraft.group.winner", { name: first.name });
-		card = await cardOf(group, (el) => el.innerText.includes(winner));
+		card = await rendered(group, (el) => el.innerText.includes(winner));
 		expectClean(card, "the opposed group card");
 	}, { timeout: 30_000 });
 
@@ -467,7 +419,7 @@ describe("rolls", () => {
 		app.element.querySelector("[name=check]").value = "athletics||str";
 		const count = game.messages.size;
 		app.element.querySelector("button[type=submit]").click();
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		await pause();
 		expect(game.messages.size).toBe(count);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });

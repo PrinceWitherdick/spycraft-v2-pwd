@@ -246,11 +246,7 @@ export async function runTests({ grep = null } = {}) {
 	const onError = (event) => pageErrors.push(event.error?.stack ?? event.reason?.stack ?? String(event.reason ?? event.message));
 	window.addEventListener("error", onError);
 	window.addEventListener("unhandledrejection", onError);
-	// With the sidebar collapsed Foundry pops each card up as a notification, and one updated or
-	// deleted during the pop-up's animation throws. Scrolling status text outlives a short test,
-	// and Foundry throws destroying it on the next scene.
-	ui.sidebar?.expand?.();
-	await ui.sidebar?.changeTab?.("chat", "primary");
+	// Scrolling status text outlives a short test, and Foundry throws destroying it on the next scene.
 	const scrolling = game.settings.get("core", "scrollingStatusText");
 	if (scrolling) await game.settings.set("core", "scrollingStatusText", false);
 	const consoleError = console.error;
@@ -273,7 +269,18 @@ export async function runTests({ grep = null } = {}) {
 	return results;
 }
 
+/**
+ * Show the chat log in the sidebar. With it collapsed or on another tab, Foundry pops each card up
+ * as a notification, and one updated or deleted during the pop-up's animation throws. A test may
+ * switch tabs (to the combat tracker, say), so this runs before each one.
+ */
+async function showChat() {
+	ui.sidebar?.expand?.();
+	await ui.sidebar?.changeTab?.("chat", "primary");
+}
+
 async function runOne(test, pageErrors) {
+	await showChat();
 	const settings = snapshotSettings();
 	const apps = openApps();
 	created = [];
