@@ -8,6 +8,7 @@ import { contactAllowance, contactGrade } from "../../module/rules/contacts.js";
 import {
 	AGE_CATEGORIES,
 	CREATION_STEPS,
+	LEVEL_STEPS,
 	WARNING_STEPS,
 	ageCategory,
 	applyDraftChanges,
@@ -18,9 +19,12 @@ import {
 	draftChanges,
 	heightAndWeight,
 	levelGains,
+	levelSteps,
+	levelUpRefusal,
 	mergedContact,
 	originFeatTree,
-	sizeForAge
+	sizeForAge,
+	startingXp
 } from "../../module/rules/creation.js";
 import { checkPrerequisites, parsePrerequisites } from "../../module/rules/prerequisites.js";
 
@@ -363,8 +367,53 @@ describe("creationSteps (p14–15)", () => {
 		expect(confirm.map((issue) => issue.key)).toEqual([
 			"spycraft.builder.issues.pointsUnspent",
 			"spycraft.builder.issues.skillPointsUnspent",
-			"spycraft.builder.issues.wealthUnspent"
+			"spycraft.builder.issues.wealthUnspent",
+			"spycraft.builder.issues.possessionsOpen",
+			"spycraft.builder.issues.commonItemsOpen"
 		]);
+	});
+
+	it("asks for a Debt Subplot under shoe string (p410)", () => {
+		const input = { agent: held(complete()), name: "Rook", talent: true, specialty: true };
+		const missing = creationSteps({ ...input, debt: false });
+		expect(missing.steps.subplots.status).toBe("blocked");
+		expect(missing.steps.subplots.issues.map((issue) => issue.key)).toEqual(["spycraft.builder.issues.debtMissing"]);
+		expect(creationSteps({ ...input, debt: true }).steps.subplots.status).toBe("done");
+		expect(creationSteps(input).steps.subplots.status).toBe("done");
+	});
+
+	it("confirms gear left unchosen, which is only lost for the first mission (p218)", () => {
+		const agent = held(complete());
+		const gear = creationSteps({ agent, name: "Rook", talent: true, specialty: true }).steps.gear;
+		// Possessions 1 gives 1/II and 2/I; Wisdom 10 gives 10 Common Items (p219).
+		expect(gear.issues.slice(1)).toEqual([
+			{ key: "spycraft.builder.issues.possessionsOpen", data: { count: 3 }, blocking: false },
+			{ key: "spycraft.builder.issues.commonItemsOpen", data: { count: 10 }, blocking: false }
+		]);
+		const equipped = build({
+			wealth: { lifestyle: 2, possessions: 1, spendingCash: 3, liquidated: 0 },
+			gear: { reserve: { picks: {}, items: 0, bonusPicks: 0, bonusItems: 0 }, teamPick: "", upgradeTrades: {}, commonItems: 10, missionItems: 0 },
+			inventory: [2, 1, 1].map((caliber, index) => ({ id: `p${index}`, type: "gear", caliber, category: "T", source: "possession", weight: 0, quantity: 1, carried: true }))
+		});
+		expect(creationSteps({ agent: held(equipped), name: "Rook", talent: true, specialty: true }).steps.gear.issues).toEqual([]);
+	});
+
+	it("blocks a personal vehicle Lifestyle doesn't give (Table 4.1, p218)", () => {
+		const agent = held(build({ inventory: [{ id: "jet", type: "vehicle", caliber: 3, category: "V", source: "lifestyle", weight: 0, quantity: 1, carried: true }] }));
+		const { steps } = creationSteps({ agent, name: "Rook", talent: true, specialty: true });
+		expect(steps.gear.status).toBe("blocked");
+		expect(steps.gear.issues[0]).toMatchObject({ key: "spycraft.warnings.lifestyleVehicleOver", blocking: true });
+	});
+
+	it("confirms a starting Reputation or Net Worth other than the book's (p219)", () => {
+		const issues = (standing) => creationSteps({ agent: { ...held(complete()), ...standing }, name: "Rook", talent: true, specialty: true })
+			.confirm.filter((issue) => issue.key.endsWith("Changed"));
+		expect(issues({ allegiance: "faction", reputation: 2, netWorth: 0 })).toEqual([]);
+		expect(issues({ allegiance: "faction", reputation: 5 })).toEqual([
+			{ key: "spycraft.builder.issues.reputationChanged", data: { value: 5, start: 2 }, blocking: false }
+		]);
+		expect(issues({ allegiance: "freelance", reputation: 5, netWorth: 100000 })).toEqual([]);
+		expect(issues({ allegiance: "freelance", netWorth: 0 })).toMatchObject([{ key: "spycraft.builder.issues.netWorthChanged" }]);
 	});
 
 	it("blocks the choices a level brings until they're made", () => {
@@ -401,6 +450,134 @@ describe("creationSteps (p14–15)", () => {
 		const { steps } = creationSteps({ agent, name: "Rook", talent: true, specialty: true });
 		expect(steps.feats.status).toBe("blocked");
 		expect(steps.derived).toMatchObject({ status: "confirm", issues: [{ key: "spycraft.warnings.encumbered", blocking: false }] });
+	});
+});
+
+describe("starting XP and levelling up (p29)", () => {
+	it("starts a Level 1 game with 1,000 XP and a Level 0 game with none", () => {
+		expect(startingXp(1)).toBe(1000);
+		expect(startingXp(0)).toBe(0);
+	});
+
+	it("gives a game started higher that level's XP, at the campaign's pace (p409–410)", () => {
+		expect(startingXp(5)).toBe(20000);
+		expect(startingXp(3, 0.5)).toBe(3000);
+		expect(startingXp(25)).toBe(startingXp(20));
+	});
+
+	it("allows a level once the XP is there, not past 20 or the levels allowed between missions", () => {
+		const agent = { careerLevel: 1, xp: 3000, nextXp: 3000, levelsLeft: 1 };
+		expect(levelUpRefusal(agent)).toBe(null);
+		expect(levelUpRefusal({ ...agent, xp: 2999 })).toBe("xp");
+		expect(levelUpRefusal({ ...agent, levelsLeft: 0 })).toBe("betweenMissions");
+		expect(levelUpRefusal({ ...agent, careerLevel: 20, nextXp: null })).toBe("maxLevel");
+		// Before the first mission there's no limit (levelsLeft is Infinity).
+		expect(levelUpRefusal({ ...agent, levelsLeft: Infinity })).toBe(null);
+	});
+});
+
+describe("levelSteps (p15, p29, p224)", () => {
+	/** What the agent model holds, as creationSteps' tests make it. */
+	const held = (result) => ({
+		...result,
+		contactAllowance: contactAllowance({ careerLevel: result.careerLevel, networkingRanks: 0, contacts: [{ source: "networking" }] }),
+		originContacts: { granted: 0, held: 0 },
+		subplotsOpen: 0
+	});
+	const ready = {
+		skills: {
+			cultures: { bought: [], misc: 0, focuses: ["Western Europe", "Eastern Europe"], fortes: [] },
+			drive: { bought: [], misc: 0, focuses: ["Cars"], fortes: [] },
+			profession: { bought: [], misc: 0, focuses: ["Pilot"], fortes: [] },
+			science: { bought: [], misc: 0, focuses: ["Chemistry"], fortes: [] }
+		},
+		proficiencies: ["handgun", "rifle", "edged", "blunt"],
+		feats: [feat("One")]
+	};
+	/**
+	 * An agent before and after gaining a Career Level in Plain, with Level 1's choices made.
+	 * @param {number} level The level gained.
+	 * @param {object} [entry] The new level's record.
+	 * @param {object} [overrides]
+	 */
+	const gain = (level, entry = {}, overrides = {}) => {
+		const earlier = Array.from({ length: level - 1 }, () => ({ class: "plain", vitality: 6, attribute: "" }));
+		const input = { ...ready, ...overrides };
+		return {
+			before: held(build({ ...input, advancement: earlier })),
+			agent: held(build({ ...input, advancement: [...earlier, { class: "plain", vitality: 0, attribute: "", ...entry }] }))
+		};
+	};
+	const keys = (status, step) => status.steps[step].issues.map((issue) => [issue.key.split(".").at(-1), issue.blocking]);
+
+	it("shows the steps the level brings something to", () => {
+		// Level 2 brings an Interest (Table 1.3); Level 3 a feat and a proficiency; Level 4 an attribute point.
+		expect(levelSteps(gain(2, { vitality: 4 })).order).toEqual(["class", "skills", "interests", "review"]);
+		expect(levelSteps(gain(3, { vitality: 4 })).order).toEqual(["class", "skills", "feats", "review"]);
+		const levelThreeDone = { feats: [feat("One"), feat("Two")], proficiencies: [...ready.proficiencies, "shotgun"] };
+		expect(levelSteps(gain(4, { vitality: 4 }, levelThreeDone)).order).toEqual(["class", "attributes", "skills", "review"]);
+		expect(LEVEL_STEPS).toEqual(expect.arrayContaining(levelSteps(gain(4)).order));
+	});
+
+	it("blocks on an earlier level's choices still open, since each level's come before the next (p15)", () => {
+		const status = levelSteps(gain(4, { vitality: 4, attribute: "dex" }));
+		expect(status.order).toContain("feats");
+		expect(keys(status, "feats")).toEqual([["featsUnchosen", true]]);
+	});
+
+	it("asks for the vitality roll after Career Level 1 (p61)", () => {
+		const status = levelSteps(gain(2));
+		expect(keys(status, "class")).toEqual([["vitalityMissing", true]]);
+		expect(levelSteps(gain(2, { vitality: 4 })).steps.class.status).toBe("done");
+	});
+
+	it("asks for the class a level goes to, and one the agent may enter", () => {
+		expect(keys(levelSteps(gain(2, { class: "", vitality: 4 })), "class")).toEqual([["levelClassMissing", true]]);
+		const refused = levelSteps({ ...gain(2, { vitality: 4 }), entry: { allowed: false, name: "Plain", unmet: ["BAB +3"] } });
+		expect(refused.steps.class.issues).toEqual([
+			{ key: "spycraft.builder.issues.classNotAllowed", data: { name: "Plain", list: "BAB +3" }, blocking: true }
+		]);
+	});
+
+	it("blocks until the attribute point is placed (Table 1.3)", () => {
+		expect(keys(levelSteps(gain(4, { vitality: 4 })), "attributes")).toEqual([["increaseMissing", true]]);
+		expect(levelSteps(gain(4, { vitality: 4, attribute: "dex" })).steps.attributes.status).toBe("done");
+	});
+
+	it("blocks a new feat and proficiency, and only confirms the level's unspent skill points", () => {
+		const status = levelSteps(gain(3, { vitality: 4 }));
+		expect(keys(status, "feats")).toEqual([["featsUnchosen", true]]);
+		// Plain gives 6 + Int 1 skill points a level (p30).
+		expect(status.steps.skills.issues).toEqual([
+			{ key: "spycraft.builder.issues.levelSkillPointsUnspent", data: { count: 7, level: 3 }, blocking: false },
+			{ key: "spycraft.builder.issues.proficienciesUnchosen", data: { count: 1 }, blocking: true }
+		]);
+	});
+
+	it("blocks the level's own skill points overspent", () => {
+		const overspent = gain(2, { vitality: 4 }, { skills: { ...ready.skills, notice: { bought: [0, 9], misc: 0 } } });
+		expect(keys(levelSteps(overspent), "skills")).toContainEqual(["levelSkillPointsOver", true]);
+	});
+
+	it("only confirms warnings the agent had before the level, and blocks new ones", () => {
+		const unmet = { ...ready, feats: [feat("One", "BAB +9")] };
+		// An old warning in a step the level brings nothing to is left to the sheet.
+		const old = gain(2, { vitality: 4 }, unmet);
+		expect(levelSteps(old).order).not.toContain("feats");
+		expect(levelSteps(old).blocking).toBe(0);
+		// In a step the level brings something to, it's there to confirm.
+		expect(keys(levelSteps(gain(3, { vitality: 4 }, unmet)), "feats")).toEqual([["featPrerequisites", false], ["featsUnchosen", true]]);
+		const fresh = { before: gain(2).before, agent: old.agent };
+		expect(keys(levelSteps(fresh), "feats")).toEqual([["featPrerequisites", true]]);
+		expect(levelSteps(fresh).order).toContain("feats");
+	});
+
+	it("shows the Wealth a level adds, and only confirms it unspent (p224)", () => {
+		const rich = { ...CLASSES.plain, table: table(20).map((row, index) => ({ ...row, wealth: index + 1 })) };
+		const status = levelSteps(gain(2, { vitality: 4 }, { classes: { ...CLASSES, plain: rich } }));
+		expect(status.order).toContain("gear");
+		expect(keys(status, "gear")).toContainEqual(["wealthUnspent", false]);
+		expect(status.blocking).toBe(0);
 	});
 });
 

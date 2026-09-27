@@ -1,6 +1,6 @@
 import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
 import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo } from "../rules/ammo.js";
-import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES } from "../rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
 import {
 	parseAmmo,
 	parseArmorDr,
@@ -118,7 +118,7 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 
 	/** The gear category an item of this type belongs to, if it has one. */
 	get defaultCategory() {
-		return "";
+		return defaultPickCategory(this.parent?.type, this.category);
 	}
 
 	/** The category this item's pick counts against (p213). */
@@ -149,11 +149,6 @@ export class GearModel extends GearItemModel {
 			// Resources only: the Reputation/Net Worth column (p227).
 			reputation: textField()
 		};
-	}
-
-	/** @override */
-	get defaultCategory() {
-		return this.category;
 	}
 
 	/** @override */
@@ -207,11 +202,6 @@ export class MechanismModel extends GearItemModel {
 			housingSize: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...SIZE_ORDER] })
 		};
 	}
-
-	/** @override */
-	get defaultCategory() {
-		return "G";
-	}
 }
 
 /**
@@ -259,12 +249,6 @@ export class WeaponModel extends GearItemModel {
 			// standard, e.g. a pistol's non-lethal rounds or a launcher's HE (p322).
 			stockpileAmmo: textField()
 		};
-	}
-
-	/** @override */
-	get defaultCategory() {
-		// Vehicle weapons are Vehicle gear (Table 4.77 note, p301).
-		return this.category === "vehicle" ? "V" : "W";
 	}
 
 	/**
@@ -328,11 +312,6 @@ export class ArmorModel extends GearItemModel {
 		// The scaffold stored DR as a number.
 		if (typeof source.damageReduction === "number") source.damageReduction = String(source.damageReduction);
 		return super.migrateData(source);
-	}
-
-	/** @override */
-	get defaultCategory() {
-		return "S";
 	}
 
 	/** @override */
@@ -434,11 +413,6 @@ export class AmmunitionModel extends GearItemModel {
 	}
 
 	/** @override */
-	get defaultCategory() {
-		return "W";
-	}
-
-	/** @override */
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		const [upgrades, commonItems] = parsePair(this.cost);
@@ -498,11 +472,6 @@ export class VehicleItemModel extends GearItemModel {
 			...vehicleStatFields(),
 			perTeam: new fields.BooleanField({ required: true, initial: false })
 		};
-	}
-
-	/** @override */
-	get defaultCategory() {
-		return "V";
 	}
 
 	/** @override */

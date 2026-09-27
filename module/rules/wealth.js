@@ -58,6 +58,18 @@ export function lifestyleBenefits(lifestyle) {
 }
 
 /**
+ * The personal vehicles a Lifestyle gives (Table 4.1, p218): one up to its
+ * Caliber, or at Lifestyles 5 and 10 as many as the "any two" or "any three"
+ * options from lower Lifestyles, none of which offers a higher Caliber.
+ * @param {number} lifestyle 1–10.
+ * @returns {{count: number, caliber: number}}
+ */
+export function personalVehicles(lifestyle) {
+	const benefits = lifestyleBenefits(lifestyle);
+	return { count: benefits.alternatives ?? 1, caliber: benefits.vehicle };
+}
+
+/**
  * Table 4.2 (p219), by Possessions 1–10: personal gear picks as
  * `{count, caliber}`, highest Caliber first.
  */

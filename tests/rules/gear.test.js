@@ -8,6 +8,7 @@ import {
 	carryingCapacity,
 	checkGearEffect,
 	commonItemAllowance,
+	defaultPickCategory,
 	deliveryTime,
 	deriveLoadout,
 	fitPossessions,
@@ -20,6 +21,7 @@ import {
 	pickModeCaliber,
 	pickPrice,
 	picksUsed,
+	possessionRoom,
 	requestCalibers,
 	reserveLimit,
 	saleLoss,
@@ -37,6 +39,18 @@ describe("pick sources (p219–224)", () => {
 	it("keeps Possessions and the Lifestyle vehicle, and returns the rest", () => {
 		expect(PERSONAL_SOURCES).toEqual(["possession", "lifestyle"]);
 		expect([...MISSION_SOURCES, ...PERSONAL_SOURCES].sort()).toEqual([...PICK_SOURCES].sort());
+	});
+
+	it("gives each item type the category its pick counts against (p213)", () => {
+		expect(defaultPickCategory("gear", "T")).toBe("T");
+		expect(defaultPickCategory("mechanism")).toBe("G");
+		expect(defaultPickCategory("weapon", "handgun")).toBe("W");
+		expect(defaultPickCategory("weapon", "vehicle")).toBe("V");
+		expect(defaultPickCategory("armor")).toBe("S");
+		expect(defaultPickCategory("vehicle")).toBe("V");
+		expect(defaultPickCategory("ammunition")).toBe("W");
+		// A kit may come from any category (p217).
+		expect(defaultPickCategory("kit")).toBe("");
 	});
 });
 import { possessionPicks } from "../../module/rules/wealth.js";
@@ -108,6 +122,15 @@ describe("Possessions (Table 4.2, p219)", () => {
 		const fitted = fitPossessions(slots, [2, 2, 3]);
 		expect(fitted.unplaced).toBe(2);
 		expect(fitted.slots).toEqual([{ caliber: 2, count: 1, used: 1 }, { caliber: 1, count: 3, used: 0 }]);
+	});
+
+	it("finds the highest Caliber one more Possession may have", () => {
+		expect(possessionRoom(slots, [])).toBe(2);
+		// The Caliber II pick is taken, but a Caliber I item in it can move down.
+		expect(possessionRoom(slots, [1])).toBe(2);
+		expect(possessionRoom(slots, [2])).toBe(1);
+		expect(possessionRoom(slots, [2, 1, 1, 1])).toBe(0);
+		expect(possessionRoom(possessionPicks(10), [])).toBe(4);
 	});
 });
 
@@ -392,6 +415,21 @@ describe("deriveLoadout", () => {
 			"spycraft.warnings.possessionsOver", "spycraft.warnings.commonItemsOver", "spycraft.warnings.missionItemsOver",
 			"spycraft.warnings.reserveOver", "spycraft.warnings.upgradesOver"
 		]);
+	});
+
+	it("limits the personal vehicles to what Lifestyle gives (Table 4.1, p218)", () => {
+		const car = (name, caliber) => item({ name, type: "vehicle", category: "V", source: "lifestyle", caliber });
+		expect(deriveLoadout({ ...base, inventory: [car("car", 1)] }).vehicles).toBeNull();
+		const one = deriveLoadout({ ...base, lifestyle: 3, inventory: [car("car", 1)] });
+		expect(one.vehicles).toEqual({ allowed: 1, caliber: 1, held: 1, over: 0 });
+		expect(one.warnings).toEqual([]);
+		const tooGood = deriveLoadout({ ...base, lifestyle: 3, inventory: [car("jet", 2)] });
+		expect(tooGood.warnings).toEqual([{ key: "spycraft.warnings.lifestyleVehicleOver", data: { count: 1, allowed: 1, caliber: 1 } }]);
+		// Lifestyle 5 may take any two options from lower Lifestyles instead.
+		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [car("car", 2), car("boat", 1)] }).vehicles.over).toBe(0);
+		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [car("car", 2), car("boat", 1), car("bike", 1)] }).vehicles.over).toBe(1);
+		// Only a vehicle can be one.
+		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [item({ name: "watch", source: "lifestyle" })] }).vehicles.over).toBe(1);
 	});
 
 	it("buys vehicle weapons with Vehicle upgrades, not picks (p301)", () => {

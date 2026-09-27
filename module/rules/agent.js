@@ -310,6 +310,7 @@ export function deriveAgent(input) {
 		allegiance: input.allegiance ?? "faction",
 		missionCaliber: input.missionCaliber ?? 1,
 		possessions: input.wealth.possessions + grants.possessions,
+		lifestyle: input.wealth.lifestyle + grants.lifestyle,
 		pickCaliber: input.pickCaliber ?? input.missionCaliber ?? 1,
 		toolLimits: input.toolLimits ?? null
 	});

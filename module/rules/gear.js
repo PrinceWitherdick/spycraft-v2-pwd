@@ -8,7 +8,7 @@
 
 import { CATEGORY_LETTERS } from "../config.js";
 import { toolLimit } from "./organizations.js";
-import { possessionPicks } from "./wealth.js";
+import { personalVehicles, possessionPicks } from "./wealth.js";
 
 /**
  * Where an agent's item came from, which decides what it counts against and
@@ -29,6 +29,28 @@ export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "rep
 
 /** Sources whose gear the agent keeps: Possessions and the Lifestyle vehicle (p219, p224). */
 export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source)));
+
+/**
+ * The category an item's pick counts against, from its type (p213): a
+ * gear item names its own, Mechanisms are Gadgets, armor is Security, a
+ * vehicle weapon is a Vehicle's (Table 4.77 note, p301), and a kit may
+ * come from any category. The item models read it from here; an upgrade's
+ * follows what it fits.
+ * @param {string} type An item type.
+ * @param {string} [category] The item's own `category` column.
+ * @returns {string} A category letter, or "".
+ */
+export function defaultPickCategory(type, category = "") {
+	switch (type) {
+		case "gear": return category;
+		case "mechanism": return "G";
+		case "weapon": return category === "vehicle" ? "V" : "W";
+		case "ammunition": return "W";
+		case "armor": return "S";
+		case "vehicle": return "V";
+		default: return "";
+	}
+}
 
 /**
  * The categories Charisma-granted picks may come from: Freelancers draw on
@@ -170,6 +192,21 @@ export function fitPossessions(slots, calibers) {
 		else unplaced++;
 	}
 	return { slots: filled.sort((a, b) => b.caliber - a.caliber), unplaced };
+}
+
+/**
+ * The highest Caliber one more Possession could have and still fit Table
+ * 4.2's picks (p219), moving the others about as fitPossessions does.
+ * @param {{count: number, caliber: number}[]} slots As possessionPicks returns them.
+ * @param {number[]} calibers The Possessions held.
+ * @returns {number} 0 when nothing more fits.
+ */
+export function possessionRoom(slots, calibers) {
+	const before = fitPossessions(slots, calibers).unplaced;
+	for (let caliber = MAX_PICK_CALIBER; caliber >= 1; caliber--) {
+		if (fitPossessions(slots, [...calibers, caliber]).unplaced === before) return caliber;
+	}
+	return 0;
 }
 
 /**
@@ -669,13 +706,16 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {number} [speed]
  */
 
+/** The item types bought with upgrades rather than picks (p214, p322). */
+export const UPGRADE_TYPES = Object.freeze(["upgrade", "ammunition"]);
+
 /**
  * Upgrades, ammunition and vehicle weapons cost upgrades rather than picks
  * (p214, p301, p322).
  * @param {OwnedGear} item
  * @returns {boolean}
  */
-const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.type) || Boolean(item.vehicleWeapon);
+const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolean(item.vehicleWeapon);
 
 /**
  * @typedef {object} StoredGear  What the agent records by hand.
@@ -705,14 +745,16 @@ const boughtWithUpgrades = (item) => ["upgrade", "ammunition"].includes(item.typ
  * @param {"faction"|"freelance"} input.allegiance
  * @param {number} input.missionCaliber
  * @param {number} input.possessions   The Possessions statistic, origin bonuses included.
+ * @param {number|null} [input.lifestyle] The Lifestyle statistic, origin bonuses included, which limits the
+ *   personal vehicles; without it they aren't checked.
  * @param {Record<string, number>|null} [input.toolLimits] A Faction agent's organization's Tools: the best
  *   Caliber in each category (p221, p396).
  * @param {number} [input.pickCaliber] The mission's Caliber after big budget or shoe string, not held to I–V:
  *   past V each pick brings a Caliber I item too, below I the picks are lost (p408, p410).
  */
 export function deriveLoadout({
-	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, toolLimits = null,
-	pickCaliber = missionCaliber
+	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
+	toolLimits = null, pickCaliber = missionCaliber
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -764,6 +806,17 @@ export function deriveLoadout({
 	const personal = inventory.filter((item) => item.source === "possession");
 	const fitted = fitPossessions(possessionPicks(possessions), personal.map((item) => item.caliber));
 	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
+
+	// The personal vehicles Lifestyle gives (Table 4.1, p218): only vehicles, none above its Caliber.
+	let vehicles = null;
+	if (lifestyle !== null) {
+		const limit = personalVehicles(lifestyle);
+		const held = inventory.filter((item) => item.source === "lifestyle");
+		const fits = held.filter((item) => item.type === "vehicle" && item.caliber <= limit.caliber).length;
+		const over = held.length - Math.min(fits, limit.count);
+		vehicles = { allowed: limit.count, caliber: limit.caliber, held: held.length, over };
+		if (over) warning("spycraft.warnings.lifestyleVehicleOver", { count: over, allowed: limit.count, caliber: limit.caliber });
+	}
 
 	// What upgrades pay for (p214, p301, p322): upgrades and vehicle weapons, in the item they're
 	// installed in; ammunition's extra stockpiles, in the weapon they're for; and turning a weapon's
@@ -888,6 +941,7 @@ export function deriveLoadout({
 		picks,
 		tooHigh,
 		possessions: fitted,
+		vehicles,
 		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
 		reserve: { limit, held },
 		upgrades,

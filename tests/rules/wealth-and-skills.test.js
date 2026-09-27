@@ -5,6 +5,7 @@ import {
 	formatPossessions,
 	lifestyleBenefits,
 	missionCash,
+	personalVehicles,
 	possessionPicks,
 	wealthAllocated,
 	wealthScore
@@ -61,6 +62,11 @@ describe("Wealth (p217–219)", () => {
 	it.each([[1, 2, 1, -2], [3, 6, 1, 0], [5, 10, 2, 1], [8, 50, 4, 2], [10, 100, 4, 4]])(
 		"Lifestyle %i houses %i with a Caliber %i vehicle and %i Appearance (Table 4.1)", (level, housing, vehicle, appearance) => {
 			expect(lifestyleBenefits(level)).toMatchObject({ housing, vehicle, appearance });
+		});
+
+	it.each([[1, 1, 1], [4, 1, 2], [5, 2, 2], [9, 1, 4], [10, 3, 4]])(
+		"Lifestyle %i gives %i personal vehicle(s) up to Caliber %i (Table 4.1)", (level, count, caliber) => {
+			expect(personalVehicles(level)).toEqual({ count, caliber });
 		});
 
 	it.each([[1, "1/II, 2/I"], [2, "1/II, 3/I"], [6, "2/III, 2/II, 4/I"], [10, "1/IV, 3/III, 3/II, 5/I"]])(

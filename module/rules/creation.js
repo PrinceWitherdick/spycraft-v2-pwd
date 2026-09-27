@@ -5,11 +5,12 @@
  * numbers are PDF page indexes (printed page + 2).
  */
 
-import { CLASS_TIERS, FEAT_TREES } from "../config.js";
+import { ATTRIBUTES, CLASS_TIERS, FEAT_TREES } from "../config.js";
 import { NO_CAMPAIGN } from "./campaign-qualities.js";
 import { tierRules } from "./classes.js";
 import { gradeAt, gradeIndex } from "./contacts.js";
-import { XP_BY_LEVEL, actionDice, maxSkillRank, pointBuyCost, POINT_BUY_BUDGET, subplotLimit } from "./core-tables.js";
+import { MAX_LEVEL, XP_BY_LEVEL, actionDice, maxSkillRank, pointBuyCost, POINT_BUY_BUDGET, subplotLimit } from "./core-tables.js";
+import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
 
 /**
  * @typedef {object} PointBuy
@@ -43,6 +44,40 @@ export function checkPointBuy(scores, budget = POINT_BUY_BUDGET) {
 
 /** The Career Levels a game may start at: 1 as a rule, 0 for a game about initial training (p29). */
 export const STARTING_LEVELS = Object.freeze([0, 1]);
+
+/**
+ * The XP an agent starts with (p29): 1,000 at Career Level 1 and none at 0.
+ * A game the GC starts higher gives that level's XP, and the agent reaches
+ * it one level at a time. Fast and slow growth scale it (p409–410).
+ * @param {number} level The Career Level the game starts at.
+ * @param {number} [xpScale=1]
+ * @returns {number}
+ */
+export function startingXp(level, xpScale = 1) {
+	if (!(level >= 1)) return 0;
+	return Math.floor(XP_BY_LEVEL[Math.min(level, MAX_LEVEL)] * xpScale);
+}
+
+/** Why an agent may not gain a Career Level now (levelUpRefusal). */
+export const LEVEL_REFUSALS = Object.freeze(["maxLevel", "xp", "betweenMissions"]);
+
+/**
+ * Whether an agent may gain a Career Level now (p29): not past Level 20,
+ * only once its XP reaches the next level's, and only as many levels
+ * between missions as the campaign allows (1, or 2 under fast growth, p409).
+ * @param {object} agent
+ * @param {number} agent.careerLevel
+ * @param {number} agent.xp
+ * @param {number|null} agent.nextXp     The next level's XP; null past Level 20.
+ * @param {number} agent.levelsLeft      Levels still allowed before the next mission.
+ * @returns {typeof LEVEL_REFUSALS[number]|null} Null when it may.
+ */
+export function levelUpRefusal({ careerLevel, xp, nextXp, levelsLeft }) {
+	if (careerLevel >= MAX_LEVEL || nextXp == null) return "maxLevel";
+	if (xp < nextXp) return "xp";
+	if (levelsLeft <= 0) return "betweenMissions";
+	return null;
+}
 
 /**
  * Table 1.17 (p63): each age category's attribute modifiers, which replace
@@ -254,6 +289,7 @@ export const WARNING_STEPS = Object.freeze({
 	interestsOver: "interests",
 	wealthOver: "gear",
 	possessionsOver: "gear",
+	lifestyleVehicleOver: "gear",
 	commonItemsOver: "gear"
 });
 
@@ -277,25 +313,177 @@ export const CONFIRMED_WARNINGS = Object.freeze(["ranksWaiting"]);
  */
 
 /**
+ * @param {{allowed?: number, taken?: number}} [allowance]
+ * @returns {number} How many of an allowance are still to take.
+ */
+const open = (allowance) => Math.max(0, (allowance?.allowed ?? 0) - (allowance?.taken ?? 0));
+
+/**
+ * The choices a level brings that are still to make, with the step each
+ * belongs to (p15): focuses, the origin's fortes, weapon proficiencies,
+ * contacts and feats block; open Interests are only confirmed, since a player
+ * may give one up (p55).
+ * @param {object} agent The agent's derived values.
+ * @returns {(CreationIssue & {step: string})[]}
+ */
+export function openChoices(agent) {
+	const issues = [];
+	const add = (step, key, count, blocking = true) => {
+		if (count > 0) issues.push({ step, key: `spycraft.builder.issues.${key}`, data: { count }, blocking });
+	};
+	const skills = Object.values(agent.skills ?? {});
+	add("skills", "focusesUnchosen", skills.reduce((sum, skill) => sum + Math.max(0, (skill.focusesEarned ?? 0) - (skill.focusesUsed ?? 0)), 0)
+		+ Math.max(0, agent.focusPool?.remaining ?? 0));
+	add("skills", "fortesUnchosen", skills.reduce((sum, skill) => sum + (skill.fortesOpen ?? 0), 0));
+	const allowances = agent.allowances ?? {};
+	add("skills", "proficienciesUnchosen", open(allowances.proficiencies));
+	add("skills", "contactsUnchosen", open({ allowed: agent.contactAllowance?.allowed, taken: agent.contactAllowance?.spent }));
+	add("skills", "originContactsUnchosen", open({ allowed: agent.originContacts?.granted, taken: agent.originContacts?.held }));
+	add("feats", "featsUnchosen", open(allowances.feats));
+	add("interests", "interestsOpen", open(allowances.interests), false);
+	return issues;
+}
+
+/**
+ * Wealth and Possession picks left to use, which are only confirmed: gear not
+ * chosen before play is lost only for the first mission (p218), and new
+ * Wealth may go to any statistic later (p224).
+ * @param {object} agent The agent's derived values.
+ * @returns {(CreationIssue & {step: string})[]}
+ */
+function wealthLeft(agent) {
+	const issues = [];
+	const unspent = agent.wealth?.unspent ?? 0;
+	if (unspent > 0) issues.push({ step: "gear", key: "spycraft.builder.issues.wealthUnspent", data: { count: unspent }, blocking: false });
+	const possessions = (agent.loadout?.possessions?.slots ?? []).reduce((sum, slot) => sum + Math.max(0, slot.count - slot.used), 0);
+	if (possessions) issues.push({ step: "gear", key: "spycraft.builder.issues.possessionsOpen", data: { count: possessions }, blocking: false });
+	return issues;
+}
+
+/**
+ * Level mode's steps (p15, p29, p224): the class the level goes to, the
+ * attribute point, skills, feats, Interests, the Wealth it brings, and a
+ * review. Only those the level brings something to are shown.
+ */
+export const LEVEL_STEPS = Object.freeze(["class", "attributes", "skills", "feats", "interests", "gear", "review"]);
+
+/**
+ * Warnings level mode checks for the new level itself (levelSteps), so the
+ * agent's own warnings of these kinds are about earlier levels.
+ */
+const LEVEL_CHECKED = Object.freeze(["missingClass", "classTooEarly", "vitalityUnrolled", "increaseUnchosen", "skillPointsOver"]);
+
+/**
+ * Where a level being gained stands, step by step (p15): every choice it
+ * brings is made before the level is taken. Level mode blocks on:
+ * - no class, or one the agent may not enter (`entry`, checked against the
+ *   agent before the level, since an expert class's own benefits can't
+ *   qualify for it, p67);
+ * - the vitality die not rolled, the attribute point not placed, or the
+ *   level's skill points overspent;
+ * - the choices still open (openChoices), an earlier level's too, since all
+ *   of a level's facets are assigned before the next (p15);
+ * - any other warning the level brings. Warnings the agent already had are
+ *   the sheet's business, so they're only confirmed.
+ * Skill points, Interests and Wealth left unspent are only confirmed.
+ * @param {object} input
+ * @param {object} input.agent   The agent's derived values with the new level.
+ * @param {object} input.before  Its derived values before it.
+ * @param {{allowed: boolean, unmet?: string[], name?: string}} [input.entry] Whether the class chosen may take the level.
+ * @returns {{order: string[], steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
+ *   `order` lists the steps shown, in LEVEL_STEPS' order.
+ */
+export function levelSteps({ agent, before, entry = { allowed: true } }) {
+	const { issues, block, confirm } = stepIssues(LEVEL_STEPS);
+	const level = agent.careerLevel;
+	const row = agent.levels?.[level - 1];
+
+	const had = new Set((before.warnings ?? []).map((warning) => warning.key.split(".").at(-1)));
+	for (const warning of agent.warnings ?? []) {
+		const name = warning.key.split(".").at(-1);
+		const old = had.has(name);
+		if (LEVEL_CHECKED.includes(name) && !old) continue;
+		// One from a step level mode doesn't have (an origin choice a later level opens) is made on the sheet.
+		const own = LEVEL_STEPS.includes(WARNING_STEPS[name]);
+		issues[own ? WARNING_STEPS[name] : "review"].push({ ...warning, blocking: own && !old && !CONFIRMED_WARNINGS.includes(name) });
+	}
+
+	if (!row || row.missing) block("class", "spycraft.builder.issues.levelClassMissing", { level });
+	else {
+		if (!entry.allowed) block("class", "spycraft.builder.issues.classNotAllowed", { name: entry.name ?? row.className, list: (entry.unmet ?? []).join(", ") });
+		if (row.vitality == null) block("class", "spycraft.builder.issues.vitalityMissing", { level });
+		if (row.skillRemaining < 0) block("skills", "spycraft.builder.issues.levelSkillPointsOver", { level });
+		else if (row.skillRemaining > 0) confirm("skills", "spycraft.builder.issues.levelSkillPointsUnspent", { count: row.skillRemaining, level });
+	}
+	if (row?.increase && !ATTRIBUTES.includes(row.attribute)) block("attributes", "spycraft.builder.issues.increaseMissing");
+	for (const { step, ...issue } of [...openChoices(agent), ...wealthLeft(agent)]) issues[step].push(issue);
+
+	// A step is shown when the level brings it something, or while it blocks the level. What's only to
+	// confirm in a step the level brings nothing to (Wealth left from before, say) is left to the sheet.
+	const grew = (read) => (read(agent) ?? 0) > (read(before) ?? 0);
+	const brings = {
+		class: true,
+		attributes: Boolean(row?.increase),
+		skills: true,
+		feats: grew((values) => values.allowances?.feats?.allowed),
+		interests: grew((values) => values.allowances?.interests?.allowed),
+		gear: grew((values) => values.wealth?.total),
+		review: true
+	};
+	const order = LEVEL_STEPS.filter((step) => brings[step] || issues[step].some((issue) => issue.blocking));
+	return { order, ...summarizeSteps(order, issues) };
+}
+
+/**
+ * An empty list of issues for each step, with helpers that add to them.
+ * @param {readonly string[]} names The steps.
+ */
+function stepIssues(names) {
+	const issues = Object.fromEntries(names.map((step) => [step, []]));
+	return {
+		issues,
+		block: (step, key, data = {}) => issues[step].push({ key, data, blocking: true }),
+		confirm: (step, key, data = {}) => issues[step].push({ key, data, blocking: false })
+	};
+}
+
+/**
+ * Each step's status from its issues, and the totals over the steps shown.
+ * @param {readonly string[]} order
+ * @param {Record<string, CreationIssue[]>} issues
+ * @returns {{steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
+ */
+function summarizeSteps(order, issues) {
+	const steps = Object.fromEntries(order.map((step) => {
+		const list = issues[step];
+		const status = list.some((issue) => issue.blocking) ? "blocked" : list.length ? "confirm" : "done";
+		return [step, { status, issues: list }];
+	}));
+	const all = order.flatMap((step) => issues[step]);
+	return { steps, blocking: all.filter((issue) => issue.blocking).length, confirm: all.filter((issue) => !issue.blocking) };
+}
+
+/**
  * Where a build stands, step by step (p14–15). Every step's requirements must
  * be met before the character is finished, and every choice a level brings
  * made before the next: an unchosen feat, focus, proficiency or contact
  * blocks. Points left unspent only ask for confirmation, since the book lets
  * a player spend them ("may spend", p17) and some can't be spent to the last
  * point. Interests left open are confirmed too, since a player may give one up
- * (p55); Subplots are optional.
+ * (p55); Subplots are optional. So are Possessions and Common Items left
+ * unchosen, which are only lost for the first mission (p218), and a starting
+ * Reputation or Net Worth other than the book's (p219).
  * @param {object} input
  * @param {object} input.agent        The agent's derived values, as its data model holds them.
  * @param {string} input.name
  * @param {boolean} input.talent      Whether a Talent is chosen.
  * @param {boolean} input.specialty   Whether a Specialty is chosen.
  * @param {number} [input.startingLevel=1] The Career Level the build is for.
+ * @param {boolean|null} [input.debt=null] Under shoe string, whether the build has its Debt Subplot (p410); null otherwise.
  * @returns {{steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
  */
-export function creationSteps({ agent, name, talent, specialty, startingLevel = 1 }) {
-	const issues = Object.fromEntries(CREATION_STEPS.map((step) => [step, []]));
-	const block = (step, key, data = {}) => issues[step].push({ key, data, blocking: true });
-	const confirm = (step, key, data = {}) => issues[step].push({ key, data, blocking: false });
+export function creationSteps({ agent, name, talent, specialty, startingLevel = 1, debt = null }) {
+	const { issues, block, confirm } = stepIssues(CREATION_STEPS);
 
 	for (const warning of agent.warnings ?? []) {
 		const name = warning.key.split(".").at(-1);
@@ -312,37 +500,25 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	if (unspentPoints > 0) confirm("attributes", "spycraft.builder.issues.pointsUnspent", { count: unspentPoints });
 	const unspentSkillPoints = agent.skillPoints?.remaining ?? 0;
 	if (unspentSkillPoints > 0) confirm("skills", "spycraft.builder.issues.skillPointsUnspent", { count: unspentSkillPoints });
-	const skills = Object.values(agent.skills ?? {});
-	const focusesOpen = skills.reduce((sum, skill) => sum + Math.max(0, (skill.focusesEarned ?? 0) - (skill.focusesUsed ?? 0)), 0)
-		+ Math.max(0, agent.focusPool?.remaining ?? 0);
-	if (focusesOpen > 0) block("skills", "spycraft.builder.issues.focusesUnchosen", { count: focusesOpen });
-	const fortesOpen = skills.reduce((sum, skill) => sum + (skill.fortesOpen ?? 0), 0);
-	if (fortesOpen > 0) block("skills", "spycraft.builder.issues.fortesUnchosen", { count: fortesOpen });
-	const open = (allowance) => Math.max(0, (allowance?.allowed ?? 0) - (allowance?.taken ?? 0));
+	for (const { step, ...issue } of openChoices(agent)) issues[step].push(issue);
 	const allowances = agent.allowances ?? {};
-	const proficiencies = open(allowances.proficiencies);
-	if (proficiencies) block("skills", "spycraft.builder.issues.proficienciesUnchosen", { count: proficiencies });
-	const contacts = open({ allowed: agent.contactAllowance?.allowed, taken: agent.contactAllowance?.spent });
-	if (contacts) block("skills", "spycraft.builder.issues.contactsUnchosen", { count: contacts });
-	const originContacts = open({ allowed: agent.originContacts?.granted, taken: agent.originContacts?.held });
-	if (originContacts) block("skills", "spycraft.builder.issues.originContactsUnchosen", { count: originContacts });
-	const feats = open(allowances.feats);
-	if (feats) block("feats", "spycraft.builder.issues.featsUnchosen", { count: feats });
-	const interests = open(allowances.interests);
-	if (interests) confirm("interests", "spycraft.builder.issues.interestsOpen", { count: interests });
 	if ((agent.subplotsOpen ?? 0) > (allowances.subplots ?? 0)) {
 		block("subplots", "spycraft.builder.issues.subplotsOver", { allowed: allowances.subplots ?? 0 });
 	}
-	const unspentWealth = agent.wealth?.unspent ?? 0;
-	if (unspentWealth > 0) confirm("gear", "spycraft.builder.issues.wealthUnspent", { count: unspentWealth });
-
-	const steps = Object.fromEntries(CREATION_STEPS.map((step) => {
-		const list = issues[step];
-		const status = list.some((issue) => issue.blocking) ? "blocked" : list.length ? "confirm" : "done";
-		return [step, { status, issues: list }];
-	}));
-	const all = Object.values(issues).flat();
-	return { steps, blocking: all.filter((issue) => issue.blocking).length, confirm: all.filter((issue) => !issue.blocking) };
+	// Shoe string: every player character begins with a Debt Subplot (p410).
+	if (debt === false) block("subplots", "spycraft.builder.issues.debtMissing");
+	for (const { step, ...issue } of wealthLeft(agent)) issues[step].push(issue);
+	const loadout = agent.loadout;
+	const itemsOpen = open({ allowed: loadout?.commonItems?.allowed.creation, taken: loadout?.commonItems?.taken.creation });
+	if (itemsOpen) confirm("gear", "spycraft.builder.issues.commonItemsOpen", { count: itemsOpen });
+	// Every agent starts with 2 Reputation or $100,000 Net Worth, at any level (p219).
+	const standing = agent.allegiance === "freelance"
+		? { key: "netWorth", value: agent.netWorth, start: STARTING_NET_WORTH }
+		: { key: "reputation", value: agent.reputation, start: STARTING_REPUTATION };
+	if (typeof standing.value === "number" && standing.value !== standing.start) {
+		confirm("gear", `spycraft.builder.issues.${standing.key}Changed`, { value: standing.value, start: standing.start });
+	}
+	return summarizeSteps(CREATION_STEPS, issues);
 }
 
 /**

@@ -227,6 +227,7 @@ export const PROGRESSIONS = Object.freeze({
  * @property {number|null} maxStartingScore No starting score above this, the Talent included (small screen 18).
  * @property {number} startingWealth     Added to each player and special character's Wealth (big budget +4).
  * @property {number} caliberShift       Added to the Caliber of every gear pick (big budget +1, shoe string −1).
+ * @property {boolean} debtSubplot       Every player character starts with a Debt Subplot (shoe string).
  * @property {number} sessionDice        Added to each player character's starting action dice, never below 0.
  * @property {number} dieSteps           Player characters' action die steps up this many sizes.
  * @property {"max"|"both"|"none"} explode How player characters' action dice explode.
@@ -311,6 +312,7 @@ export function campaignEffects(keys, { year = null } = {}) {
 		maxStartingScore: has("smallScreen") ? 18 : null,
 		startingWealth: has("bigBudget") ? 4 : 0,
 		caliberShift: pick([["bigBudget", 1], ["shoeStringBudget", -1]], 0),
+		debtSubplot: has("shoeStringBudget"),
 		sessionDice: pick([["bleak", -2], ["spirited", 2]], 0),
 		dieSteps: has("spirited") ? 1 : 0,
 		explode: pick([["bleak", "none"], ["spirited", "both"]], "max"),
