@@ -230,6 +230,21 @@ describe("areas", () => {
 		await waitFor(() => !cardElement(note)?.querySelector("[data-hang-time=roll]"), { message: "the button to go" });
 	});
 
+	it("a grenade launcher fired out of sight uses Int, the square's Defense and a forward observer's cap", async () => {
+		const agent = await agentWithGear([LAUNCHER]);
+		const npc = await importFromPack("npcs", "Thug");
+		const [, npcToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 7, y: 5, hostile: true }]);
+		npcToken.setTarget(true, { releaseOthers: true });
+		const launcher = agent.items.find((item) => item.name === LAUNCHER);
+		// Within the first increment, so no hang time: the card posts at once.
+		const card = await attackFromSheet(agent, launcher, { distance: 10, indirect: true, observer: 16 });
+		const state = cardState(card);
+		expect(state.attribute, "Indirect's key attribute").toBe("int");
+		expect(state.cap, "the observer's result caps it").toBe(16);
+		expect(state.dc, "the square's Defense").toBe(15);
+		expectClean(await rendered(card), "the indirect attack card");
+	});
+
 	it("a smoke grenade's cloud covers its target, whose smoke makes them harder to hit", async () => {
 		const agent = await agentWithGear([SMOKE, PISTOL]);
 		const npc = await importFromPack("npcs", "Thug");

@@ -57,6 +57,15 @@
 		<div class="form-fields"><input id="spycraft-attack-distance" type="number" name="distance" value="{{distance}}" min="0" step="5"></div>
 	</div>
 
+	{{#if indirect}}
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.attack.indirectLegend"}}</legend>
+		<label data-tooltip="{{localize 'spycraft.attack.indirectHint'}}"><input type="checkbox" name="indirect" {{#if indirectOnly}}checked disabled{{/if}}> {{localize "spycraft.attack.indirect"}}</label>
+		<label data-tooltip="{{localize 'spycraft.attack.observerHint'}}">{{localize "spycraft.attack.observer"}} <input type="number" name="observer" value="0" min="0" step="1"></label>
+		{{#if indirectUntrained}}<p class="hint">{{localize "spycraft.attack.indirectUntrained"}}</p>{{/if}}
+	</fieldset>
+	{{/if}}
+
 	<div class="form-group">
 		<label for="spycraft-attack-cover">{{localize "spycraft.attack.cover"}}</label>
 		<div class="form-fields">

@@ -330,7 +330,7 @@ export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands
 export const ATTACK_MODIFIER_LABELS = Object.freeze([
 	"bab", "attack", "attribute", "untrained", "range", "recoil", "intoMelee", "outOfMelee", "oneHand", "thrown", "inaccurate",
 	"massive", "reach", "improvised", "aim", "brace", "flanking", "target", "conditions", "calledShot", "cheapShot", "convert",
-	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed", "campaign", "quality", "ammo", "finalAttack"
+	"volleys", "bounce", "size", "discretionary", "gear", "morale", "unnamed", "campaign", "quality", "ammo", "finalAttack", "guidance"
 ]);
 
 /**
@@ -407,7 +407,9 @@ export function assembleAttack({
 		{ label: "quality", value: options.quality ?? 0 },
 		// Special ammunition: shot's +1, a tracer's gear bonus with Autofire, match grade's calculated shot (p323).
 		...(options.ammo ?? []).map((modifier) => ({ label: "ammo", ...modifier })),
-		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 }
+		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 },
+		// A terminal-guided weapon's Aim actions (p302).
+		{ label: "guidance", value: options.guidance ?? 0 }
 	]);
 
 	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
@@ -759,4 +761,79 @@ export function isTactical(category, indirect = false) {
 	const row = WEAPON_CATEGORIES[category];
 	if (!row) return false;
 	return (indirect && row.indirect ? row.indirect.proficiency : row.proficiency) === "tactical";
+}
+
+/** Categories whose every attack is indirect fire (p302, p316). */
+const ALWAYS_INDIRECT = Object.freeze(["mortar"]);
+
+/**
+ * Whether a weapon can make an indirect fire attack (p302, p316): a mortar,
+ * one with the indirect fire quality, or a grenade launcher fired out of
+ * sight.
+ * @param {string} category
+ * @param {{code: string}[]} [qualities]
+ * @returns {boolean}
+ */
+export function canFireIndirect(category, qualities = []) {
+	return firesOnlyIndirect(category) || category === "grenadeLauncher" || qualities.some((quality) => quality.code === "IND");
+}
+
+/**
+ * Whether every attack a weapon makes is indirect fire, with nothing to
+ * choose: a mortar's (p302, p316).
+ * @param {string} category
+ * @returns {boolean}
+ */
+export function firesOnlyIndirect(category) {
+	return ALWAYS_INDIRECT.includes(category);
+}
+
+/** A forward observer relays the target square with a Tactics check against this DC (p302). */
+export const FORWARD_OBSERVER_DC = 15;
+
+/**
+ * What a forward observer's Tactics check leaves an indirect fire attack
+ * (p302): with success the attack may go ahead, capped at the observer's
+ * result; with failure it can't be made.
+ * @param {number} result The observer's Tactics (Int) result; 0 or less when the attacker sees the square.
+ * @returns {{allowed: boolean, cap: number|null}}
+ */
+export function forwardObserver(result) {
+	if (!(result > 0)) return { allowed: true, cap: null };
+	return result >= FORWARD_OBSERVER_DC ? { allowed: true, cap: result } : { allowed: false, cap: null };
+}
+
+/** The guidance systems a terminal-guided weapon's GUI quality names (p302); the others are self-guided. */
+export const TERMINAL_GUIDANCE = Object.freeze(["laser", "television", "wire"]);
+
+/** A terminal-guided attack not aimed through its whole flight takes this (p302). */
+export const GUIDANCE_PENALTY = -20;
+
+/**
+ * Whether a weapon is terminal guided (p302): its guided quality names a
+ * laser, television or wire.
+ * @param {{code: string, param?: string}[]} qualities
+ * @returns {boolean}
+ */
+export function isTerminalGuided(qualities) {
+	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	return TERMINAL_GUIDANCE.some((kind) => guidance.includes(kind));
+}
+
+/**
+ * What a terminal-guided weapon's Aim actions leave on its attack check
+ * (p302). The attack must be aimed, and another Aim taken in each round of
+ * hang time, or it takes −20. Each Aim after the first takes away one range
+ * increment's penalty.
+ * @param {object} input
+ * @param {boolean} input.aimed  The attack itself was aimed.
+ * @param {number} [input.aims=0] Aim actions taken during the hang time, one a round.
+ * @param {number} [input.rounds=0] Rounds of hang time.
+ * @param {number} [input.range=0] The attack's range penalty (0 or less).
+ * @returns {number}
+ */
+export function guidanceModifier({ aimed, aims = 0, rounds = 0, range = 0 }) {
+	const taken = Math.max(0, Math.trunc(aims));
+	const penalty = aimed && taken >= rounds ? 0 : GUIDANCE_PENALTY;
+	return penalty + Math.min(-Math.min(0, range), 2 * taken);
 }

@@ -18,12 +18,17 @@ import {
 	attackDefense,
 	attackKind,
 	attributeDamage,
+	canFireIndirect,
+	firesOnlyIndirect,
 	coverFireDc,
 	drAgainst,
+	forwardObserver,
+	guidanceModifier,
 	hangTime,
 	hasHangTime,
 	hitsFor,
 	isTactical,
+	isTerminalGuided,
 	maxIncrements,
 	maxSquares,
 	maxVolleys,
@@ -98,7 +103,7 @@ function currentTargets() {
  * @param {Token|undefined} to
  * @returns {number|null}
  */
-function distanceBetween(from, to) {
+export function distanceBetween(from, to) {
 	if (!from || !to || !canvas.ready) return null;
 	try {
 		return Math.round(canvas.grid.measurePath([from.center, to.center]).distance);
@@ -150,18 +155,34 @@ export function weaponsOf(actor) {
  * carries (p454).
  * @param {Actor} actor
  * @param {Item|null} weapon
+ * @param {boolean} [indirect=false] Fired at a square out of sight (p302).
  */
-function basicsFor(actor, weapon) {
+function basicsFor(actor, weapon, indirect = false) {
 	const category = weapon?.system.category ?? "unarmed";
 	const qualities = weapon?.system.qualityList ?? [];
 	const subCategory = weapon?.system.subCategory ?? "";
 	if (actor.type !== "agent") {
-		const basics = attackBasics(category, { proficiencies: [], qualities, subCategory });
+		const basics = attackBasics(category, { proficiencies: [], qualities, subCategory, indirect });
 		// A non-combatant has no weapon proficiencies (p450); its fists and natural attacks still count.
 		if (weapon && category !== "unarmed" && actor.system.traits?.includes("nonCombatant")) return basics;
 		return { ...basics, trained: true, penalty: 0, allowed: true };
 	}
-	return attackBasics(category, { proficiencies: [...actor.system.proficiencies], qualities, subCategory });
+	return attackBasics(category, { proficiencies: [...actor.system.proficiencies], qualities, subCategory, indirect });
+}
+
+/**
+ * How the attacker fires a weapon at a target in sight and, for one capable
+ * of indirect fire, at a square out of sight, which uses Indirect with Int
+ * (p302, p316). A weapon only its Indirect proficiency allows can still fire.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{code: string}[]} [qualities] The weapon's qualities, with its round's.
+ * @returns {{sighted: object, outOfSight: object|null, allowed: boolean}}
+ */
+function fireBasics(actor, weapon, qualities = weapon?.system.qualityList ?? []) {
+	const sighted = basicsFor(actor, weapon);
+	const outOfSight = canFireIndirect(weapon?.system.category ?? "unarmed", qualities) ? basicsFor(actor, weapon, true) : null;
+	return { sighted, outOfSight, allowed: sighted.allowed || Boolean(outOfSight?.allowed) };
 }
 
 /**
@@ -211,14 +232,17 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const kind = attackKind(category);
-	const basics = basicsFor(actor, weapon);
-	if (!basics.allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
 	const modes = system?.fireModes ?? [];
 	// The round loaded may print its own error/threat and qualities, and has rules of its own (p322–323).
 	const profile = ammoProfile(actor, weapon);
 	const effects = profile.effects;
 	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
 	const has = (code) => qualityList.some((quality) => quality.code === code);
+	const { sighted, outOfSight, allowed } = fireBasics(actor, weapon, qualityList);
+	const indirectCapable = Boolean(outOfSight);
+	// A mortar has no direct fire to choose (p302, p316).
+	const indirectOnly = indirectCapable && (!sighted.allowed || firesOnlyIndirect(category));
+	if (!allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
 	const ammoRanges = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
 	// An agent's shots are counted (p225, p356); an empty weapon can't Autofire, Strafe or burst.
 	const ammo = tracksAmmo(actor, weapon) ? system.ammoState : null;
@@ -230,7 +254,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const from = actorToken(actor)?.object;
 	const distance = distanceBetween(from, target?.token);
 	// Reach quality adds its feet (p304).
-	const reach = SQUARE + (has("RCH") && basics.trained ? qualityValue(qualityList, "RCH") ?? 0 : 0);
+	const reach = SQUARE + (has("RCH") && sighted.trained ? qualityValue(qualityList, "RCH") ?? 0 : 0);
 	const armor = combatOf(target?.actor);
 	const firearm = kind === "firearm";
 	const actions = ATTACK_ACTIONS.filter((action) => {
@@ -262,7 +286,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		melee: kind === "melee",
 		oneHanded: system?.hands === 1,
 		twoHanded: system?.hands === 2,
-		finesse: has("FIN") && basics.trained,
+		finesse: has("FIN") && sighted.trained,
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
 		trickOptions: tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`) })),
@@ -272,7 +296,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		helmet: armor.helmet,
 		coverOptions: coverOptions(),
 		modifierFields: modifierFields(["discretionary", "gear", "morale", "unnamed"]),
-		untrained: !basics.trained,
+		untrained: !sighted.trained,
+		// Out of sight, the attack is made with Indirect (p302); the hint says whether that's trained.
+		indirect: indirectCapable,
+		indirectOnly,
+		indirectUntrained: Boolean(outOfSight && !outOfSight.trained),
 		ammoLine: ammo ? t("spycraft.attack.ammoLoaded", { loaded: ammo.loaded, capacity: ammo.capacity, code: ammo.code }) : "",
 		ammoName: profile.item?.name ?? "",
 		maxVolleys: Math.max(1, volleyLimit),
@@ -292,6 +320,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), { icon: "fa-solid fa-crosshairs" });
 	if (!form) return null;
 
+	// An indirect fire attack targets a square; relayed by a forward observer, it's capped at their Tactics result (p302).
+	const indirect = indirectOnly || (indirectCapable && Boolean(form.indirect));
+	const basics = indirect ? outOfSight : sighted;
+	if (!basics.allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
+	const observer = forwardObserver(indirect ? num(form.observer) : 0);
+	if (!observer.allowed) return warn("spycraft.attack.observerFailed");
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
 	const trick = action === "standardAttack" && tricks.includes(form.trick) ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
@@ -354,6 +388,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const visionRange = (penalty) => visionRangePenalty(penalty, {
 		improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: hasCondition(actor, "blinded")
 	});
+	// A weapon with hang time fired 2 or more increments out makes its check rounds later (Table 4.79, p302).
+	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect, name: weapon?.name ?? "" })
+		? hangTime(reachRange.increments) : 0;
+	// A terminal-guided attack must be aimed, and aimed again each round of its hang time (p302); the note counts those.
+	const guided = isTerminalGuided(qualityList) ? { aimed: aim && action === "standardAttack", range: visionRange(reachRange.penalty), rounds: delay } : null;
 	const assembled = assembleAttack({
 		base: combatOf(actor).baseAttack,
 		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
@@ -402,7 +441,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				+ npcEffects.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0),
 			quality: npcEffects.bonus,
 			ammo: ammoModifiers,
-			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0
+			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
+			guidance: guided && !delay ? guidanceModifier(guided) : 0
 		}
 	});
 
@@ -414,7 +454,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		command
 	});
 	const damage = damageAt(feet);
-	const cover = COVER[num(form.cover)]?.defense ?? 0;
+	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
+	const cover = indirect ? 0 : COVER[num(form.cover)]?.defense ?? 0;
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
 	const defenseOf = (actorTarget) => defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize) })
 		+ (conditions.targetDefense ?? 0)
@@ -456,8 +497,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A Strafe's card shows each target's own DC; its overall DC is the easiest of them.
 	const defense = action === "strafe"
 		? Math.min(...strafeHits(-Infinity, strafeTargets).map((entry) => entry.dc)) - cover
-		// An area attack thrown or fired at an empty square meets the square's Defense of 15 (p331).
-		: target ? defenseOf(target.actor) : damage.area?.kind ? SQUARE_DEFENSE : null;
+		// An indirect attack, or an area attack thrown or fired at an empty square, meets the square's Defense of 15 (p302, p331).
+		: indirect ? SQUARE_DEFENSE : target ? defenseOf(target.actor) : damage.area?.kind ? SQUARE_DEFENSE : null;
 	// A Strafe's card offers the critical at the easiest target's range and price; the damage roll then lands it
 	// only on a target whose own range and price it meets.
 	const critical = action === "strafe"
@@ -471,7 +512,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (action === "kick") fluid.push(cost("kick"));
 	if (trick === "calledShot") fluid.push(cost("calledShot"));
 	if (twoHands) fluid.push(cost("twoHands"));
-	if (isTactical(category)) fluid.push(cost("tactical"));
+	if (isTactical(category, indirect)) fluid.push(cost("tactical"));
 	if (!basics.trained && firstUntrainedUse(actor, weaponKey)) fluid.push(cost("untrained"));
 	if (has("SLA")) fluid.push(cost("slowAttack"));
 	if (has("MAS") && massiveFluid(strMod)) fluid.push({ event: "massive", value: massiveFluid(strMod) });
@@ -492,7 +533,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		attribute: basics.attribute,
 		bonus: assembled.bonus,
 		modifiers: assembled.modifiers,
-		cap: null,
+		cap: observer.cap,
 		threat: critical.threat,
 		error: assembled.error,
 		errorCost: assembled.errorCost,
@@ -533,10 +574,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			damageMessage: null
 		}
 	};
-	// A weapon with hang time fired 2 or more increments out makes its check rounds later (Table 4.79, p302).
-	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", name: weapon?.name ?? "" }) ? hangTime(reachRange.increments) : 0;
 	let message;
-	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name });
+	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
 	else {
 		const roll = await new Roll("1d20").evaluate();
 		message = await postCheckCard(actor, { ...card, natural: roll.total }, roll);
@@ -903,8 +942,8 @@ async function rollDamage(message, state) {
  * @returns {{label: string, allowed: boolean, trained: boolean}}
  */
 export function attackLabel(actor, weapon) {
-	const basics = basicsFor(actor, weapon);
-	return { label: signed(attackBonus(actor, weapon)), allowed: basics.allowed, trained: basics.trained };
+	const { sighted, allowed } = fireBasics(actor, weapon);
+	return { label: signed(attackBonus(actor, weapon)), allowed, trained: sighted.trained };
 }
 
 /**

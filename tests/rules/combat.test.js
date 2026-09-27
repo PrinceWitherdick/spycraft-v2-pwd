@@ -5,8 +5,15 @@ import {
 	ATTACK_TRICKS,
 	COVER,
 	FINAL_ATTACK,
+	FORWARD_OBSERVER_DC,
+	GUIDANCE_PENALTY,
 	SQUARE_DEFENSE,
 	assembleAttack,
+	canFireIndirect,
+	firesOnlyIndirect,
+	forwardObserver,
+	guidanceModifier,
+	isTerminalGuided,
 	hangTime,
 	hasHangTime,
 	attackKind,
@@ -403,5 +410,44 @@ describe("hang time (Table 4.79, p302)", () => {
 
 	it("targets a square, whose Defense is 15 (p331)", () => {
 		expect(SQUARE_DEFENSE).toBe(15);
+	});
+});
+
+describe("indirect fire and terminal guidance (p302, p316)", () => {
+	it("lets weapons with the indirect fire quality, and grenade launchers, fire out of sight", () => {
+		expect(canFireIndirect("grenadeLauncher")).toBe(true);
+		expect(canFireIndirect("vehicle", [{ code: "IND", param: "" }])).toBe(true);
+		expect(canFireIndirect("vehicle", [{ code: "IMP", param: "" }])).toBe(false);
+		// Mortars always fire indirectly, so there's nothing to choose.
+		expect(canFireIndirect("mortar")).toBe(true);
+		expect(firesOnlyIndirect("mortar")).toBe(true);
+		expect(firesOnlyIndirect("grenadeLauncher")).toBe(false);
+	});
+
+	it("caps a relayed attack at the forward observer's result, and stops it when their check fails", () => {
+		expect(FORWARD_OBSERVER_DC).toBe(15);
+		expect(forwardObserver(0)).toEqual({ allowed: true, cap: null });
+		expect(forwardObserver(18)).toEqual({ allowed: true, cap: 18 });
+		expect(forwardObserver(14)).toEqual({ allowed: false, cap: null });
+	});
+
+	it("reads laser, television and wire guidance as terminal", () => {
+		expect(isTerminalGuided([{ code: "GUI", param: "laser" }])).toBe(true);
+		expect(isTerminalGuided([{ code: "GUI", param: "Television" }])).toBe(true);
+		expect(isTerminalGuided([{ code: "GUI", param: "wire" }])).toBe(true);
+		expect(isTerminalGuided([{ code: "GUI", param: "IR" }])).toBe(false);
+		expect(isTerminalGuided([{ code: "IMP", param: "" }])).toBe(false);
+	});
+
+	it("takes −20 unless aimed and aimed again each round of hang time", () => {
+		expect(guidanceModifier({ aimed: false })).toBe(GUIDANCE_PENALTY);
+		expect(guidanceModifier({ aimed: true })).toBe(0);
+		expect(guidanceModifier({ aimed: true, aims: 1, rounds: 2, range: -6 })).toBe(-20 + 2);
+		expect(guidanceModifier({ aimed: true, aims: 2, rounds: 2, range: -6 })).toBe(4);
+	});
+
+	it("takes away 1 increment's range penalty per Aim, no more than the penalty", () => {
+		expect(guidanceModifier({ aimed: true, aims: 3, rounds: 3, range: -4 })).toBe(4);
+		expect(guidanceModifier({ aimed: true, aims: 3, rounds: 3, range: 0 })).toBe(0);
 	});
 });
