@@ -2999,6 +2999,7 @@
         "reason": "{name}'s {quality}",
         "halfAction": "{name} loses their next half action.",
         "oneTarget": "Target the one opponent it captivates.",
+        "outOfRange": "{name} is beyond CQB Range ({feet} ft.), too far to captivate.",
         "noneDue": "Nobody here owes a save against {name} yet."
       },
       "commands": {

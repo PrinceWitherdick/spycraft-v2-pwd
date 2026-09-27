@@ -2,6 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { GC_COSTS } from "../rules/action-dice.js";
+import { cqbRange } from "../rules/campaign-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { reputationXp } from "../rules/npc.js";
 import {
@@ -14,7 +15,8 @@ import {
 	swarmMultiplier
 } from "../rules/npc-qualities.js";
 import { playerAgents, spendGcDice } from "./action-dice.js";
-import { rollAttack, standardDamage, weaponsOf } from "./attack.js";
+import { distanceBetween, rollAttack, standardDamage, weaponsOf } from "./attack.js";
+import { activeCampaign } from "./campaign.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition } from "./conditions.js";
 import { combatantOf } from "./initiative.js";
@@ -67,6 +69,16 @@ export async function rollPresence(npc, { quality, action = false, targets, quie
 	if (action && who.length !== 1) {
 		warn("spycraft.npc.presence.oneTarget");
 		return 0;
+	}
+	// Captivating's full action reaches one opponent within CQB Range (p448), measured when both have tokens.
+	if (action) {
+		const target = [...game.user.targets].find((token) => token.actor === who[0]) ?? actorToken(who[0])?.object;
+		const feet = distanceBetween(actorToken(npc)?.object, target);
+		const cqb = cqbRange(activeCampaign());
+		if (feet != null && feet > cqb) {
+			warn("spycraft.npc.presence.outOfRange", { name: who[0].name, feet: cqb });
+			return 0;
+		}
 	}
 	const records = [...(npc.system._source.presence ?? [])];
 	const due = [];
