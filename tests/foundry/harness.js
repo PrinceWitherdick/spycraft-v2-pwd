@@ -219,17 +219,26 @@ export async function renderSheet(document) {
 	return sheet;
 }
 
-/** A scene with a token for each actor, viewed so the canvas has them. */
-export async function sceneWithTokens(actors) {
+/**
+ * A scene with a token for each entry, viewed so the canvas has them. An entry is an actor, or
+ * { actor, x, y, disposition } to put its token on a square (x and y count 100 px grid squares) or
+ * give it a disposition. Tokens without a square stand in a row from square 5,5, two squares apart
+ * by their place in the list; without a disposition they keep their prototype's. The first canvas
+ * of a run can take longer to draw than the usual wait, so a caller may pass a longer `timeout`.
+ * @param {Array<Actor|{actor: Actor, x?: number, y?: number, disposition?: number}>} entries
+ * @param {{ timeout?: number }} [options]
+ */
+export async function sceneWithTokens(entries, { timeout = 10_000 } = {}) {
 	const scene = await CONFIG.Scene.documentClass.create({ name: `Smoke scene ${++counter}`, width: 3000, height: 2000, grid: { size: 100 } });
 	await scene.view();
-	const tokens = await Promise.all(actors.map(async (actor, index) => {
-		const data = await actor.getTokenDocument({ x: 500 + index * 200, y: 500 });
+	const tokens = await Promise.all(entries.map(async (entry, index) => {
+		const { actor, x = 5 + index * 2, y = 5, disposition } = entry.documentName === "Actor" ? { actor: entry } : entry;
+		const data = await actor.getTokenDocument({ x: x * 100, y: y * 100, ...(disposition === undefined ? {} : { disposition }) });
 		return data.toObject();
 	}));
 	await scene.createEmbeddedDocuments("Token", tokens);
-	await waitFor(() => canvas.ready && canvas.scene?.id === scene.id && canvas.tokens.placeables.length === actors.length, {
-		message: "the scene's tokens", timeout: 10_000
+	await waitFor(() => canvas.ready && canvas.scene?.id === scene.id && canvas.tokens.placeables.length === entries.length, {
+		message: "the scene's tokens", timeout
 	});
 	return scene;
 }

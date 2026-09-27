@@ -1,9 +1,11 @@
 /**
  * Helpers the smoke batches share: fixed dice, dialogs, form fields, sheets, windows, chat cards,
- * settings and players. The runner itself (describe, it, cleanup) is in harness.js.
+ * settings, players, and armed agents on a scene. The runner itself (describe, it, cleanup) is in
+ * harness.js.
  */
+import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, expect, messagesSince, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
 
 /** Options for a test that needs more than the harness's 60 seconds, e.g. while other smoke runs share the machine. */
 export const SLOW = { timeout: 90_000 };
@@ -120,12 +122,16 @@ export async function redraw(sheet, act) {
 	}
 }
 
-/** An open application by id, once it's rendered. */
-export function openWindow(id) {
+/**
+ * An open application by id, once it's rendered.
+ * @param {string} id
+ * @param {{ timeout?: number }} [options] How long to wait, if longer than waitFor's default.
+ */
+export function openWindow(id, { timeout } = {}) {
 	return waitFor(() => {
 		const app = foundry.applications.instances.get(id);
 		return app?.rendered && app.element?.isConnected ? app : null;
-	}, { message: `the ${id} window` });
+	}, { message: `the ${id} window`, timeout });
 }
 
 /** Drop a document on an element, as a drag from the sidebar would. */
@@ -198,4 +204,68 @@ export async function fight(tokens, counts = null) {
 		})));
 	}
 	return combat;
+}
+
+/**
+ * A scene with the entries' tokens, viewed (see sceneWithTokens for the entries). The first canvas of
+ * a run can take longer to draw than the harness usually waits, so this waits longer.
+ * @param {Parameters<typeof sceneWithTokens>[0]} entries
+ */
+export const viewScene = (entries) => sceneWithTokens(entries, { timeout: 40_000 });
+
+// ---- Armed agents and attacks ----
+
+/** Weapons from the weapons pack that the combat batches arm agents with. */
+export const RIFLE = "Colt M4A1, 5.56x45mm NATO";
+export const PISTOL = "Glock 17, 9mm P";
+
+/**
+ * An agent with a linked token, three Soldier levels, some action dice, and the pack weapons named
+ * (a rifle and a pistol unless told otherwise).
+ * @param {string[]} [weapons] Names in the weapons pack.
+ */
+export async function agentWithGear(weapons = [RIFLE, PISTOL]) {
+	const agent = await makeActor("agent", {
+		prototypeToken: { actorLink: true },
+		system: { attributes: { str: { base: 12 }, dex: { base: 14 }, con: { base: 12 }, int: { base: 12 }, wis: { base: 12 } } }
+	});
+	const [soldier] = await giveItems(agent, "classes", "Soldier");
+	await agent.update({ "system.advancement": [1, 2, 3].map(() => ({ class: soldier.id, vitality: 6 })), "system.actionDice.value": 6 });
+	await giveItems(agent, "weapons", weapons);
+	return agent;
+}
+
+/**
+ * Attack from an agent's sheet, with a weapon's row or, without a weapon, the unarmed row, answering
+ * the dialog with the values. Resolves with the new message `isCard` picks: the attack card, unless
+ * the attack posts something else first (a hang-time note, say).
+ * @param {Actor} agent
+ * @param {Item|null} weapon
+ * @param {object} [values] The attack dialog's fields, by name.
+ * @param {(message: ChatMessage) => any} [isCard]
+ */
+export async function attackFromSheet(agent, weapon, values = {}, isCard = (message) => cardState(message)?.attack) {
+	stage("attack: rendering the sheet");
+	const sheet = await renderSheet(agent);
+	sheet.changeTab("main", "primary", { force: true });
+	const count = game.messages.size;
+	fillNext(values);
+	const selector = weapon ? `[data-item-id="${weapon.id}"] [data-action="rollAttack"]` : "[data-action=\"rollAttack\"]:not([data-item-id] *)";
+	stage("attack: clicking the button");
+	await click(sheet.element, selector);
+	stage("attack: waiting for the card");
+	const card = await newMessage(count, isCard, "the attack card");
+	stage("attack: posted");
+	return card;
+}
+
+/** As the GM, set a card's DC (Defense) from its button. */
+export async function setDc(message, dc) {
+	stage("setting the DC");
+	fillNext({ dc });
+	await clickCard(message, "[data-check-action=dc]");
+	await waitFor(() => {
+		const current = game.messages.get(message.id);
+		return current && cardState(current)?.dc === dc;
+	}, { message: "the DC to change" });
 }

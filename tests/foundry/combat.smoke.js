@@ -15,30 +15,15 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import {
-	answerDialog, describe, dialogLog, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, sceneWithTokens, stage,
-	waitFor
+	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	cardElement, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, rendered, setSetting, setting, tokenOf, withDice
+	agentWithGear, attackFromSheet, cardElement, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, PISTOL, rendered, RIFLE,
+	setDc, setSetting, setting, tokenOf, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
-const RIFLE = "Colt M4A1, 5.56x45mm NATO";
-const PISTOL = "Glock 17, 9mm P";
-
 // ---- Helpers ----
-
-/** An agent with three Soldier levels, some action dice, a rifle and a pistol. */
-async function agentWithGear() {
-	const agent = await makeActor("agent", {
-		prototypeToken: { actorLink: true },
-		system: { attributes: { str: { base: 12 }, dex: { base: 14 }, con: { base: 12 }, int: { base: 12 }, wis: { base: 12 } } }
-	});
-	const [soldier] = await giveItems(agent, "classes", "Soldier");
-	await agent.update({ "system.advancement": [1, 2, 3].map(() => ({ class: soldier.id, vitality: 6 })), "system.actionDice.value": 6 });
-	await giveItems(agent, "weapons", [RIFLE, PISTOL]);
-	return agent;
-}
 
 /**
  * The agent and a sample NPC on a scene, 10 ft. apart, the agent friendly and the NPC hostile and
@@ -50,10 +35,7 @@ async function battlefield(npcName = "Thug") {
 	stage("battlefield: the NPC");
 	const npc = await importFromPack("npcs", npcName);
 	stage("battlefield: the scene");
-	await viewScene([agent, npc]);
-	stage("battlefield: dispositions");
-	await tokenOf(agent).document.update({ disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY });
-	await tokenOf(npc).document.update({ disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE });
+	await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 	const agentToken = tokenOf(agent);
 	const npcToken = tokenOf(npc);
 	npcToken.setTarget(true, { releaseOthers: true });
@@ -62,15 +44,6 @@ async function battlefield(npcName = "Thug") {
 		rifle: agentToken.actor.items.find((item) => item.name === RIFLE),
 		pistol: agentToken.actor.items.find((item) => item.name === PISTOL)
 	};
-}
-
-/** A scene with the actors' tokens; the first canvas of a run can take longer than the harness waits. */
-async function viewScene(actors) {
-	try {
-		await sceneWithTokens(actors);
-	} catch {
-		await waitFor(() => canvas.ready && canvas.tokens.placeables.length === actors.length, { message: "the first scene's tokens", timeout: 30_000 });
-	}
 }
 
 const combatantFor = (combat, token) => combat.combatants.find((combatant) => combatant.tokenId === token.id);
@@ -86,30 +59,6 @@ async function openFluid(combat, combatant) {
 	const app = await openWindow(`${SYSTEM_ID}-fluid-${combatant.id}`);
 	expectClean(app.element, "the Fluid Initiative window");
 	return app;
-}
-
-/** Attack from the agent's sheet: the rifle's row, or the unarmed row. */
-async function attackFromSheet(agent, weapon, values = {}) {
-	stage("attack: rendering the sheet");
-	const sheet = await renderSheet(agent);
-	sheet.changeTab("main", "primary", { force: true });
-	const count = game.messages.size;
-	fillNext(values);
-	const selector = weapon ? `[data-item-id="${weapon.id}"] [data-action="rollAttack"]` : "[data-action=\"rollAttack\"]:not([data-item-id] *)";
-	stage("attack: clicking the button");
-	await click(sheet.element, selector);
-	stage("attack: waiting for the card");
-	const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
-	stage("attack: posted");
-	return card;
-}
-
-/** As the GM, set a card's DC (Defense) from its button. */
-async function setDc(message, dc) {
-	stage("setting the DC");
-	fillNext({ dc });
-	await clickCard(message, "[data-check-action=dc]");
-	await waitFor(() => game.messages.get(message.id) && cardState(game.messages.get(message.id)).dc === dc, { message: "the DC to change" });
 }
 
 // ---- Tests ----
