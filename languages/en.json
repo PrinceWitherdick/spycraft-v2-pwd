@@ -2227,7 +2227,8 @@
       "endScene": "End scene",
       "endSceneHint": "Standard NPCs lose their damage, and injuries that heal with the scene are gone.",
       "sceneEnded": "The scene is over: {npcs} standard NPCs cleared, {injuries} injuries healed.",
-      "notYourTurn": "Press and Delay are for {name}'s own turn."
+      "notYourTurn": "Press and Delay are for {name}'s own turn.",
+      "notYourRound": "Only the GM, or the player whose turn it is, can end the round."
     },
     "conditions": {
       "baffled": "Baffled",

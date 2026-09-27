@@ -3,7 +3,7 @@ import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck } from "../actions/initiative.js";
 import { postCard, renderCard } from "../chat/cards.js";
-import { signed, t } from "../i18n.js";
+import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { costsInitiative, roundConditionFluid } from "../rules/conditions.js";
@@ -76,14 +76,16 @@ export class SpycraftCombat extends foundry.documents.Combat {
 
 	/**
 	 * Settle the round's fluid Initiative before the next one starts, so it
-	 * begins in the new order. A player who ends the round asks the GM.
+	 * begins in the new order. A player who ends the round, by ending the last
+	 * turn, asks the GM.
 	 * @override
 	 */
 	async nextRound() {
 		if (!this.started) return super.nextRound();
 		if (!game.user.isGM) {
 			try {
-				await askActiveGm(ROUND_QUERY, { combat: this.id });
+				const done = await askActiveGm(ROUND_QUERY, { combat: this.id });
+				if (done === false) warn("spycraft.combat.notYourRound");
 			} catch (error) {
 				console.error(error);
 			}
@@ -263,13 +265,16 @@ export class SpycraftCombatant extends foundry.documents.Combatant {
 }
 
 /**
- * The GM's side of the round query.
+ * The GM's side of the round query. Only whoever owns the combatant whose
+ * turn it is may end the round, as the tracker's End Turn button is theirs.
  * @param {{combat: string}} data
+ * @param {{user: User}} context
  * @returns {Promise<boolean>}
  */
-async function onRoundQuery({ combat }) {
+async function onRoundQuery({ combat }, { user } = {}) {
 	const document = game.combats.get(combat);
 	if (!document?.started) return false;
+	if (!user || (!user.isGM && !document.combatant?.testUserPermission(user, "OWNER"))) return false;
 	await document.nextRound();
 	return true;
 }
