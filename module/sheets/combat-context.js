@@ -2,6 +2,7 @@ import { askDice, healWithDice } from "../actions/action-dice.js";
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
+import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
 import { SAVES } from "../config.js";
 import { signed, t } from "../i18n.js";
@@ -69,6 +70,8 @@ export function combatContext(actor) {
 		})),
 		unarmed: attackLabel(actor, null).label,
 		owner: actor.isOwner,
+		// Special characters heal over time; standard ones at the end of each scene (p335).
+		rests: actor.isOwner && system.damageKind === "special",
 		saves: Object.keys(SAVES).map((key) => ({ key, label: t(`spycraft.saves.${key}`), total: signed(system.saves[key].total) })),
 		...statusContext(actor)
 	};
@@ -155,5 +158,10 @@ export const combatActions = {
 			ok: { label: t("spycraft.dice.heal"), icon: "fa-solid fa-heart-pulse" }
 		});
 		if (count) await healWithDice(this.actor, count, track);
+	},
+
+	/** Let time pass: natural healing, and stress and subdual wearing off (p335, p341–342). */
+	async rest() {
+		await rest(this.actor);
 	}
 };

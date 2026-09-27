@@ -1,0 +1,100 @@
+import { postCard, renderCard } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import { HEALING_SECONDS, STRESS_CONDITIONS, passTime, stressConditionRow, stressStatuses } from "../rules/healing.js";
+import { formDialog, num } from "./check.js";
+import { addStatuses, removeStatuses } from "./conditions.js";
+import { durationLabel } from "./conflict.js";
+import { targetKind } from "./damage.js";
+import { combatantOf } from "./initiative.js";
+
+/**
+ * Time passing for a special character (p335, p341–342): the vitality and
+ * wounds they regain resting, and the stress and subdual that wear off, from a
+ * Rest button on the agent's and special NPC's sheets. The GM may move the
+ * game clock on by the same time. Standard characters lose their damage at
+ * the end of each scene instead (the GC's panel).
+ */
+
+/** The units a rest is measured in. */
+const UNITS = Object.freeze(["minute", "hour", "day"]);
+
+/**
+ * Whether the character has the fast healing quality (p449).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function hasFastHealing(actor) {
+	return Boolean(actor.system.traits?.includes("fastHealing"));
+}
+
+/**
+ * Ask how long passes and how it's spent, then heal the character.
+ * @param {Actor} actor An agent or special NPC.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rest(actor) {
+	if (!actor?.isOwner) return warn("spycraft.dice.notOwner", { name: actor?.name ?? "" });
+	if (targetKind(actor) !== "special") return warn("spycraft.rest.standard", { name: actor.name });
+	// Nothing wears off, and nobody rests, during combat (p335, p341–342).
+	if (combatantOf(actor)?.combat?.started) return warn("spycraft.rest.inCombat", { name: actor.name });
+	const form = await formDialog("rest", {
+		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
+		agent: actor.type === "agent",
+		fastHealing: hasFastHealing(actor),
+		gm: game.user.isGM
+	}, t("spycraft.rest.title", { name: actor.name }), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
+	if (!form) return null;
+	const unit = UNITS.includes(form.unit) ? form.unit : "hour";
+	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
+	if (!seconds) return null;
+	const message = await passTimeFor(actor, {
+		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest)
+	});
+	if (form.advance && game.user.isGM) await game.time.advance(seconds);
+	return message;
+}
+
+/**
+ * Heal a character for some time passed, and report it.
+ * @param {Actor} actor
+ * @param {object} input
+ * @param {number} input.seconds
+ * @param {boolean} input.resting   Light activity only, with no combat (p335).
+ * @param {boolean} [input.treated] A successful Medicine/Treatment check today (p143).
+ * @param {boolean} [input.interest] Indulging an Interest for an hour or more (p55).
+ * @returns {Promise<ChatMessage>}
+ */
+export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false }) {
+	const system = actor.system;
+	const result = passTime({
+		seconds, resting, treated, interest, fastHealing: hasFastHealing(actor),
+		careerLevel: system.careerLevel ?? 1,
+		health: { vitality: system.vitality, wounds: system.wounds },
+		stress: system.stress, subdual: system.subdual,
+		wis: system.stressThreshold ?? system.attributes.wis.value,
+		con: system.subdualThreshold ?? system.attributes.con.value,
+		held: stressConditionRow(actor.statuses)
+	});
+	await actor.update({
+		...system.healthUpdate("vitality", result.vitality),
+		...system.healthUpdate("wounds", result.wounds),
+		"system.stress": result.stress,
+		"system.subdual": result.subdual
+	});
+	// Stress falling back below a threshold takes away the condition it brought (p341).
+	const keep = stressStatuses(result.held);
+	const drop = STRESS_CONDITIONS.filter((id) => actor.statuses.has(id) && !keep.includes(id));
+	if (drop.length) {
+		await removeStatuses(actor, drop);
+		await addStatuses(actor, keep);
+	}
+	const { healed } = result;
+	const lines = [
+		t("spycraft.rest.time", { time: durationLabel(seconds), activity: t(resting ? "spycraft.rest.resting" : "spycraft.rest.active") }),
+		...(["vitality", "wounds", "stress", "subdual"].filter((key) => healed[key])
+			.map((key) => t(`spycraft.rest.healed.${key}`, { amount: healed[key] }))),
+		...(drop.length ? [t("spycraft.rest.calmer", { conditions: [...drop].map((id) => t(`spycraft.conditions.${id}`)).join(", ") })] : [])
+	];
+	if (lines.length === 1) lines.push(t("spycraft.rest.nothing"));
+	return postCard(actor, await renderCard("round-summary", { title: t("spycraft.rest.cardTitle", { name: actor.name }), lines }));
+}

@@ -518,6 +518,23 @@ describe("combat", () => {
 		expect(npc.system.vitality.value, "the fire burns the Hitman").toBeLessThan(vitality);
 	});
 
+	it("the agent sheet's Rest heals vitality, and stress wears off", async () => {
+		const agent = await agentWithGear();
+		await agent.update({ ...agent.system.healthUpdate("vitality", 1), "system.stress": 3 });
+		const sheet = await renderSheet(agent);
+		const count = game.messages.size;
+		answerDialog((_dialog, element) => {
+			element.querySelector("[name=amount]").value = "2";
+			element.querySelector("[name=unit]").value = "hour";
+		});
+		await click(sheet.element, "[data-action=rest]");
+		await newMessage(count, (message) => message.content.includes(game.i18n.format("spycraft.rest.cardTitle", { name: agent.name })), "the rest card");
+		// 1 vitality per Career Level each hour of rest (p335); stress below Wisdom goes a point a minute (p341).
+		expect(agent.system.vitality.value).toBe(Math.min(agent.system.vitality.max, 1 + 2 * agent.system.careerLevel));
+		expect(agent.system.stress).toBe(0);
+		expectClean(sheet.element, "the agent sheet after resting");
+	});
+
 	it("a burning combatant burns as the round starts and saves to act on their own count", async () => {
 		await setSetting("threatLevel", 10);
 		const { agentToken, npcToken, agent } = await battlefield("Hitman");

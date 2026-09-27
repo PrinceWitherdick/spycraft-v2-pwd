@@ -1,0 +1,18 @@
+<div class="spycraft-check-dialog">
+	<div class="form-group">
+		<label for="spycraft-rest-amount">{{localize "spycraft.rest.duration"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-rest-amount" type="number" name="amount" value="1" min="0" step="any">
+			<select name="unit" aria-label="{{localize 'spycraft.rest.unit'}}">{{selectOptions unitOptions selected="hour" valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.rest.durationHint"}}</p>
+	</div>
+	<fieldset class="spycraft-attack-dialog__options">
+		<legend>{{localize "spycraft.rest.options"}}</legend>
+		<label data-tooltip="{{localize 'spycraft.rest.restingHint'}}"><input type="checkbox" name="resting" checked> {{localize "spycraft.rest.restingLabel"}}</label>
+		<label data-tooltip="{{localize 'spycraft.rest.treatedHint'}}"><input type="checkbox" name="treated"> {{localize "spycraft.rest.treated"}}</label>
+		{{#if agent}}<label data-tooltip="{{localize 'spycraft.rest.interestHint'}}"><input type="checkbox" name="interest"> {{localize "spycraft.rest.interest"}}</label>{{/if}}
+		{{#if gm}}<label data-tooltip="{{localize 'spycraft.rest.advanceHint'}}"><input type="checkbox" name="advance"> {{localize "spycraft.rest.advance"}}</label>{{/if}}
+	</fieldset>
+	{{#if fastHealing}}<p class="hint">{{localize "spycraft.rest.fastHealing"}}</p>{{/if}}
+</div>

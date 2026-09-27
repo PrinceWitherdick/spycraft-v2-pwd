@@ -1161,6 +1161,44 @@
       "maneuverCrewedVehicle": "Maneuver (Crewed Vehicle)",
       "rally": "Rally"
     },
+    "rest": {
+      "button": "Rest",
+      "hint": "Let time pass outside combat: resting heals vitality and wounds, and stress and subdual wear off.",
+      "title": "{name} lets time pass",
+      "ok": "Pass the time",
+      "duration": "How long",
+      "unit": "Unit",
+      "durationHint": "Vitality returns 1 per Career Level each whole hour of rest, wounds 1 each whole day. Stress and subdual wear off at the rate their thresholds give.",
+      "options": "How it's spent",
+      "restingLabel": "Resting",
+      "restingHint": "Light activity only, and no combat. Without rest, only stress and subdual wear off.",
+      "treated": "Treated today",
+      "treatedHint": "A successful Medicine/Treatment check doubles the natural healing rate for the current day.",
+      "interest": "Indulging an Interest",
+      "interestHint": "An hour or more spent on an Interest heals stress twice as fast.",
+      "advance": "Move the game clock on",
+      "advanceHint": "Advance the world time by the same amount.",
+      "fastHealing": "Fast healing: every kind of damage heals twice as fast.",
+      "units": {
+        "minute": "Minutes",
+        "hour": "Hours",
+        "day": "Days"
+      },
+      "resting": "resting",
+      "active": "active",
+      "time": "{time} pass ({activity}).",
+      "healed": {
+        "vitality": "Regains {amount} vitality.",
+        "wounds": "Regains {amount} wounds.",
+        "stress": "{amount} stress wears off.",
+        "subdual": "{amount} subdual wears off."
+      },
+      "calmer": "Below a stress threshold again, loses: {conditions}.",
+      "nothing": "Nothing heals in that time.",
+      "cardTitle": "{name} rests",
+      "standard": "{name} is a standard character: their damage goes at the end of the scene.",
+      "inCombat": "{name} is in a combat: nothing wears off, and nobody rests, until it ends."
+    },
     "dice": {
       "panelTitle": "Action Dice",
       "gc": "GC",
@@ -3149,7 +3187,7 @@
         "diving": "Holds its breath for 15 × Con minutes.",
         "entertainOnCommand": "Its trainer can have it create a Diversion, using Acrobatics in place of Bluff (a command on the Combat tab).",
         "extendedTraining": "1 more weapon proficiency and 1 more Drive focus per rank.",
-        "fastHealing": "Heals every kind of damage twice as fast.",
+        "fastHealing": "Heals every kind of damage twice as fast (the Combat tab's Rest counts it).",
         "fearless": "+4 on Resolve/Morale checks per grade, at most +20 (applied automatically).",
         "fearsome": "The first time someone meets it each scene, they make a Will save (DC 10 + TL): frightened on a failure, 1d4+1 stress on a success. Rolled from the Combat tab, and when a fight starts.",
         "feat": "Drop feat items on the NPC: 2 XP each, 5 at most (10 for a henchman or foil, 15 for a mastermind). Prerequisite feats are still needed.",
