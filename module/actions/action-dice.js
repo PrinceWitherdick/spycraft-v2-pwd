@@ -88,7 +88,7 @@ export function diceSurcharge(actor) {
  * @param {number} count Dice the benefit needs.
  * @returns {number|null} Null when no dice may be spent.
  */
-function surchargedCost(actor, count) {
+export function surchargedCost(actor, count) {
 	const surcharge = count > 0 ? diceSurcharge(actor) : 0;
 	if (surcharge === Infinity) {
 		warn("spycraft.dice.shakenNoDice", { name: actor.name });

@@ -4,7 +4,8 @@ import {
 	rollActionDice,
 	rollerDice,
 	spendGcDice,
-	spendRollerDice
+	spendRollerDice,
+	surchargedCost
 } from "../actions/action-dice.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
@@ -344,11 +345,13 @@ async function onChangeQuery({ messageId, change }, { user }) {
  * @param {object|(() => Promise<object>)} options.change The change, or a function making it once the dice are spent.
  * @param {string|null} [options.goal] Pay with the payer's goal dice from this goal instead (p391).
  * @param {{spend: (count: number) => Promise<boolean>, refund: (count: number) => Promise<unknown>}|null} [options.reserve]
- *   Pay from a reserve of dice set aside for this card instead (registerDiceReserve).
+ *   Pay from a reserve of dice set aside for this card instead (registerDiceReserve), shaken's surcharge included (p344).
  * @returns {Promise<boolean>}
  */
 async function spendOn(message, { payer, count, change, goal = null, reserve = null }) {
-	const spent = reserve ? (await reserve.spend(count)) && count
+	const reserved = reserve ? (payer ? surchargedCost(payer, count) : count) : null;
+	if (reserve && reserved === null) return false;
+	const spent = reserve ? (await reserve.spend(reserved)) && reserved
 		: goal ? await spendGoalDice(payer, goal, count)
 			: payer ? await spendRollerDice(payer, count) : (await spendGcDice(count)) && count;
 	if (spent === false) return false;
