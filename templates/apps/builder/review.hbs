@@ -1,0 +1,23 @@
+{{!-- The agent before and after the level, and what its class level brings (p29, p66). --}}
+<section class="spycraft-panel">
+	<p><strong>{{className}}</strong>: {{abilities}}</p>
+	<table class="spycraft-table spycraft-builder__table spycraft-builder__review-table">
+		<thead>
+			<tr>
+				<th scope="col"></th>
+				<th scope="col">{{localize "spycraft.builder.before"}}</th>
+				<th scope="col">{{localize "spycraft.builder.after"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each rows}}
+			<tr class="{{#if changed}}spycraft-builder__raised{{/if}}">
+				<th scope="row">{{label}}</th>
+				<td>{{before}}</td>
+				<td class="spycraft-strong">{{value}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	<p class="spycraft-hint">{{localize "spycraft.builder.nextLevelXp" xp=nextXp}}</p>
+</section>

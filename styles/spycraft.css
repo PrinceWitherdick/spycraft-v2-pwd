@@ -1631,7 +1631,8 @@ body.theme-light .spycraft.application:not(.theme-dark),
 .spycraft .spycraft-condition--on {
 	opacity: 1;
 	font-weight: bold;
-	border-color: var(--spycraft-bad);
+	border-color: var(--spycraft-ink, currentColor);
+	background: var(--spycraft-faint);
 }
 
 .spycraft .spycraft-injuries,
@@ -2589,6 +2590,11 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	text-align: right;
 }
 
+/* Room below the last section, so it doesn't end flush against the footer. */
+.spycraft-builder .spycraft-builder__page {
+	padding-bottom: 1.5rem;
+}
+
 .spycraft-builder .spycraft-builder__page header p {
 	margin: 0.25rem 0 0;
 }
@@ -2638,6 +2644,19 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	width: 3.5rem;
 }
 
+.spycraft-builder .spycraft-builder__stepper {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-builder .spycraft-builder__stepper button {
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: 0;
+}
+
 .spycraft-builder .spycraft-builder__columns {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -2678,6 +2697,52 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	font-size: 0.9rem;
 }
 
+/* The origin step: every Talent and Specialty as a row, with what it gives under its name. */
+.spycraft-builder .spycraft-builder__origins {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-builder .spycraft-builder__origin {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+}
+
+.spycraft-builder .spycraft-builder__origin--chosen {
+	border-color: var(--spycraft-ink);
+	background: var(--spycraft-faint);
+}
+
+.spycraft-builder .spycraft-builder__origin > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	font-weight: bold;
+}
+
+.spycraft-builder .spycraft-builder__origin > header .spycraft-button {
+	flex: none;
+	width: auto;
+}
+
+.spycraft-builder .spycraft-builder__origin .spycraft-builder__description ul {
+	margin: 0;
+	padding-left: 1.1rem;
+}
+
+.spycraft-builder .spycraft-builder__origin p {
+	margin: 0;
+}
+
 .spycraft-builder .spycraft-builder__cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
@@ -2716,6 +2781,26 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	min-width: 0;
 }
 
+/* Level mode: the new level's vitality die, and what the level raised. */
+.spycraft-builder .spycraft-builder__vitality {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem 0.6rem;
+}
+
+.spycraft-builder .spycraft-builder__vitality input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-builder .spycraft-builder__raised {
+	background: var(--spycraft-faint);
+}
+
+.spycraft-builder .spycraft-builder__review-table td {
+	text-align: center;
+}
+
 .spycraft-builder .spycraft-builder__proficiencies {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -2747,6 +2832,31 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	flex: 0 1 12rem;
 }
 
+.spycraft-builder .spycraft-builder__wealth {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+}
+
+.spycraft-builder .spycraft-builder__wealth label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
+.spycraft-builder .spycraft-builder__wealth input {
+	width: 5rem;
+}
+
+.spycraft-builder .spycraft-builder__owned select {
+	flex: 0 1 10rem;
+}
+
+.spycraft-builder .spycraft-builder__gear td:last-child {
+	white-space: nowrap;
+	text-align: right;
+}
+
 .spycraft-builder .spycraft-builder__subplot {
 	display: grid;
 	grid-template-columns: 1fr 12rem auto;
@@ -2773,6 +2883,42 @@ body.theme-light .spycraft.application:not(.theme-dark),
 
 .spycraft-builder .spycraft-builder__finish {
 	font-weight: bold;
+}
+
+/* The step's own content: a wrapper only, so a build waiting for the GM can be made inert. */
+.spycraft-builder .spycraft-builder__content {
+	display: contents;
+}
+
+/* Where the GM's review of a player's build stands, and the GM's note. */
+.spycraft-builder .spycraft-builder__review {
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--spycraft-warn);
+	border-radius: 4px;
+}
+
+.spycraft-builder .spycraft-builder__review p {
+	margin: 0;
+}
+
+.spycraft-builder .spycraft-builder__review i,
+.spycraft-review-card i {
+	color: var(--spycraft-warn);
+}
+
+.spycraft-builder .spycraft-builder__review blockquote,
+.spycraft-review-card .spycraft-review-card__note {
+	margin: 0.3rem 0 0;
+	padding-left: 0.5rem;
+	border-left: 2px solid var(--spycraft-rule);
+	white-space: pre-wrap;
+}
+
+/* The Actors directory's New agent, and the builds waiting for the GM. */
+.spycraft-directory-builds {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
 }
 
 /*

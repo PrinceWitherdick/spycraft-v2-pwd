@@ -22,10 +22,11 @@
 		<span>{{localize "spycraft.agent.details.campaign"}}</span>
 		<input type="text" name="system.details.campaign" value="{{campaign}}" autocomplete="off">
 	</label>
-	{{!-- Level 1 as a rule, or 0 for a game about initial training (p29). --}}
-	<label>
+	{{!-- Level 1 as a rule, or 0 for a game about initial training (p29). The GC's setting picks it. --}}
+	<label {{#if levelLocked}}data-tooltip="{{localize 'spycraft.builder.startingLevelLocked'}}"{{/if}}>
 		<span>{{localize "spycraft.builder.startingLevel"}}</span>
-		<select name="startingLevel" data-dtype="Number">{{selectOptions levelOptions selected=startingLevel valueAttr="value" labelAttr="label"}}</select>
+		<select name="startingLevel" data-dtype="Number" {{disabled levelLocked}}>{{selectOptions levelOptions selected=startingLevel valueAttr="value" labelAttr="label"}}</select>
 	</label>
 	<p class="spycraft-hint">{{localize "spycraft.builder.startingLevelHint"}}</p>
+	{{#if startingLevelLine}}<p class="spycraft-hint">{{startingLevelLine}}</p>{{/if}}
 </section>

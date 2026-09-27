@@ -2,27 +2,34 @@
 	{{#each halves}}
 	<section class="spycraft-panel">
 		<h3 class="spycraft-caption">{{label}}</h3>
-		<select data-origin="{{type}}" aria-label="{{label}}">
-			{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
-		</select>
-		{{#if item}}
-		<div class="spycraft-builder__origin" data-item-id="{{item.id}}">
-			{{#if item.description}}<div class="spycraft-builder__description">{{{item.description}}}</div>{{/if}}
-			{{#if item.source}}<p class="spycraft-muted">{{item.source}}</p>{{/if}}
-			<ul class="spycraft-builder__grants">
-				{{#each item.grants}}
-				<li>
-					<span>{{summary}}</span>
-					{{#if open}}
-					<select name="items.{{../item.id}}.system.grants.{{index}}.choice" aria-label="{{summary}}">
-						{{selectOptions choiceOptions selected=choice valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
-					</select>
-					{{/if}}
-				</li>
-				{{/each}}
-			</ul>
-		</div>
-		{{/if}}
+		<ul class="spycraft-builder__origins">
+			{{#each rows}}
+			<li class="spycraft-builder__origin{{#if chosen}} spycraft-builder__origin--chosen{{/if}}" data-name="{{name}}" {{#if chosen}}data-item-id="{{id}}"{{/if}}>
+				<header>
+					{{#if uuid}}<a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a>{{else}}<strong>{{name}}</strong>{{/if}}
+					<button type="button" class="spycraft-button" data-action="chooseOrigin" data-type="{{../type}}" data-uuid="{{uuid}}" {{disabled chosen}}>
+						{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
+					</button>
+				</header>
+				{{#if description}}<div class="spycraft-builder__description">{{{description}}}</div>{{/if}}
+				{{#if chosen}}
+				{{#if source}}<p class="spycraft-muted">{{source}}</p>{{/if}}
+				<ul class="spycraft-builder__grants">
+					{{#each grants}}
+					<li>
+						<span>{{summary}}</span>
+						{{#if open}}
+						<select name="items.{{../id}}.system.grants.{{index}}.choice" aria-label="{{summary}}">
+							{{selectOptions choiceOptions selected=choice valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+						</select>
+						{{/if}}
+					</li>
+					{{/each}}
+				</ul>
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
 	</section>
 	{{/each}}
 </div>

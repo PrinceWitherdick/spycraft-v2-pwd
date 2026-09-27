@@ -562,6 +562,79 @@
       "build": "Build",
       "continueBuild": "Continue building",
       "buildHint": "Make this agent step by step, as Chapter 1 does.",
+      "levelTitle": "{name}: Career Level {level}",
+      "levelUp": "Level up to {level}",
+      "continueLevelUp": "Continue Level {level}",
+      "levelUpHint": "Make every choice the new Career Level brings, step by step.",
+      "levelOverride": "As GM you may level the agent up anyway.",
+      "levelRefusals": {
+        "maxLevel": "Career Level 20 is the highest.",
+        "xp": "The next Career Level needs {xp} XP.",
+        "betweenMissions": "Only {count} Career Level(s) may be gained between missions."
+      },
+      "levelStepsLabel": "Steps of the new level",
+      "levelSteps": {
+        "class": {
+          "title": "Class",
+          "hint": "Put the level in one of the agent's classes or a new one. Every level after the first rolls the class's vitality die."
+        },
+        "attributes": {
+          "title": "Attribute point",
+          "hint": "This level gives 1 attribute point."
+        },
+        "skills": {
+          "title": "Skills",
+          "hint": "Spend this level's skill points at its class's prices, then choose any focuses, weapon proficiencies and contacts the level brings."
+        },
+        "feats": {
+          "title": "Feats",
+          "hint": "Take the feats this level gives, from Table 1.3 and the class."
+        },
+        "interests": {
+          "title": "Interests",
+          "hint": "This level gives another Interest. The GC agrees to each one."
+        },
+        "gear": {
+          "title": "Wealth",
+          "hint": "The level raised the agent's Wealth. Put the new points into Lifestyle, Possessions or Spending Cash, and choose any new Possessions."
+        },
+        "review": {
+          "title": "Review",
+          "hint": "Compare the agent before and after the level, then take it."
+        }
+      },
+      "levelBlockingLine": "{count} thing(s) still need doing before the level can be taken.",
+      "levelOverrideConfirm": "{count} requirement(s) are still unmet. Take the level anyway?",
+      "levelConfirmIntro": "Take the level with these left as they are?",
+      "levelStale": "The agent's Career Levels changed on the sheet. Close this window and level up again.",
+      "entry": {
+        "careerLevel": "Career Level {max} is the highest.",
+        "classLevel": "The class has only {max} levels.",
+        "notFirst": "Career Level 1 must be in a base class.",
+        "tooEarly": "Only from Career Level {level}."
+      },
+      "levelClassLine": "class level {level} · d{die} vitality · {points} skill points",
+      "classLevelRow": "At class level {level}",
+      "vitalityDie": "Vitality die",
+      "vitalityMaximum": "The d{die}'s maximum at Career Level 1",
+      "vitalityFixed": "Fixed by the fragile campaign quality",
+      "vitalityGained": "Vitality this level: {value}",
+      "heldClasses": "The agent's classes",
+      "noClassesYet": "None yet.",
+      "newClasses": "A new class",
+      "newClassesHint": "Any base class, and from Career Level 5 an expert class whose prerequisites the agent meets already. A class's core ability comes only with the agent's first base and first expert class.",
+      "increaseAttribute": "Raise by 1",
+      "increaseHint": "The point may go to any attribute.",
+      "raised": "Raised",
+      "levelSkillPointsLine": "Career Level {level}: {spent} of {budget} skill points spent",
+      "ranksThisLevel": "This level",
+      "ranksInAll": "In all",
+      "before": "Before",
+      "after": "After",
+      "subplotsAllowed": "Subplots allowed",
+      "nextLevelXp": "The next level needs {xp} XP.",
+      "startingLevelLocked": "The GC's setting decides the level a game starts at.",
+      "startingAbove": "This game starts at Career Level {level}: once built, the agent gains each level after 1 in turn.",
       "unnamed": "New agent",
       "invalid": "That change isn't allowed, so it was undone.",
       "stepsLabel": "Creation steps",
@@ -614,7 +687,7 @@
         },
         "gear": {
           "title": "Gear",
-          "hint": "Wealth and gear are set on the sheet once the agent is finished."
+          "hint": "Split the Wealth, then choose Possessions, the personal vehicle and personal Common Items. The GC approves every Possession."
         }
       },
       "blockingLine": "{count} thing(s) still need doing before the agent can be finished.",
@@ -637,6 +710,10 @@
       "aging": "Age",
       "agingHint": "The age category's modifiers (Table 1.17), from the age typed in the Description step",
       "pointBuyHint": "A score of 9 costs 1 point; each step up costs more, and 18 costs 22 in all.",
+      "lowerAttribute": "Lower {attribute} by 1",
+      "raiseAttribute": "Raise {attribute} by 1",
+      "lowerSkill": "Remove a rank of {skill}",
+      "raiseSkill": "Buy a rank of {skill}",
       "choose": "Choose…",
       "chosen": "Chosen",
       "take": "Take",
@@ -648,7 +725,6 @@
       "classProficiencies": "{count} weapon proficiencies",
       "gearPicks": "Gear picks",
       "levelZero": "A Level 0 agent has no class yet. Choose Level 1 in the Concept step to pick one.",
-      "levelOneRow": "At class level 1",
       "abilities": "Abilities:",
       "classSkills": "Class skills:",
       "baseClasses": "Base classes",
@@ -703,7 +779,24 @@
       },
       "heightValue": "{feet} ft. {inches} in.",
       "descriptionGc": "The GC signs off on the age, and on an unusual height or weight.",
-      "gearLater": "Split Wealth between Lifestyle, Possessions and Spending Cash on the Wealth tab, and choose Possessions and personal Common Items on the Gear tab.",
+      "wealthHint": "Each statistic starts at 1, and each Wealth point raises one by 1, up to 10. Moving points between them later costs 2 for 1.",
+      "personalGear": "Possessions and personal vehicle",
+      "possessionSlot": "{used} of {count} at Caliber {caliber}",
+      "vehicleLine": "Personal vehicle: {held} of {allowed}, up to Caliber {caliber}. It belongs to the agent's life away from missions unless the GC says otherwise.",
+      "pickSource": "Counts as",
+      "possessionsGc": "Possessions are the agent's own gear, on hand during every mission. The GC approves each one and may add more.",
+      "addGear": "Add gear",
+      "searchGear": "Search gear",
+      "gearCategory": "Category",
+      "allCategories": "Every category",
+      "anyCategory": "Any",
+      "onlyFits": "Only what still fits",
+      "item": "Item",
+      "takePossession": "Take as a Possession",
+      "takeVehicle": "Take as the personal vehicle Lifestyle gives",
+      "addCommonItem": "Add a Common Item",
+      "commonItemsHint": "At creation the agent gets as many personal Common Items as their Wisdom score.",
+      "gearAfter": "Mission gear is chosen on the Gear tab at the start of each mission.",
       "issues": {
         "nameMissing": "The agent needs a name.",
         "talentMissing": "Choose a Talent.",
@@ -3312,6 +3405,10 @@
         "hint": "Fluid Initiative moves every count each round. The static variant sets counts once and only Regroup changes them (p327).",
         "fluid": "Fluid",
         "static": "Static"
+      },
+      "startingLevel": {
+        "name": "Starting Career Level",
+        "hint": "The level new agents start at. The book starts games at 1, or 0 for a game about initial training (p29). Above 1, the builder makes Level 1 and the agent gains each level after it in turn, with that level's XP."
       }
     },
     "time": {

@@ -14,7 +14,8 @@
 				<th scope="col" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}">{{localize "spycraft.agent.classSkillShort"}}</th>
 				<th scope="col">{{localize "spycraft.agent.skill"}}</th>
 				<th scope="col" data-tooltip="{{localize 'spycraft.builder.costHint'}}">{{localize "spycraft.agent.cost"}}</th>
-				<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
+				<th scope="col">{{#if levelMode}}{{localize "spycraft.builder.ranksThisLevel"}}{{else}}{{localize "spycraft.agent.ranks"}}{{/if}}</th>
+				{{#if levelMode}}<th scope="col">{{localize "spycraft.builder.ranksInAll"}}</th>{{/if}}
 				<th scope="col">{{localize "spycraft.agent.bonus"}}</th>
 			</tr>
 		</thead>
@@ -24,7 +25,14 @@
 				<td><span class="spycraft-tick{{#if classSkill}} spycraft-tick--on{{/if}}" role="img" aria-label="{{#if classSkill}}{{localize 'spycraft.agent.classSkill'}}{{else}}{{localize 'spycraft.agent.crossSkill'}}{{/if}}"></span></td>
 				<th scope="row">{{label}}{{#if focus}} <span class="spycraft-focus-mark" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}"></span>{{/if}}</th>
 				<td>{{cost}}</td>
-				<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.bought.0" value="{{bought}}" min="0" max="{{max}}" step="1" {{#unless @root.hasLevel}}disabled{{/unless}} aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}"></td>
+				<td>
+					<div class="spycraft-builder__stepper">
+						<button type="button" data-action="adjustSkill" data-key="{{key}}" data-change="-1" {{disabled atMin}} aria-label="{{localize 'spycraft.builder.lowerSkill' skill=label}}"><i class="fa-solid fa-minus" inert></i></button>
+						<input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.bought.{{@root.levelIndex}}" value="{{bought}}" min="0" max="{{max}}" step="1" {{#unless @root.hasLevel}}disabled{{/unless}} aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}">
+						<button type="button" data-action="adjustSkill" data-key="{{key}}" data-change="1" {{disabled atMax}} aria-label="{{localize 'spycraft.builder.raiseSkill' skill=label}}"><i class="fa-solid fa-plus" inert></i></button>
+					</div>
+				</td>
+				{{#if @root.levelMode}}<td>{{ranks}}</td>{{/if}}
 				<td class="spycraft-strong">{{bonus}}</td>
 			</tr>
 			{{/each}}

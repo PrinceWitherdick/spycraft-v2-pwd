@@ -1,5 +1,6 @@
 import { CALIBERS } from "./config.js";
 import { MAX_THREAT_LEVEL } from "./rules/action-dice.js";
+import { MAX_LEVEL } from "./rules/core-tables.js";
 import { INITIATIVE_MODES } from "./rules/initiative.js";
 import { SYSTEM_ID } from "./system-id.js";
 
@@ -15,6 +16,8 @@ export const SETTINGS = Object.freeze({
 	dramaticScene: "dramaticScene",
 	// Fluid Initiative, or the static variant (p327).
 	initiativeMode: "initiativeMode",
+	// The Career Level new agents start at: 1, 0 for initial training, or higher if the GC chooses (p29).
+	startingLevel: "startingLevel",
 	// Dramatic Conflicts by id (module/actions/conflict.js), kept by the active GM.
 	conflicts: "conflicts",
 	// The GM's own record of Strategies picked but not yet revealed. It's per client, so no player can read it.
@@ -77,6 +80,14 @@ export function registerSettings() {
 			choices: Object.fromEntries(INITIATIVE_MODES.map((mode) => [mode, `spycraft.settings.initiativeMode.${mode}`]))
 		}),
 		onChange: () => ui.combat?.render()
+	});
+	// The builder makes Level 0 or 1 (p29); a game started higher reaches its level one level at a time in level mode.
+	game.settings.register(SYSTEM_ID, SETTINGS.startingLevel, {
+		name: "spycraft.settings.startingLevel.name",
+		hint: "spycraft.settings.startingLevel.hint",
+		scope: "world",
+		config: true,
+		type: whole({ min: 0, max: MAX_LEVEL, initial: 1 })
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.conflicts, {
 		scope: "world",

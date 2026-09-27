@@ -1,16 +1,15 @@
 /**
- * The character builder (milestone M10, phase 2): Chapter 1's steps for a new agent at Level 0 or 1,
- * driven through the window's own controls, and Finish writing the build to the agent.
+ * The character builder (milestone M10, phases 2–4): Chapter 1's steps for a new agent at Level 0 or 1,
+ * driven through the window's own controls, and Finish writing the build to the agent; then level mode,
+ * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, click, find, openWindow, redraw } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, find, redraw, setSetting, setting, sheetOn } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
-import { AgentBuilder, DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
+import { AgentBuilder, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
+import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-
-/** Options for each test: the builder re-renders on every change, which is slow while other smoke runs share the machine. */
-const BUILDING = { timeout: 240_000 };
 
 /** Bought scores that cost 34 of the 36 points (Table 1.1). */
 const BUY = { str: 14, dex: 14, con: 14, int: 12, wis: 12, cha: 10 };
@@ -23,20 +22,12 @@ async function openBuilder(actor) {
 }
 
 /** An agent's open builder, once drawn. The first one reads the compendiums, which is slow on a busy machine. */
-const builderOf = (actor) => openWindow(windowId(actor), { timeout: 60_000 });
+const builderOf = (actor) => builderWindow(windowId(actor));
 
 /** Show one of the builder's steps. */
 async function goTo(builder, step) {
 	await redraw(builder, () => click(builder, `[data-action=goStep][data-step="${step}"]`));
 	expect(builder.step).toBe(step);
-}
-
-/** Pick an option by its label in one of the builder's selects. */
-async function pick(builder, selector, label) {
-	const select = find(builder, selector);
-	const option = [...select.options].find((entry) => entry.textContent.trim() === label);
-	expect(option, `${label} in ${selector}`).toBeTruthy();
-	await redraw(builder, () => change(select, option.value));
 }
 
 /** Make an open choice on each origin grant that has one. */
@@ -47,6 +38,13 @@ async function chooseGrants(builder) {
 		const option = [...select.options].find((entry) => entry.value);
 		await redraw(builder, () => change(select, option.value));
 	}
+}
+
+/** Take a Talent or Specialty from the Origin step's rows. */
+async function chooseOrigin(builder, type, name) {
+	const button = builder.element.querySelector(`[data-name="${name}"] [data-action=chooseOrigin][data-type=${type}]`);
+	expect(button, `the ${name} row`).toBeTruthy();
+	await redraw(builder, () => button.click());
 }
 
 /** Take a base class from the Class step's cards. */
@@ -102,8 +100,9 @@ describe("builder", () => {
 
 		// Step 2: the origin.
 		await goTo(builder, "origin");
-		await pick(builder, "select[data-origin=talent]", "Brainy");
-		await pick(builder, "select[data-origin=specialty]", "Soldier of Fortune");
+		await chooseOrigin(builder, "talent", "Brainy");
+		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
+		expect(find(builder, "[data-action=chooseOrigin][data-type=talent]:disabled").closest("[data-name]").dataset.name).toBe("Brainy");
 		await chooseGrants(builder);
 		expect(builder.draft.items.filter((item) => ["talent", "specialty"].includes(item.type)).length).toBe(2);
 		// Brainy raises Int (p20).
@@ -125,6 +124,13 @@ describe("builder", () => {
 		await goTo(builder, "skills");
 		await redraw(builder, () => change(find(builder, "[name='system.skills.athletics.bought.0']"), 4));
 		expect(builder.preview.system.skills.athletics.ranks).toBe(4);
+		// The −/+ buttons move one rank, and + stops at the skill's maximum.
+		await redraw(builder, () => click(builder, "[data-action=adjustSkill][data-key=athletics][data-change='-1']"));
+		expect(builder.draft.system.skills.athletics.bought).toEqual([3]);
+		await redraw(builder, () => click(builder, "[data-action=adjustSkill][data-key=athletics][data-change='1']"));
+		expect(builder.draft.system.skills.athletics.bought).toEqual([4]);
+		const raise = find(builder, "[data-action=adjustSkill][data-key=athletics][data-change='1']");
+		expect(raise.disabled).toBe(builder.preview.system.skills.athletics.maxRanks <= 4);
 		await redraw(builder, () => change(find(builder, "input[data-toggle-set='system.skills.cultures.focuses']"), true));
 		expect(builder.draft.system.skills.cultures.focuses.length).toBe(1);
 		await redraw(builder, () => change(find(builder, "input[data-toggle-set='system.proficiencies'][value=rifle]"), true));
@@ -176,6 +182,8 @@ describe("builder", () => {
 		expect(actor.system.careerLevel).toBe(1);
 		expect(actor.system.attributes.int.permanent).toBe(builder.preview.system.attributes.int.permanent);
 		expect(actor.system.skills.athletics.ranks).toBe(4);
+		// A Level 1 game starts with 1,000 XP (p29).
+		expect(actor.system.xp).toBe(1000);
 		expect(actor.getFlag(SYSTEM_ID, DRAFT_FLAG)).toBeFalsy();
 		await waitFor(() => !sheet.element.querySelector("[data-action=openBuilder]"), { message: "the Build button to go" });
 	}, BUILDING);
@@ -239,6 +247,61 @@ describe("builder", () => {
 		expect(builder.preview.system.allowances.proficiencies.taken).toBe(0);
 	}, BUILDING);
 
+	it("chooses gear at creation: Wealth, Possessions, the personal vehicle and Common Items (p217–219)", async () => {
+		const actor = await makeActor("agent");
+		const { builder } = await openBuilder(actor);
+		// Cha 14 gives Wealth 2 with no class (p217).
+		await goTo(builder, "attributes");
+		await redraw(builder, () => change(find(builder, "[name='system.attributes.cha.base']"), 14));
+		await goTo(builder, "gear");
+		expect(builder.preview.system.wealth.total).toBe(2);
+		await redraw(builder, () => change(find(builder, "[name='system.wealth.lifestyle']"), 2));
+		await redraw(builder, () => change(find(builder, "[name='system.wealth.possessions']"), 2));
+		expect(builder.preview.system.wealth.unspent).toBe(0);
+		// Past 10 can't be typed.
+		await redraw(builder, () => change(find(builder, "[name='system.wealth.possessions']"), 12));
+		expect(builder.draft.system.wealth.possessions).toBe(10);
+		await redraw(builder, () => change(find(builder, "[name='system.wealth.possessions']"), 2));
+
+		// The list shows only what still fits until told otherwise, and filters in place.
+		const search = find(builder, "[data-gear-filter=search]");
+		search.value = "Airboat";
+		search.dispatchEvent(new Event("input", { bubbles: true }));
+		const row = find(builder, "[data-gear-row][data-name='Airboat']");
+		expect(row.hidden).toBe(false);
+		expect([...builder.element.querySelectorAll("[data-gear-row]:not([hidden])")].every((entry) => entry.dataset.name.includes("Airboat"))).toBe(true);
+		expect(builder.element.querySelectorAll("[data-gear-row][data-fits=false]:not([hidden])").length).toBe(0);
+
+		// Lifestyle 2 gives one Caliber I vehicle (Table 4.1); a second one blocks until it's a Possession.
+		await redraw(builder, () => row.querySelector("[data-action=addGear][data-source=lifestyle]").click());
+		await redraw(builder, () => click(builder, "[data-gear-row][data-name='Airboat'] [data-action=addGear][data-source=lifestyle]"));
+		const boats = builder.draft.items.filter((item) => item.type === "vehicle");
+		expect(boats.map((item) => item.system.pick.source)).toEqual(["lifestyle", "lifestyle"]);
+		expect(blockingKeys(builder)).toContain("spycraft.warnings.lifestyleVehicleOver");
+		await redraw(builder, () => change(find(builder, `[name='items.${boats[1]._id}.system.pick.source']`), "possession"));
+		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.lifestyleVehicleOver");
+		// Possessions 2 gives 1/II and 3/I (Table 4.2): the boat takes one.
+		expect(builder.preview.system.loadout.possessions.slots.reduce((sum, slot) => sum + slot.used, 0)).toBe(1);
+		const open = builder.creationStatus().steps.gear.issues.find((issue) => issue.key === "spycraft.builder.issues.possessionsOpen");
+		expect(open.data.count).toBe(3);
+
+		// Personal Common Items, up to the Wisdom score (p219).
+		const tags = find(builder, "string-tags[name='system.gear.commonItems']");
+		tags.value = ["Rope", "Flashlight"];
+		await redraw(builder, () => tags.dispatchEvent(new Event("change", { bubbles: true })));
+		expect(builder.draft.system.gear.commonItems).toEqual(["Rope", "Flashlight"]);
+		expectClean(builder.element, "the gear step");
+
+		// Finish writes the gear with its sources.
+		answerDialog(() => "yes");
+		answerDialog(() => "yes");
+		await click(builder, "[data-action=finish]");
+		await waitFor(() => !builder.rendered && !AgentBuilder.hasDraft(actor), { message: "the build to be written", timeout: 45_000 });
+		expect(actor.items.filter((item) => item.type === "vehicle").map((item) => item.system.pick.source).sort()).toEqual(["lifestyle", "possession"]);
+		expect([...actor.system.gear.commonItems]).toEqual(["Rope", "Flashlight"]);
+		expect(actor.system.wealth.possessions).toBe(2);
+	}, BUILDING);
+
 	it("drops the class for a Level 0 start (p29)", async () => {
 		const actor = await makeActor("agent");
 		const { builder } = await openBuilder(actor);
@@ -257,5 +320,141 @@ describe("builder", () => {
 		// Level 0 has only the origin and 6 vitality, and no class to choose.
 		expect(builder.preview.system.vitality.max).toBe(6);
 		expect(blockingKeys(builder)).not.toContain("spycraft.builder.issues.classMissing");
+	}, BUILDING);
+
+	it("goes on to level mode in a game the GC starts above Level 1 (p29)", async () => {
+		const before = setting(SETTINGS.startingLevel);
+		await setSetting(SETTINGS.startingLevel, 2);
+		try {
+			const actor = await makeActor("agent");
+			const { builder } = await openBuilder(actor);
+			// The builder still makes Level 1.
+			expect(builder.draft.startingLevel).toBe(1);
+			await goTo(builder, "class");
+			await chooseClass(builder, "Soldier");
+			// The GM finishes past what's unmet, and confirms what's left unspent.
+			answerDialog(() => "yes");
+			answerDialog(() => "yes");
+			await click(builder, "[data-action=finish]");
+			// The level's XP comes with the build, and Level 2 follows at once.
+			await waitFor(() => !builder.rendered && actor.system.careerLevel === 1, { message: "the build to be written", timeout: 45_000 });
+			const next = await levelWindowOf(actor).catch((error) => {
+				throw new Error(`${error.message}: ${JSON.stringify({ xp: actor.system.xp, missionLevel: actor.system.missionLevel, refusal: AgentBuilder.levelRefusal(actor), dialogs: dialogLog.slice(-3) })}`);
+			});
+			expect(actor.system.xp).toBe(3000);
+			expect(next.draft.level).toBe(2);
+			await next.close();
+		} finally {
+			await setSetting(SETTINGS.startingLevel, before);
+		}
+	}, BUILDING);
+});
+
+/** An agent's open level window, once drawn. */
+const levelWindowOf = (actor) => builderWindow(windowId(actor, "level"));
+
+/** The level's blocking issue keys, from levelSteps. */
+const levelBlocking = (builder) => Object.values(builder.levelStatus().steps).flatMap((step) => step.issues)
+	.filter((issue) => issue.blocking).map((issue) => issue.key);
+
+/**
+ * An agent with Career Levels in the Soldier, and the XP for the next.
+ * @param {number} levels
+ */
+async function soldierAt(levels) {
+	const actor = await makeActor("agent", { name: "Smoke Veteran", system: { attributes: { dex: { base: 14 } } } });
+	const [soldier] = await giveItems(actor, "classes", "Soldier");
+	const xp = [0, 1000, 3000, 6000, 12000, 20000][levels + 1] ?? 20000;
+	await actor.update({
+		"system.advancement": Array.from({ length: levels }, () => ({ class: soldier.id, vitality: 6, attribute: "" })),
+		"system.xp": xp
+	});
+	return { actor, soldier };
+}
+
+describe("level mode", () => {
+	it("levels an agent up from the Career tab, one choice at a time (p15, p29)", async () => {
+		const { actor, soldier } = await soldierAt(1);
+		expect(AgentBuilder.levelRefusal(actor)).toBe(null);
+		const sheet = await sheetOn(actor, "career");
+		const button = find(sheet, "[data-action=levelUp]");
+		expect(button.disabled).toBe(false);
+		button.click();
+		const builder = await levelWindowOf(actor);
+
+		// The new level goes to the last level's class, and its vitality die still needs rolling (p61).
+		expect(builder.draft.system.advancement.map((entry) => entry.class)).toEqual([soldier.id, soldier.id]);
+		expect(builder.preview.system.careerLevel).toBe(2);
+		expect(levelBlocking(builder)).toContain("spycraft.builder.issues.vitalityMissing");
+		// Level 2 brings an Interest (Table 1.3), but no feat or attribute point.
+		expect(builder.steps).toContain("interests");
+		expect(builder.steps).not.toContain("attributes");
+		for (const step of builder.steps) {
+			await goTo(builder, step);
+			expectClean(builder.element, `level mode's ${step} step`);
+		}
+
+		await goTo(builder, "class");
+		await redraw(builder, () => click(builder, "[data-action=rollLevelVitality]"));
+		const roll = builder.draft.system.advancement[1].vitality;
+		expect(roll >= 1 && roll <= 12).toBe(true);
+		expect(levelBlocking(builder)).not.toContain("spycraft.builder.issues.vitalityMissing");
+
+		// Ranks go to Level 2's own slot, at the Soldier's prices.
+		await goTo(builder, "skills");
+		await redraw(builder, () => change(find(builder, "[name='system.skills.athletics.bought.1']"), 2));
+		expect(builder.draft.system.skills.athletics.bought).toEqual([0, 2]);
+		expect(builder.preview.system.skills.athletics.ranks).toBe(2);
+
+		// Level 1's own choices were never made, so the GM overrides them, then confirms what's left unspent.
+		answerDialog(() => "yes");
+		answerDialog(() => "yes");
+		await click(builder, "[data-action=finish]");
+		await waitFor(() => !builder.rendered && actor.system.careerLevel === 2, { message: "the level to be taken", timeout: 45_000 });
+		expect(actor.system.advancement.map((entry) => entry.vitality)).toEqual([6, roll]);
+		expect(actor.system.skills.athletics.ranks).toBe(2);
+		expect(actor.getFlag(SYSTEM_ID, LEVEL_DRAFT_FLAG)).toBeFalsy();
+		expect(actor.system.xp).toBe(3000);
+	}, BUILDING);
+
+	it("keeps a level begun, and starts again once the agent's levels change", async () => {
+		const { actor } = await soldierAt(1);
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await redraw(builder, () => click(builder, "[data-action=rollLevelVitality]"));
+		await builder.close();
+		await waitFor(() => AgentBuilder.savedDraft(actor, "level")?.level === 2, { message: "the level to be kept" });
+		const sheet = await sheetOn(actor, "career");
+		expect(find(sheet, "[data-action=levelUp]").textContent.trim()).toBe(game.i18n.format("spycraft.builder.continueLevelUp", { level: 2 }));
+		// A level taken on the sheet meanwhile leaves the kept one behind.
+		await actor.update({ "system.advancement": [...actor.system._source.advancement, { class: actor.system.advancement[0].class, vitality: 3, attribute: "" }], "system.xp": 6000 });
+		AgentBuilder.open(actor, { mode: "level" });
+		const reopened = await levelWindowOf(actor);
+		expect(reopened.draft.level).toBe(3);
+		expect(reopened.draft.system.advancement[2].vitality).toBe(0);
+		await reopened.close();
+	}, BUILDING);
+
+	it("refuses a level without the XP, and enters an expert class only from Level 5 with its prerequisites (p29, p67)", async () => {
+		const { actor: early } = await soldierAt(1);
+		await early.update({ "system.xp": 2000 });
+		expect(AgentBuilder.levelRefusal(early)).toBe("xp");
+
+		const { actor, soldier } = await soldierAt(4);
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		await goTo(builder, "class");
+		const card = (name) => find(builder, `.spycraft-builder__card[data-name="${name}"]`);
+		// The Sniper wants Dex 15 and Marksmanship Basics this agent doesn't have.
+		expect(card("Sniper").querySelector("[data-action=chooseLevelClass]").disabled).toBe(true);
+		expect(card("Sniper").querySelector(".spycraft-warning-text")).toBeTruthy();
+		// A base class may be entered at any level; choosing the Soldier again gives it back up.
+		await redraw(builder, () => card("Scout").querySelector("[data-action=chooseLevelClass]").click());
+		const scout = builder.draft.items.find((item) => item.type === "class" && item.name === "Scout");
+		expect(builder.draft.system.advancement.at(-1).class).toBe(scout._id);
+		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
+		expect(builder.draft.system.advancement.at(-1).class).toBe(soldier.id);
+		expect(builder.draft.items.some((item) => item.name === "Scout")).toBe(false);
+		await builder.close();
 	}, BUILDING);
 });

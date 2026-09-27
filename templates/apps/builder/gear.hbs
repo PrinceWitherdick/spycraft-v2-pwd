@@ -1,9 +1,92 @@
 <section class="spycraft-panel">
-	<p>{{wealthLine}}</p>
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.wealth"}} <span class="spycraft-muted {{#if wealthOver}}spycraft-hint--bad{{/if}}">{{wealthLine}}</span></h3>
+	<div class="spycraft-builder__wealth">
+		{{#each wealthStats}}
+		<label>
+			<span>{{label}}</span>
+			<input type="number" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1">
+		</label>
+		{{/each}}
+	</div>
+	<p class="spycraft-hint">{{localize "spycraft.builder.wealthHint"}}</p>
 	<dl class="spycraft-builder__derived">
-		<div><dt>{{localize "spycraft.builder.gearPicks"}}</dt><dd>{{gearPicks}}</dd></div>
-		<div><dt>{{localize "spycraft.agent.missionCash"}}</dt><dd>{{cash}}</dd></div>
-		<div><dt>{{localize "spycraft.agent.vehicle"}}</dt><dd>{{vehicle}}</dd></div>
+		{{#each facts}}
+		<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+		{{/each}}
 	</dl>
-	<p class="spycraft-hint">{{localize "spycraft.builder.gearLater"}}</p>
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.personalGear"}}</h3>
+	<p class="{{#if possessionsOver}}spycraft-hint--bad{{else}}spycraft-hint{{/if}}">{{localize "spycraft.agent.possessions"}}: {{possessionLine}}</p>
+	<p class="{{#if vehiclesOver}}spycraft-hint--bad{{else}}spycraft-hint{{/if}}">{{vehicleLine}}</p>
+	{{#if personal.length}}
+	<ul class="spycraft-builder__owned">
+		{{#each personal}}
+		<li data-item-id="{{id}}">
+			<strong>{{name}}</strong>
+			<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{caliber}}</span>
+			{{#if vehicle}}
+			<select name="items.{{id}}.system.pick.source" aria-label="{{localize 'spycraft.builder.pickSource'}}: {{name}}">{{selectOptions @root.sourceOptions selected=source valueAttr="value" labelAttr="label"}}</select>
+			{{else}}
+			<span class="spycraft-muted">{{sourceLabel}}</span>
+			{{/if}}
+			<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>
+		</li>
+		{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.agent.noPossessionItems"}}</p>
+	{{/if}}
+	<p class="spycraft-hint">{{localize "spycraft.builder.possessionsGc"}}</p>
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.addGear"}}</h3>
+	<div class="spycraft-builder__filters">
+		<input type="search" data-gear-filter="search" value="{{filter.search}}" placeholder="{{localize 'spycraft.builder.searchGear'}}" aria-label="{{localize 'spycraft.builder.searchGear'}}" autocomplete="off">
+		<select data-gear-filter="category" aria-label="{{localize 'spycraft.builder.gearCategory'}}">{{selectOptions categoryOptions selected=filter.category valueAttr="value" labelAttr="label"}}</select>
+		<label><input type="checkbox" data-gear-filter="fits" {{checked filter.fits}}> {{localize "spycraft.builder.onlyFits"}}</label>
+	</div>
+	<table class="spycraft-table spycraft-builder__table spycraft-builder__gear">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.builder.item"}}</th>
+				<th scope="col">{{localize "spycraft.builder.gearCategory"}}</th>
+				<th scope="col">{{localize "spycraft.gearColumns.caliber"}}</th>
+				<th scope="col"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each catalog}}
+			<tr data-gear-row data-name="{{name}}" data-category="{{category}}" data-fits="{{fits}}" {{#if hidden}}hidden{{/if}}>
+				<th scope="row"><a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a></th>
+				<td>{{categoryLabel}}</td>
+				<td>{{caliberLabel}}</td>
+				<td>
+					<button type="button" class="spycraft-button" data-action="addGear" data-uuid="{{uuid}}" data-source="possession" data-tooltip="{{localize 'spycraft.builder.takePossession'}}">{{localize "spycraft.pickSources.possession"}}</button>
+					{{#if vehicle}}
+					<button type="button" class="spycraft-button" data-action="addGear" data-uuid="{{uuid}}" data-source="lifestyle" data-tooltip="{{localize 'spycraft.builder.takeVehicle'}}">{{localize "spycraft.agent.vehicle"}}</button>
+					{{/if}}
+				</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>
+
+{{#if creation}}
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.loadout.commonItems"}} <span class="spycraft-muted {{#if commonItemsOver}}spycraft-hint--bad{{/if}}">{{commonItemsLine}}</span></h3>
+	<string-tags name="system.gear.commonItems" value="{{commonItems}}" placeholder="{{localize 'spycraft.builder.addCommonItem'}}"></string-tags>
+	<p class="spycraft-hint">{{localize "spycraft.builder.commonItemsHint"}}</p>
+</section>
+{{/if}}
+
+<section class="spycraft-panel">
+	<dl class="spycraft-builder__derived">
+		<div><dt>{{localize "spycraft.loadout.carryingCapacity"}}</dt><dd class="{{#if encumbered}}spycraft-hint--bad{{/if}}">{{carryingLine}}</dd></div>
+		{{#if creation}}<div><dt>{{standing.label}}</dt><dd>{{standing.value}}</dd></div>{{/if}}
+	</dl>
+	<p class="spycraft-hint">{{localize "spycraft.builder.gearAfter"}}</p>
 </section>

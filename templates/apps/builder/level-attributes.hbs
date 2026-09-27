@@ -1,0 +1,28 @@
+{{!-- Table 1.3's attribute point, at Career Levels 4, 8, 12, 16 and 20 unless a campaign quality moves them (p29). --}}
+<section class="spycraft-panel spycraft-builder__form">
+	<label>
+		<span>{{localize "spycraft.builder.increaseAttribute"}}</span>
+		<select name="system.advancement.{{index}}.attribute">{{selectOptions attributeOptions selected=raised blank="—" valueAttr="value" labelAttr="label"}}</select>
+	</label>
+</section>
+<section class="spycraft-panel">
+	<table class="spycraft-table spycraft-builder__table">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.builder.attribute"}}</th>
+				<th scope="col">{{localize "spycraft.agent.score"}}</th>
+				<th scope="col">{{localize "spycraft.agent.modifier"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each attributes}}
+			<tr class="{{#if raised}}spycraft-builder__raised{{/if}}">
+				<th scope="row">{{label}}{{#if raised}} <i class="fa-solid fa-arrow-up" role="img" aria-label="{{localize 'spycraft.builder.raised'}}"></i>{{/if}}</th>
+				<td class="spycraft-strong">{{score}}</td>
+				<td class="spycraft-strong">{{mod}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	<p class="spycraft-hint">{{localize "spycraft.builder.increaseHint"}}</p>
+</section>

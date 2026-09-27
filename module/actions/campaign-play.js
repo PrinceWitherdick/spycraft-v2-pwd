@@ -380,6 +380,22 @@ export function mayGainLevel(actor) {
 }
 
 /**
+ * Roll a class's vitality die for a Career Level, into the chat log (p61).
+ * @param {Actor} actor
+ * @param {{name: string, system: {vitalityDie: number}}} cls The class, or its data.
+ * @param {number} careerLevel
+ * @returns {Promise<number>}
+ */
+export async function rollVitality(actor, cls, careerLevel) {
+	const roll = await new Roll(`1d${cls.system.vitalityDie}`).evaluate();
+	await roll.toMessage({
+		speaker: ChatMessage.getSpeaker({ actor }),
+		flavor: t("spycraft.agent.vitalityRoll", { name: cls.name, level: careerLevel })
+	});
+	return roll.total;
+}
+
+/**
  * The card state for a catch phrase, when the roller may utter one (p408).
  * @param {Actor} actor
  * @returns {{bonus: number, rounds: number}|null}

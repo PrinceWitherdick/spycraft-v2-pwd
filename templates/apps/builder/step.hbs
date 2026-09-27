@@ -3,6 +3,15 @@
 		<h2 class="spycraft-heading">{{stepTitle}}</h2>
 		<p class="spycraft-hint">{{stepHint}}</p>
 	</header>
+	{{#if banner}}
+	{{!-- Where the GM's review stands (module/actions/build-review.js). --}}
+	<div class="spycraft-builder__review" role="status">
+		<p><i class="fa-solid {{banner.icon}}" inert></i> {{banner.text}}</p>
+		{{#if banner.note}}
+		<blockquote>{{banner.note}}</blockquote>
+		{{/if}}
+	</div>
+	{{/if}}
 	{{#if issues.length}}
 	<ul class="spycraft-builder__issues" aria-label="{{localize 'spycraft.builder.issuesLabel'}}">
 		{{#each issues}}
@@ -12,5 +21,8 @@
 		{{/each}}
 	</ul>
 	{{/if}}
-	{{> (lookup this "partial")}}
+	{{!-- A build waiting for the GM can be read but not changed. --}}
+	<div class="spycraft-builder__content" {{#if locked}}inert{{/if}}>
+		{{> (lookup this "partial")}}
+	</div>
 </div>

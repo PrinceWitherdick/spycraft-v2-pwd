@@ -16,7 +16,13 @@
 			{{#each attributes}}
 			<tr>
 				<th scope="row">{{label}}</th>
-				<td><input type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="8" max="18" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
+				<td>
+					<div class="spycraft-builder__stepper">
+						<button type="button" data-action="adjustAttribute" data-key="{{key}}" data-change="-1" {{disabled atMin}} aria-label="{{localize 'spycraft.builder.lowerAttribute' attribute=label}}"><i class="fa-solid fa-minus" inert></i></button>
+						<input type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="{{min}}" max="{{max}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}">
+						<button type="button" data-action="adjustAttribute" data-key="{{key}}" data-change="1" {{disabled atMax}} aria-label="{{localize 'spycraft.builder.raiseAttribute' attribute=label}}"><i class="fa-solid fa-plus" inert></i></button>
+					</div>
+				</td>
 				<td>{{cost}}</td>
 				<td>{{talent}}</td>
 				<td>{{aging}}</td>

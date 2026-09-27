@@ -134,6 +134,14 @@ export function openWindow(id, { timeout } = {}) {
 	}, { message: `the ${id} window`, timeout });
 }
 
+// ---- The character builder ----
+
+/** Options for each builder test: the builder re-renders on every change, which is slow while other smoke runs share the machine. */
+export const BUILDING = { timeout: 240_000 };
+
+/** A builder window by id, once drawn. The first one reads the compendiums, which is slow on a busy machine. */
+export const builderWindow = (id) => openWindow(id, { timeout: 60_000 });
+
 /** Drop a document on an element, as a drag from the sidebar would. */
 export function drop(element, document) {
 	const transfer = new DataTransfer();

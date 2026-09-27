@@ -1,11 +1,18 @@
-import { AGENT_DETAILS, ATTRIBUTES, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
+import {
+	AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
+} from "../config.js";
+import { approveBuild, isPending, returnBuild, reviewOf, sendForReview, withdrawReview } from "../actions/build-review.js";
+import { activeCampaign } from "../actions/campaign.js";
+import { rollVitality } from "../actions/campaign-play.js";
 import { signed, t, warn } from "../i18n.js";
-import { tierRules } from "../rules/classes.js";
-import { pointBuyCost } from "../rules/core-tables.js";
+import { levelsLeft } from "../rules/campaign-qualities.js";
+import { canGainLevel, tierRules } from "../rules/classes.js";
+import { POINT_BUY_COST, pointBuyCost } from "../rules/core-tables.js";
 import {
 	CREATION_STEPS,
 	HEIGHT_DICE,
 	HEIGHT_WEIGHT,
+	LEVEL_STEPS,
 	RANDOM_AGE,
 	STARTING_LEVELS,
 	WEIGHT_DICE,
@@ -16,16 +23,21 @@ import {
 	creationSteps,
 	draftChanges,
 	heightAndWeight,
+	levelSteps,
+	levelUpRefusal,
 	mergedContact,
 	originFeatTree,
-	sizeForAge
+	sizeForAge,
+	startingXp
 } from "../rules/creation.js";
+import { PERSONAL_SOURCES, UPGRADE_TYPES, defaultPickCategory, possessionRoom } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { isOpenGrant } from "../rules/grants.js";
 import { standingKey } from "../rules/mission.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
-import { caliberNumeral } from "../rules/wealth.js";
+import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, safeSetting } from "../settings.js";
 import { featStatus, featTreeLabel } from "../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../sheets/grant-labels.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -39,8 +51,35 @@ const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applicat
  */
 export const DRAFT_FLAG = "draft";
 
+/** The flag that keeps a level being gained, in the same shape. */
+export const LEVEL_DRAFT_FLAG = "levelDraft";
+
 /** The shape of the draft kept; one in another shape is started again. */
 const DRAFT_VERSION = 2;
+
+/**
+ * The window's modes: building a new agent (Chapter 1's steps) or gaining one
+ * Career Level (p15, p29).
+ */
+export const BUILDER_MODES = Object.freeze(["create", "level"]);
+
+/** The steps whose level mode partial differs from creation's. */
+const LEVEL_PARTIALS = Object.freeze({ class: "level-class", attributes: "level-attributes" });
+
+/** Partials the steps share. */
+const SHARED_PARTIALS = Object.freeze(["class-card", "class-row"]);
+
+/** The scores the point buy prices (Table 1.1, p17). */
+const POINT_BUY_SCORES = Object.keys(POINT_BUY_COST).map(Number);
+const POINT_BUY_MIN = Math.min(...POINT_BUY_SCORES);
+const POINT_BUY_MAX = Math.max(...POINT_BUY_SCORES);
+
+/**
+ * The Career Level the GC starts new agents at (p29); the builder makes 0 or
+ * 1, and level mode the rest.
+ * @returns {number}
+ */
+export const startingLevelSetting = () => safeSetting(SETTINGS.startingLevel, 1);
 
 /** Each step's icon in the rail. */
 const STEP_ICONS = Object.freeze({
@@ -54,7 +93,8 @@ const STEP_ICONS = Object.freeze({
 	subplots: "fa-masks-theater",
 	derived: "fa-calculator",
 	description: "fa-id-card",
-	gear: "fa-toolbox"
+	gear: "fa-toolbox",
+	review: "fa-clipboard-check"
 });
 
 /** A step's status as the rail shows it. */
@@ -62,38 +102,58 @@ const STATUS_ICONS = Object.freeze({ done: "fa-circle-check", confirm: "fa-circl
 
 /**
  * @param {Actor} actor
- * @returns {string} The id of an agent's builder window.
+ * @param {string} [mode="create"] One of BUILDER_MODES.
+ * @returns {string} The id of an agent's builder or level-up window.
  */
-export const windowId = (actor) => `${SYSTEM_ID}-builder-${actor.id}`;
+export const windowId = (actor, mode = "create") => `${SYSTEM_ID}-${mode === "level" ? "level" : "builder"}-${actor.id}`;
+
+/**
+ * @param {User} user
+ * @returns {string} The id of the builder for a user's agent not created yet: one at a time.
+ */
+export const newWindowId = (user) => `${SYSTEM_ID}-builder-new-${user.id}`;
 
 /** The compendium each kind of choice comes from, and the index fields the window reads. */
 const CATALOG_PACKS = Object.freeze({
-	class: { pack: "classes", fields: ["system.tier", "system.vitalityDie", "system.skillPoints", "system.proficiencies"] },
-	talent: { pack: "talents", fields: [] },
-	specialty: { pack: "specialties", fields: [] },
+	class: { pack: "classes", fields: ["system.tier", "system.vitalityDie", "system.skillPoints", "system.proficiencies", "system.prerequisites"] },
+	talent: { pack: "talents", fields: ["system.description"] },
+	specialty: { pack: "specialties", fields: ["system.description"] },
 	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites"] }
 });
 
-/** Each compendium's entries, read once; a change to a compendium reads it again. */
+/**
+ * The compendiums Possessions and personal vehicles come from, and the index
+ * fields the gear step reads. Upgrades and ammunition cost upgrades, not
+ * picks (p214), so their compendium isn't offered.
+ */
+const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
+const GEAR_FIELDS = Object.freeze(["system.caliber", "system.category"]);
+
+/** The item types a pick buys. */
+const PICKED_TYPES = Object.freeze(GEAR_TYPES.filter((type) => !UPGRADE_TYPES.includes(type)));
+
+/** Each compendium's entries, by the compendium's name, read once; a change to a compendium reads it again. */
 const packCache = new Map();
 
 /**
- * A compendium's entries of an item type, sorted by name.
- * @param {string} type One of CATALOG_PACKS.
- * @returns {Promise<{uuid: string, name: string, img: string, system: object}[]>}
+ * A compendium's entries of some item types, sorted by name.
+ * @param {string} name The compendium's name, as packId takes it.
+ * @param {string[]} fields Index fields beyond the image.
+ * @param {string[]} types
+ * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object}[]>}
  */
-function packEntries(type) {
-	if (!packCache.has(type)) {
-		packCache.set(type, (async () => {
-			const pack = game.packs.get(packId(CATALOG_PACKS[type].pack));
+function packEntries(name, fields, types) {
+	if (!packCache.has(name)) {
+		packCache.set(name, (async () => {
+			const pack = game.packs.get(packId(name));
 			if (!pack) return [];
-			const index = await pack.getIndex({ fields: ["img", ...CATALOG_PACKS[type].fields] });
-			return [...index].filter((entry) => !entry.type || entry.type === type)
-				.map((entry) => ({ uuid: entry.uuid ?? pack.getUuid(entry._id), name: entry.name, img: entry.img, system: entry.system ?? {} }))
+			const index = await pack.getIndex({ fields: ["img", ...fields] });
+			return [...index].filter((entry) => types.includes(entry.type))
+				.map((entry) => ({ uuid: entry.uuid ?? pack.getUuid(entry._id), name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {} }))
 				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 		})());
 	}
-	return packCache.get(type);
+	return packCache.get(name);
 }
 
 /**
@@ -109,6 +169,22 @@ const newId = () => foundry.utils.randomID();
  */
 const modifierLabel = (key, value) => `${t(`spycraft.attributesAbbr.${key}`)} ${signed(value)}`;
 
+/** An input's path to a skill's ranks bought at one Career Level. */
+const RANKS_PATH = /^system\.skills\.(\w+)\.bought\.(\d+)$/;
+
+/**
+ * Record a skill's ranks bought at one Career Level, with 0 at the levels
+ * before it rather than holes.
+ * @param {{bought: (number|null)[]}} skill The draft's skill.
+ * @param {number} levelIndex
+ * @param {number} ranks
+ */
+function setRanks(skill, levelIndex, ranks) {
+	const bought = Array.from({ length: Math.max(skill.bought.length, levelIndex + 1) }, (_, index) => skill.bought[index] ?? 0);
+	bought[levelIndex] = ranks;
+	skill.bought = bought;
+}
+
 /**
  * Chapter 1's steps (p13–63) as a guided window for one agent. The draft
  * is the agent's source data, with items carrying ids of their own; it's
@@ -116,15 +192,33 @@ const modifierLabel = (key, value) => `${t(`spycraft.attributesAbbr.${key}`)} ${
  * the sheet would show. What the build changes is kept in a flag on the
  * agent, and Finish writes only that, so anything changed on the sheet
  * meanwhile stays.
+ *
+ * In level mode the same window gains the agent one Career Level (p15, p29):
+ * the draft is the agent with a new level at the end, and only the steps
+ * that level brings something to are shown.
+ *
+ * An agent not created yet, from the Actors directory's New agent, has its
+ * draft kept on the user instead, and a temporary Actor stands in for it
+ * until Finish creates it. A player's Finish sends the build to the GM
+ * (module/actions/build-review.js), who approves it in this same window or
+ * sends it back with a note.
  */
 export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/**
-	 * @param {Actor} actor
+	 * @param {Actor|null} actor Null for an agent not created yet.
 	 * @param {object} [options]
+	 * @param {string} [options.mode="create"] One of BUILDER_MODES.
+	 * @param {User} [options.user] Whose agent not created yet it is: the current user's by default.
 	 */
-	constructor(actor, options = {}) {
-		super({ ...options, id: windowId(actor) });
-		this.actor = actor;
+	constructor(actor, { mode = "create", user, ...options } = {}) {
+		const owner = actor ? null : (user ?? game.user);
+		super({ ...options, id: owner ? newWindowId(owner) : windowId(actor, mode) });
+		/** The user whose agent not created yet this is, whose flags keep the draft; null for an agent that exists. */
+		this.user = owner;
+		// Stands in for the agent until Finish creates it.
+		this.actor = actor ?? new Actor.implementation({ name: t("spycraft.builder.unnamed"), type: "agent" });
+		/** @type {"create"|"level"} */
+		this.mode = mode === "level" && actor ? "level" : "create";
 		/** Read from the agent before the first render (#loadDraft), since a kept draft's items may need fetching. */
 		this.draft = null;
 	}
@@ -138,8 +232,14 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			goStep: AgentBuilder.#onGoStep,
 			next: AgentBuilder.#onNext,
 			back: AgentBuilder.#onBack,
+			chooseOrigin: AgentBuilder.#onChooseOrigin,
 			chooseClass: AgentBuilder.#onChooseClass,
+			chooseLevelClass: AgentBuilder.#onChooseLevelClass,
+			rollLevelVitality: AgentBuilder.#onRollLevelVitality,
+			adjustAttribute: AgentBuilder.#onAdjustAttribute,
+			adjustSkill: AgentBuilder.#onAdjustSkill,
 			addFeat: AgentBuilder.#onAddFeat,
+			addGear: AgentBuilder.#onAddGear,
 			removeItem: AgentBuilder.#onRemoveItem,
 			viewItem: AgentBuilder.#onViewItem,
 			addContact: AgentBuilder.#onAddContact,
@@ -148,7 +248,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			removeForte: AgentBuilder.#onRemoveForte,
 			rollAge: AgentBuilder.#onRollAge,
 			rollHeight: AgentBuilder.#onRollHeight,
-			finish: AgentBuilder.#onFinish
+			finish: AgentBuilder.#onFinish,
+			withdraw: AgentBuilder.#onWithdraw,
+			sendBack: AgentBuilder.#onSendBack
 		}
 	};
 
@@ -158,10 +260,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		footer: { template: templatePath("apps/builder/footer.hbs") }
 	};
 
-	/** Each step's template, registered as a partial named `spycraft-builder-<step>`. */
-	static STEP_TEMPLATES = Object.freeze(Object.fromEntries(CREATION_STEPS.map((step) => [
-		`spycraft-builder-${step}`, templatePath(`apps/builder/${step}.hbs`)
-	])));
+	/** Each step's template, registered as a partial named `spycraft-builder-<name>`: both modes' steps, level mode's own (LEVEL_PARTIALS) and the shared ones. */
+	static STEP_TEMPLATES = Object.freeze(Object.fromEntries([...new Set([...CREATION_STEPS, ...LEVEL_STEPS, ...Object.values(LEVEL_PARTIALS), ...SHARED_PARTIALS])]
+		.map((step) => [`spycraft-builder-${step}`, templatePath(`apps/builder/${step}.hbs`)])));
 
 	/** The temporary Actor the draft is previewed as; rebuilt after each change. */
 	#preview = null;
@@ -174,6 +275,12 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** The feat list's filter, kept across renders. */
 	#featFilter = { search: "", tree: "", available: false };
+
+	/** What the gear step offers, loaded the first time it shows. */
+	#gear = null;
+
+	/** The gear list's filter, kept across renders: at first only what still fits. */
+	#gearFilter = { search: "", category: "", fits: true };
 
 	/** Whether the draft has changes not yet saved to the flag. */
 	#dirty = false;
@@ -204,36 +311,119 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	#sources = new Map();
 
 	/**
+	 * Level mode: the agent before the new level, as levelSteps reads it, and
+	 * the facts an expert class's prerequisites are checked against (p67).
+	 * @type {{careerLevel: number, warnings: object[], allowances: object, wealth: object, facts: object, rows: object[]}|null}
+	 */
+	#before = null;
+
+	/** The status last worked out, and the preview it was for. */
+	#statusCache = { preview: null, status: null };
+
+	/**
 	 * Open the builder for an agent, or bring it forward.
 	 * @param {Actor} actor
+	 * @param {object} [options]
+	 * @param {string} [options.mode="create"] One of BUILDER_MODES.
 	 */
-	static open(actor) {
-		const existing = foundry.applications.instances.get(windowId(actor));
-		return (existing ?? new this(actor)).render({ force: true });
+	static open(actor, { mode = "create" } = {}) {
+		const existing = foundry.applications.instances.get(windowId(actor, mode));
+		return (existing ?? new this(actor, { mode })).render({ force: true });
 	}
 
 	/**
-	 * Whether an agent has an unfinished build kept, without reading it.
-	 * @param {Actor} actor
+	 * Open the builder for a user's agent not created yet (the Actors
+	 * directory's New agent), or bring it forward. The GM opens a player's
+	 * this way to review it.
+	 * @param {User} [user] The current user by default.
+	 */
+	static openNew(user = game.user) {
+		const existing = foundry.applications.instances.get(newWindowId(user));
+		return (existing ?? new this(null, { user })).render({ force: true });
+	}
+
+	/**
+	 * Open the build kept on an agent or, for an agent not created yet, a user.
+	 * @param {Actor|User} holder
+	 */
+	static openFor(holder) {
+		return holder.documentName === "User" ? this.openNew(holder) : this.open(holder);
+	}
+
+	/**
+	 * The open window for the build kept on an agent or user, if there is one.
+	 * @param {Actor|User} holder
+	 * @returns {AgentBuilder|undefined}
+	 */
+	static windowFor(holder) {
+		return foundry.applications.instances.get(holder.documentName === "User" ? newWindowId(holder) : windowId(holder));
+	}
+
+	/**
+	 * @param {string} mode
+	 * @returns {string} The flag a mode's draft is kept in.
+	 */
+	static draftFlag(mode) {
+		return mode === "level" ? LEVEL_DRAFT_FLAG : DRAFT_FLAG;
+	}
+
+	/**
+	 * Whether an agent (or, for one not created yet, a user) has an unfinished
+	 * build or level kept, without reading it.
+	 * @param {Actor|User} holder
+	 * @param {string} [mode="create"]
 	 * @returns {boolean}
 	 */
-	static hasDraft(actor) {
-		return Boolean(actor.getFlag(SYSTEM_ID, DRAFT_FLAG));
+	static hasDraft(holder, mode = "create") {
+		return Boolean(holder.getFlag(SYSTEM_ID, this.draftFlag(mode)));
 	}
 
 	/**
-	 * The unfinished build kept on an agent, as #serialize wrote it.
-	 * @param {Actor} actor
+	 * The unfinished build (or level) kept on an agent or user, as #serialize wrote it.
+	 * @param {Actor|User} holder
+	 * @param {string} [mode="create"]
 	 * @returns {object|null}
 	 */
-	static savedDraft(actor) {
-		const text = actor.getFlag(SYSTEM_ID, DRAFT_FLAG);
+	static savedDraft(holder, mode = "create") {
+		const text = holder.getFlag(SYSTEM_ID, this.draftFlag(mode));
 		if (!text) return null;
 		try {
 			return JSON.parse(text);
 		} catch {
 			return null;
 		}
+	}
+
+	/**
+	 * Whether the sheet offers level mode: to a built agent, not one still in
+	 * the builder, below Career Level 20.
+	 * @param {Actor} actor
+	 * @returns {boolean}
+	 */
+	static offersLevelUp(actor) {
+		if (actor.type !== "agent" || this.isBlank(actor) || this.hasDraft(actor)) return false;
+		return this.hasDraft(actor, "level") || this.levelRefusal(actor) !== "maxLevel";
+	}
+
+	/**
+	 * Why an agent may not gain a Career Level now (p29, p409), or null.
+	 * @param {Actor} actor
+	 * @returns {string|null} One of LEVEL_REFUSALS.
+	 */
+	static levelRefusal(actor) {
+		const { careerLevel, xp, nextLevel, missionLevel } = actor.system;
+		return levelUpRefusal({ careerLevel, xp, nextXp: nextLevel.xp, levelsLeft: levelsLeft(activeCampaign(), careerLevel, missionLevel ?? null) });
+	}
+
+	/**
+	 * Whether an agent still has levels to gain before the first mission, in a
+	 * game the GC starts above Level 1 (p29). They come one at a time.
+	 * @param {Actor} actor
+	 * @returns {boolean}
+	 */
+	static belowStartingLevel(actor) {
+		const { careerLevel, missionLevel } = actor.system;
+		return careerLevel >= 1 && careerLevel < startingLevelSetting() && missionLevel == null && !this.levelRefusal(actor);
 	}
 
 	/**
@@ -253,11 +443,16 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * since joins the draft.
 	 */
 	async #loadDraft() {
-		const saved = AgentBuilder.savedDraft(this.actor);
-		const kept = saved?.version === DRAFT_VERSION ? saved : null;
+		const saved = AgentBuilder.savedDraft(this.holder, this.mode);
+		const source = this.actor.toObject();
+		// An agent not created yet starts with no name, so the Concept step asks for one.
+		if (this.user) source.name = "";
+		// A level kept for a Career Level the agent has since gained (or lost) on the sheet is started again.
+		const level = source.system.advancement.length + 1;
+		const current = saved?.version === DRAFT_VERSION && (this.mode === "create" || saved.level === level);
+		const kept = current ? saved : null;
 		// A draft in an older shape is started again, and replaced when the window closes.
 		this.#dirty = Boolean(saved) && !kept;
-		const source = this.actor.toObject();
 		// The agent's items when the draft was kept, and what the build did with each.
 		const earlier = new Set(kept?.base ?? []);
 		const entries = new Map((kept?.items ?? []).map((entry) => [entry._id, entry]));
@@ -281,11 +476,39 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 		this.draft = {
 			name: kept?.name ?? source.name,
-			startingLevel: kept?.startingLevel ?? 1,
-			step: kept?.step ?? CREATION_STEPS[0],
+			// The builder makes Level 0 or 1 (p29); a game the GC starts higher goes on in level mode.
+			startingLevel: kept?.startingLevel ?? Math.min(1, startingLevelSetting()),
+			step: kept?.step ?? (this.mode === "level" ? LEVEL_STEPS[0] : CREATION_STEPS[0]),
 			system: applyDraftChanges(source.system, kept?.system),
 			items
 		};
+		if (this.mode === "level") this.#startLevel(level, Boolean(kept));
+	}
+
+	/**
+	 * Level mode: remember the agent as it stands before the level, and add the
+	 * level itself to a new draft, in the class of the last level when it has
+	 * room (p29). Its vitality die is rolled in the window.
+	 * @param {number} level The Career Level being gained.
+	 * @param {boolean} kept Whether the draft already holds it.
+	 */
+	#startLevel(level, kept) {
+		const system = this.actor.system;
+		this.#before = {
+			careerLevel: system.careerLevel,
+			warnings: [...system.warnings],
+			allowances: foundry.utils.deepClone(system.allowances),
+			wealth: { ...system.wealth },
+			facts: foundry.utils.deepClone(system.prerequisiteFacts),
+			rows: this.#reviewRows(system)
+		};
+		this.draft.level = level;
+		if (kept) return;
+		const advancement = this.draft.system.advancement;
+		const last = this.draft.items.find((item) => item._id === advancement.at(-1)?.class);
+		const room = last && canGainLevel(advancement, last._id, last.system.tier).allowed;
+		// Kept with the first change, so a level only looked at leaves nothing behind.
+		advancement.push({ class: room ? last._id : "", vitality: 0, attribute: "" });
 	}
 
 	/**
@@ -295,10 +518,10 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @returns {object}
 	 */
 	#serialize() {
-		const { name, startingLevel, step, system, items } = this.draft;
+		const { name, startingLevel, level, step, system, items } = this.draft;
 		const saved = {
 			version: DRAFT_VERSION,
-			startingLevel,
+			...(this.mode === "level" ? { level } : { startingLevel }),
 			step,
 			base: [...this.#base],
 			system: draftChanges(this.#snapshot.system, system),
@@ -316,12 +539,63 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** @override */
 	get title() {
-		return t("spycraft.builder.title", { name: this.actor.name });
+		if (this.mode === "level") return t("spycraft.builder.levelTitle", { name: this.actor.name, level: this.actor.system.careerLevel + 1 });
+		if (!this.user) return t("spycraft.builder.title", { name: this.actor.name });
+		const name = this.draft?.name || t("spycraft.builder.unnamed");
+		// The GM looking at a player's agent not created yet.
+		if (this.user !== game.user) return t("spycraft.builder.review.title", { name, user: this.user.name });
+		return t("spycraft.builder.title", { name });
+	}
+
+	/** @returns {Actor|User} What the draft is kept on: the agent, or for one not created yet, the user. */
+	get holder() {
+		return this.user ?? this.actor;
+	}
+
+	/** @returns {object|null} The build's review by the GM (module/actions/build-review.js); level mode has none. */
+	get review() {
+		return this.mode === "create" ? reviewOf(this.holder) : null;
+	}
+
+	/** @returns {boolean} Whether the player's build is waiting for the GM, so it can't be changed until withdrawn. */
+	get locked() {
+		return this.mode === "create" && !game.user.isGM && isPending(this.holder);
+	}
+
+	/** @returns {boolean} Whether the GM is looking at a build a player has sent for approval. */
+	get reviewing() {
+		return this.mode === "create" && game.user.isGM && isPending(this.holder);
+	}
+
+	/** @returns {boolean} Whether this user may keep the draft where it's kept. */
+	get #canSave() {
+		if (this.locked) return false;
+		if (this.user) return game.users.has(this.user.id) && (game.user.isGM || this.user === game.user);
+		return this.actor.isOwner && game.actors.has(this.actor.id);
+	}
+
+	/** @returns {string[]} The steps shown: Chapter 1's, or those the new level brings something to. */
+	get steps() {
+		if (this.mode === "create") return CREATION_STEPS;
+		return this.draft ? this.status().order : LEVEL_STEPS;
 	}
 
 	/** @returns {string} The step showing. */
 	get step() {
-		return CREATION_STEPS.includes(this.draft?.step) ? this.draft.step : CREATION_STEPS[0];
+		const steps = this.steps;
+		return steps.includes(this.draft?.step) ? this.draft.step : steps[0];
+	}
+
+	/**
+	 * Where the build or level stands, step by step, worked out once per preview.
+	 * @returns {ReturnType<typeof creationSteps>|ReturnType<typeof levelSteps>}
+	 */
+	status() {
+		const preview = this.preview;
+		if (this.#statusCache.preview !== preview) {
+			this.#statusCache = { preview, status: this.mode === "level" ? this.levelStatus() : this.creationStatus() };
+		}
+		return this.#statusCache.status;
 	}
 
 	/**
@@ -358,8 +632,46 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			name: this.draft.name,
 			talent: this.#draftItems("talent").length > 0,
 			specialty: this.#draftItems("specialty").length > 0,
-			startingLevel: this.draft.startingLevel
+			startingLevel: this.draft.startingLevel,
+			// Shoe string gives every new agent a Debt Subplot (p410).
+			debt: activeCampaign().debtSubplot ? this.#draftItems("subplot").some((item) => item.system?.kind === "debt") : null
 		});
+	}
+
+	/**
+	 * Where the level being gained stands, step by step (p15).
+	 * @returns {ReturnType<typeof levelSteps>}
+	 */
+	levelStatus() {
+		const id = this.draft.system.advancement.at(-1)?.class;
+		const item = this.draft.items.find((entry) => entry._id === id && entry.type === "class");
+		const entry = item ? { name: item.name, ...this.#classEntry(item) } : { allowed: true };
+		return levelSteps({ agent: this.preview.system, before: this.#before, entry });
+	}
+
+	/**
+	 * Whether a class may take the level being gained (p29, p67): not past its
+	 * last level nor Career Level 20, and to enter it, the tier's first Career
+	 * Level (a base class first) and the prerequisites, met by the agent before
+	 * the level, since the class's own benefits can't qualify for it.
+	 * @param {{_id?: string, name: string, system: object, requirements?: object[]}} cls A class item's data, or a catalog entry.
+	 * @returns {{allowed: boolean, unmet: string[]}}
+	 */
+	#classEntry(cls) {
+		const before = this.draft.system.advancement.slice(0, -1);
+		const level = before.length + 1;
+		const { tier } = cls.system;
+		const rules = tierRules(tier);
+		const unmet = [];
+		const gain = canGainLevel(before, cls._id, tier);
+		if (!gain.allowed) unmet.push(t(`spycraft.builder.entry.${gain.reason}`, { max: gain.max }));
+		if (!cls._id || !before.some((entry) => entry.class === cls._id)) {
+			if (level === 1 && !rules.canBeFirst) unmet.push(t("spycraft.builder.entry.notFirst"));
+			else if (level < rules.minCareerLevel) unmet.push(t("spycraft.builder.entry.tooEarly", { level: rules.minCareerLevel }));
+			const requirements = cls.requirements ?? parsePrerequisites(cls.system.prerequisites ?? "");
+			if (rules.hasPrerequisites && requirements.length) unmet.push(...checkPrerequisites(requirements, this.#before.facts).unmet);
+		}
+		return { allowed: !unmet.length, unmet };
 	}
 
 	/**
@@ -368,6 +680,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @param {(draft: object) => void} change
 	 */
 	async #change(change) {
+		// A build waiting for the GM stays as it was sent.
+		if (this.locked) return warn("spycraft.builder.review.locked");
 		const before = foundry.utils.deepClone(this.draft);
 		change(this.draft);
 		this.#preview = null;
@@ -384,11 +698,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		await this.render();
 	}
 
-	/** Keep the draft on the agent for next time. */
+	/** Keep the draft on the agent (or the user) for next time. */
 	async #saveDraft() {
-		if (!this.#dirty || this.#finished || !this.draft || !this.actor.isOwner || !game.actors.has(this.actor.id)) return;
+		if (!this.#dirty || this.#finished || !this.draft || !this.#canSave) return;
 		this.#dirty = false;
-		const saving = this.actor.setFlag(SYSTEM_ID, DRAFT_FLAG, JSON.stringify(this.#serialize()));
+		const saving = this.holder.setFlag(SYSTEM_ID, AgentBuilder.draftFlag(this.mode), JSON.stringify(this.#serialize()));
 		this.#saving = saving;
 		try {
 			await saving;
@@ -397,20 +711,73 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 	}
 
+	/**
+	 * Read the draft again after another user changed it or its review: the
+	 * GM sending a build back, say, or the player withdrawing it. Changes not
+	 * yet saved in this window are kept instead.
+	 */
+	async reload() {
+		if (!this.#loading || this.#dirty || this.#finished) return this.render();
+		await this.#loading;
+		this.#loading = this.#loadDraft();
+		this.#preview = null;
+		return this.render();
+	}
+
+	/** Read the gear step's offer again after gear in a compendium or the world changed. */
+	gearChanged() {
+		this.#gear = null;
+		if (this.rendered && this.step === "gear") this.render();
+	}
+
 	/** Load what the window offers: the classes, Talents, Specialties and feats in the compendiums and the world. */
 	async #loadCatalog() {
 		const types = Object.keys(CATALOG_PACKS);
-		const packs = await Promise.all(types.map(packEntries));
+		const packs = await Promise.all(types.map((type) => packEntries(CATALOG_PACKS[type].pack, CATALOG_PACKS[type].fields, [type])));
 		const catalog = Object.fromEntries(types.map((type, index) => {
 			// Homebrew the GM has made in the world comes after the book's.
 			const world = game.items.filter((item) => item.type === type && item.visible)
 				.map((item) => ({ uuid: item.uuid, name: item.name, img: item.img, system: item.system }));
 			return [type, [...packs[index], ...world]];
 		}));
-		// A feat's prerequisites are read once, not on every render of the feats step.
-		catalog.feat = catalog.feat.map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));
+		// A feat's or expert class's prerequisites are read once, not on every render.
+		for (const type of ["feat", "class"]) {
+			catalog[type] = catalog[type].map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system.prerequisites ?? "") }));
+		}
 		catalog.featsByName = new Map(catalog.feat.map((entry) => [entry.name.toLowerCase(), entry]));
 		this.#catalog = catalog;
+	}
+
+	/**
+	 * What a pick buys, from the gear compendiums and then the world, read the
+	 * first time the gear step shows and again after that gear changes
+	 * (gearChanged). Vehicle weapons cost upgrades (p301).
+	 * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, caliberLabel: string,
+	 *   category: string, categoryLabel: string}[]>}
+	 */
+	#gearCatalog() {
+		this.#gear ??= (async () => {
+			const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, GEAR_FIELDS, PICKED_TYPES)));
+			const world = game.items.filter((item) => PICKED_TYPES.includes(item.type) && item.visible)
+				.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }));
+			return [...packs.flat(), ...world]
+				.filter((entry) => entry.system.caliber >= 1 && !(entry.type === "weapon" && entry.system.category === "vehicle"))
+				.map((entry) => {
+					const category = defaultPickCategory(entry.type, entry.system.category);
+					return {
+						uuid: entry.uuid,
+						name: entry.name,
+						type: entry.type,
+						vehicle: entry.type === "vehicle",
+						caliber: entry.system.caliber,
+						caliberLabel: caliberNumeral(entry.system.caliber),
+						category,
+						categoryLabel: category ? t(`spycraft.gearCategories.${category}`) : t("spycraft.builder.anyCategory")
+					};
+				})
+				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+		})();
+		return this.#gear;
 	}
 
 	/**
@@ -468,27 +835,33 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#loading ??= Promise.all([this.#loadDraft(), this.#loadCatalog()]);
 		await this.#loading;
 		const context = await super._prepareContext(options);
-		const status = this.creationStatus();
+		const status = this.status();
+		const steps = this.steps;
 		const step = this.step;
-		const index = CREATION_STEPS.indexOf(step);
+		const index = steps.indexOf(step);
 		const system = this.preview.system;
 		const [talent] = this.#draftItems("talent");
 		const [specialty] = this.#draftItems("specialty");
-		const [cls] = this.#draftItems("class");
+		const levelMode = this.mode === "level";
+		// Level mode's steps have their own titles and hints, and some their own partials.
+		const stepKey = levelMode ? "levelSteps" : "steps";
 		return Object.assign(context, {
 			step,
-			partial: `spycraft-builder-${step}`,
-			stepTitle: t(`spycraft.builder.steps.${step}.title`),
-			stepHint: t(`spycraft.builder.steps.${step}.hint`),
+			levelMode,
+			partial: `spycraft-builder-${levelMode ? (LEVEL_PARTIALS[step] ?? step) : step}`,
+			stepTitle: t(`spycraft.builder.${stepKey}.${step}.title`),
+			stepHint: t(`spycraft.builder.${stepKey}.${step}.hint`),
 			issues: status.steps[step].issues.map((issue) => ({
 				text: t(issue.key, issue.data),
 				blocking: issue.blocking,
 				icon: STATUS_ICONS[issue.blocking ? "blocked" : "confirm"]
 			})),
-			rail: CREATION_STEPS.map((key, number) => ({
+			stepsLabel: t(levelMode ? "spycraft.builder.levelStepsLabel" : "spycraft.builder.stepsLabel"),
+			rail: steps.map((key, number) => ({
 				key,
-				number,
-				label: t(`spycraft.builder.steps.${key}.title`),
+				// Chapter 1 numbers its steps from 0 (p14); a level's are counted from 1.
+				number: levelMode ? number + 1 : number,
+				label: t(`spycraft.builder.${stepKey}.${key}.title`),
 				icon: STEP_ICONS[key],
 				status: status.steps[key].status,
 				statusIcon: STATUS_ICONS[status.steps[key].status],
@@ -499,18 +872,50 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 				{ label: t("spycraft.agent.careerLevel"), value: system.careerLevel },
 				{ label: t("spycraft.agent.talent"), value: talent?.name ?? "—" },
 				{ label: t("spycraft.agent.specialty"), value: specialty?.name ?? "—" },
-				{ label: t("spycraft.agent.class"), value: cls?.name ?? "—" },
+				{ label: t(levelMode ? "spycraft.agent.classLevels" : "spycraft.agent.class"), value: this.#classLine() },
 				{ label: t("spycraft.agent.vitality"), value: system.vitality.max },
 				{ label: t("spycraft.agent.defense"), value: system.defense.total }
 			],
 			first: index === 0,
-			last: index === CREATION_STEPS.length - 1,
+			last: index === steps.length - 1,
 			blocking: status.blocking,
-			blockingLine: status.blocking ? t("spycraft.builder.blockingLine", { count: status.blocking }) : t("spycraft.builder.ready"),
+			// A build waiting for the GM says so in place of what it lacks.
+			blockingLine: this.locked ? t("spycraft.builder.review.waiting")
+				: status.blocking ? t(levelMode ? "spycraft.builder.levelBlockingLine" : "spycraft.builder.blockingLine", { count: status.blocking })
+					: t("spycraft.builder.ready"),
 			canFinish: !status.blocking || game.user.isGM,
 			isGM: game.user.isGM,
+			...this.#approvalContext(),
 			...await this.#stepContext(step)
 		});
+	}
+
+	/**
+	 * The footer's Finish, and where the GM's review of a player's build stands
+	 * (module/actions/build-review.js). A player's Finish sends the build; the
+	 * GM's approves it.
+	 */
+	#approvalContext() {
+		const review = this.review;
+		const { locked, reviewing } = this;
+		const sends = this.mode === "create" && !game.user.isGM;
+		const finish = reviewing ? { label: t("spycraft.builder.review.approve"), icon: "fa-stamp" }
+			: sends ? { label: t("spycraft.builder.review.send"), icon: "fa-paper-plane" }
+				: { label: t("spycraft.builder.finish"), icon: "fa-flag-checkered" };
+		let banner = null;
+		if (review?.state === "pending") {
+			banner = {
+				icon: "fa-hourglass-half",
+				text: reviewing ? t("spycraft.builder.review.pendingLine", { user: game.users.get(review.user)?.name ?? "—" }) : t("spycraft.builder.review.waitingLine")
+			};
+		} else if (review?.state === "returned") banner = { icon: "fa-reply", text: t("spycraft.builder.review.returnedLine"), note: review.note };
+		return {
+			locked,
+			reviewing,
+			banner,
+			finishLabel: finish.label,
+			finishIcon: finish.icon
+		};
 	}
 
 	/**
@@ -519,6 +924,13 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @returns {Promise<object>}
 	 */
 	async #stepContext(step) {
+		if (this.mode === "level") {
+			switch (step) {
+				case "class": return this.#levelClassContext();
+				case "attributes": return this.#levelAttributesContext();
+				case "review": return this.#reviewContext();
+			}
+		}
 		switch (step) {
 			case "concept": return this.#conceptContext();
 			case "attributes": return this.#attributesContext();
@@ -534,6 +946,12 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 	}
 
+	/** @returns {string} The classes with levels, as the rail's summary shows them ("Soldier 2 / Scout 1" in level mode). */
+	#classLine() {
+		const classes = this.preview.system.classes.filter((cls) => cls.level > 0);
+		return classes.map((cls) => (this.mode === "level" ? `${cls.name} ${cls.level}` : cls.name)).join(" / ") || "—";
+	}
+
 	/** Step 0: who the agent is, whom they work for, and the level the game starts at (p14, p29). */
 	#conceptContext() {
 		const system = this.draft.system;
@@ -546,7 +964,10 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			isFaction: system.allegiance === "faction",
 			faction: system.faction,
 			startingLevel: this.draft.startingLevel,
-			levelOptions: STARTING_LEVELS.map((level) => ({ value: level, label: t(`spycraft.builder.startingLevels.${level}`) }))
+			levelOptions: STARTING_LEVELS.map((level) => ({ value: level, label: t(`spycraft.builder.startingLevels.${level}`) })),
+			// The level a game starts at is the GC's (p29).
+			levelLocked: !game.user.isGM,
+			startingLevelLine: startingLevelSetting() > 1 ? t("spycraft.builder.startingAbove", { level: startingLevelSetting() }) : ""
 		};
 	}
 
@@ -563,6 +984,10 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 					key,
 					label: t(`spycraft.attributes.${key}`),
 					base,
+					min: POINT_BUY_MIN,
+					max: POINT_BUY_MAX,
+					atMin: base <= POINT_BUY_MIN,
+					atMax: base >= POINT_BUY_MAX,
 					cost: pointBuyCost(base) ?? "—",
 					talent: attribute.talent ? signed(attribute.talent) : "",
 					aging: attribute.aging ? signed(attribute.aging) : "",
@@ -573,37 +998,39 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		};
 	}
 
-	/** Step 2: one Talent and one Specialty (p19–28), with the choices their grants leave open. */
+	/**
+	 * Step 2: one Talent and one Specialty (p19–28), every one a row with what
+	 * it gives, and the held one with the choices its grants leave open.
+	 */
 	async #originContext() {
 		const level = this.preview.system.careerLevel;
 		const halves = await Promise.all(ORIGIN_TYPES.map(async (type) => {
 			const [item] = this.#draftItems(type);
 			const source = item?._stats?.compendiumSource ?? "";
-			const options = this.#catalog[type].map((entry) => ({ value: entry.uuid, label: entry.name }));
-			// An origin from elsewhere (dropped on the sheet before) stays offered.
-			if (item && !options.some((option) => option.value === source)) options.unshift({ value: "", label: item.name });
-			return {
-				type,
-				label: t(`spycraft.agent.${type}`),
-				options,
-				selected: item ? source : "",
-				item: item && {
-					id: item._id,
-					name: item.name,
-					description: await this.#enrich(item._id, item.system.description),
-					source: item.system.source,
-					grants: item.system.grants.map((grant, index) => {
-						const open = isOpenGrant(grant);
-						return {
-							index,
-							summary: describeGrant(grant, Math.max(1, level)),
-							open,
-							choice: grant.choice,
-							choiceOptions: open ? grantChoiceOptions(grant.type) : []
-						};
-					})
-				}
+			const held = item && {
+				id: item._id,
+				name: item.name,
+				chosen: true,
+				description: await this.#enrich(item._id, item.system.description),
+				source: item.system.source,
+				grants: item.system.grants.map((grant, index) => {
+					const open = isOpenGrant(grant);
+					return {
+						index,
+						summary: describeGrant(grant, Math.max(1, level)),
+						open,
+						choice: grant.choice,
+						choiceOptions: open ? grantChoiceOptions(grant.type) : []
+					};
+				})
 			};
+			const rows = await Promise.all(this.#catalog[type].map(async (entry) => {
+				if (held && (entry.uuid === source || (!source && entry.name === item.name))) return { ...held, uuid: entry.uuid };
+				return { uuid: entry.uuid, name: entry.name, description: await this.#enrich(entry.uuid, entry.system.description) };
+			}));
+			// An origin from elsewhere (dropped on the sheet before) stays shown.
+			if (held && !rows.some((row) => row.chosen)) rows.unshift(held);
+			return { type, label: t(`spycraft.agent.${type}`), rows };
 		}));
 		return { halves };
 	}
@@ -629,16 +1056,19 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * The chosen class at Career Level 1: its first row, class skills and core ability.
+	 * The chosen class at a class level: that row of its table, class skills and
+	 * core ability.
 	 * @param {string} id
+	 * @param {number} [classLevel=1]
 	 */
-	async #chosenClassContext(id) {
+	async #chosenClassContext(id, classLevel = 1) {
 		const item = this.preview.items.get(id);
 		if (!item) return null;
 		const system = item.system;
-		const row = system.rows[0] ?? {};
+		const row = system.rows[classLevel - 1] ?? {};
 		const core = system.ability(system.coreAbility);
 		return {
+			rowCaption: t("spycraft.builder.classLevelRow", { level: classLevel }),
 			id,
 			name: item.name,
 			img: item.img,
@@ -657,7 +1087,133 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			abilities: row.abilities || "—",
 			classSkills: [...system.classSkills].map((key) => t(`spycraft.skills.${key}`)).sort().join(", "),
 			coreAbility: system.coreAbility,
+			core: Boolean(system.coreAbility),
 			coreDescription: await this.#enrich(`${id}.core`, core?.description)
+		};
+	}
+
+	/**
+	 * Level mode's class: the classes the level may go to (p29, p66–67), the
+	 * one chosen at its new class level, and its vitality die, rolled at every
+	 * level but the first (p61, p66).
+	 */
+	async #levelClassContext() {
+		const advancement = this.draft.system.advancement;
+		const index = advancement.length - 1;
+		const level = index + 1;
+		const entry = advancement[index];
+		const held = this.#draftItems("class");
+		const heldSources = new Set(held.flatMap((item) => [item._stats?.compendiumSource, item.name]).filter(Boolean));
+		const before = advancement.slice(0, -1);
+		const card = (cls, action) => {
+			const { allowed, unmet } = this.#classEntry(cls);
+			const classLevel = before.filter((other) => cls._id && other.class === cls._id).length + 1;
+			return {
+				...action,
+				name: cls.name,
+				img: cls.img,
+				tier: t(`spycraft.tiers.${cls.system.tier}`),
+				line: t("spycraft.builder.levelClassLine", {
+					level: classLevel,
+					die: cls.system.vitalityDie ?? "—",
+					points: cls.system.skillPoints ?? "—"
+				}),
+				allowed,
+				unmet: unmet.join("; "),
+				chosen: Boolean(cls._id) && entry.class === cls._id
+			};
+		};
+		// The classes the agent has, then those it may enter at this Career Level: a base class, an expert
+		// class from Level 5 (p67). One the agent has isn't offered again.
+		const heldCards = held.map((item) => card(item, { classId: item._id }));
+		const newCards = this.#catalog.class
+			.filter((entry) => !heldSources.has(entry.uuid) && !heldSources.has(entry.name))
+			.filter((entry) => level >= tierRules(entry.system.tier).minCareerLevel && (level > 1 || tierRules(entry.system.tier).canBeFirst))
+			.map((entry) => card(entry, { uuid: entry.uuid }));
+		const row = this.preview.system.levels[index];
+		const chosen = row && !row.missing ? await this.#chosenClassContext(row.classId, row.classLevel) : null;
+		const fragile = activeCampaign().fragile;
+		return {
+			level,
+			heldCards,
+			newCards,
+			chosen: chosen && {
+				...chosen,
+				// A class's core ability comes only with the agent's first base and first expert class (p28).
+				core: row.classLevel === 1 && this.preview.system.classes.find((cls) => cls.id === row.classId)?.core,
+				vitality: {
+					index,
+					first: row.first,
+					fixed: !row.first && fragile,
+					die: row.die,
+					roll: entry.vitality || "",
+					gained: row.vitality ?? "—"
+				}
+			}
+		};
+	}
+
+	/** Level mode's attribute point (Table 1.3, p29): +1 to any attribute. */
+	#levelAttributesContext() {
+		const system = this.preview.system;
+		const index = this.draft.system.advancement.length - 1;
+		const raised = this.draft.system.advancement[index].attribute;
+		return {
+			index,
+			raised,
+			attributeOptions: ATTRIBUTES.map((key) => ({ value: key, label: t(`spycraft.attributes.${key}`) })),
+			attributes: ATTRIBUTES.map((key) => {
+				const score = system.attributes[key].permanent;
+				return {
+					label: t(`spycraft.attributes.${key}`),
+					score,
+					mod: signed(system.attributes[key].permanentMod),
+					raised: key === raised
+				};
+			})
+		};
+	}
+
+	/**
+	 * The numbers the review sets side by side, before and after the level.
+	 * @param {object} system An agent's derived values.
+	 * @returns {{label: string, value: string}[]}
+	 */
+	#reviewRows(system) {
+		const row = (label, value) => ({ label: t(label), value: String(value) });
+		return [
+			row("spycraft.agent.careerLevel", system.careerLevel),
+			row("spycraft.agent.vitality", system.vitality.max),
+			row("spycraft.agent.wounds", system.wounds.max),
+			row("spycraft.agent.defense", system.defense.total),
+			row("spycraft.agent.initiative", signed(system.initiative.total)),
+			...Object.keys(SAVES).map((save) => row(`spycraft.saves.${save}`, signed(system.saves[save].total))),
+			row("spycraft.agent.bab", signed(system.bab)),
+			row("spycraft.agent.knowledge", signed(system.knowledge)),
+			row("spycraft.agent.request", signed(system.request)),
+			row("spycraft.agent.gearCheck", signed(system.gearCheck)),
+			row("spycraft.agent.actionDice", `${system.actionDice.count}d${system.actionDice.die}`),
+			row("spycraft.agent.maxRanksShort", system.maxRanks),
+			row("spycraft.agent.wealth", system.wealth.total),
+			row("spycraft.builder.gearPicks", system.gearPicks || "—"),
+			row("spycraft.builder.subplotsAllowed", system.allowances.subplots)
+		];
+	}
+
+	/** Level mode's review: the agent before and after the level, and the class abilities it brings. */
+	#reviewContext() {
+		const system = this.preview.system;
+		const after = this.#reviewRows(system);
+		const row = system.levels.at(-1);
+		const item = row && !row.missing ? this.preview.items.get(row.classId) : null;
+		return {
+			rows: after.map((entry, index) => {
+				const before = this.#before.rows[index]?.value ?? "—";
+				return { ...entry, before, changed: before !== entry.value };
+			}),
+			abilities: item ? (item.system.rows[row.classLevel - 1]?.abilities || "—") : "—",
+			className: item ? `${item.name} ${row.classLevel}` : "—",
+			nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 		};
 	}
 
@@ -666,6 +1222,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const system = this.preview.system;
 		const draft = this.draft.system;
 		const hasLevel = system.careerLevel >= 1;
+		const levelIndex = this.#rankLevelIndex();
+		const levelRow = system.levels[levelIndex];
 		const contacts = this.#draftItems("contact").map((item) => ({
 			id: item._id,
 			name: item.name,
@@ -674,19 +1232,26 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}));
 		return {
 			hasLevel,
-			skillPointsLine: t("spycraft.agent.skillPoints", system.skillPoints),
-			skillPointsOver: system.skillPoints.remaining < 0,
+			levelIndex,
+			skillPointsLine: this.mode === "level" && levelRow
+				? t("spycraft.builder.levelSkillPointsLine", { level: levelRow.careerLevel, spent: levelRow.skillSpent, budget: levelRow.skillPoints })
+				: t("spycraft.agent.skillPoints", system.skillPoints),
+			skillPointsOver: (this.mode === "level" ? levelRow?.skillRemaining : system.skillPoints.remaining) < 0,
 			maxRanks: system.maxRanks,
 			skills: Object.entries(SKILLS).map(([key, config]) => {
 				const skill = system.skills[key];
+				const { bought, max } = this.#skillRanks(key);
 				return {
 					key,
 					label: t(`spycraft.skills.${key}`),
 					focus: config.focus,
 					classSkill: skill.classSkill,
 					cost: skill.cost,
-					bought: draft.skills[key].bought[0] ?? 0,
-					max: skill.maxRanks,
+					bought,
+					ranks: skill.ranks,
+					max,
+					atMin: !hasLevel || bought <= 0,
+					atMax: !hasLevel || bought >= max,
 					bonus: skill.bonuses.map(({ total }) => signed(total)).join("/"),
 					overMax: skill.overMax
 				};
@@ -725,6 +1290,24 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			}),
 			contacts
 		};
+	}
+
+	/** Ranks are bought at the Career Level being made, with its class's points (p66): Level 1 at creation. */
+	#rankLevelIndex() {
+		return this.mode === "level" ? this.draft.system.advancement.length - 1 : 0;
+	}
+
+	/**
+	 * A skill's ranks bought at the level being made, and the most it can take there:
+	 * no more than the maximum rank in all (Table 1.3), counting those bought before.
+	 * @param {string} key
+	 * @returns {{bought: number, max: number}}
+	 */
+	#skillRanks(key) {
+		const levelIndex = this.#rankLevelIndex();
+		const bought = this.draft.system.skills[key].bought;
+		const earlier = bought.slice(0, levelIndex).reduce((sum, ranks) => sum + (ranks ?? 0), 0);
+		return { bought: bought[levelIndex] ?? 0, max: Math.max(0, this.preview.system.skills[key].maxRanks - earlier) };
 	}
 
 	/**
@@ -875,15 +1458,85 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		};
 	}
 
-	/** Step 10: gear (Chapter 4) is chosen on the sheet once the agent is finished. */
-	#gearContext() {
+	/**
+	 * Step 10: gear at creation (p217–219): the Wealth split and what it
+	 * gives, Possessions and the Lifestyle's personal vehicle, personal Common
+	 * Items, the load carried, and the starting Reputation or Net Worth.
+	 */
+	async #gearContext() {
 		const system = this.preview.system;
+		const { wealth, loadout } = system;
+		const lang = game.i18n.lang;
+		const personal = this.preview.items.filter((item) => PERSONAL_SOURCES.includes(item.system.pick?.source));
+		const slots = loadout.possessions.slots;
+		const room = possessionRoom(slots, personal.filter((item) => item.system.pick.source === "possession").map((item) => item.system.caliber));
+		const { vehicles } = loadout;
+		const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
+		const filter = this.#gearFilter;
+		const catalog = (await this.#gearCatalog()).map((entry) => {
+			const fits = entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom);
+			return { ...entry, fits, hidden: !this.#gearShown({ ...entry, fits }, filter) };
+		});
+		const standing = standingKey(system.allegiance);
+		const { taken, allowed } = loadout.commonItems;
+		const fact = (label, value) => ({ label: t(label), value });
 		return {
-			wealthLine: t("spycraft.agent.wealthSummary", system.wealth),
-			gearPicks: system.gearPicks || "—",
-			cash: system.wealth.cash.toLocaleString(game.i18n.lang),
-			vehicle: caliberNumeral(system.wealth.vehicle)
+			// Personal Common Items and the starting Reputation or Net Worth come at creation only (p219).
+			creation: this.mode === "create",
+			wealthLine: t("spycraft.agent.wealthSummary", wealth),
+			wealthOver: wealth.unspent < 0,
+			wealthStats: WEALTH_STATS.map((key) => ({ key, label: t(`spycraft.wealth.${key}`), value: this.draft.system.wealth[key] })),
+			facts: [
+				fact("spycraft.agent.housing", t("spycraft.agent.housingValue", { count: wealth.housing })),
+				fact("spycraft.agent.appearance", signed(wealth.appearance)),
+				fact("spycraft.agent.vehicle", t("spycraft.agent.vehicleValue", { caliber: caliberNumeral(wealth.vehicle) })),
+				...(wealth.alternatives ? [fact("spycraft.agent.alternatives", t("spycraft.agent.alternativesValue", { count: wealth.alternatives }))] : []),
+				fact("spycraft.agent.possessions", wealth.possessionPicks),
+				fact("spycraft.agent.missionCash", `$${wealth.cash.toLocaleString(lang)}`),
+				fact("spycraft.builder.gearPicks", system.gearPicks || "—")
+			],
+			possessionLine: slots.map((slot) => t("spycraft.builder.possessionSlot", { caliber: caliberNumeral(slot.caliber), used: slot.used, count: slot.count }))
+				.join(" · "),
+			possessionsOver: loadout.possessions.unplaced > 0,
+			vehicleLine: t("spycraft.builder.vehicleLine", { held: vehicles.held, allowed: vehicles.allowed, caliber: caliberNumeral(vehicles.caliber) }),
+			vehiclesOver: vehicles.over > 0,
+			sourceOptions: PERSONAL_SOURCES.map((source) => ({ value: source, label: t(`spycraft.pickSources.${source}`) })),
+			personal: personal.sort((a, b) => b.system.caliber - a.system.caliber || a.name.localeCompare(b.name, lang)).map((item) => ({
+				id: item.id,
+				name: item.name,
+				img: item.img,
+				caliber: caliberNumeral(item.system.caliber),
+				source: item.system.pick.source,
+				sourceLabel: t(`spycraft.pickSources.${item.system.pick.source}`),
+				// A vehicle may be a Possession or the Lifestyle's personal vehicle.
+				vehicle: item.type === "vehicle"
+			})),
+			filter,
+			categoryOptions: [{ value: "", label: t("spycraft.builder.allCategories") },
+				...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: t(`spycraft.gearCategories.${letter}`) }))],
+			catalog,
+			commonItems: this.draft.system.gear.commonItems.join(","),
+			commonItemsLine: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
+			commonItemsOver: taken.creation > allowed.creation,
+			carryingLine: t("spycraft.loadout.carryingNow", {
+				weight: t("spycraft.loadout.weight", { weight: loadout.carrying.weight }),
+				load: t(`spycraft.loads.${loadout.carrying.load}`)
+			}),
+			encumbered: loadout.carrying.load !== "light",
+			standing: fact(`spycraft.agent.${standing}`, system[standing].toLocaleString(lang))
 		};
+	}
+
+	/**
+	 * Whether the gear list shows an entry under its filter.
+	 * @param {{name: string, category: string, fits: boolean}} entry
+	 * @param {{search: string, category: string, fits: boolean}} filter
+	 * @returns {boolean}
+	 */
+	#gearShown(entry, filter) {
+		if (filter.category && entry.category !== filter.category) return false;
+		if (filter.fits && !entry.fits) return false;
+		return !filter.search || entry.name.toLowerCase().includes(filter.search.toLowerCase());
 	}
 
 	/**
@@ -893,7 +1546,6 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	async #onInputChange(event) {
 		const input = event.target;
-		if (input.dataset.origin) return this.#chooseOrigin(input.dataset.origin, input.value);
 		if (input.dataset.toggleSet) return this.#toggleSet(input);
 		if (input.dataset.contactMerge) return this.#mergeContact(input);
 		const path = input.name;
@@ -905,12 +1557,14 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			if (input.hasAttribute("min")) value = Math.max(Number(input.min), value);
 			if (input.hasAttribute("max")) value = Math.min(Number(input.max), value);
 		} else if (input.tagName === "STRING-TAGS") value = [...(input.value ?? [])];
+		const ranks = path.match(RANKS_PATH);
 		await this.#change((draft) => {
 			const [head, id, ...rest] = path.split(".");
 			if (head === "items") {
 				const item = draft.items.find((entry) => entry._id === id);
 				if (item) foundry.utils.setProperty(item, rest.join("."), value);
-			} else foundry.utils.setProperty(draft, path, value);
+			} else if (ranks && ranks[1] in draft.system.skills) setRanks(draft.system.skills[ranks[1]], Number(ranks[2]), value);
+			else foundry.utils.setProperty(draft, path, value);
 			if (path === "startingLevel") this.#applyStartingLevel(draft);
 			if (path === "system.details.age") draft.system.size = sizeForAge(ageYears(draft.system.details.age), draft.system.size);
 		});
@@ -929,18 +1583,26 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * The feat list's search, tree and "only available" filter: rows are shown
-	 * or hidden in place, so typing keeps its focus.
+	 * The feat and gear lists' filters: rows are shown or hidden in place, so
+	 * typing keeps its focus.
 	 * @param {Event} event
 	 */
 	#onFilterInput(event) {
 		const input = event.target;
-		const key = input.dataset?.featFilter;
-		if (!key) return;
-		this.#featFilter[key] = input.type === "checkbox" ? input.checked : input.value;
-		for (const row of this.element.querySelectorAll("[data-feat-row]")) {
-			const { name, tree, met, taken } = row.dataset;
-			row.hidden = !this.#featShown({ name, tree, met: met === "true", taken: taken === "true" }, this.#featFilter);
+		const value = input.type === "checkbox" ? input.checked : input.value;
+		const { featFilter, gearFilter } = input.dataset ?? {};
+		if (featFilter) {
+			this.#featFilter[featFilter] = value;
+			for (const row of this.element.querySelectorAll("[data-feat-row]")) {
+				const { name, tree, met, taken } = row.dataset;
+				row.hidden = !this.#featShown({ name, tree, met: met === "true", taken: taken === "true" }, this.#featFilter);
+			}
+		} else if (gearFilter) {
+			this.#gearFilter[gearFilter] = value;
+			for (const row of this.element.querySelectorAll("[data-gear-row]")) {
+				const { name, category, fits } = row.dataset;
+				row.hidden = !this.#gearShown({ name, category, fits: fits === "true" }, this.#gearFilter);
+			}
 		}
 	}
 
@@ -977,12 +1639,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		});
 	}
 
-	/**
-	 * Take a Talent or Specialty, replacing the one held (p19).
-	 * @param {"talent"|"specialty"} type
-	 * @param {string} uuid Blank to keep the one held.
-	 */
-	async #chooseOrigin(type, uuid) {
+	/** Take a Talent or Specialty, replacing the one held (p19). */
+	static async #onChooseOrigin(_event, target) {
+		const { type, uuid } = target.dataset;
 		if (!uuid) return;
 		const data = await this.#sourceItem(uuid);
 		if (data?.type !== type) return;
@@ -996,11 +1655,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	static async #onNext() {
-		await this.#goTo(CREATION_STEPS[CREATION_STEPS.indexOf(this.step) + 1]);
+		await this.#goTo(this.steps[this.steps.indexOf(this.step) + 1]);
 	}
 
 	static async #onBack() {
-		await this.#goTo(CREATION_STEPS[CREATION_STEPS.indexOf(this.step) - 1]);
+		await this.#goTo(this.steps[this.steps.indexOf(this.step) - 1]);
 	}
 
 	/**
@@ -1008,10 +1667,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @param {string} step
 	 */
 	async #goTo(step) {
-		if (!CREATION_STEPS.includes(step)) return;
+		if (!this.steps.includes(step)) return;
 		this.draft.step = step;
 		// Kept with the next change, or on close, so moving between steps alone doesn't write to the agent.
-		this.#dirty = true;
+		// A draft this user can't keep, such as one waiting for the GM, isn't left needing a save.
+		if (this.#canSave) this.#dirty = true;
 		await this.render({ parts: ["rail", "step", "footer"] });
 		this.element.querySelector("[data-application-part=step]")?.scrollTo({ top: 0 });
 	}
@@ -1031,6 +1691,60 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * Level mode: put the new level in a class the agent has, or one it enters
+	 * (p29, p66). A class fetched for this level and then not taken goes again,
+	 * and the vitality die is rolled for the class chosen.
+	 */
+	static async #onChooseLevelClass(_event, target) {
+		const { uuid, classId } = target.dataset;
+		const data = classId ? null : await this.#sourceItem(uuid);
+		if (!classId && data?.type !== "class") return;
+		const id = classId || data._id;
+		const cls = data ?? this.draft.items.find((item) => item._id === id);
+		if (!cls || !this.#classEntry(cls).allowed) return;
+		await this.#change((draft) => {
+			const entry = draft.system.advancement.at(-1);
+			const previous = entry.class;
+			if (data) draft.items.push(data);
+			Object.assign(entry, { class: id, vitality: 0 });
+			const unused = previous && previous !== id && !this.#base.has(previous) && !draft.system.advancement.some((other) => other.class === previous);
+			if (unused) draft.items = draft.items.filter((item) => item._id !== previous);
+		});
+	}
+
+	/** Step 1's −/+ buttons: move a bought score one step, within the point buy's range (p17). */
+	static async #onAdjustAttribute(_event, target) {
+		const { key, change } = target.dataset;
+		if (!ATTRIBUTES.includes(key)) return;
+		await this.#change((draft) => {
+			const attribute = draft.system.attributes[key];
+			attribute.base = Math.clamp(attribute.base + Number(change), POINT_BUY_MIN, POINT_BUY_MAX);
+		});
+	}
+
+	/** Step 4's −/+ buttons: buy or refund one rank at the level being made, within its maximum (Table 1.3). */
+	static async #onAdjustSkill(_event, target) {
+		const { key, change } = target.dataset;
+		if (!(key in SKILLS) || this.preview.system.careerLevel < 1) return;
+		const levelIndex = this.#rankLevelIndex();
+		const { bought, max } = this.#skillRanks(key);
+		await this.#change((draft) => {
+			setRanks(draft.system.skills[key], levelIndex, Math.clamp(bought + Number(change), 0, max));
+		});
+	}
+
+	/** Level mode: roll the new level's vitality die into the chat log (p61, p66). */
+	static async #onRollLevelVitality() {
+		const count = this.draft.system.advancement.length;
+		const item = this.draft.items.find((entry) => entry._id === this.draft.system.advancement.at(-1)?.class);
+		if (!item) return;
+		const vitality = await rollVitality(this.actor, item, count);
+		await this.#change((draft) => {
+			draft.system.advancement[count - 1].vitality = vitality;
+		});
+	}
+
+	/**
 	 * Take a feat. One that fits a Specialty's "any … feat" not yet filled
 	 * fills it (p22–28); a feat the Specialty names needs nothing more, since
 	 * its prerequisites are waived on their own.
@@ -1041,6 +1755,21 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const filled = new Set(this.#draftItems("feat").map((feat) => feat.system.choiceTree).filter(Boolean));
 		const open = this.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
 		if (open.includes(data.system.tree)) data.system.choiceTree = data.system.tree;
+		await this.#change((draft) => {
+			draft.items.push(data);
+		});
+	}
+
+	/**
+	 * Take an item as a Possession (Table 4.2, p219) or, for a vehicle, as the
+	 * Lifestyle's personal vehicle (Table 4.1, p218).
+	 */
+	static async #onAddGear(_event, target) {
+		const { uuid, source } = target.dataset;
+		if (!PERSONAL_SOURCES.includes(source)) return;
+		const data = await this.#sourceItem(uuid);
+		if (!PICKED_TYPES.includes(data?.type)) return;
+		data.system.pick = { ...data.system.pick, source };
 		await this.#change((draft) => {
 			draft.items.push(data);
 		});
@@ -1122,15 +1851,20 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/**
 	 * Finish the build (p14): every step's requirements met, or the GM
-	 * overriding them, and the points left unspent confirmed.
+	 * overriding them, and the points left unspent confirmed. A player's build
+	 * then goes to the GM, whose Finish approves it (p55, p62–63).
 	 */
 	static async #onFinish() {
-		const status = this.creationStatus();
+		if (this.locked) return;
+		const levelMode = this.mode === "level";
+		// A level gained or lost on the sheet meanwhile leaves this one out of date; reopening starts it again.
+		if (levelMode && this.actor.system._source.advancement.length !== this.draft.level - 1) return warn("spycraft.builder.levelStale");
+		const status = this.status();
 		if (status.blocking) {
 			if (!game.user.isGM) return warn("spycraft.builder.blocked", { count: status.blocking });
 			const override = await DialogV2.confirm({
 				window: { title: t("spycraft.builder.finish") },
-				content: `<p>${t("spycraft.builder.overrideConfirm", { count: status.blocking })}</p>`
+				content: `<p>${t(levelMode ? "spycraft.builder.levelOverrideConfirm" : "spycraft.builder.overrideConfirm", { count: status.blocking })}</p>`
 			});
 			if (!override) return;
 		}
@@ -1138,22 +1872,70 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			const list = status.confirm.map((issue) => `<li>${t(issue.key, issue.data)}</li>`).join("");
 			const confirmed = await DialogV2.confirm({
 				window: { title: t("spycraft.builder.finish") },
-				content: `<p>${t("spycraft.builder.confirmIntro")}</p><ul>${list}</ul>`
+				content: `<p>${t(levelMode ? "spycraft.builder.levelConfirmIntro" : "spycraft.builder.confirmIntro")}</p><ul>${list}</ul>`
 			});
 			if (!confirmed) return;
 		}
+		// The GC approves every player's build (p55, p62–63). A level goes straight to the agent.
+		if (!levelMode && !game.user.isGM) return this.#submit();
+		// A new agent starts with the XP of the level the game starts at (p29): 1,000 at Level 1.
+		if (!levelMode) {
+			const xp = startingXp(this.draft.startingLevel < 1 ? 0 : Math.max(1, startingLevelSetting()), activeCampaign().xpScale);
+			this.draft.system.xp = Math.max(this.draft.system.xp, xp);
+		}
+		const review = this.review;
 		// Nothing saves the draft from here on, and a save already under way lands first.
 		this.#finished = true;
 		await this.#saving;
+		let actor;
 		try {
-			await this.#writeBuild();
+			actor = await this.#writeBuild();
 		} catch (error) {
 			this.#finished = false;
 			this.#dirty = true;
 			throw error;
 		}
 		await this.close();
-		this.actor.sheet.render(true);
+		actor.sheet.render(true);
+		const below = AgentBuilder.belowStartingLevel(actor);
+		// A player's build: they're told, and gain the levels after 1 themselves, from the Career tab.
+		if (review) return approveBuild(review, this.holder, actor, below ? startingLevelSetting() : 0);
+		// A game the GC starts above Level 1 goes on to the next level at once, one at a time (p15, p29).
+		if (below) AgentBuilder.open(actor, { mode: "level" });
+	}
+
+	/**
+	 * A player's finished build goes to the GM (module/actions/build-review.js),
+	 * kept as it stands. It can't be changed until the GM sends it back or the
+	 * player withdraws it.
+	 */
+	async #submit() {
+		this.#dirty = true;
+		await this.#saving;
+		await this.#saveDraft();
+		await sendForReview(this.holder, this.draft.name);
+		ui.notifications.info(t("spycraft.builder.review.sent", { name: this.draft.name }));
+		await this.close();
+	}
+
+	/** Take a build back from the GM, to change it. */
+	static async #onWithdraw() {
+		await withdrawReview(this.holder);
+		await this.render();
+	}
+
+	/** The GM sends a player's build back with a note saying what to change; the GM's own changes are kept with it. */
+	static async #onSendBack() {
+		const note = await DialogV2.prompt({
+			window: { title: t("spycraft.builder.review.sendBack") },
+			content: `<p>${t("spycraft.builder.review.noteHint")}</p><textarea name="note" rows="4"></textarea>`,
+			ok: { label: t("spycraft.builder.review.sendBack"), icon: "fa-solid fa-reply", callback: (_event, button) => button.form.elements.note.value }
+		});
+		if (note == null) return;
+		await this.#saving;
+		await this.#saveDraft();
+		await returnBuild(this.holder, note.trim());
+		await this.close();
 	}
 
 	/**
@@ -1163,8 +1945,10 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * ClassModel#_onDelete leaves them be. Then the items the build removed,
 	 * changed and made (the new ones with the draft ids the Career Levels
 	 * name), and last the kept draft.
+	 * @returns {Promise<Actor>} The agent written.
 	 */
 	async #writeBuild() {
+		if (this.user) return this.#createAgent();
 		const actor = this.actor;
 		const { items } = this.draft;
 		const saved = this.#serialize();
@@ -1181,19 +1965,41 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (changed.length) await actor.updateEmbeddedDocuments("Item", changed);
 		const added = items.filter((item) => !this.#base.has(item._id) && !actor.items.has(item._id));
 		if (added.length) await actor.createEmbeddedDocuments("Item", added, { keepId: true });
-		await actor.unsetFlag(SYSTEM_ID, DRAFT_FLAG);
+		await actor.unsetFlag(SYSTEM_ID, AgentBuilder.draftFlag(this.mode));
+		return actor;
+	}
+
+	/**
+	 * Create an agent not created yet, owned by the user whose build it is,
+	 * and clear the draft from their flags. Its items keep the draft's ids,
+	 * which the Career Levels name. A player with no character yet gets this
+	 * agent as theirs.
+	 * @returns {Promise<Actor>}
+	 */
+	async #createAgent() {
+		const { name, system, items } = this.draft;
+		const user = this.user;
+		const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+		const data = { name: name || t("spycraft.builder.unnamed"), type: "agent", system, items };
+		if (!user.isGM) data.ownership = { default: NONE, [user.id]: OWNER };
+		const actor = await Actor.implementation.create(data);
+		await user.unsetFlag(SYSTEM_ID, DRAFT_FLAG);
+		if (!user.isGM && !user.character) await user.update({ character: actor.id });
+		return actor;
 	}
 }
 
-/** Called during init: the step partials, closing an agent's builder when the agent goes, and forgetting changed compendiums. */
+/** Called during init: the step partials, closing an agent's builder when the agent goes, and forgetting changed compendiums and gear. */
 export async function registerAgentBuilder() {
 	Hooks.on("deleteActor", (actor) => {
-		foundry.applications.instances.get(windowId(actor))?.close();
+		for (const mode of BUILDER_MODES) foundry.applications.instances.get(windowId(actor, mode))?.close();
 	});
 	for (const hook of ["createItem", "updateItem", "deleteItem"]) {
 		Hooks.on(hook, (item) => {
-			if (!item.pack) return;
-			for (const [type, { pack }] of Object.entries(CATALOG_PACKS)) if (item.pack === packId(pack)) packCache.delete(type);
+			if (item.pack) for (const name of packCache.keys()) if (item.pack === packId(name)) packCache.delete(name);
+			// Open windows' gear steps read it again, whether it's a compendium's or the world's.
+			if (item.parent || !PICKED_TYPES.includes(item.type)) return;
+			for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder) app.gearChanged();
 		});
 	}
 	await foundry.applications.handlebars.loadTemplates(AgentBuilder.STEP_TEMPLATES);

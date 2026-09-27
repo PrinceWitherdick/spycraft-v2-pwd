@@ -1,0 +1,47 @@
+{{#if chosen}}
+<section class="spycraft-panel spycraft-builder__chosen" data-item-id="{{chosen.id}}">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{chosen.img}}" alt="">
+		<div class="spycraft-header__text">
+			<h3 class="spycraft-caption">{{chosen.name}} <span class="spycraft-muted">{{chosen.tier}}</span></h3>
+			<p><strong>{{localize "spycraft.builder.classSkills"}}</strong> {{chosen.classSkills}}</p>
+		</div>
+	</header>
+	{{> spycraft-builder-class-row}}
+	{{!-- Career Level 1 takes the die's maximum; every later level rolls it, even a new class's first (p61, p66). --}}
+	<div class="spycraft-builder__vitality">
+		<strong>{{localize "spycraft.builder.vitalityDie"}}</strong>
+		{{#if chosen.vitality.first}}
+		<span class="spycraft-muted">{{localize "spycraft.builder.vitalityMaximum" die=chosen.vitality.die}}</span>
+		{{else if chosen.vitality.fixed}}
+		<span class="spycraft-muted">{{localize "spycraft.builder.vitalityFixed"}}</span>
+		{{else}}
+		<input type="number" name="system.advancement.{{chosen.vitality.index}}.vitality" value="{{chosen.vitality.roll}}" min="0" max="{{chosen.vitality.die}}" step="1"
+			aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
+		<button type="button" class="spycraft-button" data-action="rollLevelVitality">
+			<i class="fa-solid fa-dice" inert></i> {{localize "spycraft.agent.rollVitality" die=chosen.vitality.die}}
+		</button>
+		{{/if}}
+		<span>{{localize "spycraft.builder.vitalityGained" value=chosen.vitality.gained}}</span>
+	</div>
+</section>
+{{/if}}
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.heldClasses"}}</h3>
+	{{#if heldCards.length}}
+	<ul class="spycraft-builder__cards">
+		{{#each heldCards}}{{> spycraft-builder-class-card}}{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.builder.noClassesYet"}}</p>
+	{{/if}}
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.newClasses"}}</h3>
+	<p class="spycraft-hint">{{localize "spycraft.builder.newClassesHint"}}</p>
+	<ul class="spycraft-builder__cards">
+		{{#each newCards}}{{> spycraft-builder-class-card}}{{/each}}
+	</ul>
+</section>

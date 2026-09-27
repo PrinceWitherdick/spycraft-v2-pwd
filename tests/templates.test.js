@@ -53,7 +53,7 @@ import {
 import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/contacts.js";
 import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
-import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
+import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 
 // The agent sheet's tabs; the sheet itself needs Foundry to import.
 const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
@@ -297,6 +297,12 @@ describe("localization", () => {
 		...CREATION_STEPS.flatMap((step) => under(`builder.steps.${step}`, ["title", "hint"])),
 		...under("builder.status", ["done", "confirm", "blocked"]),
 		...under("builder.startingLevels", STARTING_LEVELS),
+		// Level mode (module/apps/AgentBuilder.js).
+		...LEVEL_STEPS.flatMap((step) => under(`builder.levelSteps.${step}`, ["title", "hint"])),
+		...under("builder.levelRefusals", LEVEL_REFUSALS),
+		// canGainLevel's reasons, and the tier's entry rules (p29, p67).
+		...under("builder.entry", ["careerLevel", "classLevel", "notFirst", "tooEarly"]),
+		...under("settings.startingLevel", ["name", "hint"]),
 		...under("builder.ageCategories", AGE_CATEGORIES.map((category) => category.key)),
 		...under("builder.randomAge", Object.keys(RANDOM_AGE)),
 		...under("builder.rollHeight", Object.keys(HEIGHT_WEIGHT))

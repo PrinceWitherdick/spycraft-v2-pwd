@@ -1,7 +1,8 @@
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, weaponsOf } from "../actions/attack.js";
-import { activeQualityKeys } from "../actions/campaign.js";
-import { buyFeat, mayGainLevel } from "../actions/campaign-play.js";
+import { isPending } from "../actions/build-review.js";
+import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
+import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { AgentBuilder } from "../apps/AgentBuilder.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featStatus, featTreeLabel } from "./feat-labels.js";
@@ -100,6 +101,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			deleteForte: AgentSheet.#onDeleteForte,
 			respreadRanks: AgentSheet.#onRespreadRanks,
 			openBuilder: AgentSheet.#onOpenBuilder,
+			levelUp: AgentSheet.#onLevelUp,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -174,6 +176,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			classes,
 			hasAbilities: classes.some((cls) => cls.abilities.length),
 			levels: this.#levelsContext(),
+			levelUp: this.#levelUpContext(),
 			talent,
 			specialty,
 			origins: [
@@ -698,9 +701,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const drafted = AgentBuilder.hasDraft(this.actor);
 		return {
 			classLine,
-			build: this.isEditable && (drafted || AgentBuilder.isBlank(this.actor))
-				? t(drafted ? "spycraft.builder.continueBuild" : "spycraft.builder.build")
-				: "",
+			build: this.isEditable && (drafted || AgentBuilder.isBlank(this.actor)) ? this.#buildLabel(drafted) : "",
 			// The record sheet's Player Name: whoever owns the agent, the GM aside.
 			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
 			speed: t("spycraft.agent.feet", { value: system.speed }),
@@ -711,6 +712,45 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			levelEarned: system.nextLevel.earned,
 			warnings: system.warnings.map(({ key, data }) => t(key, data))
 		};
+	}
+
+	/**
+	 * The Build button's label: to start, to carry on, or for a build waiting
+	 * for the GM's approval (module/actions/build-review.js), to review it.
+	 * @param {boolean} drafted Whether a draft is kept on the agent.
+	 * @returns {string}
+	 */
+	#buildLabel(drafted) {
+		if (isPending(this.actor)) return t(game.user.isGM ? "spycraft.builder.review.open" : "spycraft.builder.review.waitingButton");
+		return t(drafted ? "spycraft.builder.continueBuild" : "spycraft.builder.build");
+	}
+
+	/**
+	 * The Career tab's Level up (module/apps/AgentBuilder.js, level mode): once
+	 * the XP is there and the levels allowed between missions aren't used up
+	 * (p29, p409). The GM may level an agent up regardless.
+	 * @returns {{label: string, hint: string, disabled: boolean}|null}
+	 */
+	#levelUpContext() {
+		const actor = this.actor;
+		if (!this.isEditable || !AgentBuilder.offersLevelUp(actor)) return null;
+		const next = actor.system.careerLevel + 1;
+		if (AgentBuilder.hasDraft(actor, "level")) return { label: t("spycraft.builder.continueLevelUp", { level: next }), hint: "", disabled: false };
+		const refusal = AgentBuilder.levelRefusal(actor);
+		const hint = refusal ? this.#levelRefusalText(refusal) : t("spycraft.builder.levelUpHint");
+		return { label: t("spycraft.builder.levelUp", { level: next }), hint, disabled: Boolean(refusal) && !game.user.isGM };
+	}
+
+	/**
+	 * Why the agent can't level up yet (AgentBuilder.levelRefusal), in words.
+	 * @param {string} refusal
+	 * @returns {string}
+	 */
+	#levelRefusalText(refusal) {
+		return t(`spycraft.builder.levelRefusals.${refusal}`, {
+			xp: this.actor.system.nextLevel.xp?.toLocaleString(game.i18n.lang) ?? "—",
+			count: activeCampaign().levelsBetweenMissions
+		});
 	}
 
 	/**
@@ -935,16 +975,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await this.actor.update({ "system.advancement": advancement });
 	}
 
-	/** Roll a class's vitality die for a level, into the chat log. */
-	async #rollVitality(item, careerLevel) {
-		const roll = await new Roll(`1d${item.system.vitalityDie}`).evaluate();
-		await roll.toMessage({
-			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-			flavor: t("spycraft.agent.vitalityRoll", { name: item.name, level: careerLevel })
-		});
-		return roll.total;
-	}
-
 	/** Take a level in a class, rolling its vitality unless it's Career Level 1. */
 	static async #onGainLevel(_event, target) {
 		const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
@@ -954,7 +984,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		if (!allowed) return warn(reason === "careerLevel" ? "spycraft.agent.maxCareerLevel" : "spycraft.agent.maxClassLevel", { name: item.name, max });
 		// Levels come between missions: 1, or 2 under fast growth (p29, p409).
 		if (!mayGainLevel(this.actor)) return;
-		const vitality = advancement.length ? await this.#rollVitality(item, advancement.length + 1) : 0;
+		const vitality = advancement.length ? await rollVitality(this.actor, item, advancement.length + 1) : 0;
 		advancement.push({ class: item.id, vitality, attribute: "" });
 		await this.#setAdvancement(advancement);
 	}
@@ -999,7 +1029,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const advancement = foundry.utils.deepClone(this.actor.system._source.advancement);
 		const item = this.actor.items.get(advancement[index]?.class);
 		if (!item) return;
-		advancement[index].vitality = await this.#rollVitality(item, index + 1);
+		advancement[index].vitality = await rollVitality(this.actor, item, index + 1);
 		await this.#setAdvancement(advancement);
 	}
 
@@ -1080,6 +1110,27 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** Open the character builder (p13–63). */
 	static #onOpenBuilder() {
 		AgentBuilder.open(this.actor);
+	}
+
+	/**
+	 * Gain a Career Level in the builder's level mode (p15, p29). A level
+	 * already begun carries on; otherwise the XP and the levels allowed
+	 * between missions must allow it, which the GM may go past.
+	 */
+	static async #onLevelUp() {
+		const actor = this.actor;
+		const refusal = AgentBuilder.hasDraft(actor, "level") ? null : AgentBuilder.levelRefusal(actor);
+		if (refusal === "maxLevel") return;
+		if (refusal) {
+			const text = this.#levelRefusalText(refusal);
+			if (!game.user.isGM) return ui.notifications.warn(text);
+			const override = await foundry.applications.api.DialogV2.confirm({
+				window: { title: t("spycraft.builder.levelUp", { level: actor.system.careerLevel + 1 }) },
+				content: `<p>${text}</p><p>${t("spycraft.builder.levelOverride")}</p>`
+			});
+			if (!override) return;
+		}
+		AgentBuilder.open(actor, { mode: "level" });
 	}
 
 	static async #onCreateItem(_event, target) {

@@ -4,6 +4,8 @@
  * CONFIG.queries or depend on who is logged in.
  */
 
+import { waitFor } from "./harness.js";
+
 /** The seeded player's user id (scripts/smoke.js). */
 export const PLAYER_ID = "smokePlayer00001";
 
@@ -35,7 +37,12 @@ export async function expectPlayerClean() {
 }
 
 /**
- * Give the player ownership of an actor.
+ * Give the player ownership of an actor, and wait until their page has it: the update reaches
+ * the GM's page first.
  * @param {Actor} actor
  */
-export const givePlayer = (actor) => actor.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+export async function givePlayer(actor) {
+	await actor.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+	if (typeof window.smokePlayer !== "function") return;
+	await waitFor(() => asPlayer((id) => game.actors.get(id)?.isOwner ?? false, actor.id), { message: "the player's page to own the actor" });
+}
