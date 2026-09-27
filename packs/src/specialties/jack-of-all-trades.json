@@ -25,12 +25,52 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
+				"type": "maxRank",
+				"key": "any",
+				"choice": "",
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "maxRank",
+				"key": "any",
 				"choice": "",
 				"value": 0,
-				"levels": "",
-				"text": "1 skill's maximum rank = career level + 4 (not cumulative with other max-rank boosts); 1 more skill at Career Levels 4, 8, 12, 16, 20"
+				"levels": "4",
+				"text": ""
+			},
+			{
+				"type": "maxRank",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "8",
+				"text": ""
+			},
+			{
+				"type": "maxRank",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "12",
+				"text": ""
+			},
+			{
+				"type": "maxRank",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "16",
+				"text": ""
+			},
+			{
+				"type": "maxRank",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "20",
+				"text": ""
 			}
 		]
 	},

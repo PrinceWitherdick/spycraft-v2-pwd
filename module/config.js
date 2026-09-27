@@ -154,6 +154,7 @@ export const INSIGHT_TARGETS = ["fortitude", "reflex", "will", "initiative", "kn
  * - `add`: how: "sum" by default; "best" where only the highest counts;
  *   "set" to collect keys; "list" to collect text.
  * - `anyPool`: a key of "any" is a pool of its own rather than a choice.
+ * - `limit`: optional text says which part of the skill the grant must go in.
  */
 export const GRANT_TYPES = {
 	attribute: { keys: "attribute", value: true, into: "attributes" },
@@ -166,6 +167,12 @@ export const GRANT_TYPES = {
 	threat: { keys: "skill", value: true, levels: true, into: "threat" },
 	// Focus grants may be spent in any focus skill, so "any" is a pool of its own.
 	focus: { keys: "focusSkill", value: true, into: "focuses", anyPool: true },
+	// A forte the origin names, such as Authority's in its Profession focus (p23): it takes none of the
+	// skill's focuses. Its text says which part of the skill it must go in, such as Pilot's air vehicles.
+	forte: { keys: "focusSkill", value: true, into: "fortes", limit: true },
+	// One skill's maximum rank rises by the value, not with other rises (Contract Professional, p24). A skill
+	// chosen from a later Career Level is its own grant, with a value of 0 and that level as its breakpoint.
+	maxRank: { keys: "skill", value: true, levels: true, into: "maxRank", add: "best" },
 	proficiency: { value: true, into: "proficiencies" },
 	defense: { value: true, into: "defense" },
 	speed: { value: true, into: "speed" },
@@ -176,6 +183,9 @@ export const GRANT_TYPES = {
 	wealth: { value: true, levels: true, into: "wealth" },
 	lifestyle: { value: true, levels: true, into: "lifestyle" },
 	possessions: { value: true, levels: true, into: "possessions" },
+	spendingCash: { value: true, levels: true, into: "spendingCash" },
+	// Acquaintance-grade contacts, which rise at Career Levels 6, 12 and 18 and may be merged at creation (p20).
+	contact: { value: true, into: "contacts" },
 	actionDice: { value: true, into: "actionDice" },
 	feat: { text: true, into: "feats", add: "list" },
 	note: { text: true, into: "notes", add: "list" }

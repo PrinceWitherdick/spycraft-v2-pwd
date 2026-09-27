@@ -49,9 +49,9 @@
 			<input type="hidden" name="system.grants.{{index}}.levels" value="{{levels}}">
 			{{/if}}
 
-			{{#if config.text}}
+			{{#if textLabel}}
 			<label class="spycraft-grant__wide">
-				<span>{{localize "spycraft.grants.text"}}</span>
+				<span>{{localize textLabel}}</span>
 				<input type="text" name="system.grants.{{index}}.text" value="{{text}}" autocomplete="off">
 			</label>
 			{{else}}

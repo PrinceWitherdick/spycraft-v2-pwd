@@ -25,12 +25,12 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
+				"type": "forte",
+				"key": "drive",
 				"choice": "",
-				"value": 0,
+				"value": 1,
 				"levels": "",
-				"text": "1 forte in Drive (Standard Ground Vehicles)"
+				"text": "Drive (Standard Ground Vehicles)"
 			},
 			{
 				"type": "insight",

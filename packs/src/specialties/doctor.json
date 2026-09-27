@@ -25,20 +25,20 @@
 				"text": ""
 			},
 			{
-				"type": "note",
+				"type": "contact",
 				"key": "",
 				"choice": "",
-				"value": 0,
+				"value": 1,
 				"levels": "",
-				"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+				"text": ""
 			},
 			{
-				"type": "note",
+				"type": "spendingCash",
 				"key": "",
 				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
 			}
 		]
 	},

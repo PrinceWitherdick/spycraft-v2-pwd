@@ -33,12 +33,12 @@
 				"text": "+20% Spending Cash (rounded up) when sacrificing Reputation, Net Worth, Reserve picks or Reserve Common Items"
 			},
 			{
-				"type": "note",
+				"type": "spendingCash",
 				"key": "",
 				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
 			}
 		]
 	},

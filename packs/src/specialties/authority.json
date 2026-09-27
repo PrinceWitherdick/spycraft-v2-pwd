@@ -25,20 +25,20 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
+				"type": "forte",
+				"key": "profession",
 				"choice": "",
-				"value": 0,
+				"value": 1,
 				"levels": "",
-				"text": "1 forte in the Profession focus from this Specialty"
+				"text": "the Profession focus from this Specialty"
 			},
 			{
-				"type": "note",
+				"type": "spendingCash",
 				"key": "",
 				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)"
+				"value": 1,
+				"levels": "4/8/12/16/20",
+				"text": ""
 			}
 		]
 	},

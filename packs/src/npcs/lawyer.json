@@ -132,12 +132,12 @@
 						"text": "Talented"
 					},
 					{
-						"type": "note",
+						"type": "contact",
 						"key": "",
 						"choice": "",
-						"value": 0,
+						"value": 1,
 						"levels": "",
-						"text": "1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)"
+						"text": ""
 					},
 					{
 						"type": "note",
@@ -148,12 +148,52 @@
 						"text": "Once per session: 1 Resources Request check costs no action die"
 					},
 					{
-						"type": "note",
-						"key": "",
+						"type": "maxRank",
+						"key": "any",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "maxRank",
+						"key": "any",
 						"choice": "",
 						"value": 0,
-						"levels": "",
-						"text": "1 skill's maximum rank = career level + 4 (not cumulative with other max-rank boosts); 1 more skill at Career Levels 4, 8, 12, 16, 20"
+						"levels": "4",
+						"text": ""
+					},
+					{
+						"type": "maxRank",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "8",
+						"text": ""
+					},
+					{
+						"type": "maxRank",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "12",
+						"text": ""
+					},
+					{
+						"type": "maxRank",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "16",
+						"text": ""
+					},
+					{
+						"type": "maxRank",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "20",
+						"text": ""
 					}
 				]
 			},

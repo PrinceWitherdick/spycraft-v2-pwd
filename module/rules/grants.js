@@ -86,6 +86,72 @@ export function extremeAttribute(which, scores) {
 }
 
 /**
+ * Whether a grant leaves its target to the player, such as "+1 to any
+ * attribute" (p19); its `choice` holds what they pick.
+ * @param {{type: string, key: string}} grant
+ * @returns {boolean}
+ */
+export function isOpenGrant({ type, key }) {
+	return Boolean(GRANT_TYPES[type]?.keys) && OPEN_KEYS.includes(key);
+}
+
+/**
+ * A grant with every field its record stores.
+ * @param {object} fields
+ * @returns {{type: string, key: string, choice: string, value: number, levels: string, text: string}}
+ */
+const grantRecord = ({ type, key = "", value = 0, levels = "", text = "" }) => ({ type, key, choice: "", value, levels, text });
+
+/**
+ * Origin benefits that were once written as notes, and the typed grants that
+ * replace them (p20–28): origin contacts, Spending Cash, fortes, and the
+ * raised maximum rank of Contract Professional and Jack-of-all-Trades (p24–25).
+ */
+const NOTE_UPGRADES = Object.freeze([
+	{
+		pattern: /^(\d+) acquaintance-grade contacts? \((?:each )?\+1 grade at Career Levels 6, 12, 18\)$/,
+		grants: (count) => [grantRecord({ type: "contact", value: Number(count) })]
+	},
+	{
+		pattern: /^\+(\d+) Spending Cash \(\+1 more at Career Levels ([\d, ]+)\)$/,
+		grants: (value, levels) => [grantRecord({ type: "spendingCash", value: Number(value), levels: parseLevels(levels).join("/") })]
+	},
+	{
+		// What follows "in" limits which part of the skill the forte goes in, such as Pilot's air vehicles.
+		pattern: /^1 forte in (.*\b(Cultures|Drive|Profession|Science)\b.*)$/,
+		grants: (limit, skill) => [grantRecord({ type: "forte", key: skill.toLowerCase(), value: 1, text: limit })]
+	},
+	{
+		pattern: /^1 skill's maximum rank = career level \+ 4 .*; 1 more skill at Career Levels ([\d, ]+)$/,
+		grants: (levels) => [
+			grantRecord({ type: "maxRank", key: "any", value: 1 }),
+			...parseLevels(levels).map((level) => grantRecord({ type: "maxRank", key: "any", value: 0, levels: String(level) }))
+		]
+	}
+]);
+
+/**
+ * Replace the notes a typed grant now covers. Anything else is kept as it is,
+ * so this is safe to run on grants already upgraded.
+ * @param {object[]} grants
+ * @returns {object[]} A new list, or the same one when nothing changed.
+ */
+export function upgradeOriginGrants(grants) {
+	let changed = false;
+	const upgraded = grants.flatMap((grant) => {
+		if (grant?.type !== "note") return [grant];
+		for (const { pattern, grants: make } of NOTE_UPGRADES) {
+			const match = pattern.exec(String(grant.text ?? "").trim());
+			if (!match) continue;
+			changed = true;
+			return make(...match.slice(1));
+		}
+		return [grant];
+	});
+	return changed ? upgraded : grants;
+}
+
+/**
  * @typedef {object} GrantTotals
  * @property {Record<string, number>} attributes   Adjustment per attribute.
  * @property {Record<string, number>} insight      Best insight bonus per target (a skill key or an INSIGHT_TARGETS entry).
@@ -94,6 +160,9 @@ export function extremeAttribute(which, scores) {
  * @property {Record<string, number>} resultCap    Result cap increase per skill.
  * @property {Record<string, number>} threat       Threat range increase per skill.
  * @property {Record<string, number>} focuses      Extra focuses per focus skill, or "any".
+ * @property {Record<string, number>} fortes       Fortes given per focus skill, which take none of its focuses.
+ * @property {Record<string, string[]>} forteLimits Which part of each focus skill those fortes must go in, as written.
+ * @property {Record<string, number>} maxRank      Maximum rank increase per skill; only the best counts.
  * @property {number} proficiencies
  * @property {number} defense
  * @property {number} speed
@@ -104,6 +173,8 @@ export function extremeAttribute(which, scores) {
  * @property {number} wealth
  * @property {number} lifestyle                    Bonus to the Lifestyle statistic (p217).
  * @property {number} possessions                  Bonus to the Possessions statistic (p217).
+ * @property {number} spendingCash                 Bonus to the Spending Cash statistic (p217).
+ * @property {number} contacts                     Acquaintance-grade contacts the origin brings (p20).
  * @property {number} actionDice
  * @property {string[]} feats                      Bonus feats, by name or tree.
  * @property {string[]} notes                      Benefits the sheet lists but doesn't apply.
@@ -119,7 +190,7 @@ export function extremeAttribute(which, scores) {
  * @returns {GrantTotals}
  */
 export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
-	const totals = { unchosen: 0 };
+	const totals = { unchosen: 0, forteLimits: {} };
 	for (const { into, add, keys } of Object.values(GRANT_TYPES)) {
 		totals[into] ??= add === "list" ? [] : add === "set" ? new Set() : keys ? {} : 0;
 	}
@@ -142,10 +213,13 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		if (config.keys === "attribute" && !target && (grant.key === "lowest" || grant.key === "highest")) {
 			target = extremeAttribute(grant.key, scores);
 		}
-		if (!target) totals.unchosen++;
-		else if (config.add === "set") total.add(target);
+		// A choice that brings nothing until a later Career Level can wait until then.
+		if (!target) {
+			if (!config.value || amount !== 0) totals.unchosen++;
+		} else if (config.add === "set") total.add(target);
 		else if (config.add === "best") total[target] = Math.max(total[target] ?? 0, amount);
 		else total[target] = (total[target] ?? 0) + amount;
+		if (config.limit && target && grant.text) (totals.forteLimits[target] ??= []).push(grant.text);
 	}
 	return totals;
 }

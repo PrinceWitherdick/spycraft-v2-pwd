@@ -54,8 +54,9 @@ export function describeGrant(grant, careerLevel) {
 		? t("spycraft.grants.risesEachLevel")
 		: breakpoints.length ? t("spycraft.grants.rises", { levels: breakpoints.join("/") }) : "";
 
-	const text = config.keys
+	let text = config.keys
 		? t(`spycraft.grants.describe.${grant.type}`, { amount: signed(amount), what })
 		: t(`spycraft.grants.describe.${grant.type}`, { amount: signed(amount) });
+	if (config.limit && grant.text) text = t("spycraft.grants.limited", { text, limit: grant.text });
 	return rises ? `${text} (${rises})` : text;
 }

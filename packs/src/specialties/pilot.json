@@ -25,12 +25,12 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
+				"type": "forte",
+				"key": "drive",
 				"choice": "",
-				"value": 0,
+				"value": 1,
 				"levels": "",
-				"text": "1 forte in your air vehicle Drive focus"
+				"text": "your air vehicle Drive focus"
 			},
 			{
 				"type": "insight",

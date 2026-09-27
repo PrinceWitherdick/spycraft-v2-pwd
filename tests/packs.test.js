@@ -11,7 +11,7 @@ import { ARMOR_SLOTS, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_
 import { CHECKS } from "../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
-import { grantKeys } from "../module/rules/grants.js";
+import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
@@ -250,6 +250,17 @@ describe("origins (p19–28)", () => {
 			if (config.text) expect(grant.text, `${doc.name}: ${grant.type}`).not.toBe("");
 			expect(grant.choice).toBe("");
 		}
+	});
+
+	it("write contacts, fortes, Spending Cash and raised maximum ranks as grants, not notes (p20–28)", () => {
+		const embedded = documents.npcs.flatMap((doc) => doc.items ?? []).filter((item) => ["talent", "specialty"].includes(item.type));
+		for (const doc of [...items("talents"), ...items("specialties"), ...embedded]) {
+			expect(upgradeOriginGrants(doc.system.grants), doc.name).toBe(doc.system.grants);
+		}
+		const contacts = (name) => totalGrants([...items("talents"), ...items("specialties")].find((doc) => doc.name === name).system.grants, 1).contacts;
+		expect(contacts("Shrewd")).toBe(2);
+		expect(contacts("Journalist")).toBe(2);
+		expect(contacts("Wanderer")).toBe(1);
 	});
 
 	it("give every Specialty a bonus feat (p23)", () => {

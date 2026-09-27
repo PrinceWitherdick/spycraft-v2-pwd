@@ -1,5 +1,6 @@
 import { CLASS_TIERS, FEAT_TREES, GRANT_TYPES, SKILLS, VITALITY_DICE } from "../config.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
+import { upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
 import { countField, htmlField, signedField, textField } from "./fields.js";
 
@@ -120,6 +121,16 @@ function grantsField() {
 export class OriginModel extends DescribedModel {
 	static defineSchema() {
 		return { ...super.defineSchema(), grants: grantsField() };
+	}
+
+	/**
+	 * Benefits that were notes before their grant types existed become typed
+	 * grants, on owned copies as well as the compendium's.
+	 * @override
+	 */
+	static migrateData(source) {
+		if (Array.isArray(source.grants)) source.grants = upgradeOriginGrants(source.grants);
+		return super.migrateData(source);
 	}
 
 	/**

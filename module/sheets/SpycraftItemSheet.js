@@ -19,7 +19,7 @@ import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/a
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
-import { OPEN_KEYS } from "../rules/grants.js";
+import { isOpenGrant } from "../rules/grants.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -389,8 +389,10 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				index,
 				typeOptions,
 				config,
+				// A feat's name or a note, or which part of a skill the grant must go in.
+				textLabel: config.limit ? "spycraft.grants.limit" : config.text ? "spycraft.grants.text" : "",
 				keyOptions: grantKeyOptions(grant.type),
-				open: config.keys && OPEN_KEYS.includes(grant.key),
+				open: isOpenGrant(grant),
 				choiceOptions: grantChoiceOptions(grant.type),
 				summary: describeGrant(grant, careerLevel)
 			};

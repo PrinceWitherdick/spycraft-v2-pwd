@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { extremeAttribute, grantKeys, grantTarget, parseLevels, scaledValue, totalGrants } from "../../module/rules/grants.js";
+import {
+	extremeAttribute, grantKeys, grantTarget, isOpenGrant, parseLevels, scaledValue, totalGrants, upgradeOriginGrants
+} from "../../module/rules/grants.js";
 
 describe("parseLevels", () => {
 	it("reads breakpoints however they're separated", () => {
@@ -31,6 +33,15 @@ describe("scaledValue (Table 1.2, p21)", () => {
 
 	it("leaves a flat grant alone", () => {
 		expect(scaledValue({ value: 5, levels: "" }, 20)).toBe(5);
+	});
+});
+
+describe("isOpenGrant", () => {
+	it("is open when a keyed grant leaves its target to the player", () => {
+		expect(isOpenGrant({ type: "attribute", key: "any" })).toBe(true);
+		expect(isOpenGrant({ type: "attribute", key: "lowest" })).toBe(true);
+		expect(isOpenGrant({ type: "attribute", key: "str" })).toBe(false);
+		expect(isOpenGrant({ type: "note", key: "any" })).toBe(false);
 	});
 });
 
@@ -118,6 +129,67 @@ describe("totalGrants", () => {
 		], 1);
 		expect(totals.feats).toEqual(["Any Gear feat"]);
 		expect(totals.notes).toEqual(["Once per session, re-roll a check"]);
+	});
+});
+
+describe("totalGrants: creation grants (p20–25)", () => {
+	it("keeps origin fortes, contacts, Spending Cash and raised maximum ranks", () => {
+		const totals = totalGrants([
+			{ type: "forte", key: "drive", value: 1 },
+			{ type: "contact", value: 2 },
+			{ type: "spendingCash", value: 1, levels: "4/8/12/16/20" },
+			{ type: "maxRank", key: "any", choice: "bluff", value: 1 },
+			{ type: "maxRank", key: "any", choice: "bluff", value: 0, levels: "4" }
+		], 4);
+		expect(totals).toMatchObject({ fortes: { drive: 1 }, contacts: 2, spendingCash: 2, maxRank: { bluff: 1 } });
+	});
+
+	it("waits for a choice that brings nothing until a later level", () => {
+		const later = { type: "maxRank", key: "any", choice: "", value: 0, levels: "4" };
+		expect(totalGrants([later], 3).unchosen).toBe(0);
+		expect(totalGrants([later], 4).unchosen).toBe(1);
+		// A class skill has no amount, so its choice is always due.
+		expect(totalGrants([{ type: "classSkill", key: "any", choice: "" }], 1).unchosen).toBe(1);
+	});
+});
+
+describe("upgradeOriginGrants", () => {
+	const note = (text) => ({ type: "note", key: "", choice: "", value: 0, levels: "", text });
+	const record = (fields) => ({ key: "", choice: "", value: 0, levels: "", text: "", ...fields });
+
+	it("turns contact, forte and Spending Cash notes into grants", () => {
+		expect(upgradeOriginGrants([
+			note("2 acquaintance-grade contacts (each +1 grade at Career Levels 6, 12, 18)"),
+			note("1 forte in your air vehicle Drive focus"),
+			note("+1 Spending Cash (+1 more at Career Levels 4, 8, 12, 16, 20)")
+		])).toEqual([
+			record({ type: "contact", value: 2 }),
+			record({ type: "forte", key: "drive", value: 1, text: "your air vehicle Drive focus" }),
+			record({ type: "spendingCash", value: 1, levels: "4/8/12/16/20" })
+		]);
+	});
+
+	it("keeps which part of the skill a forte must go in", () => {
+		const [forte] = upgradeOriginGrants([note("1 forte in Drive (Standard Ground Vehicles)")]);
+		expect(forte).toMatchObject({ type: "forte", key: "drive", text: "Drive (Standard Ground Vehicles)" });
+		expect(totalGrants([forte], 1).forteLimits).toEqual({ drive: ["Drive (Standard Ground Vehicles)"] });
+	});
+
+	it("gives the raised maximum rank one choice now and one at each later breakpoint", () => {
+		const grants = upgradeOriginGrants([note(
+			"1 skill's maximum rank = career level + 4 (not cumulative with other max-rank boosts); 1 more skill at Career Levels 4, 8, 12, 16, 20"
+		)]);
+		expect(grants.map(({ type, key, value, levels }) => [type, key, value, levels])).toEqual([
+			["maxRank", "any", 1, ""], ["maxRank", "any", 0, "4"], ["maxRank", "any", 0, "8"],
+			["maxRank", "any", 0, "12"], ["maxRank", "any", 0, "16"], ["maxRank", "any", 0, "20"]
+		]);
+	});
+
+	it("keeps other notes and grants, and returns the same list when nothing changes", () => {
+		const grants = [note("+20% Spending Cash (rounded up) when sacrificing Reputation"), { type: "speed", value: 5 }];
+		expect(upgradeOriginGrants(grants)).toBe(grants);
+		const upgraded = upgradeOriginGrants([note("1 acquaintance-grade contact (+1 grade at Career Levels 6, 12, 18)")]);
+		expect(upgradeOriginGrants(upgraded)).toBe(upgraded);
 	});
 });
 
