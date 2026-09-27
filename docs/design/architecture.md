@@ -1234,7 +1234,8 @@ keeps the written ones.
 - Some terms can't be checked (sneak attack dice, a Career Level 1 only feat after Level 1). They
   come back as `unknown` rather than failing.
 - **Feats:** a feat that a class or Specialty grants by name has its prerequisites waived (p173).
-  The player ticks `waived` on the owned feat, and the sheet stops warning about it.
+  One the Specialty names counts as waived on its own (M10). For one a class names, the player
+  ticks `waived` on the owned feat, and the sheet stops warning about it.
 - **Expert classes:** checked without the class's own BAB and Defense, since bonuses gained inside
   a class can't qualify for it (p66). The class's own skill ranks can't be told apart and still
   count. The Virtuoso's key skill depends on a choice made inside the class, so its description
@@ -1255,7 +1256,148 @@ keeps the written ones.
   - `bonus`: an untyped bonus to an insight target, which stacks (Brainy's Knowledge bonus, for
     example);
   - `lifestyle` and `possessions`: bonuses that raise those Wealth statistics.
+- M10 added `forte`, `contact`, `spendingCash` and `maxRank` (see "Character creation (M10)").
 - Benefits the sheet can't apply are `note` grants. Their text is in our own words.
+
+## Character creation (M10)
+
+A builder that walks Chapter 1's steps (p13–63). The rules it needs are built (phase 1), and so is
+the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
+
+**Decisions, taken from the book:**
+- **Starting level.** A game starts at Career Level 1, or at 0 for one about initial training
+  (p29); the book gives no other (`STARTING_LEVELS`). Later levels come through level mode, one at a
+  time with every choice a level brings made before the next (p15). The GM can run it level after
+  level to build a 'full' special NPC with the player rules (p454).
+- **The GC approves a player's build.** The GC must agree to every Interest (p55), may turn down
+  any Subplot (p55), and signs off on age and unusual height or weight (p62–63). A player's Finish
+  sends the build to the active GM, who approves it (creating or updating the agent, owned by the
+  player) or sends it back with a note. Players then need no permission to create actors, which
+  Foundry gives only to Assistant GMs and up by default.
+- **Strict, with a GM override.** A finished character meets every step's requirements (p14).
+  Finish refuses while `creationSteps` reports a blocking issue; the GM may finish anyway, since the
+  GC settles rules questions (p13).
+
+**Rules** (`module/rules/creation.js`, pure):
+- `checkPointBuy` (Table 1.1, p17).
+- `AGE_CATEGORIES` (Table 1.17) with `ageCategory` and `agingModifiers`; `ageYears` reads the first
+  number in the sheet's free-text age; `RANDOM_AGE` (p62). `sizeForAge` makes a child Small, and one
+  who stops being a child Medium again, leaving any other Size alone.
+- `HEIGHT_WEIGHT`, `HEIGHT_DICE`, `WEIGHT_DICE` and `heightAndWeight` (Table 1.18, p63).
+- `mergedContact` (p20): each acquaintance-grade contact merged in raises the grade by 1. Origin
+  contacts cost nothing and rise at Career Levels 6, 12 and 18. A Networking contact merged into an
+  origin contact is recorded as an improvement, which Networking pays for.
+- `levelGains`: what a Career Level brings at the campaign's pace (Table 1.3, p29): its XP, a feat,
+  an attribute point, a proficiency, an Interest, max ranks, action dice, Subplots, and the class
+  tiers it may go to.
+- `creationSteps`: each builder step (`CREATION_STEPS`, p14) as done, confirm or blocked, with its
+  issues.
+  - Each of the agent's warnings goes to its step (`WARNING_STEPS`) and blocks, except
+    `ranksWaiting` (`CONFIRMED_WARNINGS`): ranks a Level 0 agent has recorded for Level 1 are
+    allowed. Warnings about play (load, mission picks) only show on the review step.
+  - Choices not yet made block: the name, Talent, Specialty, the class for the starting level,
+    focuses (the four free ones and Int's), the origin's fortes, proficiencies, contacts from
+    Networking and the origin, feats, and more Subplots than allowed.
+  - Only confirmed: unspent point-buy, skill and Wealth points (the book says "may spend", p17, and
+    some can't be spent to the last point), and open Interests (a player may give one up, p55).
+
+**What `deriveAgent` gained:**
+- Class abilities' feats (`classFeats` in `module/rules/classes.js`). Each "Bonus feat" in a class's
+  table adds a feat choice. Smooth operator and black hat let the agent hold that many temporary
+  feats on top for a mission (p35, p37, p50). `allowances.feats` carries `classes` and `temporary`.
+- Warnings: `featsOver`, `interestsOver`, `originFeatMissing` (a feat the Specialty names isn't
+  owned), and, from the agent model, `originContactsOver`.
+- A feat the Specialty names counts as waived without the player ticking it (p23). A feat marked
+  waived that the Specialty doesn't name came from a class ability, so it isn't counted against the
+  feat choices.
+- `prerequisiteFacts`: what feats are checked against, so the builder can check feats not taken yet.
+- Table 1.17's modifiers, from `details.age` when it's plainly a number of years ("34", "about
+  45", "52 years old"; `ageYears`). Anything else, such as "born 1962", is a note and brings none.
+  The attributes carry them as `aging`, shown in the sheet's Age column.
+- Per skill: `maxRanks` with an origin's rise, and `fortesGranted`, `fortesOpen` and
+  `forteLimits` for focus skills. Each level row carries `maxBonus`, which `spendSkillPoints` and `distributeRanks` read.
+- The agent model adds `originContacts` (`{granted, held}`, counted by `originContactsHeld`).
+
+**New grant types** (`GRANT_TYPES` in `module/config.js`):
+- `forte`: a forte in a named focus skill, which takes none of its focuses (Authority, Hot Rodder,
+  Pilot, Sailor, Thrill-Seeker). Its text (`limit` in the config) says which part of the skill it
+  goes in, such as "your air vehicle Drive focus"; `totalGrants` collects it as `forteLimits`, and
+  the grant's summary and the builder show it. Nothing checks the forte's focus against it.
+- `contact`: acquaintance-grade contacts (14 origins).
+- `spendingCash`: raises the statistic, as `lifestyle` and `possessions` do (Authority, Doctor,
+  Financier).
+- `maxRank`: one skill's maximum rank +1, the best only (Contract Professional, Jack-of-all-Trades).
+  A skill picked from a later level is its own grant, worth 0 with that level as its breakpoint.
+  `totalGrants` asks for a choice only once it brings something.
+- `upgradeOriginGrants` (`module/rules/grants.js`) turns the notes these replace into grants. It
+  was run once over `packs/src` (Talents, Specialties and the origins the sample NPCs embed), and
+  `OriginModel.migrateData` runs it on owned copies, so agents made before get the grants too.
+
+**The builder** (`module/apps/AgentBuilder.js`, phase 2 built; the rest planned):
+- An ApplicationV2 per agent (the `FluidInitiativeApp` pattern) with three parts: a step rail with
+  each step's status and a short summary, the step showing, and a footer with Back, Next and
+  Finish. Each step is a partial, `templates/apps/builder/<step>.hbs`, registered as
+  `spycraft-builder-<step>`; only the step showing is prepared. Any step opens at any time, since
+  players may skip around (p14) and many choose a class first (p28).
+- The draft is `{name, startingLevel, step, system, items}`: the actor's source data, with items
+  carrying ids of their own. An input's `name` is its path in the draft, and `items.<id>.<path>`
+  reaches into one item. Each change rebuilds the preview, a temporary Actor, so the numbers and
+  warnings are the sheet's own; a change the data models refuse is undone.
+- Between sessions the draft is kept as JSON in the `draft` flag on the actor, saved two seconds
+  after the last change and when the window closes. Moving between steps alone doesn't save; the
+  step is kept with the next change or on close. The sheet only asks `hasDraft`, without parsing it.
+- The flag holds only what the build changed (`draftChanges` in `module/rules/creation.js`): the
+  changed paths of the actor's data, the ids of the actor's items (so one missing was removed),
+  each kept item's changes, each item fetched for the build as its UUID and its changes, and only
+  the items made in the window (contacts, Subplots) whole. Opening the builder rebuilds the draft
+  from the agent as it is now (`applyDraftChanges`), so anything changed on the sheet in the
+  meantime shows, and items added since join the draft. A draft in an older shape starts again.
+- The catalog (the compendiums' classes, Talents, Specialties and feats, then the world's) loads
+  once per window, the packs in parallel, and each feat's prerequisites are parsed then rather than
+  on every render. Descriptions are enriched once per item. Keeping it on the user, for an agent not
+  created yet, comes with the Actors directory's button (phase 5).
+- Finish refuses while `creationSteps` reports a blocking issue, except for the GM, who is asked to
+  confirm. Anything only confirmed (points left unspent, open Interests) is listed for the player to
+  confirm. Finish writes only what the build changed, so edits made on the sheet meanwhile stay.
+  The actor's changed data goes first, so the Career Levels no longer name a class about to go and
+  `ClassModel._onDelete` has nothing to take. Then it deletes the items the build removed, updates
+  those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
+  draft being saved again and waits for a save already under way.
+- What each step offers:
+  - **Concept:** name, code name, allegiance and Faction, campaign, and the starting level.
+    Choosing Level 0 takes away the class, its Career Level and the ranks bought with it.
+  - **Attributes:** bought scores 8–18, with each one's cost, the Talent's and age's changes, and
+    the point buy.
+  - **Origin:** a Talent and a Specialty from the compendiums or the world's items, with a select
+    for each grant whose key is open.
+  - **Class:** the base classes as cards. Taking one replaces any other and sets Career Level 1.
+    The chosen class shows its first row, class skills and core ability.
+  - **Skills:** Level 1's ranks, priced by the class; focuses and fortes; weapon proficiencies
+    (unticking one takes its forte too, on the sheet as well); and contacts. Each contact records how many origin and Networking contacts are merged into it
+    (`contactMerges` reads a contact back, `mergedContact` writes it).
+  - **Feats:** the feats taken, the Specialty's feat, and the compendium's feats with their
+    prerequisites checked against `prerequisiteFacts`. The search, tree and "only feats I can take"
+    filters hide rows in place, so typing keeps its focus. A feat that fits the Specialty's open
+    "any … feat" choice (`originFeatTree`) gets that `choiceTree`; a feat the Specialty names needs
+    nothing, since its prerequisites are waived on their own.
+  - **Interests, Subplots:** Interests as tags, and Subplot items with a name, kind and details.
+  - **Derived values:** the preview's statistics.
+  - **Description:** the details, with the random ages (p62) and Table 1.18's rolls. The age shows
+    its Table 1.17 category, and `sizeForAge` sets the Size.
+  - **Gear:** the Wealth and gear picks only. Choosing gear is phase 3.
+- Launch points: the Build (or Continue building) button on a new, empty agent's sheet, or one with
+  a saved draft. Planned: a New agent button on the Actors directory, and a Level up button on the
+  Career tab once the XP is there.
+
+**Readings of the book to know about:**
+- Table 1.17's modifiers count from Level 1, skill points included, as a Talent's do. The book
+  only says later changes to Int don't change skill points (p19), and the age a character starts
+  at isn't a later change. When an agent reaches a new age category in play, its modifiers reach
+  back to earlier levels too, since the sheet doesn't record when that happened.
+- A contact merged from origin contacts rises at Career Levels 6, 12 and 18 once, like any origin
+  contact, not once for each contact merged into it.
+- Children are Small (Table 1.17's note). The builder sets the Size when the age changes
+  (`sizeForAge`); `deriveAgent` doesn't, so an age typed on the sheet leaves the Size to the player.
 
 ## The in-app importer (M8, optional)
 

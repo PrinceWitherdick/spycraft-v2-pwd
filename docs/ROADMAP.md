@@ -159,5 +159,20 @@ The simplifications left for later are listed under "Organizations (M9)" in
 - New `subplot` and `contact` item types, Interests on rolls, and class portraits from the importer.
 - What's still left to the GM is listed under each section's "Known simplifications".
 
+## M10: Character creator (in progress)
+A guided builder that walks Chapter 1's steps (p13–63) and a level mode for each level gained.
+The design is under "Character creation (M10)" in `docs/design/architecture.md`.
+1. **Foundation** ✅: the creation rules (Tables 1.17–1.18, merged contacts, what each level brings,
+   each step's blocking and confirm-only issues), class bonus feats and temporary feats, the feat,
+   Interest, Specialty feat and origin contact warnings, the prerequisite facts, and typed grants for
+   origin fortes, contacts, Spending Cash and raised maximum ranks.
+2. **Builder at Levels 0–1** ✅ (to be checked in a Foundry world): Steps 0–9, Finish, and a Build
+   button on a new agent's sheet. The draft is kept on the agent until Finish, and the GM may finish
+   a build that still has requirements unmet.
+3. **Gear step**: Step 10, the Wealth split, Possessions and personal Common Items.
+4. **Level mode**: the starting-level setting and the Career tab's Level up.
+5. **Launch and approval**: the Actors directory button, the GM's approval of a player's build,
+   in-Foundry tests, and the docs.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
