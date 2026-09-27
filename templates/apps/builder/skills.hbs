@@ -1,0 +1,118 @@
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">
+		{{localize "spycraft.agent.skillsTitle"}}
+		<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}">{{localize "spycraft.agent.maxRanksShort"}} {{maxRanks}}</span>
+	</h3>
+	{{#if hasLevel}}
+	<p class="spycraft-summary {{#if skillPointsOver}}spycraft-hint--bad{{/if}}">{{skillPointsLine}}</p>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.builder.noSkillPoints"}}</p>
+	{{/if}}
+	<table class="spycraft-table spycraft-builder__table spycraft-builder__skills">
+		<thead>
+			<tr>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}">{{localize "spycraft.agent.classSkillShort"}}</th>
+				<th scope="col">{{localize "spycraft.agent.skill"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.builder.costHint'}}">{{localize "spycraft.agent.cost"}}</th>
+				<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
+				<th scope="col">{{localize "spycraft.agent.bonus"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each skills}}
+			<tr>
+				<td><span class="spycraft-tick{{#if classSkill}} spycraft-tick--on{{/if}}" role="img" aria-label="{{#if classSkill}}{{localize 'spycraft.agent.classSkill'}}{{else}}{{localize 'spycraft.agent.crossSkill'}}{{/if}}"></span></td>
+				<th scope="row">{{label}}{{#if focus}} <span class="spycraft-focus-mark" data-tooltip="{{localize 'spycraft.agent.focusSkillHint'}}"></span>{{/if}}</th>
+				<td>{{cost}}</td>
+				<td><input type="number" class="{{#if overMax}}spycraft-input--bad{{/if}}" name="system.skills.{{key}}.bought.0" value="{{bought}}" min="0" max="{{max}}" step="1" {{#unless @root.hasLevel}}disabled{{/unless}} aria-label="{{label}}: {{localize 'spycraft.agent.ranks'}}"></td>
+				<td class="spycraft-strong">{{bonus}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.focusesTitle"}} <span class="spycraft-muted">{{focusPoolLine}}</span></h3>
+	<p class="spycraft-hint">{{localize "spycraft.builder.focusHint"}}</p>
+	<div class="spycraft-focus-groups">
+		{{#each focusGroups}}
+		<section class="spycraft-focus-group">
+			<h4 class="spycraft-caption">{{label}} <span class="spycraft-muted">{{count}}</span></h4>
+			{{#if fortesLine}}<p class="spycraft-hint">{{fortesLine}}</p>{{/if}}
+			{{#if typed}}
+			<string-tags name="system.skills.{{key}}.focuses" value="{{typedValue}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
+			{{/if}}
+			<ul class="spycraft-tick-list spycraft-focus-list">
+				{{#each rows}}
+				<li class="spycraft-focus-row">
+					{{#if ../typed}}
+					<span class="spycraft-focus-row__name">{{name}}</span>
+					{{else}}
+					<label class="spycraft-focus-row__name"><input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}}> {{name}}</label>
+					{{/if}}
+					{{#if known}}
+					<a class="spycraft-icon" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.forteHint'}}" aria-label="{{name}}: {{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></a>
+					{{/if}}
+					{{#each fortes}}
+					<span class="spycraft-forte">
+						<input type="text" name="system.skills.{{../../key}}.fortes.{{index}}.detail" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" aria-label="{{../name}}: {{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
+						<a class="spycraft-icon" data-action="removeForte" data-skill="{{../../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>
+					</span>
+					{{/each}}
+				</li>
+				{{/each}}
+			</ul>
+		</section>
+		{{/each}}
+	</div>
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.proficiencies"}} <span class="spycraft-muted">{{proficiencyLine}}</span></h3>
+	<p class="spycraft-hint">{{localize "spycraft.builder.proficiencyHint"}}</p>
+	<ul class="spycraft-builder__proficiencies">
+		{{#each proficiencies}}
+		<li>
+			<label><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}}> {{label}}</label>
+			<label class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">
+				<input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} {{#unless taken}}{{#unless forte}}disabled{{/unless}}{{/unless}}> {{localize "spycraft.agent.forte"}}
+			</label>
+		</li>
+		{{/each}}
+	</ul>
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">
+		{{localize "spycraft.agent.contacts"}} <span class="spycraft-muted">{{contactLine}}</span>
+		<a class="spycraft-icon" data-action="addContact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>
+	</h3>
+	<p class="spycraft-hint">{{localize "spycraft.builder.contactHint"}}</p>
+	{{#if contacts.length}}
+	<table class="spycraft-table spycraft-builder__table">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.builder.contactName"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.builder.fromOriginHint'}}">{{localize "spycraft.builder.fromOrigin"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.builder.fromNetworkingHint'}}">{{localize "spycraft.builder.fromNetworking"}}</th>
+				<th scope="col">{{localize "spycraft.builder.grade"}}</th>
+				<th scope="col"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each contacts}}
+			<tr data-item-id="{{id}}">
+				<td><input type="text" name="items.{{id}}.name" value="{{name}}" autocomplete="off" aria-label="{{localize 'spycraft.builder.contactName'}}"></td>
+				<td><input type="number" data-contact-merge="origin" value="{{origin}}" min="0" max="4" step="1" aria-label="{{name}}: {{localize 'spycraft.builder.fromOrigin'}}"></td>
+				<td><input type="number" data-contact-merge="networking" value="{{networking}}" min="0" max="4" step="1" aria-label="{{name}}: {{localize 'spycraft.builder.fromNetworking'}}"></td>
+				<td>{{grade}}</td>
+				<td><a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}"><i class="fa-solid fa-trash" inert></i></a></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.agent.noContacts"}}</p>
+	{{/if}}
+</section>

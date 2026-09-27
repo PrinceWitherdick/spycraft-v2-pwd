@@ -1,0 +1,46 @@
+{{#if levelZero}}
+<section class="spycraft-panel">
+	<p>{{localize "spycraft.builder.levelZero"}}</p>
+</section>
+{{else}}
+{{#if chosen}}
+<section class="spycraft-panel spycraft-builder__chosen" data-item-id="{{chosen.id}}">
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{chosen.img}}" alt="">
+		<div class="spycraft-header__text">
+			<h3 class="spycraft-caption">{{chosen.name}} <span class="spycraft-muted">{{chosen.tier}}</span></h3>
+			<p>{{chosen.vitality}} · {{chosen.skillPoints}} · {{chosen.proficiencies}}</p>
+		</div>
+		<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}"><i class="fa-solid fa-trash" inert></i></a>
+	</header>
+	<table class="spycraft-table spycraft-builder__table">
+		<caption>{{localize "spycraft.builder.levelOneRow"}}</caption>
+		<thead><tr>{{#each chosen.row}}<th scope="col">{{label}}</th>{{/each}}</tr></thead>
+		<tbody><tr>{{#each chosen.row}}<td>{{value}}</td>{{/each}}</tr></tbody>
+	</table>
+	<p><strong>{{localize "spycraft.builder.abilities"}}</strong> {{chosen.abilities}}</p>
+	<p><strong>{{localize "spycraft.builder.classSkills"}}</strong> {{chosen.classSkills}}</p>
+	{{#if chosen.coreAbility}}
+	<p><strong>{{localize "spycraft.agent.core" name=chosen.coreAbility}}</strong></p>
+	{{#if chosen.coreDescription}}<div class="spycraft-builder__description">{{{chosen.coreDescription}}}</div>{{/if}}
+	{{/if}}
+</section>
+{{/if}}
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.baseClasses"}}</h3>
+	<ul class="spycraft-builder__cards">
+		{{#each classes}}
+		<li class="spycraft-builder__card{{#if chosen}} spycraft-builder__card--chosen{{/if}}">
+			<img src="{{img}}" alt="">
+			<div>
+				<a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a>
+				<small class="spycraft-muted">{{line}}</small>
+			</div>
+			<button type="button" class="spycraft-button" data-action="chooseClass" data-uuid="{{uuid}}" {{disabled chosen}}>
+				{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
+			</button>
+		</li>
+		{{/each}}
+	</ul>
+</section>
+{{/if}}

@@ -1,0 +1,31 @@
+<section class="spycraft-panel spycraft-builder__form">
+	<label>
+		<span>{{localize "spycraft.agent.characterName"}}</span>
+		<input type="text" name="name" value="{{name}}" autocomplete="off">
+	</label>
+	<label>
+		<span>{{localize "spycraft.agent.details.codeName"}}</span>
+		<input type="text" name="system.details.codeName" value="{{codeName}}" autocomplete="off">
+	</label>
+	{{!-- Faction agents track Reputation, Freelancers Net Worth (p14). --}}
+	<label>
+		<span>{{localize "spycraft.agent.allegiance"}}</span>
+		<select name="system.allegiance">{{selectOptions allegianceOptions selected=allegiance localize=true}}</select>
+	</label>
+	{{#if isFaction}}
+	<label data-tooltip="{{localize 'spycraft.agent.factionHint'}}">
+		<span>{{localize "spycraft.agent.faction"}}</span>
+		<input type="text" name="system.faction" value="{{faction}}" autocomplete="off">
+	</label>
+	{{/if}}
+	<label>
+		<span>{{localize "spycraft.agent.details.campaign"}}</span>
+		<input type="text" name="system.details.campaign" value="{{campaign}}" autocomplete="off">
+	</label>
+	{{!-- Level 1 as a rule, or 0 for a game about initial training (p29). --}}
+	<label>
+		<span>{{localize "spycraft.builder.startingLevel"}}</span>
+		<select name="startingLevel" data-dtype="Number">{{selectOptions levelOptions selected=startingLevel valueAttr="value" labelAttr="label"}}</select>
+	</label>
+	<p class="spycraft-hint">{{localize "spycraft.builder.startingLevelHint"}}</p>
+</section>

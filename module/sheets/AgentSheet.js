@@ -2,6 +2,7 @@ import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../acti
 import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel } from "../actions/campaign-play.js";
+import { AgentBuilder } from "../apps/AgentBuilder.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
@@ -98,6 +99,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			addForte: AgentSheet.#onAddForte,
 			deleteForte: AgentSheet.#onDeleteForte,
 			respreadRanks: AgentSheet.#onRespreadRanks,
+			openBuilder: AgentSheet.#onOpenBuilder,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -692,8 +694,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	#headerContext() {
 		const system = this.actor.system;
 		const classLine = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`).join(" / ");
+		// A new agent, or one part-built, is offered the builder (module/apps/AgentBuilder.js).
+		const drafted = AgentBuilder.hasDraft(this.actor);
 		return {
 			classLine,
+			build: this.isEditable && (drafted || AgentBuilder.isBlank(this.actor))
+				? t(drafted ? "spycraft.builder.continueBuild" : "spycraft.builder.build")
+				: "",
 			// The record sheet's Player Name: whoever owns the agent, the GM aside.
 			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
 			speed: t("spycraft.agent.feet", { value: system.speed }),
@@ -1068,6 +1075,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static async #onRollSubplot(_event, target) {
 		const item = this.#dossierItem(target);
 		if (item) await rollSubplot(item);
+	}
+
+	/** Open the character builder (p13–63). */
+	static #onOpenBuilder() {
+		AgentBuilder.open(this.actor);
 	}
 
 	static async #onCreateItem(_event, target) {

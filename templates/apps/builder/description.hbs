@@ -1,0 +1,30 @@
+<section class="spycraft-panel spycraft-builder__form">
+	{{#each details}}
+	<label>
+		<span>{{label}}</span>
+		<input type="text" name="system.details.{{key}}" value="{{value}}" autocomplete="off">
+	</label>
+	{{#if age}}
+	{{!-- Random ages (p62); Table 1.17's category and modifiers (p63). --}}
+	<div class="spycraft-builder__rolls">
+		{{#each @root.ages}}
+		<button type="button" class="spycraft-button" data-action="rollAge" data-formula="{{formula}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
+		{{/each}}
+		{{#if @root.ageLine}}<span class="spycraft-muted">{{@root.ageLine}}</span>{{/if}}
+	</div>
+	{{/if}}
+	{{#if height}}
+	{{!-- Table 1.18 (p63): a base height plus 2d12 inches, a base weight plus 2d4 × that roll. --}}
+	<div class="spycraft-builder__rolls">
+		{{#each @root.heightRolls}}
+		<button type="button" class="spycraft-button" data-action="rollHeight" data-gender="{{gender}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
+		{{/each}}
+	</div>
+	{{/if}}
+	{{/each}}
+	<label data-tooltip="{{localize 'spycraft.agent.sizeHint'}}">
+		<span>{{localize "spycraft.agent.size"}}</span>
+		<select name="system.size">{{selectOptions sizeOptions selected=size valueAttr="value" labelAttr="label"}}</select>
+	</label>
+	<p class="spycraft-hint">{{localize "spycraft.builder.descriptionGc"}}</p>
+</section>

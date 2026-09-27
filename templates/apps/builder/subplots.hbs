@@ -1,0 +1,25 @@
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">
+		{{localize "spycraft.agent.subplotsTitle"}} <span class="spycraft-muted">{{subplotLine}}</span>
+		<a class="spycraft-icon" data-action="addSubplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>
+	</h3>
+	{{#each subplots}}
+	<fieldset class="spycraft-builder__subplot" data-item-id="{{id}}">
+		<label>
+			<span>{{localize "spycraft.agent.subplot"}}</span>
+			<input type="text" name="items.{{id}}.name" value="{{name}}" autocomplete="off">
+		</label>
+		<label>
+			<span>{{localize "spycraft.builder.subplotKind"}}</span>
+			<select name="items.{{id}}.system.kind">{{selectOptions @root.kindOptions selected=kind valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		<label class="spycraft-builder__wide">
+			<span>{{localize "spycraft.builder.subplotDetails"}}</span>
+			<input type="text" name="items.{{id}}.system.details" value="{{details}}" autocomplete="off">
+		</label>
+		<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>
+	</fieldset>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.agent.noSubplots"}}</p>
+	{{/each}}
+</section>

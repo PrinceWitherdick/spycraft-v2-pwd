@@ -1,0 +1,16 @@
+<div class="spycraft-page spycraft-builder__page">
+	<header>
+		<h2 class="spycraft-heading">{{stepTitle}}</h2>
+		<p class="spycraft-hint">{{stepHint}}</p>
+	</header>
+	{{#if issues.length}}
+	<ul class="spycraft-builder__issues" aria-label="{{localize 'spycraft.builder.issuesLabel'}}">
+		{{#each issues}}
+		<li class="{{#if blocking}}spycraft-builder__issue--blocking{{else}}spycraft-builder__issue--confirm{{/if}}">
+			<i class="fa-solid {{icon}}" inert></i> {{text}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{> (lookup this "partial")}}
+</div>

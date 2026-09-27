@@ -1,0 +1,28 @@
+<div class="spycraft-builder__columns">
+	{{#each halves}}
+	<section class="spycraft-panel">
+		<h3 class="spycraft-caption">{{label}}</h3>
+		<select data-origin="{{type}}" aria-label="{{label}}">
+			{{selectOptions options selected=selected valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+		</select>
+		{{#if item}}
+		<div class="spycraft-builder__origin" data-item-id="{{item.id}}">
+			{{#if item.description}}<div class="spycraft-builder__description">{{{item.description}}}</div>{{/if}}
+			{{#if item.source}}<p class="spycraft-muted">{{item.source}}</p>{{/if}}
+			<ul class="spycraft-builder__grants">
+				{{#each item.grants}}
+				<li>
+					<span>{{summary}}</span>
+					{{#if open}}
+					<select name="items.{{../item.id}}.system.grants.{{index}}.choice" aria-label="{{summary}}">
+						{{selectOptions choiceOptions selected=choice valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+					</select>
+					{{/if}}
+				</li>
+				{{/each}}
+			</ul>
+		</div>
+		{{/if}}
+	</section>
+	{{/each}}
+</div>

@@ -558,6 +558,152 @@
       "agentTokensKept": "Agents' tokens are now linked to their sheets. {count} placed agent token(s) hold changes of their own and were left unlinked; link them from the token's configuration once those changes don't matter."
     },
     "builder": {
+      "title": "Build {name}",
+      "build": "Build",
+      "continueBuild": "Continue building",
+      "buildHint": "Make this agent step by step, as Chapter 1 does.",
+      "unnamed": "New agent",
+      "invalid": "That change isn't allowed, so it was undone.",
+      "stepsLabel": "Creation steps",
+      "issuesLabel": "What this step still needs",
+      "status": {
+        "done": "Done",
+        "confirm": "Done, with something to confirm",
+        "blocked": "Something still needs doing"
+      },
+      "steps": {
+        "concept": {
+          "title": "Concept",
+          "hint": "Settle who the agent is and whom they work for. A Faction agent tracks Reputation; a Freelancer tracks Net Worth."
+        },
+        "attributes": {
+          "title": "Attributes",
+          "hint": "Every score starts at 8. Spend the points to raise them, up to 18. The Talent and the agent's age change the scores afterwards."
+        },
+        "origin": {
+          "title": "Origin",
+          "hint": "Pick one Talent and one Specialty. Some of their benefits ask you to choose what they apply to."
+        },
+        "class": {
+          "title": "Class",
+          "hint": "Pick the base class for Career Level 1. Its vitality die, skill points and weapon proficiencies shape the next steps."
+        },
+        "skills": {
+          "title": "Skills",
+          "hint": "Buy ranks with the class's skill points, then choose focuses, fortes, weapon proficiencies and contacts."
+        },
+        "feats": {
+          "title": "Feats",
+          "hint": "Take the feat Career Level 1 gives, the Specialty's feat, and any bonus feats the class gives."
+        },
+        "interests": {
+          "title": "Interests",
+          "hint": "Name the things the agent cares about or knows well. The GC agrees to each one. Open Interests can be filled later."
+        },
+        "subplots": {
+          "title": "Subplots",
+          "hint": "Subplots are optional personal stories. The GC may turn any of them down."
+        },
+        "derived": {
+          "title": "Derived values",
+          "hint": "These come from the choices so far. Check them against what you expect."
+        },
+        "description": {
+          "title": "Description",
+          "hint": "Describe how the agent looks. Age can change the attributes."
+        },
+        "gear": {
+          "title": "Gear",
+          "hint": "Wealth and gear are set on the sheet once the agent is finished."
+        }
+      },
+      "blockingLine": "{count} thing(s) still need doing before the agent can be finished.",
+      "ready": "Ready to finish.",
+      "back": "Back",
+      "next": "Next",
+      "finish": "Finish",
+      "finishBlocked": "Every step's requirements must be met first.",
+      "overrideHint": "As GM you may finish anyway.",
+      "overrideConfirm": "{count} requirement(s) are still unmet. Finish the agent anyway?",
+      "blocked": "{count} requirement(s) are still unmet. The steps marked with a cross show what's left.",
+      "confirmIntro": "Finish the agent with these left as they are?",
+      "startingLevel": "Starting Career Level",
+      "startingLevelHint": "Games start at Career Level 1. Level 0 is for a game about initial training: the agent has only an origin and 6 vitality.",
+      "startingLevels": {
+        "0": "Level 0 (initial training)",
+        "1": "Level 1"
+      },
+      "attribute": "Attribute",
+      "aging": "Age",
+      "agingHint": "The age category's modifiers (Table 1.17), from the age typed in the Description step",
+      "pointBuyHint": "A score of 9 costs 1 point; each step up costs more, and 18 costs 22 in all.",
+      "choose": "Choose…",
+      "chosen": "Chosen",
+      "take": "Take",
+      "remove": "Remove",
+      "view": "Open to read",
+      "classLine": "d{die} vitality · {points} skill points · {proficiencies} proficiencies",
+      "classVitality": "d{die} vitality (the maximum at Level 1)",
+      "classSkillPoints": "({points} + Int) × 4 skill points at Level 1",
+      "classProficiencies": "{count} weapon proficiencies",
+      "gearPicks": "Gear picks",
+      "levelZero": "A Level 0 agent has no class yet. Choose Level 1 in the Concept step to pick one.",
+      "levelOneRow": "At class level 1",
+      "abilities": "Abilities:",
+      "classSkills": "Class skills:",
+      "baseClasses": "Base classes",
+      "noSkillPoints": "A Level 0 agent has no skill points.",
+      "costHint": "Skill points per rank: 1 in a class skill, 2 in any other",
+      "focusHint": "Each focus skill gets 1 focus at Level 1, and 1 more per 4 ranks. A positive Int modifier adds free focuses to spread around. The plus button adds a forte to a focus you know.",
+      "focusCount": "{used} of {earned}",
+      "fortesGranted": "The origin gives {count} forte(s) here; {open} still to choose.",
+      "fortesLimited": "The origin gives {count} forte(s) here, in {limit}; {open} still to choose.",
+      "proficiencyLine": "{taken} of {allowed}",
+      "proficiencyHint": "The first class gives these, and so do some origins. A forte gives up a new proficiency for +1 with one already held.",
+      "contactLine": "Networking: {spent} of {allowed}. Origin: {held} of {granted}.",
+      "contactHint": "Every agent starts with 1 contact from Networking. Contacts from the origin may be merged: each merged into one raises its grade by 1.",
+      "contactName": "Contact",
+      "fromOrigin": "Origin",
+      "fromOriginHint": "Origin contacts merged into this one",
+      "fromNetworking": "Networking",
+      "fromNetworkingHint": "Networking contacts merged into this one",
+      "grade": "Grade",
+      "featsTaken": "Feats",
+      "classFeats": "The class gives {count} bonus feat(s).",
+      "originFeatTree": "Specialty: any {tree} feat",
+      "originFeatNamed": "Specialty: {name} (prerequisites waived)",
+      "noFeats": "No feats yet.",
+      "searchFeats": "Search feats",
+      "featTree": "Tree",
+      "allTrees": "Every tree",
+      "onlyAvailable": "Only feats I can take",
+      "feat": "Feat",
+      "prerequisites": "Prerequisites",
+      "featFor": "for the Specialty's {tree} feat",
+      "subplotLine": "{open} of {allowed} allowed",
+      "subplotKind": "Kind",
+      "subplotDetails": "Plot details",
+      "ageLine": "{category}: {modifiers}",
+      "noModifiers": "no changes",
+      "ageCategories": {
+        "child": "Child (Small)",
+        "youngAdult": "Young adult",
+        "adult": "Adult",
+        "middleAge": "Middle age",
+        "old": "Old",
+        "venerable": "Venerable"
+      },
+      "randomAge": {
+        "standard": "Roll age ({formula})",
+        "broad": "Roll a broader age ({formula})"
+      },
+      "rollHeight": {
+        "male": "Roll height and weight (male)",
+        "female": "Roll height and weight (female)"
+      },
+      "heightValue": "{feet} ft. {inches} in.",
+      "descriptionGc": "The GC signs off on the age, and on an unusual height or weight.",
+      "gearLater": "Split Wealth between Lifestyle, Possessions and Spending Cash on the Wealth tab, and choose Possessions and personal Common Items on the Gear tab.",
       "issues": {
         "nameMissing": "The agent needs a name.",
         "talentMissing": "Choose a Talent.",

@@ -1,0 +1,64 @@
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.builder.featsTaken"}} <span class="spycraft-muted {{#if featsOver}}spycraft-hint--bad{{/if}}">{{featLine}}</span></h3>
+	{{#if classFeatsLine}}<p class="spycraft-hint">{{classFeatsLine}}</p>{{/if}}
+	{{#if originFeats.length}}
+	{{!-- The Specialty's bonus feat: one named outright, whose prerequisites are waived, or any of a tree (p22–28). --}}
+	<ul class="spycraft-builder__origin-feats">
+		{{#each originFeats}}
+		<li>
+			<i class="fa-solid {{#if filled}}fa-circle-check{{else}}fa-circle{{/if}}" inert></i>
+			{{#if tree}}{{localize "spycraft.builder.originFeatTree" tree=tree}}{{else}}{{localize "spycraft.builder.originFeatNamed" name=text}}{{/if}}
+			{{#unless filled}}{{#if uuid}}
+			<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}">{{localize "spycraft.builder.take"}}</button>
+			{{/if}}{{/unless}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if owned.length}}
+	<ul class="spycraft-builder__owned">
+		{{#each owned}}
+		<li data-item-id="{{id}}">
+			<strong>{{name}}</strong>
+			<span class="spycraft-muted">{{treeLabel}}{{#if choiceLabel}} · {{choiceLabel}}{{/if}}</span>
+			{{#if status}}<span class="{{#if unmet}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{status}}</span>{{/if}}
+			<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>
+		</li>
+		{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-hint">{{localize "spycraft.builder.noFeats"}}</p>
+	{{/if}}
+</section>
+
+<section class="spycraft-panel">
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.addFeat"}}</h3>
+	<div class="spycraft-builder__filters">
+		<input type="search" data-feat-filter="search" value="{{filter.search}}" placeholder="{{localize 'spycraft.builder.searchFeats'}}" aria-label="{{localize 'spycraft.builder.searchFeats'}}" autocomplete="off">
+		<select data-feat-filter="tree" aria-label="{{localize 'spycraft.builder.featTree'}}">{{selectOptions treeOptions selected=filter.tree valueAttr="value" labelAttr="label"}}</select>
+		<label><input type="checkbox" data-feat-filter="available" {{checked filter.available}}> {{localize "spycraft.builder.onlyAvailable"}}</label>
+	</div>
+	<table class="spycraft-table spycraft-builder__table spycraft-builder__feats">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.builder.feat"}}</th>
+				<th scope="col">{{localize "spycraft.builder.featTree"}}</th>
+				<th scope="col">{{localize "spycraft.builder.prerequisites"}}</th>
+				<th scope="col"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each catalog}}
+			<tr data-feat-row data-name="{{name}}" data-tree="{{tree}}" data-met="{{met}}" data-taken="{{taken}}" {{#if hidden}}hidden{{/if}}>
+				<th scope="row"><a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a></th>
+				<td>{{treeLabel}}</td>
+				<td class="{{#unless met}}spycraft-hint--bad{{/unless}}" {{#if unmet}}data-tooltip="{{unmet}}"{{/if}}>{{prerequisites}}</td>
+				<td>
+					{{#if taken}}<span class="spycraft-muted">{{localize "spycraft.builder.chosen"}}</span>
+					{{else}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}">{{localize "spycraft.builder.take"}}</button>{{/if}}
+				</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>

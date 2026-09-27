@@ -29,6 +29,7 @@ import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
+import { registerAgentBuilder } from "./module/apps/AgentBuilder.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
@@ -145,6 +146,7 @@ Hooks.once("init", () => {
 	registerHazards();
 	registerInitiative();
 	registerFluidInitiativeApp();
+	registerAgentBuilder();
 	registerActorPartials();
 	registerThreatLevel();
 	registerConflicts();

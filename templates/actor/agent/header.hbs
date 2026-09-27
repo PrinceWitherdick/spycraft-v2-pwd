@@ -53,6 +53,13 @@
 			</label>
 		</div>
 	</header>
+	{{#if header.build}}
+	<p class="spycraft-build-offer">
+		<button type="button" class="spycraft-button" data-action="openBuilder" data-tooltip="{{localize 'spycraft.builder.buildHint'}}">
+			<i class="fa-solid fa-user-plus" inert></i> {{header.build}}
+		</button>
+	</p>
+	{{/if}}
 	{{#if header.warnings.length}}
 	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
 		{{#each header.warnings}}

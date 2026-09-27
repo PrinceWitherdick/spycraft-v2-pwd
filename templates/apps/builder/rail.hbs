@@ -1,0 +1,24 @@
+<nav class="spycraft-builder__rail" aria-label="{{localize 'spycraft.builder.stepsLabel'}}">
+	{{!-- Chapter 1's steps in the book's order (p14). Any opens at any time. --}}
+	<ol class="spycraft-builder__steps">
+		{{#each rail}}
+		<li>
+			<button type="button" class="spycraft-builder__step-button spycraft-builder__step-button--{{status}}{{#if current}} spycraft-builder__step-button--current{{/if}}"
+				data-action="goStep" data-step="{{key}}" {{#if current}}aria-current="step"{{/if}}>
+				<span class="spycraft-builder__step-number">{{number}}</span>
+				<i class="fa-solid {{icon}}" inert></i>
+				<span class="spycraft-builder__step-label">{{label}}</span>
+				<i class="fa-solid {{statusIcon}} spycraft-builder__status" role="img" aria-label="{{statusLabel}}" data-tooltip="{{statusLabel}}"></i>
+			</button>
+		</li>
+		{{/each}}
+	</ol>
+	<dl class="spycraft-builder__summary">
+		{{#each summary}}
+		<div>
+			<dt>{{label}}</dt>
+			<dd>{{value}}</dd>
+		</div>
+		{{/each}}
+	</dl>
+</nav>

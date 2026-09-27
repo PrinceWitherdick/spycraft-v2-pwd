@@ -1,0 +1,15 @@
+<footer class="spycraft-builder__footer">
+	<button type="button" class="spycraft-button" data-action="back" {{disabled first}}>
+		<i class="fa-solid fa-arrow-left" inert></i> {{localize "spycraft.builder.back"}}
+	</button>
+	<span class="spycraft-builder__readiness {{#if blocking}}spycraft-hint--bad{{/if}}">{{blockingLine}}</span>
+	{{#unless last}}
+	<button type="button" class="spycraft-button" data-action="next">
+		{{localize "spycraft.builder.next"}} <i class="fa-solid fa-arrow-right" inert></i>
+	</button>
+	{{/unless}}
+	<button type="button" class="spycraft-button spycraft-builder__finish" data-action="finish" {{#unless canFinish}}disabled{{/unless}}
+		{{#if blocking}}data-tooltip="{{#if isGM}}{{localize 'spycraft.builder.overrideHint'}}{{else}}{{localize 'spycraft.builder.finishBlocked'}}{{/if}}"{{/if}}>
+		<i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.builder.finish"}}
+	</button>
+</footer>
