@@ -34,7 +34,9 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			untrained: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Whether it attacked, and the squares it moved, this round: bleeding hurts more after either (p342).
 			attacked: new fields.BooleanField({ initial: false }),
-			moved: countField()
+			moved: countField(),
+			// Whether its Initiative Count came round this round; one passed over saves against smoke as the round ends (p351).
+			counted: new fields.BooleanField({ initial: false })
 		};
 	}
 

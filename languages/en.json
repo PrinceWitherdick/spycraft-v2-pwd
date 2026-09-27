@@ -2673,6 +2673,7 @@
       "lit": "{name} lights {feet} ft. around it as day for {rounds} rounds.",
       "lightOut": "{name} burns out.",
       "roundTitle": "Hazards this round",
+      "countTitle": "Hazards on {name}'s count",
       "quiet": "Nothing burns or spreads this round.",
       "nextRound": "Next round (outside combat)",
       "tendOne": "Tend {name}",

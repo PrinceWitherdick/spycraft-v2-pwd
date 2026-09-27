@@ -518,6 +518,32 @@ describe("combat", () => {
 		expect(npc.system.vitality.value, "the fire burns the Hitman").toBeLessThan(vitality);
 	});
 
+	it("a burning combatant burns as the round starts and saves to act on their own count", async () => {
+		await setSetting("threatLevel", 10);
+		const { agentToken, npcToken, agent } = await battlefield("Hitman");
+		const combat = await fight([agentToken, npcToken], [10, 20]);
+		stage("starting the combat");
+		await combat.startCombat();
+		await agent.update({ [`flags.${SYSTEM_ID}.hazards`]: { burning: { damage: 2, total: 0, reason: "smoke test" } } });
+		await addStatus(agent, "burning");
+		const panicSave = (message) => cardState(message)?.save?.reason === game.i18n.localize("spycraft.area.panicReason");
+		const vitality = agent.system.vitality.value;
+		let count = game.messages.size;
+		stage("the next round");
+		await combat.nextRound();
+		await newMessage(count, (message) => message.content.includes(game.i18n.localize("spycraft.area.roundTitle")), "the round's hazard card");
+		expect(agent.system.vitality.value, "the fire burns the agent").toBeLessThan(vitality);
+		// The Hitman's count comes first; the agent's Will save waits for theirs.
+		expect(combat.combatant.tokenId).toBe(npcToken.id);
+		expect(messagesSince(count).some(panicSave), "no save before the agent's count").toBe(false);
+		expect(agent.getFlag(SYSTEM_ID, "hazards").burning.panic).toBe(2);
+		count = game.messages.size;
+		stage("the agent's turn");
+		await combat.nextTurn();
+		await newMessage(count, panicSave, "the agent's Will save to act");
+		expect(agent.getFlag(SYSTEM_ID, "hazards").burning.panic).toBe(0);
+	});
+
 	it("the vehicle sheet shows its driver, and vehicle damage breaks it", async () => {
 		const agent = await agentWithGear();
 		const pick = await fromPack("vehicles", "Car, compact");

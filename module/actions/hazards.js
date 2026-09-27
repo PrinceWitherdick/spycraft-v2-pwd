@@ -43,8 +43,10 @@ import { actorsInPlay } from "./scene.js";
  * and contagions running their course. Clouds and fires are Regions on the
  * map, lights are ambient lights, and what a character suffers is kept in the
  * actor's `hazards` flag. The active GM's client moves them on at each new
- * combat round, or from a hazard card's "Next round" outside combat;
- * contagions follow the game clock.
+ * combat round (the combat's `_onStartRound`), or from a hazard card's "Next
+ * round" outside combat; a combatant's saves against smoke and to act while
+ * burning come at their own Initiative Count. Contagions follow the game
+ * clock.
  */
 
 /** Region, light and actor flag holding a hazard's state. */
@@ -556,7 +558,7 @@ function inCloud(token, region) {
  * @param {{first?: boolean}} [options] The round it's released: no inhalation saves yet.
  * @returns {Promise<string[]>}
  */
-async function breatheGas(region, { first = false } = {}) {
+async function breatheGas(region, { first = false, atCount = () => false } = {}) {
 	const gas = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
 	const lines = [];
 	for (const token of hurtableTokens(region.parent)) {
@@ -570,7 +572,8 @@ async function breatheGas(region, { first = false } = {}) {
 			const line = await exposeTo(actor, gas.contagion, gas.name);
 			if (line) lines.push(line);
 		}
-		if (gas.smoke && gas.inhale && !first) lines.push(...(await inhaleSmoke(actor, gas)));
+		// A combatant saves against the smoke as their Initiative Count starts instead (hazardsAtCount).
+		if (gas.smoke && gas.inhale && !first && !atCount(token)) lines.push(...(await inhaleSmoke(actor, gas)));
 	}
 	await region.setFlag(SYSTEM_ID, FLAG, gas);
 	return lines;
@@ -578,13 +581,17 @@ async function breatheGas(region, { first = false } = {}) {
 
 /**
  * Smoke inhalation (p351): a Fortitude save at DC 15 + 1 per earlier save, or
- * 1d4 lethal damage and no chance to act this round.
+ * 1d4 lethal damage and no chance to act this round. Once a round for each
+ * character.
  * @param {Actor} actor
  * @param {object} gas Changed in place.
  * @returns {Promise<string[]>}
  */
 async function inhaleSmoke(actor, gas) {
 	const key = keyOf(actor.uuid);
+	gas.breathed ??= {};
+	if (gas.breathed[key] === gas.round) return [];
+	gas.breathed[key] = gas.round;
 	const previous = gas.inhaled[key] ?? 0;
 	gas.inhaled[key] = previous + 1;
 	const dc = smokeDc(previous);
@@ -738,12 +745,14 @@ async function lightRoundEnds(scene) {
 /**
  * The start of a round for one character (p336, p339): acid eats again after
  * halving, fire burns them where they stand or on their body, and breath
- * held runs short.
+ * held runs short. A combatant's Will save to act while burning waits for
+ * their Initiative Count (hazardsAtCount).
  * @param {TokenDocument} token
  * @param {RegionDocument[]} fires
+ * @param {{atCount?: boolean}} [options]
  * @returns {Promise<{lines: string[], tend: boolean}>}
  */
-async function characterRound(token, fires) {
+async function characterRound(token, fires, { atCount = false } = {}) {
 	const actor = token.actor;
 	const lines = [];
 	if (hasCondition(actor, "dead")) return { lines, tend: false };
@@ -775,9 +784,9 @@ async function characterRound(token, fires) {
 			const before = hazards.burning.total;
 			hazards.burning.total += damage;
 			if (scars(before, hazards.burning.total)) await scarSave(actor, "fire");
-			// A burning character must save to do anything but flee, drop and roll (p339).
-			if (onCard(actor)) await rollSave(actor, "will", { dc: damage, reason: t("spycraft.area.panicReason") });
-			else if (!(await flatSave(actor, "will", damage)).success) lines.push(t("spycraft.area.panics", { name: actor.name }));
+			// A burning character must save to do anything but flee, drop and roll, as their Initiative Count starts (p339–340).
+			if (atCount) hazards.burning.panic = damage;
+			else lines.push(...(await panicSave(actor, damage)));
 		}
 	}
 	if (changed) await saveHazards(actor, hazards);
@@ -785,6 +794,21 @@ async function characterRound(token, fires) {
 	lines.push(...(await holdBreath(actor)));
 	const after = hazardsOf(actor);
 	return { lines, tend: Boolean(after.burning || after.acid.length) };
+}
+
+/**
+ * A burning character's Will save against the fire's damage to do anything
+ * but flee, drop and roll (p339).
+ * @param {Actor} actor
+ * @param {number} damage
+ * @returns {Promise<string[]>}
+ */
+async function panicSave(actor, damage) {
+	if (onCard(actor)) {
+		await rollSave(actor, "will", { dc: damage, reason: t("spycraft.area.panicReason") });
+		return [];
+	}
+	return (await flatSave(actor, "will", damage)).success ? [] : [t("spycraft.area.panics", { name: actor.name })];
 }
 
 /**
@@ -796,10 +820,13 @@ const FIRE_AP = 12;
 /**
  * A round passes for a scene's hazards (the active GM): fires save, spread or
  * burn down, clouds spread or thin, lights burn out; then acid, fire, smoke,
- * gas and held breath act on the characters.
+ * gas and held breath act on the characters. In a combat, its combatants'
+ * saves against smoke and to act while burning wait for their Initiative
+ * Counts (hazardsAtCount).
  * @param {Scene} scene
+ * @param {Combat|null} [combat]
  */
-export async function advanceHazards(scene) {
+export async function advanceHazards(scene, combat = null) {
 	if (!scene) return;
 	const rolls = [];
 	const lines = [
@@ -807,20 +834,58 @@ export async function advanceHazards(scene) {
 		...(await gasRoundEnds(scene)),
 		...(await lightRoundEnds(scene))
 	];
+	const combatTokens = new Set(combat?.combatants.filter((combatant) => combatant.sceneId === scene.id).map((combatant) => combatant.tokenId));
+	const atCount = (token) => combatTokens.has(token.id);
 	const fires = regionsOf(scene, "fire");
 	const tend = [];
 	const seen = new Set();
 	for (const token of hurtableTokens(scene)) {
 		if (seen.has(token.actor.uuid)) continue;
 		seen.add(token.actor.uuid);
-		const result = await characterRound(token, fires);
+		const result = await characterRound(token, fires, { atCount: atCount(token) });
 		lines.push(...result.lines);
 		if (result.tend) tend.push(token.actor.uuid);
 	}
-	for (const region of regionsOf(scene, "gas")) lines.push(...(await breatheGas(region)));
+	for (const region of regionsOf(scene, "gas")) lines.push(...(await breatheGas(region, { atCount })));
 	const title = t("spycraft.area.roundTitle");
 	const any = lines.length || fires.length || tend.length;
 	if (any) await postHazardCard(title, lines.length ? lines : [t("spycraft.area.quiet")], { scene: scene.id, fires: regionsOf(scene, "fire").map((region) => region.uuid), actors: tend }, rolls);
+}
+
+/**
+ * A combatant's Initiative Count starts (the active GM, from the combat's
+ * turn events): a burning character's Will save to act (p339–340), and
+ * the Fortitude save against the smoke they breathe (p351). Each is made
+ * once a round. The end of the round makes the save to act for anyone
+ * burning, and the save against smoke for anyone whose count was passed over
+ * (a skipped turn); smoke a combatant walked into after their count waits
+ * for their next one.
+ * @param {Combatant} combatant
+ * @param {{smoke?: boolean}} [options]
+ */
+export async function hazardsAtCount(combatant, { smoke = true } = {}) {
+	const token = combatant.token;
+	const actor = combatant.actor;
+	const scene = token?.parent;
+	if (!token || !actor || !scene || targetKind(actor) === "item" || hasCondition(actor, "dead")) return;
+	const lines = [];
+	const hazards = hazardsOf(actor);
+	const panic = hazards.burning?.panic ?? 0;
+	if (panic > 0) {
+		hazards.burning.panic = 0;
+		await saveHazards(actor, hazards);
+		lines.push(...(await panicSave(actor, panic)));
+	}
+	for (const region of smoke ? regionsOf(scene, "gas") : []) {
+		const flag = region.getFlag(SYSTEM_ID, FLAG);
+		// The round a cloud is released brings no inhalation save yet, as at the round's start (breatheGas).
+		if (!flag.smoke || !flag.inhale || !flag.round || !breathing(actor) || !inCloud(token, region)) continue;
+		const gas = foundry.utils.deepClone(flag);
+		const before = gas.breathed?.[keyOf(actor.uuid)];
+		lines.push(...(await inhaleSmoke(actor, gas)));
+		if (gas.breathed[keyOf(actor.uuid)] !== before) await region.setFlag(SYSTEM_ID, FLAG, gas);
+	}
+	if (lines.length) await postHazardCard(t("spycraft.area.countTitle", { name: token.name }), lines, { scene: scene.id });
 }
 
 /* -------------------------------------------- */
@@ -980,18 +1045,6 @@ async function resolveBreath(actor, consequence, { lines }) {
 	lines.push(t("spycraft.area.breathes", { name: actor.name }));
 }
 
-/**
- * Round changes, on the active GM's client: a new round moves the combat's
- * scene's hazards on.
- * @param {Combat} combat
- * @param {object} changed
- * @param {object} options
- */
-function onCombatUpdate(combat, changed, options) {
-	if (!game.users.activeGM?.isSelf || !("round" in changed) || options.direction !== 1 || changed.round <= 1) return;
-	advanceHazards(combat.scene ?? canvas.scene).catch((error) => console.error(error));
-}
-
 /** The contagion tick in progress; each waits for the last so none sees a phase another is still rolling. */
 let contagionTick = Promise.resolve();
 
@@ -1001,7 +1054,6 @@ export function registerHazards() {
 	registerSaveConsequence("contagion", resolveContagion);
 	registerSaveConsequence("smoke", resolveSmoke);
 	registerSaveConsequence("breath", resolveBreath);
-	Hooks.on("updateCombat", onCombatUpdate);
 	Hooks.on("updateWorldTime", () => {
 		if (!game.users.activeGM?.isSelf) return;
 		contagionTick = contagionTick.then(tickContagions).catch((error) => console.error(error));
