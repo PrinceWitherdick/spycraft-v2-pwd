@@ -240,6 +240,8 @@ The agent records the rest of the Intel Phase in `system.gear`:
   warned about;
 - mission gear above the mission's Caliber (the team pick may be 1 higher);
 - Possessions fitted into Table 4.2's picks, a lower Caliber using a higher pick when it must;
+- the personal vehicles Lifestyle gives (Table 4.1): only vehicles, up to its Caliber, one or, at
+  Lifestyles 5 and 10, two or three;
 - Common Items and the Reserve against their limits. Ammunition paid in Common Items takes this
   mission's;
 - upgrades per item (p214). An item's own upgrades, plus the 1 or 2 a traded-down pick brings,
@@ -357,7 +359,9 @@ expired ones are deleted.
   owner is told when their turn comes. Dying characters roll to stabilize and bleeding ones take
   their damage: 1 subdual, or 1d4 lethal if they attacked or moved that round (p342). Attacks mark
   the combatant as they post (`system.attacked`), token moves add up its squares (`system.moved`,
-  from Foundry's `moveToken` hook), and one square is the bonus step, which doesn't count. The
+  from Foundry's `moveToken` hook), and one square is the bonus step, which doesn't count. Crouch,
+  Drop Prone and Stand Up leave the token where it is, so gaining crouched or prone, or losing
+  crouched, prone or sprawled, on the combatant's own turn counts as moving (p358, p362). The
   Fluid Initiative window shows a bleeding combatant's mark for the owner or GM to correct. The
   GM gets a summary card. Turn events Foundry fires for turns it passes over when
   the order changes are ignored.
@@ -426,7 +430,17 @@ treacherous. A hit offers "Roll damage". The actions:
   mortar, vehicular bomb or torpedo fired 2 or more increments out has its check held for Table
   4.79's rounds. The shots and fluid Initiative go at once; the card, worked out then, waits on a
   note and is rolled on the attacker's turn in the round the hang time ends, against a square's
-  Defense of 15 (p331). The note has a button to roll it by hand.
+  Defense of 15 (p331). The note has a button to roll it by hand. A terminal-guided weapon (the
+  guided quality naming a laser, television or wire) must be aimed, and aimed again each round of
+  hang time from the note's Aim button, or its check takes −20; each of those Aims takes off one
+  increment's range penalty (p302). Fired within the first increment, an unaimed one takes the −20
+  at once.
+- **Indirect fire** (p302, p316). A weapon with the indirect fire quality, or a grenade launcher,
+  offers "Out of sight" in the attack dialog. The attack then uses the Indirect proficiency with Int
+  (`attackBasics`' `indirect` row), meets the target square's Defense of 15 with no cover, skips
+  Tactical's fluid cost, and gives artillery its hang time. A forward observer's Tactics result, if
+  entered, must reach DC 15 and caps the attack's result. A weapon only Indirect allows (artillery
+  that's trained only) fires out of sight alone.
 
 **Ammunition** (`module/rules/ammo.js`, `module/actions/ammo.js`): an agent's weapons count their
 shots; NPCs' don't.
@@ -531,8 +545,13 @@ gone.
   shrugs it off or brings the phase's attribute damage (the † part permanent, with as much stress),
   timed condition or lethal damage, and the next secondary onset. Special characters' saves are
   cards the GM settles; standard NPCs roll on the spot. Constructs are immune.
-- *Timing*. The active GM's client moves every hazard on the combat's scene on when a new round
-  starts; outside combat, a hazard card's "Next round" does. Contagions follow world time.
+- *Timing*. The active GM's client moves every hazard on the combat's scene on as a new round
+  starts (the combat's `_onStartRound`, before the first turn); outside combat, a hazard card's
+  "Next round" does. Fire, acid and held breath act on everyone then. A combatant's own saves wait
+  for their Initiative Count (`hazardsAtCount`, from `_onStartTurn`): a burning character's Will
+  save to act (p339–340) and the Fortitude save against smoke (p351), each once a round. The end
+  of the round makes the save to act for anyone whose count was passed over. Contagions follow
+  world time.
 
 **Damage** (`module/actions/damage.js`, `module/chat/damage-card.js`): the damage card holds one
 total per hit, with a one-die boost each for lethal damage, and applies to the target or to
@@ -573,6 +592,16 @@ attack dialog sets the Called Shot's penalty to −6 against a vehicle. The card
 takes the result's harm and damage cards back and rolls again without it. The vehicle sheet shows
 the harm for editing and a Repair button.
 
+**Natural healing** (p335, p341–342, `module/rules/healing.js`, `module/actions/rest.js`). The
+Rest button on an agent's sheet and a special NPC's Combat tab lets time pass outside combat: the
+minutes, hours or days, whether the character rested (light activity only), whether a
+Medicine/Treatment check doubled today's rate (p143), and for an agent whether they indulged an
+Interest (stress ×2 for an hour or more, p55). Resting brings back 1 vitality per Career Level
+(an NPC's is the Threat Level) each whole hour and 1 wound each whole day. Stress and subdual wear
+off whether or not the character rests, a point at a time at the rate of the Table 5.8 or 5.9 row
+they stand at then. The fast healing quality doubles it all (p449). The GM may move the game clock
+on by the same time. A card reports what healed.
+
 **The GC's panel** adds End scene (standard NPCs lose their damage, scene-long injuries heal) and
 Deal damage (a hand-rolled damage card for falls, fires and blasts).
 
@@ -606,6 +635,16 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 - A fire that spreads grows by 1d6 once for the round, however many squares it takes (p339).
 - The Reflex save against catching fire is also made by anyone a fire attack hits for 10 or more,
   since that much fire is then burning in their square.
+- Fire damage lands as each round starts (p339). Only the saves the book puts at the character's
+  Initiative Count wait for it (p340, p351). Holding breath's save stays at the round's start, as
+  printed.
+- Stress wears off at the rate of the stress condition held (p341). Without one, it follows the
+  highest threshold its total exceeds, and below the first it goes at the first row's rate, as
+  subdual does in the book's example (p342). Shaken numerals add up (p344), so a numeral isn't
+  tied to one threshold. As stress falls, shaken is held to the thresholds still exceeded (shaken II
+  over 2 × Wis at most), and drained ends below the fifth.
+- An indirect fire attack targets a square (p302), so it meets Defense 15 whoever stands there,
+  and the target's cover doesn't count.
 
 **Known simplifications:**
 - A blast's cover and each target's movement come from the GM's saves dialog, not the map. A
@@ -613,16 +652,14 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   Region and count again. Items carried by a burning character or hit by acid, acid hitting armor
   or clothes, fire 10 ft. below a character, and contagions spreading from person to person are
   also the GM's.
-- Smoke inhalation and burning are saved at the start of the round rather than each character's
-  own Initiative Count. The fires the system keeps pierce armor as burning gasoline (AP 12).
+- The fires the system keeps pierce armor as burning gasoline (AP 12).
 - Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report the
   benefits the system can't see (Disarm, Draw, Manipulate Gear, Move, Grapple Second Opponent).
   Multiple grapplers each make their own grapple; cooperative grapple checks are made by hand.
-- Artillery has hang time only when fired indirectly, which the dialog doesn't ask; the GM rolls
-  those by hand. A terminal-guided weapon's Aim each round of hang time isn't tracked.
-- Movement actions that don't move the token (Crouch, Drop Prone) don't mark a bleeding combatant;
-  the Fluid Initiative window's box does. A standard NPC hit by cold or heat makes its Damage save
-  and takes no attribute damage, since it makes no subdual save.
+- A self-guided weapon's lock-on check (p302) and a forward observer's adjust fire, which is the
+  dialog's morale bonus, are the player's to enter.
+- A standard NPC hit by cold or heat makes its Damage save and takes no attribute damage, since it
+  makes no subdual save.
 - The system can't see cargo, occupants, vehicle gear or draft animals, so a Table 4.72 result
   that needs one is kept unless the GM rerolls it. Damage to cargo and gear is reported, not
   applied. A blast's extra occupants are named on the card for the GM to pick.
@@ -773,11 +810,12 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
 
 **Known simplifications:**
 - Qualities with no rule the system can follow stay reminders on the Combat tab: aquatic, burrow,
-  class ability, diving, extended training, fast healing (natural healing isn't tracked for anyone),
-  flight's turning and subdual, low-light vision (the system has no dawn or dusk penalties), open
-  doors, squad item and weapon, steadfast (snitching isn't automated), and synchronized and
-  uncoordinated (Joint Actions aren't automated). Mount isn't a command: it's the rider box.
-- Captivating's full action doesn't check CQB Range; the GC targets someone in reach.
+  class ability, diving, extended training, flight's turning and subdual, low-light vision (the
+  system has no dawn or dusk penalties), open doors, squad item and weapon, steadfast (snitching
+  isn't automated), and synchronized and uncoordinated (Joint Actions aren't automated). Mount isn't
+  a command: it's the rider box. Fast healing's reminder stays too, but Rest doubles its healing.
+- Captivating's full action checks CQB Range between the tokens; that the target can see or hear
+  the NPC is the GC's call.
 - A 'full' special NPC ignores prerequisites it can't meet as an NPC (Reputation, Net Worth,
   Subplots, p454), but no feat or class in the packs asks for those, so the agent sheet has
   nothing to waive.
@@ -866,7 +904,11 @@ aside.
 
 **Dice for one conflict.** A manhunt's Chase gives the Predator 2 dice set aside on the chase's side.
 Its linked check cards offer a boost from them, and the GM's side takes them off (p387). The GM can
-set such dice on any side.
+set such dice on any side. A shaken roller pays the surcharge from them too (p344).
+
+**Disposition Advantages** carry how long they last. An interrogation's Charm is undone by End
+scene (p382), and a seduction's Charm and Disappoint by the next mission (p389), from the grades
+kept on the NPC's disposition entry (`scene` and `temporary`).
 
 **Readings of the book to know about:**
 - A class ability's Strategy offers "any Advantage but Victory". It's read as any that a Strategy
@@ -888,10 +930,8 @@ set such dice on any side.
 - Threats count toward Smash before the round's winner does, as they're rolled first.
 
 **Known simplifications:**
-- An interrogation's Charm lasts to the end of the scene; the GM puts it back by hand.
 - Information Advantages (Revelation, Intelligence, Reconnaissance, Transfer) change nothing on the
   sheets, since nothing records what a side knows.
-- Reserved dice ignore shaken's surcharge.
 
 ## Game Control (M8)
 
@@ -1044,7 +1084,6 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   nothing to hold on to: Aim and Brace are the attacker's own boxes, and interrupting is an attack.
 - Complex Tasks aren't tracked, so speed-frame and thriller's Challenge change is noted on the
   card for the GC to count.
-- Shoe string's Debt Subplot at creation is left to the player.
 
 ## Subplots, contacts and Interests
 
@@ -1094,7 +1133,10 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
 - *Interests* (`module/actions/interests.js`): the check and Knowledge dialogs ask how many related
   Interests apply (up to 2, and the session's remainder) and, for a skill check, whether they add
   to each boosting die (`interestBoost` on the card) or to the check itself, shared with the NPC
-  it would win over. Starting a session clears the count.
+  it would win over. Starting a session clears the count. Rest's "Indulging an Interest" doubles
+  how fast stress wears off over an hour or more (p55; see "Natural healing" under Combat).
+- *Shoe string* (p410): the builder's Subplots step blocks until a new agent has a Subplot of the
+  Debt kind (`creationSteps`' `debt`).
 
 **Readings of the book to know about:**
 - Table 2.35's "–1 (minimum 1)" holds the error range to 1 after the mission's conditions; dodging
@@ -1108,8 +1150,6 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
   threats aren't activated.
 
 **Known simplifications:**
-- The Interest's stress healing at ×2 is shown on the Dossier; stress recovery itself is typed by
-  hand.
 - Which checks a shared Interest helps (those improving the NPC's disposition) and whether an
   Interest relates are the GC's call, as the book says.
 
@@ -1262,18 +1302,26 @@ keeps the written ones.
 ## Character creation (M10)
 
 A builder that walks Chapter 1's steps (p13–63). The rules it needs are built (phase 1), and so is
-the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
+the window for Levels 0–1 (phase 2) with its gear step (phase 3), its level mode (phase 4), and its
+launch from the Actors directory with the GM's approval of a player's build (phase 5). The phases
+are in `docs/ROADMAP.md`.
 
 **Decisions, taken from the book:**
-- **Starting level.** A game starts at Career Level 1, or at 0 for one about initial training
-  (p29); the book gives no other (`STARTING_LEVELS`). Later levels come through level mode, one at a
-  time with every choice a level brings made before the next (p15). The GM can run it level after
-  level to build a 'full' special NPC with the player rules (p454).
+- **Starting level.** A game starts at Career Level 1 with 1,000 XP, or at 0 with none for one about
+  initial training (p29); the book gives no other (`STARTING_LEVELS`). The GC picks it in the
+  `startingLevel` world setting, which the Concept step follows and only the GM may change there.
+  Later levels come through level mode, one at a time with every choice a level brings made before
+  the next (p15). The setting goes up to 20 for a GC who starts higher: the builder still makes
+  Level 1, Finish gives that level's XP (`startingXp`), and level mode opens for each level after it
+  until the agent gets there. The GM can run level mode level after level to build a 'full' special
+  NPC with the player rules (p454).
 - **The GC approves a player's build.** The GC must agree to every Interest (p55), may turn down
   any Subplot (p55), and signs off on age and unusual height or weight (p62–63). A player's Finish
-  sends the build to the active GM, who approves it (creating or updating the agent, owned by the
-  player) or sends it back with a note. Players then need no permission to create actors, which
-  Foundry gives only to Assistant GMs and up by default.
+  sends the build to the GM, who approves it (creating or updating the agent, owned by the player)
+  or sends it back with a note. Players then need no permission to create actors, which Foundry
+  gives only to Assistant GMs and up by default. The build waits in a flag, so no GM needs to be
+  logged in when it's sent. A level gained in level mode goes straight to the agent: the player
+  owns it by then, and the book asks the GC's approval only of what a new character chooses.
 - **Strict, with a GM override.** A finished character meets every step's requirements (p14).
   Finish refuses while `creationSteps` reports a blocking issue; the GM may finish anyway, since the
   GC settles rules questions (p13).
@@ -1300,6 +1348,25 @@ the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
     Networking and the origin, feats, and more Subplots than allowed.
   - Only confirmed: unspent point-buy, skill and Wealth points (the book says "may spend", p17, and
     some can't be spent to the last point), and open Interests (a player may give one up, p55).
+  - Also only confirmed: unused Possession picks and unnamed personal Common Items, since gear not
+    chosen before play is lost only for the first mission (p218), and a starting Reputation or Net
+    Worth other than 2 or $100,000 (p219).
+  - `openChoices` lists the choices still open (focuses, fortes, proficiencies, contacts, feats,
+    Interests), which creation and level mode share.
+- `startingXp`: the XP an agent starts with at a Career Level, at the campaign's pace.
+- `levelUpRefusal`: why an agent may not gain a level now: past Level 20, short of the next level's
+  XP, or out of the levels allowed between missions (`levelsLeft`, p29, p409).
+- `levelSteps`: level mode's steps (`LEVEL_STEPS`) as done, confirm or blocked, and which are shown.
+  - Shown: the class, skills and review always; the attribute point, feats, Interests and Wealth
+    when the level brings them some (`levelGains` through the preview's allowances, and a Wealth
+    total that grew, p224); and any step with something blocking.
+  - It checks the new level itself: a class chosen and allowed to take it, the vitality die rolled
+    (except at Level 1 or under fragile), the attribute point placed, and the level's skill points
+    not overspent. Those it leaves unspent are only confirmed.
+  - The agent's warnings of those kinds (`LEVEL_CHECKED`) are then about earlier levels. Any warning
+    the agent already had before the level is only confirmed, and one in a step the level doesn't
+    show is left to the sheet; a new one blocks in its step. Choices an earlier level left open
+    still block, since each level's come before the next (p15).
 
 **What `deriveAgent` gained:**
 - Class abilities' feats (`classFeats` in `module/rules/classes.js`). Each "Bonus feat" in a class's
@@ -1333,7 +1400,7 @@ the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
   was run once over `packs/src` (Talents, Specialties and the origins the sample NPCs embed), and
   `OriginModel.migrateData` runs it on owned copies, so agents made before get the grants too.
 
-**The builder** (`module/apps/AgentBuilder.js`, phase 2 built; the rest planned):
+**The builder** (`module/apps/AgentBuilder.js`):
 - An ApplicationV2 per agent (the `FluidInitiativeApp` pattern) with three parts: a step rail with
   each step's status and a short summary, the step showing, and a footer with Back, Next and
   Finish. Each step is a partial, `templates/apps/builder/<step>.hbs`, registered as
@@ -1354,15 +1421,15 @@ the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
   meantime shows, and items added since join the draft. A draft in an older shape starts again.
 - The catalog (the compendiums' classes, Talents, Specialties and feats, then the world's) loads
   once per window, the packs in parallel, and each feat's prerequisites are parsed then rather than
-  on every render. Descriptions are enriched once per item. Keeping it on the user, for an agent not
-  created yet, comes with the Actors directory's button (phase 5).
+  on every render. Descriptions are enriched once per item.
 - Finish refuses while `creationSteps` reports a blocking issue, except for the GM, who is asked to
   confirm. Anything only confirmed (points left unspent, open Interests) is listed for the player to
   confirm. Finish writes only what the build changed, so edits made on the sheet meanwhile stay.
   The actor's changed data goes first, so the Career Levels no longer name a class about to go and
   `ClassModel._onDelete` has nothing to take. Then it deletes the items the build removed, updates
   those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
-  draft being saved again and waits for a save already under way.
+  draft being saved again and waits for a save already under way. A player's Finish at creation
+  sends the build to the GM instead (see "Approval" below); the GM's Finish is what writes it.
 - What each step offers:
   - **Concept:** name, code name, allegiance and Faction, campaign, and the starting level.
     Choosing Level 0 takes away the class, its Career Level and the ranks bought with it.
@@ -1384,10 +1451,80 @@ the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
   - **Derived values:** the preview's statistics.
   - **Description:** the details, with the random ages (p62) and Table 1.18's rolls. The age shows
     its Table 1.17 category, and `sizeForAge` sets the Size.
-  - **Gear:** the Wealth and gear picks only. Choosing gear is phase 3.
+  - **Gear:** the book's gear steps at creation (p217–219), on one page:
+    - the Wealth split, with what each statistic gives (home, Appearance, personal vehicle Caliber,
+      Possession picks, cash each mission);
+    - Possessions and the personal vehicle, counted against Table 4.2 and Table 4.1. A vehicle has a
+      select to count as either;
+    - a list of what a pick buys, from the gear, gadget, armor, weapon and vehicle compendiums and
+      then the world's items. Upgrades, ammunition and vehicle weapons cost upgrades (p214, p301),
+      so they aren't offered. The list is read the first time the step shows. Its search, category
+      and "only what still fits" filters hide rows in place, as the feat list's do, and "fits"
+      starts ticked. An item fits as a Possession up to `possessionRoom`'s Caliber
+      (`module/rules/gear.js`), or as the vehicle while Lifestyle has one left;
+    - personal Common Items against the Wisdom score, the load carried, and the starting Reputation
+      or Net Worth.
+
+    Mission gear stays on the sheet's Gear tab.
+- **Level mode** (`mode: "level"`) is the same window, gaining one Career Level (p15, p29):
+  - It has a window id of its own, and keeps its draft in the `levelDraft` flag in the same shape,
+    with the level it's for. A level kept for a Career Level the agent has since gained or lost on
+    the sheet starts again, and so does Finish refuse one. Only looking at a level leaves no flag.
+  - The draft is the agent with a new advancement entry, in the last level's class while it has room.
+    The agent as it was is kept for `levelSteps` and the review: its warnings, allowances, Wealth,
+    the prerequisite facts and the review's numbers.
+  - **Class:** the classes the agent has, then the base classes and, from Career Level 5, the expert
+    classes it doesn't (p29, p67), each with why it can't take the level: the class full, Level 20,
+    a first level not in a base class, the tier's first Career Level, or the prerequisites unmet by
+    the agent before the level. A class fetched for the level and then not taken goes again. The
+    chosen class shows its row at the new class level and its core ability when it's the first base
+    or expert class. The vitality die is rolled into the chat log, or typed.
+  - **Attribute point:** a select for the new entry's `attribute`.
+  - **Skills, feats, Interests:** the creation steps. Ranks go to the new level's slot in `bought`
+    (earlier slots are filled with 0), and the rank input's maximum counts those bought before.
+  - **Wealth:** the gear step without the personal Common Items and the starting Reputation or Net
+    Worth, which come at creation only (p219).
+  - **Review:** the agent before and after, side by side, the class level's abilities and the next
+    level's XP.
+  - Finish writes the level as a build is written. After a build or a level, an agent still below
+    the starting level before its first mission goes on to the next one (`belowStartingLevel`).
 - Launch points: the Build (or Continue building) button on a new, empty agent's sheet, or one with
-  a saved draft. Planned: a New agent button on the Actors directory, and a Level up button on the
-  Career tab once the XP is there.
+  a saved draft; and the Career tab's Level up (or Continue Level N) button on a built agent. Level
+  up is disabled with the reason as its tooltip while `levelUpRefusal` refuses; the GM may go past
+  it after a confirmation. The Career tab's own Gain level and Lose level stay for fixing a record
+  by hand. The Actors directory's New agent (`module/apps/builder-launch.js`) builds an agent not
+  created yet, and `game.system.api.openBuilder()` opens the same window.
+- **An agent not created yet** (the directory's New agent, or `AgentBuilder.openNew(user)`):
+  - Each user has one at a time, in a window whose id carries the user's (`newWindowId`). Its draft
+    is kept in the same `draft` flag on the user's User, which players may write for themselves.
+  - A temporary Actor stands in for the agent, so the draft starts from an agent's defaults, with no
+    name for the Concept step to ask for and no items of the agent's own.
+  - Finish creates the agent with the draft's data and items, keeping their ids, which the Career
+    Levels name. A player's agent is owned by them alone, and becomes their character if they
+    have none. Then the user's draft flag is cleared.
+  - The button reads New agent, Continue the new agent while a draft is kept, or Waiting for the GM.
+
+**Approval** (`module/actions/build-review.js`, `module/apps/builder-launch.js`):
+- A player's Finish at creation checks the steps as the GM's does, then keeps the draft and marks it
+  in the `review` flag beside it (on the agent, or on the user for an agent not created yet):
+  `{state: "pending", user, name, note, at}`. It whispers every GM a card with a Review button, and
+  closes the window.
+- While a build waits, the player's window shows it but can't change it: the step's content is
+  inert, changes are refused, and nothing is saved. Its Withdraw button clears the flag, so the
+  build can be changed and sent again.
+- The GM opens the build from the whisper, the Actors directory (which lists each build waiting,
+  oldest first), or the agent's sheet, whose Build button reads Review the build. The window is the
+  same one, with a note saying who sent it and what the GC signs off on, so the GM can read every
+  step and change what's needed. Their changes are kept on the build.
+- Approve is the GM's Finish, with the override for anything unmet. It writes the build, clears the
+  flag, and whispers the player a card with a button that opens the agent. The player gains the
+  levels after 1 themselves, from the Career tab, in a game that starts higher; the whisper says so.
+- Send back asks for a note, keeps the GM's changes, sets the flag to `returned` with the note, and
+  whispers the player a card that reopens the build. The player's window shows the note until the
+  build is sent again.
+- An open window reads its draft again when another user changes it or its review (unless it has
+  changes of its own not yet saved), and closes once the build is written. The directory redraws
+  when a review changes.
 
 **Readings of the book to know about:**
 - Table 1.17's modifiers count from Level 1, skill points included, as a Talent's do. The book
@@ -1396,8 +1533,18 @@ the window for Levels 0–1 (phase 2). The phases are in `docs/ROADMAP.md`.
   back to earlier levels too, since the sheet doesn't record when that happened.
 - A contact merged from origin contacts rises at Career Levels 6, 12 and 18 once, like any origin
   contact, not once for each contact merged into it.
+- Lifestyles 5 and 10 may take "any two" or "any three" options from lower Lifestyles instead
+  (Table 4.1). We read the home and vehicle columns separately, so the agent may hold two or three
+  personal vehicles. None may be above the Lifestyle's Caliber, since no lower row offers a higher
+  one. Nothing checks the home, which is only described.
 - Children are Small (Table 1.17's note). The builder sets the Size when the age changes
   (`sizeForAge`); `deriveAgent` doesn't, so an age typed on the sheet leaves the Size to the player.
+- A game starting above Level 1 isn't in the book (p29 names 1 and 0). The setting allows it as a
+  GC's choice, and the agent reaches that level the way any agent does, one level at a time. Every
+  agent still starts with 2 Reputation or $100,000 Net Worth whatever the level (p219).
+- An expert class's prerequisites are checked against the agent before the level, not with the
+  level's own skill points and feats, which can't qualify for it (p67). Master classes are offered
+  from Career Level 10 like the tier's rules say, though the book has none yet (p87).
 
 ## The in-app importer (M8, optional)
 

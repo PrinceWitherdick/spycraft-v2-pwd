@@ -159,20 +159,37 @@ The simplifications left for later are listed under "Organizations (M9)" in
 - New `subplot` and `contact` item types, Interests on rolls, and class portraits from the importer.
 - What's still left to the GM is listed under each section's "Known simplifications".
 
-## M10: Character creator (in progress)
+## Second simplifications pass (built; smoke-tested in Foundry)
+- Indirect fire from the attack dialog (Int and the Indirect proficiency, the square's Defense, a
+  forward observer's cap, artillery's hang time), and a terminal-guided weapon's Aim each round of
+  hang time.
+- Smoke inhalation and a burning character's save to act come at their own Initiative Count.
+  Crouch, Drop Prone and Stand Up count as moving for bleeding.
+- Natural healing: a Rest button that heals vitality and wounds and lets stress and subdual wear
+  off, with Treatment, fast healing and an Interest's doubling.
+- Captivating's CQB Range, shaken's surcharge on reserved conflict dice, an interrogation's Charm
+  ending with the scene (and a seduction's with the mission), and shoe string's Debt Subplot in the
+  builder.
+
+## M10: Character creator (built; smoke-tested in Foundry)
 A guided builder that walks Chapter 1's steps (p13–63) and a level mode for each level gained.
 The design is under "Character creation (M10)" in `docs/design/architecture.md`.
 1. **Foundation** ✅: the creation rules (Tables 1.17–1.18, merged contacts, what each level brings,
    each step's blocking and confirm-only issues), class bonus feats and temporary feats, the feat,
    Interest, Specialty feat and origin contact warnings, the prerequisite facts, and typed grants for
    origin fortes, contacts, Spending Cash and raised maximum ranks.
-2. **Builder at Levels 0–1** ✅ (to be checked in a Foundry world): Steps 0–9, Finish, and a Build
-   button on a new agent's sheet. The draft is kept on the agent until Finish, and the GM may finish
-   a build that still has requirements unmet.
-3. **Gear step**: Step 10, the Wealth split, Possessions and personal Common Items.
-4. **Level mode**: the starting-level setting and the Career tab's Level up.
-5. **Launch and approval**: the Actors directory button, the GM's approval of a player's build,
-   in-Foundry tests, and the docs.
+2. **Builder at Levels 0–1** ✅: Steps 0–9, Finish, and a Build button on a new agent's sheet. The
+   draft is kept on the agent until Finish, and the GM may finish a build that still has
+   requirements unmet.
+3. **Gear step** ✅: Step 10, with the Wealth split, Possessions, the personal vehicle Lifestyle
+   gives, and personal Common Items.
+4. **Level mode** ✅: the Career tab's Level up, one Career Level at a time with every choice it
+   brings (class, vitality, attribute point, skills, feats, Interests, Wealth), and the
+   starting-level setting, with the starting XP and each level after 1 in turn.
+5. **Launch and approval** ✅: New agent in the Actors directory, with the draft kept on the user
+   until the agent is created. A player's build goes to the GM, who approves it or sends it back
+   with a note, from a whisper, the directory or the agent's sheet. Smoke-tested from both clients
+   (`builder.smoke.js`, `builder-review.smoke.js`).
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
