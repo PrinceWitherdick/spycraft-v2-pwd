@@ -16,6 +16,23 @@ export const BLEED = Object.freeze({
 export const BONUS_STEP = 1;
 
 /**
+ * Statuses whose gaining or losing is a movement action that leaves the token
+ * where it stands: Crouch and Drop Prone, and Stand Up from crouched, prone or
+ * sprawled (p358, p362).
+ */
+export const MOVEMENT_STATUSES = Object.freeze({ gained: Object.freeze(["crouched", "prone"]), lost: Object.freeze(["crouched", "prone", "sprawled"]) });
+
+/**
+ * The squares a combatant counts as having moved after a movement action
+ * that doesn't move the token: past the bonus step, whatever they'd moved.
+ * @param {number} moved Squares moved this round so far.
+ * @returns {number}
+ */
+export function afterMovementAction(moved) {
+	return Math.max(moved, BONUS_STEP + 1);
+}
+
+/**
  * Whether a character attacked or took a move action this round.
  * @param {{attacked?: boolean, moved?: number}} activity `moved` in squares.
  * @returns {boolean}

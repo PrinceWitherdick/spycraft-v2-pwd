@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLEED, bleedDamage, exerted, squaresMoved } from "../../module/rules/bleeding.js";
+import { BLEED, MOVEMENT_STATUSES, afterMovementAction, bleedDamage, exerted, squaresMoved } from "../../module/rules/bleeding.js";
 
 describe("bleeding (p342)", () => {
 	it("costs 1 subdual after a still round", () => {
@@ -15,6 +15,13 @@ describe("bleeding (p342)", () => {
 		expect(exerted({ moved: 1 })).toBe(false);
 		expect(exerted({ moved: 2 })).toBe(true);
 		expect(bleedDamage({ moved: 6 })).toBe(BLEED.exerted);
+	});
+
+	it("counts Crouch, Drop Prone and Stand Up as movement actions (p358, p362)", () => {
+		expect(MOVEMENT_STATUSES.gained).toEqual(["crouched", "prone"]);
+		expect(MOVEMENT_STATUSES.lost).toContain("sprawled");
+		expect(exerted({ moved: afterMovementAction(0) })).toBe(true);
+		expect(afterMovementAction(5)).toBe(5);
 	});
 });
 
