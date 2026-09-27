@@ -562,7 +562,8 @@ async function breatheGas(region, { first = false } = {}) {
 	for (const token of hurtableTokens(region.parent)) {
 		const actor = token.actor;
 		if (!inCloud(token, region) || targetKind(actor) === "item") continue;
-		if (gas.smoke) await addStatus(actor, SMOKE_STATUSES[gas.smoke]);
+		// Each round's smoke statuses were set as the round ended (gasRoundEnds); a new cloud sets its own.
+		if (gas.smoke && first) await followSmoke(token);
 		if (!breathing(actor)) continue;
 		if (gas.contagion && !gas.exposed.includes(actor.uuid)) {
 			gas.exposed.push(actor.uuid);
@@ -696,14 +697,25 @@ async function gasRoundEnds(scene) {
 		await region.update({ shapes: [shape], [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
 	}
 	// Smoke's statuses follow the clouds.
-	for (const token of hurtableTokens(scene)) {
-		const clouds = regionsOf(scene, "gas").filter((region) => region.getFlag(SYSTEM_ID, FLAG).smoke && inCloud(token, region));
-		const densest = Object.keys(SMOKE_DENSITY).findLast((density) => clouds.some((region) => region.getFlag(SYSTEM_ID, FLAG).smoke === density));
-		const drop = Object.entries(SMOKE_STATUSES).filter(([density]) => density !== densest).map(([, id]) => id)
-			.filter((id) => token.actor.statuses.has(id));
-		if (drop.length) await removeStatuses(token.actor, drop);
-	}
+	for (const token of hurtableTokens(scene)) await followSmoke(token);
 	return lines;
+}
+
+/**
+ * Give a token the status of the densest smoke it stands in, and take off the
+ * others, so overlapping clouds don't add up (p353).
+ * @param {TokenDocument} token
+ */
+async function followSmoke(token) {
+	const scene = token.parent;
+	const actor = token.actor;
+	const clouds = targetKind(actor) === "item" ? []
+		: regionsOf(scene, "gas").filter((region) => region.getFlag(SYSTEM_ID, FLAG).smoke && inCloud(token, region));
+	const densest = Object.keys(SMOKE_DENSITY).findLast((density) => clouds.some((region) => region.getFlag(SYSTEM_ID, FLAG).smoke === density));
+	const drop = Object.entries(SMOKE_STATUSES).filter(([density]) => density !== densest).map(([, id]) => id)
+		.filter((id) => actor.statuses.has(id));
+	if (drop.length) await removeStatuses(actor, drop);
+	if (densest) await addStatus(actor, SMOKE_STATUSES[densest]);
 }
 
 /**
