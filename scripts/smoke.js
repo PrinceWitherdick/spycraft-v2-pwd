@@ -172,7 +172,11 @@ async function joinPlayer(browser, gmPage, port, pageErrors) {
 	await joinGame(page, port, PLAYER_ID);
 	// Dialogs on the player's page are answered with their default button, as the GM's are by the
 	// harness, unless the function the test runs there answers them itself first.
-	await page.evaluate(() => {
+	await page.evaluate(async () => {
+		// As on the GM's page: with the sidebar collapsed each card pops up as a notification, and one
+		// that changes during the pop-up's animation makes Foundry throw.
+		ui.sidebar?.expand?.();
+		await ui.sidebar?.changeTab?.("chat", "primary");
 		Hooks.on("renderDialogV2", (dialog) => setTimeout(() => {
 			if (!dialog.element?.isConnected || dialog.smokeAnswered) return;
 			const buttons = [...dialog.element.querySelectorAll("footer button[data-action], .form-footer button[data-action]")];

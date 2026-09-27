@@ -96,11 +96,7 @@ Some things the suite can't judge. Check these in a real world after a big chang
   - an NPC onto the mission ledger;
   - an agent or NPC onto an organization;
   - an actor onto a vehicle as its driver.
-- **Two clients:** a player and the GM together, for the flows that go through `CONFIG.queries`:
-  - a stand off;
-  - Strategies picked in a Dramatic Conflict;
-  - suppressive fire and Cover Fire saves;
-  - an area's saves;
-  - changing a check from its card;
-  - Fluid Initiative's next round.
+- **More than one player:** the suite logs in one player (`queries.smoke.js` drives the flows that
+  go through `CONFIG.queries` from their side), so check what depends on several players at once,
+  such as a Dramatic Conflict with an agent from each.
 - **The importer:** reading the second printing's PDF (the suite has no book to feed it).
