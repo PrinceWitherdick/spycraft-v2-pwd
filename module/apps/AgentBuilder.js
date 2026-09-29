@@ -194,8 +194,8 @@ function setRanks(skill, levelIndex, ranks) {
  * the draft is the agent with a new level at the end, and only the steps
  * that level brings something to are shown.
  *
- * An agent not created yet, from the Actors directory's New agent, has its
- * draft kept on the user instead, and a temporary Actor stands in for it
+ * An agent not created yet (`openNew`) has its draft kept on the user
+ * instead, and a temporary Actor stands in for it
  * until Finish creates it. A player's Finish sends the build to the GM
  * (module/actions/build-review.js), who approves it in this same window or
  * sends it back with a note.
@@ -329,9 +329,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Open the builder for a user's agent not created yet (the Actors
-	 * directory's New agent), or bring it forward. The GM opens a player's
-	 * this way to review it.
+	 * Open the builder for a user's agent not created yet, or bring it
+	 * forward. The GM opens a player's this way to review it.
 	 * @param {User} [user] The current user by default.
 	 */
 	static openNew(user = game.user) {

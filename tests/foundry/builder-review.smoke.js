@@ -1,6 +1,6 @@
 /**
- * The character builder's launch and approval (milestone M10, phase 5): New agent in the Actors
- * directory with the draft kept on the user, and a player's build going to the GM, who sends it back
+ * The character builder's launch and approval (milestone M10, phase 5): a new agent with the draft
+ * kept on the user, and a player's build going to the GM, who sends it back
  * with a note or approves it (p55, p62–63). The player's side runs on the second client.
  */
 import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
@@ -8,6 +8,7 @@ import { BUILDING, builderWindow, change, click, clickCard, find, flagOf, loc, n
 import { asPlayer, givePlayer, playerUser } from "./player.js";
 import { REVIEW_CARD_FLAG, REVIEW_FLAG, isPending, reviewOf } from "../../module/actions/build-review.js";
 import { AgentBuilder, DRAFT_FLAG, newWindowId, windowId } from "../../module/apps/AgentBuilder.js";
+import { NEW_AGENT_MACRO_FLAG, NEW_AGENT_SLOT } from "../../module/apps/new-agent-macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /** The directory's buttons under its own, as text. */
@@ -24,7 +25,7 @@ async function clearBuild(user) {
 }
 
 /**
- * On the player's page: open a build (their New agent, or an agent's), and look at it, withdraw it,
+ * On the player's page: open a build (their new agent, or an agent's), and look at it, withdraw it,
  * or name it and send it to the GM. The builder batch checks each step's requirements; sending sets
  * them aside, as the GM approving past them may. Sent as source, so it has everything it needs inside.
  * @param {{action: "look"|"withdraw"|"send", name?: string, actorId?: string}} arg
@@ -84,10 +85,41 @@ async function playerBuild({ action, name, actorId }) {
 }
 
 describe("builder review", () => {
-	it("offers New agent in the Actors directory, keeps the draft on the user, and creates the agent on Finish", async () => {
+	it("gives each player the New Agent macro in slot 1, which opens a new agent's builder", async () => {
+		const macro = game.macros.find((entry) => entry.getFlag(SYSTEM_ID, NEW_AGENT_MACRO_FLAG));
+		expect(Boolean(macro), "the New Agent macro").toBe(true);
+		expect(macro.ownership.default, "every player may run it").toBe(CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED);
+		expect(game.user.hotbar?.[NEW_AGENT_SLOT], "not on the GC's bar").not.toBe(macro.id);
+		if (typeof window.smokePlayer !== "function") return;
 		try {
-			expect(await directoryButtons()).toEqual([loc("spycraft.builder.newAgent")]);
-			ui.actors.element.querySelector(".spycraft-directory-builds button").click();
+			const seen = await asPlayer(async ({ id, slot }) => {
+				const { newWindowId: newId } = await import(`/systems/${game.system.id}/module/apps/AgentBuilder.js`);
+				const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+				const wait = async (test) => {
+					for (let tries = 0; tries < 600; tries++) {
+						if (test()) return true;
+						await sleep(100);
+					}
+					return false;
+				};
+				const inSlot = await wait(() => game.user.hotbar?.[slot] === id);
+				const macro = game.macros.get(id);
+				await macro?.execute();
+				const opened = await wait(() => foundry.applications.instances.get(newId(game.user))?.rendered);
+				await foundry.applications.instances.get(newId(game.user))?.close();
+				return { inSlot, canExecute: Boolean(macro?.canExecute), opened };
+			}, { id: macro.id, slot: NEW_AGENT_SLOT });
+			expect(seen, "on the player's page").toEqual({ inSlot: true, canExecute: true, opened: true });
+		} finally {
+			await clearBuild(playerUser());
+		}
+	}, BUILDING);
+
+	it("builds a new agent with the draft kept on the user, and creates the agent on Finish", async () => {
+		try {
+			// With no build waiting, the directory has no buttons of the system's.
+			expect(await directoryButtons()).toEqual([]);
+			AgentBuilder.openNew();
 			const builder = await builderWindow(newWindowId(game.user));
 			expect(builder.step).toBe("concept");
 			// An agent not created yet starts with no name.
@@ -96,7 +128,6 @@ describe("builder review", () => {
 			await builder.close();
 			await waitFor(() => AgentBuilder.savedDraft(game.user)?.name === "Directory Recruit", { message: "the draft to be kept on the user" });
 			expect(game.actors.some((actor) => actor.name === "Directory Recruit")).toBe(false);
-			expect(await directoryButtons()).toEqual([loc("spycraft.builder.continueNew")]);
 
 			// Carrying on, the class's Career Level names the item Finish creates.
 			AgentBuilder.openNew();

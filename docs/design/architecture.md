@@ -1492,9 +1492,11 @@ are in `docs/ROADMAP.md`.
   a saved draft; and the Career tab's Level up (or Continue Level N) button on a built agent. Level
   up is disabled with the reason as its tooltip while `levelUpRefusal` refuses; the GC may go past
   it after a confirmation. The Career tab's own Gain level and Lose level stay for fixing a record
-  by hand. The Actors directory's New agent (`module/apps/builder-launch.js`) builds an agent not
-  created yet, and `game.system.api.openBuilder()` opens the same window.
-- **An agent not created yet** (the directory's New agent, or `AgentBuilder.openNew(user)`):
+  by hand. Players build an agent not created yet from the New Agent macro
+  (`module/apps/new-agent-macro.js`). The world is given it once, runnable by every player, and each
+  player gets it in hotbar slot 1 once. It runs `game.system.api.openBuilder()`, which opens the draft
+  or the build waiting for the GC as well as a new one, so no Create Actor permission is needed.
+- **An agent not created yet** (`game.system.api.openBuilder()`, or `AgentBuilder.openNew(user)`):
   - Each user has one at a time, in a window whose id carries the user's (`newWindowId`). Its draft
     is kept in the same `draft` flag on the user's User, which players may write for themselves.
   - A temporary Actor stands in for the agent, so the draft starts from an agent's defaults, with no
@@ -1502,7 +1504,6 @@ are in `docs/ROADMAP.md`.
   - Finish creates the agent with the draft's data and items, keeping their ids, which the Career
     Levels name. A player's agent is owned by them alone, and becomes their character if they
     have none. Then the user's draft flag is cleared.
-  - The button reads New agent, Continue the new agent while a draft is kept, or Waiting for the GM.
 
 **Approval** (`module/actions/build-review.js`, `module/apps/builder-launch.js`):
 - A player's Finish at creation checks the steps as the GC's does, then keeps the draft and marks it

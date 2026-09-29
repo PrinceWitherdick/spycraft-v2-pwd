@@ -825,9 +825,6 @@
         "levelSkillPointsUnspent": "{count} of Career Level {level}'s skill points are left unspent. They're lost once the level is taken.",
         "levelSkillPointsOver": "Career Level {level}'s skill points are overspent."
       },
-      "newAgent": "New agent",
-      "newAgentHint": "Make a new agent step by step, as Chapter 1 does. A player's build goes to the GM for approval before the agent is created.",
-      "continueNew": "Continue the new agent",
       "review": {
         "title": "{user}'s agent: {name}",
         "approve": "Approve",
@@ -852,7 +849,8 @@
         "open": "Review the build",
         "openAgent": "Open the agent",
         "gone": "That build has already been approved or taken back."
-      }
+      },
+      "newAgent": "New Agent"
     },
     "warnings": {
       "contactsOver": "Contacts from Networking and their improvements come to {spent}, but Networking gives {allowed} (1 at Level 1, then 1 per 4 ranks).",

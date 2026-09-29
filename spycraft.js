@@ -31,6 +31,7 @@ import { ConflictTracker, registerConflictTracker } from "./module/apps/Conflict
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
 import { registerBuilderLaunch } from "./module/apps/builder-launch.js";
+import { registerNewAgentMacro } from "./module/apps/new-agent-macro.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
@@ -150,6 +151,8 @@ Hooks.once("init", () => {
 	registerFluidInitiativeApp();
 	registerAgentBuilder();
 	registerBuilderLaunch();
+	// Players start or carry on a new agent from their hotbar's New Agent macro.
+	registerNewAgentMacro();
 	registerActorPartials();
 	registerThreatLevel();
 	registerConflicts();

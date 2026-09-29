@@ -1,0 +1,6 @@
+# Actor pictures
+
+Icons from [game-icons.net](https://game-icons.net), shared under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Each is drawn in paper on an ink disc; the artwork is otherwise unchanged. Each picture carries its credit too.
+
+- `agent.svg`: [Spy](https://game-icons.net/1x1/delapouite/spy.html) by [Delapouite](https://delapouite.com), a new agent's portrait and token
