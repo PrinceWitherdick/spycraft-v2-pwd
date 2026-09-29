@@ -17,6 +17,32 @@ from there carry over directly.
 
 The system id appears in `module/system-id.js` only. ESLint rejects it anywhere else.
 
+**The agent sheet comes in layouts.** `module/sheets/AgentSheet.js` isn't registered. It holds what
+every layout shares: the context, the actions, the edit switch, the form handling, the size and the
+`spycraft-agent` CSS class. Each layout is a subclass that sets its own `PARTS` and `TABS`:
+- `ModernAgentSheet` is the default. It uses the system's own tabs (Main, Career, Gear, Wealth, Dossier,
+  Notes) and the templates in `templates/actor/agent/`.
+- `ClassicAgentSheet` follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
+  the GC Toolkit's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
+  `templates/actor/agent/classic/`. It has no header part: the header is the record sheet's top lines, so
+  only the Front draws it, above the Agent tab's record (`panels/record.hbs`). The Modern Agent tab passes
+  its vehicles (`panels/vehicles.hbs`) into the record as a partial block, and the Front passes none. The
+  Back lays out the Career, Gear and Dossier tabs' panels (`templates/actor/agent/panels/`) in the record
+  sheet's two columns, each stacked on its own. The profile, Interests, Subplots, Contacts, Mission Gear and
+  Carrying Capacity go on the left. The proficiencies, Class Abilities, Feat Abilities, the Wealth panel,
+  and the Vehicle and Vehicle Weapon boxes (`templates/actor/agent/record/`) go on the right. The
+  Organization, classes, levels, origin, Reserve, Common Items, Possessions and inventory aren't on the
+  Classic sheet. These are all registered as partials in `actor-sheets.js`; no tab is drawn inside
+  another. Its own `spycraft-agent-classic` class sits beside the `spycraft-agent` class every layout has.
+
+Each browser picks its layout with the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`),
+which is on the GC Toolkit's Settings page under "This browser" and in Foundry's settings window. It
+defaults to "World default", which follows the sheet the GC set as the world's default in core's
+Configure Sheet (Modern if none). At ready, and whenever it changes, the chosen layout is marked as
+the agents' default, and any open agent sheet reopens in it. A player who picks Modern or Classic
+overrides the world's default in their own browser only. An agent given a sheet of its own from its
+Sheet Configuration keeps that sheet.
+
 **Windows reopen after a reload** (`module/sheets/restore-open-sheets.js`, ported from
 `mythic-bastionland-pwd`). Every actor, item and journal sheet a user has open is saved to a
 per-browser client setting, `openSheets`, keyed by world and document uuid. The saved entry holds
@@ -111,8 +137,9 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 - A level's points are its own. One level can't pay for another's ranks, so a level that
   overspends is warned about even with points left elsewhere.
 - Ranks count against the limit of the level they were bought at (that level + 3).
-- The Skills tab chooses the level being spent (the latest by default). Its class ticks and the
-  "At CL n" column follow that level. Losing a level drops the ranks it bought.
+- The Agent tab's skills choose the level being spent (the latest by default), and their class ticks
+  follow that level. The table shows totals only, as the record sheet does (p501). Losing a level
+  drops the ranks it bought.
 - **Respec ranks** (edit mode, `module/apps/RespecApp.js`) walks through the Career Levels one at a
   time, starting at the level chosen. Each shows the ranks held before it, what it buys at its class's
   prices, and the limit it had (`levelSpending`). Levels that overspend are marked on the strip of

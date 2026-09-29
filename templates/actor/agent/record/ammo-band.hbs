@@ -1,0 +1,24 @@
+{{!-- The two ammo slots under a Primary or Secondary Weapon (p501): what's loaded, with the shots left and a
+Reload button, then the spares, with the reloads left. A weapon with no ammo code leaves them blank. --}}
+<div class="spycraft-ammo-band">
+	<span class="spycraft-ammo-band__head">{{localize "spycraft.agent.record.ammoType"}}</span>
+	<span class="spycraft-ammo-band__head">{{localize "spycraft.agent.record.ammoSpecial"}}</span>
+	<span class="spycraft-ammo-band__head">{{localize "spycraft.agent.record.shots"}}</span>
+	<span class="spycraft-ammo-band__head">{{localize "spycraft.agent.record.ammoType"}}</span>
+	<span class="spycraft-ammo-band__head">{{localize "spycraft.agent.record.ammoSpecial"}}</span>
+	<span class="spycraft-ammo-band__head" data-tooltip="{{localize 'spycraft.agent.record.spareShotsHint'}}">{{localize "spycraft.agent.record.shots"}}</span>
+	{{#if ammo}}
+	<span class="spycraft-ammo-band__cell">{{ammo.code}}</span>
+	<span class="spycraft-ammo-band__cell">{{#if ammo.special}}{{ammo.special}}{{else}}—{{/if}}</span>
+	<span class="spycraft-ammo-band__cell spycraft-ammo__shots">
+		{{> spycraft-shots}}
+		{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
+	</span>
+	<span class="spycraft-ammo-band__cell" data-tooltip="{{ammo.sourcesHint}}">{{ammo.code}}</span>
+	<span class="spycraft-ammo-band__cell" data-tooltip="{{ammo.sourcesHint}}">{{#if ammo.spareSpecial}}{{ammo.spareSpecial}}{{else}}—{{/if}}</span>
+	<span class="spycraft-ammo-band__cell {{#if ammo.noReloads}}spycraft-hint--bad{{/if}}" data-tooltip="{{ammo.sourcesHint}}">{{ammo.reloadsLabel}}</span>
+	{{else}}
+	<span class="spycraft-ammo-band__cell"></span><span class="spycraft-ammo-band__cell"></span><span class="spycraft-ammo-band__cell"></span>
+	<span class="spycraft-ammo-band__cell"></span><span class="spycraft-ammo-band__cell"></span><span class="spycraft-ammo-band__cell"></span>
+	{{/if}}
+</div>

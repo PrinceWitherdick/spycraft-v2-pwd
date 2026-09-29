@@ -1,0 +1,2 @@
+{{!-- A weapon's or vehicle's qualities as written, each with its name and rule as a tooltip (p294–297, p303–304). --}}
+{{#each qualities}}<span class="spycraft-quality" data-tooltip="{{tooltip}}">{{text}}</span>{{#unless @last}}, {{/unless}}{{/each}}

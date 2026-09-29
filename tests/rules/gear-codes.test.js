@@ -3,7 +3,7 @@
  * (module/rules/gear-codes.js, column key p225–227).
  */
 import { describe, expect, it } from "vitest";
-import { parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, unknownQualities } from "../../module/rules/gear-codes.js";
+import { parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, qualityParts, unknownQualities } from "../../module/rules/gear-codes.js";
 
 describe("parseAmmo", () => {
 	it("reads each code a weapon lists", () => {
@@ -77,5 +77,21 @@ describe("unknownQualities", () => {
 		expect(unknownQualities("AP (2), SEN (radar 1, thermal 7)", catalog)).toEqual([]);
 		expect(unknownQualities("BLD, (KEN +3), XYZ", catalog)).toEqual(["(KEN +3)", "XYZ"]);
 		expect(unknownQualities("—", catalog)).toEqual([]);
+	});
+});
+
+describe("qualityParts", () => {
+	it("keeps each part as written, with its code and parameter", () => {
+		expect(qualityParts("AP (3),  INA (–2), SEN (radar 1, thermal 7)")).toEqual([
+			{ text: "AP (3)", code: "AP", param: "3" },
+			{ text: "INA (–2)", code: "INA", param: "-2" },
+			{ text: "SEN (radar 1, thermal 7)", code: "SEN", param: "radar 1, thermal 7" }
+		]);
+	});
+
+	it("keeps a part that isn't a code, with no code", () => {
+		expect(qualityParts("BLD, (KEN +3)")).toEqual([{ text: "BLD", code: "BLD", param: "" }, { text: "(KEN +3)", code: "", param: "" }]);
+		expect(qualityParts("—")).toEqual([]);
+		expect(qualityParts("")).toEqual([]);
 	});
 });

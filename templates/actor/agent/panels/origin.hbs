@@ -1,0 +1,30 @@
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.agent.origin"}}</h2>
+	<div class="spycraft-origin">
+		{{#each origins}}
+		<div class="spycraft-origin__half">
+			{{#if item}}
+			<div class="spycraft-item" data-item-id="{{item.id}}">
+				<img src="{{item.img}}" alt="">
+				<a class="spycraft-item__name" data-action="editItem">{{item.name}}</a>
+				{{#if @root.editable}}
+				<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+				<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+				{{/if}}
+			</div>
+			<ul class="spycraft-grants">
+				{{#each item.grants}}<li>{{this}}</li>{{/each}}
+			</ul>
+			{{else}}
+			<p class="spycraft-hint">{{localize dropHint}}</p>
+			{{/if}}
+		</div>
+		{{/each}}
+	</div>
+	{{#if system.origin.notes.length}}
+	<h3 class="spycraft-subheading">{{localize "spycraft.agent.originNotes"}}</h3>
+	<ul class="spycraft-grants">
+		{{#each system.origin.notes}}<li>{{this}}</li>{{/each}}
+	</ul>
+	{{/if}}
+</section>

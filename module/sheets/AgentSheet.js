@@ -3,29 +3,31 @@ import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
+import { liquidateAgentWealth } from "../actions/wealth.js";
 import { AgentBuilder } from "../apps/AgentBuilder.js";
+import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
-import { AGENT_DETAILS, ATTRIBUTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
+import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { qualityName, signed, t, warn } from "../i18n.js";
 import { canGainLevel } from "../rules/classes.js";
 import { pointBuyCost } from "../rules/core-tables.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
-import { distributeRanks, setRanksAt } from "../rules/skills.js";
+import { distributeRanks } from "../rules/skills.js";
 import { LOADS, UPGRADE_CATEGORIES, liftLimits } from "../rules/gear.js";
-import { CROSSROADS_ORDER, crossroadsBenefits } from "../rules/mission.js";
 import { MAX_RAISE } from "../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
-import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, enrichNotes, healthFormData } from "./actor-sheets.js";
-import { combatActions, statusContext, weaponRow } from "./combat-context.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData } from "./actor-sheets.js";
+import { bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
 import { membershipContext } from "./membership-context.js";
+import { qualityTags } from "./quality-tags.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -67,19 +69,21 @@ const plain = (value) => (value < 0 ? `−${Math.abs(value)}` : `${value}`);
  * @param {string} label  Localization key.
  * @param {number} value
  */
-const part = (label, value) => ({ label: t(label), value: plain(value) });
+const part = (label, value, op) => ({ label: t(label), value: plain(value), op });
 
 /**
- * The agent's character sheet (milestone M1). It follows the order of the
- * book's record sheet (p501–502) in the system's own style: the statistics
- * block with each derived value written out as "total = parts", then skills
- * and focuses, career, gear, Wealth and the dossier. Every number it shows but
- * doesn't let the player type comes from `deriveAgent` via the AgentModel.
+ * What every agent sheet shares (milestone M1): the context its templates
+ * draw from, its actions, the edit switch and the form handling, the size and
+ * the `spycraft-agent` class the templates are styled under. It isn't
+ * registered itself; each layout is a subclass that sets its own PARTS and
+ * TABS, such as ModernAgentSheet. Every number a sheet shows but doesn't let
+ * the player type comes from `deriveAgent` via the AgentModel.
  */
 export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
-		position: { width: 820, height: 880 },
+		// Wide enough for the Agent tab's three columns and its two columns of skills, each of the record sheet's eleven (p501).
+		position: { width: 1240, height: 880 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
@@ -102,41 +106,21 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			respreadRanks: AgentSheet.#onRespreadRanks,
 			openBuilder: AgentSheet.#onOpenBuilder,
 			levelUp: AgentSheet.#onLevelUp,
+			liquidateWealth: AgentSheet.#onLiquidateWealth,
+			respecRanks: AgentSheet.#onRespecRanks,
 			...actorSheetActions,
 			...combatActions
 		}
 	};
 
-	static PARTS = {
-		header: { template: templatePath("actor/agent/header.hbs") },
-		tabs: { template: templatePath("actor/tab-rail.hbs") },
-		main: { template: templatePath("actor/agent/main.hbs"), scrollable: [""] },
-		skills: { template: templatePath("actor/agent/skills.hbs"), scrollable: [""] },
-		career: { template: templatePath("actor/agent/career.hbs"), scrollable: [""] },
-		gear: { template: templatePath("actor/agent/gear.hbs"), scrollable: [""] },
-		wealth: { template: templatePath("actor/agent/wealth.hbs"), scrollable: [""] },
-		dossier: { template: templatePath("actor/agent/dossier.hbs"), scrollable: [""] },
-		notes: { template: templatePath("actor/notes.hbs"), scrollable: [""] }
-	};
-
-	/** The Career Level the Skills tab spends points from, by index, and the levels there were when it was chosen; null for the latest. */
+	/** The Career Level the skills spend points from, by index, and the levels there were when it was chosen; null for the latest. */
 	#skillLevel = null;
 
-	static TABS = {
-		primary: {
-			initial: "main",
-			labelPrefix: "spycraft.agent.tabs",
-			tabs: [
-				{ id: "main", icon: "fa-solid fa-user-secret" },
-				{ id: "skills", icon: "fa-solid fa-list-check" },
-				{ id: "career", icon: "fa-solid fa-stairs" },
-				{ id: "gear", icon: "fa-solid fa-toolbox" },
-				{ id: "wealth", icon: "fa-solid fa-briefcase" },
-				{ id: "dossier", icon: "fa-solid fa-address-card" },
-				{ id: "notes", icon: "fa-solid fa-book-open" }
-			]
-		}
-	};
+	/** Whether each `<details data-keep-open>` was left open, by its key, so a redraw keeps it that way. */
+	#openDetails = new Map();
+
+	/** Whether the header's edit switch is on, which shows the point buy and the skill-point spending. */
+	#editMode = false;
 
 	/** @override */
 	async _prepareContext(options) {
@@ -169,10 +153,12 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				agingLabel: system.attributes[key].aging ? signed(system.attributes[key].aging) : "",
 				cost: pointBuyCost(system.attributes[key].base) ?? "—"
 			})),
+			// Open until the point buy is spent, then as the user left it.
+			pointBuyOpen: this.#openDetails.get("pointBuy") ?? !system.pointBuy.valid,
 			...this.#mainContext(),
-			skills: this.#skillsContext(),
+			skillColumns: this.#skillColumns(),
 			skillSpending: this.#skillSpendingContext(),
-			focusGroups: this.#focusContext(),
+			focusColumns: this.#focusContext(),
 			classes,
 			hasAbilities: classes.some((cls) => cls.abilities.length),
 			levels: this.#levelsContext(),
@@ -263,14 +249,18 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const careerLevel = system.careerLevel;
 		const mod = (key) => system.attributes[key].mod;
 		const abbr = (key) => `spycraft.attributesAbbr.${key}`;
+		// The record sheet's captions: "Int mod" and the like (p501).
+		const modPart = (key, value) => ({ label: t("spycraft.agent.record.attributeMod", { attribute: t(abbr(key)) }), value: plain(value) });
 		const row = (label, total, parts, extra = {}) => ({ label: t(label), total, parts, ...extra });
+		// A column of rows captioned once at the top: the total, the base, the attribute and misc (p501).
+		const columns = (base) => [t("spycraft.agent.record.totalBonus"), t(base), t("spycraft.agent.record.attrMod"), t("spycraft.agent.record.miscMod")];
 		const { defense, initiative } = system;
 		/** A check bonus of Career Level + an attribute (p62). */
-		const check = (label, attribute, total, action, tooltip) => row(label, signed(total), [
-			part("spycraft.agent.careerLevelShort", careerLevel),
-			part(abbr(attribute), mod(attribute)),
+		const check = (area, label, attribute, total, action, tooltip) => row(label, signed(total), [
+			part("spycraft.agent.careerLevel", careerLevel),
+			modPart(attribute, mod(attribute)),
 			part("spycraft.agent.misc", total - careerLevel - mod(attribute))
-		], { action, tooltip: t(tooltip) });
+		], { area, action, tooltip: t(tooltip), long: true });
 		const buildUp = (label, track, threshold) => ({
 			label: t(label),
 			totalLabel: t("spycraft.agent.threshold"),
@@ -289,11 +279,10 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		});
 
 		return {
+			// Vitality over Wounds beside Subdual over Stress, captioned once over the top (p501).
 			health: [
-				health("vitality"),
-				buildUp("spycraft.combat.subdual", "subdual", system.subdualThreshold),
-				health("wounds"),
-				buildUp("spycraft.combat.stress", "stress", system.stressThreshold)
+				[health("vitality"), buildUp("spycraft.agent.record.subdualDamage", "subdual", system.subdualThreshold)],
+				[health("wounds"), buildUp("spycraft.agent.record.stressDamage", "stress", system.stressThreshold)]
 			],
 			defenses: [
 				// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
@@ -302,43 +291,45 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					part(abbr("dex"), defense.mod),
 					part("spycraft.agent.size", defense.size),
 					part("spycraft.agent.misc", defense.origin + defense.conditions),
-					part("spycraft.agent.armor", defense.armor)
-				], { base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
+					part("spycraft.agent.armor", -defense.armor, "−")
+				], { area: "defense", base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
 					class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
 				}) }),
 				row("spycraft.agent.initiative", signed(initiative.total), [
 					part("spycraft.agent.class", initiative.base),
 					part(abbr("dex"), initiative.mod),
 					part("spycraft.agent.misc", initiative.insight + initiative.conditions)
-				], { action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") })
+				], { area: "initiative", action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") })
 			],
 			checks: [
-				check("spycraft.agent.knowledge", "int", system.knowledge, "rollKnowledge", "spycraft.check.rollKnowledge"),
-				check("spycraft.agent.request", "cha", system.request, "requestCheck", "spycraft.loadout.requestCheck"),
-				check("spycraft.agent.gearCheck", "wis", system.gearCheck, "gearCheck", "spycraft.loadout.gearCheck")
+				check("knowledge", "spycraft.agent.record.knowledgeCheck", "int", system.knowledge, "rollKnowledge", "spycraft.check.rollKnowledge"),
+				check("request", "spycraft.agent.record.requestCheck", "cha", system.request, "requestCheck", "spycraft.loadout.requestCheck"),
+				check("gear", "spycraft.agent.record.gearCheck", "wis", system.gearCheck, "gearCheck", "spycraft.loadout.gearCheck")
 			],
-			saves: Object.entries(SAVES).map(([key, attribute]) => {
+			// Saves and attacks caption their columns once, over the top, as the record sheet does (p501).
+			saves: { columns: columns("spycraft.agent.record.baseSave"), rows: Object.entries(SAVES).map(([key, attribute]) => {
 				const save = system.saves[key];
 				return row(`spycraft.saves.${key}`, signed(save.total), [
-					part("spycraft.agent.base", save.base),
-					part(abbr(attribute), save.mod),
-					part("spycraft.agent.misc", save.total - save.base - save.mod)
+					part("spycraft.agent.record.baseSave", save.base),
+					modPart(attribute, save.mod),
+					part("spycraft.agent.record.miscMod", save.total - save.base - save.mod)
 				], {
 					action: "rollSave",
 					data: { save: key },
 					// Reflex carries the armor check penalty (p225).
 					tooltip: save.armor ? `${t("spycraft.save.roll")}. ${t("spycraft.agent.reflexArmorHint", { acp: signed(save.armor) })}` : t("spycraft.save.roll")
 				});
-			}),
-			attacks: [["unarmed", "str"], ["melee", "str"], ["ranged", "dex"]].map(([key, attribute]) => row(
+			}) },
+			attacks: { columns: columns("spycraft.agent.bab"), rows: [["unarmed", "str"], ["melee", "str"], ["ranged", "dex"]].map(([key, attribute]) => row(
 				`spycraft.agent.${key}`, signed(system.attack[key]), [
 					part("spycraft.agent.bab", system.bab),
-					part(abbr(attribute), mod(attribute)),
-					part("spycraft.agent.misc", system.attack[key] - system.bab - mod(attribute))
-				],
-				// Unarmed is the one attack with no weapon to pick; only the agent's owners make it.
-				key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
-			)),
+					modPart(attribute, mod(attribute)),
+					part("spycraft.agent.record.miscMod", system.attack[key] - system.bab - mod(attribute))
+				], {
+					// Unarmed is the one attack with no weapon to pick; only the agent's owners make it.
+					...key === "unarmed" && actor.isOwner ? { action: "rollAttack", tooltip: `${t("spycraft.attack.roll")}: ${attackLabel(actor, null).label}` } : {}
+				}
+			)) },
 			actionDice: {
 				start: system.actionDice.count,
 				die: `d${system.actionDice.die}`,
@@ -351,15 +342,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			speed: t("spycraft.agent.feet", { value: system.speed }),
 			surprise: system.surprise ? signed(system.surprise) : "",
 			combat,
-			// The record sheet's weapon columns in its order (p501); vehicle weapons go with their vehicle.
-			weapons: weaponsOf(actor).filter((item) => !isVehicleWeapon(item)).map((item) => {
-				const weapon = item.system;
-				return {
-					...weaponRow(actor, item),
-					columns: [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight), weapon.qualities],
-					ammo: this.#ammoContext(item)
-				};
-			}),
+			...this.#weaponSlots(),
 			armor: this.#itemsOf("armor").filter((item) => item.system.worn).map((item) => {
 				const armor = item.system;
 				// Special: the upgrades built into it (Table 4.14).
@@ -378,6 +361,50 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
+	 * The record sheet's Primary and Secondary Weapon boxes (p501): the weapons
+	 * the agent chose for them, or else the first in sheet order, and any other
+	 * weapons after them. Vehicle weapons go with their vehicle.
+	 */
+	#weaponSlots() {
+		const gear = this.actor.system.gear;
+		const weapons = weaponsOf(this.actor).filter((item) => !isVehicleWeapon(item));
+		const chosen = (id, taken) => (id ? weapons.find((item) => (item.id === id) && (item !== taken)) : undefined);
+		let primary = chosen(gear.primaryWeapon);
+		let secondary = chosen(gear.secondaryWeapon, primary);
+		const others = weapons.filter((item) => (item !== primary) && (item !== secondary));
+		primary ??= others.shift();
+		secondary ??= others.shift();
+		// The record sheet's weapon columns in its order (p501).
+		const line = (item) => {
+			const weapon = item.system;
+			return this.#weaponLine(item, [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight)], qualityTags(item));
+		};
+		const options = weapons.map((item) => ({ value: item.id, label: item.name }));
+		const slot = (key, item) => ({
+			key,
+			label: `spycraft.agent.record.${key}Weapon`,
+			field: `system.gear.${key}Weapon`,
+			empty: key === "primary" ? "spycraft.agent.noWeapons" : "spycraft.agent.noSecondWeapon",
+			weapon: item ? line(item) : null,
+			options,
+			// A choice of weapon for the slot, for someone who can change it.
+			choosable: weapons.length > 1 && this.isEditable
+		});
+		return { weaponSlots: [slot("primary", primary), slot("secondary", secondary)], otherWeapons: others.map(line) };
+	}
+
+	/**
+	 * A weapon's row and the ammunition line under it, which spans the name, the attack and the columns.
+	 * @param {Item} item
+	 * @param {Array<string|number>} columns
+	 * @param {object[]|null} [qualities] Its quality tags, for a table with a Qualities column.
+	 */
+	#weaponLine(item, columns, qualities = null) {
+		const qualityCell = Boolean(qualities);
+		return { ...weaponRow(this.actor, item), columns, qualityCell, qualities, span: columns.length + 2 + Number(qualityCell), ammo: this.#ammoContext(item) };
+	}
+
+	/**
 	 * A weapon's ammunition cell: its code and what's loaded, the shots in it,
 	 * and the reloads left across the stockpiles it can load from (p225, p322).
 	 * @param {Item} item
@@ -391,14 +418,20 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		// Partly used magazines set aside count separately (p361).
 		const partials = sources.reduce((sum, entry) => sum + entry.source.partials.length, 0);
 		const reloadsLabel = t(RELOAD_LABELS[state.feed] ?? RELOAD_LABELS.magazine, { count: reloads });
+		// The record sheet's second ammo slot (p501) holds the spares: any special rounds among them by name.
+		const included = this.actor.items.get(item.system.stockpileAmmo)?.name ?? "";
+		const spares = new Set(sources.filter((entry) => entry.shots > 0).map((entry) => (entry.id ? entry.name : included)).filter(Boolean));
 		return {
 			code: state.code,
 			special: loadedAmmoName(this.actor, item),
 			loaded: state.loaded,
 			capacity: state.capacity,
+			// The shots field is as wide as the capacity after its slash, since it never holds more.
+			digits: String(state.capacity).length,
 			empty: state.loaded === 0,
 			reloadsLabel: partials ? `${reloadsLabel} + ${t("spycraft.ammo.partUsed", { count: partials })}` : reloadsLabel,
 			noReloads: sources.every((entry) => entry.shots === 0),
+			spareSpecial: [...spares].join(", "),
 			sourcesHint: sources.map(({ name, shots }) => t("spycraft.ammo.source", { name, shots })).join("; ")
 		};
 	}
@@ -406,7 +439,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/**
 	 * The record sheet's Vehicle and Vehicle Weapon boxes (p502): each vehicle
 	 * the agent has, with the weapons installed in it, and any vehicle weapon
-	 * not installed yet.
+	 * not installed yet. A vehicle's row runs to its speed and the rest goes in
+	 * the band under it, as a weapon's ammo slots do.
 	 */
 	#vehiclesContext() {
 		const actor = this.actor;
@@ -414,25 +448,28 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const weaponContext = (item) => {
 			const weapon = item.system;
 			const blast = weapon.qualityList.find((quality) => quality.code === "BLS");
-			return {
-				...weaponRow(actor, item),
-				columns: [weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, blast ? (blast.param || "✓") : "—"],
-				ammo: this.#ammoContext(item)
-			};
+			return this.#weaponLine(item, [weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, blast ? (blast.param || "✓") : "—"]);
 		};
 		const vehicles = this.#itemsOf("vehicle").map((item) => {
 			const vehicle = item.system;
 			return {
 				id: item.id,
 				name: item.name,
-				columns: [vehicle.size, vehicle.occupancy, vehicle.accelerationTurning, vehicle.mph, vehicle.defenseSave, vehicle.cargo,
-					vehicle.rangeFuel, vehicle.qualities],
+				columns: [vehicle.size, vehicle.occupancy, vehicle.accelerationTurning, vehicle.mph],
+				band: [vehicle.defenseSave, vehicle.cargo, vehicle.rangeFuel],
+				qualities: qualityTags(item),
 				weapons: vehicleWeapons.filter((weapon) => weapon.system.installedIn === item.id).map(weaponContext)
 			};
 		});
 		const mounted = new Set(vehicles.map((vehicle) => vehicle.id));
 		const uninstalled = vehicleWeapons.filter((weapon) => !mounted.has(weapon.system.installedIn)).map(weaponContext);
-		return { vehicles, uninstalledWeapons: uninstalled, hasVehicles: vehicles.length > 0 || uninstalled.length > 0 };
+		// The Classic sheet's Back has one Vehicle Weapon box, so each weapon there names what it's mounted on.
+		const notInstalled = t("spycraft.agent.notInstalled");
+		const allWeapons = [
+			...vehicles.flatMap((vehicle) => vehicle.weapons.map((weapon) => ({ ...weapon, mount: vehicles.length > 1 ? vehicle.name : "" }))),
+			...uninstalled.map((weapon) => ({ ...weapon, mount: notInstalled }))
+		];
+		return { vehicles, uninstalledWeapons: uninstalled, vehicleWeapons: allWeapons, hasVehicles: vehicles.length > 0 || uninstalled.length > 0 };
 	}
 
 	/**
@@ -441,28 +478,37 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * plus any others taken. Profession lists none, so its focuses are typed
 	 * in. A forte is one part of a focus, such as one country, which is typed
 	 * beside its box; a focus may have more than one. Fortes from before they
-	 * belonged to a focus wait below for one to be chosen.
+	 * belonged to a focus wait below for one to be chosen. Science sits
+	 * under Profession, making three columns as on the record sheet (p501).
 	 */
 	#focusContext() {
 		const skills = this.actor.system.skills;
-		return Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
+		const groups = Object.fromEntries(Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
 			const skill = skills[key];
 			const fortes = skill.fortes.map((forte, index) => ({ focus: forte.focus, detail: forte.detail, index }));
 			const names = [...new Set([...options, ...skill.focuses])];
-			return {
+			return [key, {
 				key,
 				label: t(`spycraft.skills.${key}`),
 				count: `${skill.focusesUsed}/${skill.focusesEarned}`,
 				typed: options.length === 0,
 				rows: names.map((name) => {
 					const own = fortes.filter((forte) => forte.focus === name);
-					return { name, known: skill.focuses.has(name), forte: own.length > 0, fortes: own };
+					const note = FOCUS_NOTES[key]?.[name];
+					return {
+						name,
+						label: note ? t("spycraft.agent.focusWithNote", { name, note: t(note) }) : name,
+						known: skill.focuses.has(name),
+						forte: own.length > 0,
+						fortes: own
+					};
 				}),
 				loose: fortes.filter((forte) => !names.includes(forte.focus)),
 				focusChoices: [{ value: "", label: t("spycraft.agent.chooseFocus") }, ...[...skill.focuses].map((name) => ({ value: name, label: name }))],
 				focuses: [...skill.focuses].join(",")
-			};
-		});
+			}];
+		}));
+		return [["cultures"], ["drive"], ["profession", "science"]].map((keys) => keys.map((key) => groups[key]));
 	}
 
 	/**
@@ -485,17 +531,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * The Crossroads Title's tooltip, with what the title held gives (Table 1.16, p56).
-	 * @returns {string}
-	 */
-	#crossroadsHint() {
-		const hint = t("spycraft.crossroads.hint");
-		if (!this.actor.system.crossroads) return hint;
-		const { xp, dice } = crossroadsBenefits(this.actor.system.crossroads);
-		return `${hint} ${t("spycraft.crossroads.current", { xp: Math.round(xp * 100), dice })}`;
-	}
-
-	/**
 	 * The Dossier tab: the description, Interests, Subplots against the active
 	 * limit, and contacts with the people they know (module/sheets/dossier-context.js).
 	 */
@@ -506,17 +541,16 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		return {
 			...dossierLists(this.actor, this.#itemsOf("subplot"), this.#itemsOf("contact")),
 			isGM: game.user.isGM,
-			details: AGENT_DETAILS.filter((key) => key !== "codeName").map((key) => ({
+			// Gender, age, height, weight, eyes and hair; the code name is in the header and the campaign has a line of its own.
+			looks: AGENT_LOOKS.map((key) => ({
 				key,
 				label: t(`spycraft.agent.details.${key}`),
-				value: system.details[key],
-				wide: key === "campaign"
+				value: system.details[key]
 			})),
+			xpGained: system.xp.toLocaleString(game.i18n.lang),
 			subplotLine: t("spycraft.agent.subplotsLine", { active, limit, completed: system.subplotsCompleted }),
 			subplotsOver: active > limit,
-			// Crossroads Titles (Table 1.16, p56), and where Reputation or Net Worth leaves the agent (p442).
-			crossroadsOptions: Object.fromEntries(["", ...CROSSROADS_ORDER].map((key) => [key, key ? `spycraft.crossroads.${key}` : "spycraft.crossroads.none"])),
-			crossroadsHint: this.#crossroadsHint(),
+			// Where Reputation or Net Worth leaves the agent (p442).
 			standing: [
 				system.standing === "good" ? "" : t(`spycraft.mission.standing.${system.standing}`),
 				system.liquidationMissions ? t("spycraft.agent.liquidationMissions", { count: system.liquidationMissions }) : ""
@@ -552,10 +586,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				...entry,
 				label: categoryLabel(entry.key),
 				reserve: system.gear.reserve.picks[entry.key],
-				trades: system.gear.upgradeTrades[entry.key],
-				tradable: UPGRADE_CATEGORIES.includes(entry.key),
 				bad: entry.over > 0
 			})),
+			trades: UPGRADE_CATEGORIES.map((key) => ({ key, label: categoryLabel(key), value: system.gear.upgradeTrades[key] })),
 			totalLine: t("spycraft.loadout.total", picks.total),
 			caliberLine: t("spycraft.loadout.caliberLine", {
 				caliber: caliberNumeral(loadout.missionCaliber),
@@ -570,6 +603,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				.map(([letter, entry]) => t("spycraft.loadout.upgradesLine", { category: categoryLabel(letter), ...entry })).join(" · "),
 			reserveLine: t("spycraft.loadout.reserveLimit", loadout.reserve),
 			reserveOver: loadout.reserve.held > loadout.reserve.limit,
+			reservePicks: Object.values(system.gear.reserve.picks).reduce((sum, count) => sum + count, 0),
 			requestBonus: signed(system.request),
 			gearCheckBonus: signed(system.gearCheck),
 			personalItems: [...system.gear.commonItems].join(","),
@@ -626,6 +660,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			caliber: system.caliber ? caliberNumeral(system.caliber) : "—",
 			quantity: system.quantity > 1 ? system.quantity : 0,
 			info: this.#itemInfo(item),
+			qualities: ["weapon", "vehicle"].includes(item.type) ? qualityTags(item) : [],
 			overCaliber,
 			sourceOptions,
 			source: system.pick.source,
@@ -653,7 +688,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			housing && t("spycraft.gear.housingSummary", { count: housing.count, max: housing.max ?? "?" })
 		].filter(Boolean).join(" · ");
 		switch (item.type) {
-			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item), system.qualities,
+			// Weapon and vehicle qualities follow as tags (#inventoryRow).
+			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item),
 				shotsLabel(item) && t("spycraft.ammo.shotsLine", { shots: shotsLabel(item) }));
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));
@@ -662,7 +698,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				this.#ownedName(system.installedIn));
 			case "ammunition": return parts(system.damage, `${t("spycraft.gearColumns.stockpiles")} ${system.stockpiles}`,
 				system.cost && t(`spycraft.gear.paidIn.${system.paidWith}`, { cost: system.cost }), this.#ownedName(system.weapon));
-			case "vehicle": return parts(system.size, system.mph && `${system.mph} MPH`, system.defenseSave, system.qualities);
+			case "vehicle": return parts(system.size, system.mph && `${system.mph} MPH`, system.defenseSave);
 			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${system.powerRating}`, system.cap);
 		}
 	}
@@ -696,11 +732,12 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** The record sheet's top lines: classes, Career Level, XP, Speed, and anything the rules want looked at. */
 	#headerContext() {
 		const system = this.actor.system;
-		const classLine = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`).join(" / ");
+		const classes = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`);
 		// A new agent, or one part-built, is offered the builder (module/apps/AgentBuilder.js).
 		const drafted = AgentBuilder.hasDraft(this.actor);
 		return {
-			classLine,
+			// The record sheet's First, Second and Third Class/Level; any more share the third line.
+			classLines: [classes[0], classes[1], classes.slice(2).join(" / ")],
 			build: this.isEditable && (drafted || AgentBuilder.isBlank(this.actor)) ? this.#buildLabel(drafted) : "",
 			// The record sheet's Player Name: whoever owns the agent, the GM aside.
 			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
@@ -754,7 +791,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * The Career Level the Skills tab buys ranks at: the one chosen, or the latest.
+	 * The Career Level the skills buy ranks at: the one chosen, or the latest.
 	 * @returns {number} Its index, or −1 before Career Level 1.
 	 */
 	#spendingIndex() {
@@ -766,7 +803,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * The Skills tab's spending line (p66): the Career Level whose points are
+	 * The skills' spending line (p66): the Career Level whose points are
 	 * being spent, with its class, and what it has left.
 	 */
 	#skillSpendingContext() {
@@ -786,6 +823,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		};
 	}
 
+	/** The skill rows split into two equal columns, down then across, as the record sheet lays them out (p501). */
+	#skillColumns() {
+		const rows = this.#skillsContext();
+		const half = Math.ceil(rows.length / 2);
+		return [rows.slice(0, half), rows.slice(half)];
+	}
+
 	/** One row per skill, with its bonus per key attribute written the book's way, e.g. "+4/+3" (p89). */
 	#skillsContext() {
 		const system = this.actor.system;
@@ -795,23 +839,26 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const classSkills = new Set(level?.classSkills ?? []);
 		return Object.entries(SKILLS).map(([key, config]) => {
 			const skill = system.skills[key];
+			// What the row's Ranks, Attribute mod and Misc don't add up to, one per key attribute.
+			const other = skill.bonuses.map(({ attribute, total }) => total - skill.ranks - system.attributes[attribute].mod - skill.misc);
 			return {
 				key,
 				label: t(`spycraft.skills.${key}`),
+				hint: t(`spycraft.skillHints.${key}`),
 				attributes: config.attributes.map((attribute) => t(`spycraft.attributesAbbr.${attribute}`)).join("/"),
 				focus: config.focus,
 				ranks: skill.ranks,
-				boughtHere: index >= 0 ? (skill.bought[index] ?? 0) : 0,
 				misc: skill.misc,
 				classSkill: level ? classSkills.has(key) : skill.classSkill,
 				bonus: skill.bonuses.map(({ total }) => signed(total)).join("/"),
+				bonusHint: other.some(Boolean) ? t("spycraft.agent.bonusOtherHint", { other: other.map((value) => signed(value)).join("/") }) : "",
+				// The record sheet's Attribute Mod column, one per key attribute like the bonus (p501).
+				attributeMods: config.attributes.map((attribute) => signed(system.attributes[attribute].mod)).join("/"),
 				resultCap: skill.resultCap,
 				threatRange: skill.threatRange,
 				errorRange: skill.errorRange,
 				untrained: skill.untrained,
-				overMax: skill.overMax,
-				focuses: config.focus ? [...skill.focuses].join(",") : "",
-				focusCount: config.focus ? `${skill.focusesUsed}/${skill.focusesEarned}` : ""
+				overMax: skill.overMax
 			};
 		});
 	}
@@ -833,9 +880,44 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		}));
 	}
 
+	/**
+	 * Add the edit switch to the right of the window title, as on the Stonetop sheets. It shows
+	 * or hides the `.spycraft-edit-only` parts through a class on the window, so it needs no redraw.
+	 * @override
+	 */
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		frame.classList.toggle("spycraft-editing", this.#editMode);
+		if (!this.isEditable) return frame;
+		const toggle = document.createElement("label");
+		toggle.className = "spycraft-edit-toggle";
+		toggle.dataset.tooltip = t("spycraft.sheet.editMode");
+		toggle.innerHTML = `<input type="checkbox" aria-label="${t("spycraft.sheet.editMode")}">`
+			+ `<span class="spycraft-edit-toggle__track"><span class="spycraft-edit-toggle__thumb"><i class="fa-solid fa-wrench" inert></i></span></span>`;
+		const checkbox = toggle.querySelector("input");
+		checkbox.checked = this.#editMode;
+		checkbox.addEventListener("change", () => {
+			this.#editMode = checkbox.checked;
+			frame.classList.toggle("spycraft-editing", this.#editMode);
+		});
+		// Keep the header from dragging or minimizing the window, and the form from submitting, when the switch is used.
+		for (const type of ["pointerdown", "dblclick", "change"]) toggle.addEventListener(type, (event) => event.stopPropagation());
+		this.window.title.after(toggle);
+		return frame;
+	}
+
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
+		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
+			// Drawing a <details> already open fires a toggle too; only the user's own opening or closing is kept.
+			const drawnOpen = details.open;
+			details.addEventListener("toggle", () => {
+				if (details.open !== drawnOpen || this.#openDetails.has(details.dataset.keepOpen)) {
+					this.#openDetails.set(details.dataset.keepOpen, details.open);
+				}
+			});
+		}
 		// Focus and proficiency boxes each add or remove one entry of a set.
 		for (const input of this.element.querySelectorAll("input[data-toggle-set]")) {
 			input.addEventListener("change", (event) => this.#onToggleSet(event));
@@ -848,30 +930,12 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		for (const input of this.element.querySelectorAll("[data-forte-toggle], [data-forte-detail], [data-forte-focus]")) {
 			input.addEventListener("change", (event) => this.#onForteChange(event));
 		}
-		// Ranks are bought at a Career Level, which the Skills tab chooses (p66).
-		for (const input of this.element.querySelectorAll("[data-skill-bought]")) {
-			input.addEventListener("change", (event) => this.#onBoughtChange(event));
-		}
+		bindConditionSearch(this);
 		this.element.querySelector("[data-skill-level]")?.addEventListener("change", (event) => {
 			event.stopPropagation();
 			this.#skillLevel = { index: Number(event.currentTarget.value), count: this.actor.system.levels.length };
 			this.render();
 		});
-	}
-
-	/**
-	 * Ranks bought at the Career Level the Skills tab is spending, which the
-	 * form can't save itself.
-	 * @param {Event} event
-	 */
-	async #onBoughtChange(event) {
-		event.stopPropagation();
-		const input = event.currentTarget;
-		const key = input.dataset.skillBought;
-		const index = this.#spendingIndex();
-		const stored = this.actor.system._source.skills[key]?.bought;
-		if (!stored || index < 0) return;
-		await this.actor.update({ [`system.skills.${key}.bought`]: setRanksAt(stored, index, Number(input.value)) });
 	}
 
 	/**
@@ -905,20 +969,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * The tab rail hangs outside the window's right edge, so keep the window far
-	 * enough from the screen's right side, when dragged or resized, that the rail
-	 * stays in reach. The same clamp dnd5e uses for its rail.
+	 * Keep the tab rail in reach.
 	 * @override
 	 */
 	_updatePosition(position) {
-		const pos = super._updatePosition(position);
-		const rail = this.element?.querySelector("nav.spycraft-tab-rail")?.offsetWidth ?? 0;
-		if (!rail) return pos;
-		const { clientWidth } = this.element.ownerDocument.documentElement;
-		const width = typeof pos.width === "number" ? pos.width : this.element.offsetWidth;
-		pos.left = Math.clamp(pos.left, 0, Math.max(clientWidth - width - rail, 0));
-		if (typeof pos.width === "number") pos.width = Math.min(pos.width, Math.max(clientWidth - pos.left - rail, 0));
-		return pos;
+		return clampBesideRail(this, super._updatePosition(position));
 	}
 
 	/**
@@ -1031,6 +1086,19 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		if (!item) return;
 		advancement[index].vitality = await rollVitality(this.actor, item, index + 1);
 		await this.#setAdvancement(advancement);
+	}
+
+	/**
+	 * Walk through the Career Levels buying each one's ranks again (module/apps/RespecApp.js),
+	 * starting at the level the skills are spending.
+	 */
+	static #onRespecRanks() {
+		RespecApp.openFor(this.actor, { level: Math.max(0, this.#spendingIndex()) });
+	}
+
+	/** Liquidate Wealth points in the field for money (p222). */
+	static async #onLiquidateWealth() {
+		await liquidateAgentWealth(this.actor);
 	}
 
 	static async #onRequestCheck() {

@@ -54,11 +54,14 @@ import { deriveNpc, npcXp } from "./module/rules/npc.js";
 import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
 import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from "./module/settings.js";
-import { AgentSheet } from "./module/sheets/AgentSheet.js";
+import { ClassicAgentSheet } from "./module/sheets/ClassicAgentSheet.js";
+import { ModernAgentSheet } from "./module/sheets/ModernAgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
+import { applyAgentSheetStyle, registerAgentSheetSetting } from "./module/sheets/agent-sheet-style.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
+import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
@@ -127,7 +130,15 @@ Hooks.once("init", () => {
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, AgentSheet, { types: ["agent"], makeDefault: true });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernAgentSheet, {
+		types: ["agent"],
+		makeDefault: true,
+		label: "spycraft.agent.sheets.modern"
+	});
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicAgentSheet, {
+		types: ["agent"],
+		label: "spycraft.agent.sheets.classic"
+	});
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, OrganizationSheet, { types: ["organization"], makeDefault: true });
@@ -137,6 +148,8 @@ Hooks.once("init", () => {
 	});
 
 	registerSettings();
+	// Each browser picks the Modern or Classic agent sheet (module/sheets/agent-sheet-style.js).
+	registerAgentSheetSetting();
 	registerDice();
 	registerStatusEffects();
 	registerCombat();
@@ -167,6 +180,7 @@ Hooks.once("init", () => {
 	registerOrganizations();
 	registerContacts();
 	registerNpcPlay();
+	registerSettingsTabHooks();
 
 	// Sheets and windows left open come back where they were, on the same tab, after a reload.
 	registerSheetRestore();
@@ -237,8 +251,9 @@ Hooks.once("ready", async () => {
 Hooks.once("ready", () => migrateDossiers());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
 Hooks.once("ready", () => linkAgentTokens());
-// The sheets open when the page last unloaded come back.
+// This browser's agent sheet style, then the sheets open when the page last unloaded, so agents reopen in that style.
 Hooks.once("ready", async () => {
+	await applyAgentSheetStyle();
 	await restoreOpenSheets();
 });
 

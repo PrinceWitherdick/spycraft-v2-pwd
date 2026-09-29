@@ -8,8 +8,8 @@
 export const WEALTH_STAT_MIN = 1;
 export const WEALTH_STAT_MAX = 10;
 
-/** The three Wealth statistics a character splits their Wealth between (p217). */
-export const WEALTH_STATS = Object.freeze(["lifestyle", "possessions", "spendingCash"]);
+/** The three Wealth statistics a character splits their Wealth between (p217), in the record sheet's order (p502). */
+export const WEALTH_STATS = Object.freeze(["lifestyle", "spendingCash", "possessions"]);
 
 /**
  * Wealth: the class Wealth total plus the Charisma modifier, if positive (p217).

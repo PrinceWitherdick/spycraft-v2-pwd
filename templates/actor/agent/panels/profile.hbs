@@ -1,0 +1,91 @@
+{{!-- `bare` drops the heading and border, as the Classic sheet's Back has it: the record sheet's lines stand alone. --}}
+<section class="spycraft-panel{{#if bare}} spycraft-panel--bare{{/if}}">
+	{{#unless bare}}<h2 class="spycraft-heading">{{localize "spycraft.agent.profile"}}</h2>{{/unless}}
+	{{!-- In the record sheet's order (p502): Faction or Freelance; the agent's looks; the campaign;
+	then XP and Reputation or Net Worth; last, Interests. Six columns, so the looks fit on one line as they do there. --}}
+	<div class="spycraft-lines spycraft-lines--profile">
+		<label class="spycraft-line spycraft-line--half">
+			<select name="system.allegiance">
+				{{selectOptions allegianceOptions selected=system.allegiance localize=true}}
+			</select>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.factionOrFreelance"}}</span>
+		</label>
+		{{#if isFaction}}
+		{{#unless membership.id}}
+		<label class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.factionHint'}}">
+			<input type="text" name="system.faction" value="{{system.faction}}" autocomplete="off">
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.faction"}}</span>
+		</label>
+		{{/unless}}
+		{{/if}}
+		{{#each dossier.looks}}
+		<label class="spycraft-line spycraft-line--narrow{{#if @first}} spycraft-line--row-start{{/if}}">
+			<input type="text" name="system.details.{{key}}" value="{{value}}" autocomplete="off">
+			<span class="spycraft-line__caption">{{label}}</span>
+		</label>
+		{{/each}}
+		<label class="spycraft-line spycraft-line--half">
+			<input type="text" name="system.details.campaign" value="{{system.details.campaign}}" autocomplete="off">
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.details.campaign"}}</span>
+		</label>
+		<div class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.campaignQualitiesHint'}}">
+			<span class="spycraft-line__value">{{#if dossier.campaignQualities}}{{dossier.campaignQualities}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noCampaignQualities"}}</span>{{/if}}</span>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.campaignQualities"}}</span>
+		</div>
+		{{!-- XP is typed in the header; these echo it, as the record sheet's XP lines do. With Reputation or Net
+		Worth they split the row in thirds. --}}
+		<div class="spycraft-line">
+			<span class="spycraft-line__value">{{dossier.xpGained}}</span>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpGained"}}</span>
+		</div>
+		<div class="spycraft-line">
+			<span class="spycraft-line__value">{{header.nextXp}}</span>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpNeeded"}}</span>
+		</div>
+		{{#if isFaction}}
+		<label class="spycraft-line">
+			<input type="number" name="system.reputation" value="{{system.reputation}}" step="1">
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.reputation"}}</span>
+		</label>
+		{{else}}
+		<label class="spycraft-line">
+			<input type="number" name="system.netWorth" value="{{system.netWorth}}" step="1000">
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.netWorth"}}</span>
+		</label>
+		{{/if}}
+		{{!-- The record sheet's profile ends with Interests, under the XP row. --}}
+		<div class="spycraft-line spycraft-line--full spycraft-line--tags" data-tooltip="{{dossier.interestLine}} {{localize 'spycraft.interests.hint'}}">
+			<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
+		</div>
+		{{#if dossier.standing}}
+		<p class="spycraft-line spycraft-line--full spycraft-hint--bad">{{dossier.standing}}</p>
+		{{/if}}
+		{{#with dossier.campaign}}
+		{{#if nature}}
+		<label class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">
+			<select name="system.nature">{{selectOptions nature.options selected=nature.selected localize=true}}</select>
+			<span class="spycraft-line__caption">{{localize "spycraft.campaign.nature"}}</span>
+		</label>
+		{{/if}}
+		{{#if modular}}
+		<label class="spycraft-line" data-tooltip="{{modular.hint}}">
+			<input type="number" name="system.modularFeats" value="{{modular.value}}" step="1">
+			<span class="spycraft-line__caption">{{localize "spycraft.campaign.modularFeats"}}</span>
+		</label>
+		{{/if}}
+		{{#if featPurchase}}
+		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.campaign.featPurchaseHint'}}">
+			<span class="spycraft-line__value">{{featPurchase.bought}} <button type="button" data-action="buyFeat"><i class="fa-solid fa-coins" inert></i> {{localize "spycraft.campaign.buyFeat"}}</button></span>
+			<span class="spycraft-line__caption">{{localize "spycraft.campaign.purchasedFeats"}}</span>
+		</div>
+		{{/if}}
+		{{#if cakewalk}}
+		<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.campaign.cakewalkHint'}}">
+			<multi-select name="system.cakewalkChecks">{{selectOptions cakewalk.options selected=cakewalk.selected valueAttr="value" labelAttr="label"}}</multi-select>
+			<span class="spycraft-line__caption">{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}</span>
+		</div>
+		{{/if}}
+		{{/with}}
+	</div>
+</section>

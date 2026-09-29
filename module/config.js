@@ -108,11 +108,30 @@ export const FOCUS_OPTIONS = {
 	]
 };
 
+/**
+ * What a focus takes in beyond its name, as localization keys, by skill and
+ * then focus, so a typed focus of the same name elsewhere gets no note: the
+ * Cultures regions (p125).
+ */
+export const FOCUS_NOTES = Object.freeze({
+	cultures: Object.freeze({
+		"Eastern Asia": "spycraft.focusNotes.easternAsia",
+		"Eastern Europe": "spycraft.focusNotes.easternEurope",
+		"Northern America": "spycraft.focusNotes.northernAmerica",
+		"Oceania": "spycraft.focusNotes.oceania",
+		"Southern Asia": "spycraft.focusNotes.southernAsia",
+		"Western Asia": "spycraft.focusNotes.westernAsia"
+	})
+});
+
 /** A contact's grades, lowest first (p459–461). */
 export const CONTACT_GRADES = ["acquaintance", "associate", "confederate", "partner"];
 
+/** How an agent looks: the description fields between the code name and the campaign. */
+export const AGENT_LOOKS = ["gender", "age", "height", "weight", "eyes", "hair"];
+
 /** The description step's free-text fields (p14, p62–63). */
-export const AGENT_DETAILS = ["codeName", "gender", "age", "height", "weight", "eyes", "hair", "campaign"];
+export const AGENT_DETAILS = ["codeName", ...AGENT_LOOKS, "campaign"];
 
 /** The 16 weapon proficiencies (p30). */
 export const PROFICIENCIES = [

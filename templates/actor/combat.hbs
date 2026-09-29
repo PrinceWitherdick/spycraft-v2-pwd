@@ -5,13 +5,13 @@
 			{{#each combat.weapons}}
 			<tr data-item-id="{{id}}">
 				<td class="spycraft-attacks__roll">
-					<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+					{{> spycraft-attack-button}}
 				</td>
 				<th scope="row">
 					<a data-action="editItem">{{name}}</a>
-					<span class="spycraft-muted">{{details}}</span>
+					<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 				</th>
-				<td class="spycraft-strong{{#if untrained}} spycraft-hint--bad{{/if}}"{{#if untrained}} data-tooltip="{{localize 'spycraft.check.untrained'}}"{{/if}}>{{attack}}</td>
+				{{> spycraft-attack-cell}}
 			</tr>
 			{{/each}}
 			<tr>

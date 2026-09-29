@@ -20,13 +20,14 @@ import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClass
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { isOpenGrant } from "../rules/grants.js";
-import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../rules/weapons.js";
+import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
+import { qualityTags } from "./quality-tags.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -155,17 +156,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		};
 		const columns = [...(item.type === "upgrade" ? UPGRADE_COLUMNS[system.target] : GEAR_COLUMNS[item.type]), ...GEAR_TAIL].map(column);
 
-		const catalog = item.type === "vehicle" ? VEHICLE_QUALITIES : WEAPON_QUALITIES;
-		const prefix = item.type === "vehicle" ? "vehicleQualities" : "weaponQualities";
-		const qualities = (system.qualityList ?? []).map(({ code, param }) => {
-			const known = code in catalog;
-			const name = known ? t(`spycraft.${prefix}.${code}.name`) : code;
-			return {
-				known,
-				label: param ? `${name} (${param})` : name,
-				hint: known ? t(`spycraft.${prefix}.${code}.hint`) : t("spycraft.gear.qualityUnknown")
-			};
-		});
+		const qualities = qualityTags(item);
 
 		const actor = item.parent;
 		return {

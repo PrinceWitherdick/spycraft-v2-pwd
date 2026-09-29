@@ -1,0 +1,30 @@
+{{#if hasAbilities}}
+<section class="spycraft-panel spycraft-panel--open">
+	<h2 class="spycraft-heading">{{localize "spycraft.agent.classAbilities"}}</h2>
+	{{#each classes}}
+	{{#if abilities.length}}
+	<h3 class="spycraft-caption">{{name}}</h3>
+	<ul class="spycraft-abilities">
+		{{#each abilities}}
+		<li>
+			{{#if description}}
+			<details class="spycraft-ability">
+				<summary>
+					<span class="spycraft-ability__name">{{text}}</span>
+					<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+					{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+				</summary>
+				<div class="spycraft-ability__text">{{{description}}}</div>
+			</details>
+			{{else}}
+			<span class="spycraft-ability__name">{{text}}</span>
+			<span class="spycraft-muted">{{localize "spycraft.agent.gainedAt" levels=levels}}</span>
+			{{#if legacy}}<span class="spycraft-tag">{{legacy}}</span>{{/if}}
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{/each}}
+</section>
+{{/if}}

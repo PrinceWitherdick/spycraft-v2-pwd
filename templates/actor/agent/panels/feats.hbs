@@ -1,0 +1,25 @@
+<section class="spycraft-panel spycraft-panel--open">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.agent.record.featAbilities"}}
+		<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.feats.taken allowed=system.allowances.feats.allowed}}</span>
+		{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="feat" data-tooltip="{{localize 'spycraft.agent.addFeat'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h2>
+	{{#if originFeats}}
+	<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>
+	{{/if}}
+	<ul class="spycraft-items">
+		{{#each feats}}
+		<li class="spycraft-item {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
+			<img src="{{img}}" alt="">
+			<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
+			<span class="spycraft-muted">{{treeLabel}}</span>
+			{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
+			{{#if @root.editable}}
+			<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+			<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	<p class="spycraft-hint">{{localize "spycraft.agent.featsHint"}}</p>
+</section>

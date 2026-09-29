@@ -191,5 +191,18 @@ The design is under "Character creation (M10)" in `docs/design/architecture.md`.
    with a note, from a whisper, the directory or the agent's sheet. Smoke-tested from both clients
    (`builder.smoke.js`, `builder-review.smoke.js`).
 
+## Record sheet pass (built; smoke-tested in Foundry)
+The agent sheet laid out against the record sheet (p501–502) again, and fitted to its default width:
+- The header in the record sheet's three columns: character, code and player name; first, second and
+  third class; Talent, Specialty and Base Speed. The Career Level, XP and Size make a fourth.
+- The attribute block cut to the record sheet's four columns, with the temporary pair shaded. The
+  point buy folds away under it.
+- The record sheet's labels and captions on the statistics block, and "− Armor" on Defense.
+- The weapons, armor and vehicle boxes with its column heads, and each weapon's ammo on a line
+  of its own.
+- The skills table with an Attribute Mod column. Focus rows read Known, Forte, then the focus, with
+  the Cultures regions' notes (p125).
+- Wealth, Proficiencies, Feat Abilities and the Dossier's profile in the record sheet's order.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

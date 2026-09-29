@@ -1,0 +1,35 @@
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.loadout.inventory"}}</h2>
+	{{#unless gear.hasItems}}<p class="spycraft-placeholder">{{localize "spycraft.loadout.empty"}}</p>{{/unless}}
+	{{#each gear.groups}}
+	{{#if shown}}
+	<h3 class="spycraft-subheading">
+		{{label}}
+		{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="{{type}}" data-tooltip="{{localize 'spycraft.loadout.create'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h3>
+	{{#if items.length}}
+	<ul class="spycraft-items spycraft-inventory">
+		{{#each items}}
+		<li class="spycraft-item {{#if overCaliber}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
+			<img src="{{img}}" alt="">
+			<span class="spycraft-item__text">
+				<span class="spycraft-item__name"><a data-action="editItem">{{name}}</a>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}</span>
+				<span class="spycraft-muted">{{info}}{{#if qualities.length}}{{#if info}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
+			</span>
+			<span class="spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
+			{{#if @root.editable}}
+			<select class="spycraft-inline-edit" data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">
+				{{selectOptions sourceOptions selected=source valueAttr="value" labelAttr="label"}}
+			</select>
+			{{#if wearable}}<label class="spycraft-inventory__toggle" data-tooltip="{{localize 'spycraft.gear.worn'}}"><input type="checkbox" data-item-field="system.worn" {{checked worn}}><i class="fa-solid fa-shirt" inert></i></label>{{/if}}
+			<label class="spycraft-inventory__toggle" data-tooltip="{{localize 'spycraft.gear.carried'}}"><input type="checkbox" data-item-field="system.carried" {{checked carried}}><i class="fa-solid fa-suitcase" inert></i></label>
+			<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+			<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{/if}}
+	{{/each}}
+</section>

@@ -27,7 +27,7 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes, healthFormData, listFormData } from "./actor-sheets.js";
-import { combatActions, combatContext } from "./combat-context.js";
+import { bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -484,6 +484,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			return {
 				key,
 				label: t(`spycraft.skills.${key}`),
+				hint: t(`spycraft.skillHints.${key}`),
 				attributes: config.attributes.map((attribute) => t(`spycraft.attributesAbbr.${attribute}`)).join("/"),
 				focuses: [...skill.focuses].join(", "),
 				ranks: skill.ranks,
@@ -639,6 +640,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				this.#forceDisposition = event.shiftKey;
 			});
 		}
+		bindConditionSearch(this);
 	}
 
 	/** Whether the GM held Shift while choosing a disposition. */

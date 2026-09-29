@@ -1,0 +1,45 @@
+{{!-- The record sheet's Vehicle Weapon box (p502), laid out like a Primary Weapon box: each weapon's row runs to
+its Blast, with its two ammo slots under it, and what it's mounted on, if given, beside its name. With no weapons,
+the box shows its placeholder. --}}
+<section class="spycraft-record__box">
+	<table class="spycraft-table spycraft-grid-table spycraft-slot spycraft-weapons spycraft-weapons--vehicle">
+		<thead>
+			<tr>
+				<th scope="col" class="spycraft-grid-table__title">
+					{{localize "spycraft.agent.record.vehicleWeapon"}}
+					{{#if note}}<span class="spycraft-grid-table__total">{{localize note}}</span>{{/if}}
+				</th>
+				{{> spycraft-col short="spycraft.agent.record.atk" long="spycraft.loadout.attack"}}
+				{{> spycraft-col short="spycraft.agent.record.dmg" long="spycraft.gearColumns.damage"}}
+				{{> spycraft-col short="spycraft.agent.record.errorThreat" long="spycraft.gearColumns.errorThreat"}}
+				{{> spycraft-col short="spycraft.gearColumns.range"}}
+				{{> spycraft-col short="spycraft.agent.record.sizeHands" long="spycraft.gearColumns.sizeHands"}}
+				{{> spycraft-col short="spycraft.agent.blast" long="spycraft.weaponQualities.BLS.hint"}}
+			</tr>
+		</thead>
+		{{#each weapons}}
+		<tbody class="spycraft-weapon" data-item-id="{{id}}">
+			<tr>
+				<th scope="row">
+					<span class="spycraft-weapon__name">
+						{{> spycraft-attack-button}}
+						<a data-action="editItem">{{name}}</a>
+						{{#if mount}}<span class="spycraft-muted" data-tooltip="{{mount}}">{{mount}}</span>{{/if}}
+					</span>
+				</th>
+				{{> spycraft-attack-cell}}
+				{{#each columns}}<td>{{this}}</td>{{/each}}
+			</tr>
+			<tr class="spycraft-slot__band">
+				<td colspan="{{span}}">{{> spycraft-ammo-band}}</td>
+			</tr>
+		</tbody>
+		{{else}}
+		{{#if placeholder}}
+		<tbody>
+			<tr><td colspan="7" class="spycraft-placeholder">{{localize placeholder}}</td></tr>
+		</tbody>
+		{{/if}}
+		{{/each}}
+	</table>
+</section>

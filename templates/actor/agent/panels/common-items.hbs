@@ -1,0 +1,9 @@
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.loadout.commonItemsHint'}}">{{localize "spycraft.loadout.commonItems"}}</h2>
+	<h3 class="spycraft-subheading {{#if gear.personalOver}}spycraft-hint--bad{{/if}}">{{gear.personalLabel}}</h3>
+	<string-tags class="spycraft-rows" name="system.gear.commonItems" value="{{gear.personalItems}}"></string-tags>
+	<h3 class="spycraft-subheading {{#if gear.missionOver}}spycraft-hint--bad{{/if}}">{{gear.missionLabel}}</h3>
+	<string-tags class="spycraft-rows" name="system.gear.missionItems" value="{{gear.missionItems}}"></string-tags>
+	{{#if gear.ammoItemsLine}}<p class="spycraft-hint">{{gear.ammoItemsLine}}</p>{{/if}}
+	{{#if gear.commonHousings}}<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.gear.housingHint'}}">{{localize "spycraft.loadout.commonHousings"}}: {{gear.commonHousings}}</p>{{/if}}
+</section>

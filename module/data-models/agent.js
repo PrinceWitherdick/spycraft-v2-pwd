@@ -185,7 +185,11 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				upgradeTrades: perCategoryField(),
 				// Common Items by name: personal ones (Wisdom score at creation) and this mission's.
 				commonItems: tagsField(),
-				missionItems: tagsField()
+				missionItems: tagsField(),
+				// The weapons in the record sheet's Primary and Secondary Weapon boxes (p501), by item id.
+				// Blank, or a weapon that's gone, takes the next weapon in sheet order.
+				primaryWeapon: textField(),
+				secondaryWeapon: textField()
 			}),
 			notes: htmlField()
 		};

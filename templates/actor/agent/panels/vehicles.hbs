@@ -1,0 +1,16 @@
+{{!-- The record sheet's Vehicle and Vehicle Weapon boxes (p502): each vehicle over the weapons installed in it,
+then any vehicle weapons not installed. The Agent tab draws them under the skills; the Classic sheet's Back draws
+its own boxes. --}}
+{{#if hasVehicles}}
+<div class="spycraft-vehicles">
+	{{#each vehicles}}
+	<div class="spycraft-vehicles__group">
+		{{> spycraft-vehicle}}
+		{{#if weapons.length}}{{> spycraft-vehicle-weapons}}{{/if}}
+	</div>
+	{{/each}}
+	{{#if uninstalledWeapons.length}}
+	{{> spycraft-vehicle-weapons weapons=uninstalledWeapons note="spycraft.agent.notInstalled"}}
+	{{/if}}
+</div>
+{{/if}}

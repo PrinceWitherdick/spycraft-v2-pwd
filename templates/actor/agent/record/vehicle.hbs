@@ -1,0 +1,40 @@
+{{!-- The record sheet's Vehicle box (p502), laid out like a Primary Weapon box: the vehicle's row runs to its
+speed, and the rest sits in a band of heads over boxes under it. With a placeholder instead of a vehicle, the box is
+drawn empty, as the Classic sheet's Back always has it. --}}
+<section class="spycraft-record__box">
+	<table class="spycraft-table spycraft-grid-table spycraft-slot spycraft-vehicle-slot">
+		<thead>
+			<tr>
+				<th scope="col" class="spycraft-grid-table__title">{{localize "spycraft.agent.record.vehicle"}}</th>
+				{{> spycraft-col short="spycraft.gearColumns.size"}}
+				{{> spycraft-col short="spycraft.agent.record.occupancy" long="spycraft.gearColumns.occupancy"}}
+				{{> spycraft-col short="spycraft.agent.record.accelerationTurning" long="spycraft.gearColumns.accelerationTurning"}}
+				{{> spycraft-col short="spycraft.gearColumns.mph"}}
+			</tr>
+		</thead>
+		{{#if placeholder}}
+		<tbody>
+			<tr><td colspan="5" class="spycraft-placeholder">{{localize placeholder}}</td></tr>
+		</tbody>
+		{{else}}
+		<tbody data-item-id="{{id}}">
+			<tr>
+				<th scope="row"><span class="spycraft-weapon__name"><a data-action="editItem">{{name}}</a></span></th>
+				{{#each columns}}<td>{{this}}</td>{{/each}}
+			</tr>
+			<tr class="spycraft-slot__band">
+				<td colspan="5">
+					<div class="spycraft-ammo-band spycraft-ammo-band--vehicle">
+						<span class="spycraft-ammo-band__head" data-tooltip="{{localize 'spycraft.gearColumns.defenseSave'}}">{{localize "spycraft.agent.record.defenseSave"}}</span>
+						<span class="spycraft-ammo-band__head">{{localize "spycraft.gearColumns.cargo"}}</span>
+						<span class="spycraft-ammo-band__head" data-tooltip="{{localize 'spycraft.gearColumns.rangeFuel'}}">{{localize "spycraft.agent.record.rangeFuel"}}</span>
+						<span class="spycraft-ammo-band__head">{{localize "spycraft.gearColumns.qualities"}}</span>
+						{{#each band}}<span class="spycraft-ammo-band__cell">{{this}}</span>{{/each}}
+						<span class="spycraft-ammo-band__cell">{{> spycraft-quality-tags}}</span>
+					</div>
+				</td>
+			</tr>
+		</tbody>
+		{{/if}}
+	</table>
+</section>

@@ -1,0 +1,308 @@
+{{!-- The record sheet's first page (p501), less the vehicles. Always called as a block, drawn after the skills: the
+Modern sheet's Agent tab passes the vehicles, and the Classic sheet's Front an empty one, leaving them to its Back (p502). --}}
+{{!-- One "total = parts" row: a label chip (a roll button when there's an action), the total, then each part. --}}
+{{#*inline "spycraft-sum"}}
+<div class="spycraft-sum{{#if area}} spycraft-record__{{area}}{{/if}}"{{#unless action}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{/unless}}>
+	{{#if action}}
+	<button type="button" class="spycraft-chip{{#if long}} spycraft-chip--long{{/if}}" data-action="{{action}}"{{#each data}} data-{{@key}}="{{this}}"{{/each}} data-tooltip="{{tooltip}}">{{label}}</button>
+	{{else}}
+	<span class="spycraft-chip{{#if long}} spycraft-chip--long{{/if}}">{{label}}</span>
+	{{/if}}
+	<span class="spycraft-cell">
+		{{#unless bare}}<span class="spycraft-cell__caption">{{#if totalLabel}}{{totalLabel}}{{else}}{{localize "spycraft.agent.total"}}{{/if}}</span>{{/unless}}
+		<span class="spycraft-box spycraft-box--total">{{total}}</span>
+	</span>
+	<span class="spycraft-sum__op">={{#if base}} {{base}} +{{/if}}</span>
+	{{#each parts}}
+	{{#unless @first}}<span class="spycraft-sum__op">{{#if op}}{{op}}{{else}}+{{/if}}</span>{{/unless}}
+	<span class="spycraft-cell">
+		{{#if ../bare}}
+		<span class="spycraft-box" data-tooltip="{{label}}" aria-label="{{label}}: {{value}}">{{value}}</span>
+		{{else}}
+		<span class="spycraft-cell__caption">{{label}}</span>
+		<span class="spycraft-box">{{value}}</span>
+		{{/if}}
+	</span>
+	{{/each}}
+</div>
+{{/inline}}
+
+{{!-- Rows of sums with their captions once over the top, as the record sheet's saves and attacks have them (p501),
+the block's title on the same line over the labels. Each part's own caption ("Con mod") becomes its tooltip. --}}
+{{#*inline "spycraft-sum-table"}}
+<section class="spycraft-sums spycraft-sums--table" aria-label="{{localize caption}}">
+	<div class="spycraft-sum spycraft-sum--head">
+		<h3 class="spycraft-caption spycraft-sum__title">{{localize caption}}</h3>
+		{{#each table.columns}}{{#unless @first}}<span></span>{{/unless}}<span class="spycraft-cell__caption">{{this}}</span>{{/each}}
+	</div>
+	{{#each table.rows}}{{> spycraft-sum bare=true}}{{/each}}
+</section>
+{{/inline}}
+
+{{!-- A weapon's ammunition on a line of its own, as the record sheet has it (p501): the ammo type, what's
+loaded, the shots left (typed or fired), reloads left and a Reload button. --}}
+{{#*inline "spycraft-ammo"}}
+<div class="spycraft-ammo" data-tooltip="{{ammo.sourcesHint}}">
+	<span class="spycraft-ammo__cell">
+		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.ammoType"}}</span>
+		<span>{{ammo.code}}</span>
+	</span>
+	<span class="spycraft-ammo__cell">
+		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.ammoSpecial"}}</span>
+		<span>{{#if ammo.special}}{{ammo.special}}{{else}}—{{/if}}</span>
+	</span>
+	<span class="spycraft-ammo__cell">
+		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.shots"}}</span>
+		<span class="spycraft-ammo__shots">
+			{{> spycraft-shots}}
+		</span>
+	</span>
+	<span class="{{#if ammo.noReloads}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{ammo.reloadsLabel}}</span>
+	{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
+</div>
+{{/inline}}
+
+{{!-- A weapon: the roll button and name, the attack bonus and the columns, then its ammunition. --}}
+{{#*inline "spycraft-weapon-row"}}
+<tbody class="spycraft-weapon" data-item-id="{{id}}">
+	<tr>
+		<th scope="row">
+			{{> spycraft-attack-button}}
+			<a data-action="editItem">{{name}}</a>
+		</th>
+		{{> spycraft-attack-cell}}
+		{{#each columns}}<td>{{this}}</td>{{/each}}
+		{{#if qualityCell}}<td>{{> spycraft-quality-tags}}</td>{{/if}}
+	</tr>
+	{{#if ammo}}
+	<tr class="spycraft-weapon__ammo">
+		<td colspan="{{span}}">{{> spycraft-ammo}}</td>
+	</tr>
+	{{/if}}
+</tbody>
+{{/inline}}
+
+{{!-- The record sheet's weapon column heads after the title (p501). --}}
+{{#*inline "spycraft-weapon-heads"}}
+{{> spycraft-col short="spycraft.agent.record.atk" long="spycraft.loadout.attack"}}
+{{> spycraft-col short="spycraft.gearColumns.recoil"}}
+{{> spycraft-col short="spycraft.agent.record.dmg" long="spycraft.gearColumns.damage"}}
+{{> spycraft-col short="spycraft.agent.record.errorThreat" long="spycraft.gearColumns.errorThreat"}}
+{{> spycraft-col short="spycraft.gearColumns.range"}}
+{{> spycraft-col short="spycraft.agent.record.sizeHands" long="spycraft.gearColumns.sizeHands"}}
+{{> spycraft-col short="spycraft.agent.record.weight" long="spycraft.gearColumns.weight"}}
+{{> spycraft-col short="spycraft.gearColumns.qualities"}}
+{{/inline}}
+
+{{!-- The record sheet's Primary or Secondary Weapon box (p501): the weapon's row, with a choice of which
+weapon it is when the agent has more than one, then its two ammo slots. --}}
+{{#*inline "spycraft-weapon-slot"}}
+<section class="spycraft-record__box">
+	<table class="spycraft-table spycraft-grid-table spycraft-slot spycraft-weapons spycraft-weapons--{{key}}">
+		<thead>
+			<tr>
+				<th scope="col" class="spycraft-grid-table__title">{{localize label}}</th>
+				{{> spycraft-weapon-heads}}
+			</tr>
+		</thead>
+		<tbody class="spycraft-weapon"{{#if weapon}} data-item-id="{{weapon.id}}"{{/if}}>
+			<tr>
+				{{#if weapon}}
+				<th scope="row">
+					<span class="spycraft-weapon__name">
+						{{> spycraft-attack-button rollable=weapon.rollable name=weapon.name}}
+						{{#if choosable}}
+						<select name="{{field}}" aria-label="{{localize label}}">
+							{{selectOptions options selected=weapon.id valueAttr="value" labelAttr="label"}}
+						</select>
+						<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}" aria-label="{{localize 'spycraft.agent.edit'}}: {{weapon.name}}"><i class="fa-solid fa-pen" inert></i></a>
+						{{else}}<a data-action="editItem">{{weapon.name}}</a>{{/if}}
+					</span>
+				</th>
+				{{> spycraft-attack-cell untrained=weapon.untrained attack=weapon.attack}}
+				{{#each weapon.columns}}<td>{{this}}</td>{{/each}}
+				<td>{{> spycraft-quality-tags qualities=weapon.qualities}}</td>
+				{{else}}
+				<td colspan="9" class="spycraft-placeholder">{{localize empty}}</td>
+				{{/if}}
+			</tr>
+			<tr class="spycraft-slot__band">
+				<td colspan="9">{{> spycraft-ammo-band ammo=weapon.ammo}}</td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+{{/inline}}
+
+<div class="spycraft-record">
+	{{!-- The record sheet's statistics block (p501) as one grid, so each row lines up across the columns:
+	Vitality with STR and Initiative with the action dice. --}}
+	<div class="spycraft-record__top">
+		<section class="spycraft-attributes-block spycraft-record__attributes" aria-label="{{localize 'spycraft.sheet.attributes'}}">
+			{{!-- The record sheet's four columns (p501), the temporary pair shaded. --}}
+			<table class="spycraft-attribute-table">
+				<thead>
+					<tr>
+						<th scope="col">{{localize "spycraft.agent.record.attributeName"}}</th>
+						<th scope="col">{{localize "spycraft.agent.record.attributeScore"}}</th>
+						<th scope="col">{{localize "spycraft.agent.record.attributeModifier"}}</th>
+						<th scope="col" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.record.tempScore"}}</th>
+						<th scope="col" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.record.tempModifier"}}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{{#each attributes}}
+					<tr>
+						<th scope="row"><span class="spycraft-chip" data-tooltip="{{label}}">{{abbr}}</span></th>
+						<td><span class="spycraft-box spycraft-box--total spycraft-box--score">{{permanent}}</span></td>
+						<td><span class="spycraft-box spycraft-box--total">{{permanentModLabel}}</span></td>
+						<td class="spycraft-attribute-table__temp"><span class="spycraft-box{{#if conditions}} spycraft-box--temp{{/if}}">{{tempValue}}</span></td>
+						<td class="spycraft-attribute-table__temp"><span class="spycraft-box{{#if conditions}} spycraft-box--temp{{/if}}">{{tempModLabel}}</span></td>
+					</tr>
+					{{/each}}
+				</tbody>
+			</table>
+		</section>
+		{{!-- Where each score comes from: the point buy (p17), the Talent, aging and anything else. Shown in edit mode. --}}
+		<details class="spycraft-point-buy spycraft-record__pointBuy spycraft-edit-only" data-keep-open="pointBuy"{{#if pointBuyOpen}} open{{/if}}>
+			<summary class="{{#unless system.pointBuy.valid}}spycraft-hint--bad{{/unless}}">
+				{{localize "spycraft.agent.pointBuy" spent=system.pointBuy.spent budget=system.pointBuy.budget remaining=system.pointBuy.remaining}}
+			</summary>
+			<table class="spycraft-point-buy__table">
+				<thead>
+					<tr>
+						<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.attributes"}}</span></th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
+						<th scope="col">{{localize "spycraft.agent.cost"}}</th>
+						<th scope="col">{{localize "spycraft.agent.talent"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.agingHint'}}">{{localize "spycraft.agent.aging"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.otherHint'}}">{{localize "spycraft.agent.other"}}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{{#each attributes}}
+					<tr>
+						<th scope="row" data-tooltip="{{label}}">{{abbr}}</th>
+						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
+						<td class="spycraft-muted">{{cost}}</td>
+						<td>{{talentLabel}}</td>
+						<td>{{agingLabel}}</td>
+						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.bonus" value="{{bonus}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.other'}}"></td>
+					</tr>
+					{{/each}}
+				</tbody>
+			</table>
+		</details>
+		{{!-- The saves over the base attacks again, shown under the attributes only when the tab is too narrow for
+		the three columns; otherwise they're beside the weapons below, and this copy is hidden. --}}
+		<div class="spycraft-record__narrowSide">
+			{{> spycraft-sum-table caption="spycraft.agent.savingThrows" table=saves}}
+			{{> spycraft-sum-table caption="spycraft.agent.baseAttacks" table=attacks}}
+		</div>
+
+		{{!-- Health, Defense and Initiative down the middle column, Defense level with INT and Initiative with CHA.
+		Vitality over Wounds, Subdual over Stress, their columns captioned once as on the record sheet (p501). --}}
+		<div class="spycraft-health spycraft-record__health">
+			{{#each health.[0]}}
+			<span></span>
+			<span class="spycraft-cell__caption">{{totalLabel}}</span>
+			<span class="spycraft-cell__caption">{{localize "spycraft.agent.current"}}</span>
+			{{/each}}
+			{{#each health}}
+			{{#each this}}
+			<span class="spycraft-chip{{#unless @first}} spycraft-health__second{{/unless}}"{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}>{{label}}</span>
+			<span class="spycraft-box spycraft-box--total">{{total}}</span>
+			<input class="spycraft-box" type="number" name="{{name}}" value="{{value}}" step="1" {{#if min includeZero=true}}min="{{min}}"{{/if}} aria-label="{{label}}: {{localize 'spycraft.agent.current'}}">
+			{{/each}}
+			{{/each}}
+		</div>
+		{{#each defenses}}{{> spycraft-sum}}{{/each}}
+		{{#if surprise}}<p class="spycraft-hint spycraft-record__surprise">{{localize "spycraft.agent.surprise"}} {{surprise}}</p>{{/if}}
+		{{#each checks}}{{> spycraft-sum}}{{/each}}
+		<div class="spycraft-sum spycraft-record__dice">
+			<span class="spycraft-chip" data-tooltip="{{actionDice.hint}}">{{localize "spycraft.agent.actionDice"}}</span>
+			<span class="spycraft-cell">
+				<span class="spycraft-cell__caption">{{localize "spycraft.agent.total"}}</span>
+				<span class="spycraft-box spycraft-box--total">{{actionDice.start}}</span>
+			</span>
+			<span class="spycraft-cell">
+				<span class="spycraft-cell__caption">{{localize "spycraft.agent.dieType"}}</span>
+				<span class="spycraft-box"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{actionDice.die}}</span>
+			</span>
+			<label class="spycraft-cell">
+				<span class="spycraft-cell__caption">{{localize "spycraft.agent.left"}}</span>
+				<input class="spycraft-box" type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.left'}}">
+			</label>
+		</div>
+		{{!-- Spending action dice on healing, and resting, under the dice. --}}
+		<div class="spycraft-sum__buttons spycraft-record__diceButtons">
+			<button type="button" class="spycraft-icon-button" data-action="healDice" data-track="vitality" data-tooltip="{{localize 'spycraft.dice.healHint'}}" aria-label="{{localize 'spycraft.dice.heal'}}"><i class="fa-solid fa-heart-pulse" inert></i></button>
+			<button type="button" class="spycraft-icon-button" data-action="healDice" data-track="wounds" data-tooltip="{{localize 'spycraft.dice.healWoundsHint'}}" aria-label="{{localize 'spycraft.dice.healWounds'}}"><i class="fa-solid fa-kit-medical" inert></i></button>
+			<button type="button" class="spycraft-icon-button" data-action="rest" data-tooltip="{{localize 'spycraft.rest.hint'}}" aria-label="{{localize 'spycraft.rest.button'}}"><i class="fa-solid fa-bed" inert></i></button>
+		</div>
+	</div>
+
+	{{!-- The record sheet's next block (p501): saves over base attacks, beside the weapons over the armor. --}}
+	<div class="spycraft-record__body">
+		<div class="spycraft-record__side">
+			{{> spycraft-sum-table caption="spycraft.agent.savingThrows" table=saves}}
+			{{> spycraft-sum-table caption="spycraft.agent.baseAttacks" table=attacks}}
+		</div>
+
+		<div class="spycraft-record__main">
+			{{!-- Each box titled in the first of its column heads, as the record sheet has them (p501):
+			the Primary Weapon, the Secondary Weapon, then Armor and Protective Gear. --}}
+			{{#each weaponSlots}}{{> spycraft-weapon-slot}}{{/each}}
+
+			<section class="spycraft-record__box">
+				<table class="spycraft-table spycraft-grid-table spycraft-armor">
+					<thead>
+						<tr>
+							<th scope="col" class="spycraft-grid-table__title">
+								{{localize "spycraft.loadout.groups.armor"}}
+								<span class="spycraft-grid-table__total" data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{localize "spycraft.agent.dr"}} {{dr}}</span>
+							</th>
+							{{> spycraft-col short="spycraft.gearColumns.damageReduction" long="spycraft.agent.record.drHint"}}
+							{{> spycraft-col short="spycraft.agent.record.resist" long="spycraft.gearColumns.resistances"}}
+							{{> spycraft-col short="spycraft.agent.record.defensePenalty" long="spycraft.agent.record.defensePenaltyHint"}}
+							{{> spycraft-col short="spycraft.agent.record.acp" long="spycraft.agent.record.acpHint"}}
+							{{> spycraft-col short="spycraft.agent.record.speedPenalty" long="spycraft.agent.record.speedPenaltyHint"}}
+							{{> spycraft-col short="spycraft.gearColumns.noticeDc"}}
+							{{> spycraft-col short="spycraft.agent.record.weight" long="spycraft.gearColumns.weight"}}
+							{{> spycraft-col short="spycraft.agent.special" long="spycraft.agent.specialHint"}}
+						</tr>
+					</thead>
+					<tbody>
+						{{#each armor}}
+						<tr data-item-id="{{id}}">
+							<th scope="row"><a data-action="editItem">{{name}}</a></th>
+							{{#each columns}}<td>{{this}}</td>{{/each}}
+						</tr>
+						{{else}}
+						<tr><td colspan="9" class="spycraft-placeholder">{{localize "spycraft.agent.noArmor"}}</td></tr>
+						{{/each}}
+					</tbody>
+				</table>
+			</section>
+
+			{{!-- Weapons past the two the record sheet has room for. --}}
+			{{#if otherWeapons.length}}
+			<section class="spycraft-record__box">
+				<table class="spycraft-table spycraft-grid-table spycraft-weapons spycraft-weapons--others">
+					<thead>
+						<tr>
+							<th scope="col" class="spycraft-grid-table__title">{{localize "spycraft.agent.otherWeapons"}}</th>
+							{{> spycraft-weapon-heads}}
+						</tr>
+					</thead>
+					{{#each otherWeapons}}{{> spycraft-weapon-row}}{{/each}}
+				</table>
+			</section>
+			{{/if}}
+		</div>
+	</div>
+
+	{{> spycraft-agent-skills}}
+
+	{{> @partial-block}}
+</div>

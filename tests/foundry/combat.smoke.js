@@ -395,6 +395,35 @@ describe("combat", () => {
 		expectClean(sheet.element, "the agent sheet with conditions");
 	});
 
+	it("the conditions list shows only held ones until searched, and the search survives a toggle", async () => {
+		const { agent } = await battlefield();
+		const sheet = await renderSheet(agent);
+		sheet.changeTab("main", "primary", { force: true });
+		const shown = () => [...sheet.element.querySelectorAll("li[data-condition-label]:not([hidden]) [data-condition]")].map((button) => button.dataset.condition);
+		const search = () => sheet.element.querySelector("input[data-condition-filter]");
+		expect(shown(), "no conditions held, so none listed").toEqual([]);
+		expect(sheet.element.querySelector(".spycraft-conditions__empty").hidden).toBe(false);
+		search().value = "fatig";
+		search().dispatchEvent(new Event("input", { bubbles: true }));
+		expect(shown()).toEqual(["fatigued"]);
+		await click(sheet.element, "[data-action=toggleCondition][data-condition=fatigued]");
+		await waitFor(() => sheet.element.querySelector("[data-condition=fatigued]")?.getAttribute("aria-pressed") === "true", { message: "the button to show it" });
+		expect(search().value, "the search kept across the re-render").toBe("fatig");
+		expect(shown()).toEqual(["fatigued"]);
+		const icon = sheet.element.querySelector("[data-condition=fatigued] .spycraft-condition__icon");
+		const idle = sheet.element.querySelector("[data-condition=vulnerable] .spycraft-condition__icon");
+		expect(getComputedStyle(icon).backgroundColor, "a selected condition's icon changes colour").not.toBe(getComputedStyle(idle).backgroundColor);
+		search().value = "zzz";
+		search().dispatchEvent(new Event("input", { bubbles: true }));
+		expect(shown()).toEqual([]);
+		expect(sheet.element.querySelector(".spycraft-conditions__none").hidden).toBe(false);
+		search().value = "";
+		search().dispatchEvent(new Event("input", { bubbles: true }));
+		expect(shown(), "with the search cleared, only the held condition").toEqual(["fatigued"]);
+		expect(sheet.element.querySelector(".spycraft-conditions__none").hidden).toBe(true);
+		expect(sheet.element.querySelector(".spycraft-conditions__empty").hidden).toBe(true);
+	});
+
 	it("conditions implied by another count where the rules check them", async () => {
 		const { agent, npc } = await battlefield();
 		await addStatus(agent, "sleeping");

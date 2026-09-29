@@ -1,0 +1,2 @@
+{{!-- The shots loaded in a weapon, typed or fired, out of its capacity (p501). --}}
+<input type="number" class="spycraft-inline-edit{{#if ammo.empty}} spycraft-input--bad{{/if}}" data-item-field="system.shots" style="--spycraft-shot-digits: {{ammo.digits}}" value="{{ammo.loaded}}" min="0" max="{{ammo.capacity}}" step="1" aria-label="{{localize 'spycraft.ammo.shotsLoaded'}}"{{#unless @root.editable}} disabled{{/unless}}>/{{ammo.capacity}}

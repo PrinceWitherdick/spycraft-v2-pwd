@@ -1,0 +1,28 @@
+<section class="spycraft-panel spycraft-panel--open">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.agent.record.proficiencies"}}
+		<span class="spycraft-muted">{{localize "spycraft.agent.taken" taken=system.allowances.proficiencies.taken allowed=system.allowances.proficiencies.allowed}}</span>
+	</h2>
+	<table class="spycraft-table spycraft-tick-table">
+		<thead>
+			<tr>
+				{{#each proficiencyColumns}}
+				<th scope="col">{{localize "spycraft.agent.proficient"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">{{localize "spycraft.agent.forte"}}</th>
+				<th scope="col"><span class="sr-only">{{localize "spycraft.agent.proficiencies"}}</span></th>
+				{{/each}}
+			</tr>
+		</thead>
+		<tbody>
+			{{#each proficiencyRows}}
+			<tr>
+				{{#each this}}
+				<td><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+				<td><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+				<th scope="row">{{label}}</th>
+				{{/each}}
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>

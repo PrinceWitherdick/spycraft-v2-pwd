@@ -1,0 +1,42 @@
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.agent.contacts"}}
+		<span class="spycraft-muted{{#if dossier.contactsOver}} spycraft-hint--bad{{/if}}">{{dossier.contactLine}}</span>
+		{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+	</h2>
+	<p class="spycraft-hint">{{localize "spycraft.agent.contactsHint"}}</p>
+	{{#each dossier.contactItems}}
+	<table class="spycraft-table spycraft-contact" data-item-id="{{id}}">
+		<thead>
+			<tr>
+				<th scope="colgroup" colspan="2">
+					<a data-action="editItem">{{name}}</a>
+					<span class="spycraft-muted">{{grade}}{{#if circle}} · {{circle}}{{/if}}</span>
+					{{#if status}}<span class="spycraft-hint--bad">{{status}}</span>{{/if}}
+					{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
+				</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each people}}
+			<tr>
+				<td>{{label}}</td>
+				<td class="spycraft-row-actions">
+					{{#if ready}}
+					<button type="button" data-action="directContact" data-index="{{index}}"{{#unless @root.editable}} disabled{{/unless}}><i class="fa-solid fa-handshake" inert></i> {{localize "spycraft.contacts.direct"}}</button>
+					{{else if done}}
+					<span class="spycraft-muted">{{localize "spycraft.contacts.withdrawn"}}</span>
+					{{else}}
+					<button type="button" data-action="callContact" data-index="{{index}}"{{#unless callable}} disabled{{else}}{{#unless @root.editable}} disabled{{/unless}}{{/unless}}><i class="fa-solid fa-phone" inert></i> {{localize "spycraft.contacts.call"}}</button>
+					{{/if}}
+				</td>
+			</tr>
+			{{else}}
+			<tr><td colspan="2" class="spycraft-placeholder">{{localize "spycraft.contacts.noPeople"}}</td></tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.agent.noContacts"}}</p>
+	{{/each}}
+</section>

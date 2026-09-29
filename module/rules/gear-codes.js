@@ -155,6 +155,20 @@ export function unknownQualities(text, catalog) {
 }
 
 /**
+ * A quality list split for display: each part as written, with its code and
+ * parameter when it reads as one (p294, p303).
+ * @param {string} text
+ * @returns {{text: string, code: string, param: string}[]} `code` is "" for a part that isn't a code.
+ */
+export function qualityParts(text) {
+	if (!plain(text)) return [];
+	return splitTopLevel(String(text).replace(/\s+/g, " ").trim()).map((part) => {
+		const [quality] = parseQualities(part);
+		return { text: part, code: quality?.code ?? "", param: quality?.param ?? "" };
+	});
+}
+
+/**
  * A quality's numeric parameter, e.g. 3 for AP (3) or -2 for INA (–2).
  * @param {{code: string, param?: string}[]} qualities
  * @param {string} code

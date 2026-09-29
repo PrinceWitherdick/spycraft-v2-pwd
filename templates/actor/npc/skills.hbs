@@ -25,8 +25,8 @@
 					{{/if}}
 				</td>
 				<th scope="row">
-					<button type="button" class="spycraft-roll" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{localize 'spycraft.check.rollSkill'}}" aria-label="{{localize 'spycraft.check.rollSkill'}}: {{label}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-					{{label}} <span class="spycraft-muted">({{attributes}}){{#if focuses}} {{focuses}}{{/if}}</span>
+					{{!-- The name rolls the check. --}}
+					<button type="button" class="spycraft-skill-name" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{hint}}">{{label}}</button> <span class="spycraft-muted">({{attributes}}){{#if focuses}} {{focuses}}{{/if}}</span>
 				</th>
 				<td>{{ranks}}</td>
 				<td class="spycraft-strong">{{bonus}}</td>

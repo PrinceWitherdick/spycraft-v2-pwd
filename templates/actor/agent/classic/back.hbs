@@ -1,0 +1,22 @@
+{{!-- The Classic sheet's Back, the record sheet's second page (p502), in its two columns, each stacked on its own:
+      who the agent is (with Interests), Subplots, Contacts, Mission Gear and Carrying Capacity on the left; Proficiencies,
+      Class Abilities, Feat Abilities, Wealth, Vehicle and Vehicle Weapon on the right. --}}
+<section class="tab spycraft-tab spycraft-classic-page {{tabs.back.cssClass}}" data-tab="back" data-group="primary">
+	<div class="spycraft-classic-columns">
+		<div class="spycraft-classic-column">
+			{{> spycraft-agent-profile bare=true}}
+			{{> spycraft-agent-subplots}}
+			{{> spycraft-agent-contacts}}
+			{{> spycraft-agent-mission-gear record=true}}
+			{{> spycraft-agent-carrying-capacity}}
+		</div>
+		<div class="spycraft-classic-column">
+			{{> spycraft-agent-proficiencies}}
+			{{> spycraft-agent-class-abilities}}
+			{{> spycraft-agent-feats}}
+			{{> spycraft-agent-wealth}}
+			{{#each vehicles}}{{> spycraft-vehicle}}{{else}}{{> spycraft-vehicle placeholder="spycraft.agent.noVehicle"}}{{/each}}
+			{{> spycraft-vehicle-weapons weapons=vehicleWeapons placeholder="spycraft.agent.noVehicleWeapons"}}
+		</div>
+	</div>
+</section>

@@ -1,37 +1,36 @@
 <div class="spycraft-agent-top">
-	{{!-- The record sheet's top lines (p501): who the agent is, their classes and origin. --}}
+	{{!-- The record sheet's top lines (p501), in its three columns: who the agent is, their classes
+	and origin. A fourth holds the Career Level, XP and Size, which the sheet keeps elsewhere. --}}
 	<header class="spycraft-header">
 		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
-		<div class="spycraft-lines">
-			<label class="spycraft-line spycraft-line--wide spycraft-line--name">
+		<div class="spycraft-lines spycraft-lines--record">
+			<label class="spycraft-line spycraft-line--name">
 				<input type="text" name="name" value="{{actor.name}}" autocomplete="off">
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.characterName"}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.characterName"}}</span>
 			</label>
-			{{#if header.players}}
-			<div class="spycraft-line spycraft-line--wide">
-				<span class="spycraft-line__value">{{header.players}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.player"}}</span>
-			</div>
-			{{/if}}
-			<label class="spycraft-line spycraft-line--wide">
-				<input type="text" name="system.details.codeName" value="{{system.details.codeName}}" autocomplete="off">
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.details.codeName"}}</span>
-			</label>
-			<div class="spycraft-line spycraft-line--wide">
-				<span class="spycraft-line__value">{{#if header.classLine}}{{header.classLine}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noClass"}}</span>{{/if}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.classLevels"}}</span>
+			<div class="spycraft-line">
+				<span class="spycraft-line__value">{{header.classLines.[0]}}{{#unless header.classLines.[0]}}<span class="spycraft-muted">{{localize "spycraft.agent.noClass"}}</span>{{/unless}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.firstClass"}}</span>
 			</div>
 			<div class="spycraft-line">
 				<span class="spycraft-line__value">{{talent.name}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.talent"}}</span>
 			</div>
 			<div class="spycraft-line">
-				<span class="spycraft-line__value">{{specialty.name}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.specialty"}}</span>
-			</div>
-			<div class="spycraft-line">
 				<span class="spycraft-line__value">{{header.careerLevel}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.careerLevel"}}</span>
+			</div>
+			<label class="spycraft-line">
+				<input type="text" name="system.details.codeName" value="{{system.details.codeName}}" autocomplete="off">
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.details.codeName"}}</span>
+			</label>
+			<div class="spycraft-line">
+				<span class="spycraft-line__value">{{header.classLines.[1]}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.secondClass"}}</span>
+			</div>
+			<div class="spycraft-line">
+				<span class="spycraft-line__value">{{specialty.name}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.specialty"}}</span>
 			</div>
 			<label class="spycraft-line">
 				<span class="spycraft-line__value">
@@ -41,6 +40,14 @@
 				</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.xp"}}</span>
 			</label>
+			<div class="spycraft-line">
+				<span class="spycraft-line__value">{{header.players}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.playerName"}}</span>
+			</div>
+			<div class="spycraft-line">
+				<span class="spycraft-line__value">{{header.classLines.[2]}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.thirdClass"}}</span>
+			</div>
 			<div class="spycraft-line">
 				<span class="spycraft-line__value">{{header.speed}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.baseSpeed"}}</span>

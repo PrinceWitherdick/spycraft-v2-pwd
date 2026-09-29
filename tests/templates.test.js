@@ -55,8 +55,9 @@ import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/
 import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
 import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 
-// The agent sheet's tabs; the sheet itself needs Foundry to import.
-const AgentSheetTabs = ["main", "skills", "career", "gear", "wealth", "dossier", "notes"];
+// The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
+const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
+const ClassicAgentSheetTabs = ["front", "back", "notes"];
 const NpcSheetTabs = ["combat", "skills", "build", "disposition", "notes"];
 const OrganizationSheetTabs = ["power", "assets", "members", "notes"];
 
@@ -134,13 +135,15 @@ describe("localization", () => {
 		...under("attributes", ATTRIBUTES),
 		...under("attributesAbbr", ATTRIBUTES),
 		...under("skills", Object.keys(SKILLS)),
+		...under("skillHints", Object.keys(SKILLS)),
 		...under("saves", Object.keys(SAVES)),
 		...under("proficiencies", PROFICIENCIES),
 		...under("insightTargets", INSIGHT_TARGETS),
 		...under("tiers", CLASS_TIERS),
 		...under("wealth", WEALTH_STATS),
 		...under("classTable", CLASS_TABLE_NUMBERS),
-		...under("agent.tabs", AgentSheetTabs),
+		...under("agent.tabs", ModernAgentSheetTabs),
+		...under("agent.classicTabs", ClassicAgentSheetTabs),
 		...under("agent.details", AGENT_DETAILS),
 		...under("agent.contactGrades", CONTACT_GRADES),
 		...under("agent", ["vitality", "wounds", "unarmed", "melee", "ranged"]),
@@ -310,7 +313,7 @@ describe("localization", () => {
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
 	const prefixes = new Set([
-		"spycraft.agent.tabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
+		"spycraft.agent.tabs", "spycraft.agent.classicTabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",

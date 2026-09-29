@@ -9,6 +9,7 @@ import { signed, t } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN, expandConditions } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
+import { qualityTags } from "./quality-tags.js";
 
 /**
  * The combat an NPC's Combat tab shows (templates/actor/combat.hbs):
@@ -66,7 +67,8 @@ export function combatContext(actor) {
 	return {
 		weapons: weaponsOf(actor).map((item) => ({
 			...weaponRow(actor, item),
-			details: [item.system.damage, item.system.errorThreat, item.system.range, item.system.qualities].filter(Boolean).join(" · ")
+			details: [item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
+			qualities: qualityTags(item)
 		})),
 		unarmed: attackLabel(actor, null).label,
 		owner: actor.isOwner,
@@ -87,17 +89,21 @@ export function statusContext(actor) {
 	const own = ownStatuses(actor);
 	// actor.statuses holds only the effects' own statuses; what they imply (flat-footed → vulnerable) comes from the rules.
 	const held = expandConditions(actor.statuses);
+	const conditions = Object.entries(CONDITIONS).map(([id, { img }]) => ({
+		id,
+		img,
+		label: t(`spycraft.conditions.${id}`),
+		// Held through its own effect, or only because another condition implies it.
+		own: own.has(id),
+		implied: held.has(id) && !own.has(id),
+		// Only held conditions are listed; the search finds the rest.
+		held: own.has(id) || held.has(id)
+	}));
 	return {
 		stress: buildUp(system.stress, system.stressThreshold, system.stressLevel, STRESS_THRESHOLDS),
 		subdual: buildUp(system.subdual, system.subdualThreshold, system.subdualLevel, SUBDUAL_THRESHOLDS),
-		conditions: Object.entries(CONDITIONS).map(([id, { img }]) => ({
-			id,
-			img,
-			label: t(`spycraft.conditions.${id}`),
-			// Held through its own effect, or only because another condition implies it.
-			own: own.has(id),
-			implied: held.has(id) && !own.has(id)
-		})),
+		conditions,
+		anyCondition: conditions.some((condition) => condition.held),
 		injuries: (system.injuries ?? []).map((injury, index) => ({
 			index,
 			label: t(`spycraft.injuries.${injury.key}`),
@@ -113,6 +119,45 @@ export function statusContext(actor) {
 		exposure: Object.entries(exposureOf(system.exposure)).filter(([, amount]) => amount > 0)
 			.map(([type, amount]) => ({ type, amount, label: t(`spycraft.damageTypes.${type}`), attribute: t(`spycraft.attributesAbbr.${EXPOSURE[type].attribute}`) }))
 	};
+}
+
+/** What each sheet's conditions search holds, so toggling a condition (which re-renders) keeps it. */
+const conditionSearches = new WeakMap();
+
+/**
+ * Wire the conditions search box (templates/actor/conditions.hbs); call it from a sheet's _onRender.
+ * With the box empty the list shows only the conditions the actor holds; a search shows every match, held or not.
+ * It only hides conditions in the list, so nothing is saved to the actor.
+ * @param {ApplicationV2} sheet
+ */
+export function bindConditionSearch(sheet) {
+	const input = sheet.element.querySelector("input[data-condition-filter]");
+	if (!input) return;
+	const list = input.nextElementSibling;
+	const none = sheet.element.querySelector(".spycraft-conditions__none");
+	const empty = sheet.element.querySelector(".spycraft-conditions__empty");
+	const apply = () => {
+		const query = input.value.trim().toLowerCase();
+		let shown = 0;
+		for (const item of list.querySelectorAll("li[data-condition-label]")) {
+			const match = query ? item.dataset.conditionLabel.toLowerCase().includes(query) : "conditionHeld" in item.dataset;
+			item.hidden = !match;
+			if (match) shown++;
+		}
+		if (none) none.hidden = !query || shown > 0;
+		if (empty) empty.hidden = !!query || shown > 0;
+	};
+	input.value = conditionSearches.get(sheet) ?? "";
+	apply();
+	input.addEventListener("input", () => {
+		conditionSearches.set(sheet, input.value);
+		apply();
+	});
+	// The box isn't a field of the actor: keep it from submitting the sheet's form.
+	input.addEventListener("change", (event) => event.stopPropagation());
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") event.preventDefault();
+	});
 }
 
 /**

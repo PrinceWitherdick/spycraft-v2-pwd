@@ -1,0 +1,2 @@
+{{!-- A weapon's attack roll button, before its name: disabled when it can't be rolled. --}}
+<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>

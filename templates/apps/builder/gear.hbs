@@ -78,7 +78,7 @@
 {{#if creation}}
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.loadout.commonItems"}} <span class="spycraft-muted {{#if commonItemsOver}}spycraft-hint--bad{{/if}}">{{commonItemsLine}}</span></h3>
-	<string-tags name="system.gear.commonItems" value="{{commonItems}}" placeholder="{{localize 'spycraft.builder.addCommonItem'}}"></string-tags>
+	<string-tags class="spycraft-rows" name="system.gear.commonItems" value="{{commonItems}}" placeholder="{{localize 'spycraft.builder.addCommonItem'}}"></string-tags>
 	<p class="spycraft-hint">{{localize "spycraft.builder.commonItemsHint"}}</p>
 </section>
 {{/if}}

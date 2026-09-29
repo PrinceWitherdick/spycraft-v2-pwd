@@ -9,11 +9,45 @@ import { templatePath } from "../system-id.js";
 
 /** Shared partials by name, from templates/actor. */
 const PARTIALS = Object.freeze({
+	"spycraft-agent-skills": "actor/agent/skills.hbs",
+	// The Agent tab's record, vehicles and the Wealth tab's panel, which the Classic sheet's Front and Back draw too.
+	"spycraft-agent-record": "actor/agent/panels/record.hbs",
+	"spycraft-agent-vehicles": "actor/agent/panels/vehicles.hbs",
+	"spycraft-agent-wealth": "actor/agent/panels/wealth.hbs",
+	// The header, which the Classic sheet draws on its Front only.
+	"spycraft-agent-header": "actor/agent/header.hbs",
+	// The record sheet's column heads, ammo slots and vehicle boxes, which the Agent tab and the Classic sheet's
+	// Back both draw.
+	"spycraft-col": "actor/agent/record/col.hbs",
+	"spycraft-ammo-band": "actor/agent/record/ammo-band.hbs",
+	"spycraft-shots": "actor/agent/record/shots.hbs",
+	"spycraft-vehicle": "actor/agent/record/vehicle.hbs",
+	"spycraft-vehicle-weapons": "actor/agent/record/vehicle-weapons.hbs",
+	// The Career, Gear and Dossier tabs' panels, which the Classic sheet's Back lays out in two columns.
+	"spycraft-agent-classes": "actor/agent/panels/classes.hbs",
+	"spycraft-agent-levels": "actor/agent/panels/levels.hbs",
+	"spycraft-agent-origin": "actor/agent/panels/origin.hbs",
+	"spycraft-agent-proficiencies": "actor/agent/panels/proficiencies.hbs",
+	"spycraft-agent-class-abilities": "actor/agent/panels/class-abilities.hbs",
+	"spycraft-agent-feats": "actor/agent/panels/feats.hbs",
+	"spycraft-agent-profile": "actor/agent/panels/profile.hbs",
+	"spycraft-agent-subplots": "actor/agent/panels/subplots.hbs",
+	"spycraft-agent-contacts": "actor/agent/panels/contacts.hbs",
+	"spycraft-agent-mission-gear": "actor/agent/panels/mission-gear.hbs",
+	"spycraft-agent-reserve": "actor/agent/panels/reserve.hbs",
+	"spycraft-agent-common-items": "actor/agent/panels/common-items.hbs",
+	"spycraft-agent-possessions": "actor/agent/panels/possessions.hbs",
+	"spycraft-agent-carrying-capacity": "actor/agent/panels/carrying-capacity.hbs",
+	"spycraft-agent-inventory": "actor/agent/panels/inventory.hbs",
+	// A weapon's roll button and attack bonus, on the agent's weapon boxes and the combat panels.
+	"spycraft-attack-button": "actor/attack-button.hbs",
+	"spycraft-attack-cell": "actor/attack-cell.hbs",
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",
 	"spycraft-injuries": "actor/injuries.hbs",
 	"spycraft-membership": "actor/membership.hbs",
-	"spycraft-notes": "actor/notes-editor.hbs"
+	"spycraft-notes": "actor/notes-editor.hbs",
+	"spycraft-quality-tags": "actor/quality-tags.hbs"
 });
 
 /** Called during init. */
@@ -89,4 +123,36 @@ export function listFormData(actor, data, paths) {
  */
 export function enrichNotes(actor) {
 	return foundry.applications.ux.TextEditor.implementation.enrichHTML(actor.system.notes, { secrets: actor.isOwner, relativeTo: actor });
+}
+
+/** Each window's CSS min-width, read once rather than on every drag. */
+const minWidths = new WeakMap();
+
+/**
+ * A tab rail hangs outside the window's right edge, so keep the window far
+ * enough from the screen's right side, when dragged or resized, that the rail
+ * stays in reach. The same clamp dnd5e uses for its rail. It never shrinks the
+ * window below its CSS min-width: a window that can't narrow enough moves left
+ * instead, and only a screen narrower than the window and its rail lets the
+ * rail go past the edge. For a sheet's `_updatePosition`.
+ * @param {ApplicationV2} app
+ * @param {object} pos The position super._updatePosition returned; changed in place.
+ * @returns {object} pos
+ */
+export function clampBesideRail(app, pos) {
+	const element = app.element;
+	const rail = element?.querySelector("nav.spycraft-tab-rail")?.offsetWidth ?? 0;
+	if (!rail) return pos;
+	const { clientWidth } = element.ownerDocument.documentElement;
+	const room = (width) => Math.max(clientWidth - width - rail, 0);
+	let width = typeof pos.width === "number" ? pos.width : element.offsetWidth;
+	pos.left = Math.clamp(pos.left, 0, room(width));
+	if (typeof pos.width === "number") {
+		if (!minWidths.has(element)) minWidths.set(element, parseFloat(getComputedStyle(element).minWidth) || 0);
+		width = Math.max(Math.min(pos.width, clientWidth - pos.left - rail), minWidths.get(element));
+		pos.width = width;
+		// Held at its min-width, it may still be too wide where it stands.
+		pos.left = Math.min(pos.left, room(width));
+	}
+	return pos;
 }

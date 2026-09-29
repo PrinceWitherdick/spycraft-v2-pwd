@@ -1,10 +1,13 @@
+<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">
 <ul class="spycraft-conditions">
 	{{#each combat.conditions}}
-	<li>
+	<li data-condition-label="{{label}}"{{#if held}} data-condition-held{{else}} hidden{{/if}}>
 		<button type="button" class="spycraft-condition{{#if own}} spycraft-condition--on{{/if}}{{#if implied}} spycraft-condition--implied{{/if}}" data-action="toggleCondition" data-condition="{{id}}" aria-pressed="{{#if own}}true{{else}}false{{/if}}">
-			<img src="{{img}}" alt="" width="20" height="20"> {{label}}
+			<span class="spycraft-condition__icon" style="mask-image: url('{{img}}')" aria-hidden="true"></span> {{label}}
 		</button>
 	</li>
 	{{/each}}
 </ul>
-<p class="spycraft-hint">{{localize "spycraft.combat.conditionsHint"}}</p>
+<p class="spycraft-hint spycraft-conditions__none" hidden>{{localize "spycraft.combat.noConditionsMatch"}}</p>
+<p class="spycraft-hint spycraft-conditions__empty"{{#if combat.anyCondition}} hidden{{/if}}>{{localize "spycraft.combat.noConditionsHeld"}}</p>
+{{#unless noHint}}<p class="spycraft-hint">{{localize "spycraft.combat.conditionsHint"}}</p>{{/unless}}

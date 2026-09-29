@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { SETTING_GROUPS, groupsFor, offersMenu, offersSetting, settingRow, settingValue } from "../../module/rules/settings-tab.js";
+
+describe("the Settings page's groups", () => {
+	it("keeps the GM's groups from players", () => {
+		expect(groupsFor(true)).toEqual(SETTING_GROUPS);
+		expect(groupsFor(false).every((group) => !group.gmOnly)).toBe(true);
+	});
+
+	it("only writes the settings and opens the windows it offers", () => {
+		expect(offersSetting("initiativeMode", true)).toBe(true);
+		expect(offersSetting("initiativeMode", false)).toBe(false);
+		expect(offersSetting("restoreOpenSheets", false)).toBe(true);
+		expect(offersSetting("agentSheet", false)).toBe(true);
+		expect(offersSetting("gcActionDice", true)).toBe(false);
+		expect(offersSetting("testMacros", true)).toBe(true);
+		expect(offersSetting("testMacros", false)).toBe(false);
+		expect(offersMenu("rulebookMenu", true)).toBe(true);
+		expect(offersMenu("rulebookMenu", false)).toBe(false);
+	});
+});
+
+describe("settingRow", () => {
+	it("draws a tick box", () => {
+		expect(settingRow("a", { kind: "check", name: "n", hint: "h" }, true))
+			.toEqual({ key: "a", label: "n", hint: "h", isCheck: true, checked: true });
+	});
+
+	it("draws a drop-down with the current choice selected", () => {
+		const row = settingRow("mode", { kind: "choice", choices: { fluid: "F", static: "S" } }, "static");
+		expect(row.isChoice).toBe(true);
+		expect(row.choices).toEqual([
+			{ value: "fluid", label: "F", selected: false },
+			{ value: "static", label: "S", selected: true }
+		]);
+	});
+
+	it("draws a number box with its bounds", () => {
+		expect(settingRow("level", { kind: "number", min: 0, max: 20, step: 1 }, 3))
+			.toMatchObject({ isNumber: true, min: 0, max: 20, step: 1, value: 3 });
+	});
+
+	it("draws nothing it doesn't know how to", () => {
+		expect(settingRow("x", null, 1)).toBeNull();
+		expect(settingRow("x", { kind: "object" }, {})).toBeNull();
+	});
+});
+
+describe("settingValue", () => {
+	it("holds a number to its bounds and to whole steps", () => {
+		const shape = { kind: "number", min: 0, max: 20, step: 1 };
+		expect(settingValue(shape, "5")).toBe(5);
+		expect(settingValue(shape, "25")).toBe(20);
+		expect(settingValue(shape, "-3")).toBe(0);
+		expect(settingValue(shape, "2.6")).toBe(3);
+		expect(settingValue(shape, "")).toBeUndefined();
+		expect(settingValue(shape, "x")).toBeUndefined();
+	});
+
+	it("takes only a choice the setting has", () => {
+		const shape = { kind: "choice", choices: { fluid: "F", static: "S" } };
+		expect(settingValue(shape, "static")).toBe("static");
+		expect(settingValue(shape, "other")).toBeUndefined();
+	});
+
+	it("reads a tick box", () => {
+		expect(settingValue({ kind: "check" }, 1)).toBe(true);
+		expect(settingValue({ kind: "check" }, false)).toBe(false);
+	});
+});

@@ -1,5 +1,5 @@
 import {
-	AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
+	AGENT_LOOKS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
 } from "../config.js";
 import { approveBuild, isPending, returnBuild, reviewOf, sendForReview, withdrawReview } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
@@ -1467,7 +1467,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const category = ageCategory(ageYears(details.age));
 		const modifiers = Object.entries(category?.modifiers ?? {}).map(([key, value]) => modifierLabel(key, value)).join(", ");
 		return {
-			details: AGENT_DETAILS.filter((key) => !["codeName", "campaign"].includes(key)).map((key) => ({
+			details: AGENT_LOOKS.map((key) => ({
 				key,
 				label: t(`spycraft.agent.details.${key}`),
 				value: details[key],

@@ -1,0 +1,57 @@
+{{#if levels.length}}
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">{{localize "spycraft.agent.levels"}}</h2>
+	<table class="spycraft-table spycraft-levels">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.agent.careerLevelShort"}}</th>
+				<th scope="col">{{localize "spycraft.agent.class"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.vitalityRollHint'}}">{{localize "spycraft.agent.vitalityRollColumn"}}</th>
+				<th scope="col">{{localize "spycraft.agent.vitality"}}</th>
+				<th scope="col">{{localize "spycraft.agent.skillPointsShort"}}</th>
+				<th scope="col">{{localize "spycraft.agent.increase"}}</th>
+				<th scope="col"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each levels}}
+			<tr class="{{#if missing}}spycraft-row--bad{{/if}}">
+				<th scope="row">{{careerLevel}}</th>
+				<td>
+					<select class="spycraft-inline-edit" name="system.advancement.{{index}}.class" aria-label="{{localize 'spycraft.agent.class'}}">
+						{{selectOptions classOptions selected=classId}}
+					</select>
+				</td>
+				<td>
+					{{#if first}}
+					<input type="hidden" name="system.advancement.{{index}}.vitality" value="{{roll}}">
+					<span class="spycraft-muted">{{localize "spycraft.agent.maximum"}}</span>
+					{{else}}
+					<span class="spycraft-roll">
+						<input type="number" class="spycraft-inline-edit" name="system.advancement.{{index}}.vitality" value="{{roll}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
+						{{#if canRoll}}{{#if @root.editable}}<a class="spycraft-icon" data-action="rollVitality" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.rollVitality' die=die}}"><i class="fa-solid fa-dice" inert></i></a>{{/if}}{{/if}}
+					</span>
+					{{/if}}
+				</td>
+				<td>{{vitalityLabel}}</td>
+				<td>{{skillPoints}}</td>
+				<td>
+					{{#if increase}}
+					<select class="spycraft-inline-edit" name="system.advancement.{{index}}.attribute" aria-label="{{localize 'spycraft.agent.increase'}}">
+						{{selectOptions attributeOptions selected=attribute blank="—"}}
+					</select>
+					{{else}}
+					<input type="hidden" name="system.advancement.{{index}}.attribute" value="">
+					{{/if}}
+				</td>
+				<td>
+					{{#if last}}{{#if @root.editable}}
+					<a class="spycraft-icon" data-action="loseLevel" data-tooltip="{{localize 'spycraft.agent.loseLevel'}}"><i class="fa-solid fa-rotate-left" inert></i></a>
+					{{/if}}{{/if}}
+				</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>
+{{/if}}
