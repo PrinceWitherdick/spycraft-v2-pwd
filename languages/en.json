@@ -5100,6 +5100,49 @@
       "done": "Found the book's text for {found} of {total} entries.",
       "fromTheBook": "From the book (p{page})"
     },
+    "catalog": {
+      "title": "Browse Spycraft",
+      "open": "Browse Spycraft",
+      "lists": "Lists",
+      "sources": {
+        "weapons": "Weapons",
+        "armor": "Armor",
+        "gear": "Gear",
+        "vehicles": "Vehicles",
+        "upgrades": "Upgrades & Ammo",
+        "feats": "Feats",
+        "origins": "Classes & Origins",
+        "npcs": "NPCs",
+        "agencies": "Agencies"
+      },
+      "search": "Search {list}…",
+      "clear": "Clear filters",
+      "any": "Any",
+      "count": "{total} entries",
+      "countOf": "{shown} of {total} entries",
+      "empty": "Nothing matches that search and those filters.",
+      "dragItem": "Click to open. Drag onto an agent or NPC to give it to them.",
+      "dragActor": "Click to open. Drag onto the scene to place a token, or into the Actors tab to keep a copy.",
+      "world": "World",
+      "restricted": "Restricted",
+      "protective": "Protective gear",
+      "caliber": "Caliber {caliber}",
+      "grade": "Grade {grade}",
+      "tier": "Tier {tier}",
+      "dr": "DR {dr}",
+      "prerequisites": "Prerequisites: {list}",
+      "groups": {
+        "proficiency": "Proficiency",
+        "tree": "Feat tree"
+      },
+      "upgradeKinds": {
+        "weapon": "Weapon upgrades",
+        "armor": "Armor upgrades",
+        "vehicle": "Vehicle upgrades",
+        "vehicleWeapon": "Vehicle weapons",
+        "ammunition": "Ammunition"
+      }
+    },
     "settingsTab": {
       "tab": "Settings",
       "intro": "The same settings as Foundry's Configure Settings window, gathered here.",

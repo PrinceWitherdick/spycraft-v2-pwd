@@ -1334,6 +1334,20 @@ keeps the written ones.
 - Parsed: names, pages, trees, prerequisites, class numbers, class skills and tables.
 - Written: descriptions, ability descriptions and origin grants.
 
+**The catalog browser** (`module/apps/CatalogBrowser.js`, `module/apps/catalog-sources.js`, with
+`module/rules/catalog.js` pure) follows Stonetop's catalogue browser. It is one window with a tab
+per list: weapons, armor, gear, vehicles, upgrades and ammo, feats, and classes and origins. The GC
+also gets NPCs and agencies. It opens from a Token tool, a button on the Compendium tab, and
+`game.system.api.openCatalog(list)`.
+- A list reads its packs' indexes (`getIndex({ fields })`) and the world's documents of its types.
+  A world entry with the same name and type as a pack entry replaces it. Each list is read once per
+  window, and read again when a world document of its types changes.
+- Its filters (chips, or a dropdown when there are too many values) are built from item data rather
+  than pack folders, so homebrew items get filtered too. Filters and search hide rows in place
+  without redrawing, so the list keeps its scroll position.
+- A row drags as core's `{type, uuid}`, as a sidebar drag does, so every drop target handles it
+  the same way. Sheets take items, the canvas places NPC tokens, and the directories import copies.
+
 ## Character options (M3)
 
 **Prerequisites** (`module/rules/prerequisites.js`):

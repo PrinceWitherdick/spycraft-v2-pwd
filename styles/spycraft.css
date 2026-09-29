@@ -4498,6 +4498,244 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	margin: 0;
 }
 
+/* ---------- Catalog browser (module/apps/CatalogBrowser.js) ---------- */
+
+.spycraft-catalog .window-content {
+	padding: 0;
+	overflow: hidden;
+}
+
+.spycraft-catalog .spycraft-catalog__body {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+/* The list tabs, wrapping onto a second line when the window is narrow. */
+.spycraft-catalog .spycraft-catalog__sources {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	padding: 0.5rem 0.5rem 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-catalog .spycraft-catalog__source {
+	flex: 0 0 auto;
+	width: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.3rem 0.6rem;
+	border: 1px solid transparent;
+	border-bottom: none;
+	border-radius: 4px 4px 0 0;
+	background: none;
+	font-size: var(--font-size-13, 0.8125rem);
+	line-height: 1.2;
+}
+
+.spycraft-catalog .spycraft-catalog__source.active {
+	border-color: var(--spycraft-rule);
+	background: var(--spycraft-faint);
+	font-weight: bold;
+}
+
+.spycraft-catalog .spycraft-catalog__source-count,
+.spycraft-catalog .spycraft-catalog__chip-count {
+	opacity: 0.6;
+	font-size: 0.85em;
+	font-weight: normal;
+}
+
+.spycraft-catalog .spycraft-catalog__controls {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.5rem;
+}
+
+.spycraft-catalog .spycraft-catalog__search-line {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-catalog .spycraft-catalog__search {
+	flex: 1 1 auto;
+}
+
+.spycraft-catalog .spycraft-catalog__clear {
+	flex: 0 0 auto;
+	width: auto;
+	white-space: nowrap;
+}
+
+.spycraft-catalog .spycraft-catalog__filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-catalog .spycraft-catalog__filters-label {
+	min-width: 7rem;
+	font-size: 0.85em;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.75;
+}
+
+.spycraft-catalog .spycraft-catalog__chip {
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	padding: 0.15rem 0.55rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	background: none;
+	font-size: 0.85em;
+	line-height: 1.3;
+}
+
+.spycraft-catalog .spycraft-catalog__chip.active,
+.spycraft-catalog .spycraft-catalog__select.active {
+	border-color: var(--spycraft-selected);
+	box-shadow: inset 0 0 0 1px var(--spycraft-selected);
+}
+
+.spycraft-catalog .spycraft-catalog__chip.active {
+	background: color-mix(in srgb, var(--spycraft-selected) 15%, transparent);
+	font-weight: bold;
+}
+
+.spycraft-catalog .spycraft-catalog__select {
+	flex: 0 1 18rem;
+	width: auto;
+}
+
+.spycraft-catalog .spycraft-catalog__status {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0;
+	padding: 0 0.5rem 0.35rem;
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
+.spycraft-catalog .spycraft-catalog__list {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0 0.5rem 0.5rem;
+	list-style: none;
+	overflow-y: auto;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-catalog .spycraft-catalog__row {
+	display: flex;
+	gap: 0.6rem;
+	padding: 0.4rem 0.35rem;
+	border-bottom: 1px solid var(--spycraft-faint);
+	cursor: grab;
+}
+
+.spycraft-catalog .spycraft-catalog__row:hover,
+.spycraft-catalog .spycraft-catalog__row:focus-visible {
+	background: var(--spycraft-faint);
+	outline: none;
+}
+
+.spycraft-catalog .spycraft-catalog__row:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--spycraft-selected);
+}
+
+.spycraft-catalog .spycraft-catalog__img {
+	flex: 0 0 40px;
+	width: 40px;
+	height: 40px;
+	object-fit: contain;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+}
+
+.spycraft-catalog .spycraft-catalog__main {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+
+.spycraft-catalog .spycraft-catalog__titleline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.4rem;
+}
+
+.spycraft-catalog .spycraft-catalog__title {
+	font-weight: bold;
+}
+
+.spycraft-catalog .spycraft-catalog__flag {
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	font-size: 0.75em;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.spycraft-catalog .spycraft-catalog__flag--bad {
+	border-color: var(--spycraft-bad);
+	color: var(--spycraft-bad);
+}
+
+.spycraft-catalog .spycraft-catalog__badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-catalog .spycraft-catalog__badge {
+	padding: 0 0.4rem;
+	border-radius: 3px;
+	background: var(--spycraft-faint);
+	font-size: 0.8em;
+	line-height: 1.5;
+}
+
+.spycraft-catalog .spycraft-catalog__note,
+.spycraft-catalog .spycraft-catalog__summary {
+	margin: 0;
+	font-size: 0.85em;
+}
+
+.spycraft-catalog .spycraft-catalog__note {
+	font-style: italic;
+}
+
+.spycraft-catalog .spycraft-catalog__summary {
+	opacity: 0.8;
+}
+
+.spycraft-catalog .spycraft-catalog__empty {
+	margin: 1rem;
+	text-align: center;
+	opacity: 0.7;
+}
+
+/* The Compendium tab's button that opens the catalog browser. */
+#compendium .spycraft-catalog-open {
+	flex: 1 0 100%;
+	margin-top: 0.25rem;
+}
+
 /* The Wealth banner's Liquidate icon shows outside edit mode too, so its count stops short of it. */
 .spycraft-agent .spycraft-panel > .spycraft-heading:has(> [data-action="liquidateWealth"]) > .spycraft-muted {
 	margin-right: 2rem;

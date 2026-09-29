@@ -8,6 +8,8 @@ import { awardMission, chargeExposure } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
+import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
+import { headerButton } from "./module/apps/header-button.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
 import { importBookText, registerBookText } from "./module/importer/book-text.js";
@@ -86,6 +88,7 @@ import { NpcModel } from "./module/data-models/npc.js";
 import { OrganizationModel } from "./module/data-models/organization.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
+import { t } from "./module/i18n.js";
 import { SYSTEM_ID } from "./module/system-id.js";
 import { registerTestMacros } from "./module/test-macros.js";
 
@@ -191,6 +194,7 @@ Hooks.once("init", () => {
 		registerRestorableWindow(App.name, gmWindow(App));
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
+	registerRestorableWindow(CatalogBrowser.name, () => CatalogBrowser.instance ?? new CatalogBrowser());
 	registerRestorableWindow(AgentBuilder.name, (key) => AgentBuilder.reopen(key), (builder) => AgentBuilder.restoreKey(builder));
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
@@ -227,6 +231,8 @@ Hooks.once("init", () => {
 		openGcDice: () => GcDicePanel.open(),
 		openGroupCheck: () => GroupCheckApp.open(),
 		openConflicts: () => ConflictTracker.open(),
+		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").
+		openCatalog: (source) => CatalogBrowser.open({ source }),
 		startConflict,
 		activeCampaign,
 		setDisposition,
@@ -300,6 +306,28 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		visible: true,
 		onChange: () => ConflictTracker.open()
 	};
+	// Everyone may browse the gear and feats; the NPC lists are the GC's alone (module/rules/catalog.js).
+	tools.spycraftCatalog = {
+		name: "spycraftCatalog",
+		title: "spycraft.catalog.title",
+		icon: "fa-solid fa-magnifying-glass",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: true,
+		onChange: () => CatalogBrowser.open()
+	};
+});
+
+// The catalog browser from the Compendium tab too, where people look for these things first.
+Hooks.on("renderCompendiumDirectory", (_app, html) => {
+	const header = html.querySelector(".directory-header .header-actions") ?? html.querySelector(".directory-header");
+	if (!header || header.querySelector(".spycraft-catalog-open")) return;
+	header.append(headerButton({
+		icon: "fa-magnifying-glass",
+		label: t("spycraft.catalog.open"),
+		className: "spycraft-catalog-open",
+		onClick: () => CatalogBrowser.open()
+	}));
 });
 
 // A token bar sets a character's current vitality or wounds, which the models store as damage taken.

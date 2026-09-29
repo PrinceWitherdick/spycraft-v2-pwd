@@ -53,6 +53,8 @@ import {
 import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/contacts.js";
 import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
+import { CATALOG_SOURCES } from "../module/rules/catalog.js";
+import { UPGRADE_KINDS } from "../module/apps/catalog-sources.js";
 import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
@@ -308,7 +310,10 @@ describe("localization", () => {
 		...under("settings.startingLevel", ["name", "hint"]),
 		...under("builder.ageCategories", AGE_CATEGORIES.map((category) => category.key)),
 		...under("builder.randomAge", Object.keys(RANDOM_AGE)),
-		...under("builder.rollHeight", Object.keys(HEIGHT_WEIGHT))
+		...under("builder.rollHeight", Object.keys(HEIGHT_WEIGHT)),
+		// The catalog browser (module/apps/CatalogBrowser.js).
+		...under("catalog.sources", CATALOG_SOURCES.map((source) => source.key)),
+		...under("catalog.upgradeKinds", UPGRADE_KINDS)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
