@@ -215,6 +215,26 @@ function weaponRange(system, category, { thrown, strMod, effects }) {
 }
 
 /**
+ * Show only the attack dialog's fields the chosen action and trick use, and
+ * hide a section left with none. Hidden fields are disabled too, so they're
+ * neither submitted nor validated. A trick only goes with a Standard Attack.
+ * @param {HTMLElement} root
+ */
+function toggleAttackFields(root) {
+	const action = root.querySelector("[name=action]")?.value;
+	const trick = action === "standardAttack" ? root.querySelector("[name=trick]")?.value : "none";
+	for (const element of root.querySelectorAll("[data-show-action], [data-show-trick]")) {
+		const { showAction, showTrick } = element.dataset;
+		const shown = (!showAction || showAction.split(" ").includes(action)) && (!showTrick || showTrick.split(" ").includes(trick));
+		element.hidden = !shown;
+		for (const field of element.querySelectorAll("input, select")) field.disabled = !shown;
+	}
+	for (const fieldset of root.querySelectorAll("fieldset[data-toggled]")) {
+		fieldset.hidden = ![...fieldset.children].some((child) => child.tagName !== "LEGEND" && !child.hidden);
+	}
+}
+
+/**
  * Ask for, roll and post an attack.
  * @param {Actor} actor
  * @param {object} [options]
@@ -290,6 +310,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		convertible: kind === "unarmed" || kind === "melee" || kind === "hurled",
 		actionOptions: actions.map((action) => ({ value: action, label: t(`spycraft.attack.actions.${action}`) })),
 		trickOptions: tricks.map((trick) => ({ value: trick, label: t(`spycraft.attack.tricks.${trick}`) })),
+		bounce: tricks.includes("bounce"),
 		armorOptions: ["", "P", "M", "F"].map((type) => ({ value: type, label: type ? t(`spycraft.armorTypes.${type}`) : t("spycraft.attack.noArmor") })),
 		// A vehicle Called Shot takes −6 (p292), moderate armor's penalty.
 		armor: target?.actor.type === "vehicle" ? "M" : armor.armorType,
@@ -317,7 +338,19 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		accurate: doublesDice(actor.system.doubledDice, { attack: true }),
 		grappling: isGrappling(actor),
 		matchGrade: Boolean(effects.matchGrade)
-	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), { icon: "fa-solid fa-crosshairs" });
+	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), {
+		icon: "fa-solid fa-crosshairs",
+		render: (event, dialog) => {
+			const root = dialog.element.querySelector(".spycraft-attack-dialog");
+			if (!root) return;
+			toggleAttackFields(root);
+			root.addEventListener("change", (change) => {
+				if (!["action", "trick"].includes(change.target.name)) return;
+				toggleAttackFields(root);
+				dialog.setPosition({ height: "auto" });
+			});
+		}
+	});
 	if (!form) return null;
 
 	// An indirect fire attack targets a square; relayed by a forward observer, it's capped at their Tactics result (p302).

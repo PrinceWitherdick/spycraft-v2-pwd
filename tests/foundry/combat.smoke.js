@@ -18,7 +18,7 @@ import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, PISTOL, rendered, RIFLE,
+	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, PISTOL, rendered, RIFLE,
 	setDc, setSetting, setting, tokenOf, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -287,6 +287,44 @@ describe("combat", () => {
 		expect(trick.shots).toBeGreaterThan(1);
 		expect(rifle.system.ammoState.loaded).toBe(loaded - trick.shots);
 		expectClean(await rendered(burst), "the burst card");
+	});
+
+	it("the attack dialog shows only the fields its action and trick use", async () => {
+		const { agent, rifle } = await battlefield();
+		const seen = {};
+		const note = (element, key) => {
+			// Visible, and enabled so it's submitted, for each field.
+			seen[key] = Object.fromEntries(["trick", "volleys", "squares", "armor", "helmet", "finalFrom"].map((name) => {
+				const field = element.querySelector(`[name="${name}"]`);
+				return [name, Boolean(field && !field.closest("[hidden]") && !field.disabled)];
+			}));
+		};
+		answerDialog((_dialog, element) => {
+			seen.surfaces = Boolean(element.querySelector("[name=surfaces]"));
+			note(element, "standard");
+			change(element.querySelector("[name=trick]"), "calledShot");
+			note(element, "calledShot");
+			change(element.querySelector("[name=action]"), "autofire");
+			note(element, "autofire");
+			change(element.querySelector("[name=action]"), "strafe");
+			note(element, "strafe");
+			change(element.querySelector("[name=action]"), "finalAttack");
+			note(element, "finalAttack");
+			change(element.querySelector("[name=action]"), "standardAttack");
+			change(element.querySelector("[name=trick]"), "none");
+		});
+		const message = await rollAttack(agent, { weapon: rifle.id });
+		const none = { trick: false, volleys: false, squares: false, armor: false, helmet: false, finalFrom: false };
+		expect(seen.surfaces, "Bounce's surfaces, for a rifle").toBe(false);
+		expect(seen.standard).toEqual({ ...none, trick: true });
+		expect(seen.calledShot).toEqual({ ...none, trick: true, armor: true, helmet: true });
+		// A trick goes only with a Standard Attack, so its fields go when the action changes.
+		expect(seen.autofire).toEqual({ ...none, volleys: true });
+		expect(seen.strafe).toEqual({ ...none, squares: true });
+		expect(seen.finalAttack).toEqual({ ...none, finalFrom: true });
+		const state = cardState(message).attack;
+		expect(state.action).toBe("standardAttack");
+		expect(state.trick).toBe("none");
 	});
 
 	it("a Kick in combat costs 2 from the count", async () => {

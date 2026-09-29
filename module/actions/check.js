@@ -145,10 +145,12 @@ export const modifierFields = (names) => names.map((name) => {
  * @param {string} [options.icon]   The window's icon.
  * @param {string} [options.okIcon] The OK button's icon, a d20 by default.
  * @param {number} [options.width=460]
+ * @param {(event: Event, dialog: foundry.applications.api.DialogV2) => void} [options.render] Called each time the
+ *   dialog renders, to wire up fields that depend on one another.
  * @returns {Promise<object|null>} The form's values, or null if closed.
  */
 export async function formDialog(template, context, title, {
-	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460
+	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
 	return foundry.applications.api.DialogV2.input({
@@ -157,7 +159,8 @@ export async function formDialog(template, context, title, {
 		position: { width },
 		content,
 		ok: { label, icon: okIcon },
-		rejectClose: false
+		rejectClose: false,
+		render
 	});
 }
 
