@@ -1,20 +1,19 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	IMPORT_HOTBAR_FLAG,
 	IMPORT_MACRO_COMMAND,
 	IMPORT_MACRO_FLAG,
 	IMPORT_MACRO_IMG,
-	LAST_SLOT,
 	ensureImportHotbar,
 	ensureImportMacro,
 	importSlot
 } from "../../module/importer/macro.js";
+import { LAST_SLOT } from "../../module/rules/hotbar.js";
 import { SETTINGS } from "../../module/settings.js";
-import { SYSTEM_ID, SYSTEM_PATH } from "../../module/system-id.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { systemFile } from "../../scripts/files.js";
 
-const root = join(import.meta.dirname, "../..");
 const AsyncFunction = (async () => {}).constructor;
 
 /** A macro as game.macros holds it. */
@@ -32,7 +31,7 @@ afterEach(() => {
 
 describe("Import Book macro", () => {
 	it("wears a picture the system ships", () => {
-		expect(existsSync(join(root, IMPORT_MACRO_IMG.replace(`${SYSTEM_PATH}/`, "")))).toBe(true);
+		expect(existsSync(systemFile(IMPORT_MACRO_IMG))).toBe(true);
 	});
 
 	it("opens the importer", async () => {

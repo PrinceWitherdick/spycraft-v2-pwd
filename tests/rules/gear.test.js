@@ -14,6 +14,7 @@ import {
 	fitPossessions,
 	gadgetKnowledgeDc,
 	gearTagEffect,
+	isPickable,
 	kitGradeForCaliber,
 	liftLimits,
 	loadFor,
@@ -51,6 +52,15 @@ describe("pick sources (p219–224)", () => {
 		expect(defaultPickCategory("ammunition")).toBe("W");
 		// A kit may come from any category (p217).
 		expect(defaultPickCategory("kit")).toBe("");
+	});
+
+	it("buys Caliber I and up with a pick, but not upgrades, ammunition or vehicle weapons (p214, p301)", () => {
+		expect(isPickable({ type: "gear", system: { caliber: 1 } })).toBe(true);
+		expect(isPickable({ type: "weapon", system: { caliber: 2, category: "servicePistol" } })).toBe(true);
+		expect(isPickable({ type: "gear", system: { caliber: 0 } })).toBe(false);
+		expect(isPickable({ type: "weapon", system: { caliber: 3, category: "vehicle" } })).toBe(false);
+		expect(isPickable({ type: "upgrade", system: { caliber: 1 } })).toBe(false);
+		expect(isPickable({ type: "ammunition", system: { caliber: 1 } })).toBe(false);
 	});
 });
 import { possessionPicks } from "../../module/rules/wealth.js";

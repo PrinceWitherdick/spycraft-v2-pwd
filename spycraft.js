@@ -10,7 +10,7 @@ import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
 import { importBookText, registerBookText } from "./module/importer/book-text.js";
-import { registerImportMacro } from "./module/importer/macro.js";
+import { ensureImportHotbar, ensureImportMacro } from "./module/importer/macro.js";
 import * as campaignRules from "./module/rules/campaign-qualities.js";
 import * as dispositionRules from "./module/rules/disposition.js";
 import * as missionRules from "./module/rules/mission.js";
@@ -81,6 +81,7 @@ import { OrganizationModel } from "./module/data-models/organization.js";
 import { VehicleModel } from "./module/data-models/vehicle.js";
 import { SpycraftItemSheet } from "./module/sheets/SpycraftItemSheet.js";
 import { SYSTEM_ID } from "./module/system-id.js";
+import { registerTestMacros } from "./module/test-macros.js";
 
 const ACTOR_MODELS = {
 	agent: AgentModel,
@@ -158,7 +159,7 @@ Hooks.once("init", () => {
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
-	registerImportMacro();
+	registerTestMacros();
 	registerOrganizations();
 	registerContacts();
 	registerNpcPlay();
@@ -214,6 +215,11 @@ Hooks.once("init", () => {
 	};
 });
 
+// The GC's Import Book macro, in hotbar slot 0.
+Hooks.once("ready", async () => {
+	await ensureImportMacro();
+	await ensureImportHotbar();
+});
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).

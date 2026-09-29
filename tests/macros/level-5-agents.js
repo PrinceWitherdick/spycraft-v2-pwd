@@ -3,9 +3,12 @@
  * compendiums and filled in the way a player would: a point buy, a random
  * Talent and Specialty with their open choices made, five Career Levels in
  * the class, skill ranks bought level by level, proficiencies, Interests,
- * feats whose prerequisites are met, contacts and the Wealth split.
+ * feats whose prerequisites are met, contacts, the Wealth split and gear:
+ * Possessions, the Lifestyle's vehicle, mission picks and Common Items.
+ * Each agent and contact gets a made-up name.
  *
- * Paste it into a script macro and run it as the GM. The agents go in the
+ * The GM's "(TEST ONLY) Level 5 Agents" macro runs this file, which the system
+ * copies into it when the world loads (module/test-macros.js). The agents go in the
  * "Level 5 test agents" folder, and a run first deletes the ones it made
  * last time. A whisper lists what each agent's sheet still warns about.
  */
@@ -15,10 +18,17 @@ const FOLDER = "Level 5 test agents";
 
 /** The system's own modules, so the rules match what the sheets use. */
 const load = (path) => import(foundry.utils.getRoute(`systems/${game.system.id}/module/${path}`));
-const [{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign }, { isOpenGrant }, { grantChoiceOptions }, { originFeatTree, startingXp }, { checkPrerequisites }] = await Promise.all([
+const [
+	{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign }, { isOpenGrant }, { grantChoiceOptions },
+	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { toolLimit }
+] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
-	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js")
+	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
+	load("rules/weapons.js"), load("rules/organizations.js")
 ]);
+
+/** Marks the actors a run makes, so the next run can replace them. */
+const FLAG = "testAgent";
 
 /** Scores that spend the 36 points exactly (Table 1.1, p17), best first. */
 const SPREAD = [16, 14, 13, 12, 10, 10];
@@ -43,9 +53,46 @@ const PROFESSIONS = ["Journalist", "Lawyer", "Accountant", "Pilot", "Photographe
 const INTERESTS = ["Chess", "Jazz", "Mountaineering", "Wine", "Classic cars", "Poker", "Opera", "Fencing", "Birdwatching", "Sailing"];
 const COMMON_PROFICIENCIES = ["handgun", "rifle", "unarmed", "edged", "blunt", "submachineGun", "shotgun", "tactical", "hurled", "explosives"];
 
+/** Made-up names for agents and their contacts. */
+const FIRST_NAMES = [
+	"Adrian", "Beatrix", "Camille", "Dmitri", "Elena", "Farid", "Greta", "Hugo", "Ingrid", "Jonas", "Katya", "Luca", "Mara", "Nikolai",
+	"Odette", "Pavel", "Rosa", "Sanjay", "Tamsin", "Viktor", "Wren", "Yara", "Anton", "Bianca", "Cyrus", "Delia", "Emil", "Freya",
+	"Gideon", "Helena", "Isaac", "Jasmine", "Konrad", "Leila", "Marcus", "Nadia", "Oskar", "Priya", "Rafael", "Sofia", "Tobias", "Vera"
+];
+const LAST_NAMES = [
+	"Albrecht", "Brennan", "Castillo", "Duval", "Eriksen", "Ferreira", "Galloway", "Hartmann", "Ibarra", "Jansen", "Kowalski",
+	"Lindqvist", "Moreau", "Nakamura", "Okafor", "Petrov", "Quinlan", "Reyes", "Sorensen", "Thorne", "Varga", "Whitlock", "Abbott",
+	"Bauer", "Carver", "Delacroix", "Esposito", "Fischer", "Grant", "Halloran", "Ivers", "Keane", "Laurent", "Mendez", "Novak",
+	"Oyelaran", "Pryce", "Rossi", "Schaefer", "Tanaka", "Vance", "Weller"
+];
+
+/** Personal Common Items (p219): everyday things no pick buys. The Briefcase houses any Gadgets (p280). */
+const HOUSING = { name: "Briefcase", size: "S" };
+const COMMON_ITEMS = [
+	"Flashlight", "Pocketknife", "Cell phone", "Wristwatch", "Sunglasses", "Notebook", "Pen", "Lighter", "Road map", "Umbrella",
+	"Duct tape", "Rope", "Change of clothes", "Toiletries", "Wallet", "Keys", "Water bottle", "Paperback novel", "Chewing gum",
+	"Deck of cards", "Raincoat", "Matches", "Sewing kit", "Pocket mirror"
+];
+
+/** Vehicles an agent would drive every day: cars other than race cars and cruisers, bikes, SUVs and light trucks. */
+const EVERYDAY_VEHICLES = /^(Car, (?!race|police)|Motorcycle|Moped|SUV|Jeep|Pickup truck, (light|full-size|sport)|Van, mini)/;
+/** Weapons no one keeps at home or carries about. */
+const HEAVY_WEAPONS = ["explosive", "flamethrower", "gpmg", "grenadeLauncher", "hmg", "missileLauncher", "mortar", "rocketLauncher", "saw"];
+
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
 const pack = (name) => game.packs.get(`${game.system.id}.${name}`).getDocuments();
+
+/** "First Last" names, each first and last name used once until the lists run out. */
+function nameMaker() {
+	const firsts = [];
+	const lasts = [];
+	return () => {
+		if (!firsts.length) firsts.push(...shuffled(FIRST_NAMES));
+		if (!lasts.length) lasts.push(...shuffled(LAST_NAMES));
+		return `${firsts.pop()} ${lasts.pop()}`;
+	};
+}
 
 /** A compendium item's data with every open "any" choice made (p19–28). */
 function withChoices(document, primary) {
@@ -139,7 +186,127 @@ function splitWealth(total) {
 	return wealth;
 }
 
-async function buildAgent(cls, { talents, specialties, feats, folder, campaign }) {
+/**
+ * Everything a pick buys, from the gear compendiums, as the builder's gear
+ * step offers it: Caliber I or more, and no vehicle weapons (p301).
+ */
+function gearCatalog(documents) {
+	return documents
+		.filter(isPickable)
+		.map((document) => {
+			const { type, system } = document;
+			const proficiency = type === "weapon" ? WEAPON_CATEGORIES[system.category]?.proficiency ?? "" : "";
+			return {
+				document,
+				type,
+				caliber: system.caliber,
+				category: defaultPickCategory(type, system.category),
+				// Vehicles aren't carried (p219).
+				weight: type === "vehicle" ? 0 : system.weight * system.quantity,
+				proficiency,
+				sidearm: proficiency === "handgun",
+				heavy: type === "weapon" && HEAVY_WEAPONS.includes(system.category),
+				// Partial or moderate armor that takes a Notice check to spot: worn under or as clothes.
+				bodyArmor: type === "armor" && system.slot === "armor" && ["P", "M"].includes(system.armorType) && /^\d/.test(system.noticeDc),
+				everyday: type === "vehicle" && EVERYDAY_VEHICLES.test(document.name),
+				// Services and favors (lodging, legal help, training) weigh nothing and can't be kept at home.
+				tangible: !["gear", "kit"].includes(type) || system.weight > 0
+			};
+		});
+}
+
+/**
+ * One entry at the highest Caliber the limit allows, from the first
+ * preference that has any, skipping entries already taken.
+ * @param {object[]} catalog As gearCatalog gives it.
+ * @param {number} limit The highest Caliber allowed.
+ * @param {Set<object>} taken
+ * @param {((entry: object) => boolean)[]} preferences Best first.
+ */
+function chooseGear(catalog, limit, taken, preferences) {
+	for (const preference of preferences) {
+		const options = catalog.filter((entry) => entry.caliber <= limit && !taken.has(entry) && preference(entry));
+		if (!options.length) continue;
+		const best = Math.max(...options.map((entry) => entry.caliber));
+		const choice = pick(options.filter((entry) => entry.caliber === best));
+		taken.add(choice);
+		return choice;
+	}
+	return null;
+}
+
+/** An entry's data as the agent owns it, noting its pick; a kit names the category it came from (p217). */
+function gearData(entry, source, category = "") {
+	const data = entry.document.toObject();
+	data.system.pick = { ...data.system.pick, source, category: entry.type === "kit" ? category : "" };
+	if (entry.type === "mechanism") Object.assign(data.system, { housing: HOUSING.name, housingSize: HOUSING.size });
+	return data;
+}
+
+/**
+ * Gear as the builder's gear step and the Intel Phase give it (p217–221):
+ * Possessions in the Wealth's slots, the Lifestyle's personal vehicles, and
+ * each mission pick at the mission's Caliber, a Charisma bonus adding picks
+ * from its categories and a penalty taking some away. Weapons are ones the
+ * agent is proficient with, and what would take the agent past a light
+ * load is left behind, not carried (p219–220).
+ */
+async function equip(actor, catalog, notes) {
+	const { loadout, proficiencies, toolLimits } = actor.system;
+	const proficient = new Set(proficiencies);
+	const taken = new Set();
+	const items = [];
+	let weight = loadout.carrying.weight;
+	const fits = (entry) => weight + entry.weight <= loadout.carrying.capacity.light;
+	const usable = (entry) => entry.type !== "weapon" || (proficient.has(entry.proficiency) && !entry.heavy);
+	const handy = (entry) => fits(entry) && usable(entry);
+	const take = (entry, source, category) => {
+		const data = gearData(entry, source, category);
+		if (fits(entry)) weight += entry.weight;
+		else data.system.carried = false;
+		items.push(data);
+	};
+
+	// Possessions: a sidearm, body armor, some gear, another weapon, then more gear.
+	const weapon = (entry) => entry.type === "weapon" && handy(entry);
+	const kit = (entry) => ["gear", "kit"].includes(entry.type) && entry.tangible && handy(entry);
+	const wants = [(entry) => weapon(entry) && entry.sidearm, (entry) => entry.bodyArmor && fits(entry), kit, weapon];
+	const anything = (entry) => !["armor", "vehicle"].includes(entry.type) && entry.tangible && usable(entry);
+	const slots = loadout.possessions.slots.flatMap(({ caliber, count, used }) => Array(Math.max(0, count - used)).fill(caliber));
+	slots.forEach((caliber, index) => {
+		const entry = chooseGear(catalog, caliber, taken, [wants[index] ?? kit, weapon, kit, anything]);
+		if (entry) take(entry, "possession");
+		else notes.push(`no Possession for a Caliber ${caliber} slot`);
+	});
+
+	const { vehicles } = loadout;
+	for (let index = 0; vehicles && index < vehicles.allowed - vehicles.held; index++) {
+		const vehicle = (entry) => entry.type === "vehicle";
+		const entry = chooseGear(catalog, vehicles.caliber, taken, [(other) => vehicle(other) && other.everyday, vehicle]);
+		if (entry) take(entry, "lifestyle");
+	}
+
+	const { categories, charisma } = loadout.picks;
+	const picks = categories.flatMap((category) => Array(Math.max(0, category.class - category.spent)).fill(category.key));
+	for (let index = 0; index < charisma.penalty && picks.length; index++) picks.splice(Math.floor(Math.random() * picks.length), 1);
+	for (let index = 0; index < charisma.bonus - charisma.used; index++) picks.push(pick(charisma.categories));
+	for (const key of picks) {
+		const limit = Math.min(loadout.missionCaliber, toolLimit(toolLimits, key));
+		const own = (entry) => entry.category === key;
+		const entry = chooseGear(catalog, limit, taken, [
+			(other) => own(other) && handy(other) && (other.type !== "armor" || other.bodyArmor) && (other.type !== "vehicle" || other.everyday),
+			(other) => own(other) && usable(other),
+			own,
+			(other) => other.type === "kit" && handy(other)
+		]);
+		if (entry) take(entry, "mission", key);
+		else notes.push(`no ${key} mission gear at Caliber ${limit} or below`);
+	}
+
+	if (items.length) await actor.createEmbeddedDocuments("Item", items);
+}
+
+async function buildAgent(cls, { talents, specialties, feats, gear, folder, campaign, makeName }) {
 	const notes = [];
 	const priority = PRIORITIES[cls.name] ?? [...ATTRIBUTES];
 	const attributes = Object.fromEntries(priority.map((key, index) => [key, { base: SPREAD[index] }]));
@@ -147,9 +314,10 @@ async function buildAgent(cls, { talents, specialties, feats, folder, campaign }
 	const specialty = pick(specialties);
 
 	const actor = await Actor.create({
-		name: `L${LEVEL} ${cls.name}`,
+		name: makeName(),
 		type: "agent",
 		folder: folder.id,
+		flags: { [game.system.id]: { [FLAG]: true } },
 		system: { attributes, xp: startingXp(LEVEL, campaign.xpScale) },
 		items: [cls.toObject(), withChoices(talent, priority[0]), withChoices(specialty, priority[0])]
 	});
@@ -184,19 +352,24 @@ async function buildAgent(cls, { talents, specialties, feats, folder, campaign }
 
 	await chooseFeats(actor, feats, notes);
 
+	// Personal Common Items, as many as the Wisdom score (p219), then the picked gear.
+	const commonItems = [HOUSING.name, ...shuffled(COMMON_ITEMS)].slice(0, Math.max(0, actor.system.loadout.commonItems.allowed.creation));
+	await actor.update({ "system.gear.commonItems": commonItems });
+	await equip(actor, gear, notes);
+
 	// The origin's contacts, then Networking's (p20, p146).
 	const contacts = [];
 	for (let index = 0; index < actor.system.originContacts.granted; index++) {
-		contacts.push({ type: "contact", name: `${actor.name} origin contact ${index + 1}`, system: { gainedFrom: "origin", base: "acquaintance" } });
+		contacts.push({ type: "contact", name: makeName(), system: { gainedFrom: "origin", base: "acquaintance" } });
 	}
 	const networking = actor.system.contactAllowance.allowed - actor.system.contactAllowance.spent;
 	for (let index = 0; index < networking; index++) {
-		contacts.push({ type: "contact", name: `${actor.name} contact ${index + 1}`, system: { gainedFrom: "networking", base: "acquaintance" } });
+		contacts.push({ type: "contact", name: makeName(), system: { gainedFrom: "networking", base: "acquaintance" } });
 	}
 	if (contacts.length) await actor.createEmbeddedDocuments("Item", contacts);
 
 	const warnings = actor.system.warnings.map(({ key, data }) => game.i18n.format(key, data ?? {}));
-	return { actor, origin: `${talent.name} ${specialty.name}`, warnings, notes };
+	return { actor, name: cls.name, origin: `${talent.name} ${specialty.name}`, warnings, notes };
 }
 
 async function main() {
@@ -207,10 +380,16 @@ async function main() {
 	const FolderClass = CONFIG.Folder.documentClass;
 	const folder = game.folders.find((entry) => entry.type === "Actor" && entry.name === FOLDER)
 		?? await FolderClass.create({ name: FOLDER, type: "Actor" });
-	const stale = folder.contents.filter((actor) => actor.type === "agent" && actor.name.startsWith(`L${LEVEL} `));
+	// Earlier runs named their agents "L5 <class>" and didn't flag them.
+	const stale = folder.contents.filter((actor) => actor.type === "agent"
+		&& (actor.getFlag(game.system.id, FLAG) || actor.name.startsWith(`L${LEVEL} `)));
 	if (stale.length) await Actor.implementation.deleteDocuments(stale.map((actor) => actor.id));
 
-	const [classes, talents, specialties, feats] = await Promise.all([pack("classes"), pack("talents"), pack("specialties"), pack("feats")]);
+	const [classes, talents, specialties, feats, ...gearPacks] = await Promise.all(
+		["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles"].map(pack)
+	);
+	const gear = gearCatalog(gearPacks.flat());
+	const makeName = nameMaker();
 	const bases = classes.filter((cls) => cls.system.tier === "base").sort((a, b) => a.name.localeCompare(b.name));
 	const campaign = activeCampaign();
 	ui.notifications.info(`Building ${bases.length} Level ${LEVEL} agents…`);
@@ -218,7 +397,7 @@ async function main() {
 	const results = [];
 	for (const cls of bases) {
 		try {
-			results.push(await buildAgent(cls, { talents, specialties, feats, folder, campaign }));
+			results.push(await buildAgent(cls, { talents, specialties, feats, gear, folder, campaign, makeName }));
 		} catch (error) {
 			console.error(`Level ${LEVEL} test agents | ${cls.name}`, error);
 			results.push({ actor: null, name: cls.name, warnings: [], notes: [`failed: ${error.message}`] });
@@ -226,7 +405,7 @@ async function main() {
 	}
 
 	const rows = results.map(({ actor, name, origin, warnings, notes }) => {
-		const title = actor ? `@UUID[${actor.uuid}]{${actor.name}} <em>(${origin})</em>` : `<strong>${name}</strong>`;
+		const title = actor ? `@UUID[${actor.uuid}]{${actor.name}}, ${name} <em>(${origin})</em>` : `<strong>${name}</strong>`;
 		const issues = [...warnings, ...notes.map((note) => `<em>${note}</em>`)];
 		return `<li>${title}${issues.length ? `<ul>${issues.map((issue) => `<li>${issue}</li>`).join("")}</ul>` : " ✔"}</li>`;
 	});

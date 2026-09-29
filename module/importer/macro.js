@@ -1,4 +1,6 @@
 import { t } from "../i18n.js";
+import { isSeedingGM, seedMacro, seededMacro } from "../macros.js";
+import { LAST_SLOT } from "../rules/hotbar.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
 
@@ -12,9 +14,6 @@ export const IMPORT_MACRO_FLAG = "importBookMacro";
 
 /** User flag set once this GM has been given the hotbar slot. */
 export const IMPORT_HOTBAR_FLAG = "importBookHotbar";
-
-/** The first page's last slot, the one Foundry labels 0. */
-export const LAST_SLOT = 10;
 
 export const IMPORT_MACRO_COMMAND = "game.system.api.openBookImport();";
 
@@ -31,33 +30,21 @@ export function importSlot(hotbar, macroId) {
 	return hotbar?.[LAST_SLOT] ? null : LAST_SLOT;
 }
 
-/** @returns {Macro|undefined} The world's copy of the macro. */
-const findImportMacro = () => game.macros.find((macro) => macro.getFlag(SYSTEM_ID, IMPORT_MACRO_FLAG));
-
 /**
  * Give the world the macro, once: a GM who deletes it keeps it deleted. While
  * it exists its script follows the system, and a GM's rename or picture is kept.
  * Only the active GM does this, so two GMs never both create it.
  */
 export async function ensureImportMacro() {
-	if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
+	if (!isSeedingGM()) return;
 
-	const existing = findImportMacro();
-	if (existing) {
-		if (existing.command !== IMPORT_MACRO_COMMAND) await existing.update({ command: IMPORT_MACRO_COMMAND });
-		return;
-	}
-	if (getSetting(SETTINGS.bookMacroSeeded)) return;
-
-	await CONFIG.Macro.documentClass.create({
-		name: t("spycraft.importer.macroName"),
-		type: "script",
-		scope: "global",
-		img: IMPORT_MACRO_IMG,
-		command: IMPORT_MACRO_COMMAND,
-		flags: { [SYSTEM_ID]: { [IMPORT_MACRO_FLAG]: true } }
+	const created = await seedMacro({
+		flag: IMPORT_MACRO_FLAG,
+		seeded: getSetting(SETTINGS.bookMacroSeeded),
+		command: () => IMPORT_MACRO_COMMAND,
+		data: () => ({ name: t("spycraft.importer.macroName"), img: IMPORT_MACRO_IMG })
 	});
-	await setSetting(SETTINGS.bookMacroSeeded, true);
+	if (created) await setSetting(SETTINGS.bookMacroSeeded, true);
 }
 
 /**
@@ -66,19 +53,11 @@ export async function ensureImportMacro() {
  */
 export async function ensureImportHotbar() {
 	if (!game.user.isGM || game.user.getFlag(SYSTEM_ID, IMPORT_HOTBAR_FLAG)) return;
-	const macro = findImportMacro();
+	const macro = seededMacro(IMPORT_MACRO_FLAG);
 	if (!macro) return;
 
 	const slot = importSlot(game.user.hotbar, macro.id);
 	if (slot) await game.user.assignHotbarMacro(macro, slot);
 	// Set even when the slot is taken, so it never turns up later in a slot the GM cleared for something else.
 	await game.user.setFlag(SYSTEM_ID, IMPORT_HOTBAR_FLAG, true);
-}
-
-/** Called during init. */
-export function registerImportMacro() {
-	Hooks.once("ready", async () => {
-		await ensureImportMacro();
-		await ensureImportHotbar();
-	});
 }

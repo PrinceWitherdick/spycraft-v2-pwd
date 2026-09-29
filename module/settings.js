@@ -34,6 +34,10 @@ export const SETTINGS = Object.freeze({
 	bookText: "bookText",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
 	bookMacroSeeded: "bookMacroSeeded",
+	// Whether the world has the GC's test macros, off unless the GC turns it on (module/test-macros.js).
+	testMacros: "testMacros",
+	// The test macros the world has been given, by key (module/test-macros.js).
+	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
 	agentsLinked: "agentsLinked"
 });
@@ -125,6 +129,7 @@ export function registerSettings() {
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 }
 

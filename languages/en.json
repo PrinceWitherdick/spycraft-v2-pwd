@@ -3409,6 +3409,10 @@
       "startingLevel": {
         "name": "Starting Career Level",
         "hint": "The level new agents start at. The book starts games at 1, or 0 for a game about initial training (p29). Above 1, the builder makes Level 1 and the agent gains each level after it in turn, with that level's XP."
+      },
+      "testMacros": {
+        "name": "Test macros",
+        "hint": "Adds GC-only test macros, which build and delete test actors, to the Macro Directory's \"For Testing Purposes\" folder. Needs a copy of the system that includes its tests folder. Turning this off removes them."
       }
     },
     "time": {
@@ -4991,6 +4995,11 @@
       "saveFailed": "Couldn't save the book's text to the Data folder.",
       "done": "Found the book's text for {found} of {total} entries.",
       "fromTheBook": "From the book (p{page})"
+    },
+    "testMacros": {
+      "folder": "For Testing Purposes",
+      "level5Agents": "(TEST ONLY) Level 5 Agents",
+      "missing": "This copy of the system has no test scripts, so no test macros were added."
     },
     "organization": {
       "none": "None",

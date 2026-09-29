@@ -1,5 +1,5 @@
 import {
-	AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
+	AGENT_DETAILS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
 } from "../config.js";
 import { approveBuild, isPending, returnBuild, reviewOf, sendForReview, withdrawReview } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
@@ -30,7 +30,7 @@ import {
 	sizeForAge,
 	startingXp
 } from "../rules/creation.js";
-import { PERSONAL_SOURCES, UPGRADE_TYPES, defaultPickCategory, possessionRoom } from "../rules/gear.js";
+import { PERSONAL_SOURCES, PICKED_TYPES, defaultPickCategory, isPickable, possessionRoom } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { isOpenGrant } from "../rules/grants.js";
 import { standingKey } from "../rules/mission.js";
@@ -128,9 +128,6 @@ const CATALOG_PACKS = Object.freeze({
  */
 const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
 const GEAR_FIELDS = Object.freeze(["system.caliber", "system.category"]);
-
-/** The item types a pick buys. */
-const PICKED_TYPES = Object.freeze(GEAR_TYPES.filter((type) => !UPGRADE_TYPES.includes(type)));
 
 /** Each compendium's entries, by the compendium's name, read once; a change to a compendium reads it again. */
 const packCache = new Map();
@@ -761,7 +758,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			const world = game.items.filter((item) => PICKED_TYPES.includes(item.type) && item.visible)
 				.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }));
 			return [...packs.flat(), ...world]
-				.filter((entry) => entry.system.caliber >= 1 && !(entry.type === "weapon" && entry.system.category === "vehicle"))
+				.filter(isPickable)
 				.map((entry) => {
 					const category = defaultPickCategory(entry.type, entry.system.category);
 					return {

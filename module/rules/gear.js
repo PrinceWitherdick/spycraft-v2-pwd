@@ -6,7 +6,7 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { CATEGORY_LETTERS } from "../config.js";
+import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
 import { toolLimit } from "./organizations.js";
 import { personalVehicles, possessionPicks } from "./wealth.js";
 
@@ -708,6 +708,18 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
 
 /** The item types bought with upgrades rather than picks (p214, p322). */
 export const UPGRADE_TYPES = Object.freeze(["upgrade", "ammunition"]);
+
+/** The item types a pick buys (p214). */
+export const PICKED_TYPES = Object.freeze(GEAR_TYPES.filter((type) => !UPGRADE_TYPES.includes(type)));
+
+/**
+ * Whether a pick buys this gear on its own: one of PICKED_TYPES, Caliber I or
+ * more, and no vehicle weapon (p214, p301).
+ * @param {{type: string, system: {caliber?: number, category?: string}}} entry
+ * @returns {boolean}
+ */
+export const isPickable = ({ type, system }) => PICKED_TYPES.includes(type) && system.caliber >= 1
+	&& !(type === "weapon" && system.category === "vehicle");
 
 /**
  * Upgrades, ammunition and vehicle weapons cost upgrades rather than picks

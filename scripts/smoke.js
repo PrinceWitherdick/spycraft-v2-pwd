@@ -30,9 +30,10 @@ const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/reso
 const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
 const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
 const WORLD = "spycraft-smoke";
-// What system.json loads, plus the suite itself. Packs are compiled rather than copied, since the
-// built ones may be locked by an open world.
-const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry"];
+// What system.json loads, plus the suite itself and the GM's test macros, which the world reads
+// when it loads (module/test-macros.js). Packs are compiled rather than copied, since the built
+// ones may be locked by an open world.
+const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry", "tests/macros"];
 // Foundry ids are 16 letters or digits. tests/foundry/player.js knows the player's.
 const GM_ID = "smokeGamemaster1";
 const PLAYER_ID = "smokePlayer00001";

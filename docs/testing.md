@@ -101,3 +101,20 @@ Some things the suite can't judge. Check these in a real world after a big chang
   for approval), so check what depends on several players at once,
   such as a Dramatic Conflict with an agent from each.
 - **The importer:** reading the second printing's PDF (the suite has no book to feed it).
+
+### Test macros
+
+Each script in `tests/macros/` becomes a GC-only macro in the Macro Directory's "For Testing
+Purposes" folder (`module/test-macros.js`). A world only gets them once the GC turns on the **Test
+macros** world setting (on the GC Toolkit's Settings page under Testing). They delete and rebuild
+actors, so campaign worlds never see them by accident. Turning it off deletes them, and the folder
+once it's empty. They never go on the hotbar. Each time the world loads,
+the macro's script is copied from its file, so edit the file and not the macro. If a GC deletes one,
+it stays deleted. To add another test macro, put its script in `tests/macros/` and add an entry to
+`TEST_MACROS`.
+
+- **(TEST ONLY) Level 5 Agents** (`level-5-agents.js`) builds one Level 5 agent per base class into
+  the "Level 5 test agents" folder, replacing those from the last run, and whispers each sheet's
+  remaining warnings. Each agent gets a made-up name and is equipped from the gear compendiums:
+  Possessions, the Lifestyle's vehicle, a full set of mission picks at the current mission Caliber,
+  and personal Common Items.
