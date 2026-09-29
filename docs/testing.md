@@ -15,6 +15,16 @@ npm run smoke -- --batch combat,npc  # only tests/foundry/combat.smoke.js and np
 npm run smoke -- --grep reload       # tests whose "batch > name" contains the text
 npm run smoke -- --headed            # watch it in a browser window
 npm run smoke -- --keep              # leave the server running afterwards
+npm run smoke -- --modules a,b       # run with these of your Foundry's modules enabled
+```
+
+`--modules` links the named folders from your Foundry's `Data/modules` into the sandbox, rather than
+copying them (JB2A alone is gigabytes), and enables them in the world. The links are removed before
+the sandbox is deleted. `animations.smoke.js` needs Automated Animations and has nothing to test
+without it:
+
+```sh
+npm run smoke -- --batch animations --modules sequencer,socketlib,autoanimations,JB2A_DnD5e
 ```
 
 Each run builds a throwaway sandbox under `Z:\tmp\spycraft-smoke\p<port>`, so your own worlds are

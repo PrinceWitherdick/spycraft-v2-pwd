@@ -41,7 +41,9 @@ export const SETTINGS = Object.freeze({
 	// The test macros the world has been given, by key (module/test-macros.js).
 	testMacrosSeeded: "testMacrosSeeded",
 	// Set once the world's agents have had their tokens linked (module/actions/link-agents.js).
-	agentsLinked: "agentsLinked"
+	agentsLinked: "agentsLinked",
+	// The version of the weapon animations last added to Automated Animations' menus (module/actions/animations.js).
+	animationPreset: "animationPreset"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -134,6 +136,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.newAgentMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 }
 
 /**

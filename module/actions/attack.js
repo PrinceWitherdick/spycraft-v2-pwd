@@ -51,6 +51,7 @@ import { BASE_THREAT } from "../rules/skills.js";
 import { attackBasics } from "../rules/weapons.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendRollerDice } from "./action-dice.js";
+import { animateAttack, animateHits } from "./animations.js";
 import { AMMO_FLAG, ammoProfile, firedRecord, tracksAmmo } from "./ammo.js";
 import { attackArea } from "./area.js";
 import { activeCampaign } from "./campaign.js";
@@ -613,6 +614,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const roll = await new Roll("1d20").evaluate();
 		message = await postCheckCard(actor, { ...card, natural: roll.total }, roll);
 	}
+	// A held check's weapon is fired now; its note has no dice to wait for.
+	// A burst or Autofire fires round after round at its target; a Strafe, one at each.
+	animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
+		message, rounds: action === "strafe" ? 1 : assembled.shots, reach
+	});
 	if (fluid.some((entry) => entry.event === "untrained")) await markUntrained(actor, weaponKey);
 	// Bleeding hurts more at the end of a round the character attacked in (p342).
 	await markAttacked(actor);
@@ -700,6 +706,8 @@ async function layDownFire(actor, weapon, action, { target, feet, category, strM
 			...(zone ? { [ZONE_FLAG]: zone } : {})
 		} : undefined
 	});
+	// Suppressive fire goes into a square, which A-A can't aim at; there's no damage roll to wait for either way.
+	animateAttack(actor, weapon, action === "coverFire" ? [target.token] : [], { damage: false, rounds: shots });
 	await markAttacked(actor);
 	if (action !== "coverFire") return note;
 	return rollSave(target.actor, "will", {
@@ -964,7 +972,12 @@ async function rollDamage(message, state) {
 	if (!(await recordCheckChange(message, { type: "damage", message: cards[0].id }))) {
 		await Promise.all(cards.map((card) => card.delete()));
 		warn("spycraft.check.changeRefused");
+		return;
 	}
+	const attacker = fromUuidSync(state.actor);
+	const weapon = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
+	// A weapon deleted since the attack has nothing left to animate.
+	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0]);
 }
 
 /**

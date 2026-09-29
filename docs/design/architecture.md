@@ -488,6 +488,32 @@ treacherous. A hit offers "Roll damage". The actions:
   entered, must reach DC 15 and caps the attack's result. A weapon only Indirect allows (artillery
   that's trained only) fires out of sight alone.
 
+**Animations** (`module/actions/animations.js`, `module/rules/animation-preset.js`). With
+Automated Animations active, an attack plays a JB2A animation (through Sequencer) from the
+attacker's token to its target, or every Strafe target, after Dice So Nice lands the card's roll.
+- **Which animation.** A-A looks for, in order: the A-A settings on the item, an entry in its
+  Automatic Recognition menus matching the weapon's name, then the entry for the weapon's kind.
+  The kind comes from the category and sub-category (`weaponKind`): every handgun is a pistol,
+  whatever it fires; SMG, rifle, sniper rifle (bolt-action), shotgun, machine gun, flamethrower,
+  grenade launcher, rocket launcher (missiles too), artillery (mortars, cannon); melee and hurled
+  weapons by sub-category (knife, sword, axe, club, hammer, staff, flail, whip, spear, polearm,
+  bow, thrown, grenade); explosive; unarmed (personal defense weapons too). Vehicle weapons go by
+  their type.
+- **The entries.** The first time the active GC loads a world with A-A, one entry per kind is merged
+  into A-A's menus, labelled "Spycraft Pistol" and so on. No weapon's name contains such a label,
+  so only the kind reaches them. The GC may edit them in A-A's menu like any other, and a label the
+  menu already has is never overwritten. The `animationPreset` setting records the set added;
+  raising `PRESET_VERSION` adds new kinds on the next load, and one the GC deleted stays deleted
+  until then. Grenades and launched grenades use the Patreon JB2A's animations when it's active,
+  and a thrown bomb otherwise. Launched and thrown charges explode where they land.
+- **How much.** A burst or Autofire repeats a ranged animation per round fired (up to 6), and Cover
+  Fire its 5. A reach weapon's reach keeps A-A from treating a target in reach as out of it.
+- **When.** With A-A's "Play on damage" setting on, a hit's animation waits for the damage roll and
+  plays on the targets hit. Cover Fire animates at its target, and a held check's weapon animates
+  when fired. Suppressive Fire doesn't animate, since it targets a square rather than a token.
+- A-A's chat message fallback, which guesses an item from any "Item." uuid in a message's flags, is
+  stopped on the system's cards, so nothing animates twice.
+
 **Ammunition** (`module/rules/ammo.js`, `module/actions/ammo.js`): an agent's weapons count their
 shots; NPCs' don't.
 - A weapon stores the ammo code it was picked with (`ammoChoice`), the shots in it and the reloads

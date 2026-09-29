@@ -13,12 +13,13 @@
  *   npm run smoke -- --grep reload     tests whose "batch > name" contains the text
  *   npm run smoke -- --headed          watch it in a browser window
  *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
+ *   npm run smoke -- --modules a,b     run with these of your Foundry's modules, linked in and enabled
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
  * Config/license.json) and SMOKE_ROOT (where sandboxes go).
  */
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
@@ -52,9 +53,26 @@ const freePort = (port) => new Promise((resolve) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Build the sandbox's data folder: Config, the system and a fresh world. */
+/**
+ * The modules a run asked for, linked into the sandbox from your Foundry's Data/modules. They're
+ * junctions, not copies, since JB2A alone is gigabytes; removeSandbox unlinks them first so
+ * deleting the sandbox can never reach the real folders.
+ * @param {string} dataPath
+ * @returns {string[]} The links.
+ */
+function moduleLinks(dataPath) {
+	return (option("modules")?.split(",").filter(Boolean) ?? []).map((id) => join(dataPath, "Data/modules", id));
+}
+
+/** Delete the sandbox, unlinking its modules first. */
+function removeSandbox(dataPath) {
+	for (const link of moduleLinks(dataPath)) if (existsSync(link)) unlinkSync(link);
+	rmSync(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+}
+
+/** Build the sandbox's data folder: Config, the system, the modules asked for and a fresh world. */
 async function buildSandbox(dataPath, port) {
-	rmSync(dataPath, { recursive: true, force: true });
+	removeSandbox(dataPath);
 	const config = join(dataPath, "Config");
 	mkdirSync(config, { recursive: true });
 	const license = join(FOUNDRY_DATA, "Config/license.json");
@@ -84,6 +102,24 @@ async function buildSandbox(dataPath, port) {
 		_id: PLAYER_ID, name: "Player", role: 1, password: "", _key: `!users!${PLAYER_ID}`
 	}));
 	await compileQuietly(users, join(world, "data/users"));
+
+	const links = moduleLinks(dataPath);
+	if (!links.length) return;
+	mkdirSync(join(dataPath, "Data/modules"), { recursive: true });
+	const enabled = {};
+	for (const link of links) {
+		const id = link.split(/[\\/]/).at(-1);
+		const source = join(FOUNDRY_DATA, "Data/modules", id);
+		if (!existsSync(join(source, "module.json"))) throw new Error(`No module ${id} in ${join(FOUNDRY_DATA, "Data/modules")}.`);
+		symlinkSync(source, link, "junction");
+		enabled[id] = true;
+	}
+	const settings = join(dataPath, "settings-src");
+	mkdirSync(settings, { recursive: true });
+	writeFileSync(join(settings, "modules.json"), JSON.stringify({
+		_id: "smokeModuleConfg", key: "core.moduleConfiguration", value: JSON.stringify(enabled), _key: "!settings!smokeModuleConfg"
+	}));
+	await compileQuietly(settings, join(world, "data/settings"));
 }
 
 async function compileQuietly(src, dest) {
@@ -250,7 +286,7 @@ async function main() {
 	}
 	// The server may hold its databases a moment after it's told to stop.
 	await sleep(1000);
-	rmSync(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+	removeSandbox(dataPath);
 	process.exit(passed ? 0 : 1);
 }
 

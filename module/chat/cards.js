@@ -132,13 +132,16 @@ export function appendControls(html, controls, dataKey, handler) {
 	onCardClick(bar, "button", handler);
 }
 
+/** @returns {object|null} Dice So Nice's API, when the module is on. */
+export const diceSoNice = () => (game.modules.get("dice-so-nice")?.active ? game.dice3d ?? null : null);
+
 /**
  * Show a roll with Dice So Nice, if it's installed, to whoever can see the message.
  * @param {Roll} roll
  * @param {ChatMessage} [message]
  */
 export async function showDice(roll, message) {
-	const dice3d = game.modules.get("dice-so-nice")?.active ? game.dice3d : null;
+	const dice3d = diceSoNice();
 	if (!dice3d) return;
 	await dice3d.showForRoll(roll, game.user, true, message?.whisper?.length ? message.whisper : null, message?.blind ?? false);
 }

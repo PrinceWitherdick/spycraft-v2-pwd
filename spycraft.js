@@ -1,4 +1,5 @@
 import { registerAmmo } from "./module/actions/ammo.js";
+import { registerAnimations } from "./module/actions/animations.js";
 import { registerAreas } from "./module/actions/area.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
@@ -157,6 +158,7 @@ Hooks.once("init", () => {
 	registerGroupCard();
 	registerDamageCard();
 	registerAttacks();
+	registerAnimations();
 	registerAmmo();
 	registerDamage();
 	registerAreas();
