@@ -34,7 +34,7 @@ or setting.
 Keep your PDF **outside** Foundry's `Data` folder, because Foundry serves everything in `Data` to
 connected players.
 
-If you like, the optional importer (the **Import Book** macro in a GM's hotbar slot 0, or
+If you like, the optional importer (the **Import Book** macro in a GC's hotbar slot 0, or
 **Game Settings → Rulebook importer**) reads your PDF in the
 browser and saves each compendium entry's text from the book under `Data/spycraft-v2-pwd-book/`.
 Item sheets then show it under "From the book". The PDF is never uploaded. The saved text is

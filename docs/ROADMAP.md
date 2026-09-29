@@ -30,10 +30,10 @@ The simplifications left for later are listed under "Derived stats (M1)" in
 ## M2: Rolls and action dice (built; smoke-tested in Foundry)
 - Check roll with the modifier-stacking engine and result caps.
 - Chat card with Boost, Activate threat and Activate error. Exploding action dice.
-- Agent action-die pool, and the GC pool with a GM panel.
+- Agent action-die pool, and the GC pool with a GC panel.
 - Skill checks table (100 rows) as data. Knowledge checks.
-- Cooperative, opposed, team and directed checks, from a GM's Group Check window.
-- Threat Level (default or set by the GM) and its bonus dice. Dramatic-scene GC dice. Doubled
+- Cooperative, opposed, team and directed checks, from a GC's Group Check window.
+- Threat Level (default or set by the GC) and its bonus dice. Dramatic-scene GC dice. Doubled
   action dice.
 
 ## M3: Character compendiums (built; smoke-tested in Foundry)
@@ -94,7 +94,7 @@ The simplifications left for later are listed under "NPCs (M6)" in `docs/design/
   requirements checked against the side's characters (saves, Wealth, feats, class abilities,
   vehicles, cover identities, software, organization Ratings).
 - A Dramatic Conflicts window for everyone: the Lead, rounds and their length, and each side's
-  Strategy, picked in secret and revealed by the GM. The opposed check rolls from the window, with
+  Strategy, picked in secret and revealed by the GC. The opposed check rolls from the window, with
   the Strategy's and the situation's modifiers. The winner's Advantages escalate as they're chosen
   again.
 - All seven conflicts' own state: Maneuvering Room, Smash, distance and speed for chases;
@@ -157,7 +157,7 @@ The simplifications left for later are listed under "Organizations (M9)" in
   time, bleeding, cold and heat, vehicle criticals, NPC qualities, multi-character conflicts, every
   campaign quality, goal dice and the Economy check.
 - New `subplot` and `contact` item types, Interests on rolls, and class portraits from the importer.
-- What's still left to the GM is listed under each section's "Known simplifications".
+- What's still left to the GC is listed under each section's "Known simplifications".
 
 ## Second simplifications pass (built; smoke-tested in Foundry)
 - Indirect fire from the attack dialog (Int and the Indirect proficiency, the square's Defense, a
@@ -179,7 +179,7 @@ The design is under "Character creation (M10)" in `docs/design/architecture.md`.
    Interest, Specialty feat and origin contact warnings, the prerequisite facts, and typed grants for
    origin fortes, contacts, Spending Cash and raised maximum ranks.
 2. **Builder at Levels 0–1** ✅: Steps 0–9, Finish, and a Build button on a new agent's sheet. The
-   draft is kept on the agent until Finish, and the GM may finish a build that still has
+   draft is kept on the agent until Finish, and the GC may finish a build that still has
    requirements unmet.
 3. **Gear step** ✅: Step 10, with the Wealth split, Possessions, the personal vehicle Lifestyle
    gives, and personal Common Items.
@@ -187,7 +187,7 @@ The design is under "Character creation (M10)" in `docs/design/architecture.md`.
    brings (class, vitality, attribute point, skills, feats, Interests, Wealth), and the
    starting-level setting, with the starting XP and each level after 1 in turn.
 5. **Launch and approval** ✅: New agent in the Actors directory, with the draft kept on the user
-   until the agent is created. A player's build goes to the GM, who approves it or sends it back
+   until the agent is created. A player's build goes to the GC, who approves it or sends it back
    with a note, from a whisper, the directory or the agent's sheet. Smoke-tested from both clients
    (`builder.smoke.js`, `builder-review.smoke.js`).
 

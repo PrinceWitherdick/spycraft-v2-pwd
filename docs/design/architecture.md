@@ -141,9 +141,9 @@ when the card renders:
   checks, when taking 10/20, or once an error is activated.
 - **Activate threat** (the roller's owner): spends the threat's price (1, or 2 when
   multi-tasking), then any extra dice.
-- **Activate error**: by the GM, from the GC's pool, or by another player spending their own
+- **Activate error**: by the GC, from the GC's pool, or by another player spending their own
   assigned agent's dice. Only allowed before any boost (p64).
-- **Set DC** (the GM).
+- **Set DC** (the GC).
 
 **Secret and passive checks** post as blind messages:
 - Secret checks can still be boosted blind (p91). The roller's player sees only a Boost button on
@@ -151,14 +151,14 @@ when the card renders:
 - Passive checks can't be boosted and get no synergy.
 
 **Card state** (dice spent, crits activated) lives in the message's `check` flag, so all clients
-see the same card. A user who doesn't own the message asks the active GM to record the change
+see the same card. A user who doesn't own the message asks the active GC to record the change
 through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather than a raw socket.
 
 **Pools:**
 - An agent's pool is `system.actionDice.value`, plus an `awarded` count for serial XP. The die size
   and the session's starting count are derived.
 - The GC's pool, the mission Caliber, the Threat Level and whether the scene is dramatic are world
-  settings. GMs use the Action Dice panel on the Token controls to:
+  settings. GCs use the Action Dice panel on the Token controls to:
   - start a session;
   - set the Threat Level (blank means the team's default, p425);
   - mark a scene dramatic;
@@ -176,7 +176,7 @@ through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather 
   dice" box for any other ability that does it.
 
 **Group checks** (p93–94):
-- **The GM's window.** The Group Check window (Token controls) posts a group card: the kind of
+- **The GC's window.** The Group Check window (Token controls) posts a group card: the kind of
   check, the check itself (each opposed side may pick its own), who takes part, who leads, the DC,
   and for opposed checks an optional GC side with a flat bonus.
 - **Rolling.** Participants roll from the card with the ordinary dialog, and their check cards link
@@ -184,7 +184,7 @@ through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather 
   - team: only the highest- or lowest-bonus member;
   - cooperative: the leader first, then helpers, at the helper DC;
   - directed: only the tutor, in secret.
-- **Keeping it current.** The active GM's client watches linked cards and re-renders the group
+- **Keeping it current.** The active GC's client watches linked cards and re-renders the group
   card's summary: the team roller, the helper DC and totals, the opposed ranking and roll-offs, and
   who can learn from a directed check. For a cooperative check it also writes the helpers' total to
   the leader's card (`cooperative` in the card state), where it restacks with the leader's own
@@ -283,7 +283,7 @@ gives Table 5.13's modifier to Defense and attacks, as an NPC's does.
   Reserve Common Items (p223).
 - **End mission** deletes every agent's mission-sourced items, with whatever is installed in,
   loaded into or housed in them. Possessions attached to them stay, detached. It then clears the
-  agents' Intel Phase record (p224), after the GM confirms.
+  agents' Intel Phase record (p224), after the GC confirms.
 - Changing the Caliber re-derives every agent, since mission gear is checked against it.
 
 **Readings of the book to know about:**
@@ -340,8 +340,8 @@ expired ones are deleted.
   the round's pending Table 5.2 modifiers, filed under the source that gave them (a message id, an
   injury), plus Press, Delay, a Ready trigger and the conditions seen this round. Each source
   writes only its own key, so two clients recording different modifiers don't overwrite each other.
-- Only a combatant's owner (or the GM) records their modifiers. Changes to other people's
-  combatants happen where the change is made: the GM applying damage, or the GM recording a
+- Only a combatant's owner (or the GC) records their modifiers. Changes to other people's
+  combatants happen where the change is made: the GC applying damage, or the GC recording a
   player's change to a card.
 - Cards earn modifiers as they change: an attack's own (Kick, Called Shot, untrained once per
   weapon, slow and massive weapons), +10 for a Triumph, −2 per die on a critical miss, −2 or −5 for
@@ -353,7 +353,7 @@ expired ones are deleted.
   the turn to keep, so the tracker hands the turn to whoever now stands there instead of following
   the combatant down the order and skipping those in between. A Ready trigger at a lower count
   waits for the end of the round, since the character has already had their turn.
-- At the end of a round the GM's client applies the modifiers, held to ±10, before the next round
+- At the end of a round the GC's client applies the modifiers, held to ±10, before the next round
   starts, so it begins in the new order. A count at 0 or less reels (the statuses go on as the new
   round starts, after the old round's last turn has ended); 50 or more must Press, which the
   owner is told when their turn comes. Dying characters roll to stabilize and bleeding ones take
@@ -362,8 +362,8 @@ expired ones are deleted.
   from Foundry's `moveToken` hook), and one square is the bonus step, which doesn't count. Crouch,
   Drop Prone and Stand Up leave the token where it is, so gaining crouched or prone, or losing
   crouched, prone or sprawled, on the combatant's own turn counts as moving (p358, p362). The
-  Fluid Initiative window shows a bleeding combatant's mark for the owner or GM to correct. The
-  GM gets a summary card. Turn events Foundry fires for turns it passes over when
+  Fluid Initiative window shows a bleeding combatant's mark for the owner or GC to correct. The
+  GC gets a summary card. Turn events Foundry fires for turns it passes over when
   the order changes are ignored.
 - Initiative checks are check cards with no threat or error, boostable in their own round only.
   Ties go to the higher Initiative bonus, then a hidden d20.
@@ -390,37 +390,37 @@ treacherous. A hit offers "Roll damage". The actions:
   or miss per target, and damage rolls once per target hit (a gatling lands 1 more per 5 over,
   p303). A critical lands on the one the attacker picks.
 - **Cover Fire** (p358) fires 5 shots, within half the weapon's maximum range, and posts the
-  target's Will save against 10 + the attacker's ranged attack bonus. The GM applies a failure from
+  target's Will save against 10 + the attacker's ranged attack bonus. The GC applies a failure from
   the save's card: the target is `suppressed` (−4 with attacks and skills) for a round, and failing
   by 5 or more says the attacker may make a final attack.
 - **Suppressive Fire** (p363) fires 5 shots into an empty square within maximum range, which the
   shooter clicks on the canvas (`module/actions/suppression.js`). Its note keeps the square
   (`suppression` flag) until the shooter's turn comes round again, or until the note is deleted
   outside a combat, and every client highlights it. When an opponent's token (another disposition)
-  moves into or through it, the active GM suppresses them for a round and says so, once per token,
+  moves into or through it, the active GC suppresses them for a round and says so, once per token,
   and the shooter's player is asked whether to make the final attack; yes targets the token and
   opens the attack dialog with it chosen.
 - **Final attack**, after Cover Fire (1 action die) or through Suppressive Fire (−4, and the
-  target is suppressed for a round, by way of the GM when the attacker doesn't own it). It uses 1
+  target is suppressed for a round, by way of the GC when the attacker doesn't own it). It uses 1
   shot and gets nothing from Aim. A gatling's lands 1 more hit per 5 over through Suppressive Fire.
 - **Grapple** (p359–360, `module/rules/grapple.js`, `module/actions/grapple.js`), unarmed or with a
   1-handed weapon, against an adjacent target at most 1 Size category bigger. It posts a contest
   card (`module/actions/contest.js`): each side rolls Athletics (Str) from it with the ACP and Grasp
   tags, their conditions and armor, +4 per Size category to the bigger side, −4 for a second
   opponent, −2 while muting and −4 for converting damage. The rolls are ordinary check cards, so
-  they can be boosted and their threats and errors activated. Once both have rolled the GM
+  they can be boosted and their threats and errors activated. Once both have rolled the GC
   resolves it (ties go to the bonus, then a d20 each). A first check holds the target and leaves
   the grappler vulnerable, or pushes the grappler back flat-footed (sprawled on a critical). A
-  check between grapplers wins 1 benefit, 2 on a critical; the GM picks them one at a time from
+  check between grapplers wins 1 benefit, 2 on a critical; the GC picks them one at a time from
   those the statuses allow. Statuses, releases and mute are applied, and damage benefits (Injure,
   Sprawl, Throw, Use Weapon) post damage cards; the rest are reported. Who holds whom is an actor
   flag, and taking the held status off ends the hold. The dialog reminds a grappler that grapple
   checks are all they may take.
 - **Stand off** (p361–362, `module/rules/stand-off.js`, `module/actions/stand-off.js`). Before an
   attack check against a special character from within CQB Range (or melee), their player (or the
-  GM) is asked whether to spend 1 action die and 5 Initiative on a Reflex save against 10 + the
+  GC) is asked whether to spend 1 action die and 5 Initiative on a Reflex save against 10 + the
   attacker's base attack bonus, and may boost it. Success cancels the attack and posts a stand off
-  card: everyone in it is vulnerable. Each combat round opens its Resolve (Wis) contest (a GM
+  card: everyone in it is vulnerable. Each combat round opens its Resolve (Wis) contest (a GC
   button does it outside combat); each side rolls with its best Resolve bonus. Resolving deals the
   losing side 1d6 + the winner's Wis modifier stress each; one whose stress passes a threshold
   cracks and chooses on the card to surrender or be attacked (−1 wounds and dying, or dead).
@@ -496,13 +496,13 @@ gone.
   increment out, rings counted 5/10/5 as the book's diagrams do. An object across several squares
   takes the worst. A dialog adds a contained blast's 2d6 per increment cut off and a harder Reflex
   DC (an airburst).
-- *Saves and damage*. The GM's "Roll saves" asks each target's cover and movement, then rolls
+- *Saves and damage*. The GC's "Roll saves" asks each target's cover and movement, then rolls
   Reflex against the damage (half, at least 1, on a success; cover adds, movement adds +4 or +8
   unless toward the blast, and nowhere to go with less than ½ cover fails it) and Fortitude against
   being stunned for a quarter of the margin (p338). Agents and special NPCs get check cards they
   may boost; standard NPCs roll on the spot. "Apply to everyone" reads each Reflex card as it now
   stands, applies the damage as a blast hit, and clears the Region. "Count again" rereads the
-  Region after the GM moves it. A blast's, cone's or cluster's damage card doesn't offer to apply
+  Region after the GC moves it. A blast's, cone's or cluster's damage card doesn't offer to apply
   it to the target alone, so nobody is hit twice.
 - *Deviation* (p348). A missed attack with a launcher, mortar, flamethrower, heavy vehicle weapon,
   hurled explosive or caltrops gets "Deviate the miss": the distance die by range increments
@@ -516,7 +516,7 @@ gone.
   square-mates for half. *Armor-piercing incendiary*: on a critical, the attacker's "Incendiary"
   button spends 1 die and makes the damage fire.
 - *Gas and smoke* (p348, p351, p353). Smoke and tear gas grenades, smoke, gas and chemical rounds
-  and white phosphorus leave a cloud Region: the GM sets its density, the wind and whether breathing
+  and white phosphorus leave a cloud Region: the GC sets its density, the wind and whether breathing
   it harms (and for chemical rounds the contagion). It reaches its 2nd–5th increments at rounds 1,
   3, 6 and 10 (less in wind), lingers 2d4 minutes, then loses an increment a minute (faster in
   wind). Those inside smoke get a status by density (−1/−2/−4 with Vision checks, and the same
@@ -526,13 +526,13 @@ gone.
   calls for a Fortitude save each round (DC 10 + 1 a save) until the character breathes.
 - *Fire* (p339–340). A blast of fire damage leaves a fire in its Ground Zero, and the Hazards tool
   on the Token controls starts one anywhere. At each new round the fire makes its Damage save with
-  the surroundings' bonus the GM gave: 5 over burns it down to half, a failure spreads it 1 square
+  the surroundings' bonus the GC gave: 5 over burns it down to half, a failure spreads it 1 square
   + 1 per 5 failed (d8 directions from its edge) and adds 1d6, to at most 100. Anyone in a burning
   square takes its damage and, at 10 or more, saves (Reflex) against catching fire. A burning
   character takes their fire each round (the higher of theirs and the square's), saves against it
   (Will) to act freely, and is put out with water, a blanket, an extinguisher or rolling from the
   hazard card's "Tend" button. Any fire hit of 10 or more calls for the same Reflex save.
-- *Acid* (p335–336). The GM's "Reflex saves against the acid" on an acid damage card rolls each
+- *Acid* (p335–336). The GC's "Reflex saves against the acid" on an acid damage card rolls each
   target's save first, and the card halves the damage for those who made it. The acid then stays
   on the actor, halving at the end of each round and dealing the rest at the start of the next,
   until it's gone or washed off ("Tend"). 25 acid or fire from one source calls for a Fortitude save
@@ -544,8 +544,8 @@ gone.
   character; the game clock runs the onset, then a Fortitude save (−1 per extra dose) either
   shrugs it off or brings the phase's attribute damage (the † part permanent, with as much stress),
   timed condition or lethal damage, and the next secondary onset. Special characters' saves are
-  cards the GM settles; standard NPCs roll on the spot. Constructs are immune.
-- *Timing*. The active GM's client moves every hazard on the combat's scene on as a new round
+  cards the GC settles; standard NPCs roll on the spot. Constructs are immune.
+- *Timing*. The active GC's client moves every hazard on the combat's scene on as a new round
   starts (the combat's `_onStartRound`, before the first turn); outside combat, a hazard card's
   "Next round" does. Fire, acid and held breath act on everyone then. A combatant's own saves wait
   for their Initiative Count (`hazardsAtCount`, from `_onStartTurn`): a burning character's Will
@@ -560,7 +560,7 @@ then adds its statuses, posts one report with every roll, and rolls its saves:
 - agents and special NPCs lose vitality, or wounds on a critical, and build stress and subdual. A
   critical injury the hit brings goes into the same update and report. The saves that follow (a
   big hit's Table of Ouch save, the stress and subdual thresholds, takedown, bleed, bang and flash)
-  are rolled as check cards the player may boost; the GM applies a failed save's result from the
+  are rolled as check cards the player may boost; the GC applies a failed save's result from the
   card, and a severe injury's −9 wounds bring dying with them;
 - standard NPCs make their Damage save on the spot against the scene's damage, with tough and
   critical dice, and every other save the hit calls for too (bang and flash, takedown, bleed);
@@ -588,7 +588,7 @@ Damage passed on to an occupant or draft animal comes as a damage card to apply 
 (a second one for a standard NPC when armor-piercing lowers the save bonus first); a fuel hit on a
 burning vehicle (its "On fire" box, or a fire attack) posts Table 4.73's explosion as one. A
 vehicle Called Shot asks for the result instead, and its failed saves count for nothing else; the
-attack dialog sets the Called Shot's penalty to −6 against a vehicle. The card's GM-only Reroll
+attack dialog sets the Called Shot's penalty to −6 against a vehicle. The card's GC-only Reroll
 takes the result's harm and damage cards back and rolls again without it. The vehicle sheet shows
 the harm for editing and a Repair button.
 
@@ -599,7 +599,7 @@ Medicine/Treatment check doubled today's rate (p143), and for an agent whether t
 Interest (stress ×2 for an hour or more, p55). Resting brings back 1 vitality per Career Level
 (an NPC's is the Threat Level) each whole hour and 1 wound each whole day. Stress and subdual wear
 off whether or not the character rests, a point at a time at the rate of the Table 5.8 or 5.9 row
-they stand at then. The fast healing quality doubles it all (p449). The GM may move the game clock
+they stand at then. The fast healing quality doubles it all (p449). The GC may move the game clock
 on by the same time. A card reports what healed.
 
 **The GC's panel** adds End scene (standard NPCs lose their damage, scene-long injuries heal) and
@@ -627,7 +627,7 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 - The vehicle tables list Colossal below Gargantuan (Tables 4.73 and 4.75, p293–294). Table 4.73
   is encoded as printed, and a Gargantuan vehicle's tire gets Colossal's +6.
 - Alcohol and propane explode as gas; diesel, fuel oil, nuclear fuel and batteries can't (p292).
-  Unique fuel is left to the GM.
+  Unique fuel is left to the GC.
 - Hurled explosives deviate on a miss: Table 5.4's hurled critical miss "goes wild" by its deviation
   (p332), though the hurled weapons' text doesn't say so.
 - A smoke grenade prints the radius its cloud reaches ("25 ft. radius"), read as 5 increments of
@@ -647,11 +647,11 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   and the target's cover doesn't count.
 
 **Known simplifications:**
-- A blast's cover and each target's movement come from the GM's saves dialog, not the map. A
-  ricochet off a hard obstacle, and a body smothering a blast, are left to the GM, who can move the
+- A blast's cover and each target's movement come from the GC's saves dialog, not the map. A
+  ricochet off a hard obstacle, and a body smothering a blast, are left to the GC, who can move the
   Region and count again. Items carried by a burning character or hit by acid, acid hitting armor
   or clothes, fire 10 ft. below a character, and contagions spreading from person to person are
-  also the GM's.
+  also the GC's.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
 - Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report the
   benefits the system can't see (Disarm, Draw, Manipulate Gear, Move, Grapple Second Opponent).
@@ -661,8 +661,8 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 - A standard NPC hit by cold or heat makes its Damage save and takes no attribute damage, since it
   makes no subdual save.
 - The system can't see cargo, occupants, vehicle gear or draft animals, so a Table 4.72 result
-  that needs one is kept unless the GM rerolls it. Damage to cargo and gear is reported, not
-  applied. A blast's extra occupants are named on the card for the GM to pick.
+  that needs one is kept unless the GC rerolls it. Damage to cargo and gear is reported, not
+  applied. A blast's extra occupants are named on the card for the GC to pick.
 
 ## NPCs (M6)
 
@@ -751,16 +751,16 @@ abilities cost the level the class tables give, and anything not understood is r
   - Presence saves: captivating, fearsome and horrific roll Will saves (10 + TL) for the targeted
     characters, or every agent with a token on the scene, when a fight starts and when someone joins
     one. Who has saved is kept on the NPC, so fearsome asks once a scene, captivating once a mission
-    (plus its full action once a scene), and horrific every time. The GM applies either result from
+    (plus its full action once a scene), and horrific every time. The GC applies either result from
     the card: the condition on a failure, and on a success fearsome's and horrific's stress or
     captivating's lost half action and immunity. End scene and New Mission clear the records.
   - A trained animal's commands: attack, subdue (its damage turns to subdual) and disarm (an
     opposed attack with no DC and +2 error range) roll its attack; entertain rolls Acrobatics with
-    +1 error range; guard marks the spot, and the GM hears when anyone but the trainer comes within
+    +1 error range; guard marks the spot, and the GC hears when anyone but the trainer comes within
     20 ft.; carry, retrieve, rescue and seek post what it does.
   - Swarm counts the squares around the target filled by tokens of the same animal, which the GC
     may correct, and posts an automatic hit for ×1 to ×4 of one Standard Attack's damage.
-  - Rage (feral) makes it enraged once per combat. Promote (GM) spends 2 GC dice for the mission.
+  - Rage (feral) makes it enraged once per combat. Promote (GC) spends 2 GC dice for the mission.
     Spend Reputation records the cost, the XP and the exposure it counts as.
   - Toggles for the alternate form (grade I everywhere, no other qualities, the real XP), the
     camouflage terrain and clumsy's move; a construct's failed saves; an animal's trainer and rider;
@@ -840,25 +840,25 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
 - `collisions.js`: Table 5.6, Collision Damage (p337).
 
 **What a conflict stores.** Conflicts are plain objects in the `conflicts` world setting, by id,
-and only the active GM writes them. A conflict has two sides, `a` and `b`, and `predator` names the
+and only the active GC writes them. A conflict has two sides, `a` and `b`, and `predator` names the
 hunting side, so a Swap changes one key. Each side holds its characters (UUIDs), who rolls (or a
 flat bonus for a GC side, such as an infiltrated organization's Security), and what its Strategies'
 requirements read: vehicle ratings, computer and software Power Ratings, cover identities and
 organization Ratings. These are read from its characters and gear when the conflict starts, and the
-GM can edit them. `setup` holds the type's own state (Room and Smash, approach, access, back doors,
+GC can edit them. `setup` holds the type's own state (Room and Smash, approach, access, back doors,
 silhouettes, the interrogation choices, publicity and the manhunt rows). The round keeps its step,
 the picks and revealed Strategies, the resolution, and the checks an Advantage called for. A side
 also names its helpers, any dice set aside for the conflict's checks, the Favors it's owed and a
 Splinter. `group` ties a chain's or a hunt's pairs together, `combat` names a combat a chase runs
 alongside, `parent` names the manhunt a Chase came from, and `changes` holds what the conflict does
-to documents until the GM applies it.
+to documents until the GC applies it.
 
 **A round** (`module/actions/conflict.js`):
-1. *Choose.* A side's players (or the GM) pick from its Strategies. Those whose requirements fail
-   are disabled, and those that can't be checked are marked. The pick goes to the active GM through
-   the `conflict` user query and is kept in the GM's **client** setting. The world state only
+1. *Choose.* A side's players (or the GC) pick from its Strategies. Those whose requirements fail
+   are disabled, and those that can't be checked are marked. The pick goes to the active GC through
+   the `conflict` user query and is kept in the GC's **client** setting. The world state only
    records that the side has picked, so no player can read the other side's pick early.
-2. *Reveal* (GM). Both picks become visible and a card posts them. Where the Predator's Strategy
+2. *Reveal* (GC). Both picks become visible and a card posts them. Where the Predator's Strategy
    sets the round's length, it's worked out here, and a manhunt's publicity changes.
 3. *Roll.* Each side's leader rolls the ordinary check dialog. It's preset with the side's skill, or
    its Strategy's or a Twist's, and carries the round's modifier (Strategy plus situation), error
@@ -866,17 +866,17 @@ to documents until the GM applies it.
    rest apply as for any check. The card is linked to the conflict (`check.conflict`), and every
    client reads the result from it, so boosts and activated criticals count. A GC side rolls a flat
    d20 + bonus. The side's other characters are helpers (p93, p365): after the leader, each rolls the
-   same check against the leader's result − 10 (at least 15), and the active GM passes their help to
+   same check against the leader's result − 10 (at least 15), and the active GC passes their help to
    the leader's card. The leader may take Tactics synergy. A Splinter makes the side's lowest bonus
    roll a team check, with no helpers.
-4. *Resolve* (GM). The GM finds the winner, the margin and the Advantage count, applies the critical
+4. *Resolve* (GC). The GC finds the winner, the margin and the Advantage count, applies the critical
    shifts, and updates Smash from the Maneuver threats and the winner. Ties go to the bonus, then a
    roll-off. A side a helper's critical failure ruined loses the round.
 5. *Advantages.* The winner's players choose them, up to the count, with repeats, and pick the
    Room's new grade, any Lead taken off the opponent's Smash, and whom an Impact strikes. They're
    applied, stress is rolled for the losing side's characters, bonus dice are handed out, and
    Impact's collisions post damage cards. Crises, Traces, Probes, Conspiracies and Profiles become
-   checks, rolled from the tracker as linked cards, skipped for Lead, or set by the GM. The GM then
+   checks, rolled from the tracker as linked cards, skipped for Lead, or set by the GC. The GC then
    settles them. A Favor waits until its side calls it in, which moves the Lead 1 to the opponent.
 6. *Outside actions*, then the next round: time passes, Elude and Twists run down, a manhunt's daily
    rows clear, and a Pause skips rounds.
@@ -886,24 +886,24 @@ conflict, and a card gives the ending in our own words. A chase from a manhunt's
 manhunt too.
 
 **Several pairs.** A chain, or several hunters after one Prey, starts from the new-conflict dialog
-(Hunter 2 and on). Each pair is a conflict with its own Lead, in one `group`. The GM reveals,
+(Hunter 2 and on). Each pair is a conflict with its own Lead, in one `group`. The GC reveals,
 resolves and starts the next round for every pair at once, in the book's order: a chain front to
 back, hunters from the lowest Lead up (p366, p385).
 
-**Alongside combat.** A chase joins the combat its actors fight in, or the one the GM picks. When a
+**Alongside combat.** A chase joins the combat its actors fight in, or the one the GC picks. When a
 combat round starts, the chase starts its next round; when the (first) Predator's Initiative Count
-comes up, the Strategies are revealed for the opposed check, or the GM is told who hasn't picked
+comes up, the Strategies are revealed for the opposed check, or the GC is told who hasn't picked
 (p367).
 
 **Changes to documents.** Shred, Fade and an unmasked infiltrator change cover identity items (a
 blown one keeps a `blown` flag and Power Rating 0, and a new one is made at 2); Charm, Disappoint
 and a seduction's end change NPCs' dispositions toward the other side's agents; Alter Memory,
 Extract File, Relocate and a brainwashing's end add a line to the notes; and Raid shuts one of the
-organization's Sites the GM picks. Each waits in the tracker until the GM applies it or sets it
+organization's Sites the GC picks. Each waits in the tracker until the GC applies it or sets it
 aside.
 
 **Dice for one conflict.** A manhunt's Chase gives the Predator 2 dice set aside on the chase's side.
-Its linked check cards offer a boost from them, and the GM's side takes them off (p387). The GM can
+Its linked check cards offer a boost from them, and the GC's side takes them off (p387). The GC can
 set such dice on any side. A shaken roller pays the surcharge from them too (p344).
 
 **Disposition Advantages** carry how long they last. An interrogation's Charm is undone by End
@@ -974,7 +974,7 @@ actor, including unlinked tokens, is derived again.
   XP; and this mission's cakewalk checks, no more than the Int modifier, cleared by New Mission.
   Routine drops the Crossroads Title's benefits with a warning. Advancement records the Career
   Level at each Award (`missionLevel`); taking a level past 1 since then (2 under fast growth) is
-  refused, or allowed for the GM with a note, and warned about.
+  refused, or allowed for the GC with a note, and warned about.
 - *Feat choices*: an owned feat may note the tree the choice it fills is limited to
   (`choiceTree`). A feat from another tree is warned about unless a feat-tree quality (The Circuit
   and the rest) opens that tree (`featFitsChoice`).
@@ -1000,7 +1000,7 @@ actor, including unlinked tokens, is derived again.
   catch phrase is offered on a threat once a session (the `session` setting, counted by Start
   session): it adds the `catchPhrase` status for half the Career Level in rounds, which gives
   twice the Cha modifier (at least +1) as morale to Defense against attacks and to Resist checks.
-  On a Bribe check at an NPC the GM may make it honorable (1 GC die for a special NPC, 2 for a
+  On a Bribe check at an NPC the GC may make it honorable (1 GC die for a special NPC, 2 for a
   standard one): the DC rises by 15 and the error range by 2, then and on later bribes. Corrupt
   never offers it.
 - *Attacks and damage*: subtle's −1 and violent's threat range, gunmen's range increments,
@@ -1016,7 +1016,7 @@ actor, including unlinked tokens, is derived again.
   Reputation or $10,000,000 (scaled by historical money), healing them and clearing their
   conditions.
 
-**The ledger** (`module/apps/MissionLedger.js`, `module/actions/mission.js`) is a GM window,
+**The ledger** (`module/apps/MissionLedger.js`, `module/actions/mission.js`) is a GC window,
 opened from the GC panel or the Token tools. It follows the book's five steps: NPCs dragged in
 (each type once, at its mission XP, which a special NPC quadruples), objectives, complications and
 the bundle. It shows the base XP by part and by scene, and each agent's share. Exposure charges an
@@ -1033,7 +1033,7 @@ and rolls Marked for Death for agents targeted for liquidation.
 
 **Disposition** is stored on each NPC (`system.dispositions`: agent id, grade, and the grade the
 mission started at) and edited on its Disposition tab. `setDisposition` holds a change to 2 grades
-from the mission's start unless the GM holds Shift. When an agent rolls a check with an NPC
+from the mission's start unless the GC holds Shift. When an agent rolls a check with an NPC
 targeted, the dialog offers the NPC's disposition. If the check is an Intimacy or Fondness one, its
 modifier (plus diplomatic's +1) goes on the card as "Disposition", with the threat or error range
 change. Villains (henchmen and masterminds) have none.
@@ -1041,9 +1041,9 @@ change. Villains (henchmen and masterminds) have none.
 Player characters and villains have `personalShifts` instead (p460): a step, −2 to 2, toward each
 character. The check dialog offers a targeted one's standing like a disposition: ±2, then ±4 with
 1 more threat or error range, and ½ to ×4 the time. End scene clears them. Check cards aimed at a
-character carry the target, and give the GM **Shift disposition**: an NPC's grade toward the agent
+character carry the target, and give the GC **Shift disposition**: an NPC's grade toward the agent
 moves within the mission's limit, a player character's or villain's standing a step. A skill
-check's Triumph gives the GM a button that moves the selected witnesses toward an agent who scored
+check's Triumph gives the GC a button that moves the selected witnesses toward an agent who scored
 it (p99): standard NPCs 2 grades, special NPCs 1 grade once a session, standard villains a step.
 Those grades are `temporary` on the NPC's entry and undone by the next New Mission.
 
@@ -1112,14 +1112,14 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
 
 The agent derives `subplotEntries` for the ledger, the open and completed counts, Networking's
 contact allowance (warning when overspent, or when a contact knows too many people or one above its
-grade) and `interestLimit`. Rows from before these were items stay in the schema; the active GM's
+grade) and `interestLimit`. Rows from before these were items stay in the schema; the active GC's
 client moves them into items when the world loads (`module/actions/dossier.js`).
 
 **Play:**
-- *Subplots* (`module/actions/dossier.js`): the GM activates a Subplot on the Dossier (1 die, plus
+- *Subplots* (`module/actions/dossier.js`): the GC activates a Subplot on the Dossier (1 die, plus
   1 per level raised, which the GC pool gains, and gives back when taken back), held to 1 per agent
   and 3 a mission; a Compulsion or Fear activates itself and isn't held. Players see only active
-  ones. The agent rolls a Challenge's check or a Will save at the Subplot's DC; the GM rolls the
+  ones. The agent rolls a Challenge's check or a Will save at the Subplot's DC; the GC rolls the
   climax. Award pays completion XP once and clears the activations and raises.
 - *Contacts* (`module/actions/contacts.js`): **Call** on a consultant or specialist makes the
   Networking/Contact check with Table 2.35's DC and error range; the card says how long the word
@@ -1168,8 +1168,8 @@ bonus pick items.
 an operational box), each category's Tools Caliber (and, once distributed, the fixed Calibers),
 the parent organization, and whether this session's goal dice have gone. Only the first goals, turning points and Sites up to each Rating
 count; the model derives them as `system.active`. Its sheet has Power (Ratings, goals, history),
-Assets (Image, Sites, Tools) and Members tabs. The GM grants goal dice, anyone with an agent rolls
-the Economy check, and the GM spins off a subsidiary from its header.
+Assets (Image, Sites, Tools) and Members tabs. The GC grants goal dice, anyone with an agent rolls
+the Economy check, and the GC spins off a subsidiary from its header.
 
 **Membership.** An agent or NPC names its organization in `system.organization` (`id`, `leader`,
 and this session's `goalDice` by goal), so it belongs to one at a time (p396). It's set by dropping the character on the organization's
@@ -1182,16 +1182,16 @@ agent can be prepared before its organization is loaded.
 - *Tools* (p221, p396): a Faction agent's mission gear above its category's Tools is marked like gear
   above the mission's Caliber, with a warning, and a Request check can't ask for it. Once the Tools
   Rating is all given out, the model locks the Calibers: none can go back down, though a new point of
-  Tools can raise one. The GM can unlock them from the Assets tab; they lock again when next all
+  Tools can raise one. The GC can unlock them from the Assets tab; they lock again when next all
   given out.
 - *Sites* (p396): the Request dialog offers the organization's operational Sites. One that handles
   the category adds +4 and halves the delivery time, rounded up, after any other divisor.
 - *Turning points* (p392): a member's boost on a check one supports adds +2 to each die.
-- *Goals* (p391): once a session the GM grants one member 2 action dice per goal. The member holds
+- *Goals* (p391): once a session the GC grants one member 2 action dice per goal. The member holds
   them apart from its pool, by goal; an NPC's are the GC's to spend. The check card offers them when
   the goal supports the check: its named checks, opposed skill checks (a group check's sides or a
   conflict's round) for Megalomania, and activating a threat for Enlightened Evolution. Events and
-  Stability's Defense boost are spent from the Members tab. The GM may spend them on anything, or
+  Stability's Defense boost are spent from the Members tab. The GC may spend them on anything, or
   move them into the ordinary pool. Leaving the organization or starting a session clears them.
 - *Image* (p394): the Investigation dialog asks whether a Canvass Area or Research check is aimed at
   an organization, and at which facet. Table 6.20's DC modifier goes on the DC typed in, or on the
@@ -1205,10 +1205,10 @@ agent can be prepared before its organization is loaded.
   its roller's organization. The Strategy requirements and the infiltration's Security read them.
 - *Economy checks* (p152): the dialog sets Table 2.39's DC, check modifier (the "Organization"
   modifier on the card) and error range from the market value and the extra investment. The card
-  gives the GM an Apply button. It founds the organization or raises one Rating (two on a critical),
-  or lowers the highest on a critical failure, with the GM choosing which. It also takes what the
+  gives the GC an Apply button. It founds the organization or raises one Rating (two on a critical),
+  or lowers the highest on a critical failure, with the GC choosing which. It also takes what the
   outcome spends from the roller's Net Worth: all of it, or half on a threat. A failure gives half
-  back and an error a quarter. The GM confirms the amount.
+  back and an error a quarter. The GC confirms the amount.
 
 **Readings of the book to know about:**
 - Table 6.19 prints Enemies as "Networking/Slander"; Slander is a Manipulate check (p140).
@@ -1230,11 +1230,11 @@ agent can be prepared before its organization is loaded.
 - A founding check's critical success founds the organization and then raises two Ratings; its
   critical failure has no Rating to lower.
 - Tools count as distributed once every raise the Rating allows is spent. A lower Tools Rating
-  (after a spin-off or a critical failure) needs the GM to unlock them to take raises back.
+  (after a spin-off or a critical failure) needs the GC to unlock them to take raises back.
 
 **Known simplifications:**
 - A check only counts as opposed for Megalomania's goal dice when it's a group check's side or a
-  conflict's round. An opposed check rolled on its own can't be told apart, so the GM spends those
+  conflict's round. An opposed check rolled on its own can't be told apart, so the GC spends those
   dice there with the override.
 
 ## Compendium data (M3, M4, M6)
@@ -1246,7 +1246,7 @@ agent can be prepared before its organization is loaded.
   - `specialties`;
   - `feats`, foldered by tree.
 
-  The gear packs sit in a "Gear" folder, and `npcs` (Actors, foldered by type, GM only) in a "Game
+  The gear packs sit in a "Gear" folder, and `npcs` (Actors, foldered by type, GC only) in a "Game
   Control" folder. An NPC's feats and origins are embedded items with their own ids.
 - **Every entry sets `system.source`**, e.g. "Spycraft 2.0 Rulebook p174". This meets OGL §8.
 - **Descriptions are short and functional, and in our own words.** Flavor text comes only from the
@@ -1303,27 +1303,27 @@ keeps the written ones.
 
 A builder that walks Chapter 1's steps (p13–63). The rules it needs are built (phase 1), and so is
 the window for Levels 0–1 (phase 2) with its gear step (phase 3), its level mode (phase 4), and its
-launch from the Actors directory with the GM's approval of a player's build (phase 5). The phases
+launch from the Actors directory with the GC's approval of a player's build (phase 5). The phases
 are in `docs/ROADMAP.md`.
 
 **Decisions, taken from the book:**
 - **Starting level.** A game starts at Career Level 1 with 1,000 XP, or at 0 with none for one about
   initial training (p29); the book gives no other (`STARTING_LEVELS`). The GC picks it in the
-  `startingLevel` world setting, which the Concept step follows and only the GM may change there.
+  `startingLevel` world setting, which the Concept step follows and only the GC may change there.
   Later levels come through level mode, one at a time with every choice a level brings made before
   the next (p15). The setting goes up to 20 for a GC who starts higher: the builder still makes
   Level 1, Finish gives that level's XP (`startingXp`), and level mode opens for each level after it
-  until the agent gets there. The GM can run level mode level after level to build a 'full' special
+  until the agent gets there. The GC can run level mode level after level to build a 'full' special
   NPC with the player rules (p454).
 - **The GC approves a player's build.** The GC must agree to every Interest (p55), may turn down
   any Subplot (p55), and signs off on age and unusual height or weight (p62–63). A player's Finish
-  sends the build to the GM, who approves it (creating or updating the agent, owned by the player)
+  sends the build to the GC, who approves it (creating or updating the agent, owned by the player)
   or sends it back with a note. Players then need no permission to create actors, which Foundry
-  gives only to Assistant GMs and up by default. The build waits in a flag, so no GM needs to be
+  gives only to Assistant GMs and up by default. The build waits in a flag, so no GC needs to be
   logged in when it's sent. A level gained in level mode goes straight to the agent: the player
   owns it by then, and the book asks the GC's approval only of what a new character chooses.
-- **Strict, with a GM override.** A finished character meets every step's requirements (p14).
-  Finish refuses while `creationSteps` reports a blocking issue; the GM may finish anyway, since the
+- **Strict, with a GC override.** A finished character meets every step's requirements (p14).
+  Finish refuses while `creationSteps` reports a blocking issue; the GC may finish anyway, since the
   GC settles rules questions (p13).
 
 **Rules** (`module/rules/creation.js`, pure):
@@ -1422,14 +1422,14 @@ are in `docs/ROADMAP.md`.
 - The catalog (the compendiums' classes, Talents, Specialties and feats, then the world's) loads
   once per window, the packs in parallel, and each feat's prerequisites are parsed then rather than
   on every render. Descriptions are enriched once per item.
-- Finish refuses while `creationSteps` reports a blocking issue, except for the GM, who is asked to
+- Finish refuses while `creationSteps` reports a blocking issue, except for the GC, who is asked to
   confirm. Anything only confirmed (points left unspent, open Interests) is listed for the player to
   confirm. Finish writes only what the build changed, so edits made on the sheet meanwhile stay.
   The actor's changed data goes first, so the Career Levels no longer name a class about to go and
   `ClassModel._onDelete` has nothing to take. Then it deletes the items the build removed, updates
   those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
   draft being saved again and waits for a save already under way. A player's Finish at creation
-  sends the build to the GM instead (see "Approval" below); the GM's Finish is what writes it.
+  sends the build to the GC instead (see "Approval" below); the GC's Finish is what writes it.
 - What each step offers:
   - **Concept:** name, code name, allegiance and Faction, campaign, and the starting level.
     Choosing Level 0 takes away the class, its Career Level and the ranks bought with it.
@@ -1490,7 +1490,7 @@ are in `docs/ROADMAP.md`.
     the starting level before its first mission goes on to the next one (`belowStartingLevel`).
 - Launch points: the Build (or Continue building) button on a new, empty agent's sheet, or one with
   a saved draft; and the Career tab's Level up (or Continue Level N) button on a built agent. Level
-  up is disabled with the reason as its tooltip while `levelUpRefusal` refuses; the GM may go past
+  up is disabled with the reason as its tooltip while `levelUpRefusal` refuses; the GC may go past
   it after a confirmation. The Career tab's own Gain level and Lose level stay for fixing a record
   by hand. The Actors directory's New agent (`module/apps/builder-launch.js`) builds an agent not
   created yet, and `game.system.api.openBuilder()` opens the same window.
@@ -1505,21 +1505,21 @@ are in `docs/ROADMAP.md`.
   - The button reads New agent, Continue the new agent while a draft is kept, or Waiting for the GM.
 
 **Approval** (`module/actions/build-review.js`, `module/apps/builder-launch.js`):
-- A player's Finish at creation checks the steps as the GM's does, then keeps the draft and marks it
+- A player's Finish at creation checks the steps as the GC's does, then keeps the draft and marks it
   in the `review` flag beside it (on the agent, or on the user for an agent not created yet):
-  `{state: "pending", user, name, note, at}`. It whispers every GM a card with a Review button, and
+  `{state: "pending", user, name, note, at}`. It whispers every GC a card with a Review button, and
   closes the window.
 - While a build waits, the player's window shows it but can't change it: the step's content is
   inert, changes are refused, and nothing is saved. Its Withdraw button clears the flag, so the
   build can be changed and sent again.
-- The GM opens the build from the whisper, the Actors directory (which lists each build waiting,
+- The GC opens the build from the whisper, the Actors directory (which lists each build waiting,
   oldest first), or the agent's sheet, whose Build button reads Review the build. The window is the
-  same one, with a note saying who sent it and what the GC signs off on, so the GM can read every
+  same one, with a note saying who sent it and what the GC signs off on, so the GC can read every
   step and change what's needed. Their changes are kept on the build.
-- Approve is the GM's Finish, with the override for anything unmet. It writes the build, clears the
+- Approve is the GC's Finish, with the override for anything unmet. It writes the build, clears the
   flag, and whispers the player a card with a button that opens the agent. The player gains the
   levels after 1 themselves, from the Career tab, in a game that starts higher; the whisper says so.
-- Send back asks for a note, keeps the GM's changes, sets the flag to `returned` with the note, and
+- Send back asks for a note, keeps the GC's changes, sets the flag to `returned` with the note, and
   whispers the player a card that reopens the build. The player's window shows the note until the
   build is sent again.
 - An open window reads its draft again when another user changes it or its review (unless it has
@@ -1603,5 +1603,5 @@ its opening pages (p32–53), and each expert class a small portrait beside its 
 belongs to that page alone and is placed 90–300 points wide and about as tall as wide or taller;
 on the second printing that gives the right picture for all 30 classes.
 
-Nothing the importer produces is committed. The dialog tells the GM that Foundry serves the Data
+Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.
