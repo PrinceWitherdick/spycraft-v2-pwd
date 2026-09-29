@@ -12,6 +12,8 @@ import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
+import { BookReader, followRulebook, openRulebook, reopenableReader } from "./module/rulebook/BookReader.js";
+import { RulebookSetup } from "./module/rulebook/RulebookSetup.js";
 import { importBookText, registerBookText } from "./module/importer/book-text.js";
 import { ensureImportHotbar, ensureImportMacro } from "./module/importer/macro.js";
 import * as campaignRules from "./module/rules/campaign-qualities.js";
@@ -195,6 +197,9 @@ Hooks.once("init", () => {
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
 	registerRestorableWindow(CatalogBrowser.name, () => CatalogBrowser.instance ?? new CatalogBrowser());
+	registerRestorableWindow(BookReader.name, () => reopenableReader());
+	// An open book follows the world's file, whichever GM changes it (module/rulebook/BookReader.js).
+	followRulebook();
 	registerRestorableWindow(AgentBuilder.name, (key) => AgentBuilder.reopen(key), (builder) => AgentBuilder.restoreKey(builder));
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
@@ -212,6 +217,15 @@ Hooks.once("init", () => {
 		hint: "spycraft.importer.menuHint",
 		icon: "fa-solid fa-book-open",
 		type: BookImportApp,
+		restricted: true
+	});
+	// Which file the GM Toolkit's book opens (module/rulebook/).
+	game.settings.registerMenu(SYSTEM_ID, "rulebookMenu", {
+		name: "spycraft.rulebook.menuName",
+		label: "spycraft.rulebook.menuLabel",
+		hint: "spycraft.rulebook.menuHint",
+		icon: "fa-solid fa-book",
+		type: RulebookSetup,
 		restricted: true
 	});
 
@@ -246,7 +260,9 @@ Hooks.once("init", () => {
 		expandOrganization,
 		spinOffSubsidiary,
 		callContact,
-		openBuilder: (actor) => (actor ? AgentBuilder.open(actor) : AgentBuilder.openNew())
+		openBuilder: (actor) => (actor ? AgentBuilder.open(actor) : AgentBuilder.openNew()),
+		openRulebook,
+		openRulebookSetup: () => RulebookSetup.open()
 	};
 });
 

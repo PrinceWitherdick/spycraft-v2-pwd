@@ -4498,6 +4498,34 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	margin: 0;
 }
 
+/* The rulebook reader: nothing but Foundry's PDF viewer, edge to edge. */
+.spycraft-rulebook-window .window-content {
+	padding: 0;
+	overflow: hidden;
+}
+
+.spycraft-rulebook-window .spycraft-rulebook {
+	height: 100%;
+}
+
+.spycraft-rulebook-window .spycraft-rulebook__frame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.spycraft-rulebook-setup .form-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.spycraft-rulebook-setup .form-footer button {
+	flex: 1 1 auto;
+	width: auto;
+}
+
 /* ---------- Catalog browser (module/apps/CatalogBrowser.js) ---------- */
 
 .spycraft-catalog .window-content {

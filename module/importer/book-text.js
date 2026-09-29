@@ -2,6 +2,7 @@ import { t, warn } from "../i18n.js";
 import {
 	ART_PACKS, EXPECTED_PAGES, LANDMARKS, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
+import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
@@ -11,12 +12,10 @@ import { openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
  * rulebook, it's read in their browser, and the book's own text for each
  * compendium entry, and each class's portrait, are saved in the Data folder,
  * outside `systems/`, where an update can't touch them. Item sheets then show
- * them under "From the book". Nothing it produces is part of the system or
- * its repository.
+ * them under "From the book". A copy of the PDF itself is kept there too, for
+ * the GM Toolkit to open (module/rulebook/). Nothing it produces is
+ * part of the system or its repository.
  */
-
-/** Folder under Data the text goes to. Foundry serves Data, so anyone signed in could fetch it; the dialog says so. */
-export const BOOK_DIR = `${SYSTEM_ID}-book`;
 
 /** The saved file's name. */
 export const BOOK_FILE = "book-text.json";
@@ -200,22 +199,16 @@ export async function importBookText() {
 			return null;
 		}
 		ui.notifications.info(t("spycraft.importer.done", { found: count, total: entries.length }));
+		// A copy is kept for the GM Toolkit's book, last, so a book that turned out not to be the rulebook is never copied in.
+		// A file the GM chose on the server stays theirs; only the importer's own copy, or none, is replaced.
+		// The parsed book is let go first, rather than held through the upload. The reader follows the setting.
+		await pdf.destroy();
+		pdf = null;
+		if (!hasRulebook() || isOwnCopy()) await keepRulebook(file);
 		return { found: count, total: entries.length };
 	} finally {
 		running = false;
 		await pdf?.destroy();
-	}
-}
-
-/**
- * Make a folder under Data, if it isn't there.
- * @param {string} path
- */
-async function makeFolder(path) {
-	try {
-		await foundry.applications.apps.FilePicker.implementation.createDirectory("data", path, {});
-	} catch {
-		// Already there, or the upload will fail and say so.
 	}
 }
 
@@ -228,8 +221,8 @@ async function makeFolder(path) {
  */
 async function savePortraits(pdf, entries) {
 	if (!entries.length) return {};
-	await makeFolder(BOOK_DIR);
-	await makeFolder(ART_DIR);
+	await makeDataFolder(BOOK_DIR);
+	await makeDataFolder(ART_DIR);
 	const opened = new Map();
 	const open = async (number) => {
 		if (number < 1 || number > pdf.numPages) return null;
@@ -247,9 +240,9 @@ async function savePortraits(pdf, entries) {
 				const blob = await pictureBlob(opened.get(portrait.page).page, portrait.image);
 				if (!blob) continue;
 				const name = `${entry.key}.${blob.type === "image/webp" ? "webp" : "png"}`;
-				const result = await foundry.applications.apps.FilePicker.implementation.upload("data", ART_DIR, new File([blob], name, { type: blob.type }), {}, { notify: false });
+				const path = await uploadToData(ART_DIR, new File([blob], name, { type: blob.type }));
 				// A cache-busting query shows a new import's picture where an old one was cached.
-				if (result?.path) saved[entry.key] = { art: `${result.path}?v=${Date.now()}`, page: portrait.page };
+				if (path) saved[entry.key] = { art: `${path}?v=${Date.now()}`, page: portrait.page };
 			} catch (error) {
 				console.error(`${SYSTEM_ID} | Couldn't save the picture for ${entry.name}`, error);
 			}
@@ -266,12 +259,10 @@ async function savePortraits(pdf, entries) {
  * @returns {Promise<string|null>} The saved path.
  */
 async function saveText(data) {
-	const FilePicker = foundry.applications.apps.FilePicker.implementation;
-	await makeFolder(BOOK_DIR);
+	await makeDataFolder(BOOK_DIR);
 	let path = null;
 	try {
-		const result = await FilePicker.upload("data", BOOK_DIR, new File([JSON.stringify(data)], BOOK_FILE, { type: "application/json" }), {}, { notify: false });
-		path = result?.path ?? null;
+		path = await uploadToData(BOOK_DIR, new File([JSON.stringify(data)], BOOK_FILE, { type: "application/json" }));
 	} catch (error) {
 		console.error(`${SYSTEM_ID} | Couldn't save the book text`, error);
 	}

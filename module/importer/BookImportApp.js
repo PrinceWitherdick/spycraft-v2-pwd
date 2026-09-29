@@ -1,7 +1,8 @@
 import { SingletonApp } from "../apps/SingletonApp.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { BOOK_DIR, bookText, canImportBook, forgetImportedText, importBookText } from "./book-text.js";
+import { BOOK_DIR } from "../rulebook/store.js";
+import { bookText, canImportBook, forgetImportedText, importBookText } from "./book-text.js";
 
 /**
  * The importer's window, from the settings menu: whether this world has the

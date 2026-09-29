@@ -5083,9 +5083,9 @@
       "intro": "The system's descriptions are short and in our own words. If you own the Spycraft 2.0 Rulebook (second printing), this reads each compendium entry's text, and each class's portrait, from your PDF so item sheets can show them under \"From the book\".",
       "have": "{count} entries have the book's text, saved at {path}.",
       "none": "This world has no text from the book.",
-      "served": "The text is saved in the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
+      "served": "The text and the copy of the PDF are saved in the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
       "choose": "Choose your PDF of the rulebook's second printing ({pages} pages).",
-      "private": "The PDF is read in this browser and never uploaded. Only the text for compendium entries is saved.",
+      "private": "The PDF is read in this browser. The text for compendium entries is saved, and so is a copy of the PDF for the book button on the GC Toolkit, unless the world already reads a PDF you picked on the server.",
       "pdf": "Rulebook PDF",
       "start": "Read the book",
       "forget": "Forget the text",
@@ -5141,6 +5141,29 @@
         "vehicle": "Vehicle upgrades",
         "vehicleWeapon": "Vehicle weapons",
         "ammunition": "Ammunition"
+      }
+    },
+    "rulebook": {
+      "title": "Spycraft 2.0 Rulebook",
+      "openTab": "Open in a new browser tab",
+      "menuName": "Rulebook PDF",
+      "menuLabel": "Choose the rulebook PDF",
+      "menuHint": "The copy of the rulebook that the book button on the GC Toolkit opens.",
+      "copying": "Copying the rulebook into the Data folder…",
+      "copied": "The rulebook is ready to read from the GC Toolkit.",
+      "copyFailed": "Couldn't copy the rulebook into the Data folder.",
+      "notPdf": "That file doesn't look like a PDF. The reader will try it anyway.",
+      "otherEdition": "This PDF has {pages} pages; the second printing has {expected}. Page numbers in this system may land on the wrong page.",
+      "setup": {
+        "title": "Rulebook PDF",
+        "intro": "Choose your own copy of the Spycraft 2.0 Rulebook, and the GC Toolkit's book button opens it in Foundry's PDF viewer, with its outline and search.",
+        "current": "The world reads:",
+        "none": "This world has no copy of the rulebook yet.",
+        "served": "A PDF chosen from this computer is copied into the Data folder under {folder}. Foundry serves that folder, so anyone signed in to this Foundry could fetch it. Keep it to your own table.",
+        "choose": "Choose from this computer",
+        "browse": "Pick one on the server",
+        "forget": "Forget it",
+        "read": "Open it"
       }
     },
     "settingsTab": {

@@ -1,0 +1,252 @@
+import { SingletonApp } from "../apps/SingletonApp.js";
+import { t } from "../i18n.js";
+import { looksLikeTheRulebook, readerPage, rulebookViewerUrl } from "../rules/rulebook.js";
+import { EXPECTED_PAGES } from "../rules/book-text.js";
+import { RULEBOOK_HOOK } from "../settings.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { canKeepRulebook, hasRulebook, rulebookPath } from "./store.js";
+
+/**
+ * pdf.js's LinkTarget.BLANK. Without it a link out of the book navigates the
+ * frame away, leaving the window on a web page with no way back.
+ */
+const LINK_TARGET_BLANK = 2;
+
+/**
+ * A rulebook has an outline and thumbnails but no attachments or layers, and
+ * sidebar tabs that answer nothing read as broken. Hidden only while the
+ * viewer itself disables them, so a PDF that has some keeps them.
+ */
+const EMPTY_TABS_STYLE = "spycraft-empty-sidebar-tabs";
+const EMPTY_TABS_CSS = "#viewAttachments[disabled], #viewLayers[disabled] { display: none; }";
+
+/**
+ * The GM's copy of the rulebook, open in Foundry's own PDF viewer, after
+ * mythic-bastionland-pwd's BookReader.
+ *
+ * Thin on purpose: the outline, search, thumbnails and the book's own links
+ * all belong to the viewer in the frame. It must never re-render, since that
+ * replaces the frame and loses the page being read, so anything that changes
+ * drives the viewer instead of calling `render`.
+ */
+export class BookReader extends SingletonApp {
+	static DEFAULT_OPTIONS = {
+		id: `${SYSTEM_ID}-rulebook`,
+		classes: ["spycraft", "spycraft-rulebook-window"],
+		position: { width: 900, height: 820 },
+		window: {
+			title: "spycraft.rulebook.title",
+			icon: "fa-solid fa-book",
+			resizable: true,
+			controls: [
+				{ action: "openTab", icon: "fa-solid fa-arrow-up-right-from-square", label: "spycraft.rulebook.openTab" },
+				{ action: "setup", icon: "fa-solid fa-folder-open", label: "spycraft.rulebook.setup.title", visible: canKeepRulebook }
+			]
+		},
+		actions: {
+			openTab: BookReader.#onOpenTab,
+			setup: BookReader.#onSetup
+		}
+	};
+
+	static PARTS = {
+		reader: { template: templatePath("apps/book-reader.hbs") }
+	};
+
+	/** @type {object|null} The viewer inside the frame, once it has loaded. */
+	#viewer = null;
+
+	/** @type {HTMLIFrameElement|null} */
+	#frame = null;
+
+	/** @type {number|null} The page asked for when the reader was opened. */
+	#openedAt = null;
+
+	/** Set once the edition has been checked, so it's said once per file. */
+	#editionChecked = false;
+
+	/** @override */
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		return Object.assign(context, {
+			src: rulebookViewerUrl(rulebookPath(), { page: this.#openedAt }),
+			frameTitle: t("spycraft.rulebook.title")
+		});
+	}
+
+	/** @override */
+	_onRender(context, options) {
+		super._onRender(context, options);
+		this.#frame = this.element.querySelector("iframe");
+		this.#frame?.addEventListener("load", () => this.#onFrameLoad());
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		this.#viewer = null;
+		this.#frame = null;
+	}
+
+	/**
+	 * Reach into the loaded viewer for what a URL can't say. Each step is
+	 * wrapped on its own: the viewer's shape belongs to whichever pdf.js core
+	 * bundles, and one step failing shouldn't cost the reader the others.
+	 */
+	#onFrameLoad() {
+		this.#try("tidy the book's sidebar", () => {
+			const doc = this.#frame?.contentDocument;
+			if (!doc?.head || doc.getElementById(EMPTY_TABS_STYLE)) return;
+			const style = doc.createElement("style");
+			style.id = EMPTY_TABS_STYLE;
+			style.textContent = EMPTY_TABS_CSS;
+			doc.head.append(style);
+		});
+		this.#try("set up the PDF viewer", () => {
+			const viewer = this.#frame?.contentWindow?.PDFViewerApplication;
+			if (!viewer) return;
+			this.#viewer = viewer;
+			if (viewer.pdfLinkService) viewer.pdfLinkService.externalLinkTarget = LINK_TARGET_BLANK;
+			// The page count is only known once the document itself has loaded.
+			viewer.eventBus?.on("pagesinit", () => this.#try("check the rulebook's edition", () => this.#checkEdition(viewer)));
+		});
+	}
+
+	/**
+	 * @param {string} what Finishes "Couldn't ..." in the console.
+	 * @param {() => void} work
+	 */
+	#try(what, work) {
+		try {
+			work();
+		} catch (error) {
+			console.warn(`${SYSTEM_ID} | Couldn't ${what}`, error);
+		}
+	}
+
+	/**
+	 * Say when the file isn't the second printing, whose pages this system
+	 * cites. Only a jump to a page goes astray, so it's said out loud only when
+	 * a page was asked for.
+	 * @param {object} viewer
+	 */
+	#checkEdition(viewer) {
+		const pages = Number(viewer?.pagesCount);
+		if (this.#editionChecked || !pages) return;
+		this.#editionChecked = true;
+		if (looksLikeTheRulebook(pages)) return;
+		const message = t("spycraft.rulebook.otherEdition", { pages, expected: EXPECTED_PAGES });
+		console.info(`${SYSTEM_ID} | ${message}`);
+		if (this.#openedAt) ui.notifications.warn(message);
+	}
+
+	/** @returns {number|null} The page being read, or null while the book is still opening. */
+	get page() {
+		if (!(Number(this.#viewer?.pagesCount) > 0)) return null;
+		return readerPage(this.#viewer.page);
+	}
+
+	/**
+	 * Remember the page to open at, before the first render builds the URL.
+	 * @param {number} [page]
+	 */
+	openAt(page) {
+		this.#openedAt = readerPage(page);
+	}
+
+	/**
+	 * Turn an open book to a page by driving the viewer, never by re-rendering.
+	 * @param {number} [page] PDF page.
+	 */
+	goToPage(page) {
+		const number = readerPage(page);
+		if (!number) return;
+		this.#openedAt = number;
+		if (this.#viewer) this.#try("turn the book to that page", () => { this.#viewer.page = number; });
+	}
+
+	/** @returns {string} The viewer's URL for the book at the page being read, or the one asked for. */
+	#currentUrl() {
+		return rulebookViewerUrl(rulebookPath(), { page: this.page ?? this.#openedAt });
+	}
+
+	/** Open the book again from wherever it now is, after the world is pointed at another file. */
+	reload() {
+		const src = this.#currentUrl();
+		if (!this.#frame || !src) return;
+		this.#viewer = null;
+		this.#editionChecked = false;
+		this.#frame.src = src;
+	}
+
+	/**
+	 * The same book in a browser tab of its own, for a second monitor. Always a
+	 * new tab: sending the game's own tab to the PDF would end the session.
+	 * @this {BookReader}
+	 */
+	static #onOpenTab() {
+		const src = this.#currentUrl();
+		if (src) window.open(src, "_blank", "noopener");
+	}
+
+	/**
+	 * Open the book, or bring it forward without re-rendering it.
+	 * @override
+	 */
+	static open() {
+		return openRulebook();
+	}
+
+	static async #onSetup() {
+		const { RulebookSetup } = await import("./RulebookSetup.js");
+		RulebookSetup.open();
+	}
+}
+
+/**
+ * Open the rulebook, or bring the one already open forward without
+ * re-rendering it. GMs only: the book is theirs.
+ * @param {object} [options]
+ * @param {number} [options.page] PDF page to turn to.
+ * @returns {BookReader|null} Null when there's no copy, or this user isn't a GM.
+ */
+export function openRulebook({ page } = {}) {
+	if (!hasRulebook() || !game.user.isGM) return null;
+	const open = openReader();
+	if (open) {
+		open.goToPage(page);
+		open.bringToFront();
+		return open;
+	}
+	const reader = new BookReader();
+	reader.openAt(page);
+	reader.render({ force: true });
+	return reader;
+}
+
+/** @returns {BookReader|null} The reader on screen, if any. */
+export const openReader = () => (BookReader.instance?.rendered ? BookReader.instance : null);
+
+/**
+ * Keep an open reader on whatever file the world now reads, whichever GM's
+ * browser changed it: a new copy or pick reloads it, and forgetting the book
+ * closes it. Called during init.
+ */
+export function followRulebook() {
+	Hooks.on(RULEBOOK_HOOK, () => {
+		const reader = openReader();
+		if (!reader) return;
+		if (hasRulebook()) reader.reload();
+		else reader.close();
+	});
+}
+
+/**
+ * The reader to render when the book was open as the page last unloaded. No
+ * page is asked for, so pdf.js puts the reader back where they were.
+ * @returns {BookReader|null}
+ */
+export function reopenableReader() {
+	if (!hasRulebook() || !game.user.isGM) return null;
+	return openReader() ?? new BookReader();
+}

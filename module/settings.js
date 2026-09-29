@@ -32,6 +32,8 @@ export const SETTINGS = Object.freeze({
 	session: "session",
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
+	// Where the world's copy of the rulebook PDF is, for the GM Toolkit's reader (module/rulebook/).
+	rulebookPdf: "rulebookPdf",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
 	bookMacroSeeded: "bookMacroSeeded",
 	// Set once the world has been given the players' New Agent macro (module/apps/new-agent-macro.js).
@@ -57,6 +59,9 @@ export const MISSION_HOOK = `${SYSTEM_ID}.mission`;
 
 /** Hook fired on every client when the world's book text changes (module/importer/). */
 export const BOOK_TEXT_HOOK = `${SYSTEM_ID}.bookText`;
+
+/** Hook fired on every client when the world's copy of the rulebook changes (module/rulebook/). */
+export const RULEBOOK_HOOK = `${SYSTEM_ID}.rulebook`;
 
 /** Called during init. */
 export function registerSettings() {
@@ -131,6 +136,13 @@ export function registerSettings() {
 		type: String,
 		default: "",
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.rulebookPdf, {
+		scope: "world",
+		config: false,
+		type: String,
+		default: "",
+		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.newAgentMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });

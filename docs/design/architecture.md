@@ -1635,8 +1635,10 @@ are in `docs/ROADMAP.md`.
 
 ## The in-app importer (M8, optional)
 
-This follows Mythic Bastionland (`mythic-bastionland-pwd/module/book-art/pdf.js`): the GM picks
-their own PDF, and it's read in their browser with Foundry's bundled pdf.js. It's never uploaded.
+This follows Mythic Bastionland (`mythic-bastionland-pwd/module/book-art/pdf.js`): the GC picks
+their own PDF, and it's read in their browser with Foundry's bundled pdf.js. Once the text is saved,
+a copy of the PDF is kept for the GC Toolkit's reader (see "The GC Toolkit" below), unless the world
+already reads a PDF the GC picked on the server.
 - `module/rules/book-text.js` (pure, tested with made-up pages):
   - `pageLines` turns pdf.js's text items into lines, dropping the watermark and footer. It finds
     each page's body font and size; a heading is text taller than the body, and a lead-in is a bold
