@@ -5,8 +5,20 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SYSTEM_PATH } from "../module/system-id.js";
 
 export const ROOT = join(import.meta.dirname, "..");
+
+/**
+ * The checkout's copy of a file Foundry serves from the system's folder.
+ * @param {string} url A `systems/<id>/…` path.
+ * @returns {string}
+ */
+export function systemFile(url) {
+	const prefix = `${SYSTEM_PATH}/`;
+	if (!url.startsWith(prefix)) throw new Error(`Not a path in the system's folder: ${url}`);
+	return join(ROOT, url.slice(prefix.length));
+}
 export const PACKS_SRC = join(ROOT, "packs", "src");
 /** Written descriptions that several compendium entries share, by the book's heading. */
 export const PACKS_TEXT = join(ROOT, "packs", "text");

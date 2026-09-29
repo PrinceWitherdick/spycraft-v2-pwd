@@ -3,7 +3,7 @@
 	"_key": "!items!5d2f3f826606dea7",
 	"name": "Stuntman",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/stuntman.svg",
 	"system": {
 		"description": "<p>A daredevil whose athletic skill and uncanny luck carry him through crashes, falls and impossible stunts. He makes a strong forward agent, leading the team through the wildest confrontations.</p>",
 		"source": "Spycraft 2.0 Rulebook p82",

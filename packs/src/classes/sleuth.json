@@ -3,7 +3,7 @@
 	"_key": "!items!71827347ddcdf0c8",
 	"name": "Sleuth",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/sleuth.svg",
 	"system": {
 		"description": "<p>An investigator who reads people well and turns up the clues others miss, dealing with witnesses and local authorities along the way. Wisdom matters most, followed by Intelligence and Charisma, and solid physical scores help when a discovery turns violent.</p>",
 		"source": "Spycraft 2.0 Rulebook p46",

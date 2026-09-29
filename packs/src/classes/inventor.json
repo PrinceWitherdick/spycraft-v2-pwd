@@ -3,7 +3,7 @@
 	"_key": "!items!cbcab7ad929e1d8e",
 	"name": "Inventor",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/inventor.svg",
 	"system": {
 		"description": "<p>A tinkerer and gadgeteer who turns scrap and spare parts into working gear, improves everything they carry and takes experimental devices into the field.</p>",
 		"source": "Spycraft 2.0 Rulebook p77",

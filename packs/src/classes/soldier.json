@@ -3,7 +3,7 @@
 	"_key": "!items!555206a0b3810eb6",
 	"name": "Soldier",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/soldier.svg",
 	"system": {
 		"description": "<p>The team's front-line fighter, who supplies the firepower to take down any threat and keeps going when others fall. Strength, Dexterity and Constitution matter most.</p>",
 		"source": "Spycraft 2.0 Rulebook p51",

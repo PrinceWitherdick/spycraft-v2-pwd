@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { abilityKey } from "../../module/rules/classes.js";
+import { SYSTEM_PATH } from "../../module/system-id.js";
 import { slugify } from "./text.js";
 
 /** Every entry cites the book by PDF page (docs/LEGAL.md). */
@@ -43,7 +44,19 @@ export const FEAT_ICONS = Object.freeze({
 	tradecraft: "icons/sundries/documents/document-bound-white.webp"
 });
 
-export const CLASS_ICONS = Object.freeze({ base: "icons/svg/mystery-man.svg", expert: "icons/svg/upgrade.svg" });
+/** Each class's picture, from game-icons.net (assets/icons/classes/CREDITS.md), is named like its entry's file. */
+export const classIcon = (name) => `${SYSTEM_PATH}/assets/icons/classes/${slugify(name)}.svg`;
+
+/** The core icons classes had before they had pictures of their own, which a parse replaces. */
+export const PLACEHOLDER_CLASS_ICONS = Object.freeze(["icons/svg/mystery-man.svg", "icons/svg/upgrade.svg"]);
+
+/**
+ * A class entry's picture: the one it has, unless that's missing or an old placeholder.
+ * @param {string} name
+ * @param {string} [img]
+ * @returns {string}
+ */
+const classImg = (name, img) => (img && !PLACEHOLDER_CLASS_ICONS.includes(img) ? img : classIcon(name));
 export const ORIGIN_ICONS = Object.freeze({ talent: "icons/svg/sun.svg", specialty: "icons/svg/book.svg" });
 
 /**
@@ -124,7 +137,7 @@ export function classDocument(cls, existing, { folder = null, sort = 0 } = {}) {
 		pack: "classes",
 		name: cls.name,
 		type: "class",
-		img: existing?.img ?? CLASS_ICONS[cls.tier],
+		img: classImg(cls.name, existing?.img),
 		folder,
 		sort,
 		system: {

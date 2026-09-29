@@ -3,7 +3,7 @@
 	"_key": "!items!1197f21b4f0a6fc3",
 	"name": "Advocate",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/advocate.svg",
 	"system": {
 		"description": "<p>A driven idealist who gets results through persistence and a wide web of supporters. The Advocate grinds through long tasks, calls on contacts and backers for help, and outlasts opponents in contests of will.</p>",
 		"source": "Spycraft 2.0 Rulebook p32",

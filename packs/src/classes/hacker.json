@@ -3,7 +3,7 @@
 	"_key": "!items!3f33d3447be764c5",
 	"name": "Hacker",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/hacker.svg",
 	"system": {
 		"description": "<p>A computer specialist who digs secrets out of protected systems and causes havoc across networks. The Hacker customizes his own hardware, cracks codes with ease, and keeps teammates in sync during tense operations.</p>",
 		"source": "Spycraft 2.0 Rulebook p37",

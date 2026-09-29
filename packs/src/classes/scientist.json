@@ -3,7 +3,7 @@
 	"_key": "!items!a9bd7595f8435d04",
 	"name": "Scientist",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/scientist.svg",
 	"system": {
 		"description": "<p>The team's field intellect, who brings current research and broad expertise to bear on almost any problem. Intelligence is the key attribute, with Wisdom a close second.</p>",
 		"source": "Spycraft 2.0 Rulebook p43",

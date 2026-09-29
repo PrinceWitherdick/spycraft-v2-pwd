@@ -3,7 +3,7 @@
 	"_key": "!items!33539d2da73f10c8",
 	"name": "Grunt",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/grunt.svg",
 	"system": {
 		"description": "<p>A heavy-weapons soldier who excels with support weapons and automatic fire and thrives in the thick of battle, anchoring the team whenever a fight breaks out.</p>",
 		"source": "Spycraft 2.0 Rulebook p73",

@@ -3,7 +3,7 @@
 	"_key": "!items!d9a4050ab20e13db",
 	"name": "Faceman",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/faceman.svg",
 	"system": {
 		"description": "<p>A disguise expert and con artist built for infiltration, stings and face-to-face deception. The Faceman slips into other identities, shifts how people feel about the team, and calls in friends when a job needs extra hands.</p>",
 		"source": "Spycraft 2.0 Rulebook p35",

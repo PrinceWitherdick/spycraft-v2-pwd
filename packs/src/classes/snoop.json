@@ -3,7 +3,7 @@
 	"_key": "!items!396fb5cd2a91a90b",
 	"name": "Snoop",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/snoop.svg",
 	"system": {
 		"description": "<p>A surveillance and intelligence specialist who gathers information with cutting-edge technology and unravels opponents' plans. Each Snoop relies on a different blend of Intelligence, Wisdom and Charisma.</p>",
 		"source": "Spycraft 2.0 Rulebook p48",

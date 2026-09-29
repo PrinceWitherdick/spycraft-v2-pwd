@@ -3,7 +3,7 @@
 	"_key": "!items!aed9ed8583d8c407",
 	"name": "Sniper",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/sniper.svg",
 	"system": {
 		"description": "<p>A long-range marksman who specializes in 2-handed firearms and hurled weapons, giving the team a way to settle problems from a distance and out of sight.</p>",
 		"source": "Spycraft 2.0 Rulebook p81",

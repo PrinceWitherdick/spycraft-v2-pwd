@@ -3,7 +3,7 @@
 	"_key": "!items!5b2452a2ab51672f",
 	"name": "Politico",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/politico.svg",
 	"system": {
 		"description": "<p>A political operator who works government channels on the team's behalf, smoothing over reputations and bringing in money, bodyguards and Resource gear. Especially useful to teams that often deal with the law and foreign governments.</p>",
 		"source": "Spycraft 2.0 Rulebook p78",

@@ -3,7 +3,7 @@
 	"_key": "!items!a28c38fa13e10852",
 	"name": "Transporter",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/transporter.svg",
 	"system": {
 		"description": "<p>Part bodyguard and part courier, the Transporter gets a fragile or sensitive person or item from one place to another intact, shielding the cargo and outrunning pursuit.</p>",
 		"source": "Spycraft 2.0 Rulebook p84",

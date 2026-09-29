@@ -3,7 +3,7 @@
 	"_key": "!items!89216a9ffebb35cc",
 	"name": "Wheelman",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/wheelman.svg",
 	"system": {
 		"description": "<p>A combat driver, pilot and boat handler who does his best work at the controls of a fast vehicle, outmaneuvering anyone who tries to keep up. Dexterity is the defining attribute, and several Charisma-based skills round him out.</p>",
 		"source": "Spycraft 2.0 Rulebook p52",

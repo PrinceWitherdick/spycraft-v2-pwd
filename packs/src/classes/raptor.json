@@ -3,7 +3,7 @@
 	"_key": "!items!11752540ded4d8c0",
 	"name": "Raptor",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/raptor.svg",
 	"system": {
 		"description": "<p>A high-tech martial artist who combines melee and hurled-weapon skill with cutting-edge gear. An agile infiltrator and assassin.</p>",
 		"source": "Spycraft 2.0 Rulebook p79",

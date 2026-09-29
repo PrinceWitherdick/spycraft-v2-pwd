@@ -3,7 +3,7 @@
 	"_key": "!items!b6d0e634069221d8",
 	"name": "Virtuoso",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/virtuoso.svg",
 	"system": {
 		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Requirement the system can't check:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). The sheet doesn't verify this, so confirm it yourself before taking the class.</p>",
 		"source": "Spycraft 2.0 Rulebook p86",

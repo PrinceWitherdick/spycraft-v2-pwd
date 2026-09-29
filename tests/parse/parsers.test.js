@@ -6,7 +6,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { classSection, parseClassProse, parseClassTables, tableAbilities } from "../../scripts/parse/classes.js";
-import { classDocument, documentId, featDocument, originDocument, sourceFor } from "../../scripts/parse/documents.js";
+import {
+	PLACEHOLDER_CLASS_ICONS, classDocument, classIcon, documentId, featDocument, originDocument, sourceFor
+} from "../../scripts/parse/documents.js";
 import { looksLikeName, parseFeats, splitFeatText } from "../../scripts/parse/feats.js";
 import { parseOrigins } from "../../scripts/parse/origins.js";
 import { normalizePrerequisites, normalizeRequirements } from "../../scripts/parse/prerequisites.js";
@@ -211,6 +213,16 @@ describe("pack documents", () => {
 		const doc = classDocument(cls, { system: { abilities: [{ name: "Go Now", description: "<p>Kept.</p>" }] } });
 		expect(doc.system.abilities).toEqual([{ name: "\"Go Now!\"", description: "<p>Kept.</p>" }]);
 		expect(doc.system.table[0]).not.toHaveProperty("level");
+		expect(doc.img).toBe(classIcon("Invented"));
+	});
+
+	it("keeps a class's own picture but replaces an old placeholder", () => {
+		const cls = {
+			name: "Invented", tier: "base", page: 32, abbreviation: "Inv", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
+			classSkills: [], coreAbility: "", prerequisites: "", rows: [], abilities: []
+		};
+		expect(classDocument(cls, { img: "custom.svg", system: {} }).img).toBe("custom.svg");
+		for (const img of PLACEHOLDER_CLASS_ICONS) expect(classDocument(cls, { img, system: {} }).img).toBe(classIcon("Invented"));
 	});
 
 	it("keeps an origin's grants", () => {

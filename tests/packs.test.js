@@ -4,7 +4,7 @@
  * must parse into terms that name real feats, class tables must describe
  * every ability they list, and links between entries must resolve.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ARMOR_SLOTS, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
@@ -17,7 +17,9 @@ import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
-import { ROOT, readPack } from "../scripts/files.js";
+import { SYSTEM_PATH } from "../module/system-id.js";
+import { ROOT, readPack, systemFile } from "../scripts/files.js";
+import { PLACEHOLDER_CLASS_ICONS } from "../scripts/parse/documents.js";
 
 const { packs } = JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8"));
 
@@ -85,6 +87,12 @@ describe("compendium sources", () => {
 			}
 		}
 	});
+
+	it("show only pictures the system has", () => {
+		for (const doc of Object.values(documents).flat()) {
+			if (doc.img?.startsWith(`${SYSTEM_PATH}/`)) expect(existsSync(systemFile(doc.img)), doc.name).toBe(true);
+		}
+	});
 });
 
 describe("feats (p172–211)", () => {
@@ -115,6 +123,15 @@ describe("classes (p32–87)", () => {
 			expect(described.get(key)?.trim(), `${doc.name}: ${text}`).toBeTruthy();
 		}
 		expect(described.has(abilityKey(doc.system.coreAbility)), `${doc.name} core ability`).toBe(true);
+	});
+
+	it("give each class a picture of its own", () => {
+		for (const doc of items("classes")) {
+			expect(PLACEHOLDER_CLASS_ICONS, doc.name).not.toContain(doc.img);
+			// A picture set by hand is kept (scripts/parse/documents.js), but one of the system's own must be there.
+			if (doc.img.startsWith(`${SYSTEM_PATH}/`)) expect(existsSync(systemFile(doc.img)), doc.img).toBe(true);
+		}
+		expect(new Set(items("classes").map((doc) => doc.img)).size, "no two classes share a picture").toBe(items("classes").length);
 	});
 
 	it("give only expert classes prerequisites, naming real feats", () => {

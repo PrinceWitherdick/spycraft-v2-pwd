@@ -3,7 +3,7 @@
 	"_key": "!items!da2f7e087b321b5c",
 	"name": "Scout",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/scout.svg",
 	"system": {
 		"description": "<p>A wilderness and guerrilla specialist who turns terrain and weather to the team's advantage and draws enemies into ambushes and coordinated attacks. Wisdom and Constitution matter most.</p>",
 		"source": "Spycraft 2.0 Rulebook p45",

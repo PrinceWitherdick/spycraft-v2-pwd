@@ -3,7 +3,7 @@
 	"_key": "!items!66abff1e8f130e08",
 	"name": "Cleaner",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/cleaner.svg",
 	"system": {
 		"description": "<p>A specialist in making problems go away: removing threats to an employer, erasing the evidence and leaving no sign of involvement. Prefers misdirection and persuasion, but kills quickly and cleanly when there is no other choice.</p>",
 		"source": "Spycraft 2.0 Rulebook p68",

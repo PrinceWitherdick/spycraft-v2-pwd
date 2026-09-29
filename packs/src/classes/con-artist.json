@@ -3,7 +3,7 @@
 	"_key": "!items!f4ef3de69a918ec7",
 	"name": "Con Artist",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/con-artist.svg",
 	"system": {
 		"description": "<p>A smooth-talking swindler who reads people, tells them what they want to hear and walks off with what they have. On a team, the Con Artist is the natural front man, deceiver and information gatherer.</p>",
 		"source": "Spycraft 2.0 Rulebook p69",

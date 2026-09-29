@@ -3,7 +3,7 @@
 	"_key": "!items!fb01086843279b91",
 	"name": "Intruder",
 	"type": "class",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/intruder.svg",
 	"system": {
 		"description": "<p>The team's specialist in stealth, theft and getting hold of whatever gear the job calls for. The Intruder breaks into secure places, adapts fast when plans go wrong, and always seems to have the right tool on hand.</p>",
 		"source": "Spycraft 2.0 Rulebook p39",

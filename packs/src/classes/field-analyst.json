@@ -3,7 +3,7 @@
 	"_key": "!items!3c03a663b3277586",
 	"name": "Field Analyst",
 	"type": "class",
-	"img": "icons/svg/upgrade.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/field-analyst.svg",
 	"system": {
 		"description": "<p>An investigator who cracks problems through evidence, research and careful reasoning, whether processing intelligence in the field, working a crime scene or piecing together a forensic puzzle.</p>",
 		"source": "Spycraft 2.0 Rulebook p72",
