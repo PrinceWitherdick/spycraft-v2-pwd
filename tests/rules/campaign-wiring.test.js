@@ -27,7 +27,7 @@ function agent(level, campaign, extra = {}) {
 		classes: { operator },
 		grants: [],
 		skills: { bluff: { ranks: 1, misc: 0 } },
-		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1, liquidated: 0 },
+		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1 },
 		interestsTaken: 0,
 		xp: 0,
 		campaign,

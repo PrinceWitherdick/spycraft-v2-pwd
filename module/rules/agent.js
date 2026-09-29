@@ -94,7 +94,8 @@ export const BASE_INTERESTS = 2;
  * @property {Record<string, {bought?: number[], ranks?: number, misc: number, focuses?: string[], fortes?: {focus: string, detail: string}[]}>} skills
  *   Only skills with ranks, a misc modifier or focuses need be listed. `bought` holds the ranks
  *   bought at each Career Level, Level 1 first (p66); `ranks` alone is read as all bought at Level 1.
- * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated: number}} wealth
+ * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated?: number}} wealth
+ *   `liquidated` is the Wealth points given up in the field (p222), which no longer count as unspent.
  * @property {number} interestsTaken
  * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean}[]} [feats]
  *   The agent's feats, with their prerequisites as parsePrerequisites returns them.
@@ -292,7 +293,8 @@ export function deriveAgent(input) {
 	// Big budget adds 4 to every player character's Wealth (p408).
 	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha")) + campaign.startingWealth;
 	const allocated = wealthAllocated(input.wealth);
-	const unspentWealth = wealthTotal - allocated - input.wealth.liquidated;
+	// Points liquidated in the field are gone until levels earn them back (p222).
+	const unspentWealth = wealthTotal - allocated - (input.wealth.liquidated ?? 0);
 	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
 
 	// Gear (Chapter 4): picks, Possessions, weight, armor and kits. Size scales what the agent carries (p219).

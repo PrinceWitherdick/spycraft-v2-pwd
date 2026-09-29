@@ -188,7 +188,7 @@ function build({ scores = SCORES, cls = "plain", ...overrides } = {}) {
 		classes: CLASSES,
 		grants: [],
 		skills: {},
-		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1, liquidated: 0 },
+		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1 },
 		interestsTaken: 2,
 		xp: 1000,
 		...overrides
@@ -280,7 +280,7 @@ describe("deriveAgent: the rest of creation", () => {
 	});
 
 	it("adds an origin's Spending Cash to the statistic (p23)", () => {
-		const wealth = { lifestyle: 1, possessions: 1, spendingCash: 2, liquidated: 0 };
+		const wealth = { lifestyle: 1, possessions: 1, spendingCash: 2 };
 		expect(build({ wealth }).wealth.cash).toBe(400);
 		expect(build({ wealth, grants: [{ type: "spendingCash", value: 1, levels: "4/8/12/16/20" }] }).wealth.cash).toBe(900);
 	});
@@ -337,7 +337,7 @@ describe("creationSteps (p14–15)", () => {
 		const empty = deriveAgent({
 			attributes: Object.fromEntries(Object.keys(SCORES).map((key) => [key, { base: 8, bonus: 0 }])),
 			advancement: [], classes: {}, grants: [], skills: {},
-			wealth: { lifestyle: 1, possessions: 1, spendingCash: 1, liquidated: 0 }, interestsTaken: 0, xp: 0
+			wealth: { lifestyle: 1, possessions: 1, spendingCash: 1 }, interestsTaken: 0, xp: 0
 		});
 		const { steps } = creationSteps({ agent: held(empty, { networking: 0 }), name: "", talent: false, specialty: false });
 		expect(steps.concept.issues.map((issue) => issue.key)).toEqual(["spycraft.builder.issues.nameMissing"]);
@@ -351,7 +351,7 @@ describe("creationSteps (p14–15)", () => {
 		const levelZero = deriveAgent({
 			attributes: Object.fromEntries(Object.entries(SCORES).map(([key, base]) => [key, { base, bonus: 0 }])),
 			advancement: [], classes: {}, grants: [], skills: {},
-			wealth: { lifestyle: 1, possessions: 1, spendingCash: 1, liquidated: 0 }, interestsTaken: 2, xp: 0
+			wealth: { lifestyle: 1, possessions: 1, spendingCash: 1 }, interestsTaken: 2, xp: 0
 		});
 		const { steps, blocking } = creationSteps({
 			agent: held(levelZero, { networking: 0 }), name: "Rook", talent: true, specialty: true, startingLevel: 0
@@ -391,7 +391,7 @@ describe("creationSteps (p14–15)", () => {
 			{ key: "spycraft.builder.issues.commonItemsOpen", data: { count: 10 }, blocking: false }
 		]);
 		const equipped = build({
-			wealth: { lifestyle: 2, possessions: 1, spendingCash: 3, liquidated: 0 },
+			wealth: { lifestyle: 2, possessions: 1, spendingCash: 3 },
 			gear: { reserve: { picks: {}, items: 0, bonusPicks: 0, bonusItems: 0 }, teamPick: "", upgradeTrades: {}, commonItems: 10, missionItems: 0 },
 			inventory: [2, 1, 1].map((caliber, index) => ({ id: `p${index}`, type: "gear", caliber, category: "T", source: "possession", weight: 0, quantity: 1, carried: true }))
 		});

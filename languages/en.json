@@ -332,8 +332,6 @@
       "netWorth": "Net Worth ($)",
       "wealth": "Wealth",
       "wealthSummary": "{total} Wealth, {unspent} unspent",
-      "liquidated": "Given up",
-      "liquidatedHint": "Wealth points lost moving points between statistics, which costs 2 for 1",
       "appearance": "Appearance modifier",
       "appearanceHint": "Applies to Cultures, Impress, Networking and Profession checks",
       "housing": "Home",
@@ -374,7 +372,10 @@
       "chooseFocus": "Choose its focus",
       "forteDetail": "Which part",
       "forteFocus": "Focus",
-      "forteFocusHint": "A forte from before fortes belonged to a focus: choose the focus it's part of."
+      "forteFocusHint": "A forte from before fortes belonged to a focus: choose the focus it's part of.",
+      "liquidated": "Liquidated",
+      "liquidatedHint": "Wealth points liquidated in the field. They stay lost until levels earn Wealth back.",
+      "liquidatedLine": "{count} liquidated"
     },
     "interests": {
       "related": "Related Interests",
@@ -5322,6 +5323,20 @@
         "satelliteNetwork": "Reconnaissance requests",
         "trainingGround": "Feat training requests"
       }
+    },
+    "liquidate": {
+      "button": "Liquidate",
+      "hint": "Liquidate Wealth points for money in the field. Each point raises $10,000 × the statistic's score, and the points stay lost.",
+      "title": "Liquidate Wealth: {name}",
+      "intro": "Points go one at a time, each raising $10,000 × the statistic's score as it stands. No statistic drops below 1, and liquidated points only come back as levels raise Wealth.",
+      "statistic": "Statistic",
+      "statOption": "{stat} {score} (${cash} for the first point)",
+      "points": "Points",
+      "pointsHint": "More than the statistic can give takes it down to 1.",
+      "already": "{count} Wealth point(s) liquidated so far.",
+      "confirm": "Liquidate",
+      "nothing": "Every Wealth statistic is at 1, so there's nothing left to liquidate.",
+      "card": "{name} liquidates {count} {stat} point(s) for ${cash}. {stat}: {before} → {after}."
     },
     "respec": {
       "button": "Respec ranks",

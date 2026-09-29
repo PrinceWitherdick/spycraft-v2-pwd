@@ -165,7 +165,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				lifestyle: wealthStatField(),
 				possessions: wealthStatField(),
 				spendingCash: wealthStatField(),
-				// Points given up moving Wealth between statistics, which costs 2 for 1 (p217).
+				// Wealth points liquidated in the field (p222), which stay lost until earned again with levels.
 				liquidated: countField()
 			}),
 			// What the player records about gear in the Intel Phase (p219–221); the items

@@ -8,7 +8,7 @@
 
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
 import { toolLimit } from "./organizations.js";
-import { personalVehicles, possessionPicks } from "./wealth.js";
+import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
 
 /**
  * Where an agent's item came from, which decides what it counts against and
@@ -442,6 +442,21 @@ export const LIQUIDATION = Object.freeze({
 	reputation: (points) => 5000 * points,
 	netWorth: (amount) => Math.ceil(amount / 10)
 });
+
+/**
+ * Liquidating points of one Wealth statistic (p222). They go one at a time,
+ * each raising $10,000 × the statistic's score as it stands, and no statistic
+ * drops below 1 (p224). The points stay lost until levels earn them back.
+ * @param {number} score  The statistic's score now.
+ * @param {number} points How many points to liquidate.
+ * @returns {{points: number, cash: number, score: number}} The points actually taken, the money and the new score.
+ */
+export function liquidateWealth(score, points) {
+	const taken = Math.max(0, Math.min(Math.trunc(points) || 0, score - WEALTH_STAT_MIN));
+	let cash = 0;
+	for (let index = 0; index < taken; index++) cash += LIQUIDATION.wealthPoint(score - index);
+	return { points: taken, cash, score: score - taken };
+}
 
 /**
  * Selling mission gear costs standing (p224): 1 Reputation per $50,000 of

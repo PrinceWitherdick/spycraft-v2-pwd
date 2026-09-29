@@ -1,0 +1,20 @@
+{{!-- Liquidating Wealth points in the field (p222). --}}
+<div class="spycraft-liquidate-dialog">
+	<p class="hint">{{localize "spycraft.liquidate.intro"}}</p>
+	<div class="form-group">
+		<label for="spycraft-liquidate-stat">{{localize "spycraft.liquidate.statistic"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-liquidate-stat" name="stat">
+				{{selectOptions statOptions selected=stat valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-liquidate-points">{{localize "spycraft.liquidate.points"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-liquidate-points" type="number" name="points" value="1" min="1" max="9" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.liquidate.pointsHint"}}</p>
+	</div>
+	{{#if liquidated}}<p class="hint">{{localize "spycraft.liquidate.already" count=liquidated}}</p>{{/if}}
+</div>

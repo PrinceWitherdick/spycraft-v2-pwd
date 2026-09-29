@@ -17,6 +17,7 @@ import {
 	isPickable,
 	kitGradeForCaliber,
 	liftLimits,
+	liquidateWealth,
 	loadFor,
 	missionPicks,
 	pickModeCaliber,
@@ -265,6 +266,16 @@ describe("in the field (p221–223)", () => {
 		expect(LIQUIDATION.wealthPoint(3)).toBe(30000);
 		expect(LIQUIDATION.reputation(2)).toBe(10000);
 		expect(LIQUIDATION.netWorth(55001)).toBe(5501);
+	});
+
+	it("liquidates Wealth points one at a time, at the score each stands at (p222)", () => {
+		// 3 then 2: $30,000 + $20,000.
+		expect(liquidateWealth(3, 2)).toEqual({ points: 2, cash: 50000, score: 1 });
+		// No statistic goes below 1 (p224).
+		expect(liquidateWealth(3, 5)).toEqual({ points: 2, cash: 50000, score: 1 });
+		expect(liquidateWealth(1, 1)).toEqual({ points: 0, cash: 0, score: 1 });
+		expect(liquidateWealth(4, 0)).toEqual({ points: 0, cash: 0, score: 4 });
+		expect(liquidateWealth(4, -2)).toEqual({ points: 0, cash: 0, score: 4 });
 	});
 
 	it("charges standing for selling mission gear (p224)", () => {

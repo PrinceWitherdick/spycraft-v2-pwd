@@ -61,7 +61,7 @@ function agent(overrides = {}) {
 			cultures: { bought: [4], misc: 0, focuses: ["Western Europe", "Eastern Asia"], fortes: [] },
 			drive: { bought: [], misc: 0, focuses: ["Ships", "Submarines"], fortes: [] }
 		},
-		wealth: { lifestyle: 2, possessions: 3, spendingCash: 2, liquidated: 0 },
+		wealth: { lifestyle: 2, possessions: 3, spendingCash: 2 },
 		interestsTaken: 3,
 		xp: 6000,
 		...overrides
@@ -232,12 +232,21 @@ describe("deriveAgent: levelling", () => {
 
 	it("warns about overspending", () => {
 		const skills = { bluff: { ranks: 6, misc: 0 }, impress: { ranks: 6, misc: 0 }, sneak: { ranks: 6, misc: 0 }, search: { ranks: 7, misc: 0 } };
-		const keys = agent({ skills, wealth: { lifestyle: 5, possessions: 1, spendingCash: 1, liquidated: 0 } }).warnings.map(({ key }) => key);
+		const keys = agent({ skills, wealth: { lifestyle: 5, possessions: 1, spendingCash: 1 } }).warnings.map(({ key }) => key);
 		expect(keys).toContain("spycraft.warnings.skillPointsOver");
 		expect(keys).toContain("spycraft.warnings.ranksOverMax");
 		expect(keys).not.toContain("spycraft.warnings.wealthOver");
-		expect(agent({ wealth: { lifestyle: 5, possessions: 2, spendingCash: 2, liquidated: 0 } }).warnings.map(({ key }) => key))
+		expect(agent({ wealth: { lifestyle: 5, possessions: 2, spendingCash: 2 } }).warnings.map(({ key }) => key))
 			.toContain("spycraft.warnings.wealthOver");
+	});
+
+	it("doesn't count liquidated Wealth points as unspent (p222)", () => {
+		const spent = agent({ wealth: { lifestyle: 3, possessions: 3, spendingCash: 2 } });
+		expect(spent.wealth.unspent).toBe(0);
+		// One Possessions point liquidated: the statistic drops, and the point doesn't come back to spend.
+		const liquidated = agent({ wealth: { lifestyle: 3, possessions: 2, spendingCash: 2, liquidated: 1 } });
+		expect(liquidated.wealth).toMatchObject({ total: spent.wealth.total, unspent: 0 });
+		expect(liquidated.warnings.map(({ key }) => key)).not.toContain("spycraft.warnings.wealthOver");
 	});
 });
 
@@ -350,7 +359,7 @@ describe("deriveAgent: origin bonuses (p20–28)", () => {
 
 	it("raises Lifestyle and Possessions from the origin", () => {
 		const result = agent({ grants: [...TALENT, { type: "possessions", value: 2 }, { type: "lifestyle", value: 1 }] });
-		expect(result.wealth.possessionPicks).toBe(agent({ wealth: { lifestyle: 3, possessions: 5, spendingCash: 2, liquidated: 0 } }).wealth.possessionPicks);
+		expect(result.wealth.possessionPicks).toBe(agent({ wealth: { lifestyle: 3, possessions: 5, spendingCash: 2 } }).wealth.possessionPicks);
 		expect(result.wealth.housing).toBe(6);
 	});
 });

@@ -261,7 +261,7 @@ describe("agent qualities (p408–410)", () => {
 		classes: { operator },
 		grants: [],
 		skills: {},
-		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1, liquidated: 0 },
+		wealth: { lifestyle: 1, possessions: 1, spendingCash: 1 },
 		interestsTaken: 0,
 		xp: 0,
 		campaign,

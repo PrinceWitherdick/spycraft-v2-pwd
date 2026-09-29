@@ -2936,6 +2936,11 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	margin: 0.25rem 0 0;
 }
 
+/* The Wealth banner's Liquidate icon shows outside edit mode too, so its count stops short of it. */
+.spycraft-agent .spycraft-panel > .spycraft-heading:has(> [data-action="liquidateWealth"]) > .spycraft-muted {
+	margin-right: 2rem;
+}
+
 /* The respec window (module/apps/RespecApp.js): the levels to jump between, the level's points, and its skills. */
 .spycraft-respec .window-content {
 	padding: 0.5rem 0.75rem;
