@@ -3404,6 +3404,10 @@
         "fluid": "Fluid",
         "static": "Static"
       },
+      "restoreOpenSheets": {
+        "name": "Reopen Windows on Reload",
+        "hint": "Reopen the sheets, builders and GC windows you had open, where you left them and on the same tab, when you reload Foundry. Only affects this browser."
+      },
       "startingLevel": {
         "name": "Starting Career Level",
         "hint": "The level new agents start at. The book starts games at 1, or 0 for a game about initial training (p29). Above 1, the builder makes Level 1 and the agent gains each level after it in turn, with that level's XP."

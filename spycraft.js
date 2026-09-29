@@ -58,6 +58,7 @@ import { AgentSheet } from "./module/sheets/AgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
+import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
@@ -167,6 +168,15 @@ Hooks.once("init", () => {
 	registerContacts();
 	registerNpcPlay();
 
+	// Sheets and windows left open come back where they were, on the same tab, after a reload.
+	registerSheetRestore();
+	const gmWindow = (App) => () => (game.user.isGM ? (App.instance ?? new App()) : null);
+	for (const App of [GcDicePanel, MissionLedger, GroupCheckApp, CampaignQualitiesApp, BookImportApp]) {
+		registerRestorableWindow(App.name, gmWindow(App));
+	}
+	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
+	registerRestorableWindow(AgentBuilder.name, (key) => AgentBuilder.reopen(key), (builder) => AgentBuilder.restoreKey(builder));
+
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {
 		name: "spycraft.campaign.menuName",
@@ -227,6 +237,10 @@ Hooks.once("ready", async () => {
 Hooks.once("ready", () => migrateDossiers());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
 Hooks.once("ready", () => linkAgentTokens());
+// The sheets open when the page last unloaded come back.
+Hooks.once("ready", async () => {
+	await restoreOpenSheets();
+});
 
 // The GC's action dice panel and group checks sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {

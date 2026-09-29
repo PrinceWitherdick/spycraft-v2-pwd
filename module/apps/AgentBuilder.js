@@ -356,6 +356,36 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * What a builder is saved under to reopen after a reload (module/sheets/restore-open-sheets.js).
+	 * @param {AgentBuilder} builder
+	 * @returns {string} `new:<user id>` for an agent not created yet, else `<mode>:<actor id>`.
+	 */
+	static restoreKey(builder) {
+		return builder.user ? `new:${builder.user.id}` : `${builder.mode}:${builder.actor.id}`;
+	}
+
+	/**
+	 * The builder to reopen after a reload, or null when it should stay shut: its
+	 * agent or user is gone, or this user may no longer open it. The draft it was
+	 * on, step and all, is read back from where it's kept.
+	 * @param {string} key From restoreKey.
+	 * @returns {AgentBuilder|null}
+	 */
+	static reopen(key) {
+		const [kind, id] = key.split(":");
+		if (kind === "new") {
+			const user = game.users.get(id);
+			if (!user || (user !== game.user && !game.user.isGM)) return null;
+			// The GM reopens a player's build only while there's still one to review.
+			if (user !== game.user && !user.getFlag(SYSTEM_ID, DRAFT_FLAG)) return null;
+			return this.windowFor(user) ?? new this(null, { user });
+		}
+		const actor = game.actors.get(id);
+		if (!actor?.isOwner || !BUILDER_MODES.includes(kind)) return null;
+		return foundry.applications.instances.get(windowId(actor, kind)) ?? new this(actor, { mode: kind });
+	}
+
+	/**
 	 * @param {string} mode
 	 * @returns {string} The flag a mode's draft is kept in.
 	 */

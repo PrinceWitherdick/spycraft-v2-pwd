@@ -17,6 +17,21 @@ from there carry over directly.
 
 The system id appears in `module/system-id.js` only. ESLint rejects it anywhere else.
 
+**Windows reopen after a reload** (`module/sheets/restore-open-sheets.js`, ported from
+`mythic-bastionland-pwd`). Every actor, item and journal sheet a user has open is saved to a
+per-browser client setting, `openSheets`, keyed by world and document uuid. The saved entry holds
+the window's position, whether it's minimized, and the tab in each tab group. Sheets over compendium
+entries aren't saved. Windows that aren't document sheets opt in with
+`registerRestorableWindow(className, reopen, keyOf?)` in `spycraft.js`:
+- the GC's windows (the dice panel, mission ledger, group check, campaign qualities and importer)
+  reopen for GCs only;
+- the Dramatic Conflicts window reopens for everyone;
+- the Agent Builder is saved per agent and mode, or per user for an agent not created yet
+  (`AgentBuilder.restoreKey` and `AgentBuilder.reopen`). Its step comes back from the draft.
+
+On `ready` the saved windows render back-most first, and a window whose document is gone or can't be
+seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
+
 ## Documents
 
 **Actors:**
