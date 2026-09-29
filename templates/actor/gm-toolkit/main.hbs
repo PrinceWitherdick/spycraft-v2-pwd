@@ -1,0 +1,44 @@
+{{!-- The toolkit's main page: the world's agents, with the Crossroads Title the GC has awarded each (Table 1.16,
+p56). module/sheets/toolkit-agents.js --}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
+	<section class="spycraft-gm-toolkit__agents">
+		<h2 class="spycraft-heading">{{localize "spycraft.gmToolkit.agents.title"}}</h2>
+		<p class="hint">{{localize "spycraft.gmToolkit.agents.intro"}}</p>
+		{{#if agents.routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}
+		{{#if agents.rows.length}}
+		<table class="spycraft-table spycraft-gm-toolkit__agent-table">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.gmToolkit.agents.agent"}}</th>
+					<th scope="col">{{localize "spycraft.agent.careerLevel"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.gmToolkit.agents.subplotsHint'}}">{{localize "spycraft.gmToolkit.agents.subplots"}}</th>
+					<th scope="col">{{localize "spycraft.gmToolkit.agents.crossroads"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each agents.rows}}
+				<tr data-agent-id="{{id}}">
+					<th scope="row">
+						<a class="spycraft-gm-toolkit__agent" data-action="openAgent">
+							<img src="{{img}}" alt="">
+							<span>{{name}}{{#if players}} <span class="spycraft-muted">({{players}})</span>{{/if}}</span>
+						</a>
+					</th>
+					<td>{{careerLevel}}</td>
+					<td>{{completed}}</td>
+					<td>
+						<select data-crossroads="{{id}}" aria-label="{{name}}: {{localize 'spycraft.gmToolkit.agents.crossroads'}}">
+							{{selectOptions options selected=title valueAttr="value" labelAttr="label"}}
+						</select>
+						{{#if benefits}}<div class="spycraft-muted">{{benefits}}</div>{{/if}}
+						{{#if status}}<div class="hint{{#if bad}} spycraft-hint--bad{{/if}}{{#if ready}} spycraft-gm-toolkit__ready{{/if}}">{{status}}</div>{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.gmToolkit.agents.none"}}</p>
+		{{/if}}
+	</section>
+</section>

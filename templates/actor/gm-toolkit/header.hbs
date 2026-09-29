@@ -1,0 +1,9 @@
+{{!-- The toolkit's banner, as on Stonetop's: its name, and at the far end the grey book that opens the GM's
+      copy of the rulebook. A world with no copy yet draws the book dimmed, and it opens the setup instead. --}}
+<header class="spycraft-gm-toolkit__header">
+	<h1 class="spycraft-gm-toolkit__name">{{actor.name}}</h1>
+	<button type="button" class="spycraft-gm-toolkit__book{{#unless rulebook.have}} is-unset{{/unless}}" data-action="openRulebook"
+	        aria-label="{{rulebook.tooltip}}" data-tooltip="{{rulebook.tooltip}}" data-tooltip-direction="DOWN">
+		<i class="fa-solid fa-book" inert></i>
+	</button>
+</header>

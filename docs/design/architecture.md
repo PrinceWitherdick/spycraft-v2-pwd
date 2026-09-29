@@ -66,6 +66,7 @@ seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
   read at the Threat Level, with qualities and an XP reward (M6).
 - `vehicle`: a vehicle on the map, with the vehicle item's columns, a driver (an actor dropped on
   its sheet), whether it's moving, and the Damage saves it has failed (M5).
+- `gmToolkit`: the GC's own sheet, one per world. See "The GC Toolkit" below.
 - `organization`: a Faction, the Agency or any other organization, with its five Power Ratings and
   what they unfold into. Agents and NPCs name the one they belong to (M9). The GC's mission ledger is
   a world setting, not a document (M8).
@@ -1694,3 +1695,44 @@ on the second printing that gives the right picture for all 30 classes.
 
 Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.
+
+## The GC Toolkit
+
+A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2 version.
+- **The actor** (`module/actions/gm-toolkit.js`, type `gmToolkit`, `GmToolkitModel` with an empty
+  schema). There is one per world. The active GC's browser makes it on `ready`, with ownership
+  `NONE` so players never see it. Opening it from the button or the macro makes it only in the active
+  GC's browser too, since the one-per-world check sees only local actors and two GCs could otherwise
+  race. `preCreateActor` refuses a second one, and `preDeleteActor`
+  refuses to delete the last. It is hidden from Create Actor once it exists. Each GC is given it
+  as their character, once (the `gmToolkitAssigned` user flag), so core's C key opens it. A GC who
+  already had a character keeps theirs. Chat that core would sign as the toolkit is signed with the
+  GC's name instead. GCs also get a "GC Toolkit" button in the Actors directory header, and
+  `game.system.api.openGmToolkit()`.
+- **The sheet** (`module/sheets/GmToolkitSheet.js`). It has a Stonetop-style banner: the name, and
+  at the far end a grey book glyph with no button chrome. The book opens the world's copy of the
+  rulebook. With no copy it is dimmed and opens the Rulebook PDF setup instead. The pages hang off
+  the shared tab rail: a main page and Settings.
+- **The Agents panel** (the main page, `module/sheets/toolkit-agents.js`). Each agent in the world
+  with its Career Level, Subplots completed and the Crossroads Title the GC has awarded (Table 1.16,
+  p56). The title is written to the agent's `system.crossroads`. Each row says what the title gives,
+  whether the agent has met its Career Level and Subplots, and when the next title may be taken. Under
+  Routine the panel says titles give nothing (p410). It redraws as agents or the season change.
+- **The macro** (`module/actions/toolkit-macro.js`, `module/rules/hotbar.js`). The world is given a
+  GC Toolkit macro once, and each GC gets it in hotbar slot 1 once. A macro already in slot 1 moves
+  to the first empty slot, skipping slot 0, which is kept for Import Book. It runs after Import Book's
+  own ready step, since each writes the whole hotbar.
+- **The Settings page** (`module/rules/settings-tab.js` pure, `module/sheets/settings-tab.js`). It
+  shows the rows Foundry's settings window would, read from each setting's registration (choice,
+  tick box or bounded number). It stores nothing of its own, and writes only the settings its
+  groups list. It also offers the campaign, rulebook and importer menus, and "All settings".
+- **The rulebook** (`module/rulebook/`, `module/rules/rulebook.js`). The `rulebookPdf` world setting
+  holds a Data path. `RulebookSetup` copies a local PDF to
+  `Data/spycraft-v2-pwd-book/spycraft-2.0-rulebook.pdf`, or picks one already on the server. The
+  importer keeps the same copy, but only when the world has no book or reads that copy already; a
+  file the GC picked is theirs to replace. Each copy is saved with a `?v=` version, so the setting
+  changes even though the name doesn't, and browsers don't serve the old file from cache.
+  `BookReader` is an iframe onto Foundry's bundled `scripts/pdfjs/web/viewer.html`, so the outline,
+  search and links are the viewer's own. It never re-renders, and it reopens after a reload. An open
+  reader follows the setting on every GC's screen (`followRulebook`): it reloads on a new file and
+  closes when the book is forgotten.

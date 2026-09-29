@@ -7,6 +7,7 @@ import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } f
 import { BUILDING, builderWindow, change, click, clickCard, find, flagOf, loc, newMessage, redraw } from "./helpers.js";
 import { asPlayer, givePlayer, playerUser } from "./player.js";
 import { REVIEW_CARD_FLAG, REVIEW_FLAG, isPending, reviewOf } from "../../module/actions/build-review.js";
+import { GM_TOOLKIT_TYPE } from "../../module/actions/gm-toolkit.js";
 import { AgentBuilder, DRAFT_FLAG, newWindowId, windowId } from "../../module/apps/AgentBuilder.js";
 import { NEW_AGENT_MACRO_FLAG, NEW_AGENT_SLOT } from "../../module/apps/new-agent-macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -17,11 +18,14 @@ async function directoryButtons() {
 	return [...ui.actors.element.querySelectorAll(".spycraft-directory-builds button")].map((button) => button.textContent.trim());
 }
 
-/** Take back whatever a test left of a build on a user: the draft, the review and the character it was given. */
+/**
+ * Take back whatever a test left of a build on a user: the draft, the review and the character it was
+ * given. A GM's GM Toolkit isn't from a build, so it stays their character.
+ */
 async function clearBuild(user) {
 	const flags = user.flags?.[SYSTEM_ID] ?? {};
 	for (const key of [DRAFT_FLAG, REVIEW_FLAG]) if (key in flags) await user.unsetFlag(SYSTEM_ID, key);
-	if (user.character) await user.update({ character: null });
+	if (user.character && user.character.type !== GM_TOOLKIT_TYPE) await user.update({ character: null });
 }
 
 /**

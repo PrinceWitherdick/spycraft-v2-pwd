@@ -36,6 +36,8 @@ export const SETTINGS = Object.freeze({
 	rulebookPdf: "rulebookPdf",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
 	bookMacroSeeded: "bookMacroSeeded",
+	// Set once the world has been given the GC Toolkit macro (module/actions/toolkit-macro.js).
+	toolkitMacroSeeded: "toolkitMacroSeeded",
 	// Set once the world has been given the players' New Agent macro (module/apps/new-agent-macro.js).
 	newAgentMacroSeeded: "newAgentMacroSeeded",
 	// Whether the world has the GC's test macros, off unless the GC turns it on (module/test-macros.js).
@@ -145,6 +147,7 @@ export function registerSettings() {
 		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.toolkitMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.newAgentMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.testMacrosSeeded, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });

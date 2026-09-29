@@ -11,6 +11,8 @@ import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
+import { GM_TOOLKIT_TYPE, openGmToolkit, registerGmToolkitHooks } from "./module/actions/gm-toolkit.js";
+import { ensureToolkitHotbar, ensureToolkitMacro } from "./module/actions/toolkit-macro.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
 import { BookReader, followRulebook, openRulebook, reopenableReader } from "./module/rulebook/BookReader.js";
 import { RulebookSetup } from "./module/rulebook/RulebookSetup.js";
@@ -43,6 +45,7 @@ import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerDice } from "./module/dice.js";
+import { registerActor } from "./module/documents/actor.js";
 import { registerCombat } from "./module/documents/combat.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
 import { deriveAgent } from "./module/rules/agent.js";
@@ -63,12 +66,14 @@ import { ClassicAgentSheet } from "./module/sheets/ClassicAgentSheet.js";
 import { ModernAgentSheet } from "./module/sheets/ModernAgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { applyAgentSheetStyle, registerAgentSheetSetting } from "./module/sheets/agent-sheet-style.js";
+import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { OrganizationSheet } from "./module/sheets/OrganizationSheet.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { VehicleSheet } from "./module/sheets/VehicleSheet.js";
 import { AgentModel } from "./module/data-models/agent.js";
+import { GmToolkitModel } from "./module/data-models/gm-toolkit.js";
 import { HEALTH_TRACKS } from "./module/data-models/fields.js";
 import { CombatantModel } from "./module/data-models/combatant.js";
 import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
@@ -98,7 +103,8 @@ const ACTOR_MODELS = {
 	agent: AgentModel,
 	npc: NpcModel,
 	vehicle: VehicleModel,
-	organization: OrganizationModel
+	organization: OrganizationModel,
+	[GM_TOOLKIT_TYPE]: GmToolkitModel
 };
 
 const ITEM_MODELS = {
@@ -121,6 +127,8 @@ const ITEM_MODELS = {
 
 Hooks.once("init", () => {
 	Object.assign(CONFIG.Actor.dataModels, ACTOR_MODELS);
+	// New agents start with the spy portrait (module/documents/actor.js).
+	registerActor();
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
 	CONFIG.Combatant.dataModels.base = CombatantModel;
@@ -132,7 +140,8 @@ Hooks.once("init", () => {
 		agent: { bar: ["vitality", "wounds"], value: ["stress", "subdual"] },
 		npc: { bar: ["vitality", "wounds"], value: ["sceneDamage", "stress", "subdual"] },
 		vehicle: { bar: [], value: ["failedSaves"] },
-		organization: { bar: [], value: [] }
+		organization: { bar: [], value: [] },
+		[GM_TOOLKIT_TYPE]: { bar: [], value: [] }
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
@@ -148,6 +157,11 @@ Hooks.once("init", () => {
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, OrganizationSheet, { types: ["organization"], makeDefault: true });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, GmToolkitSheet, {
+		types: [GM_TOOLKIT_TYPE],
+		makeDefault: true,
+		label: "spycraft.gmToolkit.name"
+	});
 	DocumentSheetConfig.registerSheet(Item, SYSTEM_ID, SpycraftItemSheet, {
 		types: Object.keys(ITEM_MODELS),
 		makeDefault: true
@@ -187,6 +201,8 @@ Hooks.once("init", () => {
 	registerOrganizations();
 	registerContacts();
 	registerNpcPlay();
+	// The GM Toolkit (module/actions/gm-toolkit.js): one per world, each GM's character so C opens it.
+	registerGmToolkitHooks();
 	registerSettingsTabHooks();
 
 	// Sheets and windows left open come back where they were, on the same tab, after a reload.
@@ -261,15 +277,18 @@ Hooks.once("init", () => {
 		spinOffSubsidiary,
 		callContact,
 		openBuilder: (actor) => (actor ? AgentBuilder.open(actor) : AgentBuilder.openNew()),
+		openGmToolkit,
 		openRulebook,
 		openRulebookSetup: () => RulebookSetup.open()
 	};
 });
 
-// The GC's Import Book macro, in hotbar slot 0.
+// The GC's hotbar macros: the GC Toolkit in slot 1 and Import Book in slot 0. The macros can be
+// made together, but their slots are filled one after another, since each writes the whole hotbar.
 Hooks.once("ready", async () => {
-	await ensureImportMacro();
+	await Promise.all([ensureImportMacro(), ensureToolkitMacro()]);
 	await ensureImportHotbar();
+	await ensureToolkitHotbar();
 });
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());

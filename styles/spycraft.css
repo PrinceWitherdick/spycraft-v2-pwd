@@ -4451,6 +4451,114 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	margin: 0.25rem 0 0;
 }
 
+/* ---------- GM Toolkit ---------- */
+
+/*
+ * The GM Toolkit (module/sheets/GmToolkitSheet.js), after Stonetop's: a banner
+ * with its name and the grey book, and pages picked from the tab rail. The rail
+ * hangs outside the window, as on the agent sheet, so neither the window nor
+ * its content may clip, and each page scrolls inside itself.
+ */
+.spycraft-gm-toolkit.application {
+	overflow: visible;
+	min-width: 480px;
+}
+
+.spycraft-gm-toolkit .window-content {
+	--spycraft-toolkit-banner: 3.25rem;
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	padding: 0.5rem 0.75rem;
+	overflow: visible;
+}
+
+/* The rail starts 16px below the banner, as Stonetop's does. */
+.spycraft-gm-toolkit nav.spycraft-tab-rail {
+	--spycraft-rail-top: calc(0.5rem + var(--spycraft-toolkit-banner) + 16px);
+}
+
+/* Stonetop's boxed strip: a faint ground with a slate rule under it. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex: none;
+	box-sizing: border-box;
+	min-height: var(--spycraft-toolkit-banner);
+	padding: 6px 12px 8px;
+	border-bottom: 2px solid slategrey;
+	background: var(--spycraft-faint);
+}
+
+/* `flex: 0 1 auto`, so the book's auto margin has the rest of the row to push it to the far end. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__name {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	font-size: 1.75rem;
+	font-weight: bold;
+	line-height: 1.1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/*
+ * The book, un-buttoned as on Stonetop's toolkit: a light grey glyph at the
+ * banner's far end that darkens on hover. Core paints every button with a
+ * fill, border and width, all of which would frame it. Dimmed while the world
+ * has no copy, since it opens the setup instead.
+ */
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book {
+	flex: none;
+	width: auto;
+	height: auto;
+	margin-left: auto;
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	background: none;
+	font-size: 1.6em;
+	line-height: 1;
+	color: color-mix(in srgb, currentColor 45%, transparent);
+	cursor: pointer;
+	transition: color 0.15s;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:is(:hover, :focus) {
+	background: none;
+	box-shadow: none;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:hover {
+	color: var(--color-text-primary, currentColor);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:focus-visible {
+	outline: 2px solid var(--color-text-primary, currentColor);
+	outline-offset: 2px;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book.is-unset {
+	opacity: 0.4;
+}
+
+.spycraft-gm-toolkit .spycraft-tab.active {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.75rem 0.25rem 0 0;
+}
+
 /* The Settings page: a label and its control on one line, the hint under both. */
 .spycraft .spycraft-settings {
 	display: flex;
@@ -4767,6 +4875,34 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 /* The Wealth banner's Liquidate icon shows outside edit mode too, so its count stops short of it. */
 .spycraft-agent .spycraft-panel > .spycraft-heading:has(> [data-action="liquidateWealth"]) > .spycraft-muted {
 	margin-right: 2rem;
+}
+
+/* The GC Toolkit's Agents panel: each agent's portrait and name, and the Title the GC awards. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-table th[scope="row"] {
+	text-align: left;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent img {
+	width: 32px;
+	height: 32px;
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-table select {
+	width: 100%;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__ready {
+	color: var(--color-level-success, #4caf50);
+	opacity: 1;
 }
 
 /* The respec window (module/apps/RespecApp.js): the levels to jump between, the level's points, and its skills. */

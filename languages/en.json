@@ -4,7 +4,8 @@
       "agent": "Agent",
       "npc": "NPC",
       "vehicle": "Vehicle",
-      "organization": "Organization"
+      "organization": "Organization",
+      "gmToolkit": "GC Toolkit"
     },
     "Item": {
       "class": "Class",
@@ -4373,14 +4374,10 @@
       }
     },
     "crossroads": {
-      "title": "Crossroads Title",
-      "hint": "The highest Crossroads Title earned (Table 1.16, p56). Weathered and Crafty add XP each mission; Seasoned and Hardened add dice each session.",
-      "none": "None",
       "seasoned": "Seasoned",
       "weathered": "Weathered",
       "hardened": "Hardened",
-      "crafty": "Crafty",
-      "current": "Now: +{xp}% XP each mission and +{dice} action dice each session."
+      "crafty": "Crafty"
     },
     "campaign": {
       "appTitle": "Campaign Qualities",
@@ -5099,6 +5096,35 @@
       "saveFailed": "Couldn't save the book's text to the Data folder.",
       "done": "Found the book's text for {found} of {total} entries.",
       "fromTheBook": "From the book (p{page})"
+    },
+    "gmToolkit": {
+      "name": "GC Toolkit",
+      "tabs": {
+        "main": "Toolkit"
+      },
+      "rulebook": "Open the rulebook",
+      "rulebookSetup": "Choose the rulebook PDF to open here",
+      "relaunch": "This world was launched before the GC Toolkit existed. Return to Setup and launch the world again, then try once more.",
+      "gmOnly": "Only a GC can make the GC Toolkit.",
+      "onlyOne": "This world already has a GC Toolkit.",
+      "keep": "The GC Toolkit is the GC's own sheet and can't be deleted.",
+      "activeGcMakes": "The GC Toolkit is made by the active GC's browser ({name}). It will be there once they've loaded the world.",
+      "agents": {
+        "title": "Agents",
+        "intro": "Each agent in the world, with the Crossroads Title you've awarded them for finishing a Crossroads Subplot (Table 1.16). A Title adds XP each mission or action dice each session.",
+        "routine": "Routine is in play this season: no Crossroads Subplots, so Titles give nothing.",
+        "agent": "Agent",
+        "subplots": "Subplots",
+        "subplotsHint": "Subplots completed",
+        "crossroads": "Crossroads Title",
+        "noTitle": "No Title",
+        "xp": "+{percent}% XP",
+        "dice": "+{count} action dice",
+        "notEarned": "Not earned yet: needs Career Level {level} and {subplots} Subplots completed.",
+        "next": "Next: {title}, at Career Level {level} with {subplots} Subplots completed.",
+        "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
+        "none": "No agents in this world yet."
+      }
     },
     "catalog": {
       "title": "Browse Spycraft",

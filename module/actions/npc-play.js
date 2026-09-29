@@ -19,6 +19,7 @@ import { distanceBetween, rollAttack, standardDamage, weaponsOf } from "./attack
 import { activeCampaign } from "./campaign.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition } from "./conditions.js";
+import { GM_TOOLKIT_TYPE } from "./gm-toolkit.js";
 import { combatantOf } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, actorsInPlay } from "./scene.js";
@@ -141,10 +142,12 @@ async function pickWeapon(actor) {
 
 /**
  * The trainer's name for a command's card: the one set on the sheet, or the user's character.
+ * A GM's character is usually the GM Toolkit, which trains nothing, so it doesn't count.
  * @param {Actor} animal
  * @returns {string}
  */
-const trainerName = (animal) => game.actors.get(animal.system.trainer)?.name ?? game.user.character?.name ?? game.user.name;
+const trainerName = (animal) => game.actors.get(animal.system.trainer)?.name
+	?? (game.user.character?.type === GM_TOOLKIT_TYPE ? null : game.user.character?.name) ?? game.user.name;
 
 /**
  * Give a trained animal a command as its trainer's free action (p448–453):

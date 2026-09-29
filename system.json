@@ -142,7 +142,8 @@
       },
       "organization": {
         "htmlFields": ["notes"]
-      }
+      },
+      "gmToolkit": {}
     },
     "Item": {
       "class": {

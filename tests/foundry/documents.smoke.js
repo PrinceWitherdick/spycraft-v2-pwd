@@ -1,3 +1,4 @@
+import { AGENT_IMAGE } from "../../module/documents/actor.js";
 import { describe, expect, it, makeActor, waitFor } from "./harness.js";
 import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
@@ -31,6 +32,14 @@ describe("documents", () => {
 			await checkSheet(item);
 		});
 	}
+
+	it("a new agent starts with the spy portrait and token; an NPC keeps core's", async () => {
+		const agent = await makeActor("agent");
+		expect(agent.img).toBe(AGENT_IMAGE);
+		expect(agent.prototypeToken.texture.src).toBe(AGENT_IMAGE);
+		const npc = await makeActor("npc");
+		expect(npc.img).toBe(CONST.DEFAULT_TOKEN);
+	});
 
 	it("the agent sheet saves a typed name", async () => {
 		const actor = await makeActor("agent");
