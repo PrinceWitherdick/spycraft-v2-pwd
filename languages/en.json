@@ -5322,6 +5322,33 @@
         "satelliteNetwork": "Reconnaissance requests",
         "trainingGround": "Feat training requests"
       }
+    },
+    "respec": {
+      "button": "Respec ranks",
+      "buttonHint": "Walk through the Career Levels and buy each one's skill ranks again, at the prices of that level's class.",
+      "title": "Respec skill ranks: {name}",
+      "intro": "Each Career Level's skill points buy ranks at its own class's prices: 1 per rank in a class skill, 2 in any other. A skill can hold no more ranks than the level allows. Nothing is saved until you press Save.",
+      "levels": "Career Levels",
+      "step": "Level {step} of {count}",
+      "left": "{count} left",
+      "cost": "Cost",
+      "costHint": "Skill points per rank at this level",
+      "before": "Before",
+      "beforeHint": "Ranks bought at earlier levels",
+      "here": "Bought here",
+      "overspent": "Career Level {level} spends more points than it has.",
+      "overMax": "{skill} has more ranks than a level allows.",
+      "previous": "Previous level",
+      "next": "Next level",
+      "clear": "Clear this level",
+      "clearHint": "Buy nothing at this level, to spend its points afresh.",
+      "startOver": "Start over",
+      "startOverHint": "Undo every change made here.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saveAnyway": "Save anyway?",
+      "saveAnywayText": "Some levels still spend more points than they have, or leave a skill over its limit. The sheet will warn about it. Save anyway?",
+      "levelsChanged": "The agent's Career Levels changed while this was open, so the respec started again from what the agent has now."
     }
   }
 }

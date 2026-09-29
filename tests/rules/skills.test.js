@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distributeRanks, ranksHeld, setRanksAt, spendSkillPoints, spreadRanks } from "../../module/rules/skills.js";
+import { distributeRanks, levelSpending, ranksHeld, setRanksAt, spendSkillPoints, spreadRanks } from "../../module/rules/skills.js";
 
 // Two invented levels: Level 1 with 8 points and Notice as a class skill, Level 2 with 3 and Analysis.
 const LEVELS = [
@@ -34,6 +34,24 @@ describe("ranks bought level by level (p66, p89)", () => {
 		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [5] } }).overMax).toEqual(["notice"]);
 		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [4, 1] } }).overMax).toEqual([]);
 		expect(spendSkillPoints({ levels: LEVELS, bought: { notice: [4, 2] } }).overMax).toEqual(["notice"]);
+	});
+
+	it("sets out one level's spending for a respec", () => {
+		const bought = { notice: [2, 1], analysis: [1, 1], bluff: [] };
+		const second = levelSpending({ levels: LEVELS, bought, index: 1 });
+		// Level 2: Notice 1 × 2 (cross-class there) + Analysis 1 × 1.
+		expect(second).toMatchObject({ budget: 3, spent: 3, remaining: 0 });
+		expect(second.skills.notice).toEqual({ before: 2, here: 1, after: 3, cost: 2, classSkill: false, max: 5, over: false });
+		expect(second.skills.analysis).toMatchObject({ before: 1, here: 1, cost: 1, classSkill: true });
+		expect(second.skills.bluff).toMatchObject({ before: 0, here: 0, after: 0, cost: 2 });
+		const first = levelSpending({ levels: LEVELS, bought: { notice: [5] }, index: 0 });
+		expect(first).toMatchObject({ spent: 5, remaining: 3 });
+		expect(first.skills.notice).toMatchObject({ max: 4, over: true });
+	});
+
+	it("raises a level's rank limit where the origin does (p24–25)", () => {
+		const levels = [{ budget: 8, classSkills: ["notice"], maxBonus: { notice: 2 } }];
+		expect(levelSpending({ levels, bought: { notice: [5] }, index: 0 }).skills.notice).toMatchObject({ max: 6, over: false });
 	});
 
 	it("sets one level's ranks, without trailing zeros", () => {

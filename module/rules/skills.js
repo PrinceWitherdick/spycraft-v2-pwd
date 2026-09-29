@@ -107,6 +107,38 @@ export function spendSkillPoints({ levels, bought }) {
 }
 
 /**
+ * One Career Level's spending, as a respec walks through the levels in turn
+ * (p66, p89): for each skill, the ranks held before the level, those bought
+ * at it, what those cost at its class's prices, and the most it may hold
+ * there; and the level's points spent and left.
+ * @param {object} input
+ * @param {SkillLevel[]} input.levels         One per Career Level, Level 1 first.
+ * @param {Record<string, number[]>} input.bought Ranks bought per skill at each Career Level.
+ * @param {number} input.index                The level's index (Level 1 is 0).
+ * @returns {{
+ *   budget: number, spent: number, remaining: number,
+ *   skills: Record<string, {before: number, here: number, after: number, cost: number, classSkill: boolean, max: number, over: boolean}>
+ * }}
+ */
+export function levelSpending({ levels, bought, index }) {
+	const level = levels[index];
+	const classSkills = new Set(level.classSkills);
+	const skills = {};
+	let spent = 0;
+	for (const [key, perLevel] of Object.entries(bought)) {
+		const list = perLevel ?? [];
+		const before = list.slice(0, index).reduce((sum, ranks) => sum + (ranks || 0), 0);
+		const here = list[index] || 0;
+		const classSkill = classSkills.has(key);
+		const cost = rankCost(classSkill);
+		const max = levelMax(level, index, key);
+		spent += here * cost;
+		skills[key] = { before, here, after: before + here, cost, classSkill, max, over: before + here > max };
+	}
+	return { budget: level.budget, spent, remaining: level.budget - spent, skills };
+}
+
+/**
  * One skill's per-level record with the ranks bought at one Career Level set.
  * @param {number[]} perLevel Ranks bought at each Career Level.
  * @param {number} index      The Career Level's index (Level 1 is 0).

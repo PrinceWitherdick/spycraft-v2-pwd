@@ -113,6 +113,10 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 - Ranks count against the limit of the level they were bought at (that level + 3).
 - The Skills tab chooses the level being spent (the latest by default). Its class ticks and the
   "At CL n" column follow that level. Losing a level drops the ranks it bought.
+- **Respec ranks** (edit mode, `module/apps/RespecApp.js`) walks through the Career Levels one at a
+  time, starting at the level chosen. Each shows the ranks held before it, what it buys at its class's
+  prices, and the limit it had (`levelSpending`). Levels that overspend are marked on the strip of
+  levels. Nothing is saved until Save, which asks first if the plan still overspends or breaks a limit.
 - **Re-spread ranks** (shown when a level overspends or breaks its limit) buys the same totals
   again as cheaply as the levels allow: class-skill ranks first, then cross-class ones where points
   are left. It's meant for agents migrated from flat ranks.

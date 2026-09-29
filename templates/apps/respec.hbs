@@ -1,0 +1,61 @@
+{{!-- Buying each Career Level's skill ranks again, one level at a time (p66, p89). module/apps/RespecApp.js --}}
+<div class="spycraft-respec__body">
+	<p class="hint">{{localize "spycraft.respec.intro"}}</p>
+
+	<nav class="spycraft-respec__levels" aria-label="{{localize 'spycraft.respec.levels'}}">
+		{{#each levels}}
+		<button type="button" class="spycraft-respec__level{{#if current}} is-current{{/if}}{{#if bad}} spycraft-hint--bad{{/if}}"
+			data-action="goToLevel" data-index="{{index}}" data-tooltip="{{tooltip}}" {{#if current}}aria-current="step"{{/if}}>{{label}}</button>
+		{{/each}}
+	</nav>
+
+	<header class="spycraft-respec__header">
+		<h2>{{levelLabel}}</h2>
+		<span class="spycraft-muted">{{stepLine}}</span>
+		<span class="spycraft-respec__points{{#if over}} spycraft-hint--bad{{/if}}">{{pointsLine}} · {{localize "spycraft.respec.left" count=remaining}}</span>
+	</header>
+
+	<div class="spycraft-respec__skills">
+		<table class="spycraft-table">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.agent.skill"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.respec.costHint'}}">{{localize "spycraft.respec.cost"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.respec.beforeHint'}}">{{localize "spycraft.respec.before"}}</th>
+					<th scope="col">{{localize "spycraft.respec.here"}}</th>
+					<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
+					<th scope="col" data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}">{{localize "spycraft.agent.maxRanksShort"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each skills}}
+				<tr class="{{#if classSkill}}spycraft-respec__class-skill{{/if}}">
+					<th scope="row">{{label}}</th>
+					<td data-tooltip="{{#if classSkill}}{{localize 'spycraft.agent.classSkillHint'}}{{else}}{{localize 'spycraft.agent.crossSkillHint'}}{{/if}}">{{cost}}</td>
+					<td>{{before}}</td>
+					<td><input type="number" data-ranks="{{key}}" value="{{here}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.respec.here'}}"></td>
+					<td class="spycraft-strong{{#if bad}} spycraft-hint--bad{{/if}}">{{after}}</td>
+					<td>{{max}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</div>
+
+	{{#if problems.length}}
+	<ul class="spycraft-respec__problems spycraft-hint--bad">
+		{{#each problems}}<li>{{this}}</li>{{/each}}
+	</ul>
+	{{/if}}
+
+	<footer class="spycraft-respec__buttons form-footer">
+		<button type="button" data-action="previousLevel" {{#if first}}disabled{{/if}}><i class="fa-solid fa-arrow-left" inert></i> {{localize "spycraft.respec.previous"}}</button>
+		<button type="button" data-action="clearLevel" data-tooltip="{{localize 'spycraft.respec.clearHint'}}"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.respec.clear"}}</button>
+		<button type="button" data-action="startOver" data-tooltip="{{localize 'spycraft.respec.startOverHint'}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.respec.startOver"}}</button>
+		<button type="button" data-action="nextLevel" {{#if last}}disabled{{/if}}>{{localize "spycraft.respec.next"}} <i class="fa-solid fa-arrow-right" inert></i></button>
+	</footer>
+	<footer class="spycraft-respec__buttons form-footer">
+		<button type="button" data-action="cancel"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.respec.cancel"}}</button>
+		<button type="button" data-action="save"><i class="fa-solid fa-floppy-disk" inert></i> {{localize "spycraft.respec.save"}}</button>
+	</footer>
+</div>
