@@ -4,6 +4,7 @@ import { looksLikeTheRulebook, readerPage, rulebookViewerUrl } from "../rules/ru
 import { EXPECTED_PAGES } from "../rules/book-text.js";
 import { RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { CROSS_REFERENCE_CSS, followedPage, linkCrossReferences } from "./cross-references.js";
 import { canKeepRulebook, hasRulebook, rulebookPath } from "./store.js";
 
 /**
@@ -12,12 +13,14 @@ import { canKeepRulebook, hasRulebook, rulebookPath } from "./store.js";
  */
 const LINK_TARGET_BLANK = 2;
 
+/** What the reader adds to the viewer's own styles. */
+const FRAME_STYLE = "spycraft-reader-style";
+
 /**
  * A rulebook has an outline and thumbnails but no attachments or layers, and
  * sidebar tabs that answer nothing read as broken. Hidden only while the
  * viewer itself disables them, so a PDF that has some keeps them.
  */
-const EMPTY_TABS_STYLE = "spycraft-empty-sidebar-tabs";
 const EMPTY_TABS_CSS = "#viewAttachments[disabled], #viewLayers[disabled] { display: none; }";
 
 /**
@@ -94,21 +97,60 @@ export class BookReader extends SingletonApp {
 	 * bundles, and one step failing shouldn't cost the reader the others.
 	 */
 	#onFrameLoad() {
-		this.#try("tidy the book's sidebar", () => {
+		this.#try("style the PDF viewer", () => {
 			const doc = this.#frame?.contentDocument;
-			if (!doc?.head || doc.getElementById(EMPTY_TABS_STYLE)) return;
+			if (!doc?.head || doc.getElementById(FRAME_STYLE)) return;
 			const style = doc.createElement("style");
-			style.id = EMPTY_TABS_STYLE;
-			style.textContent = EMPTY_TABS_CSS;
+			style.id = FRAME_STYLE;
+			style.textContent = `${EMPTY_TABS_CSS}\n${CROSS_REFERENCE_CSS}`;
 			doc.head.append(style);
 		});
-		this.#try("set up the PDF viewer", () => {
-			const viewer = this.#frame?.contentWindow?.PDFViewerApplication;
-			if (!viewer) return;
-			this.#viewer = viewer;
-			if (viewer.pdfLinkService) viewer.pdfLinkService.externalLinkTarget = LINK_TARGET_BLANK;
-			// The page count is only known once the document itself has loaded.
-			viewer.eventBus?.on("pagesinit", () => this.#try("check the rulebook's edition", () => this.#checkEdition(viewer)));
+		const viewer = this.#frame?.contentWindow?.PDFViewerApplication;
+		if (!viewer) return;
+		this.#viewer = viewer;
+		// Only Firefox holds the frame's load for the viewer to finish setting
+		// up, and until then it has no event bus or link service.
+		Promise.resolve(viewer.initializedPromise).then(() => {
+			if (this.#viewer !== viewer) return;
+			this.#try("set up the PDF viewer", () => {
+				if (viewer.pdfLinkService) viewer.pdfLinkService.externalLinkTarget = LINK_TARGET_BLANK;
+				// The page count is only known once the document itself has loaded.
+				viewer.eventBus?.on("pagesinit", () => this.#try("check the rulebook's edition", () => this.#checkEdition(viewer)));
+			});
+			this.#try("link the book's page references", () => this.#linkCrossReferences(viewer));
+		});
+	}
+
+	/**
+	 * Make the book's "(see page 415)" turn to that page. pdf.js draws each
+	 * page's text layer as it scrolls into view, and a search rewrites the runs
+	 * it highlights, so both are linked again afterwards. A search's own
+	 * listener runs after this one, hence the wait.
+	 * @param {object} viewer
+	 */
+	#linkCrossReferences(viewer) {
+		const doc = this.#frame?.contentDocument;
+		if (!doc || !viewer.eventBus) return;
+		const link = (layer) => {
+			if (!layer) return;
+			this.#try("link the book's page references", () => linkCrossReferences(layer, {
+				pages: Number(viewer.pagesCount) || 0,
+				title: (page) => t("spycraft.rulebook.turnToPage", { page })
+			}));
+		};
+		viewer.eventBus.on("textlayerrendered", ({ source }) => link(source?.div?.querySelector(".textLayer")));
+		const linkAll = () => doc.querySelectorAll(".textLayer").forEach(link);
+		// One page's matches changed, or every page's when pageIndex is -1.
+		viewer.eventBus.on("updatetextlayermatches", ({ pageIndex }) => setTimeout(() => {
+			if (pageIndex === -1) linkAll();
+			else link(doc.querySelector(`.page[data-page-number="${pageIndex + 1}"] .textLayer`));
+		}));
+		linkAll();
+		doc.addEventListener("click", (event) => {
+			const page = followedPage(event);
+			if (!page) return;
+			event.preventDefault();
+			this.goToPage(page);
 		});
 	}
 

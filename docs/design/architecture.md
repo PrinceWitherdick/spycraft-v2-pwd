@@ -1733,6 +1733,9 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   file the GC picked is theirs to replace. Each copy is saved with a `?v=` version, so the setting
   changes even though the name doesn't, and browsers don't serve the old file from cache.
   `BookReader` is an iframe onto Foundry's bundled `scripts/pdfjs/web/viewer.html`, so the outline,
-  search and links are the viewer's own. It never re-renders, and it reopens after a reload. An open
-  reader follows the setting on every GC's screen (`followRulebook`): it reloads on a new file and
-  closes when the book is forgotten.
+  search and links are the viewer's own. The book's "(see page 415)" cross-references, and every page
+  number in its index (PDF pages 472–477, second printing only), become links in pdf.js's text layer
+  as each page draws (`module/rulebook/cross-references.js`, matched by `crossReferences` and
+  `indexReferences`), and turn to the printed page + 2. It never re-renders, and it reopens after a
+  reload. An open reader follows the setting on every GC's screen (`followRulebook`): it reloads on
+  a new file and closes when the book is forgotten.

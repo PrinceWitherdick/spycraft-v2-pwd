@@ -7,23 +7,32 @@
 import { ASSIGNED_FLAG, GM_TOOLKIT_TYPE, assignGmToolkit, theGmToolkit } from "../../module/actions/gm-toolkit.js";
 import { TOOLKIT_MACRO_FLAG, TOOLKIT_SLOT } from "../../module/actions/toolkit-macro.js";
 import { isOwnCopy, keepRulebook } from "../../module/rulebook/store.js";
+import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
+import { INDEX_PAGES } from "../../module/rules/rulebook.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change, find, openWindow, setSetting, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /**
- * A one-page PDF, written out here so the test needs no file. It's the smallest a
- * PDF can be and still open: a catalog, a page tree and one blank page, with the
- * byte offsets its cross-reference table needs worked out as it's built.
+ * A PDF written out here so the test needs no file. It's about the smallest a PDF
+ * can be and still open: a catalog, a page tree, a font and the pages, each with a
+ * line of text or none, and the byte offsets its cross-reference table needs
+ * worked out as it's built.
+ * @param {string[]} [pages] Each page's line, ASCII without parentheses.
  * @returns {File}
  */
-function blankPdf() {
+function blankPdf(pages = [""]) {
 	const objects = [
 		"<< /Type /Catalog /Pages 2 0 R >>",
-		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>"
+		`<< /Type /Pages /Kids [${pages.map((_, index) => `${4 + index * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
 	];
+	for (const [index, line] of pages.entries()) {
+		const content = line ? `BT /F1 12 Tf 20 100 Td (${line}) Tj ET` : "";
+		objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`);
+		objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+	}
 	let body = "%PDF-1.4\n";
 	const offsets = objects.map((object, index) => {
 		const at = body.length;
@@ -42,6 +51,29 @@ async function openToolkit() {
 	const sheet = await game.system.api.openGmToolkit();
 	await waitFor(() => sheet?.rendered && sheet.element?.isConnected, { message: "the toolkit's sheet" });
 	return sheet;
+}
+
+/**
+ * Keep a PDF as the world's book and open it in the reader.
+ * @param {string[]} pages Each page's line, as `blankPdf` takes them.
+ */
+async function readBook(pages) {
+	await keepRulebook(blankPdf(pages));
+	const reader = game.system.api.openRulebook();
+	await openWindow(`${SYSTEM_ID}-rulebook`);
+	const frame = find(reader, "iframe");
+	const viewer = await waitFor(() => {
+		const app = frame.contentWindow?.PDFViewerApplication;
+		// Until its first view is set, the viewer may yet put itself back on page 1.
+		return Number(app?.pagesCount) === pages.length && app.isInitialViewSet ? app : null;
+	}, { message: "the PDF open in the viewer", timeout: 20_000 });
+	return { reader, frame, viewer };
+}
+
+/** Forget the world's book, which closes the reader. */
+async function forgetBook(reader) {
+	await setSetting("rulebookPdf", "");
+	await waitFor(() => !reader.rendered, { message: "the reader closed" });
 }
 
 describe("gm-toolkit", () => {
@@ -201,5 +233,43 @@ describe("gm-toolkit", () => {
 		stage("forgetting the book closes the reader");
 		await setSetting("rulebookPdf", "");
 		await waitFor(() => !reader.rendered, { message: "the reader closed" });
+	});
+
+	it("the book's page references turn the reader to the page, two on", async () => {
+		// Printed page 1 is the PDF's third.
+		const { reader, frame, viewer } = await readBook(["Cover rules: see page 1.", "", ""]);
+		const link = await waitFor(() => frame.contentDocument.querySelector(".textLayer .spycraft-page-link"), { message: "the page reference as a link" });
+		expect(link.textContent, "the words linked").toBe("1");
+		expect(link.dataset.page, "the PDF page it turns to").toBe("3");
+
+		stage("a search highlighting its words keeps the link");
+		viewer.eventBus.dispatch("find", { source: null, type: "", query: "see page", caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: false, matchDiacritics: false });
+		const layer = frame.contentDocument.querySelector(".textLayer");
+		await waitFor(() => layer.querySelector(".highlight"), { message: "the search's highlight" });
+		const again = await waitFor(() => layer.querySelector(".spycraft-page-link"), { message: "the link after the search" });
+
+		stage("follow it");
+		again.click();
+		await waitFor(() => viewer.page === 3, { message: "the reader on page 3" });
+		await forgetBook(reader);
+	});
+
+	it("the index's page numbers turn the reader to the page, two on", async () => {
+		// The index is read only in a PDF as long as the second printing.
+		const pages = Array.from({ length: EXPECTED_PAGES }, () => "");
+		pages[INDEX_PAGES.first - 1] = "Cover rules . . . . . . 1, 2";
+		const { reader, frame, viewer } = await readBook(pages);
+		viewer.page = INDEX_PAGES.first;
+		const layer = `.page[data-page-number="${INDEX_PAGES.first}"] .textLayer`;
+		const links = await waitFor(() => {
+			const found = [...frame.contentDocument.querySelectorAll(`${layer} .spycraft-page-link`)];
+			return found.length === 2 ? found : null;
+		}, { message: "the index entry's page numbers as links", timeout: 20_000 });
+		expect(links.map((link) => link.textContent), "the words linked").toEqual(["1", "2"]);
+
+		stage("follow one");
+		links[1].click();
+		await waitFor(() => viewer.page === 4, { message: "the reader on page 4" });
+		await forgetBook(reader);
 	});
 });

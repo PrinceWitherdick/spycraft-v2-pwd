@@ -5180,6 +5180,7 @@
       "copyFailed": "Couldn't copy the rulebook into the Data folder.",
       "notPdf": "That file doesn't look like a PDF. The reader will try it anyway.",
       "otherEdition": "This PDF has {pages} pages; the second printing has {expected}. Page numbers in this system may land on the wrong page.",
+      "turnToPage": "Turn to page {page}",
       "setup": {
         "title": "Rulebook PDF",
         "intro": "Choose your own copy of the Spycraft 2.0 Rulebook, and the GC Toolkit's book button opens it in Foundry's PDF viewer, with its outline and search.",
