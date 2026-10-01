@@ -1666,11 +1666,22 @@ already reads a PDF the GC picked on the server.
     text is used. A heading's text runs to the next heading as large, or, when it's a category found
     by a looser name ("Computers", "Missile Launchers"), to its first lead-in; a lead-in's runs to
     the next lead-in outside its own bulleted list.
+  - `abilityTexts` finds each class ability's own text, stage by stage ("Fortunes of War I", "…
+    II"). A class's abilities are the lead-ins from its "Core Ability" heading to the next class's.
+    Its name and requirements are in a box read after them, so its heading can't mark where they
+    start. Where columns are read out of order, a class's last abilities come after the next
+    class's heading (the Intruder's, p41). An ability missing from a class's own section is taken
+    from the next one, unless another class named it there. Table rows (set smaller) are dropped,
+    and a sidebar (read back at the top of an earlier column) ends the text. On the second printing
+    it finds every ability of all 30 classes.
+  - `abilityLayout` sets an ability's opening sentence apart as flavor, but only when it has no
+    number in it. Sentences like "At Level 4, you gain…" are rules, and on the second printing every
+    rules opening has a number.
   - `paintedImages` places each picture a page paints from pdf.js's operator list, and
     `portraitFor` picks a class's portrait (see below).
 - `module/importer/` checks the page count (502) and three landmark captions, then reads all the
   pages (a few seconds). It saves each class's portrait to `Data/spycraft-v2-pwd-book/art/` and
-  `{entries: {"<pack>.<id>": {page, text, art?}}}` as `Data/spycraft-v2-pwd-book/book-text.json`,
+  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}}` as `Data/spycraft-v2-pwd-book/book-text.json`,
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
 - `SpycraftItemSheet` shows an entry's text, and its picture, under "From the book", found through
@@ -1692,6 +1703,12 @@ its opening pages (p32–53), and each expert class a small portrait beside its 
 (p67–86). `portraitFor` takes the largest picture on the class's page, or the page after, that
 belongs to that page alone and is placed 90–300 points wide and about as tall as wide or taller;
 on the second printing that gives the right picture for all 30 classes.
+
+The record sheet (p501) is drawn, not a picture, so its logo can't be lifted out. The importer
+draws the corner it's in (`RECORD_LOGO`, a box in points) onto a canvas with pdf.js, `clearPaper`
+makes the white paper around it transparent, and it's saved as `art/record-logo.webp`. The
+`recordLogo` world setting points at it, and the agent sheet's header (Modern and Classic) shows it
+in a fourth column. Before an import the header keeps its three columns.
 
 Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.

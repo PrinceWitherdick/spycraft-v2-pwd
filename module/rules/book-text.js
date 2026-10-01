@@ -186,6 +186,7 @@ const joinPieces = (pieces) => pieces.map((item) => item.str).join("").replace(/
  */
 function leadIn(pieces, body, bodySize) {
 	const run = [];
+	let quote = null;
 	for (const item of pieces) {
 		if (!item.str.trim()) {
 			if (run.length) run.push(item);
@@ -193,17 +194,25 @@ function leadIn(pieces, body, bodySize) {
 		}
 		// A bullet before it is set smaller, in a font of its own.
 		if (!run.length && BULLET.test(item.str)) continue;
+		// An opening quote is in the body's (“Any Time, Any Place”, p75).
+		if (!run.length && !quote && OPEN_QUOTE.test(item.str)) {
+			quote = item;
+			continue;
+		}
 		// The run is one font: the words after it may be in a body font variant.
 		if (item.fontName === body || Math.abs(item.height - bodySize) > 1 || (run.length && item.fontName !== run[0].fontName)) break;
 		run.push(item);
 		if (item.str.trim().endsWith(":")) break;
 	}
-	const text = joinPieces(run);
+	const text = joinPieces(quote && run.length ? [quote, ...run] : run);
 	return text.endsWith(":") && text.length > 1 ? text.slice(0, -1).trim() : null;
 }
 
 /** A list bullet on its own. */
 const BULLET = /^\s*[•●▪■*–-]\s*$/;
+
+/** An opening quote on its own. */
+const OPEN_QUOTE = /^\s*[“"]\s*$/;
 
 /** A line opening with a list bullet. */
 const BULLET_START = /^[•●▪■]\s/;
@@ -259,7 +268,8 @@ export function pageStarts(page, lines) {
 		} else if (line.lead) {
 			const above = lines[index - 1];
 			// Text set around a picture can start each line a little further left or right.
-			const wrapped = above?.bold && Math.abs(above.x - line.x) <= 24 && above.y - line.y > 0 && above.y - line.y < line.size * 2;
+			// A line that ends a sentence is a note in italics, not a name's first line (p85).
+			const wrapped = above?.bold && !/[.!?]$/.test(above.text) && Math.abs(above.x - line.x) <= 24 && above.y - line.y > 0 && above.y - line.y < line.size * 2;
 			const name = wrapped ? `${above.text} ${line.lead}` : line.lead;
 			starts.push({
 				page, line: index, lines: 1, kind: "lead", size: line.size, name, key: normalizeName(name),
@@ -281,10 +291,17 @@ export function linesToText(lines) {
 	let previous = null;
 	// A bulleted paragraph's lines after its first hang indented.
 	let bulleted = false;
-	for (const line of lines) {
+	for (const [index, line] of lines.entries()) {
 		const bullet = line.bullet || BULLET_START.test(line.text);
-		const newParagraph = !previous || bullet || line.lead || line.heading || previous.heading
-			|| (line.x > previous.x + 4 && !bulleted) || line.y > previous.y + 30;
+		// At the top of another column or page, a paragraph's first line is indented past the line after it;
+		// with no line after it there, a paragraph that ended a sentence is taken to have ended.
+		const next = lines[index + 1];
+		const jumped = previous && (line.y > previous.y + 30 || Math.abs(line.x - previous.x) > COLUMN_GAP);
+		const below = next && next.y < line.y && Math.abs(next.x - line.x) <= COLUMN_GAP;
+		const indented = jumped
+			? (below ? line.x > next.x + 4 : /[.!?:”"]$/.test(paragraphs.at(-1)))
+			: line.x > previous?.x + 4 && !bulleted;
+		const newParagraph = !previous || bullet || line.lead || line.heading || previous.heading || indented;
 		if (newParagraph) bulleted = bullet;
 		if (newParagraph) paragraphs.push(line.text);
 		else {
@@ -305,6 +322,7 @@ export function linesToText(lines) {
  * @property {number} page   The page the entry cites.
  * @property {string} [type] Its item type; ammunition is described by its kind alone.
  * @property {string[]} [aliases] Other names it may be printed under.
+ * @property {string[]} [abilities] A class's ability names, whose own text is found too (abilityTexts).
  */
 
 /**
@@ -373,6 +391,15 @@ export function nameWords(text) {
 }
 
 /**
+ * An ability's name as printed, without its stage or note: "Fortunes of War
+ * II" is "Fortunes of War", and "Behind the Scenes I (city)" is "Behind the
+ * Scenes".
+ * @param {string} name
+ * @returns {string}
+ */
+const abilityName = (name) => normalizeName(String(name).replace(/\s*\([^)]*\)\s*$/, "").replace(ROMAN_END, ""));
+
+/**
  * The keys a start can be found by: its name; its bracketed note too, when
  * one of the two is an abbreviation ("High Explosive Anti-Tank (HEAT)",
  * "WP (White Phosphorus)"); its name without a closing stage range
@@ -386,7 +413,7 @@ export function startKeys(start) {
 	const keys = [];
 	for (const name of names) {
 		const bracketed = String(name).match(/^(.*?)\s*\(([^()]*)\)\s*$/);
-		keys.push(normalizeName(name), normalizeName(String(name).replace(/\s*\([^)]*\)\s*$/, "").replace(ROMAN_END, "")));
+		keys.push(normalizeName(name), abilityName(name));
 		if (bracketed && (ABBREVIATION.test(bracketed[1]) || ABBREVIATION.test(bracketed[2]))) keys.push(normalizeName(bracketed[2]));
 	}
 	return [...new Set(keys)].filter(Boolean);
@@ -596,10 +623,123 @@ export function findEntries(pages, entries) {
 		const best = listItem(starts, nearest, entry.name) ?? nearest;
 		// A heading found by a looser name is a category's ("Computers", "Missile Launchers"): only its opening words are about the entry.
 		const text = entryText(pages, starts, best, !exact);
-		if (text) found[entry.key] = { page: starts[best].page, text };
-		else missing.push(entry.key);
+		if (!text) {
+			missing.push(entry.key);
+			continue;
+		}
+		found[entry.key] = { page: starts[best].page, text };
 	}
+	const classes = entries.filter((entry) => entry.abilities?.length && found[entry.key]);
+	for (const [key, abilities] of Object.entries(abilityTexts(pages, starts, classes))) found[key].abilities = abilities;
 	return { found, missing };
+}
+
+/** Pages a class's abilities may run on to past its "Core Ability" heading: a core class's take up to 3 (p32–53). */
+const CLASS_PAGES = 3;
+
+/** The heading every class's abilities start under. */
+const CORE_ABILITY = normalizeName("Core Ability");
+
+/**
+ * The lead-ins under each "Core Ability" heading, up to the next one.
+ * @param {Start[]} starts
+ * @returns {{page: number, leads: number[]}[]}
+ */
+function coreSections(starts) {
+	const sections = [];
+	for (const [index, start] of starts.entries()) {
+		if (start.key === CORE_ABILITY) sections.push({ page: start.page, leads: [] });
+		else if (sections.length && start.kind === "lead" && !start.sub && start.page <= sections.at(-1).page + CLASS_PAGES) sections.at(-1).leads.push(index);
+	}
+	return sections;
+}
+
+/**
+ * Each class's abilities in the book's words. A class's abilities are bold
+ * lead-ins from its "Core Ability" heading to the next class's; its name and
+ * requirements are in a box read after them, so its own heading can't mark
+ * where they start. The section near the page a class cites that names the
+ * most of its abilities is its own. Where the page's columns are read out of
+ * order, a class's last abilities come after the next class's heading
+ * (the Intruder's, p41), so an ability missing from its own section is taken
+ * from the next, when no other class named it there. A staged ability has a
+ * lead-in for each stage ("Fortunes of War I", "Fortunes of War II").
+ * @param {Map<number, Line[]>} pages
+ * @param {Start[]} starts
+ * @param {EntryWanted[]} classes Entries with their ability names.
+ * @returns {Record<string, Record<string, {name: string, text: string}[]>>} By entry key, then ability name: each stage's printed name and text, in order.
+ */
+export function abilityTexts(pages, starts, classes) {
+	const sections = coreSections(starts);
+	const chosen = classes.map((entry) => {
+		const wanted = new Map(entry.abilities.map((name) => [abilityName(name), name]));
+		const named = (index) => wanted.has(abilityName(starts[index].name));
+		let best = null;
+		let most = 0;
+		for (const [index, section] of sections.entries()) {
+			if (section.page < entry.page - 1 || section.page > entry.page + CLASS_PAGES) continue;
+			const count = section.leads.filter(named).length;
+			if (count > most) [best, most] = [index, count];
+		}
+		// With no section of its own, a class has none to spill over from either.
+		if (best === null) return { entry, wanted, named, leads: [], next: undefined };
+		return { entry, wanted, named, leads: sections[best].leads.filter(named), next: sections[best + 1] };
+	});
+	const claimed = new Set(chosen.flatMap(({ leads }) => leads));
+
+	const result = {};
+	for (const { entry, wanted, named, leads, next } of chosen) {
+		const own = new Set(leads.map((index) => abilityName(starts[index].name)));
+		const spilled = (next?.leads ?? []).filter((index) => !claimed.has(index) && named(index) && !own.has(abilityName(starts[index].name)));
+		const found = {};
+		const seen = new Set();
+		for (const index of [...leads, ...spilled]) {
+			const start = starts[index];
+			if (seen.has(start.key)) continue;
+			seen.add(start.key);
+			const text = entryText(pages, starts, index, false, true);
+			if (text) (found[wanted.get(abilityName(start.name))] ??= []).push({ name: start.name, text });
+		}
+		result[entry.key] = found;
+	}
+	return result;
+}
+
+/**
+ * A text's first sentence and the rest.
+ * @param {string} text
+ * @returns {[string, string]}
+ */
+function firstSentence(text) {
+	const match = /^(.+?[.!?][”"’]?)\s+(?=[A-Z“"(])/.exec(text);
+	return match ? [match[1], text.slice(match[0].length)] : [text, ""];
+}
+
+/**
+ * A class ability's book text laid out for a sheet. Most abilities open with
+ * a sentence on what the ability is like ("You're at home in armor."), which
+ * becomes the flavor; one that opens with its rules ("At Level 4, you gain a
+ * +1 bonus…") has none, and such an opening always has a number in it. Each
+ * paragraph follows, a stage after the first under its printed name.
+ * @param {{name: string, text: string}[]} stages As abilityTexts finds them.
+ * @returns {{flavor: string, paragraphs: {label: string, text: string}[]}}
+ */
+export function abilityLayout(stages) {
+	let flavor = "";
+	const paragraphs = [];
+	for (const [index, stage] of (stages ?? []).entries()) {
+		const parts = String(stage.text ?? "").split(/\n{2,}/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
+		if (index === 0 && parts.length) {
+			const [first, rest] = firstSentence(parts[0]);
+			if (!/\d/.test(first) && (rest || parts.length > 1)) {
+				flavor = first;
+				if (rest) parts[0] = rest;
+				else parts.shift();
+			}
+		}
+		parts.forEach((text, part) => paragraphs.push({ label: index > 0 && part === 0 ? stage.name : "", text }));
+	}
+	return { flavor, paragraphs };
 }
 
 /**
@@ -636,13 +776,14 @@ function fuzzyCandidates(starts, words, names, page) {
  * @param {Start[]} starts In page and line order.
  * @param {number} index
  * @param {boolean} [intro] A heading's text stops at its first lead-in too.
+ * @param {boolean} [flow]  Keep to the text's own column flow (inFlow).
  * @returns {string}
  */
-function entryText(pages, starts, index, intro = false) {
+function entryText(pages, starts, index, intro = false, flow = false) {
 	const from = starts[index];
 	const stops = (next) => ends(from, next) || (intro && from.kind === "heading" && !next.sub);
 	const stop = starts.slice(index + 1).find((next) => stops(next) && next.page <= from.page + MAX_EXTRA_PAGES);
-	const lines = [];
+	let lines = [];
 	for (let page = from.page; page <= from.page + MAX_EXTRA_PAGES; page++) {
 		const onPage = pages.get(page);
 		if (!onPage) break;
@@ -650,15 +791,39 @@ function entryText(pages, starts, index, intro = false) {
 		const first = page === from.page ? from.line + (from.kind === "heading" ? from.lines : 0) : 0;
 		// A wrapped lead-in's name starts on the line above it.
 		const last = stop && stop.page === page ? stop.line - (stop.short ? 1 : 0) : onPage.length;
-		lines.push(...onPage.slice(first, last));
+		lines.push(...onPage.slice(first, last).map((line) => (flow ? { ...line, page } : line)));
 		if (stop && stop.page === page) break;
 	}
+	if (flow) lines = inFlow(lines, from.size);
 	if (from.kind === "lead" && lines.length) {
 		lines[0] = { ...lines[0], text: lines[0].text.slice(lines[0].text.indexOf(":") + 1).trim(), lead: null };
 	}
 	const text = linesToText(lines.filter((line) => line.text));
 	return text.length > MAX_ENTRY_CHARS ? `${text.slice(0, MAX_ENTRY_CHARS).replace(/\s+\S*$/, "")} …` : text;
 }
+
+/**
+ * Lines of running text, without what's printed among them: a table's lines
+ * are set smaller, and are dropped; a sidebar is read after the columns it
+ * sits beside, back at the top of an earlier column on the same page, and
+ * ends the text (the Brawler's table and the Pointman's sidebar, p67 and p43).
+ * @param {(Line & {page: number})[]} lines
+ * @param {number} size The text's size.
+ * @returns {Line[]}
+ */
+function inFlow(lines, size) {
+	const kept = [];
+	for (const line of lines) {
+		if (line.size < size - 0.4) continue;
+		const previous = kept.at(-1);
+		if (previous && line.page === previous.page && line.x < previous.x - COLUMN_GAP && line.y > previous.y) break;
+		kept.push(line);
+	}
+	return kept;
+}
+
+/** Far enough left of the line before, in points, that a line is in an earlier column (they're about 240 apart). */
+const COLUMN_GAP = 120;
 
 /**
  * Whether the landmark captions are where they should be.
@@ -822,4 +987,59 @@ export function rgbaPixels({ width, height, data, kind }) {
 		out[pixel * 4 + 3] = 255;
 	}
 	return out;
+}
+
+/*
+ * The record sheet's logo, for the agent sheet's header. The record sheet
+ * (p501, printed p499) is drawn, not a picture, so the importer draws this
+ * corner of the page rather than lifting a picture out of it.
+ */
+
+/** Where the logo is: the page, and the box in points from the top left: [left, top, width, height]. */
+export const RECORD_LOGO = Object.freeze({ page: 501, box: Object.freeze([445, 11, 113, 61]), scale: 4 });
+
+/** A channel at least this light counts as the page's paper. */
+const PAPER = 200;
+
+/**
+ * Clear the paper around a drawing: every light pixel reachable from the
+ * edge without crossing ink turns transparent, the palest wholly. Light
+ * pixels the ink encloses, like the white inside a letter, are kept.
+ * @param {Uint8ClampedArray} pixels  RGBA, changed in place.
+ * @param {number} width
+ * @param {number} height
+ * @returns {Uint8ClampedArray} The same pixels.
+ */
+export function clearPaper(pixels, width, height) {
+	const lightness = (index) => Math.min(pixels[index * 4], pixels[index * 4 + 1], pixels[index * 4 + 2]);
+	const seen = new Uint8Array(width * height);
+	const stack = [];
+	const visit = (x, y) => {
+		if (x < 0 || y < 0 || x >= width || y >= height) return;
+		const index = y * width + x;
+		if (seen[index] || lightness(index) < PAPER) return;
+		seen[index] = 1;
+		stack.push(index);
+	};
+	for (let x = 0; x < width; x++) {
+		visit(x, 0);
+		visit(x, height - 1);
+	}
+	for (let y = 0; y < height; y++) {
+		visit(0, y);
+		visit(width - 1, y);
+	}
+	while (stack.length) {
+		const index = stack.pop();
+		// Paper fades out entirely; the lightest of the ink's soft edge fades in step with how pale it is.
+		const alpha = Math.round((255 - lightness(index)) * (255 / (255 - PAPER)));
+		pixels[index * 4 + 3] = Math.min(pixels[index * 4 + 3], alpha < 40 ? 0 : alpha);
+		const x = index % width;
+		const y = (index - x) / width;
+		visit(x + 1, y);
+		visit(x - 1, y);
+		visit(x, y + 1);
+		visit(x, y - 1);
+	}
+	return pixels;
 }

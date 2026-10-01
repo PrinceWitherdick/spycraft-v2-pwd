@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+	abilityLayout,
+	clearPaper,
+	RECORD_LOGO,
 	findEntries,
 	linesToText,
 	missingLandmarks,
@@ -290,5 +293,151 @@ describe("helpers", () => {
 
 	it("checks the landmarks", () => {
 		expect(missingLandmarks(new Map([[29, [{ text: "Table 1.3: made up" }]]]))).toEqual([442, 459]);
+	});
+});
+
+// Two made-up classes, set as the book sets its classes: abilities as bold lead-ins under a
+// "Core Ability" heading, the class's name in a box read after them, a table and an aside
+// among the columns, and the first class's last ability read after the second's heading.
+const TINKERER = page([
+	["CORE ABILITY", { x: 60, y: 700, h: 12, font: "display", eol: true }],
+	["Handy:", { x: 60, y: 688, font: "bold" }],
+	[" You like tools. At Level 1, you gain a +1 bonus", { x: 90, y: 688, eol: true }],
+	["with repair checks.", { x: 51, y: 677, eol: true }],
+	["CLASS ABILITIES", { x: 60, y: 660, h: 12, font: "display", eol: true }],
+	["Gadgeteer I:", { x: 60, y: 648, font: "bold" }],
+	[" You build odd things. At Level 2, you build 1", { x: 115, y: 648, eol: true }],
+	["gadget each mission, and", { x: 51, y: 637, eol: true }],
+	["Table 9.1: The Tinkerer", { x: 60, y: 600, h: 7, font: "caption", eol: true }],
+	["1 +1 +0 Handy", { x: 60, y: 590, h: 7.5, eol: true }],
+	["each one breaks after 1 use.", { x: 291, y: 500, eol: true }],
+	["Gadgeteer II:", { x: 300, y: 489, font: "bold" }],
+	[" At Level 5, you build 2 gadgets each mission.", { x: 360, y: 489, eol: true }],
+	["A MADE-UP ASIDE", { x: 60, y: 560, h: 8, font: "side", eol: true }],
+	["Asides sit in boxes of their own beside the columns.", { x: 60, y: 549, eol: true }],
+	["TINKERER", { x: 300, y: 300, h: 19, font: "display", eol: true }],
+	["A class that builds gadgets.", { x: 300, y: 280, eol: true }]
+]);
+
+const JUGGLER = page([
+	["CORE ABILITY", { x: 60, y: 700, h: 12, font: "display", eol: true }],
+	["Toss:", { x: 60, y: 688, font: "bold" }],
+	[" At Level 1, you may keep 3 things in the air at once.", { x: 85, y: 688, eol: true }],
+	["Bonus Feat:", { x: 60, y: 677, font: "bold" }],
+	[" At Level 2, you gain 1 more feat of your choice.", { x: 115, y: 677, eol: true }],
+	["“", { x: 60, y: 666 }],
+	["Catch Me!”:", { x: 64, y: 666, font: "bold" }],
+	[" You never drop anything. At Level 3, you catch", { x: 115, y: 666, eol: true }],
+	["whatever falls near you.", { x: 51, y: 655, eol: true }],
+	["See the made-up rules on catching.", { x: 60, y: 644, font: "italic", eol: true }],
+	["Tinker's Luck:", { x: 60, y: 633, font: "bold" }],
+	[" Luck favors you. At Level 9, you may reroll 1 die.", { x: 130, y: 633, eol: true }],
+	["JUGGLER", { x: 300, y: 300, h: 19, font: "display", eol: true }],
+	["A class that keeps things aloft.", { x: 300, y: 280, eol: true }]
+]);
+
+describe("class abilities", () => {
+	const pages = new Map([[60, pageLines(TINKERER)], [61, pageLines(JUGGLER)]]);
+	const { found } = findEntries(pages, [
+		{ key: "classes.t", name: "Tinkerer", page: 60, abilities: ["Handy", "Gadgeteer", "Bonus Feat", "Tinker's Luck"] },
+		{ key: "classes.j", name: "Juggler", page: 61, abilities: ["Toss", "Bonus Feat", "\"Catch Me!\""] }
+	]);
+
+	it("finds each ability's stages under its class's core ability, past a table and short of an aside", () => {
+		expect(found["classes.t"].abilities).toEqual({
+			Handy: [{ name: "Handy", text: "You like tools. At Level 1, you gain a +1 bonus with repair checks." }],
+			Gadgeteer: [
+				{ name: "Gadgeteer I", text: "You build odd things. At Level 2, you build 1 gadget each mission, and each one breaks after 1 use." },
+				{ name: "Gadgeteer II", text: "At Level 5, you build 2 gadgets each mission." }
+			],
+			"Tinker's Luck": [{ name: "Tinker's Luck", text: "Luck favors you. At Level 9, you may reroll 1 die." }]
+		});
+	});
+
+	it("leaves an ability another class names where it's printed", () => {
+		expect(found["classes.j"].abilities).toEqual({
+			Toss: [{ name: "Toss", text: "At Level 1, you may keep 3 things in the air at once." }],
+			"Bonus Feat": [{ name: "Bonus Feat", text: "At Level 2, you gain 1 more feat of your choice." }],
+			"\"Catch Me!\"": [{ name: "“Catch Me!”", text: "You never drop anything. At Level 3, you catch whatever falls near you.\n\nSee the made-up rules on catching." }]
+		});
+	});
+
+	it("takes nothing from another class's section when none is near a class's page", () => {
+		const loner = page([
+			["LONER", { x: 300, y: 300, h: 19, font: "display", eol: true }],
+			["A class whose abilities weren't found.", { x: 300, y: 280, eol: true }]
+		]);
+		const { found: far } = findEntries(new Map([...pages, [90, pageLines(loner)]]), [
+			{ key: "classes.l", name: "Loner", page: 90, abilities: ["Tinker's Luck"] }
+		]);
+		expect(far["classes.l"].abilities).toEqual({});
+	});
+
+	it("sets an opening sentence with no number in it apart as flavor", () => {
+		expect(abilityLayout(found["classes.t"].abilities.Gadgeteer)).toEqual({
+			flavor: "You build odd things.",
+			paragraphs: [
+				{ label: "", text: "At Level 2, you build 1 gadget each mission, and each one breaks after 1 use." },
+				{ label: "Gadgeteer II", text: "At Level 5, you build 2 gadgets each mission." }
+			]
+		});
+		expect(abilityLayout([{ name: "Toss", text: "At Level 1, you toss. You catch too." }]).flavor).toBe("");
+		expect(abilityLayout([{ name: "Lucky", text: "You're lucky." }])).toEqual({ flavor: "", paragraphs: [{ label: "", text: "You're lucky." }] });
+		expect(abilityLayout([{ name: "Lucky", text: "You're lucky.\n\nAt Level 9, you reroll." }])).toEqual({
+			flavor: "You're lucky.", paragraphs: [{ label: "", text: "At Level 9, you reroll." }]
+		});
+	});
+
+	it("carries a sentence on across a column, and starts an indented paragraph there", () => {
+		expect(linesToText([
+			{ text: "A sentence broken", x: 51, y: 100 },
+			{ text: "across columns.", x: 291, y: 700 },
+			{ text: "More.", x: 291, y: 689 }
+		])).toBe("A sentence broken across columns. More.");
+		expect(linesToText([
+			{ text: "One paragraph ends.", x: 51, y: 100 },
+			{ text: "Another starts", x: 300, y: 700 },
+			{ text: "and goes on.", x: 291, y: 689 }
+		])).toBe("One paragraph ends.\n\nAnother starts and goes on.");
+	});
+});
+
+describe("clearPaper", () => {
+	// A 5x5 drawing: white paper, a black ring, and white inside it.
+	const WHITE = [255, 255, 255, 255];
+	const INK = [0, 0, 0, 255];
+	const drawing = () => {
+		const pixels = new Uint8ClampedArray(5 * 5 * 4);
+		for (let y = 0; y < 5; y++) {
+			for (let x = 0; x < 5; x++) {
+				const ring = x >= 1 && x <= 3 && y >= 1 && y <= 3 && !(x === 2 && y === 2);
+				pixels.set(ring ? INK : WHITE, (y * 5 + x) * 4);
+			}
+		}
+		return pixels;
+	};
+	const alpha = (pixels, x, y) => pixels[(y * 5 + x) * 4 + 3];
+
+	it("clears the paper around the ink but keeps the white it encloses", () => {
+		const pixels = clearPaper(drawing(), 5, 5);
+		expect(alpha(pixels, 0, 0)).toBe(0);
+		expect(alpha(pixels, 4, 2)).toBe(0);
+		expect(alpha(pixels, 1, 1)).toBe(255);
+		expect(alpha(pixels, 2, 2)).toBe(255);
+	});
+
+	it("fades the pale edge of the ink rather than cutting it off", () => {
+		const pixels = drawing();
+		pixels.set([220, 220, 220, 255], (2 * 5 + 0) * 4);
+		clearPaper(pixels, 5, 5);
+		expect(alpha(pixels, 0, 2)).toBeGreaterThan(0);
+		expect(alpha(pixels, 0, 2)).toBeLessThan(255);
+	});
+
+	it("draws the logo from the record sheet's page, inside the page", () => {
+		const [left, top, width, height] = RECORD_LOGO.box;
+		expect(RECORD_LOGO.page).toBe(501);
+		expect(left + width).toBeLessThanOrEqual(609);
+		expect(top + height).toBeLessThanOrEqual(782);
 	});
 });

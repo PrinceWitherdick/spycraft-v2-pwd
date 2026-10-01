@@ -46,7 +46,7 @@ Two more things are off limits for practical reasons, not license ones:
 | Mechanics: numbers, tables, prerequisites, formulas, check data | Committed as data (`packs/src/`, `module/rules/`) |
 | Short functional rules text describing what a feat or ability *does* | Committed, rewritten in our own words where practical |
 | Flavor text, sidebars, examples, setting prose | Never committed. The optional in-app importer (M8) reads each compendium entry's own text from the user's PDF, in their browser, and saves it in their Data folder outside `systems/` (`module/importer/`) |
-| Art | Never committed. The importer saves each class's portrait from the user's PDF beside the text, outside `systems/`; no other picture is extracted |
+| Art | Never committed. The importer saves each class's portrait, and draws the record sheet's logo, from the user's PDF beside the text, outside `systems/`; no other picture is extracted |
 | The PDF itself | Never committed or shipped. The importer keeps a copy of the GC's own PDF in the same Data folder (as does the Rulebook PDF setup), and the GC Toolkit's book button opens it in Foundry's bundled PDF viewer (`module/rulebook/`). Only its path is stored in the world |
 
 Strictly, the OGC designation covers the book's rules text as well. We still prefer our own wording.

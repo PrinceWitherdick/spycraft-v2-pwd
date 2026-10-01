@@ -1,16 +1,16 @@
 import { t, warn } from "../i18n.js";
 import {
-	ART_PACKS, EXPECTED_PAGES, LANDMARKS, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
+	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
 import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
-import { openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
+import { drawnBlob, openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
 
 /**
  * The optional importer (docs/LEGAL.md): the GM picks their own copy of the
  * rulebook, it's read in their browser, and the book's own text for each
- * compendium entry, and each class's portrait, are saved in the Data folder,
+ * compendium entry, each class's portrait and the record sheet's logo, are saved in the Data folder,
  * outside `systems/`, where an update can't touch them. Item sheets then show
  * them under "From the book". A copy of the PDF itself is kept there too, for
  * the GM Toolkit to open (module/rulebook/). Nothing it produces is
@@ -26,20 +26,29 @@ export const ART_DIR = `${BOOK_DIR}/art`;
 /** Packs whose entries have text worth reading. The NPCs' stat blocks are already in their sheets. */
 export const TEXT_PACKS = Object.freeze(["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"]);
 
-/** Called during init: every client forgets the old text when the world's changes. */
+/**
+ * Called during init: when the world's text or logo changes, every client
+ * forgets the old text, and its open agent sheets draw the new. An import
+ * sets both, so the redraw waits a moment to do it once.
+ */
 export function registerBookText() {
 	Hooks.on(BOOK_TEXT_HOOK, forgetBookText);
+	Hooks.on(BOOK_TEXT_HOOK, foundry.utils.debounce(() => {
+		for (const app of foundry.applications.instances.values()) {
+			if (app.document?.type === "agent" && app.rendered) app.render();
+		}
+	}, 250));
 }
 
 /** Stops a second import starting while one runs. */
 let running = false;
 
-/** The loaded text, by "<pack>.<id>". @type {Promise<Map<string, {page: number, text: string, art?: string}>>|null} */
+/** The loaded text, by "<pack>.<id>". @type {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>|null} */
 let loaded = null;
 
 /**
  * The saved text, fetched once per client. An empty map when there's none.
- * @returns {Promise<Map<string, {page: number, text: string, art?: string}>>}
+ * @returns {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>}
  */
 export function bookText() {
 	loaded ??= (async () => {
@@ -56,6 +65,15 @@ export function bookText() {
 		}
 	})();
 	return loaded;
+}
+
+/**
+ * Forget the world's imported text and record logo. The files stay in the
+ * Data folder for the GC to delete.
+ */
+export async function forgetImportedText() {
+	await setSetting(SETTINGS.bookText, "");
+	await setSetting(SETTINGS.recordLogo, "");
 }
 
 /** Forget the loaded text, so the next read fetches it again. */
@@ -83,7 +101,7 @@ export function bookKey(item) {
 /**
  * The book's text for an item, if the importer found it.
  * @param {Item} item
- * @returns {Promise<{page: number, text: string, art?: string}|null>}
+ * @returns {Promise<{page: number, text: string, art?: string, abilities?: object}|null>}
  */
 export async function bookTextFor(item) {
 	const key = bookKey(item);
@@ -119,16 +137,19 @@ async function choosePdf() {
  * @returns {Promise<import("../rules/book-text.js").EntryWanted[]>}
  */
 async function wantedEntries() {
+	const indexes = await Promise.all(TEXT_PACKS.map((name) => {
+		// A class's abilities are found one by one too; only the classes have them.
+		const fields = name === "classes" ? ["system.source", "system.abilities"] : ["system.source"];
+		return game.packs.get(packId(name))?.getIndex({ fields });
+	}));
 	const entries = [];
-	for (const name of TEXT_PACKS) {
-		const pack = game.packs.get(packId(name));
-		if (!pack) continue;
-		const index = await pack.getIndex({ fields: ["system.source"] });
-		for (const entry of index) {
+	TEXT_PACKS.forEach((name, i) => {
+		for (const entry of indexes[i] ?? []) {
 			const page = sourcePage(entry.system?.source);
-			if (page) entries.push({ key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type });
+			const abilities = (entry.system?.abilities ?? []).map((ability) => ability.name).filter(Boolean);
+			if (page) entries.push({ key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type, ...(abilities.length ? { abilities } : {}) });
 		}
-	}
+	});
 	return entries;
 }
 
@@ -193,11 +214,15 @@ export async function importBookText() {
 		const count = Object.keys(found).length;
 		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(entry.key.split(".")[0])));
 		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
+		const logo = await saveRecordLogo(pdf);
 		const saved = await saveText({ entries: found, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version });
 		if (!saved) {
 			ui.notifications.error(t("spycraft.importer.saveFailed"));
 			return null;
 		}
+		// The world takes the logo only with the text, so a failed import leaves both as they were.
+		// A cache-busting query shows a new import's logo where an old one was cached.
+		if (logo) await setSetting(SETTINGS.recordLogo, `${logo}?v=${Date.now()}`);
 		ui.notifications.info(t("spycraft.importer.done", { found: count, total: entries.length }));
 		// A copy is kept for the GM Toolkit's book, last, so a book that turned out not to be the rulebook is never copied in.
 		// A file the GM chose on the server stays theirs; only the importer's own copy, or none, is replaced.
@@ -254,6 +279,29 @@ async function savePortraits(pdf, entries) {
 }
 
 /**
+ * Draw the record sheet's logo (RECORD_LOGO) to ART_DIR, for the agent
+ * sheet's header; the import points the world at it once the text is saved.
+ * A book too short to have the record sheet, or a logo that can't be drawn or
+ * saved, leaves the world's logo as it was.
+ * @param {object} pdf
+ * @returns {Promise<string|null>} The saved path.
+ */
+async function saveRecordLogo(pdf) {
+	if (pdf.numPages < RECORD_LOGO.page) return null;
+	try {
+		const blob = await drawnBlob(pdf, RECORD_LOGO.page, RECORD_LOGO.box, RECORD_LOGO.scale);
+		if (!blob) return null;
+		await makeDataFolder(BOOK_DIR);
+		await makeDataFolder(ART_DIR);
+		const path = await uploadToData(ART_DIR, new File([blob], `record-logo.${blob.type === "image/webp" ? "webp" : "png"}`, { type: blob.type }));
+		return path || null;
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't save the record sheet's logo`, error);
+		return null;
+	}
+}
+
+/**
  * Save the text and point the world at it.
  * @param {object} data
  * @returns {Promise<string|null>} The saved path.
@@ -271,9 +319,4 @@ async function saveText(data) {
 	// The setting's hook makes every client, this one too, forget the old text.
 	await setSetting(SETTINGS.bookText, `${path}?v=${Date.now()}`);
 	return path;
-}
-
-/** Forget the saved text. The file stays in the Data folder for the GM to delete. */
-export async function forgetImportedText() {
-	await setSetting(SETTINGS.bookText, "");
 }

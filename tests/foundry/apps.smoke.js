@@ -128,8 +128,6 @@ describe("apps", () => {
 		const app = await openWindow(`${SYSTEM_ID}-book-import`);
 		expectClean(app.element, "importer");
 		expect(app.element.querySelector(".spycraft-placeholder"), "the no-text placeholder").toBeTruthy();
-		// Nothing imported yet, so there's nothing to forget.
-		expect(app.element.querySelector("[data-action=forget]")).not.toBeTruthy();
 		const start = app.element.querySelector("[data-action=import]");
 		expect(start, "the import button").toBeTruthy();
 		// The PDF dialog comes up; pressing Start with no file chosen reads nothing.

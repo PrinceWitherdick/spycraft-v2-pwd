@@ -5084,7 +5084,7 @@
       "choose": "Choose your PDF of the rulebook's second printing ({pages} pages).",
       "private": "The PDF is read in this browser. The text for compendium entries is saved, and so is a copy of the PDF for the book button on the GC Toolkit, unless the world already reads a PDF you picked on the server.",
       "pdf": "Rulebook PDF",
-      "start": "Read the book",
+      "start": "Import the book",
       "forget": "Forget the text",
       "running": "The importer is already reading.",
       "noPermission": "Reading the book needs permission to upload files and change settings.",

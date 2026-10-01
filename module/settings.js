@@ -32,6 +32,8 @@ export const SETTINGS = Object.freeze({
 	session: "session",
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
+	// Where the record sheet's logo the importer drew was saved, for the agent sheet's header (module/importer/).
+	recordLogo: "recordLogo",
 	// Where the world's copy of the rulebook PDF is, for the GM Toolkit's reader (module/rulebook/).
 	rulebookPdf: "rulebookPdf",
 	// Set once the world has been given the Import Book macro (module/importer/macro.js).
@@ -59,7 +61,7 @@ export const CAMPAIGN_HOOK = `${SYSTEM_ID}.campaign`;
 /** Hook fired when the mission ledger changes. */
 export const MISSION_HOOK = `${SYSTEM_ID}.mission`;
 
-/** Hook fired on every client when the world's book text changes (module/importer/). */
+/** Hook fired on every client when the world's book text or record logo changes (module/importer/). */
 export const BOOK_TEXT_HOOK = `${SYSTEM_ID}.bookText`;
 
 /** Hook fired on every client when the world's copy of the rulebook changes (module/rulebook/). */
@@ -137,6 +139,14 @@ export function registerSettings() {
 		config: false,
 		type: String,
 		default: "",
+		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.recordLogo, {
+		scope: "world",
+		config: false,
+		type: String,
+		default: "",
+		// Imported with the text, and drawn by the agent sheets that show it.
 		onChange: () => Hooks.callAll(BOOK_TEXT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.rulebookPdf, {

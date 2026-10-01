@@ -1,4 +1,4 @@
-import { paintedImages, rgbaPixels } from "../rules/book-text.js";
+import { clearPaper, paintedImages, rgbaPixels } from "../rules/book-text.js";
 
 /**
  * Foundry's own copy of pdf.js, as mythic-bastionland-pwd/module/book-art/pdf.js
@@ -118,5 +118,34 @@ export async function pictureBlob(page, image) {
 	} finally {
 		canvas.width = 0;
 		canvas.height = 0;
+	}
+}
+
+/**
+ * Draw part of a page, with the paper around the drawing cleared (clearPaper),
+ * as a WebP file (PNG where the browser can't write WebP).
+ * @param {object} pdf
+ * @param {number} number
+ * @param {number[]} box    [left, top, width, height] in points from the top left.
+ * @param {number} scale    Pixels per point.
+ * @returns {Promise<Blob|null>}
+ */
+export async function drawnBlob(pdf, number, [left, top, width, height], scale) {
+	const page = await pdf.getPage(number);
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.ceil(width * scale);
+	canvas.height = Math.ceil(height * scale);
+	try {
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+		const viewport = page.getViewport({ scale, offsetX: -left * scale, offsetY: -top * scale });
+		await page.render({ canvasContext: context, viewport }).promise;
+		const image = context.getImageData(0, 0, canvas.width, canvas.height);
+		clearPaper(image.data, image.width, image.height);
+		context.putImageData(image, 0, 0);
+		return await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
+	} finally {
+		canvas.width = 0;
+		canvas.height = 0;
+		page.cleanup();
 	}
 }

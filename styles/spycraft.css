@@ -3045,6 +3045,16 @@ banner's margin. */
 	font-family: inherit;
 }
 
+.spycraft-dialog .spycraft-book-import-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.spycraft-dialog .spycraft-book-import-dialog p {
+	margin: 0;
+}
+
 .spycraft-fluid-app .spycraft-fluid__actions {
 	display: flex;
 	flex-direction: column;
