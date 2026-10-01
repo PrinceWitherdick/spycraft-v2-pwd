@@ -21,7 +21,9 @@ describe("packs", () => {
 			const expected = COUNTS[pack.metadata.name];
 			if (expected) expect(documents.length, `${pack.collection} count`).toBe(expected);
 			for (const document of documents) {
-				expect(document.system.source, `${document.uuid} ${document.name} source`).toBeTruthy();
+				// Macros have no rules to cite, only a command to run.
+				if (document.documentName === "Macro") expect(document.command, `${document.uuid} ${document.name} command`).toBeTruthy();
+				else expect(document.system.source, `${document.uuid} ${document.name} source`).toBeTruthy();
 			}
 		}
 	}, { timeout: 120_000 });

@@ -93,6 +93,15 @@ describe("ensureTestMacros", () => {
 		expect(create).not.toHaveBeenCalled();
 	});
 
+	it("brings a macro given before the setting existed up to date, with the setting off", async () => {
+		const macro = worldMacro({ command: "old" });
+		const { create, setSetting } = installWorld({ macro, on: false, seeded: [key] });
+		await ensureTestMacros();
+		expect(macro.update).toHaveBeenCalledWith({ command: script });
+		expect(create).not.toHaveBeenCalled();
+		expect(setSetting).not.toHaveBeenCalled();
+	});
+
 	it("leaves a deleted macro deleted", async () => {
 		const { create } = installWorld({ seeded: [key] });
 		await ensureTestMacros();

@@ -125,6 +125,9 @@ it stays deleted. To add another test macro, put its script in `tests/macros/` a
 
 - **(TEST ONLY) Level 5 Agents** (`level-5-agents.js`) builds one Level 5 agent per base class into
   the "Level 5 test agents" folder, replacing those from the last run, and whispers each sheet's
-  remaining warnings. Each agent gets a made-up name and is equipped from the gear compendiums:
-  Possessions, the Lifestyle's vehicle, a full set of mission picks at the current mission Caliber,
-  and personal Common Items.
+  remaining warnings. Each agent gets a made-up name and code name, and is equipped from the gear
+  compendiums: Possessions, the Lifestyle's vehicle, a full set of mission picks at the current
+  mission Caliber, and personal Common Items. Each one leads with its base class and multiclasses into
+  one or two others, with the splits varying from agent to agent (3/2, 4/1, 2/3, 3/1/1, 2/2/1). Each
+  agent is owned by one of four test players, "Sam (test)", "Jordan (test)" and so on, which fills its
+  Player Name. The first run creates those users, and later runs reuse them.

@@ -1,20 +1,28 @@
 /**
  * A test macro: one Level 5 agent for each base class, built from the
  * compendiums and filled in the way a player would: a point buy, a random
- * Talent and Specialty with their open choices made, five Career Levels in
- * the class, skill ranks bought level by level, proficiencies, Interests,
- * feats whose prerequisites are met, contacts, the Wealth split and gear:
- * Possessions, the Lifestyle's vehicle, mission picks and Common Items.
- * Each agent and contact gets a made-up name.
+ * Talent and Specialty with their open choices made, five Career Levels led
+ * by the class and multiclassed into one or two other base classes (p66),
+ * skill ranks bought level by level, proficiencies, Interests, feats whose
+ * prerequisites are met, contacts, the Wealth split and gear: Possessions,
+ * the Lifestyle's vehicle, mission picks and Common Items. Each agent and
+ * contact gets a made-up name, each agent a code name, and each agent is
+ * owned by one of a few test players, whose names fill its Player Name.
  *
  * The GM's "(TEST ONLY) Level 5 Agents" macro runs this file, which the system
  * copies into it when the world loads (module/test-macros.js). The agents go in the
  * "Level 5 test agents" folder, and a run first deletes the ones it made
- * last time. A whisper lists what each agent's sheet still warns about.
+ * last time. The test players are made on the first run and kept for later
+ * ones. A whisper lists what each agent's sheet still warns about.
  */
 
 const LEVEL = 5;
 const FOLDER = "Level 5 test agents";
+/**
+ * Class levels for each agent, its own base class first, then one or two
+ * others: Career Levels are taken in that order.
+ */
+const SPLITS = [[3, 2], [4, 1], [2, 3], [3, 1, 1], [2, 2, 1]];
 
 /** The system's own modules, so the rules match what the sheets use. */
 const load = (path) => import(foundry.utils.getRoute(`systems/${game.system.id}/module/${path}`));
@@ -29,6 +37,8 @@ const [
 
 /** Marks the actors a run makes, so the next run can replace them. */
 const FLAG = "testAgent";
+/** Marks the test players, so later runs reuse them. */
+const PLAYER_FLAG = "testPlayer";
 
 /** Scores that spend the 36 points exactly (Table 1.1, p17), best first. */
 const SPREAD = [16, 14, 13, 12, 10, 10];
@@ -65,6 +75,13 @@ const LAST_NAMES = [
 	"Bauer", "Carver", "Delacroix", "Esposito", "Fischer", "Grant", "Halloran", "Ivers", "Keane", "Laurent", "Mendez", "Novak",
 	"Oyelaran", "Pryce", "Rossi", "Schaefer", "Tanaka", "Vance", "Weller"
 ];
+/** Made-up code names. */
+const CODE_NAMES = [
+	"Nightjar", "Kestrel", "Bishop", "Cinder", "Tumbler", "Magpie", "Driftwood", "Lantern", "Quicksilver", "Harrier", "Juniper",
+	"Flint", "Mistral", "Sparrowhawk", "Ember", "Gambit", "Longbow", "Riptide", "Halcyon", "Wicker", "Copperhead", "Solstice"
+];
+/** The test players' user names, marked so no one mistakes them for real players. */
+const PLAYER_NAMES = ["Sam (test)", "Jordan (test)", "Riley (test)", "Casey (test)"];
 
 /** Personal Common Items (p219): everyday things no pick buys. The Briefcase houses any Gadgets (p280). */
 const HOUSING = { name: "Briefcase", size: "S" };
@@ -83,15 +100,34 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
 const pack = (name) => game.packs.get(`${game.system.id}.${name}`).getDocuments();
 
+/** Draws from the list at random, each entry once until the list runs out. */
+function drawer(list) {
+	const left = [];
+	return () => {
+		if (!left.length) left.push(...shuffled(list));
+		return left.pop();
+	};
+}
+
 /** "First Last" names, each first and last name used once until the lists run out. */
 function nameMaker() {
-	const firsts = [];
-	const lasts = [];
-	return () => {
-		if (!firsts.length) firsts.push(...shuffled(FIRST_NAMES));
-		if (!lasts.length) lasts.push(...shuffled(LAST_NAMES));
-		return `${firsts.pop()} ${lasts.pop()}`;
-	};
+	const first = drawer(FIRST_NAMES);
+	const last = drawer(LAST_NAMES);
+	return () => `${first()} ${last()}`;
+}
+
+/** The test players, made the first time and reused after. */
+async function testPlayers() {
+	const players = game.users.filter((user) => user.getFlag(game.system.id, PLAYER_FLAG));
+	const missing = PLAYER_NAMES.filter((name) => !players.some((user) => user.name === name));
+	if (missing.length) {
+		players.push(...await CONFIG.User.documentClass.createDocuments(missing.map((name) => ({
+			name,
+			role: CONST.USER_ROLES.PLAYER,
+			flags: { [game.system.id]: { [PLAYER_FLAG]: true } }
+		}))));
+	}
+	return players.sort((a, b) => PLAYER_NAMES.indexOf(a.name) - PLAYER_NAMES.indexOf(b.name));
 }
 
 /** A compendium item's data with every open "any" choice made (p19–28). */
@@ -306,28 +342,31 @@ async function equip(actor, catalog, notes) {
 	if (items.length) await actor.createEmbeddedDocuments("Item", items);
 }
 
-async function buildAgent(cls, { talents, specialties, feats, gear, folder, campaign, makeName }) {
+async function buildAgent(cls, { bases, talents, specialties, feats, gear, folder, campaign, makeName, codeName, player, split }) {
 	const notes = [];
 	const priority = PRIORITIES[cls.name] ?? [...ATTRIBUTES];
 	const attributes = Object.fromEntries(priority.map((key, index) => [key, { base: SPREAD[index] }]));
 	const talent = pick(talents);
 	const specialty = pick(specialties);
+	const classes = [cls, ...shuffled(bases.filter((other) => other !== cls)).slice(0, split.length - 1)];
 
 	const actor = await Actor.create({
 		name: makeName(),
 		type: "agent",
 		folder: folder.id,
+		ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
 		flags: { [game.system.id]: { [FLAG]: true } },
-		system: { attributes, xp: startingXp(LEVEL, campaign.xpScale) },
-		items: [cls.toObject(), withChoices(talent, priority[0]), withChoices(specialty, priority[0])]
+		system: { attributes, xp: startingXp(LEVEL, campaign.xpScale), details: { codeName } },
+		items: [...classes.map((entry) => entry.toObject()), withChoices(talent, priority[0]), withChoices(specialty, priority[0])]
 	});
-	const classId = actor.items.find((item) => item.type === "class").id;
+	const held = classes.map((entry) => actor.items.find((item) => item.type === "class" && item.name === entry.name));
 
-	// Career Level 1 takes the vitality die's maximum; later ones take its average, rounded up (p61).
-	const die = cls.system.vitalityDie;
-	const advancement = Array.from({ length: LEVEL }, (_, index) => ({
-		class: classId,
-		vitality: index === 0 ? 0 : Math.ceil((die + 1) / 2),
+	// Each class's levels in turn (p66). Career Level 1 takes the vitality die's maximum; every
+	// later level, a new class's first among them, takes its own class's average, rounded up (p61).
+	const rows = split.flatMap((count, index) => Array(count).fill(held[index]));
+	const advancement = rows.map((item, index) => ({
+		class: item.id,
+		vitality: index === 0 ? 0 : Math.ceil((item.system.vitalityDie + 1) / 2),
 		attribute: campaign.levels.attributes.includes(index + 1) ? priority[2] : ""
 	}));
 	await actor.update({ "system.advancement": advancement });
@@ -369,7 +408,8 @@ async function buildAgent(cls, { talents, specialties, feats, gear, folder, camp
 	if (contacts.length) await actor.createEmbeddedDocuments("Item", contacts);
 
 	const warnings = actor.system.warnings.map(({ key, data }) => game.i18n.format(key, data ?? {}));
-	return { actor, name: cls.name, origin: `${talent.name} ${specialty.name}`, warnings, notes };
+	const classLine = classes.map((entry, index) => `${entry.name} ${split[index]}`).join(" / ");
+	return { actor, name: classLine, origin: `${talent.name} ${specialty.name}`, player: player.name, warnings, notes };
 }
 
 async function main() {
@@ -390,22 +430,32 @@ async function main() {
 	);
 	const gear = gearCatalog(gearPacks.flat());
 	const makeName = nameMaker();
+	const makeCodeName = drawer(CODE_NAMES);
+	const players = await testPlayers();
 	const bases = classes.filter((cls) => cls.system.tier === "base").sort((a, b) => a.name.localeCompare(b.name));
 	const campaign = activeCampaign();
 	ui.notifications.info(`Building ${bases.length} Level ${LEVEL} agents…`);
 
 	const results = [];
-	for (const cls of bases) {
+	for (const [index, cls] of bases.entries()) {
+		const context = {
+			bases, talents, specialties, feats, gear, folder, campaign, makeName,
+			codeName: makeCodeName(),
+			player: players[index % players.length],
+			split: SPLITS[index % SPLITS.length]
+		};
 		try {
-			results.push(await buildAgent(cls, { talents, specialties, feats, gear, folder, campaign, makeName }));
+			results.push(await buildAgent(cls, context));
 		} catch (error) {
 			console.error(`Level ${LEVEL} test agents | ${cls.name}`, error);
 			results.push({ actor: null, name: cls.name, warnings: [], notes: [`failed: ${error.message}`] });
 		}
 	}
 
-	const rows = results.map(({ actor, name, origin, warnings, notes }) => {
-		const title = actor ? `@UUID[${actor.uuid}]{${actor.name}}, ${name} <em>(${origin})</em>` : `<strong>${name}</strong>`;
+	const rows = results.map(({ actor, name, origin, player, warnings, notes }) => {
+		const title = actor
+			? `@UUID[${actor.uuid}]{${actor.name}} "${actor.system.details.codeName}", ${name} <em>(${origin}; ${player})</em>`
+			: `<strong>${name}</strong>`;
 		const issues = [...warnings, ...notes.map((note) => `<em>${note}</em>`)];
 		return `<li>${title}${issues.length ? `<ul>${issues.map((issue) => `<li>${issue}</li>`).join("")}</ul>` : " ✔"}</li>`;
 	});

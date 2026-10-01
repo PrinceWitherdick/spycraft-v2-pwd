@@ -36,7 +36,7 @@ describe("boot", () => {
 	});
 
 	it("loads every compendium", () => {
-		expect(game.packs.filter((pack) => pack.metadata.packageName === SYSTEM_ID)).toHaveLength(12);
+		expect(game.packs.filter((pack) => pack.metadata.packageName === SYSTEM_ID)).toHaveLength(13);
 	});
 
 	it("every condition's and compendium entry's image exists", async () => {

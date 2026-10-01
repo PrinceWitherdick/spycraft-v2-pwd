@@ -1,0 +1,12 @@
+{
+	"_id": "AabV1FBl2n7p0NMr",
+	"_key": "!macros!AabV1FBl2n7p0NMr",
+	"name": "New Agent",
+	"type": "script",
+	"img": "systems/spycraft-v2-pwd/assets/icons/actors/agent.svg",
+	"scope": "global",
+	"command": "game.system.api.openBuilder();",
+	"folder": null,
+	"sort": 300000,
+	"flags": {}
+}

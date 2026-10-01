@@ -110,6 +110,13 @@
       "path": "packs/organizations",
       "type": "Actor",
       "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "macros",
+      "label": "Macros",
+      "path": "packs/macros",
+      "type": "Macro",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     }
   ],
   "packFolders": [
@@ -126,7 +133,7 @@
     {
       "name": "Spycraft 2.0: Game Control",
       "sorting": "m",
-      "packs": ["npcs", "organizations"]
+      "packs": ["npcs", "organizations", "macros"]
     }
   ],
   "documentTypes": {

@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { isSeedingGM, seedMacro } from "./macros.js";
+import { isSeedingGM, seedMacro, seededMacro } from "./macros.js";
 import { SETTINGS, getSetting, setSetting } from "./settings.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "./system-id.js";
 
@@ -47,17 +47,21 @@ async function testFolder() {
 /**
  * Give the world each test macro, once, while the Test macros setting is on:
  * a GM who deletes one keeps it deleted. While it exists its script follows
- * the file. Players get no access, since running one deletes and rebuilds its
- * test actors. Only the active GM does this, so two GMs never both create them.
+ * the file, even with the setting off, since a world given one before the
+ * setting existed still has it. Players get no access, since running one
+ * deletes and rebuilds its test actors. Only the active GM does this, so two
+ * GMs never both create them.
  * @param {object} [options]
  * @param {boolean} [options.notify=false] Say so when a script can't be read, as when the setting is just turned on.
  */
 export async function ensureTestMacros({ notify = false } = {}) {
-	if (!isSeedingGM() || !getSetting(SETTINGS.testMacros)) return;
+	if (!isSeedingGM()) return;
 
+	const on = getSetting(SETTINGS.testMacros);
 	const seeded = getSetting(SETTINGS.testMacrosSeeded);
 	let unread = false;
 	for (const { key, name, src } of TEST_MACROS) {
+		if (!on && !seededMacro(TEST_MACRO_FLAG, key)) continue;
 		const created = await seedMacro({
 			flag: TEST_MACRO_FLAG,
 			value: key,

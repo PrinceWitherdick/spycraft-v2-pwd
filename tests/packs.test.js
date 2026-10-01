@@ -7,6 +7,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GM_TOOLKIT_IMAGE } from "../module/actions/gm-toolkit.js";
+import { REQUEST_MACRO_COMMAND, REQUEST_MACRO_IMAGE, TOOLKIT_MACRO_COMMAND } from "../module/actions/toolkit-macro.js";
+import { NEW_AGENT_IMAGE, NEW_AGENT_MACRO_COMMAND } from "../module/apps/new-agent-macro.js";
+import { IMPORT_MACRO_COMMAND, IMPORT_MACRO_IMG } from "../module/importer/macro.js";
 import { ARMOR_SLOTS, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
 import { CHECKS } from "../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
@@ -18,6 +22,7 @@ import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rule
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { SYSTEM_PATH } from "../module/system-id.js";
+import { TEST_MACROS, TEST_MACRO_IMG } from "../module/test-macros.js";
 import { ROOT, readPack, systemFile } from "../scripts/files.js";
 import { PLACEHOLDER_CLASS_ICONS } from "../scripts/parse/documents.js";
 
@@ -50,7 +55,7 @@ describe("compendium sources", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const doc of documents[name]) {
 			expect(doc._id).toMatch(/^[A-Za-z0-9]{16}$/);
-			expect(doc._key).toMatch(new RegExp(`^!(items|folders|actors)!${doc._id}$`));
+			expect(doc._key).toMatch(new RegExp(`^!(items|folders|actors|macros)!${doc._id}$`));
 		}
 	});
 
@@ -364,5 +369,37 @@ describe("sample Agencies (p396–397)", () => {
 			for (const point of doc.system.turningPoints) expect(TURNING_POINTS, doc.name).toHaveProperty(point.key);
 			for (const site of doc.system.sites) expect(SITES, doc.name).toHaveProperty(site.key);
 		}
+	});
+});
+
+describe("macros", () => {
+	const lang = JSON.parse(readFileSync(join(ROOT, "languages/en.json"), "utf8"));
+	const text = (key) => key.split(".").reduce((value, part) => value?.[part], lang);
+
+	/** The macros the system gives a world, so the compendium's copies run and look the same. */
+	const SEEDED = [
+		{ name: "spycraft.gmToolkit.name", command: TOOLKIT_MACRO_COMMAND, img: GM_TOOLKIT_IMAGE },
+		{ name: "spycraft.rollRequest.appTitle", command: REQUEST_MACRO_COMMAND, img: REQUEST_MACRO_IMAGE },
+		{ name: "spycraft.builder.newAgent", command: NEW_AGENT_MACRO_COMMAND, img: NEW_AGENT_IMAGE },
+		{ name: "spycraft.importer.macroName", command: IMPORT_MACRO_COMMAND, img: IMPORT_MACRO_IMG }
+	];
+
+	/** The test macros, whose scripts are files in tests/macros (module/test-macros.js). */
+	const TESTS = TEST_MACROS.map(({ name, src }) => ({ name, command: readFileSync(systemFile(src), "utf8").trim(), img: TEST_MACRO_IMG }));
+
+	const macros = documents.macros.filter((doc) => doc._key.startsWith("!macros!"));
+	const shape = ({ name, type, command, img }) => ({ name, type, command, img });
+
+	it("hold each macro the system gives a world", () => {
+		expect(macros).toHaveLength(SEEDED.length + TESTS.length);
+		for (const macro of [...SEEDED, ...TESTS]) {
+			expect(macros.map(shape), `${text(macro.name)}: copy its script into packs/src/macros`).toContainEqual({ ...macro, name: text(macro.name), type: "script" });
+		}
+	});
+
+	it("keep the test macros in their own folder", () => {
+		const folder = documents.macros.find((doc) => doc._key.startsWith("!folders!"));
+		expect(folder).toMatchObject({ name: text("spycraft.testMacros.folder"), type: "Macro" });
+		for (const macro of macros) expect(macro.folder, macro.name).toBe(macro.img === TEST_MACRO_IMG ? folder._id : null);
 	});
 });
