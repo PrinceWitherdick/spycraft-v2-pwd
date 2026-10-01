@@ -37,6 +37,7 @@ import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
+import { GearPicksApp } from "./module/apps/GearPicksApp.js";
 import { registerBuilderLaunch } from "./module/apps/builder-launch.js";
 import { registerNewAgentMacro } from "./module/apps/new-agent-macro.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
@@ -220,6 +221,7 @@ Hooks.once("init", () => {
 	// An open book follows the world's file, whichever GM changes it (module/rulebook/BookReader.js).
 	followRulebook();
 	registerRestorableWindow(AgentBuilder.name, (key) => AgentBuilder.reopen(key), (builder) => AgentBuilder.restoreKey(builder));
+	registerRestorableWindow(GearPicksApp.name, (uuid) => GearPicksApp.reopen(uuid), (app) => app.document.uuid);
 
 	// Game Control tools (M8): the season's campaign qualities and the optional book importer.
 	game.settings.registerMenu(SYSTEM_ID, "campaignMenu", {

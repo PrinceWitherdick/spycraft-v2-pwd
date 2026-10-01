@@ -182,8 +182,11 @@ const ROMAN = Object.freeze({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, V
  * @returns {string[]}
  */
 export function splitAbilities(cell) {
+	// A comma inside closing quotes ends the name before it ("…I know what I'm doing," school of hard knocks, p82).
+	const text = String(cell ?? "").replace(/,(["”])/g, "$1,");
 	// Not inside parentheses, and not a thousands comma as in "1,000 faces".
-	const parts = String(cell ?? "").split(/,(?!\d)(?![^(]*\))/).map((entry) => entry.trim()).filter(Boolean);
+	// Some first rows open with the gear column's dash ("— Ferocious").
+	const parts = text.split(/,(?!\d)(?![^(]*\))/).map((entry) => entry.replace(/^—\s*/, "").trim()).filter(Boolean);
 	const entries = [];
 	for (const part of parts) {
 		const joined = entries.length ? `${entries.at(-1)}, ${part}` : "";
@@ -213,6 +216,28 @@ export function readAbility(entry) {
 	// Quotes, ellipses and exclamation marks vary between the table and the prose.
 	const key = text.toLowerCase().replace(/[^\p{L}\p{N}' .-]/gu, "").replace(/\s+/g, " ").trim();
 	return { key, numeral: numeral ? ROMAN[numeral] : 0 };
+}
+
+/**
+ * A class ability's name with each word capitalized, as sheets show it: the
+ * tables print "Fight on, fortunes of war II". A bracketed note and a
+ * "1/session" stay as they are: "Portable Cover (1/4 cover)".
+ * @param {string} entry
+ * @returns {string}
+ */
+export function abilityTitle(entry) {
+	return String(entry ?? "").replace(/\([^)]*\)|[^()]+/g, (part) => (part.startsWith("(")
+		? part
+		: part.replace(/(^|[\s\-–])([“"'‘’]*)(\p{Ll})/gu, (_match, before, quote, letter) => `${before}${quote}${letter.toUpperCase()}`)));
+}
+
+/**
+ * A class table's abilities cell with each ability's name capitalized.
+ * @param {string} cell
+ * @returns {string}
+ */
+export function abilityTitles(cell) {
+	return splitAbilities(cell).map(abilityTitle).join(", ");
 }
 
 /**

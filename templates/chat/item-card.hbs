@@ -1,0 +1,7 @@
+<div class="spycraft spycraft-card spycraft-item-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><img class="spycraft-item-card__img" src="{{img}}" alt=""> {{name}}</h3>
+	</header>
+	<p class="spycraft-card__tags">{{#each tags}}<span class="spycraft-tag">{{this}}</span>{{/each}}</p>
+	{{#if description}}<div class="spycraft-item-card__text">{{{description}}}</div>{{/if}}
+</div>

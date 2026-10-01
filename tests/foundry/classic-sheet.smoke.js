@@ -7,7 +7,7 @@
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { change, find, openTab, setSetting } from "./helpers.js";
+import { change, click, find, openTab, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Whether an element takes up room on the page, which a hidden tab's contents don't. */
@@ -42,8 +42,11 @@ describe("classic-sheet", () => {
 		expect(left.getBoundingClientRect().top, "the columns side by side").toBe(right.getBoundingClientRect().top);
 
 		stage("the rest of the Back's columns");
-		expect(shown(find(left, "select[name='system.gear.teamPick']")), "the mission gear on the left").toBe(true);
-		expect(shown(find(left, ".spycraft-loads")), "the carrying capacity on the left").toBe(true);
+		expect(shown(find(left, ".spycraft-mission-gear-panel")), "the mission gear on the left").toBe(true);
+		expect(shown(find(left, ".spycraft-capacity")), "the carrying capacity on the left").toBe(true);
+		// The record sheet's Mission Gear box holds the gear (p502); the picks by category open in their own window.
+		expect(back.querySelector("select[name='system.gear.teamPick']"), "no picks by category on the Back").toBe(null);
+		expect(shown(find(left, "[data-action=openGearPicks]")), "the button that opens them").toBe(true);
 		// Each column stacks on its own, so the Feat Abilities sit right under the Proficiencies, whatever the left holds.
 		const proficiencies = find(right, "[data-toggle-set='system.proficiencies']").closest(".spycraft-panel");
 		const feats = find(right, "[data-type=feat]").closest(".spycraft-panel");
@@ -65,6 +68,37 @@ describe("classic-sheet", () => {
 		const settings = await openTab(sheet, "settings");
 		find(settings, '[data-setting="restoreOpenSheets"]');
 		expectClean(settings, "the Settings page");
+	});
+
+	it("lists the mission gear on the Back, and opens the picks by category in a window", async () => {
+		const agent = await makeActor("agent", { flags: { core: { sheetClass: `${SYSTEM_ID}.ClassicAgentSheet` } } });
+		const [pistol, glock, rifle] = await giveItems(agent, "weapons", ["Beretta 92, 9mm P", "Glock 17, 9mm P", "Colt M4A1, 5.56x45mm NATO"]);
+		await pistol.update({ "system.pick.source": "mission" });
+		await glock.update({ "system.pick.source": "possession" });
+		const sheet = await renderSheet(agent);
+		const back = await openTab(sheet, "back");
+
+		stage("the box's lines");
+		const list = find(back, ".spycraft-mission-gear");
+		expect(list.querySelector(`[data-item-id="${pistol.id}"]`), "the mission pick listed").toBeTruthy();
+		expect(list.querySelector(`[data-item-id="${glock.id}"]`), "no Possession among the mission gear").toBe(null);
+		expect(find(list, `[data-item-id="${rifle.id}"]`).classList.contains("spycraft-item--unassigned"), "gear with no source marked").toBe(true);
+		const looseSource = `.spycraft-mission-gear [data-item-id="${rifle.id}"] [data-item-field='system.pick.source']`;
+		await redraw(sheet, () => change(find(sheet, looseSource), "mission"));
+		expect(agent.items.get(rifle.id).system.pick.source, "the source set from the Back").toBe("mission");
+		expectClean(find(sheet, ".tab[data-tab=back]"), "the Back with mission gear");
+
+		stage("the picks window");
+		await click(sheet, "[data-action=openGearPicks]");
+		// By name: the system runs from its bundle, so a class imported here isn't the one it made.
+		const picks = await waitFor(() => Object.values(agent.apps).find((app) => app.constructor.name === "GearPicksApp" && app.rendered),
+			{ message: "the picks window" });
+		expect(find(picks, "select[name='system.gear.teamPick']"), "the team pick").toBeTruthy();
+		change(find(picks, "input[name='system.gear.reserve.picks.W']"), 1);
+		await waitFor(() => agent.system.gear.reserve.picks.W === 1, { message: "the Reserve pick saved" });
+		await waitFor(() => picks.element.querySelector("input[name='system.gear.reserve.picks.W']")?.value === "1", { message: "the window redrawn" });
+		expectClean(picks.element, "the picks window");
+		await picks.close();
 	});
 
 	it("draws the vehicles on the Back, not the Front", async () => {

@@ -281,26 +281,32 @@ describe("gc", () => {
 		await subplot.update({ name: "Smoke double", "system.kind": "mistakenIdentity" });
 		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke second", type: "subplot", system: { kind: "amnesia" } }]);
 		await setSetting("gcActionDice", 0);
-		await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
+		await click(sheet, `.spycraft-subplots [data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
 		await waitFor(() => subplot.system.active && setting("gcActionDice") === 1, { message: "the Subplot to activate" });
 		// One Subplot a character each mission (p55).
 		const second = agent.items.getName("Smoke second");
-		await click(sheet, `tr[data-item-id="${second.id}"] [data-action=toggleSubplot]`);
+		await click(sheet, `.spycraft-subplots [data-item-id="${second.id}"] [data-action=toggleSubplot]`);
 		await pause();
 		expect(second.system.active).toBe(false);
 		expect(setting("gcActionDice")).toBe(1);
 		// The ledger counts it as active.
 		expect(agent.system.subplotEntries.some((entry) => entry.active)).toBe(true);
 		const before = game.messages.size;
-		await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=rollSubplot]`);
+		await click(sheet, `.spycraft-subplots [data-item-id="${subplot.id}"] [data-action=rollSubplot]`);
 		const card = await newMessage(before, (message) => cardState(message)?.skill === "impress", "the Challenge's check");
 		expect(cardState(card).dc, "the Subplot's DC").toBeFinite();
 		const dossier = await waitFor(() => sheet.element.querySelector(".tab[data-tab=dossier].active"), { message: "the Dossier panel" });
 		expectClean(dossier, "the Dossier with Subplots");
+		// Two Subplots still fill the record sheet's three rows of two cells (p502), the rest drawn blank, each with its
+		// Completed box in a cell of its own.
+		expect(dossier.querySelectorAll(".spycraft-subplots tbody tr")).toHaveLength(3);
+		expect(dossier.querySelectorAll(".spycraft-subplots__item")).toHaveLength(6);
+		expect(dossier.querySelectorAll("td.spycraft-subplots__done")).toHaveLength(6);
+		expect(dossier.querySelectorAll(".spycraft-subplots__item--blank")).toHaveLength(4);
 		await checkSheet(agent);
 		// Taking it back returns the die.
 		sheet.changeTab("dossier", "primary", { force: true });
-		await click(sheet, `tr[data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
+		await click(sheet, `.spycraft-subplots [data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
 		await waitFor(() => !subplot.system.active && setting("gcActionDice") === 0, { message: "the Subplot to go back" });
 	}, SLOW);
 

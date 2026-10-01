@@ -34,6 +34,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-agent-subplots": "actor/agent/panels/subplots.hbs",
 	"spycraft-agent-contacts": "actor/agent/panels/contacts.hbs",
 	"spycraft-agent-mission-gear": "actor/agent/panels/mission-gear.hbs",
+	"spycraft-agent-gear-picks": "actor/agent/panels/gear-picks.hbs",
 	"spycraft-agent-reserve": "actor/agent/panels/reserve.hbs",
 	"spycraft-agent-common-items": "actor/agent/panels/common-items.hbs",
 	"spycraft-agent-possessions": "actor/agent/panels/possessions.hbs",

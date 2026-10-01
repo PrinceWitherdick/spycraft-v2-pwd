@@ -1,20 +1,27 @@
-<section class="spycraft-panel">
+<section class="spycraft-panel spycraft-panel--flush">
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.subplotsTitle"}}
 		<span class="spycraft-muted{{#if dossier.subplotsOver}} spycraft-hint--bad{{/if}}">{{dossier.subplotLine}}</span>
 		{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
 	</h2>
-	<table class="spycraft-table spycraft-grid-table spycraft-rows spycraft-subplots">
+	{{!-- Three rows of two Subplots, each with its Completed box in a cell of its own at its right, as on the record
+	sheet (p502). --}}
+	<table class="spycraft-table spycraft-grid-table spycraft-subplots">
+		<caption class="sr-only">{{localize "spycraft.agent.subplotsTitle"}}</caption>
 		<thead>
 			<tr>
-				<th scope="col">{{localize "spycraft.agent.subplot"}}</th>
-				<th scope="col">{{localize "spycraft.agent.completed"}}</th>
+				<th scope="col"><span class="sr-only">{{localize "spycraft.agent.subplot"}}</span></th>
+				<th scope="col" class="spycraft-subplots__done">{{localize "spycraft.agent.completed"}}</th>
+				<th scope="col"><span class="sr-only">{{localize "spycraft.agent.subplot"}}</span></th>
+				<th scope="col" class="spycraft-subplots__done">{{localize "spycraft.agent.completed"}}</th>
 			</tr>
 		</thead>
 		<tbody>
-			{{#each dossier.subplotItems}}
-			<tr data-item-id="{{id}}">
-				<td>
+			{{#each dossier.subplotRows}}
+			<tr>
+				{{#each this}}
+				{{#if this}}
+				<td class="spycraft-subplots__item" data-item-id="{{id}}">
 					<span class="spycraft-subplots__actions">
 						{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{localize 'spycraft.subplot.roll'}}" aria-label="{{localize 'spycraft.subplot.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></a>{{/if}}
 						{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
@@ -29,10 +36,15 @@
 					{{#if failed}}<span class="spycraft-tag">{{localize "spycraft.subplot.failed"}}</span>{{/if}}
 					<div class="spycraft-muted spycraft-subplots__summary">{{summary}}</div>
 				</td>
-				<td class="spycraft-subplots__completed"><input type="checkbox" data-item-field="system.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}"{{#unless @root.editable}} disabled{{/unless}}></td>
+				<td class="spycraft-subplots__done" data-item-id="{{id}}">
+					<input type="checkbox" data-item-field="system.completed" {{checked completed}} aria-label="{{localize 'spycraft.agent.completed'}}"{{#unless @root.editable}} disabled{{/unless}}>
+				</td>
+				{{else}}
+				<td class="spycraft-subplots__item spycraft-subplots__item--blank"></td>
+				<td class="spycraft-subplots__done"></td>
+				{{/if}}
+				{{/each}}
 			</tr>
-			{{else}}
-			<tr><td colspan="2" class="spycraft-placeholder">{{localize "spycraft.agent.noSubplots"}}</td></tr>
 			{{/each}}
 		</tbody>
 	</table>

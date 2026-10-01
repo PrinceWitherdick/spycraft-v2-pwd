@@ -32,14 +32,13 @@
 			<span class="spycraft-line__value">{{#if dossier.campaignQualities}}{{dossier.campaignQualities}}{{else}}<span class="spycraft-muted">{{localize "spycraft.agent.noCampaignQualities"}}</span>{{/if}}</span>
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.campaignQualities"}}</span>
 		</div>
-		{{!-- XP is typed in the header; these echo it, as the record sheet's XP lines do. With Reputation or Net
-		Worth they split the row in thirds. --}}
-		<div class="spycraft-line">
-			<span class="spycraft-line__value">{{dossier.xpGained}}</span>
+		{{!-- The record sheet's XP lines, where XP is typed. With Reputation or Net Worth they split the row in thirds. --}}
+		<label class="spycraft-line">
+			<input type="number" name="system.xp" value="{{system.xp}}" min="0" step="1">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpGained"}}</span>
-		</div>
-		<div class="spycraft-line">
-			<span class="spycraft-line__value">{{header.nextXp}}</span>
+		</label>
+		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.agent.nextXp'}}">
+			<span class="spycraft-line__value">{{header.nextXp}}{{#if header.levelEarned}} <span class="spycraft-badge">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}</span>
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.record.xpNeeded"}}</span>
 		</div>
 		{{#if isFaction}}
@@ -53,11 +52,11 @@
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.netWorth"}}</span>
 		</label>
 		{{/if}}
-		{{!-- The record sheet's profile ends with Interests, under the XP row. --}}
-		<div class="spycraft-line spycraft-line--full spycraft-line--tags" data-tooltip="{{dossier.interestLine}} {{localize 'spycraft.interests.hint'}}">
-			<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
+		{{!-- The record sheet's profile ends with Interests, under the XP row: one line, separated by commas. --}}
+		<label class="spycraft-line spycraft-line--full" data-tooltip="{{dossier.interestLine}} {{localize 'spycraft.interests.hint'}}">
+			<input type="text" name="system.interests" value="{{interests}}" autocomplete="off">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
-		</div>
+		</label>
 		{{#if dossier.standing}}
 		<p class="spycraft-line spycraft-line--full spycraft-hint--bad">{{dossier.standing}}</p>
 		{{/if}}

@@ -5,9 +5,10 @@
  * own controls, as a player would make them.
  */
 import { weaponsOf } from "../../module/actions/attack.js";
+import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { change, click, fillNext, find, flagOf, openTab, openWindow, redraw, warningKeys } from "./helpers.js";
+import { change, click, fillNext, find, flagOf, newMessage, openTab, openWindow, redraw, setSetting, warningKeys } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /** Bought scores that cost 34 of the 36 points (Table 1.1). */
@@ -216,12 +217,34 @@ describe("agent", () => {
 		expect(find(sheet, `li[data-item-id="${ironWill.id}"]`).classList.contains("spycraft-item--unmet")).toBe(false);
 		expect(warnings(sheet).length, "a prerequisite warning").toBeGreaterThan(0);
 
+		// A feat's row folds open onto its description, and stays open through a redraw. Its name shows the feat in
+		// chat, or in edit mode opens it, without folding it either way.
+		const ironWillRow = () => find(sheet, `li[data-item-id="${ironWill.id}"]`);
+		const ironWillFold = () => find(ironWillRow(), "details");
+		const ironWillName = () => find(ironWillRow(), ".spycraft-feat__row [data-action=openFeat]");
+		expect(ironWillFold().open, "folded at first").toBe(false);
+		expect(find(ironWillRow(), ".spycraft-ability__text").textContent.trim(), "Iron Will's description").not.toBe("");
+		const count = game.messages.size;
+		ironWillName().click();
+		const card = await newMessage(count, (message) => message.content.includes("spycraft-item-card"), "Iron Will's card");
+		expect(card.content, "the card names the feat").toContain(ironWill.name);
+		expect(ironWill.sheet.rendered, "no sheet outside edit mode").toBe(false);
+		change(find(sheet, ".window-header .spycraft-edit-toggle input"), true);
+		ironWillName().click();
+		await waitFor(() => ironWill.sheet.rendered, { message: "Iron Will's sheet" });
+		await ironWill.sheet.close();
+		change(find(sheet, ".window-header .spycraft-edit-toggle input"), false);
+		expect(ironWillFold().open, "the name leaves the fold shut").toBe(false);
+		find(ironWillFold(), "summary").click();
+		await waitFor(() => ironWillFold().open, { message: "Iron Will unfolded" });
+
 		// Meet them: the feat before it in the chain, and BAB +3 from three Soldier levels.
 		await giveItems(actor, "feats", "Marksmanship Basics");
 		await redraw(sheet, () => setLevels(actor, [["Soldier", 3]]));
 		check = actor.system.featChecks[mastery.id];
 		expect(check.met).toBe(true);
 		expect(find(sheet, `li[data-item-id="${mastery.id}"]`).classList.contains("spycraft-item--unmet")).toBe(false);
+		expect(ironWillFold().open, "still unfolded after a redraw").toBe(true);
 		expect(actor.system.allowances.feats.taken).toBe(3);
 	});
 
@@ -379,9 +402,9 @@ describe("agent", () => {
 		const sheet = await renderSheet(actor);
 		const shown = (selector) => find(sheet, selector).checkVisibility();
 		const toggle = find(sheet, ".window-header .spycraft-edit-toggle input");
-		// The switch sits right of the title, and the sheet opens with it off.
-		expect(toggle.closest("label").previousElementSibling.classList.contains("window-title")).toBe(true);
-		expect(toggle.checked).toBe(false);
+		// The switch sits left of the title, and the sheet opens with it off.
+		expect(toggle.closest("label").nextElementSibling.classList.contains("window-title"), "left of the title").toBe(true);
+		expect(toggle.checked, "opens off").toBe(false);
 		expect(shown(".spycraft-point-buy"), "point buy hidden").toBe(false);
 		change(toggle, true);
 		expect(shown(".spycraft-point-buy"), "point buy shown").toBe(true);
@@ -389,7 +412,7 @@ describe("agent", () => {
 		expect(shown(".spycraft-skill-spending"), "spending shown").toBe(true);
 		// A redraw keeps the mode, and turning it off hides both again.
 		await redraw(sheet, () => actor.update({ "system.xp": 1 }));
-		expect(find(sheet, ".window-header .spycraft-edit-toggle input").checked).toBe(true);
+		expect(find(sheet, ".window-header .spycraft-edit-toggle input").checked, "kept through a redraw").toBe(true);
 		change(find(sheet, ".window-header .spycraft-edit-toggle input"), false);
 		expect(shown(".spycraft-skill-spending"), "spending hidden").toBe(false);
 	});
@@ -638,19 +661,32 @@ describe("agent", () => {
 		await checkSheet(actor);
 	});
 
-	it("saves XP, Size and current vitality and wounds typed on the sheet", async () => {
+	it("shows the record sheet's logo in the header once the importer has drawn it", async () => {
 		const actor = await leveledAgent([["Soldier", 1]]);
 		const sheet = await renderSheet(actor);
-		// 3,000 XP earns Career Level 2 (Table 1.3), which the header marks.
-		await redraw(sheet, () => change(find(sheet, "input[name='system.xp']"), 3000));
+		expect(sheet.element.querySelector(".spycraft-header__logo"), "no logo before an import").toBeFalsy();
+		expect(find(sheet, ".spycraft-lines--record").classList.contains("spycraft-lines--logo")).toBe(false);
+		// Any picture stands in for the drawn logo; the open sheet redraws when the setting changes.
+		await redraw(sheet, () => setSetting("recordLogo", IMPORT_MACRO_IMG));
+		expect(find(sheet, ".spycraft-header__logo").getAttribute("src")).toBe(IMPORT_MACRO_IMG);
+		expect(find(sheet, ".spycraft-lines--record").classList.contains("spycraft-lines--logo")).toBe(true);
+	});
+
+	it("saves XP and current vitality and wounds typed on the sheet, and applies Size", async () => {
+		const actor = await leveledAgent([["Soldier", 1]]);
+		const sheet = await renderSheet(actor);
+		// The header keeps to the record sheet's name, class and origin lines.
+		for (const name of ["system.xp", "system.size"]) expect(sheet.element.querySelector(`.spycraft-header [name='${name}']`), name).toBeFalsy();
+		// 3,000 XP, typed on the profile, earns Career Level 2 (Table 1.3), which the profile marks.
+		await redraw(sheet, () => change(find(sheet, ".spycraft-lines--profile input[name='system.xp']"), 3000));
 		expect(actor.system.xp).toBe(3000);
 		expect(actor.system.nextLevel.earned).toBe(true);
-		expect(find(sheet, ".spycraft-header .spycraft-badge")).toBeTruthy();
+		expect(find(sheet, ".spycraft-lines--profile .spycraft-badge")).toBeTruthy();
 
-		// Small: +1 Defense and attacks (Table 5.13), and less to carry.
+		// Small: +1 Defense and attacks (Table 5.13), and less to carry. Size is set in the builder.
 		const defense = actor.system.defense.total;
 		const melee = actor.system.attack.melee;
-		await redraw(sheet, () => change(find(sheet, "select[name='system.size']"), "S"));
+		await redraw(sheet, () => actor.update({ "system.size": "S" }));
 		expect(actor.system.size).toBe("S");
 		expect(actor.system.defense.size).toBe(1);
 		expect(actor.system.defense.total).toBe(defense + 1);

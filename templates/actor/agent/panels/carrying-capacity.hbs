@@ -1,8 +1,7 @@
-<section class="spycraft-panel">
+<section class="spycraft-panel spycraft-panel--flush">
 	<h2 class="spycraft-heading">{{localize "spycraft.loadout.carryingCapacity"}}</h2>
-	<p class="spycraft-hint spycraft-carrying-now {{#if gear.encumbered}}spycraft-hint--bad{{/if}}">{{localize "spycraft.loadout.carryingNow" weight=gear.weight load=gear.load}}</p>
 	{{#if gear.sizeLine}}<p class="spycraft-hint">{{gear.sizeLine}}</p>{{/if}}
-	<table class="spycraft-table spycraft-grid-table spycraft-loads">
+	<table class="spycraft-table spycraft-grid-table spycraft-loads spycraft-capacity">
 		<caption class="sr-only">{{localize "spycraft.loadout.capacityCaption"}}</caption>
 		<thead>
 			<tr>{{#each gear.loads}}<th scope="col">{{label}}</th>{{/each}}</tr>
@@ -11,7 +10,7 @@
 			<tr>{{#each gear.loads}}<td class="{{#if current}}spycraft-load--current{{/if}}">{{limit}}</td>{{/each}}</tr>
 		</tbody>
 	</table>
-	<table class="spycraft-table spycraft-grid-table spycraft-loads">
+	<table class="spycraft-table spycraft-grid-table spycraft-loads spycraft-capacity">
 		<thead>
 			<tr>
 				<th scope="col">{{localize "spycraft.loadout.liftOverHead"}}</th>
@@ -23,18 +22,31 @@
 			<tr><td>{{gear.lift.overHead}}</td><td>{{gear.lift.offGround}}</td><td>{{gear.lift.pushDrag}}</td></tr>
 		</tbody>
 	</table>
-	<dl class="spycraft-facts">
+	{{!-- What's carried and what's worn, a column each; the effects and resistances, when there are any, span the row. --}}
+	<dl class="spycraft-capacity__footer">
+		<div class="{{#if gear.encumbered}}spycraft-hint--bad{{/if}}">
+			<dt>{{localize "spycraft.loadout.carrying"}}</dt>
+			<dd>{{localize "spycraft.loadout.carryingLoad" weight=gear.weight load=gear.load}}</dd>
+		</div>
+		<div>
+			<dt>{{localize "spycraft.agent.dr"}}</dt>
+			<dd data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{gear.dr}}</dd>
+		</div>
+		<div>
+			<dt>{{localize "spycraft.loadout.armorCheck"}}</dt>
+			<dd>{{gear.acp}}</dd>
+		</div>
 		{{#if gear.encumbered}}
-		<dt>{{localize "spycraft.sheet.effects"}}</dt>
-		<dd>{{gear.encumbrance}}</dd>
+		<div class="spycraft-capacity__wide">
+			<dt>{{localize "spycraft.sheet.effects"}}</dt>
+			<dd>{{gear.encumbrance}}</dd>
+		</div>
 		{{/if}}
-		<dt>{{localize "spycraft.agent.dr"}}</dt>
-		<dd data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{gear.dr}}</dd>
 		{{#if gear.resistances}}
-		<dt>{{localize "spycraft.loadout.resistances"}}</dt>
-		<dd>{{gear.resistances}}</dd>
+		<div class="spycraft-capacity__wide">
+			<dt>{{localize "spycraft.loadout.resistances"}}</dt>
+			<dd>{{gear.resistances}}</dd>
+		</div>
 		{{/if}}
-		<dt>{{localize "spycraft.loadout.armorCheck"}}</dt>
-		<dd>{{gear.acp}}</dd>
 	</dl>
 </section>

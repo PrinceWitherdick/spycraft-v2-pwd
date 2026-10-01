@@ -68,7 +68,7 @@ loaded, the shots left (typed or fired), reloads left and a Reload button. --}}
 	<tr>
 		<th scope="row">
 			{{> spycraft-attack-button}}
-			<a data-action="editItem">{{name}}</a>
+			<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
 		</th>
 		{{> spycraft-attack-cell}}
 		{{#each columns}}<td>{{this}}</td>{{/each}}
@@ -112,11 +112,11 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 					<span class="spycraft-weapon__name">
 						{{> spycraft-attack-button rollable=weapon.rollable name=weapon.name}}
 						{{#if choosable}}
-						<select name="{{field}}" aria-label="{{localize label}}">
+						<select name="{{field}}" aria-label="{{localize label}}" data-tooltip="{{weapon.name}}">
 							{{selectOptions options selected=weapon.id valueAttr="value" labelAttr="label"}}
 						</select>
 						<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}" aria-label="{{localize 'spycraft.agent.edit'}}: {{weapon.name}}"><i class="fa-solid fa-pen" inert></i></a>
-						{{else}}<a data-action="editItem">{{weapon.name}}</a>{{/if}}
+						{{else}}<a data-action="editItem" data-tooltip="{{weapon.name}}">{{weapon.name}}</a>{{/if}}
 					</span>
 				</th>
 				{{> spycraft-attack-cell untrained=weapon.untrained attack=weapon.attack}}
@@ -234,12 +234,6 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 				<input class="spycraft-box" type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.left'}}">
 			</label>
 		</div>
-		{{!-- Spending action dice on healing, and resting, under the dice. --}}
-		<div class="spycraft-sum__buttons spycraft-record__diceButtons">
-			<button type="button" class="spycraft-icon-button" data-action="healDice" data-track="vitality" data-tooltip="{{localize 'spycraft.dice.healHint'}}" aria-label="{{localize 'spycraft.dice.heal'}}"><i class="fa-solid fa-heart-pulse" inert></i></button>
-			<button type="button" class="spycraft-icon-button" data-action="healDice" data-track="wounds" data-tooltip="{{localize 'spycraft.dice.healWoundsHint'}}" aria-label="{{localize 'spycraft.dice.healWounds'}}"><i class="fa-solid fa-kit-medical" inert></i></button>
-			<button type="button" class="spycraft-icon-button" data-action="rest" data-tooltip="{{localize 'spycraft.rest.hint'}}" aria-label="{{localize 'spycraft.rest.button'}}"><i class="fa-solid fa-bed" inert></i></button>
-		</div>
 	</div>
 
 	{{!-- The record sheet's next block (p501): saves over base attacks, beside the weapons over the armor. --}}
@@ -275,7 +269,7 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 					<tbody>
 						{{#each armor}}
 						<tr data-item-id="{{id}}">
-							<th scope="row"><a data-action="editItem">{{name}}</a></th>
+							<th scope="row"><a data-action="editItem" data-tooltip="{{name}}">{{name}}</a></th>
 							{{#each columns}}<td>{{this}}</td>{{/each}}
 						</tr>
 						{{else}}

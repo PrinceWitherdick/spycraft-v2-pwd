@@ -107,6 +107,9 @@ export function contactContext(item) {
 	};
 }
 
+/** The record sheet's Subplot cells: three rows of two (p502). */
+const SUBPLOT_CELLS = 6;
+
 /**
  * The Dossier tab's Interests, Subplots and contacts.
  * @param {Actor} actor
@@ -118,46 +121,92 @@ export function dossierLists(actor, subplots, contacts) {
 	const system = actor.system;
 	const isGM = game.user.isGM;
 	const allowance = system.contactAllowance;
+	const subplotItems = subplots.map((item) => {
+		const rules = SUBPLOT_KINDS[item.system.kind] ?? {};
+		return {
+			id: item.id,
+			name: item.name,
+			kind: t(`spycraft.subplot.kinds.${item.system.kind}`),
+			active: item.system.active,
+			raise: item.system.raise,
+			raiseLabel: item.system.raise ? t("spycraft.subplot.raiseLabel", { raise: signed(item.system.raise) }) : t("spycraft.subplot.noRaise"),
+			completed: item.system.completed,
+			failed: item.system.failed,
+			open: item.system.open,
+			// The GC keeps his choices secret until they come into play (p55).
+			showActive: isGM || item.system.active,
+			rollable: (item.system.open && ["challenges", "saves"].includes(rules.progress)) || (isGM && rules.progress === "climax" && item.system.active),
+			summary: subplotLines(item).slice(1).join(" · ")
+		};
+	});
+	// The record sheet has three rows of two Subplots (p502); unused cells are drawn blank, and past six an odd Subplot
+	// leaves the right column's last cell blank.
+	const cells = [...subplotItems];
+	while (cells.length < SUBPLOT_CELLS || cells.length % 2) cells.push(null);
+	const subplotRows = [];
+	for (let i = 0; i < cells.length; i += 2) subplotRows.push(cells.slice(i, i + 2));
 	return {
 		interestLine: t("spycraft.interests.sessionLine", {
 			left: interestsLeft(system.interestUses, system.interestLimit), limit: system.interestLimit, rate: INTEREST_STRESS_RATE
 		}),
-		subplotItems: subplots.map((item) => {
-			const rules = SUBPLOT_KINDS[item.system.kind] ?? {};
-			return {
-				id: item.id,
-				name: item.name,
-				kind: t(`spycraft.subplot.kinds.${item.system.kind}`),
-				active: item.system.active,
-				raise: item.system.raise,
-				raiseLabel: item.system.raise ? t("spycraft.subplot.raiseLabel", { raise: signed(item.system.raise) }) : t("spycraft.subplot.noRaise"),
-				completed: item.system.completed,
-				failed: item.system.failed,
-				open: item.system.open,
-				// The GC keeps his choices secret until they come into play (p55).
-				showActive: isGM || item.system.active,
-				rollable: (item.system.open && ["challenges", "saves"].includes(rules.progress)) || (isGM && rules.progress === "climax" && item.system.active),
-				summary: subplotLines(item).slice(1).join(" · ")
-			};
-		}),
+		subplotRows,
 		contactLine: t("spycraft.contacts.allowanceLine", allowance),
 		contactsOver: allowance.over,
-		contactItems: contacts.map((item) => ({
-			id: item.id,
-			name: item.name,
-			grade: gradeLabel(item.system.grade),
-			circle: item.system.circle ? t(`spycraft.contacts.circles.${item.system.circle}`) : "",
-			status: [
-				item.system.unavailable ? t(`spycraft.contacts.availability.${item.system.unavailable}`) : "",
-				item.system.dodging ? t("spycraft.contacts.dodgingLine", { count: item.system.dodging }) : ""
-			].filter(Boolean).join(" · "),
-			people: item.system.people.map((person, index) => ({
-				index,
-				label: personLabel(person),
-				ready: person.summoned && !person.withdrawn,
-				done: person.summoned && person.withdrawn,
-				callable: !person.summoned && !item.system.unavailable && Boolean(person.kind)
-			}))
-		}))
+		contactSlots: contactSlots(contacts)
 	};
+}
+
+/** The record sheet's Contact #1–#3 blocks (p502); more contacts than that each get a block of their own. */
+const CONTACT_SLOTS = 3;
+
+/**
+ * One of a contact's people in its grade's row, where the grade goes without
+ * saying: "Dana, consultant (Analysis)".
+ * @param {object} person
+ * @returns {string}
+ */
+function personInRow(person) {
+	const kind = t(`spycraft.contacts.kinds.${person.kind || "unchosen"}`);
+	const what = person.kind === "consultant" ? (person.skill ? t(`spycraft.skills.${person.skill}`) : "") : person.ability;
+	const named = person.name ? `${person.name}, ${kind.toLocaleLowerCase(game.i18n.lang)}` : kind;
+	return what ? `${named} (${what})` : named;
+}
+
+/**
+ * The Contacts panel as the record sheet draws it (p502): numbered blocks,
+ * each a Name row and a row per grade from acquaintance to partner holding
+ * the person the contact introduced at that grade. Rows past the contact's
+ * grade, and blocks with no contact, stand blank.
+ * @param {Item[]} contacts In sheet order.
+ * @returns {object[]}
+ */
+function contactSlots(contacts) {
+	const count = Math.max(CONTACT_SLOTS, contacts.length);
+	return Array.from({ length: count }, (_, slot) => {
+		const item = contacts[slot];
+		const system = item?.system;
+		return {
+			number: slot + 1,
+			id: item?.id ?? "",
+			name: item?.name ?? "",
+			grade: system ? gradeLabel(system.grade) : "",
+			circle: system?.circle ? t(`spycraft.contacts.circles.${system.circle}`) : "",
+			status: system ? [
+				system.unavailable ? t(`spycraft.contacts.availability.${system.unavailable}`) : "",
+				system.dodging ? t("spycraft.contacts.dodgingLine", { count: system.dodging }) : ""
+			].filter(Boolean).join(" · ") : "",
+			rows: CONTACT_GRADES.map((grade) => ({
+				label: gradeLabel(grade),
+				reached: Boolean(system) && gradeIndex(grade) <= gradeIndex(system.grade),
+				people: (system?.people ?? []).flatMap((person, index) => person.grade === grade ? [{
+					index,
+					label: personInRow(person),
+					tooltip: personLabel(person),
+					ready: person.summoned && !person.withdrawn,
+					done: person.summoned && person.withdrawn,
+					callable: !person.summoned && !system.unavailable && Boolean(person.kind)
+				}] : [])
+			}))
+		};
+	});
 }

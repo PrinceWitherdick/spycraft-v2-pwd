@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	abilityKey,
 	abilityLevels,
+	abilityTitle,
+	abilityTitles,
 	canGainLevel,
 	classLevels,
 	classTotals,
@@ -42,6 +44,35 @@ describe("splitAbilities", () => {
 
 	it("keeps a name with a comma in it whole (p74)", () => {
 		expect(splitAbilities("\"Any time, any place\", interpreter")).toEqual(["\"Any time, any place\"", "interpreter"]);
+	});
+
+	it("ends a quoted name at a comma inside its closing quote (p82)", () => {
+		expect(splitAbilities("\"…I know what I'm doing,\" school of hard knocks")).toEqual(["\"…I know what I'm doing\"", "school of hard knocks"]);
+	});
+
+	it("drops the gear column's dash before a first row's abilities", () => {
+		expect(splitAbilities("—          Ferocious, whatever's handy +1")).toEqual(["Ferocious", "whatever's handy +1"]);
+	});
+});
+
+describe("abilityTitle", () => {
+	it.each([
+		["Fortunes of war II", "Fortunes Of War II"],
+		["One in a million 1/session", "One In A Million 1/session"],
+		["Portable cover (1/4 cover)", "Portable Cover (1/4 cover)"],
+		["Two-faced", "Two-Faced"],
+		["\"Any time, any place\"", "\"Any Time, Any Place\""],
+		["Custom 'ware", "Custom 'Ware"],
+		["It's elementary", "It's Elementary"],
+		["Ph.D. (1 skill)", "Ph.D. (1 skill)"],
+		["CQB mastery", "CQB Mastery"]
+	])("capitalizes %s", (entry, title) => {
+		expect(abilityTitle(entry)).toBe(title);
+	});
+
+	it("capitalizes each ability in a table cell", () => {
+		expect(abilityTitles("—   Accurate, fight on")).toBe("Accurate, Fight On");
+		expect(abilityTitles("")).toBe("");
 	});
 });
 

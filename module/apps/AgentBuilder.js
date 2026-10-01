@@ -6,7 +6,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { rollVitality } from "../actions/campaign-play.js";
 import { signed, t, warn } from "../i18n.js";
 import { levelsLeft } from "../rules/campaign-qualities.js";
-import { canGainLevel, tierRules } from "../rules/classes.js";
+import { abilityTitles, canGainLevel, tierRules } from "../rules/classes.js";
 import { POINT_BUY_COST, pointBuyCost } from "../rules/core-tables.js";
 import {
 	CREATION_STEPS,
@@ -1110,7 +1110,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 				[t("spycraft.agent.wealth"), row.wealth ?? 0],
 				[t("spycraft.builder.gearPicks"), row.gear || "—"]
 			].map(([label, value]) => ({ label, value })),
-			abilities: row.abilities || "—",
+			abilities: abilityTitles(row.abilities) || "—",
 			classSkills: [...system.classSkills].map((key) => t(`spycraft.skills.${key}`)).sort().join(", "),
 			coreAbility: system.coreAbility,
 			core: Boolean(system.coreAbility),
@@ -1237,7 +1237,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 				const before = this.#before.rows[index]?.value ?? "—";
 				return { ...entry, before, changed: before !== entry.value };
 			}),
-			abilities: item ? (item.system.rows[row.classLevel - 1]?.abilities || "—") : "—",
+			abilities: item ? (abilityTitles(item.system.rows[row.classLevel - 1]?.abilities) || "—") : "—",
 			className: item ? `${item.name} ${row.classLevel}` : "—",
 			nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
 		};

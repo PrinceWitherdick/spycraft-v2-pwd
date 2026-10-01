@@ -18,7 +18,7 @@ import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, PISTOL, rendered, RIFLE,
+	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, pickHeaderControl, PISTOL, rendered, RIFLE,
 	setDc, setSetting, setting, tokenOf, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -594,7 +594,7 @@ describe("combat", () => {
 			element.querySelector("[name=amount]").value = "2";
 			element.querySelector("[name=unit]").value = "hour";
 		});
-		await click(sheet.element, "[data-action=rest]");
+		pickHeaderControl(sheet, "rest");
 		await newMessage(count, (message) => message.content.includes(game.i18n.format("spycraft.rest.cardTitle", { name: agent.name })), "the rest card");
 		// 1 vitality per Career Level each hour of rest (p335); stress below Wisdom goes a point a minute (p341).
 		expect(agent.system.vitality.value).toBe(Math.min(agent.system.vitality.max, 1 + 2 * agent.system.careerLevel));

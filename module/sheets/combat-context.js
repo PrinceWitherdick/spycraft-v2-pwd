@@ -161,6 +161,21 @@ export function bindConditionSearch(sheet) {
 }
 
 /**
+ * Ask how many action dice to spend on a track, and heal it with them (p335).
+ * @param {Actor} actor
+ * @param {"vitality"|"wounds"} track
+ */
+async function healDice(actor, track) {
+	const key = track === "wounds" ? "spycraft.dice.healWounds" : "spycraft.dice.heal";
+	const count = await askDice({
+		title: t(key),
+		hint: t(`${key}Hint`),
+		ok: { label: t("spycraft.dice.heal"), icon: "fa-solid fa-heart-pulse" }
+	});
+	if (count) await healWithDice(actor, count, track);
+}
+
+/**
  * Handlers for the section's buttons, for a sheet's DEFAULT_OPTIONS.actions.
  * Each is called with the sheet as `this`.
  */
@@ -194,15 +209,14 @@ export const combatActions = {
 		await escapeExposure(this.actor);
 	},
 
-	/** Spend action dice on vitality or wounds (p335). */
-	async healDice(_event, target) {
-		const track = target.dataset.track === "wounds" ? "wounds" : "vitality";
-		const count = await askDice({
-			title: t(`spycraft.dice.heal${track === "wounds" ? "Wounds" : ""}`),
-			hint: t(`spycraft.dice.heal${track === "wounds" ? "Wounds" : ""}Hint`),
-			ok: { label: t("spycraft.dice.heal"), icon: "fa-solid fa-heart-pulse" }
-		});
-		if (count) await healWithDice(this.actor, count, track);
+	/** Spend action dice on vitality (p335). */
+	async healVitality() {
+		await healDice(this.actor, "vitality");
+	},
+
+	/** Spend action dice on wounds (p335). */
+	async healWounds() {
+		await healDice(this.actor, "wounds");
 	},
 
 	/** Let time pass: natural healing, and stress and subdual wearing off (p335, p341–342). */

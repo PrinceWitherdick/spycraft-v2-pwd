@@ -10,7 +10,7 @@ import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.j
 import { rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, fillNext, flagOf, pause, rendered, setSetting, setting, withDice } from "./helpers.js";
+import { change, fillNext, flagOf, pause, pickHeaderControl, rendered, setSetting, setting, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -53,10 +53,10 @@ async function rollSkill(actor, skill, { dc = 15, faces = [], fields = {} } = {}
 }
 
 describe("rolls", () => {
-	it("posts a skill check card from the Skills tab", async () => {
+	it("posts a skill check card from the Agent tab", async () => {
 		const actor = await roller();
 		const sheet = await renderSheet(actor);
-		sheet.changeTab("skills", "primary", { force: true });
+		sheet.changeTab("main", "primary", { force: true });
 		const count = game.messages.size;
 		fillNext({ dc: 12 });
 		await withDice([[11, 20]], async () => {
@@ -205,13 +205,13 @@ describe("rolls", () => {
 		await adjustAgentDice(actor, 4);
 		expect(actor.system.actionDice.value).toBe(4);
 
-		// The sheet's heal button spends dice on vitality (p335).
+		// The sheet's header menu spends dice on vitality (p335).
 		await actor.update(actor.system.healthUpdate("vitality", 5));
 		const sheet = await renderSheet(actor);
 		fillNext({ dice: 2 });
 		const count = game.messages.size;
 		await withDice([[3, 4], [2, 4]], async () => {
-			sheet.element.querySelector("[data-action=healDice][data-track=vitality]").click();
+			pickHeaderControl(sheet, "healVitality");
 			await waitFor(() => game.messages.size > count, { message: "the healing note" });
 		});
 		expect(actor.system.actionDice.value).toBe(2);
@@ -219,7 +219,7 @@ describe("rolls", () => {
 		// And 2 wound points a die.
 		await actor.update(actor.system.healthUpdate("wounds", 10));
 		fillNext({ dice: 1 });
-		sheet.element.querySelector("[data-action=healDice][data-track=wounds]").click();
+		pickHeaderControl(sheet, "healWounds");
 		await waitFor(() => actor.system.wounds.value === 12, { message: "the wounds to heal" });
 		expect(actor.system.actionDice.value).toBe(1);
 		// Typing the dice left on the sheet.

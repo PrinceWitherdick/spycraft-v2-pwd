@@ -1,0 +1,52 @@
+{{!-- The mission picks by category (p220–221). The Modern Gear tab draws it under Mission Gear; the Classic sheet opens
+      it in its own window (apps/gear-picks.hbs), since the record sheet's Mission Gear box holds only the gear (p502). --}}
+<section class="spycraft-panel spycraft-panel--flush spycraft-gear-picks">
+	<h2 class="spycraft-heading">
+		{{localize "spycraft.loadout.gearPicks"}}
+		<span class="spycraft-muted {{#if gear.picks.over}}spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
+	</h2>
+	<p class="spycraft-hint">{{gear.caliberLine}} {{gear.classPicksLine}}</p>
+	<table class="spycraft-table spycraft-picks">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.loadout.category"}}</th>
+				<th scope="col">{{localize "spycraft.loadout.classColumn"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.loadout.spentHint'}}">{{localize "spycraft.loadout.spent"}}</th>
+				<th scope="col">{{localize "spycraft.loadout.reserve"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each gear.categories}}
+			<tr class="{{#if bad}}spycraft-row--bad{{/if}}">
+				<th scope="row">{{label}}</th>
+				<td>{{class}}{{#if charisma}} <span class="spycraft-muted">+{{charisma}}</span>{{/if}}</td>
+				<td>{{spent}}</td>
+				<td><input type="number" class="spycraft-inline-edit" name="system.gear.reserve.picks.{{key}}" value="{{reserve}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.loadout.reserve'}}"></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{#if gear.charismaLine}}<p class="spycraft-hint">{{gear.charismaLine}}</p>{{/if}}
+	<div class="form-group">
+		<label for="{{rootId}}-team-pick">{{localize "spycraft.loadout.teamPick"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-team-pick" class="spycraft-inline-edit" name="system.gear.teamPick">
+				{{selectOptions gear.teamPickOptions selected=system.gear.teamPick valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.loadout.teamPickHint"}}</p>
+	</div>
+	{{!-- Only the categories whose items take upgrades can trade picks for them (p214), so this sits outside the table. --}}
+	<div class="form-group spycraft-trades">
+		<label>{{localize "spycraft.loadout.trades"}}</label>
+		<div class="form-fields">
+			{{#each gear.trades}}
+			<label>{{label}} <input type="number" class="spycraft-inline-edit" name="system.gear.upgradeTrades.{{key}}" value="{{value}}" min="0" step="1"></label>
+			{{/each}}
+		</div>
+		<p class="hint">{{localize "spycraft.loadout.tradesHint"}}</p>
+	</div>
+	{{#if gear.upgrades}}
+	<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.loadout.upgradesHint'}}">{{localize "spycraft.loadout.upgrades"}}: {{gear.upgrades}}</p>
+	{{/if}}
+</section>

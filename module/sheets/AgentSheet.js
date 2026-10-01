@@ -5,25 +5,30 @@ import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth } from "../actions/wealth.js";
 import { AgentBuilder } from "../apps/AgentBuilder.js";
+import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
+import { postItemCard } from "../actions/item-card.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { qualityName, signed, t, warn } from "../i18n.js";
-import { canGainLevel } from "../rules/classes.js";
+import { bookTextFor } from "../importer/book-text.js";
+import { abilityLayout } from "../rules/book-text.js";
+import { abilityTitle, canGainLevel } from "../rules/classes.js";
 import { pointBuyCost } from "../rules/core-tables.js";
-import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { distributeRanks } from "../rules/skills.js";
-import { LOADS, UPGRADE_CATEGORIES, liftLimits } from "../rules/gear.js";
+import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
 import { MAX_RAISE } from "../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
-import { armorInfo, categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
+import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
+import { gearPicksContext } from "./gear-picks-context.js";
 import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
 import { membershipContext } from "./membership-context.js";
@@ -84,7 +89,15 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
 		// Wide enough for the Agent tab's three columns and its two columns of skills, each of the record sheet's eleven (p501).
 		position: { width: 1240, height: 880 },
-		window: { resizable: true },
+		window: {
+			resizable: true,
+			// Spending action dice on healing, and resting, in the header's menu (p335).
+			controls: [
+				{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
+				{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
+				{ action: "rest", icon: "fa-solid fa-bed", label: "spycraft.rest.button", ownership: "OWNER" }
+			]
+		},
 		form: { submitOnChange: true },
 		actions: {
 			gainLevel: AgentSheet.#onGainLevel,
@@ -92,11 +105,13 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			loseLevel: AgentSheet.#onLoseLevel,
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
+			openFeat: AgentSheet.#onOpenFeat,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
 			callContact: AgentSheet.#onCallContact,
 			directContact: AgentSheet.#onDirectContact,
 			toggleSubplot: AgentSheet.#onToggleSubplot,
+			toggleClassAbilities: AgentSheet.#onToggleClassAbilities,
 			raiseSubplot: AgentSheet.#onRaiseSubplot,
 			rollSubplot: AgentSheet.#onRollSubplot,
 			reloadWeapon: AgentSheet.#onReloadWeapon,
@@ -108,6 +123,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			levelUp: AgentSheet.#onLevelUp,
 			liquidateWealth: AgentSheet.#onLiquidateWealth,
 			respecRanks: AgentSheet.#onRespecRanks,
+			openGearPicks: AgentSheet.#onOpenGearPicks,
 			...actorSheetActions,
 			...combatActions
 		}
@@ -118,6 +134,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	/** Whether each `<details data-keep-open>` was left open, by its key, so a redraw keeps it that way. */
 	#openDetails = new Map();
+
+	/** Enriched descriptions by key, with the text and secrets they came from, so a redraw enriches only what changed. */
+	#enriched = new Map();
 
 	/** Whether the header's edit switch is on, which shows the point buy and the skill-point spending. */
 	#editMode = false;
@@ -170,9 +189,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				{ item: originOf(specialty), dropHint: "spycraft.agent.dropSpecialty" }
 			],
 			originFeats: system.origin.feats.join("; "),
-			feats: itemsOf("feat").map((feat) => this.#featContext(feat)),
+			feats: await Promise.all(itemsOf("feat").map((feat) => this.#featContext(feat))),
 			...this.#proficiencyContext(),
-			interests: [...system.interests].join(","),
+			interests: [...system.interests].join(", "),
 			gear: this.#gearContext(),
 			wealthStats: WEALTH_STATS.map((key) => ({
 				key,
@@ -205,21 +224,33 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * Each class with its abilities so far, listed once each in the order
 	 * gained: the latest stage's name, the levels it came at, a legacy stage
 	 * where two classes share it (p31), and its description from the class.
+	 * Where the book's text has been imported, the ability's own words are
+	 * shown instead, its opening flavor apart (abilityLayout).
 	 */
 	async #classesContext() {
 		const actor = this.actor;
 		const system = actor.system;
-		const { enrichHTML } = foundry.applications.ux.TextEditor.implementation;
 		const shared = Object.fromEntries(Object.entries(system.legacy).filter(([, entry]) => entry.classes.length > 1));
 		return Promise.all(system.classes.map(async (cls) => {
 			const item = actor.items.get(cls.id);
+			const book = item ? await bookTextFor(item) : null;
 			const abilities = await Promise.all(cls.abilities.map(async (ability) => {
-				const description = item?.system.ability(ability.text)?.description ?? "";
+				const own = item?.system.ability(ability.text);
+				const description = own?.description ?? "";
+				const stages = own ? book?.abilities?.[own.name] : null;
+				const layout = stages?.length ? abilityLayout(stages) : null;
 				return {
 					...ability,
+					text: abilityTitle(ability.text),
+					hasText: Boolean(layout || description),
+					book: layout && {
+						flavor: layout.flavor,
+						paragraphs: layout.paragraphs.map((paragraph) => ({ ...paragraph, label: abilityTitle(paragraph.label) }))
+					},
 					levels: ability.levels.join(", "),
 					legacy: shared[ability.key] ? t("spycraft.agent.legacyStage", { stage: shared[ability.key].stage }) : "",
-					description: description && await enrichHTML(description, { secrets: actor.isOwner, relativeTo: item })
+					// The book's text shows in place of a description, so only enrich one that shows.
+					description: !layout && description && await this.#enrich(item, description, `${cls.id}.${ability.key}`)
 				};
 			}));
 			return {
@@ -547,7 +578,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				label: t(`spycraft.agent.details.${key}`),
 				value: system.details[key]
 			})),
-			xpGained: system.xp.toLocaleString(game.i18n.lang),
 			subplotLine: t("spycraft.agent.subplotsLine", { active, limit, completed: system.subplotsCompleted }),
 			subplotsOver: active > limit,
 			// Where Reputation or Net Worth leaves the agent (p442).
@@ -569,8 +599,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	#gearContext() {
 		const system = this.actor.system;
 		const loadout = system.loadout;
-		const { picks, carrying, protection } = loadout;
-		const charisma = picks.charisma;
+		const { carrying, protection } = loadout;
 		const sourceOptions = pickSourceOptions();
 		const tooHigh = new Set(loadout.tooHigh);
 		const groups = GEAR_TYPES.map((type) => {
@@ -580,27 +609,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		});
 		const { encumbrance } = carrying;
 		const { allowed, taken } = loadout.commonItems;
+		const missionGear = this.#missionGearRows(groups);
 		return {
-			picks,
-			categories: picks.categories.map((entry) => ({
-				...entry,
-				label: categoryLabel(entry.key),
-				reserve: system.gear.reserve.picks[entry.key],
-				bad: entry.over > 0
-			})),
-			trades: UPGRADE_CATEGORIES.map((key) => ({ key, label: categoryLabel(key), value: system.gear.upgradeTrades[key] })),
-			totalLine: t("spycraft.loadout.total", picks.total),
-			caliberLine: t("spycraft.loadout.caliberLine", {
-				caliber: caliberNumeral(loadout.missionCaliber),
-				team: caliberNumeral(loadout.teamCaliber)
-			}),
-			classPicksLine: system.gearPicks ? t("spycraft.loadout.classPicks", { picks: system.gearPicks }) : t("spycraft.loadout.noClassPicks"),
-			charismaLine: charisma.bonus
-				? t("spycraft.loadout.charismaBonus", { count: charisma.bonus, categories: charisma.categories.map(categoryLabel).join(", "), used: charisma.used })
-				: charisma.penalty ? t("spycraft.loadout.charismaPenalty", { count: charisma.penalty }) : "",
-			teamPickOptions: [{ value: "", label: t("spycraft.loadout.none") }, ...categoryOptions()],
-			upgrades: Object.entries(loadout.upgrades).filter(([, entry]) => entry.allowed || entry.used)
-				.map(([letter, entry]) => t("spycraft.loadout.upgradesLine", { category: categoryLabel(letter), ...entry })).join(" · "),
+			...gearPicksContext(this.actor),
+			missionGear,
+			missionUnassigned: missionGear.some((row) => row.unassigned),
 			reserveLine: t("spycraft.loadout.reserveLimit", loadout.reserve),
 			reserveOver: loadout.reserve.held > loadout.reserve.limit,
 			reservePicks: Object.values(system.gear.reserve.picks).reduce((sum, count) => sum + count, 0),
@@ -642,6 +655,20 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			hasItems: groups.some((group) => group.items.length),
 			groups
 		};
+	}
+
+	/**
+	 * The record sheet's Mission Gear lines (p502): the gear this mission gave the
+	 * agent, which goes back at its end (p224), and any gear with no source yet,
+	 * which counts against nothing until it's given one. A piece installed in
+	 * another item is left to its host.
+	 * @param {{items: object[]}[]} groups The inventory's groups, from #gearContext.
+	 */
+	#missionGearRows(groups) {
+		return groups.flatMap((group) => group.items)
+			.map((row) => ({ row, system: this.actor.items.get(row.id).system }))
+			.filter(({ row, system }) => MISSION_SOURCES.includes(row.source) || (!row.source && !system.installedIn))
+			.map(({ row, system }) => ({ ...row, category: system.pickCategory ? categoryLabel(system.pickCategory) : "", unassigned: !row.source }));
 	}
 
 	/**
@@ -724,9 +751,32 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		return attack.trained ? `${t("spycraft.loadout.attack")} ${attack.label}` : t("spycraft.loadout.attackUntrained", { bonus: attack.label });
 	}
 
-	/** A feat row: its tree, and whether its prerequisites are met (p173). */
-	#featContext(feat) {
-		return { ...feat, treeLabel: featTreeLabel(feat.system.tree), ...featStatus(this.actor.system.featChecks[feat.id]) };
+	/** A feat row: its tree, whether its prerequisites are met (p173), and its description shown beneath it. */
+	async #featContext(feat) {
+		const description = feat.system.description;
+		return {
+			...feat,
+			treeLabel: featTreeLabel(feat.system.tree),
+			...featStatus(this.actor.system.featChecks[feat.id]),
+			open: this.#openDetails.get(`feat.${feat.id}`) ?? false,
+			description: description && await this.#enrich(feat, description)
+		};
+	}
+
+	/**
+	 * An item's description enriched, from the last redraw if its text hasn't changed since.
+	 * @param {Item} item
+	 * @param {string} text
+	 * @param {string} [key=item.id]
+	 * @returns {Promise<string>}
+	 */
+	async #enrich(item, text, key = item.id) {
+		const secrets = this.actor.isOwner;
+		const kept = this.#enriched.get(key);
+		if (kept?.text === text && kept.secrets === secrets) return kept.html;
+		const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(text, { secrets, relativeTo: item });
+		this.#enriched.set(key, { text, secrets, html });
+		return html;
 	}
 
 	/** The record sheet's top lines: classes, Career Level, XP, Speed, and anything the rules want looked at. */
@@ -742,9 +792,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			// The record sheet's Player Name: whoever owns the agent, the GM aside.
 			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
 			speed: t("spycraft.agent.feet", { value: system.speed }),
-			// Medium unless the GC says otherwise (p219, p351).
-			sizeOptions: SIZE_ORDER.map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) })),
-			careerLevel: system.careerLevel,
+			// The record sheet's logo, where the importer drew it from the GC's own book (module/importer/).
+			logo: getSetting(SETTINGS.recordLogo),
 			nextXp: system.nextLevel.xp?.toLocaleString(game.i18n.lang) ?? "—",
 			levelEarned: system.nextLevel.earned,
 			warnings: system.warnings.map(({ key, data }) => t(key, data))
@@ -881,7 +930,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * Add the edit switch to the right of the window title, as on the Stonetop sheets. It shows
+	 * Add the edit switch to the left of the window title. It shows
 	 * or hides the `.spycraft-edit-only` parts through a class on the window, so it needs no redraw.
 	 * @override
 	 */
@@ -902,7 +951,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		});
 		// Keep the header from dragging or minimizing the window, and the form from submitting, when the switch is used.
 		for (const type of ["pointerdown", "dblclick", "change"]) toggle.addEventListener(type, (event) => event.stopPropagation());
-		this.window.title.after(toggle);
+		this.window.title.before(toggle);
 		return frame;
 	}
 
@@ -917,6 +966,15 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					this.#openDetails.set(details.dataset.keepOpen, details.open);
 				}
 			});
+		}
+		// A class's arrow follows its abilities as they're opened and closed one by one.
+		for (const toggle of this.element.querySelectorAll(".spycraft-abilities-toggle")) {
+			const list = toggle.closest("h3")?.nextElementSibling;
+			list?.addEventListener("toggle", () => AgentSheet.#syncAbilitiesToggle(toggle), true);
+		}
+		// A link in a <summary> does its own thing without also opening or closing the <details>.
+		for (const action of this.element.querySelectorAll("summary a[data-action]")) {
+			action.addEventListener("click", (event) => event.preventDefault());
 		}
 		// Focus and proficiency boxes each add or remove one entry of a set.
 		for (const input of this.element.querySelectorAll("input[data-toggle-set]")) {
@@ -1015,10 +1073,14 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	/**
 	 * The current vitality and wounds are derived, so store what's typed as damage taken.
+	 * Interests are typed on one line, separated by commas.
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		return healthFormData(this.actor, super._processFormData(event, form, formData));
+		const data = healthFormData(this.actor, super._processFormData(event, form, formData));
+		const interests = data.system?.interests;
+		if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
+		return data;
 	}
 
 	/**
@@ -1096,6 +1158,19 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		RespecApp.openFor(this.actor, { level: Math.max(0, this.#spendingIndex()) });
 	}
 
+	/** A feat's name: in edit mode it opens the feat, otherwise it shows the feat in chat. */
+	static async #onOpenFeat(_event, target) {
+		const feat = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (!feat) return;
+		if (this.#editMode) feat.sheet.render(true);
+		else await postItemCard(feat, [featTreeLabel(feat.system.tree)]);
+	}
+
+	/** The picks by category, in their own window (module/apps/GearPicksApp.js), for the Classic sheet's Mission Gear. */
+	static #onOpenGearPicks() {
+		GearPicksApp.openFor(this.actor);
+	}
+
 	/** Liquidate Wealth points in the field for money (p222). */
 	static async #onLiquidateWealth() {
 		await liquidateAgentWealth(this.actor);
@@ -1155,6 +1230,27 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static async #onDirectContact(_event, target) {
 		const contact = this.#dossierItem(target);
 		if (contact) await directPerson(contact, Number(target.dataset.index));
+	}
+
+	/** Opens every ability under a class's name, or closes them all once they're all open. */
+	static #onToggleClassAbilities(_event, target) {
+		const abilities = AgentSheet.#abilitiesOf(target);
+		const open = abilities.some((details) => !details.open);
+		// Each one's toggle event brings the arrow round (_onRender).
+		for (const details of abilities) details.open = open;
+	}
+
+	/** @param {HTMLElement} toggle A class's arrow. @returns {HTMLDetailsElement[]} The abilities under its class. */
+	static #abilitiesOf(toggle) {
+		return [...(toggle.closest("h3")?.nextElementSibling?.querySelectorAll("details.spycraft-ability") ?? [])];
+	}
+
+	/** Points a class's arrow down while all its abilities are open, and right otherwise. */
+	static #syncAbilitiesToggle(toggle) {
+		const abilities = AgentSheet.#abilitiesOf(toggle);
+		const allOpen = abilities.length > 0 && abilities.every((details) => details.open);
+		toggle.classList.toggle("spycraft-abilities-toggle--open", allOpen);
+		toggle.setAttribute("aria-expanded", String(allOpen));
 	}
 
 	/** The GC activates a Subplot for this mission, or takes it back (p55). */

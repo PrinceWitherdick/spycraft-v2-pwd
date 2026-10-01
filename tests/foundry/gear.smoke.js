@@ -50,6 +50,11 @@ describe("gear", () => {
 		expect(category(actor, "W").spent).toBe(1);
 		expect(actor.system.loadout.picks.over).toBe(false);
 		expect(categoryRow(sheet, "W").classList.contains("spycraft-row--bad")).toBe(false);
+		// Mission Gear lists the gear itself, as the record sheet's box does (p502); the picks by category sit under it.
+		const listed = find(sheet, `.tab[data-tab=gear] .spycraft-mission-gear [data-item-id="${pistol.id}"]`);
+		expect(listed.classList.contains("spycraft-item--unassigned"), "the mission pick counted").toBe(false);
+		expect(find(sheet, `.spycraft-mission-gear [data-item-id="${glock.id}"]`).classList.contains("spycraft-item--unassigned"),
+			"the Glock not yet given a source").toBe(true);
 
 		// A second Weapon pick is one more than Soldier 3 gives, and a Faction agent's Charisma can't cover Weapons.
 		await redraw(sheet, () => change(rowField(sheet, glock, "system.pick.source"), "mission"));
@@ -99,7 +104,7 @@ describe("gear", () => {
 		expect(system.saves.reflex.total).toBe(before.reflex - 3);
 		expect(system.loadout.protection.dr).toEqual({ melee: 4, ranged: 1 });
 		expect(system.loadout.protection.armorType).toBe("M");
-		expect(find(sheet, ".tab[data-tab=gear] .spycraft-facts").innerText).toContain("4/1");
+		expect(find(sheet, ".tab[data-tab=gear] .spycraft-capacity__footer").innerText).toContain("4/1");
 		sheet.changeTab("main", "primary", { force: true });
 		expect(find(sheet, `.spycraft-armor tr[data-item-id="${armor.id}"]`)).toBeTruthy();
 

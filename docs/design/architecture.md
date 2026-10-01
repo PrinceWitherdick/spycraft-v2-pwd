@@ -32,7 +32,7 @@ every layout shares: the context, the actions, the edit switch, the form handlin
   Carrying Capacity go on the left. The proficiencies, Class Abilities, Feat Abilities, the Wealth panel,
   and the Vehicle and Vehicle Weapon boxes (`templates/actor/agent/record/`) go on the right. The
   Organization, classes, levels, origin, Reserve, Common Items, Possessions and inventory aren't on the
-  Classic sheet. These are all registered as partials in `actor-sheets.js`; no tab is drawn inside
+  Classic sheet, and the Gear Picks open in a window of their own (see "On the sheet" under gear). These are all registered as partials in `actor-sheets.js`; no tab is drawn inside
   another. Its own `spycraft-agent-classic` class sits beside the `spycraft-agent` class every layout has.
 
 Each browser picks its layout with the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`),
@@ -341,6 +341,16 @@ The agent records the rest of the Intel Phase in `system.gear`:
 `deriveAgent` puts armor and load into Defense, Reflex saves and Speed, and exposes
 `armorCheckPenalty` and a helmet's `visionPenalty` for the roll dialog. The agent's Size also
 gives Table 5.13's modifier to Defense and attacks, as an NPC's does.
+
+**On the sheet.** The Mission Gear panel (`panels/mission-gear.hbs`) is the record sheet's box
+(p502): the gear itself, one line each, for items with a mission source (`MISSION_SOURCES`) and for
+gear with no source yet, which is drawn fainter since it counts against nothing. A piece installed
+in another item is left to its host. Each line has its own source select. The picks by category,
+the team pick and the trades are the Gear Picks panel (`panels/gear-picks.hbs`, context from
+`module/sheets/gear-picks-context.js`). The Modern Gear tab draws it under Mission Gear. The Classic
+Back has no room for it, so a button in the Mission Gear banner opens it in `GearPicksApp`
+(`module/apps/GearPicksApp.js`), a document sheet over the agent that saves each change and redraws
+with it. It reopens after a reload like the other windows.
 
 **Rolls:**
 - The check dialog has a **Gear** choice. Left on "the agent's own", a check with a Gear tag uses
@@ -696,7 +706,8 @@ takes the result's harm and damage cards back and rolls again without it. The ve
 the harm for editing and a Repair button.
 
 **Natural healing** (p335, p341–342, `module/rules/healing.js`, `module/actions/rest.js`). The
-Rest button on an agent's sheet and a special NPC's Combat tab lets time pass outside combat: the
+Rest entry in an agent sheet's header menu (beside Heal vitality and Heal wounds, which spend
+action dice) and the Rest button on a special NPC's Combat tab let time pass outside combat: the
 minutes, hours or days, whether the character rested (light activity only), whether a
 Medicine/Treatment check doubled today's rate (p143), and for an agent whether they indulged an
 Interest (stress ×2 for an hour or more, p55). Resting brings back 1 vitality per Career Level
@@ -1715,7 +1726,8 @@ already reads a PDF the GC picked on the server.
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
 - `SpycraftItemSheet` shows an entry's text, and its picture, under "From the book", found through
-  its compendium id or the `compendiumSource` of a copy.
+  its compendium id or the `compendiumSource` of a copy. The agent sheet's Class Abilities panel
+  shows each ability's book text instead of our summary: the flavor in italics, then the rules.
 
 On the second printing (measured with Foundry's pdf.js under Node) it finds every class, Talent,
 Specialty, feat and gadget Mechanism, 286 of 297 gear entries, 40 of 43 armor, 410 of 456 weapons,

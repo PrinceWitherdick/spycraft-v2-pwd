@@ -1,3 +1,13 @@
+{{#*inline "spycraft-feat-row"}}
+<img src="{{img}}" alt="">
+<a class="spycraft-item__name" data-action="openFeat">{{name}}</a>
+<span class="spycraft-muted">{{treeLabel}}</span>
+{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
+{{#if @root.editable}}
+<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
+<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+{{/if}}
+{{/inline}}
 <section class="spycraft-panel spycraft-panel--open">
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.record.featAbilities"}}
@@ -9,17 +19,16 @@
 	{{/if}}
 	<ul class="spycraft-items">
 		{{#each feats}}
-		<li class="spycraft-item {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
-			<img src="{{img}}" alt="">
-			<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
-			<span class="spycraft-muted">{{treeLabel}}</span>
-			{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
-			{{#if @root.editable}}
-			<a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
-			<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+		<li class="spycraft-item spycraft-feat {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
+			{{#if description}}
+			<details data-keep-open="feat.{{id}}"{{#if open}} open{{/if}}>
+				<summary class="spycraft-feat__row">{{> spycraft-feat-row}}</summary>
+				<div class="spycraft-ability__text">{{{description}}}</div>
+			</details>
+			{{else}}
+			<div class="spycraft-feat__row">{{> spycraft-feat-row}}</div>
 			{{/if}}
 		</li>
 		{{/each}}
 	</ul>
-	<p class="spycraft-hint">{{localize "spycraft.agent.featsHint"}}</p>
 </section>

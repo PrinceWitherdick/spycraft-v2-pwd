@@ -1,9 +1,11 @@
 <div class="spycraft-agent-top">
 	{{!-- The record sheet's top lines (p501), in its three columns: who the agent is, their classes
-	and origin. A fourth holds the Career Level, XP and Size, which the sheet keeps elsewhere. --}}
+	and origin. A fourth holds its logo, once the importer has drawn it from the GC's own book. XP is typed
+	on the profile, the Career Level shows on the levels table, and Size is set in the builder. --}}
 	<header class="spycraft-header">
 		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
-		<div class="spycraft-lines spycraft-lines--record">
+		<div class="spycraft-lines spycraft-lines--record{{#if header.logo}} spycraft-lines--logo{{/if}}">
+			{{#if header.logo}}<img class="spycraft-header__logo" src="{{header.logo}}" alt="">{{/if}}
 			<label class="spycraft-line spycraft-line--name">
 				<input type="text" name="name" value="{{actor.name}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.characterName"}}</span>
@@ -15,10 +17,6 @@
 			<div class="spycraft-line">
 				<span class="spycraft-line__value">{{talent.name}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.talent"}}</span>
-			</div>
-			<div class="spycraft-line">
-				<span class="spycraft-line__value">{{header.careerLevel}}</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.careerLevel"}}</span>
 			</div>
 			<label class="spycraft-line">
 				<input type="text" name="system.details.codeName" value="{{system.details.codeName}}" autocomplete="off">
@@ -32,14 +30,6 @@
 				<span class="spycraft-line__value">{{specialty.name}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.specialty"}}</span>
 			</div>
-			<label class="spycraft-line">
-				<span class="spycraft-line__value">
-					<input type="number" name="system.xp" value="{{system.xp}}" min="0" step="1">
-					<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.nextXp'}}">/ {{header.nextXp}}</span>
-					{{#if header.levelEarned}}<span class="spycraft-badge">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
-				</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.xp"}}</span>
-			</label>
 			<div class="spycraft-line">
 				<span class="spycraft-line__value">{{header.players}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.record.playerName"}}</span>
@@ -52,12 +42,6 @@
 				<span class="spycraft-line__value">{{header.speed}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.agent.baseSpeed"}}</span>
 			</div>
-			<label class="spycraft-line" data-tooltip="{{localize 'spycraft.agent.sizeHint'}}">
-				<span class="spycraft-line__value">
-					<select name="system.size">{{selectOptions header.sizeOptions selected=system.size valueAttr="value" labelAttr="label"}}</select>
-				</span>
-				<span class="spycraft-line__caption">{{localize "spycraft.agent.size"}}</span>
-			</label>
 		</div>
 	</header>
 	{{#if header.build}}
