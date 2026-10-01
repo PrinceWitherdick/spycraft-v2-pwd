@@ -2,9 +2,15 @@ import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GM_TOOLKIT_IMAGE } from "../module/actions/gm-toolkit.js";
 import {
+	REQUEST_HOTBAR_FLAG,
+	REQUEST_MACRO_COMMAND,
+	REQUEST_MACRO_FLAG,
+	REQUEST_MACRO_IMAGE,
 	TOOLKIT_HOTBAR_FLAG,
 	TOOLKIT_MACRO_COMMAND,
 	TOOLKIT_MACRO_FLAG,
+	ensureRequestHotbar,
+	ensureRequestMacro,
 	ensureToolkitHotbar,
 	ensureToolkitMacro
 } from "../module/actions/toolkit-macro.js";
@@ -112,5 +118,53 @@ describe("ensureToolkitHotbar", () => {
 			expect(update).not.toHaveBeenCalled();
 			expect(setFlag).not.toHaveBeenCalled();
 		}
+	});
+});
+
+describe("Request a Roll macro", () => {
+	it("opens the Request a Roll window", async () => {
+		const openRollRequest = vi.fn();
+		await new AsyncFunction("game", REQUEST_MACRO_COMMAND)({ system: { api: { openRollRequest } } });
+		expect(openRollRequest).toHaveBeenCalledOnce();
+	});
+
+	it("gives a new world its flagged copy, once", async () => {
+		const user = { id: "gc", isGM: true };
+		const create = vi.fn();
+		const setSetting = vi.fn();
+		globalThis.game = {
+			user,
+			users: { activeGM: user },
+			macros: { find: () => undefined },
+			settings: { get: () => false, set: setSetting },
+			i18n: { localize: (key) => key }
+		};
+		globalThis.CONFIG = { Macro: { documentClass: { create } } };
+		await ensureRequestMacro();
+		expect(create).toHaveBeenCalledWith(expect.objectContaining({
+			name: "spycraft.rollRequest.appTitle",
+			img: REQUEST_MACRO_IMAGE,
+			command: REQUEST_MACRO_COMMAND,
+			flags: { [SYSTEM_ID]: { [REQUEST_MACRO_FLAG]: true } }
+		}));
+		expect(setSetting).toHaveBeenCalledWith(SYSTEM_ID, SETTINGS.requestMacroSeeded, true);
+	});
+
+	it("goes in a GC's slot 2, once, moving theirs past the toolkit's and Import Book's slots", async () => {
+		const update = vi.fn();
+		const setFlag = vi.fn();
+		const macro = {
+			id: "ask",
+			command: REQUEST_MACRO_COMMAND,
+			getFlag: (scope, key) => scope === SYSTEM_ID && key === REQUEST_MACRO_FLAG
+		};
+		globalThis.game = {
+			user: { isGM: true, hotbar: { 1: "kit", 2: "mine", 10: "import" }, update, setFlag, getFlag: () => false },
+			macros: { find: (test) => [macro].find(test) }
+		};
+		globalThis.foundry = { utils: { objectsEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b) } };
+		await ensureRequestHotbar();
+		expect(update).toHaveBeenCalledWith({ hotbar: { 1: "kit", 2: "ask", 3: "mine", 10: "import" } }, expect.objectContaining({ diff: false }));
+		expect(setFlag).toHaveBeenCalledWith(SYSTEM_ID, REQUEST_HOTBAR_FLAG, true);
 	});
 });

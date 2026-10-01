@@ -49,7 +49,7 @@ per-browser client setting, `openSheets`, keyed by world and document uuid. The 
 the window's position, whether it's minimized, and the tab in each tab group. Sheets over compendium
 entries aren't saved. Windows that aren't document sheets opt in with
 `registerRestorableWindow(className, reopen, keyOf?)` in `spycraft.js`:
-- the GC's windows (the dice panel, mission ledger, group check, campaign qualities and importer)
+- the GC's windows (the dice panel, mission ledger, group check, roll request, campaign qualities and importer)
   reopen for GCs only;
 - the Dramatic Conflicts window reopens for everyone;
 - the Agent Builder is saved per agent and mode, or per user for an agent not created yet
@@ -237,6 +237,36 @@ through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather 
   the leader's card (`cooperative` in the card state), where it restacks with the leader's own
   synergy.
 - **Secrecy.** Results from secret or passive cards show only as "Rolled" on the group card.
+
+**Roll requests** (`module/apps/RollRequestApp.js`, `module/chat/request-card.js`,
+`module/rules/roll-requests.js`):
+- **The GC's window.** Request a Roll (the GC's hotbar slot 2, Token controls, the GC Toolkit's Agents
+  page, or `game.system.api.openRollRequest({ agents })`) asks agents for a skill check, a save or a Knowledge
+  check. It sets:
+  - the DC, and whether to hide it;
+  - the threat and error range adjustments (±5, none for saves) and a discretionary modifier (p94);
+  - a forced mode for skill checks;
+  - a reason.
+  The card goes to everyone, or is whispered to the agents' owners and the GCs.
+- **Rolling.** Each owner gets a "Roll for …" button on the card. The GC owns every agent, so the GC
+  can roll for an absent player. The button opens the usual check, save or Knowledge dialog
+  (`request` option on `rollSkillCheck`, `promptSave`, `rollKnowledgeCheck`):
+  - The GC's values are fixed. The DC shows as text, the check list holds only the requested check,
+    and a forced mode replaces the mode choice.
+  - The player still picks focus, forte, synergy, gear, Hail Mary and interests.
+  - The adjustments feed `threatIncrease`/`errorIncrease` and the discretionary modifier, which
+    stacks with the player's own and is clamped as usual.
+  - The check card links back through `check.rollRequest` and notes that the GC asked for it.
+- **The pop-up.** Posting the card also sends the `spycraft-v2-pwd.rollRequest` user query to each
+  agent's player (`answererFor`, as a stand off does). The query isn't awaited. The player gets Roll
+  or Later, and the card's button still works after Later.
+- **Keeping it current.** The active GC's client watches linked cards and re-renders the rows:
+  waiting, the result with success or failure, or "Rolled" for a secret or passive card. It also
+  records `rolled`, so players who can't see a blind roll lose its button too.
+- **A hidden DC** goes out as no DC. The GC's client then applies it to each new card with the card's
+  own `dc` change, so the campaign's shift, an Image and an honorable target move it as a DC set by
+  hand would. `dcApplied` lists the cards it has set. The DC is hidden only in the interface: it sits
+  in the request card's flags, which a player's client holds.
 
 ## Gear (M4)
 
@@ -1734,11 +1764,14 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   with its Career Level, Subplots completed and the Crossroads Title the GC has awarded (Table 1.16,
   p56). The title is written to the agent's `system.crossroads`. Each row says what the title gives,
   whether the agent has met its Career Level and Subplots, and when the next title may be taken. Under
-  Routine the panel says titles give nothing (p410). It redraws as agents or the season change.
+  Routine the panel says titles give nothing (p410). It redraws as agents or the season change. A
+  Request a Roll button asks the agents whose players are logged in for a roll, and each row's bullhorn
+  asks just that agent (see Roll requests).
 - **The macro** (`module/actions/toolkit-macro.js`, `module/rules/hotbar.js`). The world is given a
   GC Toolkit macro once, and each GC gets it in hotbar slot 1 once. A macro already in slot 1 moves
   to the first empty slot, skipping slot 0, which is kept for Import Book. It runs after Import Book's
-  own ready step, since each writes the whole hotbar.
+  own ready step, since each writes the whole hotbar. A Request a Roll macro follows the same way into
+  slot 2 (its own seeded setting and user flag), so existing worlds get it once too.
 - **The Settings page** (`module/rules/settings-tab.js` pure, `module/sheets/settings-tab.js`). It
   shows the rows Foundry's settings window would, read from each setting's registration (choice,
   tick box or bounded number). It stores nothing of its own, and writes only the settings its

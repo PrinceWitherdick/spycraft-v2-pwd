@@ -1,3 +1,4 @@
+import { RollRequestApp } from "../apps/RollRequestApp.js";
 import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
@@ -15,7 +16,8 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
  * off the window's right edge. The main page lists the world's agents with
- * the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js);
+ * the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js),
+ * and asks them for rolls (module/apps/RollRequestApp.js);
  * the Settings page holds the world's and the GM's own settings. Only GMs open it.
  */
 export class GmToolkitSheet extends SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
@@ -27,7 +29,8 @@ export class GmToolkitSheet extends SettingsTabMixin(HandlebarsApplicationMixin(
 		actions: {
 			// With no copy yet, the book sets one up rather than doing nothing.
 			openRulebook: () => openRulebookOrSetup(),
-			openAgent: GmToolkitSheet.#onOpenAgent
+			openAgent: GmToolkitSheet.#onOpenAgent,
+			requestRoll: GmToolkitSheet.#onRequestRoll
 		}
 	};
 
@@ -98,6 +101,15 @@ export class GmToolkitSheet extends SettingsTabMixin(HandlebarsApplicationMixin(
 	/** Open an agent's sheet from the Agents panel. */
 	static #onOpenAgent(_event, target) {
 		game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId)?.sheet.render(true);
+	}
+
+	/**
+	 * Ask for a roll (module/apps/RollRequestApp.js): from an agent's row, of that agent; from the page's
+	 * button, of the agents whose players are logged in.
+	 */
+	static #onRequestRoll(_event, target) {
+		const agent = game.actors.get(target.closest("[data-agent-id]")?.dataset.agentId);
+		RollRequestApp.open(agent ? { agents: [agent] } : {});
 	}
 
 	/** @override */

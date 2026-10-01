@@ -1,34 +1,11 @@
-import { checkChoices, previewCheck } from "../actions/check.js";
+import { checkGroups, parseCheck, previewCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
 import { postGroupCard } from "../chat/group-card.js";
-import { SKILLS } from "../config.js";
-import { parseDc, t, warn } from "../i18n.js";
+import { parseDc, warn } from "../i18n.js";
 import { findCheck } from "../rules/checks-table.js";
 import { GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles } from "../rules/group-checks.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
-
-/**
- * Every check as a choice, grouped by skill: "skill|check|attribute", with an
- * untyped use of each attribute last in each group.
- * @returns {{label: string, options: {value: string, label: string}[]}[]}
- */
-function checkGroups() {
-	return Object.keys(SKILLS).map((skill) => ({
-		label: t(`spycraft.skills.${skill}`),
-		options: checkChoices(skill, `${skill}|`)
-	}));
-}
-
-/**
- * @param {string} value "skill|check|attribute"
- * @returns {{skill: string, check: string|null, attribute: string}|null}
- */
-function parseCheck(value) {
-	const [skill, check, attribute] = String(value ?? "").split("|");
-	if (!SKILLS[skill] || !attribute) return null;
-	return { skill, check: check || null, attribute };
-}
 
 /**
  * The GM's window for starting a team, cooperative, opposed or directed check

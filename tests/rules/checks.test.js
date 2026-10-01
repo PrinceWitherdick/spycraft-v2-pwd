@@ -297,6 +297,11 @@ describe("assembleKnowledgeCheck (p101)", () => {
 	it("may be negative", () => {
 		expect(assembleKnowledgeCheck({ careerLevel: 0, intMod: -1 }).bonus).toBe(-1);
 	});
+
+	it("takes the threat and error increases the GC asks for", () => {
+		const check = assembleKnowledgeCheck({ careerLevel: 5, intMod: 2, choices: { threatIncrease: 2, errorIncrease: 1 } });
+		expect(check).toMatchObject({ threat: 18, error: 2 });
+	});
 });
 
 describe("opposed, cooperative, team and directed checks (p93–94)", () => {

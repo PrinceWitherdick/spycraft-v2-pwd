@@ -1,6 +1,8 @@
 <div class="spycraft-check-dialog">
 	<p class="hint">{{localize "spycraft.check.knowledgeHint"}}</p>
 
+	{{> spycraft-request-note}}
+
 	<div class="form-group">
 		<label for="spycraft-knowledge-synergy">{{localize "spycraft.check.synergy"}}</label>
 		<div class="form-fields">
@@ -29,6 +31,10 @@
 	{{/if}}
 
 	<div class="form-group">
+		{{#if request}}
+		<label>{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+		{{else}}
 		<label for="spycraft-knowledge-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields">
 			<select id="spycraft-knowledge-dc" name="dc">
@@ -40,5 +46,6 @@
 				<option value="50">{{localize "spycraft.check.knowledgeDc.50"}}</option>
 			</select>
 		</div>
+		{{/if}}
 	</div>
 </div>

@@ -89,6 +89,29 @@ export function checkChoices(skill, prefix = "", { only, extraAttribute } = {}) 
 }
 
 /**
+ * Every check as a choice, grouped by skill: "skill|check|attribute", with an
+ * untyped use of each attribute last in each group. The GC's group check and
+ * roll request windows pick from these.
+ * @returns {{label: string, options: {value: string, label: string}[]}[]}
+ */
+export function checkGroups() {
+	return Object.keys(SKILLS).map((skill) => ({
+		label: t(`spycraft.skills.${skill}`),
+		options: checkChoices(skill, `${skill}|`)
+	}));
+}
+
+/**
+ * @param {string} value "skill|check|attribute", as from checkGroups.
+ * @returns {{skill: string, check: string|null, attribute: string}|null}
+ */
+export function parseCheck(value) {
+	const [skill, check, attribute] = String(value ?? "").split("|");
+	if (!SKILLS[skill] || !attribute) return null;
+	return { skill, check: check || null, attribute };
+}
+
+/**
  * What an NPC's qualities do to a check (p447–453): a bonus with the check
  * itself (fearless with Morale, strong-minded with Resist checks, an animal's
  * training with Morale), all thumbs widening the error range of checks that
@@ -186,6 +209,79 @@ export async function chooseOption({ title, label = title, options, hint = "", o
 	});
 	return form ? String(form.choice) : null;
 }
+
+/**
+ * @typedef {object} RollRequest What the GC asked for, from a request card (module/chat/request-card.js).
+ * @property {string} message    The request card's id.
+ * @property {number|null} dc
+ * @property {boolean} hideDc     The DC stays off the roll; the GC's client sets it on the card after.
+ * @property {number} threat      Threat range increase.
+ * @property {number} error       Error range increase.
+ * @property {number} modifier    A discretionary modifier (p94).
+ * @property {string|null} mode   The mode forced on the roll, if any.
+ * @property {string} reason
+ * @property {() => boolean} [stillOpen] Whether the agent may still make it, asked once the dialog closes, since
+ *   another roll for them may have come in meanwhile. It warns the user when not.
+ */
+
+/**
+ * Whether a requested roll may no longer be made, now its dialog has closed.
+ * @param {RollRequest|null|undefined} request
+ * @returns {boolean}
+ */
+export const requestClosed = (request) => Boolean(request?.stillOpen && !request.stillOpen());
+
+/**
+ * What a roll dialog shows of the GC's request: the DC, which the player
+ * can't change, and the adjustments.
+ * @param {RollRequest|null|undefined} request
+ * @returns {{dc: string, adjustments: string, reason: string}|null}
+ */
+export function requestNote(request) {
+	if (!request) return null;
+	return {
+		dc: request.hideDc ? t("spycraft.rollRequest.dcHidden") : String(request.dc ?? t("spycraft.check.dcUnknown")),
+		adjustments: requestAdjustments(request).join(" · "),
+		reason: request.reason ?? ""
+	};
+}
+
+/**
+ * The threat, error and modifier a request adds, each as a short label.
+ * @param {{threat: number, error: number, modifier: number}} request
+ * @returns {string[]}
+ */
+export const requestAdjustments = (request) => [
+	request.threat ? t("spycraft.rollRequest.threatPart", { value: signed(request.threat) }) : "",
+	request.error ? t("spycraft.rollRequest.errorPart", { value: signed(request.error) }) : "",
+	request.modifier ? t("spycraft.rollRequest.modifierPart", { value: signed(request.modifier) }) : ""
+].filter(Boolean);
+
+/**
+ * The DC a roll goes out with: the GC's for a requested roll, none while they
+ * keep it hidden, or else the one typed in the dialog.
+ * @param {RollRequest|null|undefined} request
+ * @param {unknown} typed
+ * @returns {number|null}
+ */
+export const requestDc = (request, typed) => (!request ? parseDc(typed) : request.hideDc ? null : request.dc ?? null);
+
+/**
+ * A roll's discretionary modifier: the player's, plus the GC's for a requested roll (p94).
+ * @param {object} form
+ * @param {RollRequest|null|undefined} request
+ * @returns {number}
+ */
+export const requestDiscretionary = (form, request) => num(form.discretionary) + (request?.modifier ?? 0);
+
+/**
+ * What a roll the GC asked for puts on its card: the link to the request, and the reason.
+ * @param {RollRequest|null|undefined} request
+ * @returns {object}
+ */
+export const requestLink = (request) => (request
+	? { rollRequest: { message: request.message }, ...(request.reason ? { reason: request.reason } : {}) }
+	: {});
 
 /** @param {unknown} value @returns {number} A number typed into a dialog, or 0. */
 export const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -330,10 +426,12 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   card settles once rolled.
  * @param {{error: number}} [options.command] A trained animal's commanded action, such as entertain on command's
  *   Diversion with Acrobatics (p449, p358): an untyped check the animal may make, with its error range increase.
+ * @param {RollRequest} [options.request] A roll the GC asked for: its check, DC, ranges, modifier and mode are
+ *   fixed, and the player picks the rest.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -345,7 +443,8 @@ export async function rollSkillCheck(actor, skill, {
 	// A group check's role may rule out taking 10 or 20, or force the mode (p93–94). A conflict's round is an opposed check (p365).
 	const role = GROUP_ROLE_RULES[group?.role ?? conflict?.role] ?? (conflict && !conflict.prompt ? GROUP_ROLE_RULES.side : null);
 	const noTake = Boolean(role?.opposed || role?.cooperative);
-	const forceMode = role?.mode ?? null;
+	// The GC may ask for a roll in a given mode (p91).
+	const forceMode = request?.mode || role?.mode || null;
 
 	// A group check may name no scripted check (""), which is the untyped choice.
 	const preselected = preselect === UNTYPED ? null : (checks.find((row) => row.key === preselect) ?? checks[0]);
@@ -377,7 +476,13 @@ export async function rollSkillCheck(actor, skill, {
 		facetOptions: IMAGE_FACETS.map((facet) => ({ value: facet, label: t(`spycraft.organization.facets.${facet}`) }))
 	} : null;
 
+	const checkChoice = `${preselected?.key ?? UNTYPED}|${choiceAttribute}`;
+	const checkOptions = checkChoices(skill, "", { only, extraAttribute });
+	// The GC's request names the one check to make, if this character may make it.
+	const requested = request ? checkOptions.filter((option) => option.value === checkChoice) : [];
+
 	const form = await formDialog("check", {
+		request: requestNote(request),
 		target,
 		imageTarget,
 		// Paranoid's +4 for checks made to find who gets the surprise round (p410).
@@ -385,11 +490,14 @@ export async function rollSkillCheck(actor, skill, {
 		campaignDc: !dcShift.change ? ""
 			: dcShift.minimum === null ? t("spycraft.campaign.dcShift", { change: signed(dcShift.change) })
 				: t("spycraft.campaign.dcShiftFloor", { change: signed(dcShift.change), minimum: dcShift.minimum }),
-		checkOptions: checkChoices(skill, "", { only, extraAttribute }),
-		checkChoice: `${preselected?.key ?? UNTYPED}|${choiceAttribute}`,
+		checkOptions: requested.length ? requested : checkOptions,
+		checkChoice,
 		dc: presetDc ?? "",
 		noTake,
 		forceMode,
+		forceModeHint: !forceMode ? ""
+			: request?.mode ? t("spycraft.rollRequest.modeForced", { mode: t(`spycraft.check.modes.${forceMode}`) })
+				: t("spycraft.group.directedSecret"),
 		focusSkill: config.focus,
 		focusOptions: [...focuses.map((focus) => ({ value: focus, label: focus })), { value: NO_FOCUS, label: t("spycraft.check.noFocus") }],
 		focusChoice: focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS),
@@ -408,7 +516,7 @@ export async function rollSkillCheck(actor, skill, {
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
 		interests: interestDialog(actor)
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
-	if (!form) return null;
+	if (!form || requestClosed(request)) return null;
 
 	// The chosen check and attribute; an untyped check follows the player's mode choice.
 	const [checkKey, attribute] = String(form.check).split("|");
@@ -443,7 +551,8 @@ export async function rollSkillCheck(actor, skill, {
 	const honorable = honorableOffer(aimedAt, row?.key ?? null);
 	const targeted = organizationById(form.targetOrganization);
 	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
-	let dc = parseDc(form.dc);
+	// The GC's DC stands whatever the dialog says.
+	let dc = requestDc(request, form.dc);
 	const dcTyped = dc;
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
@@ -455,7 +564,8 @@ export async function rollSkillCheck(actor, skill, {
 		hasFocus: Boolean(form.focus),
 		forte: Boolean(form.forte),
 		synergy,
-		discretionary: num(form.discretionary),
+		// The GC's discretionary modifier joins any the player adds, within the type's range (p94).
+		discretionary: requestDiscretionary(form, request),
 		gear: num(form.gear),
 		...gearModifiers,
 		morale: num(form.morale),
@@ -472,12 +582,12 @@ export async function rollSkillCheck(actor, skill, {
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,
-		threatIncrease: disposition?.threat ?? 0,
+		threatIncrease: (disposition?.threat ?? 0) + (request?.threat ?? 0),
 		organization: organization?.modifier ?? 0,
 		interest: interests.check,
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
-			+ (honorable?.applied ? HONORABLE.error : 0),
+			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0),
 		campaign: fromCampaign.choices,
 		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
 		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })
@@ -550,6 +660,7 @@ export async function rollSkillCheck(actor, skill, {
 		perDie: form.doubled || doublesDice(actor.system.doubledDice, { attribute, skill, check: row?.key ?? null }) ? 2 : 1,
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
+		...requestLink(request),
 		...(contact ? { reason: contact.reason, contact: contact.link } : {}),
 		// A standard NPC's threats stay threats unless it's a prodigy (p450, p454).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
@@ -564,15 +675,18 @@ export async function rollSkillCheck(actor, skill, {
  * Ask for, then roll, an agent's Knowledge check (p101). It's passive, so it
  * goes to the GC blind.
  * @param {Actor} actor
+ * @param {object} [options]
+ * @param {RollRequest} [options.request] A Knowledge check the GC asked for, with its DC, ranges and modifier.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollKnowledgeCheck(actor) {
+export async function rollKnowledgeCheck(actor, { request } = {}) {
 	const form = await formDialog("knowledge", {
+		request: requestNote(request),
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		modifierFields: modifierFields(["discretionary", "unnamed"]),
 		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"));
-	if (!form) return null;
+	if (!form || requestClosed(request)) return null;
 
 	const synergy = form.synergy || null;
 	const interests = interestPlan(actor, form, { knowledge: true });
@@ -582,7 +696,14 @@ export async function rollKnowledgeCheck(actor) {
 		intMod: actor.system.attributes.int.mod,
 		insight: actor.system.knowledgeInsight,
 		synergyRanks: synergy ? actor.system.skills[synergy].ranks : 0,
-		choices: { synergy, discretionary: num(form.discretionary), unnamed: num(form.unnamed), interest: interests.check }
+		choices: {
+			synergy,
+			discretionary: requestDiscretionary(form, request),
+			unnamed: num(form.unnamed),
+			interest: interests.check,
+			threatIncrease: request?.threat ?? 0,
+			errorIncrease: request?.error ?? 0
+		}
 	});
 	const { natural, roll } = await rollD20(0);
 	return postCheckCard(actor, {
@@ -592,6 +713,7 @@ export async function rollKnowledgeCheck(actor) {
 		...assembled,
 		natural,
 		take: 0,
-		dc: parseDc(form.dc)
+		dc: requestDc(request, form.dc),
+		...requestLink(request)
 	}, roll);
 }

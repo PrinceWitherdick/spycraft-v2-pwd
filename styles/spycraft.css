@@ -2414,6 +2414,20 @@ banner's margin. */
 	flex-direction: column;
 }
 
+/* What a GC's roll request fixes on the roll (module/actions/check.js requestNote). */
+.spycraft-check-dialog .spycraft-request-note {
+	padding: 0.35rem 0.5rem;
+	border-left: 3px solid var(--spycraft-warn, currentColor);
+}
+
+.spycraft-check-dialog .spycraft-request-note p {
+	margin: 0;
+}
+
+.spycraft-check-dialog .spycraft-request-note__dc {
+	font-weight: bold;
+}
+
 /* Chat cards. */
 
 .spycraft-card {
@@ -2611,7 +2625,8 @@ banner's margin. */
 
 /* Group checks. */
 
-.spycraft-group-card .spycraft-group-card__table {
+.spycraft-group-card .spycraft-group-card__table,
+.spycraft-request-card .spycraft-group-card__table {
 	width: 100%;
 	margin: 0;
 	border: none;
@@ -2619,12 +2634,14 @@ banner's margin. */
 	font-size: 0.9rem;
 }
 
-.spycraft-group-card .spycraft-group-card__table th {
+.spycraft-group-card .spycraft-group-card__table th,
+.spycraft-request-card .spycraft-group-card__table th {
 	text-align: left;
 	font-weight: bold;
 }
 
-.spycraft-group-card .spycraft-group-card__result {
+.spycraft-group-card .spycraft-group-card__result,
+.spycraft-request-card .spycraft-group-card__result {
 	text-align: right;
 	font-weight: bold;
 }
@@ -2637,7 +2654,9 @@ banner's margin. */
 	display: none;
 }
 
-.spycraft-group-check .spycraft-group-check__agents {
+/* The agents to ask, here and in the Request a Roll window. */
+.spycraft-group-check .spycraft-group-check__agents,
+.spycraft-roll-request .spycraft-roll-request__agents {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
@@ -2646,18 +2665,21 @@ banner's margin. */
 	list-style: none;
 }
 
-.spycraft-group-check .spycraft-group-check__agents li {
+.spycraft-group-check .spycraft-group-check__agents li,
+.spycraft-roll-request .spycraft-roll-request__agents li {
 	display: flex;
 	align-items: center;
 	gap: 0.35rem;
 }
 
-.spycraft-group-check .spycraft-group-check__agents img {
+.spycraft-group-check .spycraft-group-check__agents img,
+.spycraft-roll-request .spycraft-roll-request__agents img {
 	flex: none;
 	border: none;
 }
 
-.spycraft-group-check .spycraft-group-check__name {
+.spycraft-group-check .spycraft-group-check__name,
+.spycraft-roll-request .spycraft-roll-request__name {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
@@ -2684,6 +2706,53 @@ banner's margin. */
 .spycraft-group-check .spycraft-group-check__gc input[type="number"] {
 	flex: none;
 	width: 4rem;
+}
+
+/* Roll requests (module/apps/RollRequestApp.js, module/chat/request-card.js). */
+
+.spycraft-request-card .spycraft-request-card__heading {
+	margin: 0;
+	font-size: var(--font-size-12, 0.75rem);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.spycraft-request-card .spycraft-request-card__reason {
+	margin: 0.25rem 0 0;
+	font-style: italic;
+}
+
+.spycraft-request-card tr[data-status="waiting"] .spycraft-group-card__result {
+	font-weight: normal;
+	opacity: 0.7;
+}
+
+/* Fields show only for the rolls they list in data-kinds. */
+.spycraft-roll-request[data-kind="skill"] .spycraft-only:not([data-kinds~="skill"]),
+.spycraft-roll-request[data-kind="save"] .spycraft-only:not([data-kinds~="save"]),
+.spycraft-roll-request[data-kind="knowledge"] .spycraft-only:not([data-kinds~="knowledge"]) {
+	display: none;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.75rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments input {
+	width: 3.5rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments .hint {
+	flex-basis: 100%;
+	margin: 0;
 }
 
 /* ---------- Gear (M4) ---------- */

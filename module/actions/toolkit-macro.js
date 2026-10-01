@@ -6,9 +6,10 @@ import { SYSTEM_ID } from "../system-id.js";
 import { GM_TOOLKIT_IMAGE } from "./gm-toolkit.js";
 
 /**
- * The GC Toolkit macro: the GC's one click into their toolkit
- * (module/actions/gm-toolkit.js), kept in the first hotbar slot as Mythic
- * Bastionland keeps its own.
+ * The GC's own hotbar macros: the GC Toolkit (module/actions/gm-toolkit.js)
+ * in the first slot, as Mythic Bastionland keeps its own, and Request a Roll
+ * (module/apps/RollRequestApp.js) beside it, so its number key asks the table
+ * for a roll.
  */
 
 /** Marks the world's copy of the macro, so a GC's rename doesn't lose it. */
@@ -22,37 +23,86 @@ export const TOOLKIT_SLOT = 1;
 
 export const TOOLKIT_MACRO_COMMAND = "game.system.api.openGmToolkit();";
 
-/**
- * Give the world the macro, once: a GC who deletes it keeps it deleted. While
- * it exists its script follows the system, and a GC's rename or picture is kept.
- */
-export async function ensureToolkitMacro() {
-	if (!isSeedingGM()) return;
+/** Marks the world's copy of the Request a Roll macro. */
+export const REQUEST_MACRO_FLAG = "gcRequestMacro";
 
+/** User flag set once this GC has been given the Request a Roll slot. */
+export const REQUEST_HOTBAR_FLAG = "gcRequestHotbar";
+
+/** The hotbar slot Request a Roll takes, beside the toolkit. */
+export const REQUEST_SLOT = 2;
+
+export const REQUEST_MACRO_COMMAND = "game.system.api.openRollRequest();";
+
+/** Core's d20 on a target: a roll against a DC. */
+export const REQUEST_MACRO_IMAGE = "icons/svg/dice-target.svg";
+
+/**
+ * Give the world one of the GC's macros, once: a GC who deletes it keeps it
+ * deleted. While it exists its script follows the system, and a GC's rename
+ * or picture is kept.
+ * @param {{flag: string, setting: string, command: string, name: string, img: string}} macro
+ */
+async function ensureGcMacro({ flag, setting, command, name, img }) {
+	if (!isSeedingGM()) return;
 	const created = await seedMacro({
-		flag: TOOLKIT_MACRO_FLAG,
-		seeded: getSetting(SETTINGS.toolkitMacroSeeded),
-		command: () => TOOLKIT_MACRO_COMMAND,
-		data: () => ({ name: t("spycraft.gmToolkit.name"), img: GM_TOOLKIT_IMAGE })
+		flag,
+		seeded: getSetting(setting),
+		command: () => command,
+		data: () => ({ name: t(name), img })
 	});
-	if (created) await setSetting(SETTINGS.toolkitMacroSeeded, true);
+	if (created) await setSetting(setting, true);
 }
 
 /**
- * Put the macro in each GC's slot 1, once, moving whatever was there along
- * the bar. A GC who moves or removes it afterwards keeps it that way.
+ * Put one of the GC's macros in their slot, once, moving whatever was there
+ * along the bar. A GC who moves or removes it afterwards keeps it that way.
+ * @param {{flag: string, hotbarFlag: string, slot: number, kept: number[]}} macro
  */
-export async function ensureToolkitHotbar() {
+async function ensureGcHotbar({ flag, hotbarFlag, slot, kept }) {
 	const user = game.user;
-	if (!user.isGM || user.getFlag(SYSTEM_ID, TOOLKIT_HOTBAR_FLAG)) return;
-	const macro = seededMacro(TOOLKIT_MACRO_FLAG);
+	if (!user.isGM || user.getFlag(SYSTEM_ID, hotbarFlag)) return;
+	const macro = seededMacro(flag);
 	if (!macro) return;
 
-	// Import Book's slot stays free for it (module/importer/macro.js).
-	const hotbar = placeInSlot(user.hotbar, macro.id, TOOLKIT_SLOT, [LAST_SLOT]);
+	const hotbar = placeInSlot(user.hotbar, macro.id, slot, kept);
 	// Replaced whole, as assignHotbarMacro does, so emptied slots are removed rather than merged back.
 	if (!foundry.utils.objectsEqual(hotbar, user.hotbar ?? {})) {
 		await user.update({ hotbar }, { diff: false, recursive: false, noHook: true });
 	}
-	await user.setFlag(SYSTEM_ID, TOOLKIT_HOTBAR_FLAG, true);
+	await user.setFlag(SYSTEM_ID, hotbarFlag, true);
 }
+
+/** Give the world the GC Toolkit macro, once. */
+export const ensureToolkitMacro = () => ensureGcMacro({
+	flag: TOOLKIT_MACRO_FLAG,
+	setting: SETTINGS.toolkitMacroSeeded,
+	command: TOOLKIT_MACRO_COMMAND,
+	name: "spycraft.gmToolkit.name",
+	img: GM_TOOLKIT_IMAGE
+});
+
+/** Put the GC Toolkit in each GC's slot 1, once. Import Book's slot stays free for it (module/importer/macro.js). */
+export const ensureToolkitHotbar = () => ensureGcHotbar({
+	flag: TOOLKIT_MACRO_FLAG,
+	hotbarFlag: TOOLKIT_HOTBAR_FLAG,
+	slot: TOOLKIT_SLOT,
+	kept: [LAST_SLOT]
+});
+
+/** Give the world the Request a Roll macro, once. */
+export const ensureRequestMacro = () => ensureGcMacro({
+	flag: REQUEST_MACRO_FLAG,
+	setting: SETTINGS.requestMacroSeeded,
+	command: REQUEST_MACRO_COMMAND,
+	name: "spycraft.rollRequest.appTitle",
+	img: REQUEST_MACRO_IMAGE
+});
+
+/** Put Request a Roll in each GC's slot 2, once, keeping the toolkit's and Import Book's slots free. */
+export const ensureRequestHotbar = () => ensureGcHotbar({
+	flag: REQUEST_MACRO_FLAG,
+	hotbarFlag: REQUEST_HOTBAR_FLAG,
+	slot: REQUEST_SLOT,
+	kept: [LAST_SLOT, TOOLKIT_SLOT]
+});

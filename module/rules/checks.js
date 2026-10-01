@@ -367,13 +367,14 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 /**
  * Put a Knowledge check together (p101): Career Level + Int modifier, with
  * a synergy bonus from whichever one skill the GC picks. It's passive, has
- * the usual ranges and, with no ranks behind it, no result cap.
+ * the usual ranges unless the GC moves them and, with no ranks behind it, no
+ * result cap.
  * @param {object} input
  * @param {number} input.careerLevel
  * @param {number} input.intMod
  * @param {number} [input.insight=0]      Origin insight to Knowledge checks.
  * @param {number} [input.synergyRanks=0] Ranks in the skill the GC picked.
- * @param {CheckChoices} [input.choices]  Only the modifiers are used.
+ * @param {CheckChoices} [input.choices]  Only the modifiers and the threat and error increases are used.
  */
 export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, synergyRanks = 0, choices = {} }) {
 	const stacked = stackModifiers([
@@ -386,14 +387,15 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
 		// Interests related to the topic, +1 each (p55).
 		{ label: "interest", value: choices.interest ?? 0 }
 	]);
+	const { threat, error } = checkRanges({ threatIncrease: choices.threatIncrease ?? 0, errorIncrease: choices.errorIncrease ?? 0 });
 	return {
 		mode: "passive",
 		untrained: false,
 		bonus: stacked.total,
 		modifiers: stacked.modifiers,
 		cap: null,
-		threat: BASE_THREAT,
-		error: BASE_ERROR,
+		threat,
+		error,
 		hailMaryCost: 0,
 		boostable: false,
 		threatCost: THREAT_COST

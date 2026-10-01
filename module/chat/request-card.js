@@ -1,0 +1,296 @@
+import { requestAdjustments, rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
+import { promptSave } from "../actions/save.js";
+import { answererFor } from "../actions/stand-off.js";
+import { checkLabel, saveTitle, t, warn } from "../i18n.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { mayRollRequest, requestMode, requestRows } from "../rules/roll-requests.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { appendControls, flagState, postCard, renderCard } from "./cards.js";
+import { cardState, commitCheckChange, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
+
+/**
+ * Rolls the GC asks for (module/rules/roll-requests.js): the GC posts a card
+ * naming the roll and the agents; each agent's owner rolls from it, or from
+ * the pop-up it sends them, through their usual dialog with the GC's choices
+ * fixed; and the active GC's client keeps the card's results current, setting
+ * a hidden DC on each roll as it comes in.
+ */
+
+/** Flag holding the request card's state. */
+const FLAG = "rollRequest";
+
+/** Query that shows a player the pop-up for one of their agents. */
+const POPUP_QUERY = `${SYSTEM_ID}.rollRequest`;
+
+/** How long the GC's client keeps a pop-up's query open, in ms. The player may leave it a while. */
+const POPUP_TIMEOUT = 15 * 60_000;
+
+/** Requested rolls this client has a dialog open for, by request card and actor, so an agent rolls once. */
+const PENDING = new Set();
+
+/**
+ * @typedef {object} RequestState
+ * @property {"skill"|"save"|"knowledge"} kind
+ * @property {string} [skill]       A skill check's skill.
+ * @property {string|null} [check]  Its check, or null for an untyped one.
+ * @property {string} [attribute]   Its attribute.
+ * @property {string} [save]        A save's key.
+ * @property {number|null} dc
+ * @property {boolean} hideDc       Keep the DC off the players' dialogs; the GC's client sets it on each card.
+ * @property {number} threat
+ * @property {number} error
+ * @property {number} modifier
+ * @property {string} mode          A mode forced on a skill check, or "".
+ * @property {string} reason
+ * @property {{actor: string, name: string}[]} participants
+ * @property {string[]} [rolled]    Agents who have rolled, kept by the GC's client for players who can't see a blind roll.
+ * @property {string[]} [dcApplied] Check cards that have had the hidden DC set.
+ */
+
+/**
+ * @param {ChatMessage|undefined} message
+ * @returns {RequestState|null}
+ */
+const requestState = (message) => flagState(message, FLAG);
+
+/**
+ * What's being asked for, as a heading.
+ * @param {RequestState} state
+ * @returns {string}
+ */
+function requestTitle(state) {
+	if (state.kind === "save") return saveTitle(state.save);
+	if (state.kind === "knowledge") return t("spycraft.check.knowledge");
+	return checkLabel(state.skill, state.check, state.attribute);
+}
+
+/**
+ * The request as the roll entry points take it (module/actions/check.js).
+ * @param {ChatMessage} message
+ * @param {RequestState} state
+ * @param {Actor} actor The agent rolling it.
+ * @returns {import("../actions/check.js").RollRequest}
+ */
+const rollRequestFor = (message, state, actor) => ({
+	message: message.id,
+	dc: state.dc,
+	hideDc: state.hideDc,
+	threat: state.threat,
+	error: state.error,
+	modifier: state.modifier,
+	mode: requestMode(state.kind, state.mode),
+	reason: state.reason,
+	// Another client may have rolled for the agent while the dialog was open.
+	stillOpen: () => mayRollNow(message.id, actor)
+});
+
+/**
+ * Whether an agent may roll their part of a request now, warning if not.
+ * @param {string} messageId
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function mayRollNow(messageId, actor) {
+	const message = game.messages.get(messageId);
+	const state = requestState(message);
+	if (!state) warn("spycraft.check.gone");
+	else if (mayRollRequest(state.participants, rollsFor(message, state).rolled, actor.uuid)) return true;
+	else warn("spycraft.rollRequest.alreadyRolled", { name: actor.name });
+	return false;
+}
+
+/**
+ * Who has rolled: those the GC's client has recorded, and any card this
+ * client can see.
+ * @param {ChatMessage} message
+ * @param {RequestState} state
+ * @returns {{cards: Map<string, ChatMessage>, rolled: Set<string>}}
+ */
+function rollsFor(message, state) {
+	const cards = linkedCheckCards(message.id, FLAG);
+	return { cards, rolled: new Set([...(state.rolled ?? []), ...cards.keys()]) };
+}
+
+/**
+ * The request card's HTML.
+ * @param {RequestState} state
+ * @param {Map<string, ChatMessage>} cards Each agent's roll.
+ * @returns {Promise<string>}
+ */
+function renderRequestCard(state, cards) {
+	const outcomes = new Map([...cards].map(([uuid, card]) => {
+		const cardData = cardState(card);
+		const { result, success } = cardOutcome(cardData);
+		// A roll whispered to the GC stays off a card others see, as a secret one does.
+		return [uuid, { mode: privateCard(card) ? "secret" : cardData.mode, result, success }];
+	}));
+	// A roll recorded but not seen here, such as a blind one, still counts as rolled.
+	for (const uuid of state.rolled ?? []) if (!outcomes.has(uuid)) outcomes.set(uuid, { mode: "secret", result: null, success: null });
+	const mode = requestMode(state.kind, state.mode);
+	const tags = [
+		state.hideDc ? t("spycraft.rollRequest.dcHidden") : state.dc != null ? `${t("spycraft.check.dc")} ${state.dc}` : "",
+		mode && mode !== "active" ? t(`spycraft.check.modes.${mode}`) : "",
+		...requestAdjustments(state)
+	].filter(Boolean);
+	return renderCard("request-card", {
+		heading: t("spycraft.rollRequest.cardTitle"),
+		title: requestTitle(state),
+		tags,
+		reason: state.reason,
+		rows: requestRows(state.participants, outcomes).map((row) => ({
+			name: row.name,
+			status: row.status,
+			result: row.status === "waiting" ? t("spycraft.rollRequest.waiting")
+				: row.status === "hidden" ? t("spycraft.group.rolledHidden") : String(row.result),
+			good: row.success === true,
+			bad: row.success === false
+		}))
+	});
+}
+
+/**
+ * Whisper recipients for a request only its agents' players see: their
+ * owners, and every GC.
+ * @param {Actor[]} actors
+ * @returns {string[]}
+ */
+function recipients(actors) {
+	return game.users.filter((user) => user.isGM || actors.some((actor) => actor.testUserPermission(user, "OWNER"))).map((user) => user.id);
+}
+
+/**
+ * Show each agent's player the pop-up, without waiting for them. An agent
+ * with no player logged in rolls from the card.
+ * @param {ChatMessage} message
+ * @param {Actor[]} actors
+ */
+function sendPopups(message, actors) {
+	for (const actor of actors) {
+		const user = answererFor(actor);
+		if (!user || user.isGM) continue;
+		user.query(POPUP_QUERY, { messageId: message.id, actor: actor.uuid }, { timeout: POPUP_TIMEOUT }).catch(() => null);
+	}
+}
+
+/**
+ * Post a request card, and send its pop-ups. GC only.
+ * @param {RequestState} state
+ * @param {object} [options]
+ * @param {boolean} [options.whisper=false] Only the agents' players and the GCs see it.
+ * @param {boolean} [options.popup=true]    Ask each agent's player with a pop-up too.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function postRequestCard(state, { whisper = false, popup = true } = {}) {
+	if (!game.user.isGM) return null;
+	const actors = state.participants.map((entry) => fromUuidSync(entry.actor)).filter(Boolean);
+	const message = await postCard(null, await renderRequestCard(state, new Map()), {
+		mode: "public",
+		flags: { [FLAG]: { ...state, rolled: [], dcApplied: [] } },
+		...(whisper ? { whisper: recipients(actors) } : {})
+	});
+	if (popup && message) sendPopups(message, actors);
+	return message;
+}
+
+/**
+ * Roll an agent's part of a request, through the usual dialog with the GC's
+ * choices fixed.
+ * @param {ChatMessage} message
+ * @param {string} actorUuid
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollRequested(message, actorUuid) {
+	const state = requestState(message);
+	const actor = fromUuidSync(actorUuid);
+	if (!state || !actor?.isOwner) return warn("spycraft.check.gone");
+	const key = `${message.id}|${actorUuid}`;
+	// The pop-up and the card's button may both be pressed; a roll from another client is caught as the dialog closes.
+	if (PENDING.has(key)) {
+		warn("spycraft.rollRequest.alreadyRolling", { name: actor.name });
+		return null;
+	}
+	if (!mayRollNow(message.id, actor)) return null;
+	const request = rollRequestFor(message, state, actor);
+	PENDING.add(key);
+	try {
+		if (state.kind === "save") return await promptSave(actor, state.save, { request });
+		if (state.kind === "knowledge") return await rollKnowledgeCheck(actor, { request });
+		return await rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, request });
+	} finally {
+		PENDING.delete(key);
+	}
+}
+
+/**
+ * The player's side of the pop-up: ask, and roll if they say so.
+ * @param {{messageId: string, actor: string}} data
+ * @returns {Promise<boolean>} Whether they rolled.
+ */
+async function answerPopup({ messageId, actor: actorUuid }) {
+	const message = game.messages.get(messageId);
+	const state = requestState(message);
+	const actor = fromUuidSync(actorUuid);
+	if (!state || !actor?.isOwner) return false;
+	const escape = foundry.utils.escapeHTML;
+	const dc = state.hideDc || state.dc == null ? "" : ` ${t("spycraft.rollRequest.popupDc", { dc: state.dc })}`;
+	const reason = state.reason ? `<p class="hint">${escape(state.reason)}</p>` : "";
+	const accepted = await foundry.applications.api.DialogV2.confirm({
+		window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
+		content: `<p>${escape(t("spycraft.rollRequest.popup", { name: actor.name, roll: requestTitle(state) }) + dc)}</p>${reason}`,
+		yes: { label: t("spycraft.check.roll"), icon: "fa-solid fa-dice-d20" },
+		no: { label: t("spycraft.rollRequest.later"), icon: "fa-solid fa-clock" },
+		rejectClose: false
+	});
+	if (!accepted) return false;
+	return Boolean(await rollRequested(game.messages.get(messageId), actorUuid));
+}
+
+/**
+ * Bring a request card up to date with its rolls, and set a hidden DC on
+ * each new roll. Runs on the active GC's client.
+ * @param {ChatMessage} message The request card.
+ */
+async function syncRequest(message) {
+	const state = requestState(message);
+	if (!state) return;
+	const cards = linkedCheckCards(message.id, FLAG);
+	// By check card, so a roll made again after the GC deletes the first gets the DC too.
+	const dcApplied = (state.dcApplied ?? []).filter((id) => game.messages.has(id));
+	if (state.hideDc && state.dc != null) {
+		const unset = [...cards.values()].filter((card) => !dcApplied.includes(card.id));
+		// The dc change moves it for the campaign, an Image and an honorable target as a DC set on the card would.
+		await Promise.all(unset.map((card) => commitCheckChange(card, { type: "dc", dc: state.dc })));
+		dcApplied.push(...unset.map((card) => card.id));
+	}
+	// The GC sees every roll, blind ones included, so this list is whole; a deleted roll may be made again.
+	const rolled = [...cards.keys()];
+	const content = await renderRequestCard({ ...state, rolled }, cards);
+	const same = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+	if (content === message.content && same(rolled, state.rolled ?? []) && same(dcApplied, state.dcApplied ?? [])) return;
+	await message.update({ content, [`flags.${SYSTEM_ID}.${FLAG}.rolled`]: rolled, [`flags.${SYSTEM_ID}.${FLAG}.dcApplied`]: dcApplied });
+}
+
+/**
+ * Add this user's buttons to a rendered request card: a roll for each of
+ * their agents still to roll. The GC owns every agent, so they can roll for
+ * a player who isn't there.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateRequestCard(message, html) {
+	const state = requestState(message);
+	if (!state) return;
+	const { rolled } = rollsFor(message, state);
+	const controls = state.participants
+		.filter((entry) => mayRollRequest(state.participants, rolled, entry.actor) && fromUuidSync(entry.actor)?.isOwner)
+		.map((entry) => ({ action: "roll", data: { actor: entry.actor }, icon: "fa-solid fa-dice-d20", label: t("spycraft.group.rollFor", { name: entry.name }) }));
+	if (!controls.length) return;
+	appendControls(html, controls, "requestAction", (button) => rollRequested(message, button.dataset.actor));
+}
+
+/** Called during init. */
+export function registerRequestCard() {
+	CONFIG.queries[POPUP_QUERY] = answerPopup;
+	Hooks.on("renderChatMessageHTML", activateRequestCard);
+	watchLinkedChecks(FLAG, syncRequest);
+}

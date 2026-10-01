@@ -3,12 +3,12 @@ import { describe, expect, it } from "./harness.js";
 
 const API = [
 	"rules", "rollSkillCheck", "rollKnowledgeCheck", "rollAttack", "rollSave", "applyDamage", "importStatBlock",
-	"openGcDice", "openGroupCheck", "openConflicts", "startConflict", "activeCampaign", "setDisposition",
+	"openGcDice", "openGroupCheck", "openRollRequest", "openConflicts", "startConflict", "activeCampaign", "setDisposition",
 	"chargeExposure", "awardMission", "importBookText", "openBookImport", "openLedger", "openCampaign",
 	"grantGoalDice", "expandOrganization", "spinOffSubsidiary", "callContact"
 ];
 
-const QUERIES = ["region", "suppress", "conflict", "contest", "hazard", "standOff", "changeCheck", "nextRound"];
+const QUERIES = ["region", "suppress", "conflict", "contest", "hazard", "standOff", "changeCheck", "nextRound", "rollRequest"];
 
 describe("boot", () => {
 	it("loads the system as the GM", () => {

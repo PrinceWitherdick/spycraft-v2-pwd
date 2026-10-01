@@ -2,7 +2,7 @@
  * Two clients: what a player does that goes to the GM through CONFIG.queries (module/queries.js), driven
  * from the player's page and checked on the GM's. Strategies in a Dramatic Conflict, changing check cards,
  * Fluid Initiative's round, a grapple, stand offs, Cover and Suppressive Fire, areas and hazards, and the
- * GM's part a player is refused.
+ * GM's part a player is refused. The other way, the GC's roll requests pop up on the player's page.
  *
  * Functions sent to the player's page (asPlayer) are sent as source, so they can't use anything from this
  * file: each brings what it needs in its argument and imports the system's modules itself.
@@ -12,6 +12,7 @@ import { rollAttack } from "../../module/actions/attack.js";
 import { getConflict, readRoll } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { postRequestCard } from "../../module/chat/request-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
@@ -799,5 +800,46 @@ describe("queries", () => {
 		}, { scene: scene.id, system: SYSTEM_ID });
 		expect(answers).toEqual({ region: null, hazard: false, change: false, suppress: false, contest: false });
 		expect(scene.regions.some((region) => region.name === "Smoke stray region")).toBe(false);
+	});
+
+	playerTest("the GC's roll request pops up on the player's page, and they roll from it against the GC's DC", async () => {
+		const agent = await playerAgent();
+		await playerDice(15);
+		// The pop-up's Roll, then the check dialog's.
+		await playerAnswers({ action: "yes" }, {});
+		const before = game.messages.size;
+		const request = await postRequestCard({
+			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 1, error: 0, modifier: 0,
+			mode: "", reason: "", participants: [{ actor: agent.uuid, name: agent.name }]
+		});
+		const roll = await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the player's roll");
+		expect(roll.author.id, "rolled on the player's page").toBe(PLAYER_ID);
+		expect(cardState(roll).dc).toBe(10);
+		expect(cardState(roll).threat, "the GC's threat range").toBe(19);
+		expect((await playerLog()).dialogs[0]?.answered, "the player took the pop-up's Roll").toBe("yes");
+		await waitFor(() => flagOf(game.messages.get(request.id), "rollRequest").rolled?.includes(agent.uuid), { message: "the request to record the roll" });
+		await waitFor(async () => !(await playerHas(card(request, "[data-request-action=roll]"))), { message: "the player's button to go" });
+	});
+
+	playerTest("the player puts the pop-up off and rolls from the card, which offers only their own agent", async () => {
+		const agent = await playerAgent();
+		const gcAgent = await makeActor("agent", { name: "Smoke GC's agent" });
+		await playerAnswers({ action: "no" });
+		const before = game.messages.size;
+		const request = await postRequestCard({
+			kind: "save", save: "will", dc: 12, hideDc: true, threat: 0, error: 0, modifier: 0,
+			mode: "", reason: "Keep your nerve",
+			participants: [{ actor: agent.uuid, name: agent.name }, { actor: gcAgent.uuid, name: gcAgent.name }]
+		});
+		await waitFor(async () => (await playerLog()).dialogs.length > 0, { message: "the pop-up on the player's page" });
+		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("no");
+		expect(messagesSince(before).some((message) => cardState(message)?.rollRequest), "no roll yet").toBe(false);
+		expect(await playerHas(card(request, `[data-request-action=roll][data-actor="${gcAgent.uuid}"]`)), "a button for the GC's agent").toBe(false);
+		await playerClick(card(request, `[data-request-action=roll][data-actor="${agent.uuid}"]`));
+		const save = await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the player's save");
+		expect(save.author.id).toBe(PLAYER_ID);
+		expect(cardState(save).save.reason).toBe("Keep your nerve");
+		// The hidden DC reaches the card through the GC's client.
+		await waitFor(() => cardState(game.messages.get(save.id)).dc === 12, { message: "the hidden DC on the save" });
 	});
 });

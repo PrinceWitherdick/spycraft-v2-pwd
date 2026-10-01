@@ -30,6 +30,7 @@ import { stackModifiers } from "./modifiers.js";
  * @property {number} [perDie=1]     Dice rolled per die spent on a boost: 2 when an ability doubles them.
  * @property {{synergy: number, unnamed: number, ruined: boolean}} [cooperative] What helpers add (p93).
  * @property {{message: string, role: string}} [group] The group check this roll belongs to.
+ * @property {{message: string}} [rollRequest] The GC's roll request this roll answers (module/chat/request-card.js).
  * @property {boolean} [noCriticals]  Saves and Initiative checks, which can't threaten or err (p325, p349).
  * @property {boolean} [noCritical]   The roller's threats can't be activated: a standard NPC without the treacherous quality (p331).
  * @property {number} [errorCost=1]   Dice the opponent must spend to activate an error (p303–304).

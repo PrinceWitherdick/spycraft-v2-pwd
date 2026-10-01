@@ -7,7 +7,7 @@ import { templatePath } from "../system-id.js";
  * include, their item and roll buttons, typed current health, and notes.
  */
 
-/** Shared partials by name, from templates/actor. */
+/** Shared partials by name, from templates/. */
 const PARTIALS = Object.freeze({
 	"spycraft-agent-skills": "actor/agent/skills.hbs",
 	// The Agent tab's record, vehicles and the Wealth tab's panel, which the Classic sheet's Front and Back draw too.
@@ -47,7 +47,9 @@ const PARTIALS = Object.freeze({
 	"spycraft-injuries": "actor/injuries.hbs",
 	"spycraft-membership": "actor/membership.hbs",
 	"spycraft-notes": "actor/notes-editor.hbs",
-	"spycraft-quality-tags": "actor/quality-tags.hbs"
+	"spycraft-quality-tags": "actor/quality-tags.hbs",
+	// What a GC's roll request fixes, on the check, Knowledge and save dialogs.
+	"spycraft-request-note": "dialogs/request-note.hbs"
 });
 
 /** Called during init. */

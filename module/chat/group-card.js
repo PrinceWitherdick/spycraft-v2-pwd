@@ -1,6 +1,6 @@
 import { rollSkillCheck } from "../actions/check.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { checkTitle, signed, t, warn } from "../i18n.js";
+import { checkLabel, signed, t, warn } from "../i18n.js";
 import {
 	mayRoll,
 	participantDc,
@@ -10,7 +10,7 @@ import {
 } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard } from "./cards.js";
-import { cardState, checkCardUpdate } from "./check-card.js";
+import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 
 /**
  * Group checks (p93–94): a GM posts a card naming who takes part and how;
@@ -31,23 +31,6 @@ const GC_SIDE = "gc";
  * @returns {object|null}
  */
 const groupState = (message) => flagState(message, FLAG);
-
-/**
- * The check cards rolled for a group, the latest per actor. They all come
- * after the group card, so the search walks back from the newest message
- * and stops there.
- * @param {string} groupId
- * @returns {Map<string, ChatMessage>} By actor UUID.
- */
-function linkedCards(groupId) {
-	const cards = new Map();
-	const messages = game.messages.contents;
-	for (let index = messages.length - 1; index >= 0 && messages[index].id !== groupId; index--) {
-		const state = cardState(messages[index]);
-		if (state?.group?.message === groupId && !cards.has(state.actor)) cards.set(state.actor, messages[index]);
-	}
-	return cards;
-}
 
 /**
  * The GC's side of an opposed check, as a participant.
@@ -74,7 +57,7 @@ function gcParticipant(state) {
  * @returns {{participants: object[], cards: Map<string, ChatMessage>}}
  */
 function participantsOf(message, state = groupState(message)) {
-	const cards = linkedCards(message.id);
+	const cards = linkedCheckCards(message.id, "group");
 	const participants = state.participants.map((entry) => {
 		const card = cards.get(entry.actor);
 		const cardData = cardState(card);
@@ -89,8 +72,8 @@ function participantsOf(message, state = groupState(message)) {
 			bonus: entry.bonus,
 			ranks: entry.ranks,
 			rollOff: state.rollOffs?.[entry.actor],
-			// Secret and passive rolls stay the GC's business (p91).
-			hidden: Boolean(cardData && cardData.mode !== "active"),
+			// Secret and passive rolls stay the GC's business (p91), and so do rolls whispered to them.
+			hidden: Boolean(cardData && (cardData.mode !== "active" || privateCard(card))),
 			outcome
 		};
 	});
@@ -157,10 +140,6 @@ function summarize(state, participants) {
 	return MODE_VIEWS[state.mode]?.summarize(state, participants) ?? null;
 }
 
-/** @param {object} entry A participant. @returns {string} */
-function checkLabel(entry) {
-	return `${checkTitle(entry.skill, entry.check)} (${t(`spycraft.attributesAbbr.${entry.attribute}`)})`;
-}
 
 /**
  * The group card's HTML.
@@ -181,7 +160,7 @@ function renderGroupCard(state, participants, summary = summarize(state, partici
 		participants: participants.map((p) => ({
 			name: p.name,
 			role: t(`spycraft.group.roles.${p.role}`),
-			check: p.id === GC_SIDE ? "" : checkLabel(p),
+			check: p.id === GC_SIDE ? "" : checkLabel(p.skill, p.check, p.attribute),
 			bonus: state.mode === "team" ? signed(p.bonus) : "",
 			result: p.outcome ? (p.hidden ? t("spycraft.group.rolledHidden") : p.outcome.result) : t("spycraft.group.waiting"),
 			rollOff: p.rollOff
@@ -241,23 +220,6 @@ async function leaderUpdate(state, participants, cards, summary) {
 	const current = cardState(leaderCard).cooperative;
 	if (current?.synergy === synergy && current?.unnamed === unnamed && current?.ruined === ruined) return null;
 	return checkCardUpdate(leaderCard, { type: "cooperative", cooperative: { synergy, unnamed, ruined } });
-}
-
-/** Group ids waiting to sync, so a burst of updates syncs once. */
-const pending = new Map();
-
-/**
- * Sync a group card soon, on the active GM's client only.
- * @param {string} groupId
- */
-function scheduleSync(groupId) {
-	if (!groupId || game.user !== game.users.activeGM) return;
-	clearTimeout(pending.get(groupId));
-	pending.set(groupId, setTimeout(() => {
-		pending.delete(groupId);
-		const group = game.messages.get(groupId);
-		if (group) syncGroup(group);
-	}, 100));
 }
 
 /**
@@ -343,8 +305,5 @@ function activateGroupCard(message, html) {
 /** Called during init. */
 export function registerGroupCard() {
 	Hooks.on("renderChatMessageHTML", activateGroupCard);
-	const onCheck = (message) => scheduleSync(cardState(message)?.group?.message);
-	Hooks.on("createChatMessage", onCheck);
-	Hooks.on("updateChatMessage", onCheck);
-	Hooks.on("deleteChatMessage", onCheck);
+	watchLinkedChecks("group", syncGroup);
 }

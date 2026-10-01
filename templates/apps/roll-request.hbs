@@ -1,0 +1,86 @@
+<div class="spycraft-page">
+	<p class="hint">{{localize "spycraft.rollRequest.hint"}}</p>
+
+	<div class="form-group">
+		<label for="spycraft-roll-request-roll">{{localize "spycraft.rollRequest.roll"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-roll-request-roll" name="roll">
+				<optgroup label="{{localize 'spycraft.rollRequest.savesAndKnowledge'}}">
+					{{#each saveOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
+					<option value="{{knowledge}}">{{localize "spycraft.check.knowledge"}}</option>
+				</optgroup>
+				{{#each checkGroups}}
+				<optgroup label="{{label}}">
+					{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+				</optgroup>
+				{{/each}}
+			</select>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-roll-request-dc">{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-roll-request-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
+			<label class="spycraft-checkbox"><input type="checkbox" name="hideDc"> {{localize "spycraft.rollRequest.hideDc"}}</label>
+		</div>
+		<p class="hint">{{localize "spycraft.rollRequest.hideDcHint"}}</p>
+	</div>
+
+	<fieldset class="spycraft-roll-request__adjustments">
+		<legend>{{localize "spycraft.rollRequest.adjustments"}}</legend>
+		<label class="spycraft-only" data-kinds="skill knowledge">{{localize "spycraft.rollRequest.threat"}} <input type="number" name="threat" value="0" min="{{limits.threat.min}}" max="{{limits.threat.max}}" step="1"></label>
+		<label class="spycraft-only" data-kinds="skill knowledge">{{localize "spycraft.rollRequest.error"}} <input type="number" name="error" value="0" min="{{limits.error.min}}" max="{{limits.error.max}}" step="1"></label>
+		<label>{{localize "spycraft.check.types.discretionary"}} <input type="number" name="modifier" value="0" min="{{limits.modifier.min}}" max="{{limits.modifier.max}}" step="1"></label>
+		<p class="hint">{{localize "spycraft.rollRequest.adjustmentsHint"}}</p>
+	</fieldset>
+
+	<div class="form-group spycraft-only" data-kinds="skill">
+		<label for="spycraft-roll-request-mode">{{localize "spycraft.check.mode"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-roll-request-mode" name="mode">{{selectOptions modeOptions selected="" localize=true}}</select>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-roll-request-reason">{{localize "spycraft.rollRequest.reason"}}</label>
+		<div class="form-fields"><input id="spycraft-roll-request-reason" type="text" name="reason" placeholder="{{localize 'spycraft.rollRequest.reasonPlaceholder'}}"></div>
+	</div>
+
+	<fieldset>
+		<legend>{{localize "spycraft.rollRequest.agents"}}</legend>
+		{{#if agents.length}}
+		<ul class="spycraft-roll-request__agents">
+			{{#each agents}}
+			<li>
+				<input type="checkbox" name="agents.{{id}}.include" {{checked included}} aria-label="{{name}}">
+				<img src="{{img}}" alt="" width="28" height="28">
+				<span class="spycraft-roll-request__name">{{name}}</span>
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.group.noAgents"}}</p>
+		{{/if}}
+	</fieldset>
+
+	<div class="form-group">
+		<label for="spycraft-roll-request-audience">{{localize "spycraft.rollRequest.audience"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-roll-request-audience" name="audience">
+				<option value="everyone">{{localize "spycraft.rollRequest.audienceEveryone"}}</option>
+				<option value="players">{{localize "spycraft.rollRequest.audiencePlayers"}}</option>
+			</select>
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label for="spycraft-roll-request-popup">{{localize "spycraft.rollRequest.popupLabel"}}</label>
+		<div class="form-fields"><input id="spycraft-roll-request-popup" type="checkbox" name="popup" checked></div>
+		<p class="hint">{{localize "spycraft.rollRequest.popupHint"}}</p>
+	</div>
+
+	<footer class="form-footer">
+		<button type="submit"><i class="fa-solid fa-bullhorn" inert></i> {{localize "spycraft.rollRequest.send"}}</button>
+	</footer>
+</div>

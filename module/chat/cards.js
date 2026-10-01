@@ -62,9 +62,10 @@ export function renderCard(template, context) {
  * @param {Roll[]} [options.rolls]
  * @param {string} [options.mode]  A message mode such as "blind", used instead of the user's choice.
  * @param {object} [options.flags] Stored under the system's flag scope.
+ * @param {string[]} [options.whisper] Ids of the only users who see it, whatever the mode.
  * @returns {Promise<ChatMessage>}
  */
-export async function postCard(actor, content, { rolls = [], mode, flags } = {}) {
+export async function postCard(actor, content, { rolls = [], mode, flags, whisper } = {}) {
 	const data = {
 		// Without an actor, Foundry would speak for whichever Token is selected.
 		speaker: actor ? ChatMessage.implementation.getSpeaker({ actor }) : { alias: game.user.name },
@@ -74,6 +75,7 @@ export async function postCard(actor, content, { rolls = [], mode, flags } = {})
 	};
 	if (rolls.length) data.sound = CONFIG.sounds.dice;
 	ChatMessage.implementation.applyMode(data, mode ?? game.settings.get("core", "messageMode"));
+	if (whisper) data.whisper = whisper;
 	return ChatMessage.implementation.create(data);
 }
 

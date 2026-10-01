@@ -1,4 +1,6 @@
 <div class="spycraft-check-dialog">
+	{{> spycraft-request-note}}
+
 	<div class="form-group">
 		<label for="spycraft-check-choice">{{localize "spycraft.check.check"}}</label>
 		<div class="form-fields">
@@ -30,7 +32,7 @@
 	{{/if}}
 
 	{{#if forceMode}}
-	<p class="hint">{{localize "spycraft.group.directedSecret"}}</p>
+	<p class="hint">{{forceModeHint}}</p>
 	{{else}}
 	<div class="form-group">
 		<label for="spycraft-check-mode">{{localize "spycraft.check.mode"}}</label>
@@ -110,8 +112,13 @@
 	{{/if}}
 
 	<div class="form-group">
+		{{#if request}}
+		<label>{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+		{{else}}
 		<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields"><input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+		{{/if}}
 		{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
 	</div>
 

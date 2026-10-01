@@ -1,10 +1,10 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SAVES } from "../config.js";
-import { parseDc, t } from "../i18n.js";
+import { saveTitle } from "../i18n.js";
 import { PLAIN_CHECK } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
-import { coverOptions, formDialog, num } from "./check.js";
+import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote } from "./check.js";
 
 /**
  * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
@@ -44,10 +44,11 @@ export function saveParts(actor, key) {
  * @param {{discretionary?: number, unnamed?: number}} [options.modifiers]
  * @param {{id: string, round: number, side: string, prompt: string}} [options.conflict] The Dramatic Conflict
  *   check this save answers, such as a brainwashing Crisis (module/actions/conflict.js).
+ * @param {import("./check.js").RollRequest|null} [options.request] The GC's request this save answers.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSave(actor, key, {
-	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null
+	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const stacked = stackModifiers([
@@ -65,7 +66,9 @@ export async function rollSave(actor, key, {
 		modifiers: stacked.modifiers,
 		...PLAIN_CHECK,
 		dc,
-		save: { key, reason, against, consequence, applied: false },
+		save: { key, reason: reason || request?.reason || "", against, consequence, applied: false },
+		// A save carries the request's reason in save.reason.
+		...(request ? { rollRequest: { message: request.message } } : {}),
 		...(conflict ? { conflict } : {})
 	}, roll);
 }
@@ -84,21 +87,26 @@ export async function flatSave(actor, key, dc, bonus = 0) {
 }
 
 /**
- * Ask for a save's DC and modifiers, then roll it, from a sheet.
+ * Ask for a save's DC and modifiers, then roll it, from a sheet or a GC's
+ * request, which fixes the DC and adds its discretionary modifier (p94).
  * @param {Actor} actor
  * @param {string} key
+ * @param {object} [options]
+ * @param {import("./check.js").RollRequest} [options.request]
  * @returns {Promise<ChatMessage|null>}
  */
-export async function promptSave(actor, key) {
+export async function promptSave(actor, key, { request } = {}) {
 	const form = await formDialog("save", {
+		request: requestNote(request),
 		reflex: key === "reflex",
 		coverOptions: coverOptions(),
 		range: MODIFIER_TYPES.discretionary
-	}, t("spycraft.save.title", { save: t(`spycraft.saves.${key}`) }), { icon: "fa-solid fa-shield-heart", width: 400 });
-	if (!form) return null;
+	}, saveTitle(key), { icon: "fa-solid fa-shield-heart", width: 400 });
+	if (!form || requestClosed(request)) return null;
 	return rollSave(actor, key, {
-		dc: parseDc(form.dc),
+		dc: requestDc(request, form.dc),
 		cover: num(form.cover),
-		modifiers: { discretionary: num(form.discretionary), unnamed: num(form.unnamed) }
+		modifiers: { discretionary: requestDiscretionary(form, request), unnamed: num(form.unnamed) },
+		request
 	});
 }

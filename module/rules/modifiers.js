@@ -33,7 +33,12 @@ export const MODIFIER_TYPES = Object.freeze({
  * @typedef {Modifier & {applied: boolean}} StackedModifier
  */
 
-const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
+/**
+ * @param {number} value
+ * @param {{min: number, max: number}} range
+ * @returns {number} The value, kept within the range.
+ */
+export const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
 
 /**
  * Combine modifiers the book's way.

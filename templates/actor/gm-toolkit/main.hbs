@@ -4,6 +4,9 @@ p56). module/sheets/toolkit-agents.js --}}
 	<section class="spycraft-gm-toolkit__agents">
 		<h2 class="spycraft-heading">{{localize "spycraft.gmToolkit.agents.title"}}</h2>
 		<p class="hint">{{localize "spycraft.gmToolkit.agents.intro"}}</p>
+		<div class="spycraft-buttons">
+			<button type="button" data-action="requestRoll"><i class="fa-solid fa-bullhorn" inert></i> {{localize "spycraft.rollRequest.appTitle"}}</button>
+		</div>
 		{{#if agents.routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}
 		{{#if agents.rows.length}}
 		<table class="spycraft-table spycraft-gm-toolkit__agent-table">
@@ -13,6 +16,7 @@ p56). module/sheets/toolkit-agents.js --}}
 					<th scope="col">{{localize "spycraft.agent.careerLevel"}}</th>
 					<th scope="col" data-tooltip="{{localize 'spycraft.gmToolkit.agents.subplotsHint'}}">{{localize "spycraft.gmToolkit.agents.subplots"}}</th>
 					<th scope="col">{{localize "spycraft.gmToolkit.agents.crossroads"}}</th>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.rollRequest.appTitle"}}</span></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -32,6 +36,9 @@ p56). module/sheets/toolkit-agents.js --}}
 						</select>
 						{{#if benefits}}<div class="spycraft-muted">{{benefits}}</div>{{/if}}
 						{{#if status}}<div class="hint{{#if bad}} spycraft-hint--bad{{/if}}{{#if ready}} spycraft-gm-toolkit__ready{{/if}}">{{status}}</div>{{/if}}
+					</td>
+					<td>
+						<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
 					</td>
 				</tr>
 				{{/each}}

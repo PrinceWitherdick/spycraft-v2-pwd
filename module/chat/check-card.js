@@ -8,7 +8,7 @@ import {
 	surchargedCost
 } from "../actions/action-dice.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
-import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
+import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft } from "../rules/check-card.js";
 import { formatRanges } from "../rules/checks.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
@@ -74,6 +74,56 @@ export function registerDiceReserve(name, reserve) {
 export const cardState = (message) => flagState(message, FLAG);
 
 /**
+ * Whether a check card went out for some users only (a GM roll, blind or
+ * self), so a card everyone sees mustn't repeat its result.
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export const privateCard = (message) => Boolean(message.blind || message.whisper?.length);
+
+/**
+ * The check cards rolled for another card, such as a group check or a GC's
+ * roll request, the latest per actor. They all come after that card, so the
+ * search walks back from the newest message and stops there.
+ * @param {string} cardId
+ * @param {"group"|"rollRequest"} link The part of a check card's state that names the card.
+ * @returns {Map<string, ChatMessage>} By actor UUID.
+ */
+export function linkedCheckCards(cardId, link) {
+	const cards = new Map();
+	const messages = game.messages.contents;
+	for (let index = messages.length - 1; index >= 0 && messages[index].id !== cardId; index--) {
+		const state = cardState(messages[index]);
+		if (state?.[link]?.message === cardId && !cards.has(state.actor)) cards.set(state.actor, messages[index]);
+	}
+	return cards;
+}
+
+/**
+ * Keep a card up to date with the check cards rolled for it: whenever one is
+ * posted, changed or deleted, sync that card soon, once for a burst, on the
+ * active GC's client only.
+ * @param {"group"|"rollRequest"} link The part of a check card's state that names the card.
+ * @param {(message: ChatMessage) => unknown} sync
+ */
+export function watchLinkedChecks(link, sync) {
+	const pending = new Map();
+	const schedule = (message) => {
+		const cardId = cardState(message)?.[link]?.message;
+		if (!cardId || game.user !== game.users.activeGM) return;
+		clearTimeout(pending.get(cardId));
+		pending.set(cardId, setTimeout(() => {
+			pending.delete(cardId);
+			const card = game.messages.get(cardId);
+			if (card) sync(card);
+		}, 100));
+	};
+	Hooks.on("createChatMessage", schedule);
+	Hooks.on("updateChatMessage", schedule);
+	Hooks.on("deleteChatMessage", schedule);
+}
+
+/**
  * The card's heading: the skill and check, a Knowledge check, a save, an
  * Initiative check, or an attack.
  * @param {object} state
@@ -81,7 +131,7 @@ export const cardState = (message) => flagState(message, FLAG);
  */
 function titleOf(state) {
 	if (state.knowledge) return t("spycraft.check.knowledge");
-	if (state.save) return state.save.key === "damage" ? t("spycraft.save.damage") : t("spycraft.save.title", { save: t(`spycraft.saves.${state.save.key}`) });
+	if (state.save) return state.save.key === "damage" ? t("spycraft.save.damage") : saveTitle(state.save.key);
 	if (state.initiative) return t("spycraft.combat.initiativeCheck");
 	if (state.attack) return state.attack.weapon?.name || t("spycraft.attack.unarmed");
 	return checkTitle(state.skill, state.check);
@@ -143,8 +193,9 @@ function attackContext(state, outcome) {
 
 /**
  * What the card says about the campaign's rules and dispositions: the DC's
- * campaign shift, the check's time, bloodbath's critical, a catch phrase and
- * an honorable target (p99, p123, p408–410, p460).
+ * campaign shift, the check's time, bloodbath's critical, a catch phrase,
+ * an honorable target (p99, p123, p408–410, p460), and whether the GC asked
+ * for the roll.
  * @param {object} state
  * @param {ReturnType<typeof cardOutcome>} outcome
  * @returns {string[]}
@@ -166,6 +217,7 @@ function campaignNotes(state, outcome) {
 	if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
 	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
 	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
+	if (state.rollRequest) notes.push(t("spycraft.rollRequest.cardNote"));
 	return notes;
 }
 

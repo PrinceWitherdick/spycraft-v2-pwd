@@ -1,0 +1,21 @@
+<div class="spycraft spycraft-card spycraft-request-card">
+	<header class="spycraft-card__header">
+		<p class="spycraft-request-card__heading"><i class="fa-solid fa-bullhorn" inert></i> {{heading}}</p>
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		{{#if tags.length}}
+		<p class="spycraft-card__tags">{{#each tags}}<span class="spycraft-tag">{{this}}</span>{{/each}}</p>
+		{{/if}}
+		{{#if reason}}<p class="spycraft-request-card__reason">{{reason}}</p>{{/if}}
+	</header>
+
+	<table class="spycraft-group-card__table">
+		<tbody>
+			{{#each rows}}
+			<tr data-status="{{status}}">
+				<th scope="row">{{name}}</th>
+				<td class="spycraft-group-card__result {{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{result}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</div>

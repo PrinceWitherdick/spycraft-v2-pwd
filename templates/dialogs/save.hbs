@@ -1,7 +1,14 @@
 <div class="spycraft-check-dialog">
+	{{> spycraft-request-note}}
+
 	<div class="form-group">
+		{{#if request}}
+		<label>{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+		{{else}}
 		<label for="spycraft-save-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields"><input id="spycraft-save-dc" type="number" name="dc" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+		{{/if}}
 	</div>
 	{{#if reflex}}
 	<div class="form-group">

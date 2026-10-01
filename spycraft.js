@@ -12,7 +12,7 @@ import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
 import { headerButton } from "./module/apps/header-button.js";
 import { MissionLedger } from "./module/apps/MissionLedger.js";
 import { GM_TOOLKIT_TYPE, openGmToolkit, registerGmToolkitHooks } from "./module/actions/gm-toolkit.js";
-import { ensureToolkitHotbar, ensureToolkitMacro } from "./module/actions/toolkit-macro.js";
+import { ensureRequestHotbar, ensureRequestMacro, ensureToolkitHotbar, ensureToolkitMacro } from "./module/actions/toolkit-macro.js";
 import { BookImportApp } from "./module/importer/BookImportApp.js";
 import { BookReader, followRulebook, openRulebook, reopenableReader } from "./module/rulebook/BookReader.js";
 import { RulebookSetup } from "./module/rulebook/RulebookSetup.js";
@@ -41,9 +41,11 @@ import { registerBuilderLaunch } from "./module/apps/builder-launch.js";
 import { registerNewAgentMacro } from "./module/apps/new-agent-macro.js";
 import { GcDicePanel } from "./module/apps/GcDicePanel.js";
 import { GroupCheckApp } from "./module/apps/GroupCheckApp.js";
+import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
+import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { registerActor } from "./module/documents/actor.js";
 import { registerCombat } from "./module/documents/combat.js";
@@ -175,6 +177,7 @@ Hooks.once("init", () => {
 	registerCombat();
 	registerCheckCard();
 	registerGroupCard();
+	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
 	registerAnimations();
@@ -208,7 +211,7 @@ Hooks.once("init", () => {
 	// Sheets and windows left open come back where they were, on the same tab, after a reload.
 	registerSheetRestore();
 	const gmWindow = (App) => () => (game.user.isGM ? (App.instance ?? new App()) : null);
-	for (const App of [GcDicePanel, MissionLedger, GroupCheckApp, CampaignQualitiesApp, BookImportApp]) {
+	for (const App of [GcDicePanel, MissionLedger, GroupCheckApp, RollRequestApp, CampaignQualitiesApp, BookImportApp]) {
 		registerRestorableWindow(App.name, gmWindow(App));
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
@@ -260,6 +263,8 @@ Hooks.once("init", () => {
 		importStatBlock,
 		openGcDice: () => GcDicePanel.open(),
 		openGroupCheck: () => GroupCheckApp.open(),
+		// Ask agents for a roll, optionally naming them: game.system.api.openRollRequest({ agents: [actor] }).
+		openRollRequest: (options) => RollRequestApp.open(options),
 		openConflicts: () => ConflictTracker.open(),
 		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").
 		openCatalog: (source) => CatalogBrowser.open({ source }),
@@ -283,12 +288,13 @@ Hooks.once("init", () => {
 	};
 });
 
-// The GC's hotbar macros: the GC Toolkit in slot 1 and Import Book in slot 0. The macros can be
-// made together, but their slots are filled one after another, since each writes the whole hotbar.
+// The GC's hotbar macros: the GC Toolkit in slot 1, Request a Roll in slot 2 and Import Book in slot 0. The
+// macros can be made together, but their slots are filled one after another, since each writes the whole hotbar.
 Hooks.once("ready", async () => {
-	await Promise.all([ensureImportMacro(), ensureToolkitMacro()]);
+	await Promise.all([ensureImportMacro(), ensureToolkitMacro(), ensureRequestMacro()]);
 	await ensureImportHotbar();
 	await ensureToolkitHotbar();
+	await ensureRequestHotbar();
 });
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());
@@ -300,7 +306,7 @@ Hooks.once("ready", async () => {
 	await restoreOpenSheets();
 });
 
-// The GC's action dice panel and group checks sit with the Token tools, for GMs.
+// The GC's action dice panel, group checks and roll requests sit with the Token tools, for GMs.
 Hooks.on("getSceneControlButtons", (controls) => {
 	if (!controls.tokens) return;
 	const tools = controls.tokens.tools;
@@ -330,6 +336,15 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		button: true,
 		visible: game.user.isGM,
 		onChange: () => GroupCheckApp.open()
+	};
+	tools.spycraftRollRequest = {
+		name: "spycraftRollRequest",
+		title: "spycraft.rollRequest.appTitle",
+		icon: "fa-solid fa-bullhorn",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: game.user.isGM,
+		onChange: () => RollRequestApp.open()
 	};
 	// Everyone may open the Dramatic Conflicts, since players pick their own Strategies there.
 	tools.spycraftConflicts = {
