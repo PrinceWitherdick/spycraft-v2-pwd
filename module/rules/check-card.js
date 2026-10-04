@@ -7,6 +7,7 @@
 
 import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
+import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers } from "./modifiers.js";
 
@@ -146,14 +147,15 @@ export function cardOutcome(state) {
 /**
  * The fluid Initiative a card has earned its roller (Table 5.2, p326): an
  * attack's own costs (Kick, a Called Shot, an untrained weapon…), +10 for a
- * Triumph and −2 per die the opponent spent on a critical miss; a failed
- * save's −2, or −5 against stress or explosive damage. Each is worked out
- * again whenever the card changes, since a boost can turn a failure around.
+ * Triumph and −2 per die the opponent spent on a critical miss, or on any
+ * other check's critical failure; a failed save's −2, or −5 against stress
+ * or explosive damage. Each is worked out again whenever the card changes,
+ * since a boost can turn a failure around.
  * @param {CardState} state
  * @returns {{event: string, value: number}[]}
  */
 export function cardFluid(state) {
-	if (!state) return [];
+	if (!state || state.initiative) return [];
 	const outcome = cardOutcome(state);
 	if (state.save) {
 		if (outcome.success !== false) return [];
@@ -161,11 +163,46 @@ export function cardFluid(state) {
 		const event = against === "stress" ? "failedStressSave" : against === "explosive" ? "failedExplosiveSave" : "failedSave";
 		return [{ event, value: FLUID_EVENTS[event].value }];
 	}
-	if (!state.attack) return [];
-	const entries = [...(state.attack.fluid ?? [])];
-	if (outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });
+	const entries = [...(state.attack?.fluid ?? [])];
+	if (state.attack && outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });
 	if (state.errorDice > 0) entries.push({ event: "criticalMiss", value: FLUID_EVENTS.criticalMiss.value * state.errorDice });
 	return entries;
+}
+
+/**
+ * Whether an attack card's attack lands on its target's cover (p347): it
+ * missed only because of the cover, or the target is behind total cover.
+ * @param {CardState} state
+ * @param {ReturnType<typeof cardOutcome>} [outcome]
+ * @returns {boolean}
+ */
+export function coverHitOf(state, outcome = cardOutcome(state)) {
+	const cover = state?.attack?.target?.cover ?? 0;
+	if (!cover || state.dc == null || state.attack.targets?.length) return false;
+	return coverTakesHit({ result: outcome.result, defense: state.dc - cover, cover, hit: outcome.success });
+}
+
+/**
+ * Whether damage may be rolled from an attack card: a hit, or a hit on the
+ * cover, which takes the damage first (p347).
+ * @param {CardState} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+const damageDue = (state, outcome) => Boolean(state?.attack) && (outcome.success === true || coverHitOf(state, outcome));
+
+/** A 1-minute Medicine/First Aid check against this stops bleeding (p342). */
+export const FIRST_AID_BLEEDING_DC = 20;
+
+/**
+ * Whether a check card can still stop a character bleeding: a First Aid
+ * check of 20 or more (p342).
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export function stopsBleeding(state, outcome) {
+	return state?.skill === "medicine" && state.check === "firstAid" && !state.bleedingStopped && outcome.result >= FIRST_AID_BLEEDING_DC;
 }
 
 /**
@@ -207,7 +244,11 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (!seesCard) return actions;
 	if (outcome.canActivateThreat && ownsRoller) actions.push("threat");
 	if (outcome.canActivateError && (isGM || (hasOpponent && !ownsRoller))) actions.push("error");
-	if (state?.attack && outcome.success === true && !state.attack.damageMessage && ownsRoller) actions.push("damage");
+	if (damageDue(state, outcome) && !state.attack.damageMessage && ownsRoller) actions.push("damage");
+	// A Triumph's stress and Morale checks for the opponents who saw it (p333).
+	if (state?.attack && outcome.triumph && !state.triumphWitnessed && isGM) actions.push("triumphWitnesses");
+	// A First Aid check of 20 or more stops bleeding (p342).
+	if (stopsBleeding(state, outcome) && isGM) actions.push("stopBleeding");
 	if (saveResolvable(state, outcome) && isGM) actions.push("resolve");
 	if (state?.economy && outcome.success !== null && !state.economy.applied && isGM) actions.push("economy");
 	// A Networking/Contact check's result goes to the contact once the roller settles it (p146).
@@ -291,8 +332,14 @@ export function changeCard(state, change) {
 				error: state.error + HONORABLE.error
 			};
 		case "damage":
-			if (!state.attack || outcome.success !== true || state.attack.damageMessage || !change.message) return null;
+			if (!damageDue(state, outcome) || state.attack.damageMessage || !change.message) return null;
 			return { ...state, attack: { ...state.attack, damageMessage: change.message } };
+		case "triumphWitnesses":
+			if (!state.attack || !outcome.triumph || state.triumphWitnessed) return null;
+			return { ...state, triumphWitnessed: true };
+		case "stopBleeding":
+			if (!stopsBleeding(state, outcome)) return null;
+			return { ...state, bleedingStopped: true };
 		case "resolve":
 			if (!saveResolvable(state, outcome)) return null;
 			return { ...state, save: { ...state.save, applied: true } };

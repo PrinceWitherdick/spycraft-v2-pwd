@@ -5,6 +5,8 @@
  * indexes (printed page + 2).
  */
 
+import { dispositionSide } from "./combat.js";
+
 /**
  * @typedef {object} SuppressedSquare
  * @property {{i: number, j: number}} square The grid offset fired into.
@@ -63,14 +65,14 @@ export function movesThrough(steps, size, square) {
 }
 
 /**
- * Whether a token is one of the shooter's opponents: its disposition differs
- * from the shooter's (friendly, neutral, hostile or secret).
+ * Whether a token is one of the shooter's opponents: it's on another side
+ * (friendly, neutral, or hostile, secret tokens among them).
  * @param {number} shooter The shooter token's disposition.
  * @param {number} mover
  * @returns {boolean}
  */
 export function isOpponent(shooter, mover) {
-	return shooter !== mover;
+	return dispositionSide(shooter) !== dispositionSide(mover);
 }
 
 /**

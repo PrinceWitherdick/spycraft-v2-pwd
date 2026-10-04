@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
 	CONDITIONS,
 	ROUND_CONDITIONS,
+	attackBlock,
 	checkConditions,
 	conditionModifiers,
 	costsInitiative,
 	expandConditions,
+	freeOfConditions,
 	gainCondition,
+	movementBlock,
+	repeatResistBonus,
 	roundConditionFluid,
 	shakenLevel
 } from "../../module/rules/conditions.js";
@@ -64,7 +68,30 @@ describe("conditionModifiers", () => {
 		expect(mods.vulnerable).toBe(true);
 		expect(mods.caps.VIS).toBe(-20);
 		expect(mods.targetDefense).toBe(8);
-		expect(mods.attackers.melee).toBe(4);
+		// Helpless gives any attack from Melee Range +4, not only melee attacks (p344).
+		expect(mods.attackers.adjacent).toBe(4);
+		expect(mods.attackers.melee).toBe(0);
+	});
+
+	it("leaves flanking to the attack, which knows who stands where (p343)", () => {
+		expect(conditionModifiers(["flanked"]).attackers).toEqual({ all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 });
+	});
+
+	it("counts smoke once, at its thickest (Table 5.14)", () => {
+		expect(conditionModifiers(["smokeLight", "smokeDense"]).smoke).toBe(4);
+		expect(conditionModifiers(["smokeModerate"]).targetDefense).toBe(0);
+	});
+
+	it("takes drunk's −2 from Dex- and Wis-based attacks too (p343)", () => {
+		expect(conditionModifiers(["drunk"]).attackAttributes).toEqual({ dex: -2, wis: -2 });
+	});
+
+	it("knows who can't move, who can only crawl and who can't run (p342–344)", () => {
+		for (const id of ["held", "pinned", "bound", "buried", "paralyzed", "sprawled", "stunned", "unconscious"]) {
+			expect(conditionModifiers([id]).immobile, id).toBe(true);
+		}
+		expect(conditionModifiers(["prone"])).toMatchObject({ immobile: false, crawl: true });
+		for (const id of ["fatigued", "exhausted", "entangled"]) expect(conditionModifiers([id]).noRun, id).toBe(true);
 	});
 
 	it("builds shaken up level by level, with the surcharge replaced rather than added (p344)", () => {
@@ -97,7 +124,7 @@ describe("conditionModifiers", () => {
 describe("checkConditions", () => {
 	it("adds the penalties for a check's attribute and tags (p342–344)", () => {
 		const mods = conditionModifiers(["sickened", "entangled", "blinded"]);
-		expect(checkConditions(mods, { attribute: "dex", tags: ["VIS", "ACP"] })).toEqual({ modifier: -2 - 4 - 8, cap: -20, noTake: false, rule: null });
+		expect(checkConditions(mods, { attribute: "dex", tags: ["VIS", "ACP"] })).toEqual({ modifier: -2 - 4 - 8, cap: -20, noTake: false, rule: null, blocked: false });
 		expect(checkConditions(mods, { attribute: "int", tags: [] })).toMatchObject({ modifier: -2, cap: 0 });
 	});
 
@@ -108,7 +135,67 @@ describe("checkConditions", () => {
 	});
 
 	it("does nothing without conditions", () => {
-		expect(checkConditions(undefined, { attribute: "str" })).toEqual({ modifier: 0, cap: 0, noTake: false, rule: null });
+		expect(checkConditions(undefined, { attribute: "str" })).toEqual({ modifier: 0, cap: 0, noTake: false, rule: null, blocked: false });
+	});
+
+	it("rules out paralyzed Str and Dex checks and bound Grasp and Hands-On ones (p342, p344)", () => {
+		expect(checkConditions(conditionModifiers(["paralyzed"]), { attribute: "dex" }).blocked).toBe(true);
+		expect(checkConditions(conditionModifiers(["paralyzed"]), { attribute: "int" }).blocked).toBe(false);
+		expect(checkConditions(conditionModifiers(["bound"]), { attribute: "dex", tags: ["HDO"] }).blocked).toBe(true);
+		expect(checkConditions(conditionModifiers(["bound"]), { attribute: "wis", tags: ["VIS"] }).blocked).toBe(false);
+	});
+
+	it("lowers the cap of a Language check aimed at a deafened character (p342)", () => {
+		const aimedAt = conditionModifiers(["deafened"]);
+		expect(checkConditions(conditionModifiers([]), { attribute: "cha", tags: ["LNG"], aimedAt }).cap).toBe(-20);
+		expect(checkConditions(conditionModifiers([]), { attribute: "cha", tags: ["VIS"], aimedAt }).cap).toBe(0);
+		expect(checkConditions(conditionModifiers(["deafened"]), { attribute: "cha", tags: ["LNG"] }).cap).toBe(0);
+	});
+});
+
+describe("attackBlock", () => {
+	it("rules out any attack while paralyzed (p344)", () => {
+		expect(attackBlock(conditionModifiers(["paralyzed"]))).toBe("paralyzed");
+		expect(attackBlock(conditionModifiers(["paralyzed"]), "kick")).toBe("paralyzed");
+	});
+
+	it("lets a held character only grapple, and a bound one only kick (p342, p344, p360)", () => {
+		expect(attackBlock(conditionModifiers(["held"]))).toBe(null);
+		expect(attackBlock(conditionModifiers(["held"]), "grapple")).toBe(null);
+		expect(attackBlock(conditionModifiers(["pinned"]), "standardAttack")).toBe("heldOnly");
+		expect(attackBlock(conditionModifiers(["bound"]), "kick")).toBe(null);
+		expect(attackBlock(conditionModifiers(["bound"]), "grapple")).toBe("boundHands");
+	});
+
+	it("stops a terrified character attacking only when they can't move (p344)", () => {
+		expect(attackBlock(conditionModifiers(["terrified"]))).toBe(null);
+		expect(attackBlock(conditionModifiers(["terrified", "held"]))).toBe("terrifiedTrapped");
+		expect(attackBlock(conditionModifiers([]), "standardAttack")).toBe(null);
+	});
+});
+
+describe("repeats and movement", () => {
+	it("helps a save against a condition already held (p342–343)", () => {
+		expect(repeatResistBonus(["baffled"], ["baffled"])).toBe(8);
+		expect(repeatResistBonus(["exhausted"], ["fatigued"])).toBe(6);
+		expect(repeatResistBonus(["fatigued"], ["exhausted"])).toBe(0);
+		expect(repeatResistBonus([], ["enraged"])).toBe(0);
+		expect(repeatResistBonus(["frenzied"], ["enraged"])).toBe(8);
+	});
+
+	it("stops moves a character's conditions rule out", () => {
+		const speed = 30;
+		expect(movementBlock(conditionModifiers(["held"]), { feet: 5, movedFeet: 0, speed })).toBe("immobile");
+		expect(movementBlock(conditionModifiers(["prone"]), { feet: 5, movedFeet: 0, speed })).toBe(null);
+		expect(movementBlock(conditionModifiers(["prone"]), { feet: 5, movedFeet: 5, speed })).toBe("crawl");
+		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 30, movedFeet: 30, speed })).toBe(null);
+		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 35, movedFeet: 30, speed })).toBe("noRun");
+		expect(movementBlock(conditionModifiers([]), { feet: 120, movedFeet: 0, speed })).toBe(null);
+	});
+
+	it("knows which statuses aren't conditions, for Regroup and Refresh (p361)", () => {
+		expect(freeOfConditions(["fightDefensively", "braced", "unknown-module-status"])).toBe(true);
+		expect(freeOfConditions(["fatigued"])).toBe(false);
 	});
 });
 

@@ -21,12 +21,17 @@
  *   - `save`: with every saving throw; `saves`: with particular ones;
  *   - `damage`: with damage rolls; `initiative`: with Initiative checks;
  *   - `tags`/`caps`: modifiers and result cap changes for skill checks with a tag;
+ *   - `aimedCaps`: result cap changes for skill checks with a tag that others aim at this character;
+ *   - `attackLimits`: attacks ruled out, as `{only, reason, trapped}`: only the actions listed may be made, for the
+ *     reason (a key under spycraft.combat), and with `trapped` only while the character can't move;
  *   - `targetDefense`: what every target of this character's attacks adds to Defense;
  *   - `attackers`: bonuses opponents gain against this character, by kind of attack;
  *   - `dodge`: a dodge bonus to Defense; `fluid`: a fluid Initiative modifier each round (Table 5.2);
  *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
  *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent).
  * - `overlay`: the token shows it over its whole image.
+ * - `notCondition`: a stance, a catch phrase, breathing gear or a marker of the system's, which Regroup and
+ *   Refresh don't count as a condition (p361).
  */
 export const CONDITIONS = Object.freeze({
 	baffled: { img: "icons/svg/card-joker.svg", effects: { halfSkills: true } },
@@ -37,41 +42,62 @@ export const CONDITIONS = Object.freeze({
 		// Table 5.14 adds the −8 with Vision checks and the target's +8 Defense (p353).
 		effects: { tags: { VIS: -8 }, caps: { VIS: -20 }, targetDefense: 8, attackers: { all: 2 }, speedHalf: true }
 	},
-	bound: { img: "icons/svg/padlock.svg", implies: ["entangled", "helpless"] },
-	buried: { img: "icons/svg/ruins.svg" },
+	// A bound character can't use their hands, though they can still kick (p342, p360).
+	bound: {
+		img: "icons/svg/padlock.svg",
+		implies: ["entangled", "helpless"],
+		effects: { noTags: ["GSP", "HDO"], immobile: true, attackLimits: [{ only: ["kick"], reason: "boundHands" }] }
+	},
+	buried: { img: "icons/svg/ruins.svg", effects: { immobile: true } },
 	crouched: { img: "icons/svg/down.svg", effects: { speedHalf: true, attackers: { rangedFar: -1 } } },
 	dazed: { img: "icons/svg/aura.svg", effects: { noActions: true } },
 	dead: { img: "icons/svg/skull.svg", overlay: true, implies: ["helpless"], effects: { noActions: true } },
-	deafened: { img: "icons/svg/deaf.svg", effects: { tags: { HER: -8 }, caps: { HER: -10 } } },
+	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
+	deafened: { img: "icons/svg/deaf.svg", effects: { tags: { HER: -8 }, caps: { HER: -10 }, aimedCaps: { LNG: -20 } } },
 	destroyed: { img: "icons/svg/explosion.svg", overlay: true, implies: ["dead"] },
 	drained: { img: "icons/svg/degen.svg" },
-	drunk: { img: "icons/svg/tankard.svg", effects: { skillAttributes: { dex: -2, wis: -2 } } },
+	// Every Dex- and Wis-based check: skill checks and the attacks keyed to them (p343).
+	drunk: { img: "icons/svg/tankard.svg", effects: { skillAttributes: { dex: -2, wis: -2 }, attackAttributes: { dex: -2, wis: -2 } } },
 	dying: { img: "icons/svg/hazard.svg", implies: ["unconscious"] },
 	enraged: { img: "icons/svg/fire.svg" },
 	entangled: {
 		img: "icons/svg/net.svg",
-		effects: { attack: -2, skillAttributes: { dex: -4 }, speedHalf: true }
+		effects: { attack: -2, skillAttributes: { dex: -4 }, speedHalf: true, noRun: true }
 	},
 	exhausted: {
 		img: "icons/svg/downgrade.svg",
-		effects: { attributes: { str: -6, dex: -6 }, speedHalf: true, fluid: -10 }
+		effects: { attributes: { str: -6, dex: -6 }, speedHalf: true, fluid: -10, noRun: true }
 	},
-	fatigued: { img: "icons/svg/leg.svg", effects: { attributes: { str: -2, dex: -2 }, fluid: -3 } },
+	fatigued: { img: "icons/svg/leg.svg", effects: { attributes: { str: -2, dex: -2 }, fluid: -3, noRun: true } },
 	fixated: { img: "icons/svg/eye.svg" },
-	flanked: { img: "icons/svg/thrust.svg", effects: { attackers: { melee: 2, ranged: 1 } } },
+	// Flanking is between attacker, target and teammate, so the attack works it out from where they stand (p343);
+	// the status marks it where the map can't show it, and ticks the attack's flanking box.
+	flanked: { img: "icons/svg/thrust.svg" },
 	flatFooted: { img: "icons/svg/dice-target.svg", implies: ["vulnerable"] },
 	frenzied: { img: "icons/svg/fire-shield.svg", implies: ["enraged"] },
 	frightened: { img: "icons/svg/cowled.svg" },
-	held: { img: "icons/svg/card-hand.svg", implies: ["vulnerable"] },
-	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { melee: 4 } } },
+	// A held character may only try to break free (p344).
+	held: {
+		img: "icons/svg/card-hand.svg",
+		implies: ["vulnerable"],
+		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }] }
+	},
+	// Any attack from within Melee Range gains +4 against a helpless character (p344).
+	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { adjacent: 4 } } },
 	hidden: { img: "icons/svg/mystery-man.svg" },
 	incompetent: { img: "icons/svg/stoned.svg", effects: { noSkills: true } },
 	invisible: { img: "icons/svg/invisible.svg" },
 	mute: { img: "icons/svg/silenced.svg" },
 	nauseated: { img: "icons/svg/poison.svg" },
-	paralyzed: { img: "icons/svg/paralysis.svg", implies: ["helpless"] },
+	// A paralyzed character may take only mental actions (p344).
+	paralyzed: {
+		img: "icons/svg/paralysis.svg",
+		implies: ["helpless"],
+		effects: { noAttributes: ["str", "dex"], immobile: true, attackLimits: [{ only: [], reason: "paralyzed" }] }
+	},
 	pinned: { img: "icons/svg/anchor.svg", implies: ["held"], effects: { attackers: { adjacentMelee: 4 } } },
-	prone: { img: "icons/svg/falling.svg", effects: { meleeAttack: -2, attackers: { rangedFar: -2 } } },
+	// Prone characters may crawl only by the bonus 5-ft. step (p344).
+	prone: { img: "icons/svg/falling.svg", effects: { meleeAttack: -2, attackers: { rangedFar: -2 }, crawl: true } },
 	reeling: { img: "icons/svg/clockwork.svg" },
 	shaken1: { img: "icons/svg/sound.svg", effects: { noTake: true, skillAttributes: { cha: -4, wis: -4 } } },
 	shaken2: { img: "icons/svg/sound.svg", implies: ["shaken1"], effects: { diceSurcharge: 1, initiative: -4, fluid: -2 } },
@@ -79,14 +105,16 @@ export const CONDITIONS = Object.freeze({
 	shaken4: { img: "icons/svg/sound.svg", implies: ["shaken3"], effects: { diceSurcharge: Infinity, attack: -4 } },
 	sickened: { img: "icons/svg/biohazard.svg", effects: { attack: -2, skill: -2, damage: -2, save: -2 } },
 	sleeping: { img: "icons/svg/sleep.svg", implies: ["blinded", "helpless"] },
-	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2 } },
+	// Sprawled characters may only Crouch, Drop Prone or Stand Up, none of which moves them (p344).
+	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2, immobile: true } },
 	stunned: { img: "icons/svg/daze.svg", implies: ["vulnerable"], effects: { noActions: true } },
-	terrified: { img: "icons/svg/terror.svg", implies: ["frightened"] },
+	// Terrified with nowhere to run, a character may only Fight Defensively or take Total Defense (p344).
+	terrified: { img: "icons/svg/terror.svg", implies: ["frightened"], effects: { attackLimits: [{ only: [], reason: "terrifiedTrapped", trapped: true }] } },
 	unconscious: { img: "icons/svg/unconscious.svg", implies: ["helpless"], effects: { noActions: true } },
 	vulnerable: { img: "icons/svg/target.svg", effects: { vulnerable: true } },
 	// Stances rather than conditions, kept here because attackers need to see their Defense.
-	fightDefensively: { img: "icons/svg/shield.svg", effects: { attack: -4, skill: -4, dodge: 2 } },
-	totalDefense: { img: "icons/svg/holy-shield.svg", effects: { dodge: 4 } },
+	fightDefensively: { img: "icons/svg/shield.svg", notCondition: true, effects: { attack: -4, skill: -4, dodge: 2 } },
+	totalDefense: { img: "icons/svg/holy-shield.svg", notCondition: true, effects: { dodge: 4 } },
 	// Not a condition the book names: −4 with attack and skill checks for a round after failing
 	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
 	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } },
@@ -95,21 +123,34 @@ export const CONDITIONS = Object.freeze({
 	broken: { img: "icons/svg/clockwork.svg", implies: ["helpless"], effects: { noActions: true } },
 	// Not a condition the book names: a catch phrase's morale bonus to Defense and Resist checks, twice the
 	// Charisma modifier, which attacks and checks read from the character (p408).
-	catchPhrase: { img: "icons/svg/sound.svg" },
+	catchPhrase: { img: "icons/svg/sound.svg", notCondition: true },
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
-	// Vision checks suffer, and so does anyone attacking into or out of the cloud (p353).
-	smokeLight: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -1 }, targetDefense: 1, attackers: { all: -1 } } },
-	smokeModerate: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -2 }, targetDefense: 2, attackers: { all: -2 } } },
-	smokeDense: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -4 }, targetDefense: 4, attackers: { all: -4 } } },
+	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
+	// smoke either side stands in (p353).
+	smokeLight: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -1 }, smoke: 1 } },
+	smokeModerate: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -2 }, smoke: 2 } },
+	smokeDense: { img: "icons/svg/aura.svg", effects: { tags: { VIS: -4 }, smoke: 4 } },
 	// Not conditions the book names: on fire (p339), holding one's breath (p351), and breathing from a mask or
 	// air supply, which ignores smoke and gas (p351). The fire's damage lives on the actor (module/actions/hazards.js).
 	burning: { img: "icons/svg/fire.svg" },
-	holdingBreath: { img: "icons/svg/windmill.svg" },
-	airSupply: { img: "icons/svg/oak.svg" }
+	holdingBreath: { img: "icons/svg/windmill.svg", notCondition: true },
+	airSupply: { img: "icons/svg/oak.svg", notCondition: true },
+	// Not a condition the book names: bracing a firearm, which costs 4 with Reflex saves until the character moves (p356).
+	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } }
 });
 
 /** Shaken I–IV by numeral (p344). */
 export const SHAKEN = Object.freeze(["shaken1", "shaken2", "shaken3", "shaken4"]);
+
+/**
+ * Whether a character suffers no condition at all, as Regroup and Refresh
+ * ask (p361).
+ * @param {Iterable<string>} statuses
+ * @returns {boolean}
+ */
+export function freeOfConditions(statuses) {
+	return [...(statuses ?? [])].every((id) => !(id in CONDITIONS) || CONDITIONS[id].notCondition);
+}
 
 /** Conditions that apply a fluid Initiative modifier once in each round they're present (Table 5.2, p326). */
 export const ROUND_CONDITIONS = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].effects?.fluid));
@@ -152,8 +193,11 @@ export function expandConditions(statuses) {
  * @property {number} initiative
  * @property {Record<string, number>} tags
  * @property {Record<string, number>} caps
+ * @property {Record<string, number>} aimedCaps Result cap changes for checks others aim at the character, by tag.
  * @property {number} targetDefense
- * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number}} attackers
+ * @property {number} smoke        The thickest smoke held: its Defense bonus, counted once per attack (Table 5.14).
+ * @property {Record<string, number>} attackAttributes With attack checks by key attribute.
+ * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number, adjacent: number}} attackers
  * @property {number} dodge
  * @property {boolean} vulnerable
  * @property {boolean} speedHalf
@@ -161,6 +205,12 @@ export function expandConditions(statuses) {
  * @property {boolean} noActions
  * @property {boolean} halfSkills
  * @property {boolean} noSkills
+ * @property {boolean} immobile    May not move at all.
+ * @property {boolean} crawl       May move only by the bonus 5-ft. step.
+ * @property {boolean} noRun
+ * @property {string[]} noAttributes Key attributes whose checks can't be made (paralyzed's Str and Dex).
+ * @property {string[]} noTags     Skill tags whose checks can't be made (bound's Grasp and Hands-On).
+ * @property {{only: string[], reason: string, trapped?: boolean}[]} attackLimits The attacks conditions rule out.
  * @property {number} diceSurcharge
  * @property {string[]} active     Every condition in effect, implied ones included.
  */
@@ -174,9 +224,10 @@ export function conditionModifiers(statuses) {
 	const active = expandConditions(statuses);
 	const total = {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
-		initiative: 0, tags: {}, caps: {}, targetDefense: 0,
-		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0 },
+		initiative: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {},
+		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
 		dodge: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
+		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
 		diceSurcharge: 0, active: [...active]
 	};
 	const addAll = (target, source) => {
@@ -188,34 +239,109 @@ export function conditionModifiers(statuses) {
 		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "targetDefense", "dodge"]) {
 			total[key] += effects[key] ?? 0;
 		}
-		for (const key of ["attributes", "skillAttributes", "saves", "tags", "caps", "attackers"]) addAll(total[key], effects[key]);
-		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills"]) total[key] ||= Boolean(effects[key]);
+		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);
+		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun"]) {
+			total[key] ||= Boolean(effects[key]);
+		}
+		for (const key of ["noAttributes", "noTags"]) total[key] = [...new Set([...total[key], ...(effects[key] ?? [])])];
+		total.attackLimits.push(...(effects.attackLimits ?? []));
+		total.smoke = Math.max(total.smoke, effects.smoke ?? 0);
 		// Shaken's surcharges replace each other rather than adding up (p344).
 		total.diceSurcharge = Math.max(total.diceSurcharge, effects.diceSurcharge ?? 0);
 	}
+	// A character who can take no actions can't move either (p342–344).
+	total.immobile ||= total.noActions;
 	return total;
 }
 
 /**
  * What a character's conditions do to one skill check (p342–344): penalties
  * by the check's key attribute and tags, lower result caps for Vision and
- * Hearing checks, no taking 10 or 20 while shaken, and the skill bonus
- * halved while baffled or dropped to +0 while incompetent.
+ * Hearing checks, no taking 10 or 20 while shaken, the skill bonus halved
+ * while baffled or dropped to +0 while incompetent, and checks a condition
+ * rules out (paralyzed's Str and Dex, bound's Grasp and Hands-On). The
+ * conditions of whoever the check is aimed at may lower its cap too
+ * (deafened's against Language checks).
  * @param {ConditionModifiers} mods
  * @param {object} check
  * @param {string} check.attribute
  * @param {string[]} [check.tags]
- * @returns {{modifier: number, cap: number, noTake: boolean, rule: "zero"|"half"|null}}
+ * @param {ConditionModifiers|null} [check.aimedAt] The conditions of the character the check is aimed at.
+ * @returns {{modifier: number, cap: number, noTake: boolean, rule: "zero"|"half"|null, blocked: boolean}}
  */
-export function checkConditions(mods, { attribute, tags = [] }) {
-	if (!mods) return { modifier: 0, cap: 0, noTake: false, rule: null };
+export function checkConditions(mods, { attribute, tags = [], aimedAt = null }) {
+	if (!mods) return { modifier: 0, cap: 0, noTake: false, rule: null, blocked: false };
 	const byTag = (table) => tags.reduce((sum, tag) => sum + (table[tag] ?? 0), 0);
 	return {
 		modifier: mods.skill + (mods.skillAttributes[attribute] ?? 0) + byTag(mods.tags),
-		cap: byTag(mods.caps),
+		cap: byTag(mods.caps) + byTag(aimedAt?.aimedCaps ?? {}),
 		noTake: mods.noTake,
-		rule: mods.noSkills ? "zero" : mods.halfSkills ? "half" : null
+		rule: mods.noSkills ? "zero" : mods.halfSkills ? "half" : null,
+		blocked: (mods.noAttributes ?? []).includes(attribute) || tags.some((tag) => (mods.noTags ?? []).includes(tag))
 	};
+}
+
+/**
+ * A character's bonus with a save made to resist a condition they already
+ * have (p342–343): +8 against baffled or enraged while baffled or enraged,
+ * +6 against fatigued while fatigued or exhausted, and against exhausted
+ * while exhausted.
+ */
+export const REPEAT_RESIST = Object.freeze({
+	baffled: { while: ["baffled"], bonus: 8 },
+	enraged: { while: ["enraged"], bonus: 8 },
+	fatigued: { while: ["fatigued", "exhausted"], bonus: 6 },
+	exhausted: { while: ["exhausted"], bonus: 6 }
+});
+
+/**
+ * The bonus a save resisting some conditions gets from those already held.
+ * @param {Iterable<string>} statuses
+ * @param {string[]} resists The conditions failing the save would bring.
+ * @returns {number}
+ */
+export function repeatResistBonus(statuses, resists = []) {
+	const held = expandConditions(statuses);
+	return Math.max(0, ...resists.map((id) => REPEAT_RESIST[id]).filter(Boolean)
+		.filter((rule) => rule.while.some((condition) => held.has(condition))).map((rule) => rule.bonus));
+}
+
+/**
+ * How far a character may move this time, by their conditions (p342–344):
+ * not at all while immobile, a 5-ft. step while prone, and no Run while
+ * fatigued, exhausted or entangled. Running is moving past two Standard
+ * Moves in a round.
+ * @param {ConditionModifiers} mods
+ * @param {object} input
+ * @param {number} input.feet       This move.
+ * @param {number} input.movedFeet  Already moved this round.
+ * @param {number} input.speed      The character's Speed.
+ * @param {number} [input.step=5]
+ * @returns {"immobile"|"crawl"|"noRun"|null} Why the move isn't allowed, or null.
+ */
+export function movementBlock(mods, { feet, movedFeet, speed, step = 5 }) {
+	if (!mods || !(feet > 0)) return null;
+	if (mods.immobile) return "immobile";
+	if (mods.crawl && movedFeet + feet > step) return "crawl";
+	if (mods.noRun && speed > 0 && movedFeet + feet > speed * 2) return "noRun";
+	return null;
+}
+
+/**
+ * Why a character's conditions rule out an attack, if they do (p342–344):
+ * paralyzed allows only mental actions, held only the grapple check to break
+ * free, bound no use of the hands but a kick, and terrified with nowhere to
+ * run only Fight Defensively or Total Defense.
+ * @param {ConditionModifiers} mods
+ * @param {string|null} [action] The attack action; null for whether any attack might still be made.
+ * @returns {string|null} The reason, a key under spycraft.combat; null if the attack may be made.
+ */
+export function attackBlock(mods, action = null) {
+	for (const limit of mods?.attackLimits ?? []) {
+		if (limit.trapped && !mods.immobile) continue;
+		if (action === null ? !limit.only.length : !limit.only.includes(action)) return limit.reason;
+	}
+	return null;
 }
 
 /**

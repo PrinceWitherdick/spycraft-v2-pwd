@@ -126,6 +126,28 @@ describe("planSpecialHit", () => {
 		expect(dead.remove).toEqual(["dying"]);
 	});
 
+	it("carries a hit past the last of vitality into wounds, at the injury's Initiative cost (p333, Table 5.2)", async () => {
+		const plan = await planSpecialHit(special({ vitality: 4 }), { amounts: [10] }, dice());
+		expect(plan.update).toMatchObject({ vitality: 0, wounds: 6 });
+		expect(plan.fluid).toContainEqual({ event: "loseWounds", value: -2 });
+	});
+
+	it("prices a critical injury by bulletproof and gritty (p408–409)", async () => {
+		// Bulletproof: 2 dice only send the damage to wounds; gritty: 1 die may buy the injury.
+		const bulletproof = await planSpecialHit(special(), { amounts: [20], criticalDice: 2, critical: "injury", injuryCost: 1 }, dice(38, 3));
+		expect(bulletproof.update.injuries).toBeUndefined();
+		expect(bulletproof.update.wounds).toBe(-8);
+		const gritty = await planSpecialHit(special(), { amounts: [20], criticalDice: 1, critical: "injury", injuryCost: -1 }, dice(38, 3));
+		expect(gritty.update.injuries).toHaveLength(1);
+	});
+
+	it("asks for the massive damage save on 50 or more of any type (p333)", async () => {
+		const subdual = await planSpecialHit(special(), { amounts: [55], types: ["subdual"] }, dice());
+		expect(subdual.saves).toContainEqual(expect.objectContaining({ dc: 27, consequence: { type: "ouch", injury: 55, severe: true } }));
+		const small = await planSpecialHit(special(), { amounts: [30], types: ["subdual"] }, dice());
+		expect(small.saves.some((save) => save.consequence.type === "ouch")).toBe(false);
+	});
+
 	it("rolls explosive stress and asks for the subdual save once for the hit", async () => {
 		const explosive = await planSpecialHit(special(), { amounts: [8], types: ["explosive"] }, dice(3));
 		expect(explosive.update.stress).toBe(5);
@@ -212,6 +234,12 @@ describe("planStandardHit", () => {
 
 	it("knocks out rather than kills with stress or subdual (p334)", async () => {
 		const plan = await planStandardHit(standard({ sceneDamage: 20 }), { amounts: [10], types: ["subdual"] }, dice(1));
+		expect(added(plan)).toEqual(["unconscious"]);
+	});
+
+	it("knocks out rather than kills when only bruising's subdual got through (p332, p334)", async () => {
+		const armored = standard({ sceneDamage: 30, combat: combatProfile({ dr: { melee: 6, ranged: 6 } }) });
+		const plan = await planStandardHit(armored, { amounts: [4] }, dice(1));
 		expect(added(plan)).toEqual(["unconscious"]);
 	});
 

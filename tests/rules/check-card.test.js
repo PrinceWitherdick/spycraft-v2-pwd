@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, cardFluid, cardOutcome, changeCard } from "../../module/rules/check-card.js";
+import { allowedActions, cardFluid, cardOutcome, changeCard, coverHitOf, stopsBleeding } from "../../module/rules/check-card.js";
 
 /** A card for an active check with no DC yet. */
 const card = (state = {}) => ({
@@ -158,5 +158,40 @@ describe("attack, save and Initiative cards (M5)", () => {
 		expect(cardFluid(save({ natural: 3, save: { key: "will", against: "stress" } }))).toEqual([{ event: "failedStressSave", value: -5 }]);
 		expect(cardFluid(save({ natural: 3, boosts: [9] }))).toEqual([]);
 		expect(cardFluid(card())).toEqual([]);
+	});
+
+	it("charges a skill check's critical failure too, but not an Initiative check (Table 5.2)", () => {
+		expect(cardFluid(card({ natural: 1, errorDice: 2, errorActivated: true }))).toEqual([{ event: "criticalMiss", value: -4 }]);
+		expect(cardFluid(card({ natural: 1, errorDice: 1, initiative: { combat: "c", combatant: "x" } }))).toEqual([]);
+	});
+
+	it("rolls damage for a miss that only the cover stopped, and for any hit behind total cover (p347)", () => {
+		const user = { isGM: false, ownsRoller: true, hasOpponent: false, seesCard: true };
+		// Defense 15 behind ½ cover (+4): DC 19, and a 17 hits the cover.
+		const covered = attack({ natural: 12, dc: 19, attack: { target: { uuid: "t", name: "T", cover: 4 } } });
+		expect(coverHitOf(covered)).toBe(true);
+		expect(allowedActions(cardOutcome(covered), user, covered)).toContain("damage");
+		expect(changeCard(covered, { type: "damage", message: "abc" })).not.toBeNull();
+		expect(coverHitOf(attack({ natural: 5, dc: 19, attack: { target: { uuid: "t", name: "T", cover: 4 } } }))).toBe(false);
+		const total = attack({ natural: 18, dc: 23, attack: { target: { uuid: "t", name: "T", cover: 8 } } });
+		expect(cardOutcome(total).success).toBe(true);
+		expect(coverHitOf(total)).toBe(true);
+	});
+
+	it("lets the GM shake a Triumph's witnesses once (p333)", () => {
+		const gm = { isGM: true, ownsRoller: false, hasOpponent: false, seesCard: true };
+		const triumph = attack({ natural: 12, bonus: 70 });
+		expect(allowedActions(cardOutcome(triumph), gm, triumph)).toContain("triumphWitnesses");
+		const done = changeCard(triumph, { type: "triumphWitnesses" });
+		expect(allowedActions(cardOutcome(done), gm, done)).not.toContain("triumphWitnesses");
+	});
+
+	it("lets the GM stop bleeding with a First Aid check of 20 or more (p342)", () => {
+		const gm = { isGM: true, ownsRoller: false, hasOpponent: false, seesCard: true };
+		const firstAid = card({ skill: "medicine", check: "firstAid", natural: 15 });
+		expect(stopsBleeding(firstAid, cardOutcome(firstAid))).toBe(true);
+		expect(allowedActions(cardOutcome(firstAid), gm, firstAid)).toContain("stopBleeding");
+		expect(stopsBleeding(card({ skill: "medicine", check: "firstAid", natural: 10 }), cardOutcome(card({ natural: 10 })))).toBe(false);
+		expect(changeCard(firstAid, { type: "stopBleeding" }).bleedingStopped).toBe(true);
 	});
 });

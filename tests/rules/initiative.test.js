@@ -1,17 +1,29 @@
 import { describe, expect, it } from "vitest";
 import {
 	FLUID_EVENTS,
+	actionBudget,
+	anticipate,
+	anticipateStands,
+	anticipatedThreat,
 	compareInitiative,
 	delay,
 	delayFloor,
 	electricalFluid,
+	electricalKnockout,
 	endRound,
+	groupInitiativeBonus,
+	jointActionDc,
+	jointActionLimit,
 	limitFluid,
 	massiveFluid,
 	press,
 	readyCount,
+	refreshHealing,
 	regroupGain,
+	roundEndReset,
+	spendAction,
 	staticCount,
+	turnStartReset,
 	woundFluid
 } from "../../module/rules/initiative.js";
 
@@ -46,12 +58,12 @@ describe("endRound", () => {
 	it("holds a round's modifiers to ±10 (p326)", () => {
 		expect(limitFluid([-5, -5, -5])).toBe(-10);
 		expect(limitFluid([10, 1])).toBe(10);
-		expect(endRound({ count: 20, modifiers: [1, 1, -5] })).toEqual({ count: 17, change: -3, reeling: false, mustPress: false });
+		expect(endRound({ count: 20, modifiers: [1, 1, -5] })).toEqual({ count: 17, change: -3, reeling: false, mustPress: false, knockout: 0 });
 		expect(endRound({ count: 20, modifiers: [-20] }).count).toBe(10);
 	});
 
 	it("reels a character at 0 or less and lifts the count by 20, at least to 1 (p326)", () => {
-		expect(endRound({ count: 6, modifiers: [-10] })).toEqual({ count: 16, change: -10, reeling: true, mustPress: false });
+		expect(endRound({ count: 6, modifiers: [-10] })).toEqual({ count: 16, change: -10, reeling: true, mustPress: false, knockout: 0 });
 		expect(endRound({ count: 3, modifiers: [-2, -1] })).toMatchObject({ count: 20, reeling: true });
 	});
 
@@ -60,7 +72,7 @@ describe("endRound", () => {
 	});
 
 	it("keeps the static variant between 1 and 20 + the bonus, without Press or reeling (p327)", () => {
-		expect(endRound({ count: 22, modifiers: [8], bonus: 4, mode: "static" })).toEqual({ count: 24, change: 2, reeling: false, mustPress: false });
+		expect(endRound({ count: 22, modifiers: [8], bonus: 4, mode: "static" })).toEqual({ count: 24, change: 2, reeling: false, mustPress: false, knockout: 0 });
 		expect(endRound({ count: 2, modifiers: [-5], bonus: 4, mode: "static" })).toMatchObject({ count: 1, reeling: false });
 		expect(staticCount(30, 3)).toBe(23);
 	});
@@ -105,5 +117,110 @@ describe("compareInitiative", () => {
 	it("puts those who delayed to a count first at it (p358)", () => {
 		const list = [{ id: "a", count: 10, bonus: 6 }, { id: "b", count: 10, bonus: 1, delayed: true }];
 		expect(list.sort(compareInitiative).map((entry) => entry.id)).toEqual(["b", "a"]);
+	});
+
+	it("puts a Joint Action's members right after its leader (p360)", () => {
+		const leader = { count: 12, bonus: 3, rollOff: 9 };
+		const list = [
+			{ id: "follower", ...leader, joint: 1 },
+			{ id: "fast", count: 18 },
+			{ id: "leader", ...leader, joint: 0 },
+			{ id: "slow", count: 11, bonus: 9 }
+		];
+		expect(list.sort(compareInitiative).map((entry) => entry.id)).toEqual(["fast", "leader", "follower", "slow"]);
+	});
+});
+
+describe("the round's actions", () => {
+	it("gives 2 half actions, 1 more after a Press, none while reeling and 1 while nauseated (p325, p342–344, p360)", () => {
+		expect(actionBudget()).toEqual({ halves: 2, oneAction: false });
+		expect(actionBudget({ pressed: true }).halves).toBe(3);
+		expect(actionBudget({ reeling: true }).halves).toBe(0);
+		expect(actionBudget({ reeling: true, pressed: true }).halves).toBe(1);
+		expect(actionBudget({ nauseated: true, pressed: true }).halves).toBe(1);
+		expect(actionBudget({ surprise: true })).toEqual({ halves: 2, oneAction: true });
+	});
+
+	it("counts half, full and full-round actions against it, and says when it's over", () => {
+		const budget = actionBudget();
+		expect(spendAction({ spent: 0, time: "half", budget })).toEqual({ spent: 1, actions: 1, over: false });
+		expect(spendAction({ spent: 1, actions: 1, time: "full", budget }).over).toBe(true);
+		expect(spendAction({ spent: 0, time: "free", budget }).spent).toBe(0);
+		// A full-round action needs the round untouched.
+		expect(spendAction({ spent: 1, actions: 1, time: "round", budget }).over).toBe(true);
+		// A surprise round's single action, even a free one, is all there is.
+		expect(spendAction({ spent: 0, actions: 1, time: "free", budget: actionBudget({ surprise: true }) }).over).toBe(true);
+	});
+});
+
+describe("Initiative actions", () => {
+	it("sizes a Joint Action by Charisma and prices it by teammates (p360's example)", () => {
+		// Cha 13 (+1) takes 2 along; 1 partner is DC 10.
+		expect(jointActionLimit(1)).toBe(2);
+		expect(jointActionLimit(-2)).toBe(1);
+		expect(jointActionDc(1)).toBe(10);
+		expect(jointActionDc(3)).toBe(30);
+	});
+
+	it("works out Anticipate against an opponent (p356)", () => {
+		expect(anticipate(3, 6)).toEqual({ dc: 16, dodge: 3, threatCut: 3 });
+		expect(anticipate(-1, 2)).toEqual({ dc: 12, dodge: 1, threatCut: 0 });
+		expect(anticipatedThreat(18, 3)).toBe(20);
+		expect(anticipatedThreat(15, 2)).toBe(17);
+		// A threat range already past 20 stays there.
+		expect(anticipatedThreat(21, 2)).toBe(21);
+	});
+
+	it("keeps an Anticipate until the character's count comes round again (p356)", () => {
+		expect(anticipateStands({ taken: 2, round: 2, counted: true })).toBe(true);
+		expect(anticipateStands({ taken: 2, round: 3, counted: false })).toBe(true);
+		expect(anticipateStands({ taken: 2, round: 3, counted: true })).toBe(false);
+		expect(anticipateStands({ taken: 2, round: 4, counted: false })).toBe(false);
+	});
+
+	it("heals with Refresh's action die (p361)", () => {
+		expect(refreshHealing({ kind: "standard", die: 4 })).toEqual({ sceneDamage: -4 });
+		expect(refreshHealing({ kind: "special", die: 5 })).toEqual({ vitality: 5 });
+		expect(refreshHealing({ kind: "special", die: 5, choice: "wounds" })).toEqual({ wounds: 2 });
+	});
+
+	it("uses the group's best bonus for one Initiative check (p325)", () => {
+		expect(groupInitiativeBonus([2, 5, 3])).toBe(5);
+		expect(groupInitiativeBonus([])).toBe(0);
+	});
+
+	it("knocks out for the minutes below 0 when electricity would reel (p337's example)", () => {
+		expect(electricalKnockout(-3)).toBe(3);
+		expect(electricalKnockout(0)).toBe(1);
+		expect(endRound({ count: 4, modifiers: [-7], electrical: true })).toMatchObject({ reeling: false, knockout: 3 });
+		expect(endRound({ count: 10, modifiers: [-7], electrical: true })).toMatchObject({ reeling: false, knockout: 0 });
+	});
+});
+
+describe("round and turn resets", () => {
+	const record = { jointRound: null, readyAt: null, counted: false, readyRound: null, anticipated: [], refreshRound: null, refreshSpoiled: false };
+
+	it("clears the round's actions, exertion and Press as it ends (p325, p342, p358, p360)", () => {
+		expect(roundEndReset(record, 3)).toEqual({
+			attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, pressed: false, delayed: 0, readyAt: null, untrained: []
+		});
+		expect(roundEndReset(record, 3, { counted: false })).not.toHaveProperty("pressed");
+	});
+
+	it("ends a Joint Action after its round, and a Ready whose trigger came (p360, p361)", () => {
+		expect(roundEndReset({ ...record, jointRound: 3 }, 3)).toMatchObject({ jointLeader: "", jointRound: null });
+		expect(roundEndReset({ ...record, jointRound: 4 }, 3)).not.toHaveProperty("jointRound");
+		expect(roundEndReset({ ...record, readyAt: 12 }, 3)).toMatchObject({ readyAt: null, readyRound: null });
+		expect(roundEndReset(record, 3)).not.toHaveProperty("readyRound");
+	});
+
+	it("ends last round's Ready and Anticipate, and pays out a Refresh, as the count comes round (p356, p361)", () => {
+		expect(turnStartReset({ ...record, counted: true }, 3)).toEqual({ fields: {}, refresh: null });
+		expect(turnStartReset({ ...record, readyRound: 2, anticipated: [{ opponent: "x" }] }, 3).fields)
+			.toEqual({ counted: true, readyRound: null, anticipated: [] });
+		expect(turnStartReset({ ...record, readyRound: 3 }, 3).fields).not.toHaveProperty("readyRound");
+		expect(turnStartReset({ ...record, refreshRound: 2, refreshSpoiled: true }, 3))
+			.toMatchObject({ fields: { refreshRound: null, refreshSpoiled: false }, refresh: { spoiled: true } });
+		expect(turnStartReset({ ...record, refreshRound: 3 }, 3).refresh).toBe(null);
 	});
 });

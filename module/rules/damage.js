@@ -202,9 +202,11 @@ export const MASSIVE_DAMAGE = Object.freeze({ injury: 25, severe: 50, severeWoun
 
 /**
  * Where a special character's damage goes (p333): vitality for a standard
- * hit and wounds for a critical one, or wounds once vitality is gone. The
- * book doesn't carry what's left of a hit over from vitality into wounds, and
- * neither does this.
+ * hit and wounds for a critical one, and once vitality is gone the rest of
+ * the hit goes to wounds. The book says only that damage goes to wounds when
+ * there's no vitality left, but the Explorer's Lifeline (p35), which lets a
+ * hit that would take vitality below 0 stop at 0 with "all excess damage
+ * ignored", only does something if the excess carries over.
  * @param {object} input
  * @param {number} input.vitality Current vitality.
  * @param {number} input.wounds   Current wounds.
@@ -216,7 +218,8 @@ export function applyToHealth({ vitality, wounds, amount, toWounds = false }) {
 	const damage = Math.max(0, amount);
 	if (toWounds || vitality <= 0) return { vitality, wounds: wounds - damage, lostVitality: 0, lostWounds: damage };
 	const lost = Math.min(vitality, damage);
-	return { vitality: vitality - lost, wounds, lostVitality: lost, lostWounds: 0 };
+	const rest = damage - lost;
+	return { vitality: vitality - lost, wounds: wounds - rest, lostVitality: lost, lostWounds: rest };
 }
 
 /**

@@ -125,8 +125,9 @@ describe("special characters", () => {
 		expect(applyToHealth({ vitality: 20, wounds: 12, amount: 8, toWounds: true })).toEqual({ vitality: 20, wounds: 4, lostVitality: 0, lostWounds: 8 });
 	});
 
-	it("doesn't carry a hit over from vitality into wounds", () => {
-		expect(applyToHealth({ vitality: 5, wounds: 12, amount: 8 })).toMatchObject({ vitality: 0, wounds: 12, lostVitality: 5 });
+	it("carries what's left of a hit over from vitality into wounds (p333, Lifeline p35)", () => {
+		expect(applyToHealth({ vitality: 5, wounds: 12, amount: 8 })).toEqual({ vitality: 0, wounds: 9, lostVitality: 5, lostWounds: 3 });
+		expect(applyToHealth({ vitality: 8, wounds: 12, amount: 8 })).toEqual({ vitality: 0, wounds: 12, lostVitality: 8, lostWounds: 0 });
 	});
 
 	it("takes damage from wounds once vitality is gone", () => {

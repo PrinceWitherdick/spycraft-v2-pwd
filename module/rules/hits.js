@@ -46,6 +46,7 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {number|"all"|null} [ap]
  * @property {"melee"|"ranged"} [against="ranged"] Which armor DR it meets.
  * @property {number} [criticalDice=0]     Dice on a critical hit, a Triumph's free die included; the first shot only.
+ * @property {number} [injuryCost=0]       Bulletproof's or gritty's change to a critical injury's price (p408–409).
  * @property {"wounds"|"injury"} [critical="wounds"] What a critical does to a special character when it may do either (p331).
  * @property {boolean} [calledShot=false]  A Called Shot ignores DR from armor and gear (p357).
  * @property {boolean} [blast=false]
@@ -309,6 +310,24 @@ function stressSaves(total, wisdom, added, critical) {
 /* -------------------------------------------- */
 
 /**
+ * The massive damage save a single hit of 50 or more calls for "of any
+ * type" (p333), so subdual and stress too. Hits of 25–49 that aren't lethal
+ * call for none: the book names a type only for the bigger band.
+ * @param {HitTarget} target
+ * @param {number} amount What got through.
+ * @param {number} keen
+ * @returns {SaveRequest[]}
+ */
+function severeSave(target, amount, keen) {
+	const massive = massiveDamageSave(amount, keen, target.massiveDamage);
+	if (!massive?.severe) return [];
+	return [{
+		key: "fortitude", dc: massive.dc, reason: message("spycraft.damage.massive", { amount }),
+		consequence: { type: "ouch", injury: massive.injury, severe: true }
+	}];
+}
+
+/**
  * @param {HitTarget} target
  * @returns {{vitality: number, wounds: number, stress: number, subdual: number, injuries: object[]}}
  */
@@ -453,6 +472,7 @@ export async function planSpecialHit(target, hit, dice) {
 					Object.assign(subdualExtra, { fatigue: true, exposure: type });
 					exposed[type] = (exposed[type] ?? 0) + reduction.amount;
 				}
+				plan.saves.push(...severeSave(target, reduction.amount, hit.keen ?? 0));
 				continue;
 			}
 			if (kind.track === "stress") {
@@ -461,12 +481,14 @@ export async function planSpecialHit(target, hit, dice) {
 				added.stress += stress;
 				stressCritical ||= critical;
 				plan.lines.push(message("spycraft.damage.stressLine", { amount: stress }));
+				plan.saves.push(...severeSave(target, stress, 0));
 				continue;
 			}
 
 			// Vitality and wounds, and what a critical does with them (p331, p333).
 			const effect = critical ? criticalEffect({
-				dice: hit.criticalDice, target: "special", damage: reduction.amount, con: target.scores.con, vitality: state.vitality
+				dice: hit.criticalDice, target: "special", damage: reduction.amount, con: target.scores.con, vitality: state.vitality,
+				injuryCost: hit.injuryCost ?? 0
 			}) : { toWounds: false, injury: null };
 			const wantsInjury = effect.injury === "extra" || (effect.injury === "choice" && hit.critical === "injury");
 			const toWounds = hit.toWounds || (effect.toWounds && !(effect.injury === "choice" && hit.critical === "injury"));
@@ -519,6 +541,8 @@ export async function planSpecialHit(target, hit, dice) {
 					type: "knockout", knockout: (threshold.row ?? SUBDUAL_THRESHOLDS[0]).knockout,
 					electric: subdualExtra.electric, fatigue: subdualExtra.fatigue, exposure: subdualExtra.exposure
 				},
+				// Failing against cold or heat also fatigues, so the save resists fatigue too (p336, p339, p343).
+				...(subdualExtra.fatigue ? { resists: ["fatigued"] } : {}),
 				...(heatPenalty ? { modifiers: { unnamed: heatPenalty } } : {})
 			});
 		}
@@ -678,9 +702,12 @@ export async function planStandardHit(target, hit, { roll }) {
 			const stress = await shotStress(target, { type, lost: reduction.amount, sneak: hit.sneak && index === 0 }, roll);
 			const damage = kind.track === "stress" ? scaleStress(target, reduction.amount) : reduction.amount;
 			// A construct ignores subdual, so bruising too (p449).
-			const added = damage + (target.construct ? 0 : reduction.bruise) + stress;
+			const bruise = target.construct ? 0 : reduction.bruise;
+			const added = damage + bruise + stress;
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
-			if (added || criticalDice) await damageSave(added, type, { criticalDice, blast: hit.blast });
+			// When DR stops it all, the injury is bruising's subdual, which knocks out rather than kills (p334).
+			const injuryType = !damage && bruise ? "subdual" : type;
+			if (added || criticalDice) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
 			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
 			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));

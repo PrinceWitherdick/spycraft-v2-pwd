@@ -132,32 +132,84 @@ export function limitFluid(values) {
  * @property {number} change      What the round's modifiers came to, after the limit.
  * @property {boolean} reeling    Sent reeling and made flat-footed (p326).
  * @property {boolean} mustPress  Next round's first action must be Press.
+ * @property {number} knockout    Minutes knocked out instead of reeling, by electrical damage (p337); 0 if not.
  */
 
 /**
  * A count at the end of a round (p326).
  * Fluid: add the round's modifiers, held to ±10. A count of 0 or less reels
  * the character, makes them flat-footed and rises by 20, or to 1. A count of
- * 50 or more means Press next round.
+ * 50 or more means Press next round. Electrical damage that would send them
+ * reeling knocks them out instead (p337).
  * Static: only Regroup and character options move the count, it stays
  * between 1 and 20 + the Initiative bonus, and there's no Press or reeling (p327).
  * @param {object} input
  * @param {number} input.count
  * @param {number[]} [input.modifiers=[]] The round's pending modifiers.
  * @param {number} [input.bonus=0]        The Initiative bonus, for the static ceiling.
+ * @param {boolean} [input.electrical=false] Electrical damage is among the modifiers.
  * @param {"fluid"|"static"} [input.mode="fluid"]
  * @returns {RoundEnd}
  */
-export function endRound({ count, modifiers = [], bonus = 0, mode = "fluid" }) {
+export function endRound({ count, modifiers = [], bonus = 0, electrical = false, mode = "fluid" }) {
 	const change = limitFluid(modifiers);
 	if (mode === "static") {
 		const next = staticCount(count + change, bonus);
-		return { count: next, change: next - count, reeling: false, mustPress: false };
+		return { count: next, change: next - count, reeling: false, mustPress: false, knockout: 0 };
 	}
-	let next = count + change;
-	const reeling = next <= REELING_AT;
-	if (reeling) next = Math.max(next + REELING_RECOVERY, 1);
-	return { count: next, change, reeling, mustPress: next >= PRESS_AT };
+	const low = count + change;
+	const reeling = low <= REELING_AT;
+	const next = reeling ? Math.max(low + REELING_RECOVERY, 1) : low;
+	// The knockout is measured from the count before reeling lifts it.
+	const knockout = reeling && electrical ? electricalKnockout(low) : 0;
+	return { count: next, change, reeling: reeling && !knockout, mustPress: next >= PRESS_AT, knockout };
+}
+
+/**
+ * What a combatant's record loses as a round ends. What bleeding looks back
+ * on starts afresh each round (p342), as do the round's actions (p325), and
+ * a Joint Action lasts the round it was for (p360). A combatant with a count
+ * also loses the round's Press, Delay and untrained weapons (p358, p360,
+ * Table 5.2), and the count a readied action's trigger set; a Ready action
+ * whose trigger never came lasts until the character's count next round (p361).
+ * @param {object} record The combatant's data.
+ * @param {number|null} record.jointRound
+ * @param {number|null} record.readyAt
+ * @param {number} round The round ending.
+ * @param {object} [options]
+ * @param {boolean} [options.counted=true] The combatant has a count.
+ * @returns {object} The fields to set, by name.
+ */
+export function roundEndReset({ jointRound, readyAt }, round, { counted = true } = {}) {
+	return {
+		attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0,
+		...(jointRound !== null && jointRound <= round ? { jointLeader: "", jointRound: null } : {}),
+		...(counted ? { pressed: false, delayed: 0, readyAt: null, untrained: [], ...(readyAt !== null ? { readyRound: null } : {}) } : {})
+	};
+}
+
+/**
+ * What a combatant's record loses as their count comes round (p356, p361):
+ * a Ready action left from last round ends, an Anticipate's bonus (1 full
+ * round) runs out, and a Refresh taken last round pays out, unless an attack
+ * spoiled it first.
+ * @param {object} record The combatant's data.
+ * @param {boolean} record.counted Their count has come this round.
+ * @param {number|null} record.readyRound
+ * @param {object[]} record.anticipated
+ * @param {number|null} record.refreshRound
+ * @param {boolean} record.refreshSpoiled
+ * @param {number} round The round under way.
+ * @returns {{fields: object, refresh: {spoiled: boolean}|null}} The fields to set, by name, and the Refresh to pay out.
+ */
+export function turnStartReset({ counted, readyRound, anticipated, refreshRound, refreshSpoiled }, round) {
+	const fields = {};
+	if (!counted) fields.counted = true;
+	if (readyRound !== null && readyRound < round) fields.readyRound = null;
+	if (anticipated.length) fields.anticipated = [];
+	const refresh = refreshRound !== null && refreshRound < round ? { spoiled: refreshSpoiled } : null;
+	if (refresh) Object.assign(fields, { refreshRound: null, refreshSpoiled: false });
+	return { fields, refresh };
 }
 
 /**
@@ -226,9 +278,11 @@ export function readyCount(count, triggerCount) {
 /**
  * Initiative order (p325): the higher count first, then the higher
  * Initiative bonus, then a d20 roll-off. Characters who delayed to the same
- * count act first among it, in the usual order (p358).
- * @param {{count: number|null, bonus?: number, rollOff?: number, delayed?: boolean}} a
- * @param {{count: number|null, bonus?: number, rollOff?: number, delayed?: boolean}} b
+ * count act first among it, in the usual order (p358). A Joint Action's
+ * members carry its leader's place and follow the leader (p360); `joint` is
+ * 0 for the leader and 1 for the others.
+ * @param {{count: number|null, bonus?: number, rollOff?: number, delayed?: boolean, joint?: number}} a
+ * @param {{count: number|null, bonus?: number, rollOff?: number, delayed?: boolean, joint?: number}} b
  * @returns {number} Negative when `a` acts first.
  */
 export function compareInitiative(a, b) {
@@ -236,5 +290,146 @@ export function compareInitiative(a, b) {
 	return (count(b) - count(a))
 		|| (Number(Boolean(b.delayed)) - Number(Boolean(a.delayed)))
 		|| ((b.bonus ?? 0) - (a.bonus ?? 0))
-		|| ((b.rollOff ?? 0) - (a.rollOff ?? 0));
+		|| ((b.rollOff ?? 0) - (a.rollOff ?? 0))
+		|| ((a.joint ?? 0) - (b.joint ?? 0));
+}
+
+/**
+ * Half actions each action takes (Table 5.15, p354): a full action is two,
+ * and a full-round action takes the whole round.
+ */
+export const ACTION_HALVES = Object.freeze({ free: 0, half: 1, full: 2, round: 2 });
+
+/**
+ * What a character may do this round (p325, p342–344, p360): 1 full action
+ * or 2 half actions, 1 more half action after a Press, none while reeling
+ * (it costs the next 2), and only 1 half action while nauseated. In a
+ * surprise round a character takes a single action: a free, half or full
+ * one, which can't be split.
+ * @param {object} [input]
+ * @param {boolean} [input.pressed=false]
+ * @param {boolean} [input.reeling=false]
+ * @param {boolean} [input.nauseated=false]
+ * @param {boolean} [input.surprise=false]
+ * @returns {{halves: number, oneAction: boolean}}
+ */
+export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false } = {}) {
+	let halves = 2 + (pressed ? 1 : 0);
+	if (reeling) halves = Math.max(0, halves - 2);
+	if (nauseated) halves = Math.min(1, halves);
+	return { halves, oneAction: surprise };
+}
+
+/**
+ * Spend an action from a round's budget (p325). It's never refused here: the
+ * GC rules on the edge cases (final attacks, readied actions, character
+ * options that grant more), so `over` only says it went past the budget.
+ * @param {object} input
+ * @param {number} input.spent    Half actions spent this round.
+ * @param {number} [input.actions=0] Actions taken this round, for a surprise round's one.
+ * @param {"free"|"half"|"full"|"round"} input.time
+ * @param {{halves: number, oneAction: boolean}} input.budget
+ * @returns {{spent: number, actions: number, over: boolean}}
+ */
+export function spendAction({ spent, actions = 0, time, budget }) {
+	const halves = ACTION_HALVES[time] ?? 0;
+	const next = spent + halves;
+	const over = next > budget.halves || (budget.oneAction && actions >= 1) || (time === "round" && spent > 0);
+	return { spent: next, actions: actions + 1, over };
+}
+
+/** Joint Action: up to the Cha modifier + 1 others, at least 1, against DC 10 per one (p360). */
+export const JOINT_ACTION_DC = 10;
+
+/**
+ * How many teammates a Joint Action may take along (p360).
+ * @param {number} chaMod
+ * @returns {number}
+ */
+export function jointActionLimit(chaMod) {
+	return Math.max(1, chaMod + 1);
+}
+
+/**
+ * The Tactics check's DC for a Joint Action with some teammates (p360).
+ * @param {number} teammates
+ * @returns {number}
+ */
+export function jointActionDc(teammates) {
+	return JOINT_ACTION_DC * Math.max(1, teammates);
+}
+
+/**
+ * Anticipate (p356): the Sense Motive check's DC against an opponent, the
+ * dodge bonus it buys, and on a critical success how much the opponent's
+ * threat range shrinks (never past 20).
+ * @param {number} wisMod     The anticipating character's.
+ * @param {number} targetBab  The opponent's base attack bonus.
+ * @returns {{dc: number, dodge: number, threatCut: number}}
+ */
+export function anticipate(wisMod, targetBab) {
+	return { dc: 10 + Math.max(0, targetBab), dodge: Math.max(1, wisMod), threatCut: Math.max(0, wisMod) };
+}
+
+/**
+ * A threat range after an opponent's critical Anticipate: shrunk by the cut,
+ * but never past 20 (p356).
+ * @param {number} threat The lowest natural roll that threatens.
+ * @param {number} cut
+ * @returns {number}
+ */
+export function anticipatedThreat(threat, cut) {
+	if (threat > 20) return threat;
+	return Math.min(20, threat + Math.max(0, cut));
+}
+
+/**
+ * Whether an Anticipate still stands (p356): it lasts 1 full round, until
+ * the character's count comes round again in the next.
+ * @param {object} input
+ * @param {number} input.taken The round it was taken in.
+ * @param {number} input.round The round under way.
+ * @param {boolean} input.counted The character's count has come this round.
+ * @returns {boolean}
+ */
+export function anticipateStands({ taken, round, counted }) {
+	return round === taken || (round === taken + 1 && !counted);
+}
+
+/** Diversion's drop: 1d4 + 1, or 2d4 + 2 on a critical (p358). */
+export const DIVERSION = Object.freeze({ standard: "1d4 + 1", critical: "2d4 + 2" });
+
+/**
+ * Refresh's healing for 1 action die's roll (p361): a standard character's
+ * damage this scene drops by it; a special character gains it as vitality,
+ * or recovers 2 wounds instead.
+ * @param {object} input
+ * @param {"standard"|"special"} input.kind
+ * @param {number} input.die The action die's result.
+ * @param {"vitality"|"wounds"} [input.choice="vitality"]
+ * @returns {{sceneDamage?: number, vitality?: number, wounds?: number}} What to take off or add.
+ */
+export function refreshHealing({ kind, die, choice = "vitality" }) {
+	if (kind === "standard") return { sceneDamage: -Math.max(0, die) };
+	return choice === "wounds" ? { wounds: 2 } : { vitality: Math.max(0, die) };
+}
+
+/**
+ * The one Initiative check the GC may make for a group of opponents (p325),
+ * which uses the best Initiative bonus among them.
+ * @param {number[]} bonuses
+ * @returns {number}
+ */
+export function groupInitiativeBonus(bonuses) {
+	return bonuses.length ? Math.max(...bonuses) : 0;
+}
+
+/**
+ * Electrical damage that would send a character reeling knocks them out
+ * instead, for as many minutes as the count falls below 0 (p337).
+ * @param {number} count The count once the round's modifiers are in.
+ * @returns {number} Minutes unconscious; at least 1.
+ */
+export function electricalKnockout(count) {
+	return Math.max(1, -Math.min(0, count));
 }

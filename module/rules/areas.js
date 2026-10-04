@@ -148,13 +148,16 @@ export function containedDice(interrupted) {
 
 /**
  * A blast smothered by a character's body (p345): the character takes the
- * dice's maximum, and the blast spreads with their Con score less.
- * @param {number} maximum The formula's highest result.
- * @param {number} con
+ * dice's maximum, and the blast's rolled damage spreads with their Con
+ * score less.
+ * @param {object} input
+ * @param {number} input.maximum The formula's highest result.
+ * @param {number} input.rolled  The blast's damage as rolled.
+ * @param {number} input.con     The smothering character's Con score.
  * @returns {{smothering: number, spreads: number}}
  */
-export function smothered(maximum, con) {
-	return { smothering: Math.max(0, maximum), spreads: Math.max(0, maximum - Math.max(0, con)) };
+export function smothered({ maximum, rolled, con }) {
+	return { smothering: Math.max(0, maximum), spreads: Math.max(0, rolled - Math.max(0, con)) };
 }
 
 /* -------------------------------------------- */

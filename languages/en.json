@@ -1209,7 +1209,8 @@
         "grappleMute": "Muting",
         "interest": "Interests",
         "consultant": "Consultant",
-        "guidance": "Guidance"
+        "guidance": "Guidance",
+        "repeat": "Already suffering it"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
@@ -1292,7 +1293,8 @@
         "varies": "the usual time"
       },
       "timeLine": "Takes {count} {unit}",
-      "timeVaries": "Takes ×{multiplier} the usual time"
+      "timeVaries": "Takes ×{multiplier} the usual time",
+      "conditionBlocked": "{name}'s condition rules that check out."
     },
     "checks": {
       "balance": "Balance",
@@ -2375,7 +2377,7 @@
       "brace": "Braced",
       "braceHint": "+1 with Standard Attacks and Autofire, and +2 Str against recoil.",
       "flanking": "Flanking",
-      "flankingHint": "+2 in melee, +1 at range.",
+      "flankingHint": "+2 in melee, +1 at range, when a teammate stands directly opposite your target. Ticked when the tokens stand that way.",
       "intoMelee": "Target is in melee",
       "intoMeleeHint": "−4 and +2 error range for firing at someone engaged in melee.",
       "outOfMelee": "I'm in melee",
@@ -2481,7 +2483,15 @@
         "melee": "Melee Range",
         "cqb": "CQB Range",
         "long": "Beyond CQB"
-      }
+      },
+      "targetHidden": "{name} is hidden: you can't target them with anything that needs to see them.",
+      "noWitnesses": "There's no one on the scene to see it.",
+      "triumphWitnesses": "Shake the witnesses",
+      "triumphTitle": "Who saw the Triumph?",
+      "triumphHint": "Standard opponents who saw it take 2d10 stress, special ones 1d10 once a session, and each makes a Resolve/Morale check.",
+      "triumphApply": "Shake them",
+      "triumphStress": "Saw a Triumph",
+      "triumphMorale": "Saw {name}'s Triumph"
     },
     "contest": {
       "tie": "Tied on results and bonuses: resolving rolls a d20 for each side.",
@@ -2680,10 +2690,10 @@
       "pressHint": "From 25 or more: drop 20 for an extra half action now. Once a round.",
       "delay": "Delay to",
       "delayHint": "Act later this round, as low as {floor}.",
-      "ready": "Readied action triggered at",
-      "readyHint": "A readied action's trigger at a lower count drops yours to it.",
+      "ready": "Ready",
+      "readyHint": "A full action: name a half action and what sets it off. Press Trigger when it happens; a trigger at a lower count drops yours to it.",
       "regroup": "Regroup",
-      "regroupHint": "A full round: +5 and your Int bonus, within the round's +10.",
+      "regroupHint": "The whole round, with no conditions: +5 and your Int bonus, within the round's +10.",
       "events": {
         "heading": "What happened this round",
         "aim": "Aim",
@@ -2713,7 +2723,6 @@
         "shaken": "Became shaken II or worse",
         "other": "Other"
       },
-      "diversionCritical": "Fooled by a critical Diversion",
       "otherLabel": "Other change",
       "otherValue": "Amount",
       "removeModifier": "Remove",
@@ -2738,8 +2747,100 @@
       "endScene": "End scene",
       "endSceneHint": "Standard NPCs lose their damage, and injuries that heal with the scene are gone.",
       "sceneEnded": "The scene is over: {npcs} standard NPCs cleared, {injuries} injuries healed.",
-      "notYourTurn": "Press and Delay are for {name}'s own turn.",
-      "notYourRound": "Only the GC, or the player whose turn it is, can end the round."
+      "notYourTurn": "That's for {name}'s own turn.",
+      "notYourRound": "Only the GC, or the player whose turn it is, can end the round.",
+      "budget": "Half actions",
+      "budgetHint": "1 full action or 2 half actions a round, 1 more after a Press, none while reeling, 1 while nauseated. Click to correct.",
+      "budgetPip": "Half action {index}",
+      "budgetNone": "None left this round",
+      "surpriseOne": "One action only",
+      "aim": "Aim",
+      "aimHint": "A half action at your target: +1 to your count, and +1 with Standard Attacks against them while they stay within 5 ft.",
+      "aimed": "{name} takes aim at {target}.",
+      "aimingAt": "Aiming at {name}.",
+      "aimNoTarget": "Target someone to aim at first.",
+      "brace": "Brace",
+      "braceHint": "A half action: +1 to your count, +2 Str against recoil and +1 with Standard Attacks and Autofire until you move, but −4 with Reflex saves.",
+      "anticipate": "Anticipate",
+      "anticipateHint": "A half action and a Sense Motive (Wis) check against 10 + your target's base attack bonus: a dodge bonus against their attacks for a round.",
+      "anticipateNoTarget": "Target the opponent to anticipate first.",
+      "anticipateReason": "Anticipating {name}",
+      "diversion": "Diversion",
+      "diversionHint": "A half action: your Bluff (Dex) against your target's Sense Motive (Wis). Win and their count drops; lose and you're flat-footed.",
+      "diversionTitle": "Diversion",
+      "diversionReason": "Drawing {name}'s attention",
+      "diversionResist": "Seeing through {name}'s Diversion",
+      "diverted": "{name}'s count drops by {amount}.",
+      "divertFailed": "{name} is flat-footed.",
+      "divertBackfired": "{name} gains +2 with their next attack against {target}, until the end of next round.",
+      "divertedAlready": "{name} has already been diverted this round.",
+      "divertNoTarget": "Target the opponent to divert first.",
+      "trigger": "Trigger",
+      "triggerHint": "The trigger happened: take the readied half action now.",
+      "cancelReady": "Cancel",
+      "cancelReadyHint": "Hold back when the trigger comes: a Reflex save (DC 15), and the Ready action ends either way.",
+      "readyCancelReason": "Holding back a readied action",
+      "readyAtLine": "Your count drops to {count} as the round ends.",
+      "readiedShort": "Readied",
+      "notReady": "{name} has no readied action.",
+      "refresh": "Refresh",
+      "refreshHint": "The whole round, with no conditions: unless you're attacked before your count next round, spend 1 action die to heal.",
+      "refreshShort": "Refreshing",
+      "refreshing": "{name} catches their breath.",
+      "refreshReady": "{name} wasn't attacked while refreshing, and may spend 1 action die to heal.",
+      "refreshSpoiled": "{name} was attacked while refreshing, and gets nothing from it.",
+      "refreshVitality": "Spend a die on vitality",
+      "refreshWounds": "Spend a die on 2 wounds",
+      "refreshDamage": "Spend a die to shake off damage",
+      "refreshed": {
+        "sceneDamage": "{name} shakes off {amount} damage.",
+        "vitality": "{name} recovers {amount} vitality.",
+        "wounds": "{name} recovers {amount} wounds."
+      },
+      "hasConditions": "{name} can't do that while suffering a condition.",
+      "joint": "Joint Action",
+      "jointHint": "A full action and a Tactics (Int) check, DC 10 per teammate: next round you all act on your count, in any order.",
+      "jointUpTo": "up to {count}",
+      "jointRoll": "Plan it",
+      "jointNone": "Choose the teammates to bring in.",
+      "jointTooMany": "A Joint Action can take only {count} teammates along.",
+      "jointReason": "Joint Action with {names}",
+      "jointWith": "Acting on {name}'s count this round.",
+      "jointShort": "Joint Action",
+      "pressed": "{name} presses, taking a half action now; the rest comes at {count}.",
+      "staticOnly": "The static Initiative variant only lets Regroup and character options move a count.",
+      "cantAct": "{name} can't take actions.",
+      "paralyzed": "{name} is paralyzed, and may only take purely mental actions.",
+      "terrifiedTrapped": "{name} is terrified with nowhere to run, and may only Fight Defensively or take Total Defense.",
+      "heldOnly": "{name} is held, and may only try to break free.",
+      "boundHands": "{name} is bound, and can't use their hands.",
+      "notInSurprise": "{name} didn't win the surprise round.",
+      "mustPressFirst": "{name} must Press before doing anything else this round.",
+      "overBudget": "{name} has used up this round's actions.",
+      "halvesLeft": "{count} half actions left this round",
+      "cantMove": {
+        "immobile": "{name} can't move.",
+        "crawl": "{name} is prone, and can only crawl a 5-ft. step.",
+        "noRun": "{name} can't Run in this state."
+      },
+      "roundShocked": "Knocked out for {minutes} minutes by electricity.",
+      "unrolledTitle": "Initiative not rolled",
+      "unrolled": "No Initiative count yet for: {names}. Their checks can't be boosted once the fight starts.",
+      "unrolledRoll": "Roll for them and start",
+      "unrolledStart": "Start anyway",
+      "surpriseTitle": "Surprise round",
+      "surpriseHint": "Tick everyone who may act in the surprise round: the members of the group that won the opposed team Blend/Stealth or Sneak/Hide check, less any who couldn't take part in it. Each takes one free, half or full action, in Initiative order.",
+      "surpriseSave": "Set the surprise round",
+      "surpriseRound": "Surprise round",
+      "surpriseShort": "Acts in the surprise round",
+      "groupInitiative": "One Initiative check for {names}",
+      "groupInitiativeAll": "One Initiative check for every opponent",
+      "groupInitiativeKinds": "One Initiative check for each kind of opponent",
+      "dyingOutside": "{name} is dying outside a fight, and rolls at the end of each round.",
+      "dyingRoll": "Roll this round",
+      "stopBleeding": "Stop the bleeding",
+      "bleedingStopped": "{name} is no longer bleeding.",
+      "otherAdd": "Add the modifier"
     },
     "conditions": {
       "baffled": "Baffled",
@@ -2796,7 +2897,8 @@
       "smokeDense": "In dense smoke",
       "burning": "On fire",
       "holdingBreath": "Holding breath",
-      "airSupply": "Breathing from a mask or air supply"
+      "airSupply": "Breathing from a mask or air supply",
+      "braced": "Braced"
     },
     "cover": {
       "none": "None",
@@ -2874,7 +2976,17 @@
       "againstRanged": "Everything else (second number)",
       "ignoreDr": "Ignore DR",
       "ignoreDrHint": "For harm that armor doesn't stop.",
-      "drDoubled": "DR doubled"
+      "drDoubled": "DR doubled",
+      "throughCover": "Through the cover to {name}",
+      "coverTitle": "Hitting the cover",
+      "coverHint": "The cover makes a Damage save against each shot, and only those it fails let through. Select a token first if a character is the cover, such as a hostage.",
+      "coverSave": "The cover's Damage save bonus",
+      "coverRoll": "Roll the cover's saves",
+      "coverPierced": "{amount} damage gets through ({result} against DC {dc}).",
+      "coverHeld": "{amount} damage stopped ({result} against DC {dc}).",
+      "coverMissed": "Hit the cover",
+      "coverTotal": "Through total cover",
+      "asCover": "Shielding {name}"
     },
     "area": {
       "kinds": {
@@ -3077,7 +3189,10 @@
         "radiationPoison": "Radiation poison",
         "truthSerum": "Truth serum",
         "weakeningPoison": "Weakening poison"
-      }
+      },
+      "smother": "{name} smothers it",
+      "smotherHint": "They take the dice's maximum, and the blast spreads with their Con score less.",
+      "smothering": "Smothering {name}"
     },
     "injuries": {
       "bleeding": "Bleeding",
@@ -3541,7 +3656,10 @@
         "contagion": "the contagion's next phase",
         "smoke": "choking on smoke",
         "breath": "breathing again"
-      }
+      },
+      "resists": "Resisting",
+      "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
+      "resistsNone": "Nothing in particular"
     },
     "settings": {
       "agentSheet": {

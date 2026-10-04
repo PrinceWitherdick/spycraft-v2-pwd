@@ -19,9 +19,15 @@ import {
 	attackKind,
 	attributeDamage,
 	coverFireDc,
+	coverTakesHit,
 	criticalEffect,
+	criticalEffectDice,
 	criticalMissOptions,
 	drAgainst,
+	injuryPrice,
+	laserDamage,
+	squaresApart,
+	standsOpposite,
 	hitsFor,
 	maxIncrements,
 	maxSquares,
@@ -38,7 +44,10 @@ import {
 	threatCost,
 	unarmedDamage,
 	vehicleDefense,
-	attackDefense
+	attackDefense,
+	dispositionSide,
+	opposedSides,
+	sightDefense
 } from "../../module/rules/combat.js";
 
 const trained = { trained: true, penalty: 0 };
@@ -291,6 +300,16 @@ describe("assembleAttack", () => {
 		expect(assembleAttack({ base: 0, attributeMod: 0, basics: trained, kind: "firearm", options: { flanking: true } }).bonus).toBe(1);
 	});
 
+	it("treats a thrown melee weapon as a ranged attack (p303, p330, p343)", () => {
+		const thrown = assembleAttack({
+			base: 0, attributeMod: 0, basics: trained, kind: "melee", errorRange: 1,
+			options: { thrown: 1, range: -2, intoMelee: true, flanking: true }
+		});
+		// −2 to throw it, −2 for range, −4 into melee, +1 for flanking at range.
+		expect(thrown.bonus).toBe(-2 - 2 - 4 + 1);
+		expect(thrown.error).toBe(3);
+	});
+
 	it("keeps only one discretionary modifier within ±4 (p348)", () => {
 		expect(assembleAttack({ base: 0, attributeMod: 0, basics: trained, kind: "melee", options: { discretionary: 7 } }).bonus).toBe(4);
 	});
@@ -310,6 +329,13 @@ describe("resolveAttack", () => {
 	it("sends a miss that only cover caused into the cover (p347's hostage)", () => {
 		expect(resolveAttack({ natural: 10, bonus: 5, threat: 20, error: 1, defense: 14, cover: 4 })).toMatchObject({ hit: false, coverHit: true });
 		expect(resolveAttack({ natural: 10, bonus: 2, threat: 20, error: 1, defense: 14, cover: 4 }).coverHit).toBe(false);
+		// A hit through ½ cover lands on the target.
+		expect(resolveAttack({ natural: 15, bonus: 5, threat: 20, error: 1, defense: 14, cover: 4 })).toMatchObject({ hit: true, coverHit: false });
+	});
+
+	it("makes even a hit get through total cover first (Table 5.10's note, p347)", () => {
+		expect(resolveAttack({ natural: 18, bonus: 10, threat: 20, error: 1, defense: 14, cover: 8 })).toMatchObject({ hit: true, coverHit: true });
+		expect(coverTakesHit({ result: 13, defense: 14, cover: 8, hit: false })).toBe(false);
 	});
 
 	it("scores a Triumph at 75 (p332)", () => {
@@ -352,6 +378,34 @@ describe("criticals", () => {
 		expect(criticalEffect({ dice: 0, target: "standard" }).failures).toBe(0);
 	});
 
+	it("moves a critical injury's price with bulletproof and gritty, not the critical's (p408–409)", () => {
+		expect(injuryPrice(10)).toBe(2);
+		expect(injuryPrice(0)).toBe(1);
+		expect(injuryPrice(10, 1)).toBe(3);
+		expect(injuryPrice(10, -1)).toBe(1);
+		// A critical always takes a die.
+		expect(injuryPrice(0, -1)).toBe(1);
+		const special = { target: "special", damage: 20, con: 12, vitality: 10 };
+		expect(criticalEffect({ ...special, dice: 2, injuryCost: 1 }).injury).toBeNull();
+		expect(criticalEffect({ ...special, dice: 3, injuryCost: 1 }).injury).toBe("choice");
+		expect(criticalEffect({ ...special, dice: 1, injuryCost: -1 }).injury).toBe("choice");
+		expect(criticalEffect({ ...special, dice: 1, vitality: 0, injuryCost: 1 })).toMatchObject({ toWounds: true, injury: null });
+	});
+
+	it("counts a critical's dice past its price, not a henchman's surcharge (p331, p333, p340, p449–450)", () => {
+		expect(criticalEffectDice({ threatDice: 1, threatCost: 1 })).toBe(1);
+		expect(criticalEffectDice({ threatDice: 2, threatCost: 1 })).toBe(2);
+		// A henchman's +1 and a mastermind's +2 buy no more effect.
+		expect(criticalEffectDice({ threatDice: 2, threatCost: 2 })).toBe(1);
+		expect(criticalEffectDice({ threatDice: 4, threatCost: 3 })).toBe(2);
+		// A laser's free activation counts as a die, and dice spent on it count on top.
+		expect(criticalEffectDice({ threatDice: 0, threatCost: 0 })).toBe(1);
+		expect(criticalEffectDice({ threatDice: 1, threatCost: 0 })).toBe(2);
+		// A Triumph's free critical, and dice added to it.
+		expect(criticalEffectDice({ threatDice: 0, threatCost: 2, free: 1 })).toBe(1);
+		expect(criticalEffectDice({ threatDice: 1, threatCost: 1, free: 1 })).toBe(2);
+	});
+
 	it("reads Table 5.4 by dice and error range (p332)", () => {
 		expect(criticalMissOptions("firearm", 1, 1).map((row) => row.key)).toEqual(["dud"]);
 		expect(criticalMissOptions("firearm", 2, 1).map((row) => row.key)).toEqual(["jam"]);
@@ -359,6 +413,38 @@ describe("criticals", () => {
 		expect(criticalMissOptions("firearm", 4, 2).map((row) => row.key)).toEqual(["broken"]);
 		expect(criticalMissOptions("melee", 6, 3).map((row) => row.key)).toEqual(["destroyedSelf"]);
 		expect(criticalMissOptions("unarmed", 2, 1, 2).map((row) => row.key)).toEqual(["trip"]);
+	});
+
+	it("shifts Table 5.4 a row up for an unreliable weapon's free activation (p304)", () => {
+		expect(criticalMissOptions("firearm", 0, 1, 0).map((row) => row.key)).toEqual(["dud"]);
+		expect(criticalMissOptions("firearm", 1, 1, 0).map((row) => row.key)).toEqual(["jam"]);
+		expect(criticalMissOptions("firearm", 0, 1, 1)).toEqual([]);
+	});
+});
+
+describe("laser damage over range (p340)", () => {
+	it("loses a die per increment past the first, never the last", () => {
+		expect(laserDamage("3d6", 1)).toBe("3d6");
+		expect(laserDamage("3d6", 3)).toBe("1d6");
+		expect(laserDamage("3d6 + 2", 5)).toBe("1d6 + 2");
+	});
+});
+
+describe("where tokens stand", () => {
+	it("measures squares between footprints, edge to edge", () => {
+		const one = (x, y) => ({ x, y, w: 1, h: 1 });
+		expect(squaresApart(one(0, 0), one(1, 1))).toBe(0);
+		expect(squaresApart(one(0, 0), one(3, 0))).toBe(2);
+		expect(squaresApart({ x: 0, y: 0, w: 2, h: 2 }, one(2, 1))).toBe(0);
+	});
+
+	it("finds a teammate directly opposite across the target (p343)", () => {
+		const target = { x: 0, y: 0 };
+		const width = 100;
+		expect(standsOpposite({ attacker: { x: -100, y: 0 }, target, ally: { x: 100, y: 0 }, width })).toBe(true);
+		expect(standsOpposite({ attacker: { x: -100, y: -100 }, target, ally: { x: 100, y: 100 }, width })).toBe(true);
+		expect(standsOpposite({ attacker: { x: -100, y: 0 }, target, ally: { x: 0, y: 100 }, width })).toBe(false);
+		expect(standsOpposite({ attacker: { x: -100, y: 0 }, target, ally: { x: -200, y: 0 }, width })).toBe(false);
 	});
 });
 
@@ -376,6 +462,27 @@ describe("attackDefense (p303, p322, p340)", () => {
 	});
 	it("leaves penalties alone", () => {
 		expect(attackDefense({ total: 8, dodge: 0, size: -2 }, { halveDodgeSize: true })).toBe(8);
+	});
+	it("treats an Anticipate's dodge as any other dodge bonus (p356)", () => {
+		expect(attackDefense(defense, { extraDodge: 2 })).toBe(22);
+		expect(attackDefense(defense, { extraDodge: 2, ignoreDodge: true })).toBe(15);
+		// (5 + 2) halved to 3, and Size 3 to 1.
+		expect(attackDefense(defense, { extraDodge: 2, halveDodgeSize: true })).toBe(16);
+	});
+});
+
+describe("sightDefense (p342–344, p353)", () => {
+	const mods = (active, extra = {}) => ({ active, targetDefense: 0, smoke: 0, ...extra });
+	it("adds blinded's +8, and the same against a target the attacker can't see", () => {
+		expect(sightDefense(mods(["blinded"], { targetDefense: 8 }), mods([]))).toBe(8);
+		expect(sightDefense(mods([]), mods(["invisible"]))).toBe(8);
+		expect(sightDefense(mods(["fixated"]), mods([]))).toBe(8);
+		// Blind already, an invisible target adds nothing more.
+		expect(sightDefense(mods(["blinded"], { targetDefense: 8 }), mods(["invisible"]))).toBe(8);
+	});
+	it("counts smoke once, at its thickest on either side", () => {
+		expect(sightDefense(mods([], { smoke: 2 }), mods([], { smoke: 4 }))).toBe(4);
+		expect(sightDefense(null, null)).toBe(0);
 	});
 });
 
@@ -449,5 +556,15 @@ describe("indirect fire and terminal guidance (p302, p316)", () => {
 	it("takes away 1 increment's range penalty per Aim, no more than the penalty", () => {
 		expect(guidanceModifier({ aimed: true, aims: 3, rounds: 3, range: -4 })).toBe(4);
 		expect(guidanceModifier({ aimed: true, aims: 3, rounds: 3, range: 0 })).toBe(0);
+	});
+});
+
+describe("sides by disposition", () => {
+	it("puts secret tokens with the hostile ones, and neutral ones on no one's side", () => {
+		expect([1, 0, -1, -2].map(dispositionSide)).toEqual([1, 0, -1, -1]);
+		expect(opposedSides(1, -2)).toBe(true);
+		expect(opposedSides(-1, -2)).toBe(false);
+		expect(opposedSides(0, -1)).toBe(false);
+		expect(opposedSides(undefined, 1)).toBe(false);
 	});
 });

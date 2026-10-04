@@ -35,6 +35,9 @@ describe("moving through the square", () => {
 		const shooter = { id: "s", disposition: 1 };
 		expect(drawsFire(zone, { id: "e", disposition: -1 }, shooter)).toBe(true);
 		expect(drawsFire(zone, { id: "f", disposition: 1 }, shooter)).toBe(false);
+		expect(drawsFire(zone, { id: "n", disposition: 0 }, shooter)).toBe(true);
+		// A secret token is a hostile one, so a hostile shooter's teammate.
+		expect(drawsFire(zone, { id: "h", disposition: -2 }, { id: "s", disposition: -1 })).toBe(false);
 		expect(drawsFire({ ...zone, triggered: ["e"] }, { id: "e", disposition: -1 }, shooter)).toBe(false);
 	});
 });

@@ -132,8 +132,9 @@ describe("blast damage", () => {
 	});
 
 	it("smothers a blast under a body", () => {
-		expect(smothered(40, 14)).toEqual({ smothering: 40, spreads: 26 });
-		expect(smothered(10, 14)).toEqual({ smothering: 10, spreads: 0 });
+		// The smotherer takes the dice's best; the blast spreads with the rolled damage less their Con.
+		expect(smothered({ maximum: 40, rolled: 23, con: 14 })).toEqual({ smothering: 40, spreads: 9 });
+		expect(smothered({ maximum: 40, rolled: 10, con: 14 })).toEqual({ smothering: 40, spreads: 0 });
 	});
 });
 

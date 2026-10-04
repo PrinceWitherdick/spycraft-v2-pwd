@@ -6,6 +6,7 @@
  * (printed page + 2).
  */
 
+import { CONDITIONS } from "./conditions.js";
 import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
 import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
 import { resolveCheck } from "./checks.js";
@@ -367,7 +368,8 @@ export function assembleAttack({
 	action = "standardAttack", trick = "none", volleys = 1, options = {}
 }) {
 	const has = (code) => qualities.some((quality) => quality.code === code);
-	const ranged = kind === "firearm" || kind === "hurled" || kind === "explosive";
+	// A thrown melee weapon is a ranged attack: range increments, melee fire and flanking's +1 (p303, p330, p343).
+	const ranged = kind === "firearm" || kind === "hurled" || kind === "explosive" || Boolean(options.thrown);
 	const calledShot = trick === "calledShot" ? options.calledShot ?? {} : null;
 	const surfaces = trick === "bounce" ? Math.max(0, options.surfaces ?? 0) : 0;
 	const autofire = action === "autofire";
@@ -566,12 +568,105 @@ export function resolveAttack({ natural, bonus, threat, error, defense, cover = 
 	return {
 		result: outcome.result,
 		hit: outcome.success,
-		coverHit: dc != null && cover > 0 && !outcome.success && outcome.result >= defense,
+		coverHit: coverTakesHit({ result: outcome.result, defense, cover, hit: outcome.success }),
 		margin: dc == null ? 0 : outcome.result - dc,
 		threat: outcome.threat,
 		error: outcome.error,
 		triumph: outcome.result >= TRIUMPH_RESULT && outcome.success !== false
 	};
+}
+
+/**
+ * Whether the cover takes an attack (p347): one that misses only because of
+ * the cover's Defense bonus, and behind total cover any attack that would
+ * hit, which must get through the cover first.
+ * @param {object} input
+ * @param {number} input.result
+ * @param {number|null} input.defense The target's Defense without cover.
+ * @param {number} input.cover        Cover's Defense bonus.
+ * @param {boolean|null} input.hit    Whether the attack beat Defense with cover.
+ * @returns {boolean}
+ */
+export function coverTakesHit({ result, defense, cover, hit }) {
+	if (defense == null || !(cover > 0) || result < defense) return false;
+	return hit !== true || totalCover(cover);
+}
+
+/**
+ * Whether a cover bonus is total cover's (p347).
+ * @param {number} cover Cover's Defense bonus.
+ * @returns {boolean}
+ */
+export const totalCover = (cover) => cover >= COVER[4].defense;
+
+/**
+ * The dice a critical hit's effect counts (p331, p333, p340, p449–450):
+ * activating it buys a 1-die critical, and each die spent past the price
+ * makes it one die bigger. Extra dice a henchman, mastermind, heavy armor or
+ * a big item demand go into the price, not the effect; a laser's free
+ * activation still counts as 1 die. A Triumph's critical comes free, and
+ * every die spent on it adds.
+ * @param {object} input
+ * @param {number} input.threatDice Dice spent on the threat.
+ * @param {number} input.threatCost What activating it costs.
+ * @param {number} [input.free=0]   Free dice: a Triumph's, or bloodbath's (p333, p408).
+ * @returns {number}
+ */
+export function criticalEffectDice({ threatDice, threatCost, free = 0 }) {
+	if (free > 0) return free + Math.max(0, threatDice);
+	if (threatDice < threatCost) return 0;
+	return 1 + Math.max(0, threatDice - threatCost);
+}
+
+/**
+ * A damage formula with fewer of its dice: laser damage loses one per range
+ * increment past the first (p340). The first dice term shrinks; a formula
+ * without one is left alone, and it never drops below 1 die.
+ * @param {string} formula
+ * @param {number} increments The increment the target is in.
+ * @returns {string}
+ */
+export function laserDamage(formula, increments) {
+	const drop = Math.max(0, Math.trunc(increments) - 1);
+	if (!drop) return formula;
+	return String(formula).replace(/(\d+)d(\d+)/i, (_match, count, faces) => `${Math.max(1, Number(count) - drop)}d${faces}`);
+}
+
+/**
+ * Grid squares between two tokens' footprints, edge to edge (0 when
+ * adjacent or overlapping), as rectangles in squares.
+ * @param {{x: number, y: number, w: number, h: number}} a
+ * @param {{x: number, y: number, w: number, h: number}} b
+ * @returns {number}
+ */
+export function squaresApart(a, b) {
+	const gapX = Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w));
+	const gapY = Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h));
+	return Math.max(gapX, gapY);
+}
+
+/**
+ * Whether an ally stands directly opposite an attacker across their target
+ * (p343): the line from the attacker through the target's middle runs on
+ * into the ally's square. Points are centers; `width` is how far from that
+ * line still counts, half the target's width and half a square.
+ * @param {object} input
+ * @param {{x: number, y: number}} input.attacker
+ * @param {{x: number, y: number}} input.target
+ * @param {{x: number, y: number}} input.ally
+ * @param {number} input.width
+ * @returns {boolean}
+ */
+export function standsOpposite({ attacker, target, ally, width }) {
+	const dx = target.x - attacker.x;
+	const dy = target.y - attacker.y;
+	const length = Math.hypot(dx, dy);
+	if (!length) return false;
+	const vx = ally.x - target.x;
+	const vy = ally.y - target.y;
+	const along = (vx * dx + vy * dy) / length;
+	const across = Math.abs(vx * dy - vy * dx) / length;
+	return along > 0 && across <= width;
 }
 
 /**
@@ -588,26 +683,41 @@ export function threatCost({ types = ["lethal"], itemSize = null }) {
 }
 
 /**
+ * What a critical injury costs a special character's attacker (p331):
+ * 2 dice while they have vitality, 1 once it's gone. Bulletproof adds a die
+ * and gritty takes one off (p408–409), but a critical always takes 1.
+ * @param {number} vitality
+ * @param {number} [change=0] The campaign's change to the price.
+ * @returns {number}
+ */
+export function injuryPrice(vitality, change = 0) {
+	return Math.max(1, (vitality > 0 ? 2 : 1) + change);
+}
+
+/**
  * What a critical hit may do to its target (p331): a special character with
  * vitality takes the damage to wounds (1 die) or, when it tops their
  * Constitution, a critical injury instead (2 dice); one out of vitality
  * takes a critical injury on top for 1 die; a standard character fails 1
- * Damage save per die, up to 4; an item's failed saves double.
+ * Damage save per die, up to 4; an item's failed saves double. Bulletproof
+ * and gritty change the injury's price (injuryPrice).
  * @param {object} input
- * @param {number} input.dice      Dice spent, plus 1 for a Triumph.
+ * @param {number} input.dice      The critical's dice (criticalEffectDice).
  * @param {"special"|"standard"|"item"} input.target
  * @param {number} [input.damage=0]
  * @param {number} [input.con=10]
  * @param {number} [input.vitality=0]
+ * @param {number} [input.injuryCost=0] The campaign's change to a critical injury's price.
  * @returns {{toWounds: boolean, injury: "choice"|"extra"|null, failures: number, doubled: boolean}}
  */
-export function criticalEffect({ dice, target, damage = 0, con = 10, vitality = 0 }) {
+export function criticalEffect({ dice, target, damage = 0, con = 10, vitality = 0, injuryCost = 0 }) {
 	const none = { toWounds: false, injury: null, failures: 0, doubled: false };
 	if (!(dice > 0)) return none;
 	if (target === "standard") return { ...none, failures: Math.min(4, dice) };
 	if (target === "item") return { ...none, doubled: true };
-	if (vitality <= 0) return { ...none, toWounds: true, injury: "extra" };
-	return { ...none, toWounds: true, injury: dice >= 2 && damage > con ? "choice" : null };
+	const price = injuryPrice(vitality, injuryCost);
+	if (vitality <= 0) return { ...none, toWounds: true, injury: dice >= price ? "extra" : null };
+	return { ...none, toWounds: true, injury: dice >= price && damage > con ? "choice" : null };
 }
 
 /**
@@ -649,8 +759,9 @@ export const CRITICAL_MISSES = Object.freeze({
 /**
  * The critical miss effects the opponent may choose from, having spent some
  * dice on an error: the worst row those dice reach that the attack's error
- * range allows (p332). Dice spent to cover a dependable weapon's surcharge
- * don't count toward the row.
+ * range allows (p332). The price shifts the rows (p303–304): a dependable
+ * weapon's extra die buys nothing more, and an unreliable weapon's free
+ * activation is worth a die, so each die spent on it reaches a row higher.
  * @param {string} kind       From attackKind; explosives use the hurled rows.
  * @param {number} dice       Dice spent.
  * @param {number} error      The attack's error range top.
@@ -659,28 +770,67 @@ export const CRITICAL_MISSES = Object.freeze({
  */
 export function criticalMissOptions(kind, dice, error, cost = 1) {
 	const rows = CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? [];
-	const reach = Math.min(4, Math.max(0, dice - Math.max(0, cost - 1)));
+	const reach = Math.min(4, Math.max(0, dice + 1 - cost));
 	const allowed = rows.filter((row) => row.dice <= reach && error >= row.min);
 	const top = Math.max(0, ...allowed.map((row) => row.dice));
 	return allowed.filter((row) => row.dice === top);
 }
 
 /**
- * A character's Defense against one attack. Laser damage and gatling
- * Autofire ignore the dodge bonus (p340, p303); flechette halves the dodge
- * and Size bonuses, rounded down (p322). Only bonuses are lost, not penalties.
+ * A character's Defense against one attack, with any dodge bonus from
+ * outside their own Defense, such as an Anticipate's against this attacker
+ * (p356). Laser damage and gatling Autofire ignore dodge bonuses (p340,
+ * p303); flechette halves the dodge and Size bonuses, rounded down (p322).
+ * Only bonuses are lost, not penalties.
  * @param {{total: number, dodge?: number, size?: number}} defense
  * @param {object} [options]
  * @param {boolean} [options.ignoreDodge=false]
  * @param {boolean} [options.halveDodgeSize=false]
+ * @param {number} [options.extraDodge=0]
  * @returns {number}
  */
-export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false } = {}) {
-	const dodge = Math.max(0, defense.dodge ?? 0);
+export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false, extraDodge = 0 } = {}) {
+	const extra = Math.max(0, extraDodge);
+	const dodge = Math.max(0, defense.dodge ?? 0) + extra;
 	const size = Math.max(0, defense.size ?? 0);
 	// Halving a bonus rounds it down, so this much of it goes.
 	const halved = (bonus) => (halveDodgeSize ? bonus - Math.floor(bonus / 2) : 0);
-	return defense.total - (ignoreDodge ? dodge : halved(dodge)) - halved(size);
+	return defense.total + extra - (ignoreDodge ? dodge : halved(dodge)) - halved(size);
+}
+
+/**
+ * The side a token's disposition puts it on: friendly 1, neutral 0, and
+ * hostile or secret −1, since a secret token is a hostile one the players
+ * can't see as such.
+ * @param {number|null|undefined} disposition
+ * @returns {number}
+ */
+export const dispositionSide = (disposition) => Math.sign(disposition ?? 0);
+
+/**
+ * Whether two dispositions are on opposing sides: one friendly and the other
+ * hostile (or secret). Neutral tokens oppose no one.
+ * @param {number|null|undefined} a
+ * @param {number|null|undefined} b
+ * @returns {boolean}
+ */
+export const opposedSides = (a, b) => dispositionSide(a) * dispositionSide(b) < 0;
+
+/**
+ * What seeing, or not seeing, adds to a target's Defense against an attack
+ * (p342–344, p353): whatever the attacker's own conditions add (blinded's +8),
+ * the same +8 when an attacker who isn't blinded still can't see this target
+ * (an invisible one, or anyone while fixated on someone else), and smoke
+ * between them, counted once at its thickest (Table 5.14).
+ * @param {{active?: string[], targetDefense?: number, smoke?: number}|null} attacker The attacker's condition modifiers.
+ * @param {{active?: string[], smoke?: number}|null} target The target's.
+ * @returns {number}
+ */
+export function sightDefense(attacker, target) {
+	const has = (mods, id) => (mods?.active ?? []).includes(id);
+	const blindTo = !has(attacker, "blinded") && (has(target, "invisible") || has(attacker, "fixated"));
+	return (attacker?.targetDefense ?? 0) + (blindTo ? CONDITIONS.blinded.effects.targetDefense : 0)
+		+ Math.max(attacker?.smoke ?? 0, target?.smoke ?? 0);
 }
 
 /**

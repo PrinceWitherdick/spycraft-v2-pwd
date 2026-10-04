@@ -193,6 +193,7 @@ describe("localization", () => {
 		// Combat (M5).
 		...under("check.modifiers", ATTACK_MODIFIER_LABELS),
 		...under("conditions", Object.keys(CONDITIONS)),
+		...under("combat", Object.values(CONDITIONS).flatMap((condition) => condition.effects?.attackLimits ?? []).map((limit) => limit.reason)),
 		...under("cover", COVER_LEVELS),
 		...under("attack.actions", ATTACK_ACTIONS),
 		...under("attack.tricks", ATTACK_TRICKS),

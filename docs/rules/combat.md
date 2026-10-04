@@ -14,13 +14,19 @@ PDF pages:
 1. Flat-footedness.
 2. Base encounter distance.
 3. Awareness.
-4. A surprise round, if any: an opposed team stealth check.
-5. **Initiative:** d20 + Initiative bonus. It has no threat or error.
+4. A surprise round, if any: an opposed team Blend/Stealth or Sneak/Hide check. Each member of the
+   winning group (less any the GC kept out of the check) takes one free, half or full action, in
+   Initiative order. A full action can't be split, and only one free action is allowed.
+5. **Initiative:** d20 + Initiative bonus. It has no threat or error. The GC may make one check
+   for all opponents, or one per group. Action dice may boost the check only before the fight begins.
 
 **Each round**, a character gets:
 - 1 full action or 2 half actions;
 - a bonus 5-ft step, if they don't otherwise move;
 - free actions at the GC's discretion.
+
+Press adds a half action. Reeling costs the next 2 half actions. A nauseated character gets only
+1 half action.
 
 ## Fluid Initiative (Table 5.2)
 
@@ -36,13 +42,25 @@ what they do.
   to the ±10 limit, and the book's Delay example moves a count by 12 on the spot (p358).
 - **Table 5.2's events:** Aim +1, Brace +1, Called Shot −5, Kick −2, Regroup +(5 + Int bonus),
   Stand Off −5; terrain −2, a 1-handed weapon in both hands −2, a tactical weapon −2, an untrained
-  weapon −4 (once per weapon a round), each final attack −2, each die on a critical miss −2, a
-  Triumph +10; bleeding −1, fatigued −3, exhausted −10 and shaken II −2 once each round they're
-  held; a critical injury −10; losing wounds −2 (−5 from a critical hit, not both); a failed save
-  −2 (−5 against stress or explosive damage). Weapon qualities add slow attack −4, manual action
-  −n and massive −(4 − Str modifier).
+  weapon −4 (once per weapon a round), each final attack −2, each die spent on a critical miss or
+  failure (any check) −2, a Triumph +10; bleeding −1, fatigued −3, exhausted −10 and shaken II −2
+  once each round they're held; a critical injury −10; losing wounds −2 (−5 from a critical hit,
+  not both); a failed save −2 (−5 against stress or explosive damage). Weapon qualities add slow
+  attack −4, manual action −n and massive −(4 − Str modifier). Shaken II also takes 4 off the count
+  when it arrives (p344). The book prints this as well as Table 5.2's −2 a round, and we apply both.
 - **Press** (count 25+): −20 for an extra half action now, once a round. **Delay**: down to Initiative
-  bonus + 10 steps a round, never below 5. **Ready**: a trigger at a lower count drops yours to it.
+  bonus + 10 steps a round, never below 5.
+- **Ready** (full action): a half action and its trigger. A trigger at a lower count drops yours to
+  it. Holding back takes a Reflex save (DC 15). An untriggered Ready lasts until your count next round.
+- **Regroup and Refresh** take the whole round and need the character free of conditions. Refresh
+  heals 1 action die's worth at the next count, unless the character is attacked first.
+- **Joint Action** (full action, Tactics (Int) DC 10 per teammate, up to Cha mod + 1 of them): next
+  round they all act on the leader's count. **Anticipate** (half action, Sense Motive (Wis) DC 10 +
+  the opponent's BAB): a dodge bonus against that opponent for a round, and on a critical a smaller
+  threat range. **Diversion** (half action, Bluff (Dex) against Sense Motive (Wis)): −(1d4+1) to the
+  loser's count, −(2d4+2) on a critical, once per target a round.
+- Electrical damage that would send a character reeling knocks them out for as many minutes as the
+  count fell below 0 (p337).
 - **Ties** go to the higher Initiative bonus, then a d20 roll-off.
 
 **Static variant (p327):** only Regroup and character options change a count, which stays between
@@ -64,13 +82,20 @@ what they do.
     2 dice buy a critical injury when the damage tops their Con; at 0 vitality, 1 die adds a
     critical injury. Against a standard character each die is an automatic failed Damage save. An
     item's failed saves double.
+  - A henchman's or mastermind's extra dice (p449–450) raise the price of activating the critical
+    but not its effect. Bulletproof and gritty (p408–409) change only a critical injury's price.
   - The opponent's dice turn an error into a **critical miss**: Table 5.4 by attack kind, dice
     spent and the attack's error range. *Dependable* adds a die to the price, *unreliable* takes one off.
   - Any negative result counts as an error.
-- **Triumph** (75+): a free 1-die critical hit, and more; see [core-mechanic.md](core-mechanic.md).
+- **Triumph** (75+): a free 1-die critical hit; each standard opponent who sees it takes 2d10
+  stress, each special one 1d10 once a session, and all make a Resolve/Morale check (p333).
 - **Penalties:**
   - Untrained: the category's penalty, error range +2, and −4 Initiative.
-  - Firing into melee, or out of it: −4 and error range +2 each.
+  - Firing into melee, or out of it: −4 and error range +2 each. A thrown melee weapon is a ranged
+    attack for this, for range and for flanking.
+  - Flanking: +2 (melee) or +1 (ranged) for an attacker with a teammate directly opposite the
+    target, within Reach or CQB Range (p343). Attacking from hiding within Melee Range counts too.
+  - Laser damage, and its armor-piercing, loses a die per range increment past the first (p340).
   - Range: −2 per increment past the first. Recoil above Str: −1 in Single-Shot, the difference
     otherwise (Brace +2 Str, both hands +4).
 - **Range bands:** Melee (reach), CQB (up to 30 ft.), Long.
@@ -99,17 +124,22 @@ what they do.
 | −10 | Dead |
 | −25 | Body destroyed |
 
-- Damage goes to wounds once vitality is gone. The book doesn't carry the rest of a hit over.
+- Damage goes to wounds once vitality is gone, and what's left of a hit carries over. The book only
+  says the first part (p333), but the Explorer's *Lifeline* (p35), which stops a hit at 0 vitality
+  with "all excess damage ignored", needs the excess to carry over normally.
 - A single hit of 25 or more calls for a Fortitude save (DC half the damage). A failure rolls
   1d20 + the damage on the **Table of Ouch**; at 50 or more wounds also drop to −9. Those injuries
-  take whole missions to heal.
+  take whole missions to heal. The 50+ save applies to a hit "of any type", subdual and stress
+  included.
+- A dying character rolls d% against Con at the end of each round, in a fight or not (p343).
 - A Small or smaller character dies sooner (−7 when Small, p351).
 
 ## Damage: standard NPCs, animals and objects
 
 - There's no vitality. Instead, the target makes a **Damage save**: d20 + bonus against 10 + ½ of
   the damage it has taken **so far this scene**.
-- **On a failure:** dead, or unconscious if the damage is subdual or stress.
+- **On a failure:** dead, or unconscious if the damage is subdual or stress. A hit DR stopped
+  entirely still leaves bruising's 1 subdual, which knocks out rather than kills.
 - The *tough* quality adds extra failures before that happens.
 - **Objects:** they break, then are destroyed. Large and bigger objects need 3/6/…/18 failures.
 
@@ -145,6 +175,20 @@ Vulnerable.
 Conditions stack, and some imply others (pinned → held → vulnerable; sleeping → blinded and
 helpless). A repeat can worsen one: fatigued twice is exhausted, fatigue on exhaustion knocks a
 character out, baffled twice is incompetent, enraged twice frenzied, and shaken numerals add.
+Otherwise the longer of the two durations applies. Saves against a condition already held get +8
+(baffled, enraged) or +6 (fatigued, exhausted).
+
+Points that are easy to miss:
+- **Flat-footed** ends when the character acts, or is hit.
+- **Helpless** gives +4 to any attack from Melee Range.
+- **Drunk** costs 2 with every Dex- and Wis-based check, attacks included.
+- **Paralyzed** rules out Str and Dex checks, and **bound** checks with the Grasp or Hands-On tags.
+- **Sprawled, held, pinned, bound and buried** characters can't move, and **prone** ones only by the
+  5-ft. step. **Fatigued, exhausted and entangled** ones can't Run.
+- **Invisible:** the attacker counts as blinded (+8 to the target's Defense).
+- **Frightened:** a character who can't flee becomes sickened.
+- **First Aid:** a check of 20 or more stops bleeding.
+- **Smoke** between attacker and target adds its Defense bonus once, at its thickest (Table 5.14).
 
 ## Other rules
 
@@ -157,7 +201,10 @@ character out, baffled twice is incompetent, enraged twice frenzied, and shaken 
 | ¾ | +6 | +3 |
 | Total | +8 | +4 |
 
-  A shot that misses only because of cover hits the cover instead.
+  A shot that misses only because of cover hits the cover instead, and behind total cover even a
+  hit must get through the cover first. The cover makes a Damage save against the damage; a
+  character used as cover saves with their Con score. Only damage that penetrates reaches the target.
+  A character smothering a blast takes the dice's maximum, and the blast spreads with their Con less.
 - **Special rules (p345+):** attacks of opportunity, blast (with blast increments), damage
   conversion, deviation, gas spread, size, suffocation, underwater, vision and hearing, and
   terminal situations.
