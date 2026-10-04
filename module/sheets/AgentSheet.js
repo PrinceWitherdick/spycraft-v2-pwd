@@ -77,17 +77,30 @@ const plain = (value) => (value < 0 ? `−${Math.abs(value)}` : `${value}`);
 const part = (label, value, op) => ({ label: t(label), value: plain(value), op });
 
 /**
+ * A "total = parts" row written out on one line, for the Modern sheet's tooltips: "Base save 2 + Con mod 1 + Misc mod 0".
+ * @param {{label: string, value: string, op?: string}[]} parts
+ * @param {number} [base] What the parts are added to, such as Defense's 10.
+ * @returns {string}
+ */
+function sumLine(parts, base) {
+	const terms = parts.map(({ label, value, op }) => ({ text: `${label} ${value}`, op: op ?? "+" }));
+	const first = base === undefined ? (terms.shift()?.text ?? "") : String(base);
+	return terms.reduce((line, { text, op }) => `${line} ${op} ${text}`, first);
+}
+
+/**
  * What every agent sheet shares (milestone M1): the context its templates
  * draw from, its actions, the edit switch and the form handling, the size and
- * the `spycraft-agent` class the templates are styled under. It isn't
+ * the `spycraft-agent` class that what they share is styled under. It isn't
  * registered itself; each layout is a subclass that sets its own PARTS and
- * TABS, such as ModernAgentSheet. Every number a sheet shows but doesn't let
- * the player type comes from `deriveAgent` via the AgentModel.
+ * TABS and a class of its own, such as ModernAgentSheet. Every number a sheet
+ * shows but doesn't let the player type comes from `deriveAgent` via the
+ * AgentModel.
  */
 export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
-		// Wide enough for the Agent tab's three columns and its two columns of skills, each of the record sheet's eleven (p501).
+		// Wide enough for the Classic sheet's Front: its three columns and two columns of skills, each of the record sheet's eleven (p501).
 		position: { width: 1240, height: 880 },
 		window: {
 			resizable: true,
@@ -270,8 +283,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/**
 	 * The Agent tab: the record sheet's statistics block (p501). Each derived
 	 * value is a "total = parts" row as p61–62 builds it, with whatever the
-	 * book's columns don't name (origin, insight, conditions) under Misc. Then
-	 * the weapons, the armor worn, conditions and critical injuries.
+	 * book's columns don't name (origin, insight, conditions) under Misc; the
+	 * Classic sheet draws the parts, the Modern sheet their `breakdown` line.
+	 * Then the weapons, the armor worn, conditions and critical injuries.
 	 */
 	#mainContext() {
 		const actor = this.actor;
@@ -282,16 +296,31 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const abbr = (key) => `spycraft.attributesAbbr.${key}`;
 		// The record sheet's captions: "Int mod" and the like (p501).
 		const modPart = (key, value) => ({ label: t("spycraft.agent.record.attributeMod", { attribute: t(abbr(key)) }), value: plain(value) });
-		const row = (label, total, parts, extra = {}) => ({ label: t(label), total, parts, ...extra });
+		const row = (label, total, parts, extra = {}) => ({ label: t(label), total, parts, breakdown: sumLine(parts, extra.base), ...extra });
 		// A column of rows captioned once at the top: the total, the base, the attribute and misc (p501).
 		const columns = (base) => [t("spycraft.agent.record.totalBonus"), t(base), t("spycraft.agent.record.attrMod"), t("spycraft.agent.record.miscMod")];
 		const { defense, initiative } = system;
-		/** A check bonus of Career Level + an attribute (p62). */
-		const check = (area, label, attribute, total, action, tooltip) => row(label, signed(total), [
+		/** A check bonus of Career Level + an attribute (p62), with a short label for the Modern sheet's tiles. */
+		const check = ({ area, label, short, attribute, total, action, tooltip }) => row(label, signed(total), [
 			part("spycraft.agent.careerLevel", careerLevel),
 			modPart(attribute, mod(attribute)),
 			part("spycraft.agent.misc", total - careerLevel - mod(attribute))
-		], { area, action, tooltip: t(tooltip), long: true });
+		], { area, short: t(short), action, tooltip: t(tooltip), long: true });
+		// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
+		const defenseRow = row("spycraft.agent.defense", defense.total, [
+			part("spycraft.agent.class", defense.class),
+			part(abbr("dex"), defense.mod),
+			part("spycraft.agent.size", defense.size),
+			part("spycraft.agent.misc", defense.origin + defense.conditions),
+			part("spycraft.agent.armor", -defense.armor, "−")
+		], { area: "defense", base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
+			class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
+		}) });
+		const initiativeRow = row("spycraft.agent.initiative", signed(initiative.total), [
+			part("spycraft.agent.class", initiative.base),
+			part(abbr("dex"), initiative.mod),
+			part("spycraft.agent.misc", initiative.insight + initiative.conditions)
+		], { area: "initiative", action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") });
 		const buildUp = (label, track, threshold) => ({
 			label: t(label),
 			totalLabel: t("spycraft.agent.threshold"),
@@ -315,27 +344,23 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				[health("vitality"), buildUp("spycraft.agent.record.subdualDamage", "subdual", system.subdualThreshold)],
 				[health("wounds"), buildUp("spycraft.agent.record.stressDamage", "stress", system.stressThreshold)]
 			],
-			defenses: [
-				// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
-				row("spycraft.agent.defense", defense.total, [
-					part("spycraft.agent.class", defense.class),
-					part(abbr("dex"), defense.mod),
-					part("spycraft.agent.size", defense.size),
-					part("spycraft.agent.misc", defense.origin + defense.conditions),
-					part("spycraft.agent.armor", -defense.armor, "−")
-				], { area: "defense", base: defense.base, tooltip: t("spycraft.agent.defenseHint", {
-					class: defense.class, mod: defense.mod, size: signed(defense.size), origin: defense.origin, armor: signed(defense.armor)
-				}) }),
-				row("spycraft.agent.initiative", signed(initiative.total), [
-					part("spycraft.agent.class", initiative.base),
-					part(abbr("dex"), initiative.mod),
-					part("spycraft.agent.misc", initiative.insight + initiative.conditions)
-				], { area: "initiative", action: "rollInitiative", tooltip: t("spycraft.agent.rollInitiative") })
-			],
+			defenses: [defenseRow, initiativeRow],
+			// The Modern sheet draws Defense in its header and Initiative among the Agent tab's combat tiles.
+			defense: defenseRow,
+			initiative: initiativeRow,
 			checks: [
-				check("knowledge", "spycraft.agent.record.knowledgeCheck", "int", system.knowledge, "rollKnowledge", "spycraft.check.rollKnowledge"),
-				check("request", "spycraft.agent.record.requestCheck", "cha", system.request, "requestCheck", "spycraft.loadout.requestCheck"),
-				check("gear", "spycraft.agent.record.gearCheck", "wis", system.gearCheck, "gearCheck", "spycraft.loadout.gearCheck")
+				check({
+					area: "knowledge", label: "spycraft.agent.record.knowledgeCheck", short: "spycraft.agent.knowledge", attribute: "int",
+					total: system.knowledge, action: "rollKnowledge", tooltip: "spycraft.check.rollKnowledge"
+				}),
+				check({
+					area: "request", label: "spycraft.agent.record.requestCheck", short: "spycraft.agent.request", attribute: "cha",
+					total: system.request, action: "requestCheck", tooltip: "spycraft.loadout.requestCheck"
+				}),
+				check({
+					area: "gear", label: "spycraft.agent.record.gearCheck", short: "spycraft.agent.gearCheck", attribute: "wis",
+					total: system.gearCheck, action: "gearCheck", tooltip: "spycraft.loadout.gearCheck"
+				})
 			],
 			// Saves and attacks caption their columns once, over the top, as the record sheet does (p501).
 			saves: { columns: columns("spycraft.agent.record.baseSave"), rows: Object.entries(SAVES).map(([key, attribute]) => {
@@ -379,12 +404,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				// Special: the upgrades built into it (Table 4.14).
 				const special = actor.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id)
 					.map((other) => other.name).join(", ");
-				return {
-					id: item.id,
-					name: item.name,
-					columns: [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc,
-						pounds(armor.weight), special]
-				};
+				const stats = [armor.damageReduction, armor.resistances, armor.defensePenalty, armor.armorCheckPenalty, armor.speed, armor.noticeDc];
+				// The Classic sheet's columns, and the Modern sheet's, which leave the weight to the Gear tab and the upgrades under the name.
+				return { id: item.id, name: item.name, columns: [...stats, pounds(armor.weight), special], stats, special };
 			}),
 			dr: `${system.loadout.protection.dr.melee}/${system.loadout.protection.dr.ranged}`,
 			...this.#vehiclesContext()
@@ -394,7 +416,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/**
 	 * The record sheet's Primary and Secondary Weapon boxes (p501): the weapons
 	 * the agent chose for them, or else the first in sheet order, and any other
-	 * weapons after them. Vehicle weapons go with their vehicle.
+	 * weapons after them. The Modern sheet lists them all, in sheet order, as
+	 * `weapons`. Vehicle weapons go with their vehicle.
 	 */
 	#weaponSlots() {
 		const gear = this.actor.system.gear;
@@ -406,33 +429,49 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		primary ??= others.shift();
 		secondary ??= others.shift();
 		// The record sheet's weapon columns in its order (p501).
-		const line = (item) => {
+		const lines = new Map(weapons.map((item) => {
 			const weapon = item.system;
-			return this.#weaponLine(item, [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight)], qualityTags(item));
-		};
+			return [item, this.#weaponLine(item, [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight)], { qualityCell: true })];
+		}));
 		const options = weapons.map((item) => ({ value: item.id, label: item.name }));
 		const slot = (key, item) => ({
 			key,
 			label: `spycraft.agent.record.${key}Weapon`,
 			field: `system.gear.${key}Weapon`,
 			empty: key === "primary" ? "spycraft.agent.noWeapons" : "spycraft.agent.noSecondWeapon",
-			weapon: item ? line(item) : null,
+			weapon: item ? lines.get(item) : null,
 			options,
 			// A choice of weapon for the slot, for someone who can change it.
 			choosable: weapons.length > 1 && this.isEditable
 		});
-		return { weaponSlots: [slot("primary", primary), slot("secondary", secondary)], otherWeapons: others.map(line) };
+		return {
+			weaponSlots: [slot("primary", primary), slot("secondary", secondary)],
+			otherWeapons: others.map((item) => lines.get(item)),
+			weapons: [...lines.values()]
+		};
 	}
 
 	/**
 	 * A weapon's row and the ammunition line under it, which spans the name, the attack and the columns.
+	 * The damage, error and threat and range are also given by name, for the Modern sheet's columns.
 	 * @param {Item} item
 	 * @param {Array<string|number>} columns
-	 * @param {object[]|null} [qualities] Its quality tags, for a table with a Qualities column.
+	 * @param {object} [options]
+	 * @param {boolean} [options.qualityCell=false] The table has a Qualities column.
 	 */
-	#weaponLine(item, columns, qualities = null) {
-		const qualityCell = Boolean(qualities);
-		return { ...weaponRow(this.actor, item), columns, qualityCell, qualities, span: columns.length + 2 + Number(qualityCell), ammo: this.#ammoContext(item) };
+	#weaponLine(item, columns, { qualityCell = false } = {}) {
+		const weapon = item.system;
+		return {
+			...weaponRow(this.actor, item),
+			columns,
+			qualityCell,
+			qualities: qualityTags(item),
+			span: columns.length + 2 + Number(qualityCell),
+			ammo: this.#ammoContext(item),
+			damage: weapon.damage,
+			errorThreat: weapon.errorThreat,
+			range: weapon.range
+		};
 	}
 
 	/**
@@ -500,7 +539,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			...vehicles.flatMap((vehicle) => vehicle.weapons.map((weapon) => ({ ...weapon, mount: vehicles.length > 1 ? vehicle.name : "" }))),
 			...uninstalled.map((weapon) => ({ ...weapon, mount: notInstalled }))
 		];
-		return { vehicles, uninstalledWeapons: uninstalled, vehicleWeapons: allWeapons, hasVehicles: vehicles.length > 0 || uninstalled.length > 0 };
+		return { vehicles, vehicleWeapons: allWeapons, hasVehicles: vehicles.length > 0 || uninstalled.length > 0 };
 	}
 
 	/**
@@ -779,7 +818,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		return html;
 	}
 
-	/** The record sheet's top lines: classes, Career Level, XP, Speed, and anything the rules want looked at. */
+	/** The header: classes, Career Level, XP, Speed, and anything the rules want looked at. The Classic sheet draws them as the record sheet's top lines. */
 	#headerContext() {
 		const system = this.actor.system;
 		const classes = system.classes.filter((cls) => cls.level > 0).map((cls) => `${cls.name} ${cls.level}`);
@@ -788,6 +827,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		return {
 			// The record sheet's First, Second and Third Class/Level; any more share the third line.
 			classLines: [classes[0], classes[1], classes.slice(2).join(" / ")],
+			// The Modern sheet's one line of them.
+			classLine: classes.join(" / "),
 			build: this.isEditable && (drafted || AgentBuilder.isBlank(this.actor)) ? this.#buildLabel(drafted) : "",
 			// The record sheet's Player Name: whoever owns the agent, the GM aside.
 			players: game.users.filter((user) => !user.isGM && this.actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),

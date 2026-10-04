@@ -1,0 +1,31 @@
+{{!-- Where each score comes from: the point buy (p17), the Talent, aging and anything else, in edit mode. Each sheet
+names its own classes for the box, the table and the inputs: detailsClass, tableClass and inputClass. --}}
+<details class="spycraft-point-buy{{#if detailsClass}} {{detailsClass}}{{/if}} spycraft-edit-only" data-keep-open="pointBuy"{{#if pointBuyOpen}} open{{/if}}>
+	<summary class="{{#unless system.pointBuy.valid}}spycraft-hint--bad{{/unless}}">
+		{{localize "spycraft.agent.pointBuy" spent=system.pointBuy.spent budget=system.pointBuy.budget remaining=system.pointBuy.remaining}}
+	</summary>
+	<table class="{{#if tableClass}}{{tableClass}} {{/if}}spycraft-point-buy__table">
+		<thead>
+			<tr>
+				<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.attributes"}}</span></th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
+				<th scope="col">{{localize "spycraft.agent.cost"}}</th>
+				<th scope="col">{{localize "spycraft.agent.talent"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.agingHint'}}">{{localize "spycraft.agent.aging"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.agent.otherHint'}}">{{localize "spycraft.agent.other"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each attributes}}
+			<tr>
+				<th scope="row" data-tooltip="{{label}}">{{abbr}}</th>
+				<td><input{{#if ../inputClass}} class="{{../inputClass}}"{{/if}} type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
+				<td class="spycraft-muted">{{cost}}</td>
+				<td>{{talentLabel}}</td>
+				<td>{{agingLabel}}</td>
+				<td><input{{#if ../inputClass}} class="{{../inputClass}}"{{/if}} type="number" name="system.attributes.{{key}}.bonus" value="{{bonus}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.other'}}"></td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+</details>

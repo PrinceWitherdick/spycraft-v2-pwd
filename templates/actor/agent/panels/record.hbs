@@ -1,5 +1,4 @@
-{{!-- The record sheet's first page (p501), less the vehicles. Always called as a block, drawn after the skills: the
-Modern sheet's Agent tab passes the vehicles, and the Classic sheet's Front an empty one, leaving them to its Back (p502). --}}
+{{!-- The record sheet's first page (p501), on the Classic sheet's Front. Its vehicles are on the Back (p502). --}}
 {{!-- One "total = parts" row: a label chip (a roll button when there's an action), the total, then each part. --}}
 {{#*inline "spycraft-sum"}}
 <div class="spycraft-sum{{#if area}} spycraft-record__{{area}}{{/if}}"{{#unless action}}{{#if tooltip}} data-tooltip="{{tooltip}}"{{/if}}{{/unless}}>
@@ -163,36 +162,7 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 				</tbody>
 			</table>
 		</section>
-		{{!-- Where each score comes from: the point buy (p17), the Talent, aging and anything else. Shown in edit mode. --}}
-		<details class="spycraft-point-buy spycraft-record__pointBuy spycraft-edit-only" data-keep-open="pointBuy"{{#if pointBuyOpen}} open{{/if}}>
-			<summary class="{{#unless system.pointBuy.valid}}spycraft-hint--bad{{/unless}}">
-				{{localize "spycraft.agent.pointBuy" spent=system.pointBuy.spent budget=system.pointBuy.budget remaining=system.pointBuy.remaining}}
-			</summary>
-			<table class="spycraft-point-buy__table">
-				<thead>
-					<tr>
-						<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.attributes"}}</span></th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.boughtHint'}}">{{localize "spycraft.agent.bought"}}</th>
-						<th scope="col">{{localize "spycraft.agent.cost"}}</th>
-						<th scope="col">{{localize "spycraft.agent.talent"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.agingHint'}}">{{localize "spycraft.agent.aging"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.otherHint'}}">{{localize "spycraft.agent.other"}}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{{#each attributes}}
-					<tr>
-						<th scope="row" data-tooltip="{{label}}">{{abbr}}</th>
-						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="0" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.bought'}}"></td>
-						<td class="spycraft-muted">{{cost}}</td>
-						<td>{{talentLabel}}</td>
-						<td>{{agingLabel}}</td>
-						<td><input class="spycraft-box" type="number" name="system.attributes.{{key}}.bonus" value="{{bonus}}" step="1" aria-label="{{label}}: {{localize 'spycraft.agent.other'}}"></td>
-					</tr>
-					{{/each}}
-				</tbody>
-			</table>
-		</details>
+		{{> spycraft-point-buy detailsClass="spycraft-record__pointBuy" inputClass="spycraft-box"}}
 		{{!-- The saves over the base attacks again, shown under the attributes only when the tab is too narrow for
 		the three columns; otherwise they're beside the weapons below, and this copy is hidden. --}}
 		<div class="spycraft-record__narrowSide">
@@ -297,6 +267,4 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 	</div>
 
 	{{> spycraft-agent-skills}}
-
-	{{> @partial-block}}
 </div>

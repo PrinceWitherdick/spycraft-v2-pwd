@@ -1,15 +1,9 @@
-{{!-- The Wealth panel (p217-219), laid out as the record sheet's (p502): the Modern sheet's Wealth tab, and on the
-Classic sheet's Back. --}}
+{{!-- The Wealth panel (p217-219), laid out as the record sheet's (p502), on the Classic sheet's Back. The Modern sheet's
+Wealth tab is modern/wealth.hbs. --}}
 <section class="spycraft-panel spycraft-panel--open">
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.wealth"}}
-		<span class="spycraft-muted {{#if (lt system.wealth.unspent 0)}}spycraft-hint--bad{{/if}}"{{#if system.wealth.liquidated}} data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}"{{/if}}>
-			{{localize "spycraft.agent.wealthSummary" total=system.wealth.total unspent=system.wealth.unspent}}{{#if system.wealth.liquidated}}, {{localize "spycraft.agent.liquidatedLine" count=system.wealth.liquidated}}{{/if}}
-		</span>
-		{{!-- Money raised in the field from the agent's own Wealth (p222), pinned to the banner's right end. --}}
-		{{#if editable}}
-		<a class="spycraft-icon" data-action="liquidateWealth" role="button" aria-label="{{localize 'spycraft.liquidate.button'}}" data-tooltip="{{localize 'spycraft.liquidate.hint'}}"><i class="fa-solid fa-sack-dollar" inert></i></a>
-		{{/if}}
+		{{> spycraft-wealth-summary}}
 	</h2>
 	<div class="spycraft-wealth">
 		<div class="spycraft-wealth-row">
@@ -44,14 +38,7 @@ Classic sheet's Back. --}}
 		<section class="spycraft-wealth-block">
 			<h3 class="spycraft-chip">{{localize "spycraft.wealth.lifestyle"}}</h3>
 			<dl class="spycraft-wealth-block__body spycraft-facts">
-				<dt>{{localize "spycraft.agent.housing"}}</dt>
-				<dd>{{localize "spycraft.agent.housingValue" count=system.wealth.housing}}</dd>
-				<dt>{{localize "spycraft.agent.vehicle"}}</dt>
-				<dd>{{localize "spycraft.agent.vehicleValue" caliber=vehicleLabel}}</dd>
-				{{#if system.wealth.alternatives}}
-				<dt>{{localize "spycraft.agent.alternatives"}}</dt>
-				<dd>{{localize "spycraft.agent.alternativesValue" count=system.wealth.alternatives}}</dd>
-				{{/if}}
+				{{> spycraft-lifestyle-facts}}
 			</dl>
 		</section>
 
@@ -63,19 +50,7 @@ Classic sheet's Back. --}}
 					<dd>{{system.wealth.possessionPicks}}</dd>
 				</dl>
 				{{!-- The record sheet lists Possessions under Wealth (p502): gear from Possessions or Lifestyle. --}}
-				{{#if possessionItems.length}}
-				<ul class="spycraft-items">
-					{{#each possessionItems}}
-					<li class="spycraft-item" data-item-id="{{id}}">
-						<img src="{{img}}" alt="">
-						<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
-						<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{caliber}}</span>
-					</li>
-					{{/each}}
-				</ul>
-				{{else}}
-				<p class="spycraft-placeholder">{{localize "spycraft.agent.noPossessionItems"}}</p>
-				{{/if}}
+				{{> spycraft-possession-items}}
 			</div>
 		</section>
 	</div>

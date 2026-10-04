@@ -1,4 +1,4 @@
-{{!-- The skills, then the focuses and fortes, under the weapons as on the record sheet (p501). Part of the Agent tab. --}}
+{{!-- The skills, then the focuses and fortes, under the weapons as on the record sheet (p501). Part of the Classic sheet's Front. --}}
 <div class="spycraft-record__skills">
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading spycraft-heading--large">
@@ -7,30 +7,7 @@
 			<span class="spycraft-heading__box" data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}"><small>{{localize "spycraft.agent.maxRanksShort"}}</small> <span>{{system.maxRanks}}</span></span>
 		</h2>
 		{{!-- Each Career Level's points buy ranks at its own class's prices (p66). Shown in edit mode. --}}
-		{{#if skillSpending.hasLevels}}
-		<div class="spycraft-skill-spending spycraft-edit-only">
-			<label data-tooltip="{{localize 'spycraft.agent.spendLevelHint'}}">
-				{{localize "spycraft.agent.spendLevel"}}
-				<select data-skill-level aria-label="{{localize 'spycraft.agent.spendLevel'}}">
-					{{selectOptions skillSpending.options selected=skillSpending.index valueAttr="value" labelAttr="label"}}
-				</select>
-			</label>
-			<span class="{{#if skillSpending.over}}spycraft-hint--bad{{/if}}">{{skillSpending.line}}</span>
-			{{!-- The ranks each level bought are changed in a walk through the levels, not on the sheet. --}}
-			{{#if editable}}
-			<button type="button" class="spycraft-button" data-action="respecRanks" data-tooltip="{{localize 'spycraft.respec.buttonHint'}}">
-				<i class="fa-solid fa-list-ol" inert></i> {{localize "spycraft.respec.button"}}
-			</button>
-			{{/if}}
-			{{#if skillSpending.canRespread}}{{#if editable}}
-			<button type="button" class="spycraft-button" data-action="respreadRanks" data-tooltip="{{localize 'spycraft.agent.respreadRanksHint'}}">
-				<i class="fa-solid fa-shuffle" inert></i> {{localize "spycraft.agent.respreadRanks"}}
-			</button>
-			{{/if}}{{/if}}
-		</div>
-		{{else}}
-		<p class="spycraft-hint">{{localize "spycraft.agent.noSkillLevel"}}</p>
-		{{/if}}
+		{{> spycraft-skill-spending}}
 		{{!-- Two equal columns of skills, without cell borders, as on the record sheet (p501). --}}
 		<div class="spycraft-skill-columns">
 			{{#each skillColumns}}

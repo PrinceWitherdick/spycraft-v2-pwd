@@ -1,0 +1,14 @@
+{{!-- The gear from Possessions or Lifestyle (p218), with each item's caliber. --}}
+{{#if possessionItems.length}}
+<ul class="spycraft-items">
+	{{#each possessionItems}}
+	<li class="spycraft-item" data-item-id="{{id}}">
+		<img src="{{img}}" alt="">
+		<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
+		<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{caliber}}</span>
+	</li>
+	{{/each}}
+</ul>
+{{else}}
+<p class="spycraft-placeholder">{{localize "spycraft.agent.noPossessionItems"}}</p>
+{{/if}}

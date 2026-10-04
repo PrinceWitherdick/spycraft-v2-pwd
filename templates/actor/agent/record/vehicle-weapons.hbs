@@ -7,7 +7,6 @@ the box shows its placeholder. --}}
 			<tr>
 				<th scope="col" class="spycraft-grid-table__title">
 					{{localize "spycraft.agent.record.vehicleWeapon"}}
-					{{#if note}}<span class="spycraft-grid-table__total">{{localize note}}</span>{{/if}}
 				</th>
 				{{> spycraft-col short="spycraft.agent.record.atk" long="spycraft.loadout.attack"}}
 				{{> spycraft-col short="spycraft.agent.record.dmg" long="spycraft.gearColumns.damage"}}
@@ -35,11 +34,9 @@ the box shows its placeholder. --}}
 			</tr>
 		</tbody>
 		{{else}}
-		{{#if placeholder}}
 		<tbody>
 			<tr><td colspan="7" class="spycraft-placeholder">{{localize placeholder}}</td></tr>
 		</tbody>
-		{{/if}}
 		{{/each}}
 	</table>
 </section>

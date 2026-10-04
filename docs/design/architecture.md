@@ -138,9 +138,11 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 - A level's points are its own. One level can't pay for another's ranks, so a level that
   overspends is warned about even with points left elsewhere.
 - Ranks count against the limit of the level they were bought at (that level + 3).
-- The Agent tab's skills choose the level being spent (the latest by default), and their class ticks
-  follow that level. The table shows totals only, as the record sheet does (p501). Losing a level
-  drops the ranks it bought.
+- The skills choose the level being spent (the latest by default), and their class ticks follow
+  that level. The table shows totals only, as the record sheet does (p501). The Classic sheet has
+  the record sheet's columns. The Modern sheet shows the bonus, ranks, misc and result cap, and puts
+  the attribute modifiers, error and threat in the bonus's tooltip. Losing a level drops the ranks
+  it bought.
 - **Respec ranks** (edit mode, `module/apps/RespecApp.js`) walks through the Career Levels one at a
   time, starting at the level chosen. Each shows the ranks held before it, what it buys at its class's
   prices, and the limit it had (`levelSpending`). Levels that overspend are marked on the strip of
@@ -360,7 +362,7 @@ with it. It reopens after a reload like the other windows.
   (Grade II) and +5 to the cap (Grade III) (p103, p215).
 - Checks with the ACP tag take the armor check penalty, and checks with the Vision tag a helmet's.
   A group check's preview counts both, and the agent's own kit, when it picks a team's roller.
-- **Request checks** and **Gear checks** roll from the Gear tab or the Agent tab's check rows (`module/actions/gear.js`). They
+- **Request checks** and **Gear checks** roll from the Gear tab, the Modern Agent tab's check tiles or the Classic Front's check rows (`module/actions/gear.js`). They
   spend the Reserve and, for Requests, action dice; roll the delivery time from Table 4.5; and post
   a card.
 
@@ -1515,7 +1517,7 @@ also gets NPCs and agencies. It opens from a Token tool, a button on the Compend
 - A class item carries `abilities` (name and description) next to its table.
 - A table entry such as "Fortunes of war II" or "Mental leap 1/session" finds its description
   through `abilityKey`, which ignores case, punctuation, numerals, uses, bonuses and bracketed notes.
-- The Career tab lists each ability once, with the levels it came at and an expandable
+- The Modern Agent tab (the Classic Back) lists each ability once, with the levels it came at and an expandable
   description.
 - **Legacy abilities** (p31) are those with a Roman numeral. `legacyAbilities` adds the numerals
   from each class, capped at the highest numeral any of the agent's classes offers.
@@ -1851,8 +1853,8 @@ on the second printing that gives the right picture for all 30 classes.
 The record sheet (p501) is drawn, not a picture, so its logo can't be lifted out. The importer
 draws the corner it's in (`RECORD_LOGO`, a box in points) onto a canvas with pdf.js, `clearPaper`
 makes the white paper around it transparent, and it's saved as `art/record-logo.webp`. The
-`recordLogo` world setting points at it, and the agent sheet's header (Modern and Classic) shows it
-in a fourth column. Before an import the header keeps its three columns.
+`recordLogo` world setting points at it, and the Classic sheet's header, the record sheet's top lines, shows it
+in a fourth column. Before an import the header keeps its three columns. The Modern sheet doesn't show it.
 
 Nothing the importer produces is committed. The dialog tells the GC that Foundry serves the Data
 folder.

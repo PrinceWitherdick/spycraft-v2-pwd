@@ -472,7 +472,11 @@
       "focusWithNote": "{name} ({note})",
       "liquidated": "Liquidated",
       "liquidatedHint": "Wealth points liquidated in the field. They stay lost until levels earn Wealth back.",
-      "liquidatedLine": "{count} liquidated"
+      "liquidatedLine": "{count} liquidated",
+      "combatTitle": "Combat",
+      "checksTitle": "Checks",
+      "vehicleWeapons": "Vehicle weapons",
+      "tempLine": "Now {score} ({mod})"
     },
     "interests": {
       "related": "Related Interests",

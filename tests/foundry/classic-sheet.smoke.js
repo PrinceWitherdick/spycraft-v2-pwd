@@ -1,17 +1,30 @@
 /**
  * The Classic agent sheet (module/sheets/ClassicAgentSheet.js): its Front, Back, Notes and Settings
- * pages, the Front holding the header and the Agent tab's record less its vehicles, and the Back the
- * Career, Dossier and Gear panels, the Wealth panel and the vehicle boxes in the record sheet's two
- * columns. Then the agentSheet setting that picks between the two
- * (module/sheets/agent-sheet-style.js).
+ * pages, the Front holding the header and the record sheet's first page less its vehicles, laid out
+ * as the book's (p501), and the Back the Career, Dossier and Gear panels, the Wealth panel and the
+ * vehicle boxes in the record sheet's two columns (p502). Then the agentSheet setting that picks
+ * between the two layouts (module/sheets/agent-sheet-style.js).
  */
+import { weaponsOf } from "../../module/actions/attack.js";
+import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { change, click, find, openTab, redraw, setSetting } from "./helpers.js";
+import { BUY, boughtAttributes, change, click, find, openTab, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Whether an element takes up room on the page, which a hidden tab's contents don't. */
 const shown = (element) => element.getClientRects().length > 0;
+
+/**
+ * A new agent that opens on the Classic sheet, with bought scores if given.
+ * @param {Record<string, number>} [scores]
+ */
+function classicAgent(scores) {
+	return makeActor("agent", {
+		flags: { core: { sheetClass: `${SYSTEM_ID}.ClassicAgentSheet` } },
+		...(scores ? { system: { attributes: boughtAttributes(scores) } } : {})
+	});
+}
 
 describe("classic-sheet", () => {
 	it("draws the record sheet's two pages, then Notes and Settings", async () => {
@@ -115,6 +128,16 @@ describe("classic-sheet", () => {
 		expect(shown(find(right, `.spycraft-vehicle-slot tbody[data-item-id="${car.id}"]`)), "the car in the Vehicle box").toBe(true);
 		const weapons = find(right, ".spycraft-weapons--vehicle");
 		expect(shown(find(weapons, `tbody[data-item-id="${pistol.id}"]`)), "the installed weapon").toBe(true);
+		// Laid out like the weapon boxes (p502): the vehicle's row runs to MPH, with Def/Save, Cargo, Rng/Fuel and
+		// Qualities in the band under it, and each weapon's runs to Blast, with its two ammo slots under it.
+		const vehicle = find(right, `.spycraft-vehicle-slot tbody[data-item-id="${car.id}"]`);
+		expect(vehicle.querySelectorAll("tr:first-child > td")).toHaveLength(4);
+		expect(vehicle.querySelectorAll(".spycraft-ammo-band__head")).toHaveLength(4);
+		expect(vehicle.closest(".spycraft-record__box").querySelector("th.spycraft-grid-table__title")).toBeTruthy();
+		const installed = find(weapons, `tbody[data-item-id="${pistol.id}"]`);
+		expect(installed.querySelectorAll("tr:first-child > td")).toHaveLength(6);
+		expect(installed.querySelectorAll(".spycraft-ammo-band__head")).toHaveLength(6);
+		expect(installed.querySelector(".spycraft-ammo__shots input[data-item-field='system.shots']")).toBeTruthy();
 		const loose = find(weapons, `tbody[data-item-id="${mount.id}"]`);
 		expect(loose.querySelector(".spycraft-weapon__name .spycraft-muted")?.textContent, "the loose weapon marked")
 			.toBe(game.i18n.localize("spycraft.agent.notInstalled"));
@@ -122,6 +145,221 @@ describe("classic-sheet", () => {
 		expectClean(back, "the Back with vehicles");
 	});
 
+	it("lays out the statistics as the record sheet does, each row level across its columns", async () => {
+		const actor = await classicAgent(BUY);
+		const sheet = await renderSheet(actor);
+		const tab = find(sheet, ".tab[data-tab=front]");
+		const area = (name) => find(sheet, `.tab[data-tab=front] .spycraft-record__${name}`);
+		const rect = (element) => element.getBoundingClientRect();
+		const total = (name) => rect(area(name).querySelector(".spycraft-box"));
+		const round = ({ left, right, top, bottom }) => [left, right, top, bottom].map(Math.round);
+		const layout = JSON.stringify(Object.fromEntries(["attributes", "health", "defense", "knowledge", "dice"]
+			.map((name) => [name, round(rect(area(name)))]).concat([["tab", round(rect(tab))]])));
+		expect(area("dice").querySelector("input[name='system.actionDice.value']")).toBeTruthy();
+		// The attributes, then health, Defense and Initiative, then the checks and action dice at the right.
+		expect(rect(area("health")).left, `beside the attributes ${layout}`).toBeGreaterThan(rect(area("attributes")).right);
+		expect(rect(area("knowledge")).left, `beside the middle column ${layout}`).toBeGreaterThan(rect(area("defense")).right);
+		expect(rect(area("knowledge")).right, `at the right ${layout}`).toBeGreaterThan(rect(tab).right - 40);
+		// Vitality over Wounds and Subdual over Stress, close together, their columns captioned once (p501).
+		const current = (track) => rect(area("health").querySelector(`input[name^='system.${track}']`));
+		expect(area("health").querySelectorAll(".spycraft-cell__caption").length, "Total, Current, Threshold, Current").toBe(4);
+		expect(current("wounds").top - current("vitality").bottom, `Wounds close under Vitality ${layout}`).toBeLessThan(8);
+		expect(Math.round(current("stress").top), "Stress level with Wounds").toBe(Math.round(current("wounds").top));
+		expect(Math.round(current("subdual").top), "Subdual level with Vitality").toBe(Math.round(current("vitality").top));
+		// Vitality level with STR and Initiative with the action dice (p501).
+		const str = rect(area("attributes").querySelector("tbody .spycraft-chip"));
+		expect(Math.abs(rect(area("health").querySelector(".spycraft-chip")).top - str.top), `Vitality level with STR ${layout}`).toBeLessThan(1);
+		expect(Math.abs(total("initiative").bottom - total("dice").bottom), `initiative level with the dice ${layout}`).toBeLessThan(2);
+		// Defense and the Gear check level with INT, Initiative and the action dice with CHA.
+		const attribute = (index) => rect(area("attributes").querySelectorAll("tbody .spycraft-chip")[index]);
+		const [int, cha] = [attribute(3), attribute(5)];
+		for (const [name, row, label] of [["defense", int, "INT"], ["gear", int, "INT"], ["initiative", cha, "CHA"], ["dice", cha, "CHA"]]) {
+			for (const [part, box] of [["chip", rect(area(name).querySelector(".spycraft-chip"))], ["total", total(name)]]) {
+				expect(Math.abs(box.top - row.top), `${name}'s ${part} level with ${label} ${layout}`).toBeLessThan(1);
+				expect(Math.abs(box.bottom - row.bottom), `${name}'s ${part} as tall as ${label}'s ${layout}`).toBeLessThan(1);
+			}
+		}
+		// The Knowledge and Request checks clear of each other and of the Gear check's captions.
+		expect(rect(area("request")).top, `Request under Knowledge ${layout}`).toBeGreaterThan(rect(area("knowledge")).bottom);
+		expect(rect(area("gear")).top, `Gear under Request ${layout}`).toBeGreaterThan(rect(area("request")).bottom);
+		// Defense's boxes clear of Initiative's captions, and Wounds of Defense's.
+		expect(total("defense").bottom, "Defense clear of Initiative").toBeLessThan(rect(area("initiative").querySelector(".spycraft-cell__caption")).top);
+		expect(rect(area("health")).bottom, "Wounds clear of Defense").toBeLessThan(rect(area("defense").querySelector(".spycraft-cell__caption")).top);
+		const last = [...tab.querySelectorAll(".spycraft-record__top :is(button, .spycraft-box)")].map((element) => rect(element).right);
+		expect(Math.max(...last), `inside the tab ${layout}`).toBeLessThan(rect(tab).right + 1);
+		// The three columns stay side by side for as long as they fit.
+		const rightmost = () => Math.max(...[...tab.querySelectorAll(".spycraft-record__top :is(button, .spycraft-box)")].map((element) => rect(element).right));
+		await sheet.setPosition({ width: 1065 });
+		await waitFor(() => rect(area("knowledge")).left > rect(area("defense")).right, { message: "the checks still beside the rest at 1065px" });
+		expect(rightmost(), "still inside the tab at 1065px").toBeLessThan(rect(tab).right + 1);
+		// And the weapons beside the saves.
+		const weaponsBox = () => rect(find(sheet, ".tab[data-tab=front] .spycraft-weapons"));
+		expect(area("narrowSide").checkVisibility(), "the copy under the attributes hidden at 1065px").toBe(false);
+		expect(weaponsBox().left, "weapons beside the saves at 1065px").toBeGreaterThan(rect(area("side")).right);
+		expect(weaponsBox().right, "weapons inside the tab at 1065px").toBeLessThan(rect(tab).right + 1);
+		// Too narrow for three columns, the checks go under the rest.
+		await sheet.setPosition({ width: 1000 });
+		await waitFor(() => rect(area("knowledge")).top > rect(area("initiative")).bottom, { message: "the checks under the rest" });
+		expect(Math.max(...[...tab.querySelectorAll(".spycraft-record__top :is(button, .spycraft-box)")].map((element) => rect(element).right)), "still inside the tab")
+			.toBeLessThan(rect(tab).right + 1);
+		// And the saves over the base attacks go up under the attributes, beside the checks, and the weapons and
+		// armor take the whole width under them.
+		expect(area("side").checkVisibility(), "the saves and attacks shown once").toBe(false);
+		const [saves, attacks] = [...area("narrowSide").querySelectorAll(".spycraft-sums--table")].map(rect);
+		expect(Math.round(saves.left), "saves under the attributes").toBe(Math.round(rect(area("attributes")).left));
+		expect(saves.top - rect(area("attributes")).bottom, "directly under them").toBeLessThan(20);
+		expect(saves.top, "beside the checks").toBeLessThan(rect(area("knowledge")).bottom);
+		// The two columns spread across the tab, Defense's row out to its right edge.
+		const defenseEnd = rect([...area("defense").querySelectorAll(".spycraft-box")].at(-1)).right;
+		expect(defenseEnd, "the right column at the tab's right").toBeGreaterThan(rect(tab).right - 40);
+		expect(Math.round(attacks.left), "attacks under the saves").toBe(Math.round(saves.left));
+		expect(attacks.top - saves.bottom, "directly under them").toBeLessThan(20);
+		expect(attacks.top, "beside the checks").toBeLessThan(rect(area("dice")).bottom);
+		expect(rect(find(sheet, ".tab[data-tab=front] .spycraft-weapons")).top, "weapons under them").toBeGreaterThan(attacks.bottom);
+		expect(rect(find(sheet, ".tab[data-tab=front] .spycraft-weapons")).left - rect(tab).left, "weapons the whole width").toBeLessThan(20);
+		expect(rect(find(sheet, ".tab[data-tab=front] .spycraft-weapons")).right, "weapons inside the tab").toBeLessThan(rect(tab).right + 1);
+		expectClean(tab, "the Front");
+	});
+
+	it("draws every statistic's box square but the attribute scores, as the record sheet does", async () => {
+		const actor = await classicAgent(BUY);
+		const sheet = await renderSheet(actor);
+		const tab = find(sheet, ".tab[data-tab=front]");
+		const scores = [...tab.querySelectorAll(".spycraft-box--score")];
+		expect(scores.length, "six attribute scores").toBe(6);
+		for (const box of scores) expect(box.offsetWidth, "a score wider than tall").toBeGreaterThan(box.offsetHeight + 4);
+		// The point buy's inputs aren't on the record sheet, and keep their own size.
+		const squares = [...tab.querySelectorAll(".spycraft-record__top .spycraft-box:not(.spycraft-box--score), .spycraft-record__body .spycraft-sums--table .spycraft-box")]
+			.filter((box) => !box.closest(".spycraft-point-buy") && box.checkVisibility());
+		expect(squares.length, "the modifiers, health, Defense, Initiative, checks, action dice, saves and attacks").toBe(75);
+		for (const box of squares) {
+			const label = `${box.closest("[class*=spycraft-record__], .spycraft-sums--table")?.className} ${box.outerHTML.slice(0, 60)}`;
+			expect(Math.abs(box.offsetWidth - box.offsetHeight), `square: ${label}`).toBeLessThan(1);
+		}
+		// The widest values an agent reaches still fit.
+		for (const box of squares.filter((element) => element.matches("span"))) {
+			const before = box.textContent;
+			for (const value of ["+23", "−10", "188", "d12"]) {
+				box.textContent = value;
+				expect(box.scrollWidth, `${value} fits`).toBeLessThan(box.clientWidth + 1);
+			}
+			box.textContent = before;
+		}
+		for (const input of squares.filter((element) => element.matches("input"))) {
+			input.value = "188";
+			expect(input.scrollWidth, `188 fits ${input.name}`).toBeLessThan(input.clientWidth + 1);
+		}
+		await sheet.render();
+		expectClean(find(sheet, ".tab[data-tab=front]"), "the Front");
+	});
+
+	it("captions the saves and attacks once, over their columns", async () => {
+		const actor = await classicAgent(BUY);
+		const sheet = await renderSheet(actor);
+		// The saves' copy under the attributes is hidden at this width.
+		const tables = [...sheet.element.querySelectorAll(".tab[data-tab=front] .spycraft-sums--table")].filter((table) => table.checkVisibility());
+		expect(tables.length, "saves and attacks").toBe(2);
+		// Saves over base attacks, as narrow as they go, the weapons over the armor beside them (p501).
+		const [saves, attacks] = [...tables].map((table) => table.getBoundingClientRect());
+		const [weapons, armor] = [".spycraft-weapons", ".spycraft-armor"].map((selector) => find(sheet, `.tab[data-tab=front] ${selector}`).closest(".spycraft-record__box").getBoundingClientRect());
+		expect(attacks.top, "attacks under saves").toBeGreaterThan(saves.bottom - 1);
+		expect(Math.round(attacks.left)).toBe(Math.round(saves.left));
+		expect(weapons.left, "weapons beside the saves").toBeGreaterThan(saves.right);
+		expect(Math.round(weapons.top), "level with the saves").toBe(Math.round(saves.top));
+		expect(armor.top, "armor under the weapons").toBeGreaterThan(weapons.bottom - 1);
+		expect(weapons.width / saves.width, "two thirds beside one").toBeGreaterThan(1.8);
+		for (const table of tables) {
+			const last = [...table.querySelectorAll(".spycraft-box")].at(-1).getBoundingClientRect();
+			expect(last.right, "the rows fit their third of the tab").toBeLessThan(table.getBoundingClientRect().right + 1);
+			const rows = table.querySelectorAll(".spycraft-sum:not(.spycraft-sum--head)");
+			expect(rows.length, "three saves or attacks").toBe(3);
+			expect(table.querySelectorAll(".spycraft-sum:not(.spycraft-sum--head) .spycraft-cell__caption").length, "no captions in the rows").toBe(0);
+			// Each caption sits over its column's boxes.
+			const captions = [...table.querySelectorAll(".spycraft-sum--head .spycraft-cell__caption")];
+			expect(captions.length).toBe(4);
+			const centre = (element) => { const box = element.getBoundingClientRect(); return box.left + box.width / 2; };
+			for (const row of rows) {
+				const boxes = [...row.querySelectorAll(".spycraft-box")];
+				boxes.forEach((box, index) => expect(Math.abs(centre(box) - centre(captions[index])), `column ${index}`).toBeLessThan(2));
+				// The captions wrap rather than spread the boxes apart.
+				boxes.forEach((box, index) => expect(captions[index].getBoundingClientRect().width, `caption ${index} about as wide as its box`).toBeLessThan(box.getBoundingClientRect().width + 6));
+			}
+		}
+		expectClean(find(sheet, ".tab[data-tab=front]"), "the Front");
+	});
+
+	it("shows the record sheet's logo in the header once the importer has drawn it", async () => {
+		const actor = await classicAgent();
+		const sheet = await renderSheet(actor);
+		expect(sheet.element.querySelector(".spycraft-header__logo"), "no logo before an import").toBeFalsy();
+		expect(find(sheet, ".spycraft-lines--record").classList.contains("spycraft-lines--logo")).toBe(false);
+		// Any picture stands in for the drawn logo; the open sheet redraws when the setting changes.
+		await redraw(sheet, () => setSetting("recordLogo", IMPORT_MACRO_IMG));
+		expect(find(sheet, ".spycraft-header__logo").getAttribute("src")).toBe(IMPORT_MACRO_IMG);
+		expect(find(sheet, ".spycraft-lines--record").classList.contains("spycraft-lines--logo")).toBe(true);
+	});
+
+	it("fills the Primary and Secondary Weapon boxes, with the rest after the armor", async () => {
+		const actor = await classicAgent();
+		await giveItems(actor, "weapons", ["Beretta 92, 9mm P", "Glock 17, 9mm P", "FN Browning High-Power, 9mm P"]);
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "front");
+		const slot = (key) => find(sheet, `.spycraft-weapons--${key} tbody.spycraft-weapon`).dataset.itemId;
+		// Nothing chosen: the first two weapons in sheet order, and the third under Other Weapons.
+		const [first, second, third] = weaponsOf(actor);
+		expect(slot("primary"), "first weapon is primary").toBe(first.id);
+		expect(slot("secondary"), "second weapon is secondary").toBe(second.id);
+		expect(find(sheet, `.spycraft-weapons--others [data-item-id="${third.id}"]`)).toBeTruthy();
+		// Each box has the book's two ammo slots: Ammo Type, Ammo Special and Shots twice.
+		expect(find(sheet, ".spycraft-weapons--primary").querySelectorAll(".spycraft-ammo-band__head").length).toBe(6);
+		expect(find(sheet, ".spycraft-weapons--primary .spycraft-ammo__shots input[data-item-field='system.shots']")).toBeTruthy();
+		// The armor box sits under both weapon boxes.
+		const armor = find(sheet, ".spycraft-armor").getBoundingClientRect();
+		expect(armor.top, "armor under the secondary weapon").toBeGreaterThan(find(sheet, ".spycraft-weapons--secondary").getBoundingClientRect().bottom - 1);
+
+		// Choosing the third weapon as primary moves the first down to secondary's place in the others.
+		await redraw(sheet, () => change(find(sheet, "select[name='system.gear.primaryWeapon']"), third.id));
+		expect(actor.system.gear.primaryWeapon).toBe(third.id);
+		expect(slot("primary"), "chosen primary").toBe(third.id);
+		expect(slot("secondary"), "secondary kept").toBe(second.id);
+		expect(find(sheet, `.spycraft-weapons--others [data-item-id="${first.id}"]`)).toBeTruthy();
+
+		// A chosen weapon that's gone gives its box back to the next in order.
+		await third.delete();
+		await waitFor(() => sheet.element.querySelector(`.spycraft-weapons--primary tbody[data-item-id="${first.id}"]`), { message: "the first weapon back in the primary box" });
+		expect(sheet.element.querySelector(".spycraft-weapons--others"), "no others left").toBeFalsy();
+	});
+
+	it("draws the record sheet's ink banners, and its blank Subplot cells and contact blocks", async () => {
+		const actor = await classicAgent();
+		await actor.createEmbeddedDocuments("Item", [
+			{ name: "Smoke double", type: "subplot", system: { kind: "mistakenIdentity" } },
+			{ name: "Smoke second", type: "subplot", system: { kind: "amnesia" } }
+		]);
+		const sheet = await renderSheet(actor);
+		const ink = (heading) => getComputedStyle(heading).backgroundColor !== "rgba(0, 0, 0, 0)";
+		expect(ink(find(sheet, ".tab[data-tab=front] .spycraft-panel > .spycraft-heading")), "an ink banner on the Front").toBe(true);
+		const back = await openTab(sheet, "back");
+		// Two Subplots still fill the record sheet's three rows of two cells (p502), the rest drawn blank, each with its
+		// Completed box in a cell of its own.
+		expect(back.querySelectorAll(".spycraft-subplots tbody tr")).toHaveLength(3);
+		expect(back.querySelectorAll(".spycraft-subplots__item")).toHaveLength(6);
+		expect(back.querySelectorAll("td.spycraft-subplots__done")).toHaveLength(6);
+		expect(back.querySelectorAll(".spycraft-subplots__item--blank")).toHaveLength(4);
+		// Contact #1–#3, drawn blank without contacts.
+		expect(back.querySelectorAll(".spycraft-contact--blank")).toHaveLength(3);
+		expectClean(back, "the Back");
+
+		stage("the picks window, styled as the Back");
+		await click(sheet, "[data-action=openGearPicks]");
+		const picks = await waitFor(() => Object.values(actor.apps).find((app) => app.constructor.name === "GearPicksApp" && app.rendered),
+			{ message: "the picks window" });
+		expect(picks.element.classList.contains("spycraft-agent-classic"), "the Classic sheet's class").toBe(true);
+		expect(ink(find(picks, ".spycraft-panel > .spycraft-heading")), "an ink banner in the window").toBe(true);
+		await picks.close();
+	});
+
+	// The harness runs the suite with the hidden setting at "modern", so each test puts it back.
 	it("opens agents in the style this browser picks, and switches open sheets", async () => {
 		const agent = await makeActor("agent");
 		try {
@@ -130,9 +368,8 @@ describe("classic-sheet", () => {
 			const classic = await renderSheet(agent);
 			expect(classic.constructor.name, "the sheet with Classic picked").toBe("ClassicAgentSheet");
 
-			stage("back to modern from the Settings page");
-			const settings = await openTab(classic, "settings");
-			change(find(settings, '[data-setting="agentSheet"]'), "modern");
+			stage("modern, through the hidden setting");
+			await setSetting("agentSheet", "modern");
 			const modern = await waitFor(() => agent.sheet?.rendered && agent.sheet.constructor.name === "ModernAgentSheet" && agent.sheet,
 				{ message: "the open sheet reopened as Modern" });
 			expect(classic.rendered, "the Classic sheet closed").toBe(false);
@@ -142,29 +379,33 @@ describe("classic-sheet", () => {
 			const own = await makeActor("agent", { flags: { core: { sheetClass: `${SYSTEM_ID}.ClassicAgentSheet` } } });
 			expect((await renderSheet(own)).constructor.name, "the agent's own pick").toBe("ClassicAgentSheet");
 		} finally {
-			await setSetting("agentSheet", "");
+			await setSetting("agentSheet", "modern");
 		}
 	});
 
-	it("follows the world's default sheet until this browser picks one", async () => {
+	it("opens Classic by default while Modern is on hold, even in a world that chose Modern", async () => {
 		const defaults = game.settings.get("core", "sheetClasses");
 		const agent = await makeActor("agent");
 		try {
-			stage("the GC makes Classic the world's default");
+			stage("no pick in this browser");
 			await setSetting("agentSheet", "");
-			await game.settings.set("core", "sheetClasses", foundry.utils.mergeObject(foundry.utils.deepClone(defaults),
-				{ Actor: { agent: `${SYSTEM_ID}.ClassicAgentSheet` } }));
-			await setSetting("agentSheet", "modern");
-			await setSetting("agentSheet", "");
-			expect((await renderSheet(agent)).constructor.name, "the world's default").toBe("ClassicAgentSheet");
+			expect((await renderSheet(agent)).constructor.name, "the registered default").toBe("ClassicAgentSheet");
 			await agent.sheet.close();
 
-			stage("this browser's own pick wins");
-			await setSetting("agentSheet", "modern");
-			expect((await renderSheet(agent)).constructor.name, "this browser's pick").toBe("ModernAgentSheet");
+			stage("Modern can't be picked or made the default");
+			const { sheetClasses, defaultClasses } = foundry.applications.apps.DocumentSheetConfig.getSheetClassesForSubType("Actor", "agent");
+			expect(Object.keys(sheetClasses), "Configure Sheet's choices").toEqual([`${SYSTEM_ID}.ClassicAgentSheet`]);
+			expect(Object.keys(defaultClasses), "the world default's choices").toEqual([`${SYSTEM_ID}.ClassicAgentSheet`]);
+
+			stage("a world that made Modern its default before");
+			await game.settings.set("core", "sheetClasses", foundry.utils.mergeObject(foundry.utils.deepClone(defaults),
+				{ Actor: { agent: `${SYSTEM_ID}.ModernAgentSheet` } }));
+			await setSetting("agentSheet", "classic");
+			await setSetting("agentSheet", "");
+			expect((await renderSheet(agent)).constructor.name, "the world's old default").toBe("ClassicAgentSheet");
 		} finally {
 			await game.settings.set("core", "sheetClasses", defaults);
-			await setSetting("agentSheet", "");
+			await setSetting("agentSheet", "modern");
 		}
 	});
 });

@@ -145,14 +145,18 @@ export function dossierLists(actor, subplots, contacts) {
 	while (cells.length < SUBPLOT_CELLS || cells.length % 2) cells.push(null);
 	const subplotRows = [];
 	for (let i = 0; i < cells.length; i += 2) subplotRows.push(cells.slice(i, i + 2));
+	const contactEntries = contacts.map(contactEntry);
 	return {
 		interestLine: t("spycraft.interests.sessionLine", {
 			left: interestsLeft(system.interestUses, system.interestLimit), limit: system.interestLimit, rate: INTEREST_STRESS_RATE
 		}),
+		// The Modern sheet lists only the Subplots and contacts there are; the Classic sheet draws the record sheet's grid and blocks.
+		subplots: subplotItems,
 		subplotRows,
 		contactLine: t("spycraft.contacts.allowanceLine", allowance),
 		contactsOver: allowance.over,
-		contactSlots: contactSlots(contacts)
+		contacts: contactEntries,
+		contactSlots: contactSlots(contactEntries)
 	};
 }
 
@@ -173,40 +177,52 @@ function personInRow(person) {
 }
 
 /**
+ * One contact: its grade, circle and standing, then a row per grade from
+ * acquaintance to partner holding the people the contact introduced at it.
+ * Without an item, a blank contact for the record sheet's empty blocks.
+ * @param {Item} [item]
+ * @param {number} slot Its place in sheet order, from 0.
+ * @returns {object}
+ */
+function contactEntry(item, slot) {
+	const system = item?.system;
+	const rows = CONTACT_GRADES.map((grade) => ({
+		label: gradeLabel(grade),
+		reached: Boolean(system) && gradeIndex(grade) <= gradeIndex(system.grade),
+		people: (system?.people ?? []).flatMap((person, index) => person.grade === grade ? [{
+			index,
+			label: personInRow(person),
+			tooltip: personLabel(person),
+			ready: person.summoned && !person.withdrawn,
+			done: person.summoned && person.withdrawn,
+			callable: !person.summoned && !system.unavailable && Boolean(person.kind)
+		}] : [])
+	}));
+	return {
+		number: slot + 1,
+		id: item?.id ?? "",
+		name: item?.name ?? "",
+		grade: system ? gradeLabel(system.grade) : "",
+		circle: system?.circle ? t(`spycraft.contacts.circles.${system.circle}`) : "",
+		status: system ? [
+			system.unavailable ? t(`spycraft.contacts.availability.${system.unavailable}`) : "",
+			system.dodging ? t("spycraft.contacts.dodgingLine", { count: system.dodging }) : ""
+		].filter(Boolean).join(" · ") : "",
+		rows,
+		// The Modern sheet lists them all together, each with their grade.
+		people: rows.flatMap((row) => row.people.map((person) => ({ ...person, grade: row.label })))
+	};
+}
+
+/**
  * The Contacts panel as the record sheet draws it (p502): numbered blocks,
- * each a Name row and a row per grade from acquaintance to partner holding
- * the person the contact introduced at that grade. Rows past the contact's
- * grade, and blocks with no contact, stand blank.
- * @param {Item[]} contacts In sheet order.
+ * each a Name row and a row per grade holding the person the contact
+ * introduced at that grade. Rows past the contact's grade, and blocks with no
+ * contact, stand blank.
+ * @param {object[]} entries The contacts' entries (contactEntry), in sheet order.
  * @returns {object[]}
  */
-function contactSlots(contacts) {
-	const count = Math.max(CONTACT_SLOTS, contacts.length);
-	return Array.from({ length: count }, (_, slot) => {
-		const item = contacts[slot];
-		const system = item?.system;
-		return {
-			number: slot + 1,
-			id: item?.id ?? "",
-			name: item?.name ?? "",
-			grade: system ? gradeLabel(system.grade) : "",
-			circle: system?.circle ? t(`spycraft.contacts.circles.${system.circle}`) : "",
-			status: system ? [
-				system.unavailable ? t(`spycraft.contacts.availability.${system.unavailable}`) : "",
-				system.dodging ? t("spycraft.contacts.dodgingLine", { count: system.dodging }) : ""
-			].filter(Boolean).join(" · ") : "",
-			rows: CONTACT_GRADES.map((grade) => ({
-				label: gradeLabel(grade),
-				reached: Boolean(system) && gradeIndex(grade) <= gradeIndex(system.grade),
-				people: (system?.people ?? []).flatMap((person, index) => person.grade === grade ? [{
-					index,
-					label: personInRow(person),
-					tooltip: personLabel(person),
-					ready: person.summoned && !person.withdrawn,
-					done: person.summoned && person.withdrawn,
-					callable: !person.summoned && !system.unavailable && Boolean(person.kind)
-				}] : [])
-			}))
-		};
-	});
+function contactSlots(entries) {
+	const count = Math.max(CONTACT_SLOTS, entries.length);
+	return Array.from({ length: count }, (_, slot) => entries[slot] ?? contactEntry(null, slot));
 }

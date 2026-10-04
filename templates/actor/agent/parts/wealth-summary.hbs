@@ -1,0 +1,8 @@
+{{!-- The Wealth heading's summary and the Liquidate button, on both agent sheets. --}}
+<span class="spycraft-muted {{#if (lt system.wealth.unspent 0)}}spycraft-hint--bad{{/if}}"{{#if system.wealth.liquidated}} data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}"{{/if}}>
+	{{localize "spycraft.agent.wealthSummary" total=system.wealth.total unspent=system.wealth.unspent}}{{#if system.wealth.liquidated}}, {{localize "spycraft.agent.liquidatedLine" count=system.wealth.liquidated}}{{/if}}
+</span>
+{{!-- Money raised in the field from the agent's own Wealth (p222), pinned to the banner's right end. --}}
+{{#if editable}}
+<a class="spycraft-icon" data-action="liquidateWealth" role="button" aria-label="{{localize 'spycraft.liquidate.button'}}" data-tooltip="{{localize 'spycraft.liquidate.hint'}}"><i class="fa-solid fa-sack-dollar" inert></i></a>
+{{/if}}

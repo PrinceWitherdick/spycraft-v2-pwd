@@ -157,6 +157,12 @@ export function drop(element, document) {
 	element.dispatchEvent(new DragEvent("drop", { dataTransfer: transfer, bubbles: true, cancelable: true }));
 }
 
+/** Bought scores that cost 34 of the 36 points (Table 1.1). */
+export const BUY = Object.freeze({ str: 14, dex: 14, con: 14, int: 12, wis: 12, cha: 10 });
+
+/** @param {Record<string, number>} scores @returns {object} Bought scores as the attributes' source data. */
+export const boughtAttributes = (scores) => Object.fromEntries(Object.entries(scores).map(([key, base]) => [key, { base, bonus: 0 }]));
+
 /** The warning keys an actor's data derives. */
 export const warningKeys = (actor) => actor.system.warnings.map((warning) => warning.key);
 

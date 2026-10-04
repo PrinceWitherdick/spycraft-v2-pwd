@@ -14,8 +14,8 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
  */
 export class GearPicksApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 	static DEFAULT_OPTIONS = {
-		// The agent sheet's class, so the panel looks as it does there.
-		classes: [SYSTEM_ID, "spycraft", "spycraft-agent", "spycraft-gear-picks-window"],
+		// The Classic agent sheet's classes, so the panel looks as it does on its Back.
+		classes: [SYSTEM_ID, "spycraft", "spycraft-agent", "spycraft-agent-classic", "spycraft-gear-picks-window"],
 		position: { width: 600, height: "auto" },
 		window: { icon: "fa-solid fa-list-check", resizable: true },
 		sheetConfig: false,

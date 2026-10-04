@@ -9,20 +9,30 @@ import { templatePath } from "../system-id.js";
 
 /** Shared partials by name, from templates/. */
 const PARTIALS = Object.freeze({
+	// The Classic sheet's Front: the record sheet's first page and its skills, and its Back's Wealth panel.
 	"spycraft-agent-skills": "actor/agent/skills.hbs",
-	// The Agent tab's record, vehicles and the Wealth tab's panel, which the Classic sheet's Front and Back draw too.
 	"spycraft-agent-record": "actor/agent/panels/record.hbs",
-	"spycraft-agent-vehicles": "actor/agent/panels/vehicles.hbs",
 	"spycraft-agent-wealth": "actor/agent/panels/wealth.hbs",
-	// The header, which the Classic sheet draws on its Front only.
+	// The Classic sheet's header, the record sheet's top lines, which it draws on its Front only.
 	"spycraft-agent-header": "actor/agent/header.hbs",
-	// The record sheet's column heads, ammo slots and vehicle boxes, which the Agent tab and the Classic sheet's
-	// Back both draw.
+	// The record sheet's column heads, ammo slots and vehicle boxes, on the Classic sheet's Front and Back.
 	"spycraft-col": "actor/agent/record/col.hbs",
 	"spycraft-ammo-band": "actor/agent/record/ammo-band.hbs",
-	"spycraft-shots": "actor/agent/record/shots.hbs",
 	"spycraft-vehicle": "actor/agent/record/vehicle.hbs",
 	"spycraft-vehicle-weapons": "actor/agent/record/vehicle-weapons.hbs",
+	// A weapon's shots out of its capacity, on both sheets.
+	"spycraft-shots": "actor/agent/record/shots.hbs",
+	// Pieces both agent sheets lay out their own way: the point buy, skill spending, Subplot tags, a contact's
+	// buttons, and the Wealth heading, Lifestyle and Possessions.
+	"spycraft-point-buy": "actor/agent/parts/point-buy.hbs",
+	"spycraft-skill-spending": "actor/agent/parts/skill-spending.hbs",
+	"spycraft-subplot-tags": "actor/agent/parts/subplot-tags.hbs",
+	"spycraft-contact-actions": "actor/agent/parts/contact-actions.hbs",
+	"spycraft-wealth-summary": "actor/agent/parts/wealth-summary.hbs",
+	"spycraft-lifestyle-facts": "actor/agent/parts/lifestyle-facts.hbs",
+	"spycraft-possession-items": "actor/agent/parts/possession-items.hbs",
+	// The Modern sheet's skills, focuses and fortes, on its Agent tab.
+	"spycraft-modern-skills": "actor/agent/modern/skills.hbs",
 	// The Career, Gear and Dossier tabs' panels, which the Classic sheet's Back lays out in two columns.
 	"spycraft-agent-classes": "actor/agent/panels/classes.hbs",
 	"spycraft-agent-levels": "actor/agent/panels/levels.hbs",
@@ -45,6 +55,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-attack-cell": "actor/attack-cell.hbs",
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",
+	// Vitality and wounds, in the Modern agent sheet's header and a special NPC's.
+	"spycraft-health-stats": "actor/health-stats.hbs",
 	"spycraft-injuries": "actor/injuries.hbs",
 	"spycraft-membership": "actor/membership.hbs",
 	"spycraft-notes": "actor/notes-editor.hbs",

@@ -192,9 +192,11 @@ The design is under "Character creation (M10)" in `docs/design/architecture.md`.
    (`builder.smoke.js`, `builder-review.smoke.js`).
 
 ## Record sheet pass (built; smoke-tested in Foundry)
-The agent sheet laid out against the record sheet (p501–502) again, and fitted to its default width:
+The agent sheet laid out against the record sheet (p501–502) again, and fitted to its default width.
+This is the Classic sheet's layout now (see "Modern sheet simplified" below):
 - The header in the record sheet's three columns: character, code and player name; first, second and
-  third class; Talent, Specialty and Base Speed. The Career Level, XP and Size make a fourth.
+  third class; Talent, Specialty and Base Speed. The record sheet's logo, once imported, makes a
+  fourth. XP is typed on the profile and Size set in the builder.
 - The attribute block cut to the record sheet's four columns, with the temporary pair shaded. The
   point buy folds away under it.
 - The record sheet's labels and captions on the statistics block, and "− Armor" on Defense.
@@ -203,6 +205,20 @@ The agent sheet laid out against the record sheet (p501–502) again, and fitted
 - The skills table with an Attribute Mod column. Focus rows read Known, Forte, then the focus, with
   the Cultures regions' notes (p125).
 - Wealth, Proficiencies, Feat Abilities and the Dossier's profile in the record sheet's order.
+
+## Modern sheet simplified (built; smoke-tested in Foundry)
+The Modern agent sheet keeps its tabs but drops the record sheet's look, which stays on the Classic
+sheet:
+- The plain style of the NPC sheet: headings over stat tiles and light tables, with no ink banners,
+  chips, boxed numbers or captioned lines.
+- A header of name, classes, origin and code name, with tiles for Vitality, Wounds, Defense and
+  action dice.
+- The derived totals as tiles with their roll buttons, each "total = parts" sum in its tooltip.
+- One weapons table in place of the Primary and Secondary Weapon boxes, each weapon's ammunition
+  under its name. Vehicles and their weapons in plain tables. Critical injuries on the Agent tab.
+- Only the Subplots and contacts the agent has, with no blank cells or blocks.
+- The record-sheet CSS scoped to the Classic sheet (`.spycraft-agent-classic`), which was checked
+  unchanged against a snapshot of its DOM and computed styles.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

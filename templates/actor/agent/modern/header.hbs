@@ -1,0 +1,42 @@
+<div class="spycraft-agent-top">
+	{{!-- Who the agent is, their classes and origin, and the numbers most used in play. --}}
+	<header class="spycraft-header">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<div class="spycraft-header__text">
+			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.agent.characterName'}}" autocomplete="off">
+			<p class="spycraft-header__type">
+				{{#if header.classLine}}{{header.classLine}}{{else}}{{localize "spycraft.agent.noClass"}}{{/if}} · {{localize "spycraft.agent.careerLevel"}} {{system.careerLevel}}{{#if talent}} · {{talent.name}}{{/if}}{{#if specialty}} · {{specialty.name}}{{/if}}
+				{{#if header.levelEarned}}<span class="spycraft-badge" data-tooltip="{{localize 'spycraft.agent.nextXp'}}: {{header.nextXp}}">{{localize "spycraft.agent.levelEarned"}}</span>{{/if}}
+			</p>
+			<input class="spycraft-header__codename" type="text" name="system.details.codeName" value="{{system.details.codeName}}" placeholder="{{localize 'spycraft.agent.details.codeName'}}" aria-label="{{localize 'spycraft.agent.details.codeName'}}" data-tooltip="{{localize 'spycraft.agent.details.codeName'}}" autocomplete="off">
+		</div>
+		<div class="spycraft-header__stats">
+			{{> spycraft-health-stats}}
+			<div class="spycraft-stat" data-tooltip="{{defense.tooltip}}">
+				<span class="spycraft-stat__label">{{defense.label}}</span>
+				<span class="spycraft-stat__value">{{defense.total}}</span>
+			</div>
+			<label class="spycraft-stat" data-tooltip="{{actionDice.hint}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.actionDice"}}</span>
+				<span class="spycraft-stat__value">
+					<input type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1">
+					<span class="spycraft-stat__of"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>/ {{actionDice.start}} · {{actionDice.die}}</span>
+				</span>
+			</label>
+		</div>
+	</header>
+	{{#if header.build}}
+	<p class="spycraft-build-offer">
+		<button type="button" class="spycraft-button" data-action="openBuilder" data-tooltip="{{localize 'spycraft.builder.buildHint'}}">
+			<i class="fa-solid fa-user-plus" inert></i> {{header.build}}
+		</button>
+	</p>
+	{{/if}}
+	{{#if header.warnings.length}}
+	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
+		{{#each header.warnings}}
+		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+</div>

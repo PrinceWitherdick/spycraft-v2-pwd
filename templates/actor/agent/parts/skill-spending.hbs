@@ -1,0 +1,25 @@
+{{!-- What spending a Career Level's skill points looks like (p66), on both agent sheets' skills. --}}
+{{#if skillSpending.hasLevels}}
+<div class="spycraft-skill-spending spycraft-edit-only">
+	<label data-tooltip="{{localize 'spycraft.agent.spendLevelHint'}}">
+		{{localize "spycraft.agent.spendLevel"}}
+		<select data-skill-level aria-label="{{localize 'spycraft.agent.spendLevel'}}">
+			{{selectOptions skillSpending.options selected=skillSpending.index valueAttr="value" labelAttr="label"}}
+		</select>
+	</label>
+	<span class="{{#if skillSpending.over}}spycraft-hint--bad{{/if}}">{{skillSpending.line}}</span>
+	{{!-- The ranks each level bought are changed in a walk through the levels, not on the sheet. --}}
+	{{#if editable}}
+	<button type="button" class="spycraft-button" data-action="respecRanks" data-tooltip="{{localize 'spycraft.respec.buttonHint'}}">
+		<i class="fa-solid fa-list-ol" inert></i> {{localize "spycraft.respec.button"}}
+	</button>
+	{{/if}}
+	{{#if skillSpending.canRespread}}{{#if editable}}
+	<button type="button" class="spycraft-button" data-action="respreadRanks" data-tooltip="{{localize 'spycraft.agent.respreadRanksHint'}}">
+		<i class="fa-solid fa-shuffle" inert></i> {{localize "spycraft.agent.respreadRanks"}}
+	</button>
+	{{/if}}{{/if}}
+</div>
+{{else}}
+<p class="spycraft-hint">{{localize "spycraft.agent.noSkillLevel"}}</p>
+{{/if}}

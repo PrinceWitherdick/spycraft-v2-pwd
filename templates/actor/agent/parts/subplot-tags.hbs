@@ -1,0 +1,8 @@
+{{!-- A Subplot's tags: the GC's toggle and raise, or whether it's active, and whether it failed (p55–61). --}}
+{{#if @root.dossier.isGM}}
+<a class="spycraft-tag{{#if active}} spycraft-tag--on{{/if}}" data-action="toggleSubplot" data-tooltip="{{localize 'spycraft.subplot.toggleHint'}}">{{#if active}}{{localize "spycraft.subplot.active"}}{{else}}{{localize "spycraft.subplot.inactive"}}{{/if}}</a>
+{{#if active}}<a class="spycraft-tag" data-action="raiseSubplot" data-tooltip="{{localize 'spycraft.subplot.raiseHint'}}">{{raiseLabel}}</a>{{/if}}
+{{else if showActive}}
+<span class="spycraft-tag spycraft-tag--on">{{localize "spycraft.subplot.active"}}</span>
+{{/if}}
+{{#if failed}}<span class="spycraft-tag">{{localize "spycraft.subplot.failed"}}</span>{{/if}}

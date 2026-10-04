@@ -1,0 +1,52 @@
+{{!-- The Wealth tab (p217–219): the Wealth spent on each statistic and what it buys, then the Lifestyle and the gear
+from Possessions or Lifestyle. --}}
+<section class="tab spycraft-tab {{tabs.wealth.cssClass}}" data-tab="wealth" data-group="primary">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.agent.wealth"}}
+			{{> spycraft-wealth-summary}}
+		</h2>
+		<div class="spycraft-stats">
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.total"}}</span>
+				<span class="spycraft-stat__value">{{system.wealth.total}}</span>
+			</div>
+			{{#each wealthStats}}
+			<label class="spycraft-stat">
+				<span class="spycraft-stat__label">{{label}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.wealth.{{key}}" value="{{value}}" min="1" max="10" step="1"></span>
+			</label>
+			{{/each}}
+			{{!-- For putting the count right by hand; Liquidate keeps it in play. Shown in edit mode. --}}
+			<label class="spycraft-stat spycraft-edit-only" data-tooltip="{{localize 'spycraft.agent.liquidatedHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.liquidated"}}</span>
+				<span class="spycraft-stat__value"><input type="number" name="system.wealth.liquidated" value="{{system.wealth.liquidated}}" min="0" step="1"></span>
+			</label>
+			<div class="spycraft-stat">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.missionCash"}}</span>
+				<span class="spycraft-stat__value">${{cashLabel}}</span>
+			</div>
+			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.agent.appearanceHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.agent.appearanceMod"}}</span>
+				<span class="spycraft-stat__value">{{appearanceLabel}}</span>
+			</div>
+		</div>
+	</section>
+
+	<div class="spycraft-pair">
+		<section class="spycraft-panel">
+			<h2 class="spycraft-heading">{{localize "spycraft.wealth.lifestyle"}}</h2>
+			<dl class="spycraft-facts">
+				{{> spycraft-lifestyle-facts}}
+			</dl>
+		</section>
+
+		<section class="spycraft-panel">
+			<h2 class="spycraft-heading">
+				{{localize "spycraft.wealth.possessions"}}
+				<span class="spycraft-muted">{{localize "spycraft.agent.possessions"}}: {{system.wealth.possessionPicks}}</span>
+			</h2>
+			{{> spycraft-possession-items}}
+		</section>
+	</div>
+</section>

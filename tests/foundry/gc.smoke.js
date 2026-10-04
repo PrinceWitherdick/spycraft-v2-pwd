@@ -297,12 +297,10 @@ describe("gc", () => {
 		expect(cardState(card).dc, "the Subplot's DC").toBeFinite();
 		const dossier = await waitFor(() => sheet.element.querySelector(".tab[data-tab=dossier].active"), { message: "the Dossier panel" });
 		expectClean(dossier, "the Dossier with Subplots");
-		// Two Subplots still fill the record sheet's three rows of two cells (p502), the rest drawn blank, each with its
-		// Completed box in a cell of its own.
-		expect(dossier.querySelectorAll(".spycraft-subplots tbody tr")).toHaveLength(3);
-		expect(dossier.querySelectorAll(".spycraft-subplots__item")).toHaveLength(6);
-		expect(dossier.querySelectorAll("td.spycraft-subplots__done")).toHaveLength(6);
-		expect(dossier.querySelectorAll(".spycraft-subplots__item--blank")).toHaveLength(4);
+		// Each Subplot listed once, with its Completed box; the record sheet's blank cells are the Classic sheet's
+		// (classic-sheet.smoke.js).
+		expect(dossier.querySelectorAll(".spycraft-subplots [data-item-id]")).toHaveLength(2);
+		expect(dossier.querySelectorAll(".spycraft-subplots [data-item-field='system.completed']")).toHaveLength(2);
 		await checkSheet(agent);
 		// Taking it back returns the die.
 		sheet.changeTab("dossier", "primary", { force: true });

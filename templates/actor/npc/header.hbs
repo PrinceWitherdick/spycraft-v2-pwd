@@ -13,20 +13,7 @@
 				<span class="spycraft-stat__value">{{system.xp.total}}</span>
 			</div>
 			{{#if system.special}}
-			<label class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.vitality"}}</span>
-				<span class="spycraft-stat__value">
-					<input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1">
-					<span class="spycraft-stat__of">/ {{system.vitality.max}}</span>
-				</span>
-			</label>
-			<label class="spycraft-stat">
-				<span class="spycraft-stat__label">{{localize "spycraft.agent.wounds"}}</span>
-				<span class="spycraft-stat__value">
-					<input type="number" name="system.wounds.value" value="{{system.wounds.value}}" step="1">
-					<span class="spycraft-stat__of">/ {{system.wounds.max}}</span>
-				</span>
-			</label>
+			{{> spycraft-health-stats}}
 			{{else}}
 			<div class="spycraft-stat">
 				<span class="spycraft-stat__label">{{localize "spycraft.npc.stats.damageSave"}}</span>

@@ -1,0 +1,9 @@
+{{!-- What the Lifestyle buys (p217–219), as a description list's terms and descriptions. --}}
+<dt>{{localize "spycraft.agent.housing"}}</dt>
+<dd>{{localize "spycraft.agent.housingValue" count=system.wealth.housing}}</dd>
+<dt>{{localize "spycraft.agent.vehicle"}}</dt>
+<dd>{{localize "spycraft.agent.vehicleValue" caliber=vehicleLabel}}</dd>
+{{#if system.wealth.alternatives}}
+<dt>{{localize "spycraft.agent.alternatives"}}</dt>
+<dd>{{localize "spycraft.agent.alternativesValue" count=system.wealth.alternatives}}</dd>
+{{/if}}

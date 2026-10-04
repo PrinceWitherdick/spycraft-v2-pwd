@@ -1,0 +1,10 @@
+{{!-- A contact person's buttons: direct them, or call them, or that they've withdrawn (p146). --}}
+<span class="spycraft-row-actions">
+	{{#if ready}}
+	<button type="button" data-action="directContact" data-index="{{index}}"{{#unless @root.editable}} disabled{{/unless}}><i class="fa-solid fa-handshake" inert></i> {{localize "spycraft.contacts.direct"}}</button>
+	{{else if done}}
+	<span class="spycraft-muted">{{localize "spycraft.contacts.withdrawn"}}</span>
+	{{else}}
+	<button type="button" data-action="callContact" data-index="{{index}}"{{#unless callable}} disabled{{else}}{{#unless @root.editable}} disabled{{/unless}}{{/unless}}><i class="fa-solid fa-phone" inert></i> {{localize "spycraft.contacts.call"}}</button>
+	{{/if}}
+</span>

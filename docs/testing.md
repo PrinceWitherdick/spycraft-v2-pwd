@@ -98,9 +98,12 @@ own, and keep helpers only one batch needs in that batch:
 
 Some things the suite can't judge. Check these in a real world after a big change:
 
-- **Layout:** the agent sheet against the record sheet (p501–502) in both light and dark themes,
-  plus the NPC, vehicle and organization sheets. Chat cards and windows shouldn't overflow at the
-  default sizes.
+- **Layout:** check each of these in both light and dark themes:
+  - the Classic agent sheet and its Gear Picks window against the record sheet (p501–502);
+  - the Modern agent sheet's plain tiles and tables, at its default width and at its narrowest;
+  - the NPC, vehicle and organization sheets.
+
+  Chat cards and windows shouldn't overflow at the default sizes.
 - **Drag and drop:**
   - a class, Talent, Specialty, feat and gear from the compendiums onto an agent;
   - an NPC onto the mission ledger;
