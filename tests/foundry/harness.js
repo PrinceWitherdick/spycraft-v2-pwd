@@ -258,6 +258,10 @@ export async function runTests({ grep = null } = {}) {
 	// Scrolling status text outlives a short test, and Foundry throws destroying it on the next scene.
 	const scrolling = game.settings.get("core", "scrollingStatusText");
 	if (scrolling) await game.settings.set("core", "scrollingStatusText", false);
+	// The suite was written on the Modern agent sheet, which is on hold but still works through its
+	// hidden setting (module/sheets/agent-sheet-style.js). The Classic sheet's tests pick their own.
+	const agentSheet = game.settings.get(SYSTEM_ID, "agentSheet");
+	await game.settings.set(SYSTEM_ID, "agentSheet", "modern");
 	const consoleError = console.error;
 	console.error = (...parts) => {
 		pageErrors.push(parts.map((part) => part?.stack ?? String(part)).join(" "));
@@ -274,6 +278,7 @@ export async function runTests({ grep = null } = {}) {
 		window.removeEventListener("unhandledrejection", onError);
 		console.error = consoleError;
 		if (scrolling) await game.settings.set("core", "scrollingStatusText", true);
+		await game.settings.set(SYSTEM_ID, "agentSheet", agentSheet);
 	}
 	return results;
 }

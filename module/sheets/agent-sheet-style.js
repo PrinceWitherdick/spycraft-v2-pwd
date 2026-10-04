@@ -5,11 +5,16 @@ import { ModernAgentSheet } from "./ModernAgentSheet.js";
 
 /**
  * Which agent sheet this browser opens, Modern or Classic. It's a client
- * setting, so each player picks their own, and it's offered on the GM
- * Toolkit's Settings page as well as in Foundry's settings window. Left at
- * its default it follows the world's default sheet, which the GC sets in
- * core's Configure Sheet. An agent given a sheet of its own from the sheet's
- * header keeps that sheet.
+ * setting, so each browser has its own. Left at its default it follows the
+ * world's default sheet, which the GC sets in core's Configure Sheet. An
+ * agent given a sheet of its own from the sheet's header keeps that sheet.
+ *
+ * The Modern sheet is on hold, so the setting is hidden: it isn't in
+ * Foundry's settings window or on the GC Toolkit's Settings page, and the
+ * world's default can't be Modern. The smoke suite still sets it to run on
+ * the Modern sheet. To bring Modern back, set `config: true` here, put the
+ * key back on the Settings page (module/rules/settings-tab.js), and register
+ * the sheet in spycraft.js as one that can be picked.
  */
 
 /** Client setting holding the style. */
@@ -30,7 +35,7 @@ export function registerAgentSheetSetting() {
 		name: "spycraft.settings.agentSheet.name",
 		hint: "spycraft.settings.agentSheet.hint",
 		scope: "client",
-		config: true,
+		config: false,
 		type: String,
 		choices: {
 			[WORLD_DEFAULT]: "spycraft.agent.sheets.worldDefault",
@@ -44,13 +49,14 @@ export function registerAgentSheetSetting() {
 
 /**
  * The sheet the world's default names: the one the GC chose in Configure
- * Sheet, or else the one registered as the default (Modern).
- * @param {Record<string, {cls: Function}>} sheets The agent sheets by id.
+ * Sheet, or else the one registered as the default (Classic). A world that
+ * chose Modern before it went on hold gets Classic.
+ * @param {Record<string, {cls: Function, canBeDefault: boolean}>} sheets The agent sheets by id.
  * @returns {Function}
  */
 function worldDefaultSheet(sheets) {
-	const chosen = game.settings.get("core", "sheetClasses")?.Actor?.agent;
-	return sheets[chosen]?.cls ?? ModernAgentSheet;
+	const chosen = sheets[game.settings.get("core", "sheetClasses")?.Actor?.agent];
+	return chosen?.canBeDefault ? chosen.cls : ClassicAgentSheet;
 }
 
 /**

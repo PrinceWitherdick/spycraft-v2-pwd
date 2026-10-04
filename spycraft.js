@@ -149,14 +149,18 @@ Hooks.once("init", () => {
 	};
 
 	const { DocumentSheetConfig } = foundry.applications.apps;
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernAgentSheet, {
-		types: ["agent"],
-		makeDefault: true,
-		label: "spycraft.agent.sheets.modern"
-	});
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicAgentSheet, {
 		types: ["agent"],
+		makeDefault: true,
 		label: "spycraft.agent.sheets.classic"
+	});
+	// The Modern sheet is on hold: registered so its code keeps working, but kept out of Configure
+	// Sheet. Only the hidden agentSheet setting opens it (module/sheets/agent-sheet-style.js).
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ModernAgentSheet, {
+		types: ["agent"],
+		canBeDefault: false,
+		canConfigure: false,
+		label: "spycraft.agent.sheets.modern"
 	});
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
@@ -172,7 +176,7 @@ Hooks.once("init", () => {
 	});
 
 	registerSettings();
-	// Each browser picks the Modern or Classic agent sheet (module/sheets/agent-sheet-style.js).
+	// Which agent sheet this browser opens, hidden while the Modern sheet is on hold (module/sheets/agent-sheet-style.js).
 	registerAgentSheetSetting();
 	registerDice();
 	registerStatusEffects();

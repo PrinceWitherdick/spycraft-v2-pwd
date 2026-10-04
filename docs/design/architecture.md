@@ -20,28 +20,62 @@ The system id appears in `module/system-id.js` only. ESLint rejects it anywhere 
 **The agent sheet comes in layouts.** `module/sheets/AgentSheet.js` isn't registered. It holds what
 every layout shares: the context, the actions, the edit switch, the form handling, the size and the
 `spycraft-agent` CSS class. Each layout is a subclass that sets its own `PARTS` and `TABS`:
-- `ModernAgentSheet` is the default. It uses the system's own tabs (Main, Career, Gear, Wealth, Dossier,
-  Notes) and the templates in `templates/actor/agent/`.
-- `ClassicAgentSheet` follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
+- `ModernAgentSheet` is on hold (see below). It uses the system's own tabs (Agent, Career, Gear, Wealth,
+  Dossier, Notes) in the plain style of the NPC sheet: headings over stat tiles, light tables and
+  lists. Its templates are in `templates/actor/agent/modern/`:
+  - the header has the portrait, name, a line of classes and origin, the code name, and tiles for
+    Vitality, Wounds, Defense and action dice;
+  - the Agent tab has tiles for the attributes, then for Initiative, Speed, subdual and stress, then
+    for the saves, base attacks and checks, each with its roll button. Each derived total's
+    "total = parts" sum is in its tile's tooltip (`breakdown` in the context). The Class Abilities
+    sit in a third column beside the attributes, saves, checks and base attacks, and scroll past
+    their height (under them in a narrow window);
+  - after the tiles come one table of the agent's weapons, each with its ammunition under its name,
+    then the armor worn, the vehicles and their weapons, conditions and critical injuries, and the
+    skills, focuses and fortes (`modern/skills.hbs`);
+  - the Career and Gear tabs draw the shared panels below as they are;
+  - the Wealth and Dossier tabs list only what the agent has. There are no blank Subplot cells or
+    contact blocks (`subplots` and `contacts` in `dossier-context.js`, beside the Classic sheet's padded
+    `subplotRows` and `contactSlots`).
+- `ClassicAgentSheet` is the default. It follows the book's record sheet (p501–502). It has Front and Back tabs, Notes, and
   the GC Toolkit's Settings page, which it gets through `SettingsTabMixin`. Its templates are in
-  `templates/actor/agent/classic/`. It has no header part: the header is the record sheet's top lines, so
-  only the Front draws it, above the Agent tab's record (`panels/record.hbs`). The Modern Agent tab passes
-  its vehicles (`panels/vehicles.hbs`) into the record as a partial block, and the Front passes none. The
-  Back lays out the Career, Gear and Dossier tabs' panels (`templates/actor/agent/panels/`) in the record
-  sheet's two columns, each stacked on its own. The profile, Interests, Subplots, Contacts, Mission Gear and
-  Carrying Capacity go on the left. The proficiencies, Class Abilities, Feat Abilities, the Wealth panel,
-  and the Vehicle and Vehicle Weapon boxes (`templates/actor/agent/record/`) go on the right. The
-  Organization, classes, levels, origin, Reserve, Common Items, Possessions and inventory aren't on the
-  Classic sheet, and the Gear Picks open in a window of their own (see "On the sheet" under gear). These are all registered as partials in `actor-sheets.js`; no tab is drawn inside
-  another. Its own `spycraft-agent-classic` class sits beside the `spycraft-agent` class every layout has.
+  `templates/actor/agent/classic/`.
+  - It has no header part. The header is the record sheet's top lines (`agent/header.hbs`, with the
+    imported logo), so only the Front draws it, above the record (`panels/record.hbs`, the statistics
+    as "total = parts" rows, the Primary and Secondary Weapon boxes, and `agent/skills.hbs`).
+  - The Back lays out the Career, Gear and Dossier panels (`templates/actor/agent/panels/`) in the record
+    sheet's two columns, each stacked on its own.
+    - Left: the profile, Interests, Subplots, Contacts, Mission Gear and Carrying Capacity.
+    - Right: the proficiencies, Class Abilities, Feat Abilities, the Wealth panel, and the Vehicle and
+      Vehicle Weapon boxes (`templates/actor/agent/record/`).
+  - The Organization, classes, levels, origin, Reserve, Common Items, Possessions and inventory aren't on
+    the Classic sheet. The Gear Picks open in a window of their own (see "On the sheet" under gear).
+  - Its own `spycraft-agent-classic` class sits beside the `spycraft-agent` class every layout has.
 
-Each browser picks its layout with the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`),
-which is on the GC Toolkit's Settings page under "This browser" and in Foundry's settings window. It
-defaults to "World default", which follows the sheet the GC set as the world's default in core's
-Configure Sheet (Modern if none). At ready, and whenever it changes, the chosen layout is marked as
-the agents' default, and any open agent sheet reopens in it. A player who picks Modern or Classic
-overrides the world's default in their own browser only. An agent given a sheet of its own from its
+The panels are registered as partials in `actor-sheets.js`, and no tab is drawn inside another.
+
+The CSS has three scopes:
+- `.spycraft-agent` holds what both layouts share: the window, the tab rail, the edit switch, inline
+  fields, ticks and lists.
+- `.spycraft-agent-classic` holds the record-sheet look: ink banners, chips, boxed numbers,
+  underlined lines with captions, and the record's grid. It's on the Classic sheet and on its Gear
+  Picks window (`GearPicksApp`).
+- `.spycraft-agent-modern` holds the Modern sheet's few rules of its own. Otherwise it takes the plain
+  shared styles the NPC sheet uses.
+
+Each browser's layout comes from the `agentSheet` client setting (`module/sheets/agent-sheet-style.js`).
+It defaults to "World default", which follows the sheet the GC set as the world's default in core's
+Configure Sheet (Classic if none). At ready, and whenever it changes, the chosen layout is marked as
+the agents' default, and any open agent sheet reopens in it. An agent given a sheet of its own from its
 Sheet Configuration keeps that sheet.
+
+**The Modern sheet is on hold.** It's still registered, but with `canConfigure` and `canBeDefault` off,
+so Configure Sheet doesn't offer it and a world that chose it before gets Classic. The `agentSheet`
+setting is hidden (`config: false`, and not on the GC Toolkit's Settings page), so nobody can pick
+Modern. The smoke harness sets the setting to `modern` for the run, because most of the suite was
+written on the Modern sheet. To bring Modern back, register it as one that can be picked, set the
+setting's `config: true`, and put `agentSheet` back in the Settings page's "This browser" group
+(`module/rules/settings-tab.js`).
 
 **Windows reopen after a reload** (`module/sheets/restore-open-sheets.js`, ported from
 `mythic-bastionland-pwd`). Every actor, item and journal sheet a user has open is saved to a
