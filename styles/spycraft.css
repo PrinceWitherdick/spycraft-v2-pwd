@@ -3467,7 +3467,7 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	color: var(--color-level-success, #2e7d32);
 }
 
-.spycraft-fluid-press {
+.spycraft-fluid-icon {
 	color: var(--color-level-warning, #d68b00);
 }
 
@@ -5306,4 +5306,69 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 
 .spycraft-respec .spycraft-respec__buttons button {
 	flex: 1;
+}
+
+/* ---------- Combat rounds: actions, Initiative actions, surprise ---------- */
+
+.spycraft-fluid-app .spycraft-fluid__budget {
+	justify-content: space-between;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pips {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip {
+	flex: none;
+	width: 0.9rem;
+	height: 0.9rem;
+	min-height: 0;
+	padding: 0;
+	border: 2px solid var(--color-border, #7a7971);
+	border-radius: 50%;
+	background: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip--spent {
+	background: transparent;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip--extra {
+	border-style: dashed;
+}
+
+.spycraft-fluid-app .spycraft-fluid__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__buttons button {
+	flex: 1 1 45%;
+	font-size: 0.85rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__joint {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__joint summary {
+	cursor: pointer;
+}
+
+.spycraft-fluid-actions {
+	margin-left: 0.15rem;
+	letter-spacing: 0.05rem;
+	color: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-choose-many {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	max-height: 20rem;
+	overflow-y: auto;
 }

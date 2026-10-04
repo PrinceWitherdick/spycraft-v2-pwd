@@ -28,6 +28,7 @@ import { registerConflicts, startConflict } from "./module/actions/conflict.js";
 import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
+import { registerCombatActions } from "./module/actions/combat-actions.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { rollSave } from "./module/actions/save.js";
@@ -187,6 +188,7 @@ Hooks.once("init", () => {
 	registerAreas();
 	registerHazards();
 	registerInitiative();
+	registerCombatActions();
 	registerFluidInitiativeApp();
 	registerAgentBuilder();
 	registerBuilderLaunch();

@@ -9,6 +9,7 @@ import { rollAttack } from "../../module/actions/attack.js";
 import { addStatus, hasCondition } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
 import { advanceHazards, startFire } from "../../module/actions/hazards.js";
+import { initiativeGroups } from "../../module/actions/combat-actions.js";
 import { addFluid } from "../../module/actions/initiative.js";
 import { SpycraftCombatTracker } from "../../module/apps/CombatTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -123,8 +124,11 @@ describe("combat", () => {
 		await combat.startCombat();
 		const combatant = combatantFor(combat, agentToken);
 		const app = await openFluid(combat, combatant);
-		await click(app.element, "[data-action=event][data-event=aim]");
+		// Aim is a half action at the target (the NPC, targeted by battlefield()): +1 to the count (p356).
+		await click(app.element, "[data-action=aim]");
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "aim"), { message: "Aim to be pending" });
+		await waitFor(() => combatant.system.aimTarget === npcToken.actor.uuid, { message: "aimed at the NPC" });
+		expect(combatant.system.spent, "a half action spent").toBe(1);
 		// The tracker shows the pending change on the combatant's row.
 		await waitFor(() => ui.combat.element?.querySelector(`li.combatant[data-combatant-id="${combatant.id}"] .spycraft-fluid-badge`)?.textContent.includes("+1"),
 			{ message: "the tracker's +1 badge" });
@@ -132,19 +136,41 @@ describe("combat", () => {
 		await combat.nextRound();
 		await waitFor(() => combatant.initiative === 21, { message: "the count to take the +1" });
 		expect(combatant.system.pendingEntries).toHaveLength(0);
+		expect(combatant.system.spent, "the round's actions start afresh").toBe(0);
 		expect(combat.round).toBe(2);
 	});
 
-	it("Press, Delay, Ready and Regroup from the window", async () => {
-		const { agentToken, npcToken, agent } = await battlefield();
+	it("Aim ends once its target has moved more than 5 ft., however many steps that takes (p356)", async () => {
+		const { agentToken, npcToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const combatant = combatantFor(combat, agentToken);
+		const app = await openFluid(combat, combatant);
+		await click(app.element, "[data-action=aim]");
+		await waitFor(() => combatant.system.aimTarget === npcToken.actor.uuid, { message: "aimed at the NPC" });
+		const start = canvas.grid.getOffset(npcToken.center);
+		const step = (columns) => {
+			const point = canvas.grid.getTopLeftPoint({ i: start.i, j: start.j + columns });
+			return npcToken.document.move([{ x: point.x, y: point.y }]);
+		};
+		await step(1);
+		await waitFor(() => combatant.system.aimMoved === canvas.grid.distance, { message: "the first step to count" });
+		expect(combatant.system.aimTarget, "a 5-ft. step keeps the Aim").toBe(npcToken.actor.uuid);
+		await step(2);
+		await waitFor(() => combatant.system.aimTarget === "", { message: "a second step to end the Aim" });
+	});
+
+	it("Press and Delay from the window", async () => {
+		const { agentToken, npcToken } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [40, 10]);
 		await combat.startCombat();
 		const combatant = combatantFor(combat, agentToken);
 		const app = await openFluid(combat, combatant);
-		// Press: 20 off a count of 25 or more, once a round.
+		// Press: 20 off a count of 25 or more, once a round, for a half action more.
 		await click(app.element, "[data-action=press]:not([disabled])");
 		await waitFor(() => combatant.initiative === 20 && combatant.system.pressed, { message: "Press to take 20" });
 		await waitFor(() => app.element.querySelector("[data-action=press]")?.disabled, { message: "Press to grey out" });
+		await waitFor(() => app.element.querySelectorAll(".spycraft-fluid__pip").length === 3, { message: "a third half action" });
 		// Delay to a lower count; it's still this combatant's turn.
 		const delayTo = 18;
 		await waitFor(() => app.element.querySelector("[name=delayTo]"), { message: "the Delay field" });
@@ -152,18 +178,268 @@ describe("combat", () => {
 		await click(app.element, "[data-action=delay]");
 		await waitFor(() => combatant.initiative === delayTo, { message: "Delay to move the count" });
 		expect(combatant.system.delayed).toBe(2);
-		// Ready at a lower count waits for the round's end.
-		app.element.querySelector("[name=readyAt]").value = "12";
+		expect(combat.combatant.id, "still this combatant's turn").toBe(combatant.id);
+		await combat.nextRound();
+		await waitFor(() => combat.round === 2 && combatant.system.pressed === false, { message: "the round to end" });
+	});
+
+	it("a Ready action waits for its trigger and drops the count to it", async () => {
+		const { agentToken, npcToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const combatant = combatantFor(combat, agentToken);
+		const app = await openFluid(combat, combatant);
 		await click(app.element, "[data-action=ready]");
-		await waitFor(() => combatant.system.readyAt === 12, { message: "Ready to note its count" });
-		// Regroup: 5 + the Int bonus.
+		await waitFor(() => combatant.system.readyRound === 1, { message: "the Ready action" });
+		expect(combatant.system.spent, "a full action").toBe(2);
+		// The trigger comes on the NPC's count, 10 (p361).
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.tokenId === npcToken.id, { message: "the NPC's turn" });
+		await click(app.element, "[data-action=trigger]");
+		await waitFor(() => combatant.system.readyAt === 10, { message: "the trigger's count" });
+		await combat.nextRound();
+		await waitFor(() => combatant.initiative === 10, { message: "the new round to start from the trigger's count" });
+		expect(combatant.system.readyAt).toBe(null);
+		expect(combatant.system.readyRound).toBe(null);
+	});
+
+	it("Regroup takes the round, and only with no conditions", async () => {
+		const { agentToken, npcToken, agent } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const combatant = combatantFor(combat, agentToken);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "the agent's turn to start" });
+		const app = await openFluid(combat, combatant);
+		await addStatus(agent, "sickened");
+		await click(app.element, "[data-action=regroup]");
+		expect(combatant.system.pendingEntries.some((entry) => entry.event === "regroup"), "refused while sickened").toBe(false);
+		await agent.toggleStatusEffect("sickened", { active: false });
 		await click(app.element, "[data-action=regroup]");
 		const gain = 5 + Math.max(0, agent.system.attributes.int.mod);
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "regroup" && entry.value === gain), { message: "Regroup to be pending" });
+		expect(combatant.system.spent, "the whole round").toBe(2);
 		await combat.nextRound();
-		await waitFor(() => combatant.initiative === 12 + gain, { message: "the new round to start from the Ready count plus Regroup" });
-		expect(combatant.system.pressed).toBe(false);
-		expect(combatant.system.readyAt).toBe(null);
+		await waitFor(() => combatant.initiative === 20 + gain, { message: "the count to rise" });
+	});
+
+	it("the round's end takes reeling off whoever went last, though the order changes", async () => {
+		const { agentToken, npcToken, agent } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [5, 20]);
+		await combat.startCombat();
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.tokenId === agentToken.id, { message: "the agent's turn, last" });
+		await addStatus(agent, "reeling");
+		// The new counts put the agent first: its turn must still be the one that ends.
+		await addFluid(agent, "other", 10, "smoke test", { combatant: combatantFor(combat, agentToken) });
+		await addFluid(npcToken.actor, "other", -10, "smoke test", { combatant: combatantFor(combat, npcToken) });
+		await combat.nextRound();
+		await waitFor(() => combat.round === 2, { message: "the next round" });
+		await waitFor(() => !agent.statuses.has("reeling"), { message: "the agent's reeling to end with its turn" });
+		expect(combat.turns[0].tokenId, "the agent first now").toBe(agentToken.id);
+	});
+
+	it("a surprise round lets only those who won it act", async () => {
+		const { agentToken, npcToken, npc } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [10, 20]);
+		await combat.setFlag(SYSTEM_ID, "surprise", [combatantFor(combat, agentToken).id]);
+		await combat.startCombat();
+		await waitFor(() => combat.combatant?.tokenId === agentToken.id, { message: "the agent, who won it, to act first" });
+		expect(combat.isSurpriseRound).toBe(true);
+		// The NPC, first in the order but surprised, never had a turn start, so it's still flat-footed.
+		expect(npc.statuses.has("flatFooted"), "the surprised NPC flat-footed").toBe(true);
+		await ui.combat.render({ force: true });
+		await waitFor(() => ui.combat.element?.querySelector(".encounter-title")?.textContent.includes(game.i18n.localize("spycraft.combat.surpriseRound")),
+			{ message: "the tracker to say so" });
+		await combat.nextTurn();
+		await waitFor(() => combat.round === 2, { message: "the NPC to be passed over into round 2" });
+		expect(combat.isSurpriseRound).toBe(false);
+	});
+
+	it("a hit ends the target's flat-footedness, and an attack spends a half action", async () => {
+		// A standard NPC, which can't answer with a stand off.
+		const { agentToken, npcToken, agent, npc, rifle } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		await waitFor(() => npc.statuses.has("flatFooted"), { message: "the NPC flat-footed" });
+		const card = await withDice(everyDie(19), () => attackFromSheet(agent, rifle));
+		expect(cardOutcome(cardState(card)).success, "a hit").toBe(true);
+		await waitFor(() => !npc.statuses.has("flatFooted"), { message: "the hit to end it (p344)" });
+		await waitFor(() => combatantFor(combat, agentToken).system.spent === 1, { message: "a Standard Attack's half action" });
+	});
+
+	it("a count of 50 or more makes Press come first", async () => {
+		const { agentToken, npcToken, agent, rifle } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [55, 10]);
+		await combat.startCombat();
+		const combatant = combatantFor(combat, agentToken);
+		await combatant.update({ "system.mustPress": true });
+		const count = game.messages.size;
+		await rollAttack(agent, { weapon: rifle.id });
+		expect(messagesSince(count).some((message) => cardState(message)?.attack), "no attack before the Press").toBe(false);
+		const app = await openFluid(combat, combatant);
+		await click(app.element, "[data-action=press]:not([disabled])");
+		await waitFor(() => !combatant.system.mustPress, { message: "the Press" });
+	});
+
+	it("starting a fight with no counts asks to roll them first", async () => {
+		const { agentToken, npcToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken]);
+		const count = game.messages.size;
+		// The dialog's default is to roll for them and start.
+		await combat.startCombat();
+		await waitFor(() => combat.started, { message: "the fight to start" });
+		expect(combat.combatants.every((combatant) => Number.isFinite(combatant.initiative)), "everyone with a count").toBe(true);
+		expect(messagesSince(count).filter((message) => cardState(message)?.initiative)).toHaveLength(2);
+		expect(combat.combatant.id, "the highest count first").toBe(combat.turns[0].id);
+	});
+
+	it("one Initiative check for a group of opponents", async () => {
+		stage("the agent and two NPCs");
+		const agent = await agentWithGear();
+		const thugs = [await importFromPack("npcs", "Thug"), await importFromPack("npcs", "Thug")];
+		await viewScene([
+			{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			...thugs.map((actor) => ({ actor, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }))
+		]);
+		const tokens = canvas.tokens.placeables;
+		const combat = await fight(tokens);
+		const count = game.messages.size;
+		const groups = initiativeGroups(combat, "all");
+		expect(groups, "one group of the two NPCs").toHaveLength(1);
+		expect(groups[0]).toHaveLength(2);
+		await combat.rollGroupInitiative(groups);
+		const [a, b] = groups[0];
+		await waitFor(() => Number.isFinite(a.initiative) && a.initiative === b.initiative, { message: "one count for both" });
+		const cards = messagesSince(count).filter((message) => cardState(message)?.initiative);
+		expect(cards, "one card").toHaveLength(1);
+		expect(cardState(cards[0]).initiative.group).toHaveLength(2);
+	});
+
+	it("a Diversion is a contest that drops the loser's count, once a round", async () => {
+		const { agentToken, npcToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const agentCombatant = combatantFor(combat, agentToken);
+		const npcCombatant = combatantFor(combat, npcToken);
+		const app = await openFluid(combat, agentCombatant);
+		const count = game.messages.size;
+		await click(app.element, "[data-action=diversion]");
+		const contest = await newMessage(count, (message) => flagOf(message, "contest")?.kind === "diversion", "the Diversion card");
+		expect(agentCombatant.system.spent, "a half action").toBe(1);
+		// The dice stay fixed until each side's check has posted.
+		const linked = () => messagesSince(count).filter((message) => cardState(message)?.contest?.message === contest.id).length;
+		await withDice(everyDie(19), async () => {
+			await clickCard(contest, "[data-contest-action=roll][data-side=a]");
+			await waitFor(() => linked() === 1, { message: "the Bluff check" });
+		});
+		await withDice(everyDie(2), async () => {
+			await clickCard(contest, "[data-contest-action=roll][data-side=b]");
+			await waitFor(() => linked() === 2, { message: "the Sense Motive check" });
+		});
+		await clickCard(contest, "[data-contest-action=resolve]");
+		await waitFor(() => flagOf(game.messages.get(contest.id), "contest").over, { message: "the Diversion to resolve" });
+		await waitFor(() => npcCombatant.system.pendingEntries.some((entry) => entry.event === "diversion" && entry.value <= -2), { message: "the NPC's count to drop" });
+		expect(npcCombatant.system.divertedRound).toBe(1);
+		// A second Diversion against the same target this round is refused.
+		const before = game.messages.size;
+		await click(app.element, "[data-action=diversion]");
+		expect(messagesSince(before).some((message) => flagOf(message, "contest")), "no second Diversion").toBe(false);
+	});
+
+	it("a Joint Action puts its teammates on the leader's count next round", async () => {
+		stage("the agent, a friendly NPC and a hostile one");
+		const agent = await agentWithGear();
+		const friend = await importFromPack("npcs", "Thug");
+		const foe = await importFromPack("npcs", "Thug");
+		await viewScene([
+			{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: friend, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
+			{ actor: foe, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
+		]);
+		const [agentToken, friendToken, foeToken] = [agent, friend, foe].map((actor) => tokenOf(actor));
+		const combat = await fight([agentToken, friendToken, foeToken], [25, 5, 15]);
+		await combat.startCombat();
+		const leader = combatantFor(combat, agentToken);
+		const member = combatantFor(combat, friendToken);
+		const app = await openFluid(combat, leader);
+		await click(app.element, "summary");
+		app.element.querySelector(`[name=jointMember][value="${member.id}"]`).checked = true;
+		const count = game.messages.size;
+		// A natural 19 makes DC 10; the dice stay fixed until the check posts.
+		await withDice(everyDie(19), async () => {
+			await click(app.element, "[data-action=joint]");
+			await newMessage(count, (message) => cardState(message)?.jointAction, "the Tactics check");
+		});
+		await waitFor(() => member.system.jointLeader === leader.id && member.system.jointRound === 2, { message: "the teammate to join" });
+		await combat.nextRound();
+		await waitFor(() => combat.round === 2, { message: "round 2" });
+		const order = combat.turns.map((entry) => entry.id);
+		expect(order.indexOf(member.id), "right after the leader").toBe(order.indexOf(leader.id) + 1);
+		await combat.nextRound();
+		await waitFor(() => combat.round === 3 && !member.system.jointLeader, { message: "the Joint Action to end with its round" });
+	});
+
+	it("Refresh heals at the next count unless an attack comes first", async () => {
+		const { agentToken, npcToken, agent } = await battlefield();
+		await applyDamage(agent, { amounts: [6], types: ["lethal"], ignoreDr: true, silent: true });
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const combatant = combatantFor(combat, agentToken);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "the agent's turn" });
+		const app = await openFluid(combat, combatant);
+		await click(app.element, "[data-action=refresh]");
+		await waitFor(() => combatant.system.refreshRound === 1, { message: "the Refresh" });
+		const count = game.messages.size;
+		await combat.nextRound();
+		const card = await newMessage(count, (message) => flagOf(message, "refresh"), "the Refresh card");
+		const vitality = agent.system.vitality.value;
+		await clickCard(card, "[data-refresh-action=vitality]");
+		await waitFor(() => agent.system.vitality.value > vitality, { message: "vitality to rise" });
+	});
+
+	it("a hit on cover rolls damage the cover saves against (p347)", async () => {
+		await setSetting("threatLevel", 10);
+		const { agent, npc, rifle } = await battlefield();
+		// Total cover: even a hit has to get through it first.
+		const card = await withDice(everyDie(19), () => attackFromSheet(agent, rifle, { cover: 4 }));
+		const state = cardState(card);
+		expect(state.attack.target.cover).toBe(8);
+		const count = game.messages.size;
+		await clickCard(card, "[data-check-action=damage]");
+		const damage = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
+		expect(flagOf(damage, "damage").cover).toEqual({ total: true });
+		fillNext({ bonus: -50 });
+		await clickCard(damage, "[data-damage-action=cover]");
+		await newMessage(count + 1, (message) => message.content.includes(game.i18n.localize("spycraft.damage.coverTitle")), "the cover's report");
+		// With a save bonus that low, every shot gets through.
+		await waitFor(() => flagOf(game.messages.get(damage.id), "damage").applied.length === 1, { message: "the damage to reach the NPC" });
+		expect(npc).toBeTruthy();
+	});
+
+	it("a condition gained again lasts the longer of the two times (p342)", async () => {
+		const { agentToken, npcToken, agent } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await combat.startCombat();
+		const stunned = () => agent.effects.filter((effect) => effect.statuses.has("stunned"));
+		await addStatus(agent, "stunned", { rounds: 1 });
+		const first = stunned()[0].id;
+		await addStatus(agent, "stunned", { rounds: 4 });
+		expect(stunned(), "one stunned effect").toHaveLength(1);
+		expect(stunned()[0].id, "lengthened in place, not taken off and put back").toBe(first);
+		expect(stunned()[0].duration.value, "the longer one").toBe(4);
+		await addStatus(agent, "stunned", { rounds: 2 });
+		expect(stunned()[0].duration.value, "a shorter one changes nothing").toBe(4);
+	});
+
+	it("dying outside a fight still rolls each round", async () => {
+		const agent = await agentWithGear();
+		const count = game.messages.size;
+		await applyDamage(agent, { amounts: [agent.system.vitality.value + agent.system.wounds.value + 2], types: ["lethal"], ignoreDr: true, silent: true });
+		await waitFor(() => agent.statuses.has("dying"), { message: "the agent dying" });
+		const card = await newMessage(count, (message) => flagOf(message, "dying"), "the dying card");
+		const wounds = agent.system.wounds.value;
+		await clickCard(card, "[data-dying-action=roll]");
+		await waitFor(() => agent.system.wounds.value !== wounds, { message: "a wound lost, or stabilized at 0" });
 	});
 
 	it("a count at 0 or less reels at the end of the round", async () => {

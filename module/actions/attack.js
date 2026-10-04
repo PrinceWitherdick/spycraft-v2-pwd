@@ -1,12 +1,13 @@
 import { postNote } from "../chat/cards.js";
-import { cardState, postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { cardState, commitCheckChange, postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { ammoAp, blankFraction, fireShots, matchGradeBonus, rockSalt, scaledIncrement, shotDamage } from "../rules/ammo.js";
 import { combatProfile } from "../rules/character.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { cardOutcome, coverHitOf } from "../rules/check-card.js";
 import {
+	ACTIONS,
 	ATTACK_ACTIONS,
 	ATTACK_TRICKS,
 	AUTOFIRE,
@@ -15,6 +16,12 @@ import {
 	SQUARE_DEFENSE,
 	STRAFE,
 	assembleAttack,
+	criticalEffectDice,
+	dispositionSide,
+	laserDamage,
+	opposedSides,
+	squaresApart,
+	standsOpposite,
 	attackDefense,
 	attackKind,
 	attributeDamage,
@@ -36,16 +43,18 @@ import {
 	rangePenalty,
 	recoilPenalty,
 	shotsUsed,
+	sightDefense,
 	strafeHits,
 	strengthToDamage,
 	threatCost,
+	totalCover,
 	unarmedDamage,
 	vehicleDefense
 } from "../rules/combat.js";
 import { doublesDice } from "../rules/classes.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
 import { parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-codes.js";
-import { FLUID_EVENTS, massiveFluid } from "../rules/initiative.js";
+import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../rules/initiative.js";
 import { ALL_THUMBS_ERROR, COMMAND_ERROR, visionRangePenalty } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
 import { attackBasics } from "../rules/weapons.js";
@@ -57,19 +66,21 @@ import { attackArea } from "./area.js";
 import { activeCampaign } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
 import { cqbRange, rangeBand } from "../rules/campaign-qualities.js";
-import { chooseOption, coverOptions, formDialog, modifierFields, num } from "./check.js";
-import { addStatus, hasCondition } from "./conditions.js";
-import { targetKind } from "./damage.js";
-import { markAttacked } from "./exertion.js";
-import { isGrappling, registerGrapples, startGrapple } from "./grapple.js";
+import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck } from "./check.js";
+import { SETTINGS, getSetting } from "../settings.js";
+import { attackBlock } from "../rules/conditions.js";
+import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
+import { applyDamage, targetKind } from "./damage.js";
+import { grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
 import { registerContests } from "./contest.js";
 import { offerStandOff, registerStandOffs } from "./stand-off.js";
 import { ZONE_FLAG, feetTo, newZone, pickSquare, registerSuppression, squareOccupied } from "./suppression.js";
-import { firstUntrainedUse, markUntrained } from "./initiative.js";
+import { combatantOf, firstUntrainedUse } from "./initiative.js";
+import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-actions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
-import { actorToken } from "./scene.js";
+import { actorToken, currentTargets } from "./scene.js";
 
 /**
  * Attacks (p329–363): a dialog for the target and the options Table 5.15
@@ -90,15 +101,6 @@ const SUPPRESSED_FLAG = "suppressed";
 const SQUARE = 5;
 
 /**
- * The tokens this user targets, with their actors; the first is the target
- * of any attack but a Strafe, which takes them all.
- * @returns {{token: Token, actor: Actor}[]}
- */
-function currentTargets() {
-	return [...game.user.targets].filter((token) => token.actor).map((token) => ({ token, actor: token.actor }));
-}
-
-/**
  * The distance between two tokens in feet, by the grid.
  * @param {Token|undefined} from
  * @param {Token|undefined} to
@@ -114,6 +116,73 @@ export function distanceBetween(from, to) {
 }
 
 /**
+ * A token's footprint in grid squares.
+ * @param {Token} token
+ * @returns {{x: number, y: number, w: number, h: number}}
+ */
+function footprint(token) {
+	const size = canvas.grid.size;
+	const document = token.document;
+	return { x: Math.round(document.x / size), y: Math.round(document.y / size), w: document.width, h: document.height };
+}
+
+/**
+ * Whether two tokens are on opposing sides: one friendly and the other hostile (or secret).
+ * @param {Token} a
+ * @param {Token} b
+ * @returns {boolean}
+ */
+const opposing = (a, b) => opposedSides(a.document.disposition, b.document.disposition);
+
+/**
+ * Whether a token's character can still threaten anyone: not out of the fight
+ * or unable to act.
+ * @param {Token} token
+ * @returns {boolean}
+ */
+const fighting = (token) => Boolean(token.actor) && !token.actor.system.conditionEffects?.noActions && !hasCondition(token.actor, "helpless");
+
+/**
+ * Whether a token is engaged in melee (p330): an opponent able to fight stands next to it.
+ * @param {Token|undefined} token
+ * @returns {boolean}
+ */
+export function engagedInMelee(token) {
+	if (!token || !canvas.ready || canvas.grid.isGridless) return false;
+	const own = footprint(token);
+	return canvas.tokens.placeables.some((other) => other !== token && fighting(other) && opposing(token, other)
+		&& squaresApart(own, footprint(other)) === 0);
+}
+
+/**
+ * Whether the attacker flanks the target (p343): a teammate able to fight
+ * stands directly opposite, within Reach or CQB Range of the target. The
+ * attacker must be adjacent with a melee or unarmed attack, or within CQB
+ * Range with a ranged one. Attacking from hiding within Melee Range counts as
+ * flanking with no teammate needed (p344).
+ * @param {Token|undefined} attacker
+ * @param {Token} target
+ * @param {object} input
+ * @param {boolean} input.melee  A melee or unarmed attack.
+ * @param {number} input.reach   The attacker's Reach in feet.
+ * @param {boolean} [input.hidden=false] The attacker is hidden.
+ * @returns {boolean}
+ */
+export function flanking(attacker, target, { melee, reach, hidden = false }) {
+	if (!attacker || !target || !canvas.ready || canvas.grid.isGridless) return false;
+	const feet = canvas.grid.distance;
+	const near = (token) => (squaresApart(footprint(token), footprint(target)) + 1) * feet;
+	const cqb = cqbRange(activeCampaign());
+	const distance = near(attacker);
+	if (hidden && distance <= reach) return true;
+	if (melee ? distance > reach : distance > cqb) return false;
+	const width = (target.document.width * canvas.grid.size) / 2 + canvas.grid.size / 2;
+	return canvas.tokens.placeables.some((ally) => ally !== attacker && ally !== target && fighting(ally)
+		&& dispositionSide(ally.document.disposition) === dispositionSide(attacker.document.disposition) && near(ally) <= cqb
+		&& standsOpposite({ attacker: attacker.center, target: target.center, ally: ally.center, width }));
+}
+
+/**
  * A target's Defense against this attacker (p331, p289). Laser damage and
  * gatling Autofire ignore dodge bonuses (p340, p303).
  * @param {Actor} target
@@ -121,9 +190,10 @@ export function distanceBetween(from, to) {
  * @param {Actor} options.attacker
  * @param {boolean} [options.ignoreDodge=false]
  * @param {boolean} [options.halveDodgeSize=false] Flechette halves dodge and Size bonuses, rounded down (p322).
+ * @param {number} [options.extraDodge=0] A dodge bonus from outside the target's Defense, such as an Anticipate's (p356).
  * @returns {number}
  */
-export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDodgeSize = false }) {
+export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDodgeSize = false, extraDodge = 0 }) {
 	if (target.type === "vehicle") {
 		const system = target.system;
 		const driver = system.driver ? fromUuidSync(system.driver) : null;
@@ -138,7 +208,7 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
 		});
 	}
 	const defense = target.system.defense;
-	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize }) : 10;
+	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, extraDodge }) : 10;
 }
 
 /**
@@ -224,9 +294,12 @@ function weaponRange(system, category, { thrown, strMod, effects }) {
 function toggleAttackFields(root) {
 	const action = root.querySelector("[name=action]")?.value;
 	const trick = action === "standardAttack" ? root.querySelector("[name=trick]")?.value : "none";
-	for (const element of root.querySelectorAll("[data-show-action], [data-show-trick]")) {
-		const { showAction, showTrick } = element.dataset;
-		const shown = (!showAction || showAction.split(" ").includes(action)) && (!showTrick || showTrick.split(" ").includes(trick));
+	// Firing into or out of melee only matters to a melee weapon once it's thrown (p303, p330).
+	const thrown = Boolean(root.querySelector("[name=thrown]")?.checked);
+	for (const element of root.querySelectorAll("[data-show-action], [data-show-trick], [data-show-thrown]")) {
+		const { showAction, showTrick, showThrown } = element.dataset;
+		const shown = (!showAction || showAction.split(" ").includes(action)) && (!showTrick || showTrick.split(" ").includes(trick))
+			&& (showThrown === undefined || thrown);
 		element.hidden = !shown;
 		for (const field of element.querySelectorAll("input, select")) field.disabled = !shown;
 	}
@@ -249,6 +322,11 @@ function toggleAttackFields(root) {
  */
 export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null } = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
+	// Dazed, stunned and unconscious characters take no actions (p342–344).
+	if (!canAct(actor)) return null;
+	// A paralyzed character, or a terrified one with nowhere to run, makes no attack at all (p344).
+	const ruledOut = attackBlock(actor.system.conditionEffects);
+	if (ruledOut) return warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
 	const weapon = weaponId ? actor.items.get(weaponId) : null;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
@@ -298,6 +376,16 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
 		.sort((a, b) => a.distance - b.distance)
 		.map((entry, index) => ({ ...entry, square: index + 1 }));
+	// What the map and the round already say, for the dialog to start from; the player may change any of it.
+	const combatant = combatantOf(actor);
+	const aimed = Boolean(target && combatant?.system.aimTarget === target.actor.uuid);
+	const meleeAttack = kind === "melee" || kind === "unarmed";
+	const hidden = actor.statuses.has("hidden");
+	// A flanked status marks flanking the map can't show, such as on a gridless scene, so it ticks the box too.
+	const flanks = target ? hasCondition(target.actor, "flanked") || flanking(from, target.token, { melee: meleeAttack, reach, hidden }) : false;
+	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
+	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
+	if (target?.actor.statuses.has("hidden")) warn("spycraft.attack.targetHidden", { name: target.token.name });
 
 	const form = await formDialog("attack", {
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
@@ -338,7 +426,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// Accurate doubles an attack's boosting dice (p51, p65); the box covers other sources.
 		accurate: doublesDice(actor.system.doubledDice, { attack: true }),
 		grappling: isGrappling(actor),
-		matchGrade: Boolean(effects.matchGrade)
+		matchGrade: Boolean(effects.matchGrade),
+		aimed,
+		braced: actor.statuses.has("braced"),
+		flanks,
+		// Firing into melee, or while in it (p330), as the tokens stand.
+		intoMelee: Boolean(target && engagedInMelee(target.token)),
+		outOfMelee: engagedInMelee(from),
+		coverSelected: hostage ? 2 : 0
 	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), {
 		icon: "fa-solid fa-crosshairs",
 		render: (event, dialog) => {
@@ -346,7 +441,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			if (!root) return;
 			toggleAttackFields(root);
 			root.addEventListener("change", (change) => {
-				if (!["action", "trick"].includes(change.target.name)) return;
+				if (!["action", "trick", "thrown"].includes(change.target.name)) return;
 				toggleAttackFields(root);
 				dialog.setPosition({ height: "auto" });
 			});
@@ -361,6 +456,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const observer = forwardObserver(indirect ? num(form.observer) : 0);
 	if (!observer.allowed) return warn("spycraft.attack.observerFailed");
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
+	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
+	const limited = attackBlock(actor.system.conditionEffects, action);
+	if (limited) return warn(`spycraft.combat.${limited}`, { name: actor.name });
 	const trick = action === "standardAttack" && tricks.includes(form.trick) ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
 	const feet = num(form.distance);
@@ -370,7 +468,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// A grapple is an opposed Athletics contest (p359).
 	if (action === "grapple") {
-		return startGrapple(actor, { target, weapon, convert: Boolean(form.convert), distance: feet > 0 ? feet : distance, reach });
+		const posted = await startGrapple(actor, { target, weapon, convert: Boolean(form.convert), distance: feet > 0 ? feet : distance, reach });
+		if (posted) await takeAction(actor, ACTIONS.grapple.time);
+		return posted;
 	}
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
@@ -396,8 +496,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const targetEffects = target?.actor.system.conditionEffects;
 	const ranged = kind !== "melee" && kind !== "unarmed" || thrown > 0;
 
-	// What the target's conditions give attackers (p342–344).
-	const targetBonus = targetEffects ? (targetEffects.attackers.all
+	// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
+	const targetBonus = targetEffects ? (targetEffects.attackers.all + (adjacent ? targetEffects.attackers.adjacent ?? 0 : 0)
 		+ (ranged ? targetEffects.attackers.ranged + (adjacent ? 0 : targetEffects.attackers.rangedFar)
 			: targetEffects.attackers.melee + (adjacent ? targetEffects.attackers.adjacentMelee : 0))) : 0;
 
@@ -458,7 +558,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			brace: Boolean(form.brace),
 			flanking: Boolean(form.flanking),
 			target: targetBonus,
-			conditions: (conditions.attack ?? 0) + (ranged ? 0 : conditions.meleeAttack ?? 0),
+			// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
+			conditions: (conditions.attack ?? 0) + (ranged ? 0 : conditions.meleeAttack ?? 0) + (conditions.attackAttributes?.[basics.attribute] ?? 0),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
 			surfaces: num(form.surfaces),
 			size: combatOf(actor).sizeModifier,
@@ -485,20 +586,31 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	const damageAt = (distance) => damageFor(actor, {
 		weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities: qualityList, feet: distance, increments: incrementsTo(distance).increments,
-		command
+		command, thrown
 	});
 	const damage = damageAt(feet);
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
 	const cover = indirect ? 0 : COVER[num(form.cover)]?.defense ?? 0;
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
-	const defenseOf = (actorTarget) => defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize) })
-		+ (conditions.targetDefense ?? 0)
-		// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
-		+ campaignDefense(actorTarget, { ranged });
+	/**
+	 * A target's Defense against this attack: what the attacker can and can't see, smoke between them, and an
+	 * Anticipate's dodge bonus while the target isn't vulnerable (p343–344, p353, p356).
+	 * @param {Actor} actorTarget
+	 * @returns {number}
+	 */
+	const defenseOf = (actorTarget) => {
+		const theirs = actorTarget.system.conditionEffects ?? null;
+		const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(actorTarget, actor).dodge;
+		return defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), extraDodge })
+			+ sightDefense(conditions, theirs)
+			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
+			+ campaignDefense(actorTarget, { ranged });
+	};
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
-	 * cost more (p449–450), a vehicle's Size and heavy armor raise the price (p226, p296), and bulletproof and
-	 * gritty change it against a player or special character (p408–409).
+	 * cost more to activate (p449–450), as a vehicle's Size and heavy armor do (p226, p296); none of that adds to
+	 * the critical's effect. A target's critical Anticipate shrinks the threat range (p356). Bulletproof and gritty
+	 * change only a critical injury's price, against a player or special character (p408–409).
 	 * @param {Actor|undefined} actorTarget
 	 * @param {string[]} types The damage types that reach it.
 	 */
@@ -506,11 +618,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const villain = actorTarget?.system.criticalDefense ?? { threat: 0, criticalCost: 0 };
 		const vehicle = actorTarget?.type === "vehicle";
 		const heavyArmor = vehicle ? qualityValue(actorTarget.system.qualityList ?? [], "HAR") ?? 0 : 0;
-		const injuryCost = targetKind(actorTarget) === "special" ? campaign.criticalInjuryCost : 0;
+		const cut = actorTarget ? anticipatedBy(actorTarget, actor).threatCut : 0;
 		return {
-			threat: Math.min(BASE_THREAT, assembled.threat + villain.threat),
-			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null })
-				+ heavyArmor + villain.criticalCost + injuryCost)
+			threat: anticipatedThreat(Math.min(BASE_THREAT, assembled.threat + villain.threat), cut),
+			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null }) + heavyArmor + villain.criticalCost),
+			injuryCost: targetKind(actorTarget) === "special" ? campaign.criticalInjuryCost : 0
 		};
 	};
 	// Distance-bound rounds (blank, shot, rock salt) deal each Strafe target damage at its own distance (p322–323).
@@ -536,7 +648,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A Strafe's card offers the critical at the easiest target's range and price; the damage roll then lands it
 	// only on a target whose own range and price it meets.
 	const critical = action === "strafe"
-		? { threat: Math.min(...strafeTargets.map((entry) => entry.threat)), threatCost: Math.min(...strafeTargets.map((entry) => entry.threatCost)) }
+		? {
+			threat: Math.min(...strafeTargets.map((entry) => entry.threat)),
+			threatCost: Math.min(...strafeTargets.map((entry) => entry.threatCost)),
+			injuryCost: 0
+		}
 		: criticalAgainst(target?.actor, damage.types);
 
 	// Fluid Initiative this attack costs (Table 5.2, p304, p349, p357, p360).
@@ -544,6 +660,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const cost = (event) => ({ event, value: FLUID_EVENTS[event].value });
 	const fluid = [];
 	if (action === "kick") fluid.push(cost("kick"));
+	if (action === "finalAttack") fluid.push(cost("finalAttack"));
 	if (trick === "calledShot") fluid.push(cost("calledShot"));
 	if (twoHands) fluid.push(cost("twoHands"));
 	if (isTactical(category, indirect)) fluid.push(cost("tactical"));
@@ -602,7 +719,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			targets: action === "strafe" ? strafeTargets : null,
 			finalFrom,
 			band,
-			damage,
+			damage: { ...damage, injuryCost: critical.injuryCost ?? 0 },
 			reminders: profile.reminders,
 			fluid,
 			damageMessage: null
@@ -619,9 +736,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	animateAttack(actor, weapon, action === "strafe" ? strafed.map((entry) => entry.token) : [target?.token], {
 		message, rounds: action === "strafe" ? 1 : assembled.shots, reach
 	});
-	if (fluid.some((entry) => entry.event === "untrained")) await markUntrained(actor, weaponKey);
-	// Bleeding hurts more at the end of a round the character attacked in (p342).
-	await markAttacked(actor);
+	// The action's time against the round (Table 5.15; a final attack is free, p331), that the character attacked,
+	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.
+	await recordAttack(actor, ACTIONS[action]?.time ?? "half", { untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null });
+	// An attacker is no longer hidden from their target once the attack is made (p344).
+	if (hidden) await removeStatuses(actor, ["hidden"]);
 	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).
 	// A move through the square has already done so (module/actions/suppression.js).
 	if (finalFrom === "suppressiveFire" && target && !preset?.suppressed && delay === 0) await suppress(target.actor, message);
@@ -708,7 +827,7 @@ async function layDownFire(actor, weapon, action, { target, feet, category, strM
 	});
 	// Suppressive fire goes into a square, which A-A can't aim at; there's no damage roll to wait for either way.
 	animateAttack(actor, weapon, action === "coverFire" ? [target.token] : [], { damage: false, rounds: shots });
-	await markAttacked(actor);
+	await recordAttack(actor, ACTIONS[action].time);
 	if (action !== "coverFire") return note;
 	return rollSave(target.actor, "will", {
 		dc: coverFireDc(attackBonus(actor, weapon)),
@@ -732,7 +851,7 @@ async function layDownFire(actor, weapon, action, { target, feet, category, strM
  * @param {number} input.increments  The range increment the target is in.
  * @returns {object} What the damage card needs; see rollDamage.
  */
-function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments, command = null }) {
+function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments, command = null, thrown = 0 }) {
 	const system = weapon?.system;
 	const effects = profile.effects;
 	const has = (code) => qualities.some((quality) => quality.code === code);
@@ -757,6 +876,8 @@ function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands,
 	if (action === "pummel") types = ["subdual"];
 	// An animal told to subdue turns all its damage to subdual (p453).
 	if (command === "subdue") types = ["subdual"];
+	// Laser damage, and so its armor-piercing, loses a die per range increment past the first (p340).
+	if (types.includes("laser")) formula = laserDamage(formula, increments);
 
 	const improvised = Boolean(form.improvised);
 	const finesse = Boolean(form.finesse) && has("FIN") && basics.trained;
@@ -767,18 +888,20 @@ function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands,
 	flat += actor.system.conditionEffects?.damage ?? 0;
 	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323).
 	const multiplier = (action === "pummel" ? 2 : 1) * (effects.damageScale ?? 1);
-	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341).
-	// A ranged attack adds them only within CQB Range, which gladiators and gunmen move (p341, p409).
-	const farShot = kind !== "melee" && kind !== "unarmed" && rangeBand(feet, { reach: SQUARE, cqb: cqbRange(activeCampaign()) }) === "long";
-	const sneak = action === "standardAttack" && !farShot ? Math.max(0, Math.trunc(num(form.sneak))) : 0;
+	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
+	// converted between lethal and subdual. A ranged or thrown attack adds them only within CQB Range, which
+	// gladiators and gunmen move (p341, p409).
+	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: SQUARE, cqb: cqbRange(activeCampaign()) }) === "long";
+	const sneak = action === "standardAttack" && !farShot && !form.convert ? Math.max(0, Math.trunc(num(form.sneak))) : 0;
 	const apQuality = qualities.find((quality) => quality.code === "AP");
 	const keen = has("KEN") && basics.trained ? qualityValue(qualities, "KEN") ?? 0 : 0;
 	const strMod = actor.system.attributes.str.mod;
 
+	// Flat bonuses go on before multipliers, rolled ones after (p331): hollow points' die and sneak attack dice.
 	let text = formula;
-	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
 	if (text && flat) text = `${text} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
 	if (text && multiplier > 1) text = `(${text}) * ${multiplier}`;
+	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
 	if (text && sneak) text = `${text} + ${sneak}d6`;
 	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
 	if (text && effects.blank) {
@@ -859,9 +982,10 @@ function askCriticalTarget(targets) {
  * @param {number} input.criticalDice
  * @param {string} input.source The attack card's id.
  * @param {{formula: string, types: string[]}} [input.as] A follow-up's own formula and types, such as rock salt's stress.
+ * @param {{total: boolean}|null} [input.cover] The hit lands on the target's cover first (p347).
  * @returns {Promise<ChatMessage|null>}
  */
-function postHits(state, { formula, rolls, target, criticalDice, source, as = null }) {
+function postHits(state, { formula, rolls, target, criticalDice, source, as = null, cover = null }) {
 	const attack = state.attack;
 	// A Strafe target may carry damage of its own, worked out at its distance.
 	const damage = target?.damage ?? attack.damage;
@@ -882,6 +1006,9 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		ap: damage.ap,
 		against: damage.against,
 		criticalDice,
+		// Bulletproof and gritty move a critical injury's price against a player or special character (p408–409).
+		injuryCost: target?.injuryCost ?? attack.damage.injuryCost ?? 0,
+		cover,
 		calledShot: damage.trick === "calledShot",
 		blast: damage.blast,
 		area: damage.area ?? null,
@@ -915,8 +1042,13 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
  */
 async function rollDamage(message, state) {
 	const outcome = cardOutcome(state);
-	if (outcome.success !== true) return;
+	// An attack that hits the cover deals its damage to the cover first (p347).
+	const coverHit = coverHitOf(state, outcome);
+	if (outcome.success !== true && !coverHit) return;
 	const attack = state.attack;
+	const cover = attack.target?.cover ?? 0;
+	// Damage cards that land on the cover know whether it's total cover, which only damage past it gets through.
+	const coverCard = coverHit ? { total: totalCover(cover) } : null;
 	let formula = attack.damage.formula;
 	if (!formula) {
 		const form = await foundry.applications.api.DialogV2.input({
@@ -928,9 +1060,11 @@ async function rollDamage(message, state) {
 		formula = form?.formula?.trim();
 		if (!formula || !Roll.validate(formula)) return;
 	}
-	// A laser's free activation still counts as a 1-die critical; dice spent on it count on top (p340).
-	const discount = state.threatCost < 1 && outcome.critical ? 1 : 0;
-	const criticalDice = outcome.critical ? outcome.criticalDice + discount : 0;
+	// The critical's effect counts the dice past its price, not a henchman's or a vehicle's surcharge; a laser's
+	// free activation and a Triumph's free critical count as 1 die (p331, p333, p340, p449–450).
+	const free = outcome.criticalDice - state.threatDice;
+	const effectAt = (price) => (outcome.critical ? criticalEffectDice({ threatDice: state.threatDice, threatCost: price, free }) : 0);
+	const criticalDice = effectAt(state.threatCost);
 	const roll = (text, count) => Promise.all(Array.from({ length: count }, () => new Roll(text).evaluate()));
 
 	// Who takes how many hits: each Strafe target hit once, or the one target.
@@ -948,9 +1082,13 @@ async function rollDamage(message, state) {
 		const critical = eligible.length > 1 ? await askCriticalTarget(eligible) : eligible[0]?.uuid ?? null;
 		if (eligible.length > 1 && !critical) return;
 		// A gatling lands more than one on a target it beats by 5 or more (p303).
-		volleys = struck.map((entry) => ({ target: entry, count: Math.max(1, entry.hits ?? 1), criticalDice: entry.uuid === critical ? criticalDice : 0 }));
+		volleys = struck.map((entry) => ({
+			target: entry, count: Math.max(1, entry.hits ?? 1), criticalDice: entry.uuid === critical ? effectAt(entry.threatCost ?? state.threatCost) : 0
+		}));
 	} else {
-		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin: outcome.result - state.dc, ...attack })), criticalDice }];
+		// A miss into the cover lands as it would have with no cover in the way.
+		const margin = outcome.result - state.dc + (outcome.success === true ? 0 : cover);
+		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin, ...attack })), criticalDice }];
 	}
 
 	const posted = [];
@@ -958,11 +1096,15 @@ async function rollDamage(message, state) {
 		const damage = volley.target?.damage ?? attack.damage;
 		const own = damage.formula || formula;
 		const rolls = await roll(own, volley.count);
-		posted.push(await postHits(state, { formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id }));
+		posted.push(await postHits(state, {
+			formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id, cover: coverCard
+		}));
 		const followUp = damage.followUp;
 		if (followUp) {
 			const stress = await roll(followUp.formula, volley.count);
-			posted.push(await postHits(state, { formula: own, rolls: stress, target: volley.target, criticalDice: 0, source: message.id, as: followUp }));
+			posted.push(await postHits(state, {
+				formula: own, rolls: stress, target: volley.target, criticalDice: 0, source: message.id, as: followUp, cover: coverCard
+			}));
 		}
 	}
 	const cards = posted.filter(Boolean);
@@ -1005,6 +1147,61 @@ export function attackBonus(actor, weapon) {
 	return baseAttack + (actor.system.attributes[basics.attribute]?.mod ?? 0) + basics.penalty + sizeModifier;
 }
 
+/** A Triumph's stress: 2d10 to each standard witness, 1d10 to each special one once a session (p333). */
+const TRIUMPH_STRESS = Object.freeze({ standard: "2d10", special: "1d10" });
+
+/** Actor flag: the session a special character last took a Triumph's stress in. */
+const TRIUMPH_FLAG = "triumphSession";
+
+/** Conditions that keep a character from seeing a Triumph. */
+const UNSEEING = Object.freeze(["dead", "unconscious", "blinded"]);
+
+/**
+ * A Triumph shakes the opponents who see it (p333): each standard one suffers
+ * 2d10 stress, each special one 1d10 once a session, and each makes a
+ * Resolve/Morale check. The GM picks who saw it, from the attacker's
+ * opponents on the scene who could: not the dead, unconscious (sleeping and
+ * dying among them) or blinded. GM only.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function triumphWitnesses(message, state) {
+	if (!game.user.isGM) return;
+	const attacker = fromUuidSync(state.actor);
+	const from = actorToken(attacker)?.object;
+	const candidates = canvas.ready && from
+		? canvas.tokens.placeables.filter((token) => token.actor && opposing(from, token) && targetKind(token.actor)
+			&& !UNSEEING.some((id) => hasCondition(token.actor, id)))
+		: [];
+	if (!candidates.length) return warn("spycraft.attack.noWitnesses");
+	const picked = await chooseMany({
+		title: t("spycraft.attack.triumphTitle"),
+		icon: "fa-solid fa-trophy",
+		hint: t("spycraft.attack.triumphHint"),
+		entries: candidates.map((token) => ({ id: token.id, label: token.name, checked: true })),
+		ok: t("spycraft.attack.triumphApply")
+	});
+	if (!picked) return;
+	const session = getSetting(SETTINGS.session) ?? 1;
+	for (const token of candidates.filter((entry) => picked.has(entry.id))) {
+		const witness = token.actor;
+		const special = targetKind(witness) === "special";
+		if (!special || witness.getFlag(SYSTEM_ID, TRIUMPH_FLAG) !== session) {
+			const roll = await new Roll(special ? TRIUMPH_STRESS.special : TRIUMPH_STRESS.standard).evaluate();
+			if (special) await witness.setFlag(SYSTEM_ID, TRIUMPH_FLAG, session);
+			await applyDamage(witness, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.attack.triumphStress"), source: `${message.id}-triumph` });
+		}
+		// A construct never makes Resolve/Morale checks (p449).
+		if (!witness.system.noMorale && witness.system.skills?.resolve) {
+			await rollQuickCheck(witness, {
+				skill: "resolve", check: "morale", attribute: "wis", extra: { mode: "active" },
+				reason: t("spycraft.attack.triumphMorale", { name: attacker?.name ?? "" })
+			});
+		}
+	}
+	await commitCheckChange(message, { type: "triumphWitnesses" });
+}
+
 /** Called during init. */
 export function registerAttacks() {
 	CONFIG.queries[SUPPRESS_QUERY] = onSuppressQuery;
@@ -1012,6 +1209,11 @@ export function registerAttacks() {
 		icon: "fa-solid fa-burst",
 		label: () => t("spycraft.attack.rollDamage"),
 		run: rollDamage
+	});
+	registerCardAction("triumphWitnesses", {
+		icon: "fa-solid fa-trophy",
+		label: () => t("spycraft.attack.triumphWitnesses"),
+		run: triumphWitnesses
 	});
 	// Grapples, stand offs, suppressed squares and hang time (p302, p359–363).
 	registerContests();

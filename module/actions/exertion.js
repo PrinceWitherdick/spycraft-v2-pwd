@@ -1,4 +1,6 @@
+import { t } from "../i18n.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
+import { movementBlock } from "../rules/conditions.js";
 import { combatantOf } from "./initiative.js";
 
 /**
@@ -14,6 +16,15 @@ import { combatantOf } from "./initiative.js";
 const IGNORED_METHODS = Object.freeze(["undo", "paste", "config"]);
 
 /**
+ * Whether a token's move is its character moving: not an undo, a paste or a position typed into the token's
+ * config, nor a drunk's stagger, which doesn't count as their movement (p343).
+ * @param {object} movement The TokenMovementOperation.
+ * @param {object} [operation] The update's options.
+ * @returns {boolean}
+ */
+export const characterMoved = (movement, operation) => !IGNORED_METHODS.includes(movement?.method) && !operation?.spycraftDrift;
+
+/**
  * An actor's combatant in a started combat that this user may update.
  * @param {Actor|null} actor
  * @returns {Combatant|null}
@@ -21,15 +32,6 @@ const IGNORED_METHODS = Object.freeze(["undo", "paste", "config"]);
 function ownCombatant(actor) {
 	const combatant = combatantOf(actor);
 	return combatant?.combat?.started && combatant.isOwner ? combatant : null;
-}
-
-/**
- * Note that an actor attacked this round.
- * @param {Actor} actor
- */
-export async function markAttacked(actor) {
-	const combatant = ownCombatant(actor);
-	if (combatant && !combatant.system.attacked) await combatant.update({ "system.attacked": true });
 }
 
 /**
@@ -60,17 +62,44 @@ export function combatantExerted(combatant) {
  * @param {object} _operation
  * @param {User} user
  */
-async function onMoveToken(token, movement, _operation, user) {
-	if (!user?.isSelf || IGNORED_METHODS.includes(movement?.method)) return;
-	// Only moving past the bonus step counts (p342), so once it has, later moves change nothing.
+async function onMoveToken(token, movement, operation, user) {
+	if (!user?.isSelf || !characterMoved(movement, operation)) return;
 	const combatant = ownCombatant(token.actor);
-	if (!combatant || combatantExerted(combatant)) return;
-	const squares = squaresMoved({
-		spaces: movement.passed?.spaces,
-		distance: movement.passed?.distance,
-		gridDistance: token.parent?.grid?.distance
+	if (!combatant) return;
+	const feet = Math.max(0, Math.round(movement.passed?.distance ?? 0));
+	const update = feet ? { "system.travelled": combatant.system.travelled + feet } : {};
+	// Only moving past the bonus step counts for bleeding (p342), so once it has, later moves change nothing there.
+	if (!combatantExerted(combatant)) {
+		const squares = squaresMoved({
+			spaces: movement.passed?.spaces,
+			distance: movement.passed?.distance,
+			gridDistance: token.parent?.grid?.distance
+		});
+		if (squares) update["system.moved"] = combatant.system.moved + squares;
+	}
+	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
+}
+
+/**
+ * Stop a player moving a token their character's conditions won't let move
+ * (p342–344): not at all while held, pinned, bound, buried, paralyzed,
+ * sprawled or unable to act; only the bonus 5-ft. step while prone; and no
+ * Run while fatigued, exhausted or entangled. The GC may move anyone.
+ * @param {TokenDocument} token
+ * @param {object} movement The pending TokenMovementOperation.
+ * @returns {boolean|void} False to stop the move.
+ */
+function onPreMoveToken(token, movement) {
+	if (game.user.isGM || !characterMoved(movement)) return;
+	const combatant = combatantOf(token.actor);
+	if (!combatant?.combat?.started) return;
+	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0);
+	const reason = movementBlock(token.actor.system.conditionEffects, {
+		feet, movedFeet: combatant.system.travelled, speed: token.actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5
 	});
-	if (squares) await combatant.update({ "system.moved": combatant.system.moved + squares });
+	if (!reason) return;
+	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
+	return false;
 }
 
 /**
@@ -92,6 +121,7 @@ async function onStatusChange(effect, userId, change) {
 
 /** Called during init. */
 export function registerExertion() {
+	Hooks.on("preMoveToken", onPreMoveToken);
 	Hooks.on("moveToken", onMoveToken);
 	Hooks.on("createActiveEffect", (effect, _options, userId) => onStatusChange(effect, userId, "gained"));
 	Hooks.on("deleteActiveEffect", (effect, _options, userId) => onStatusChange(effect, userId, "lost"));

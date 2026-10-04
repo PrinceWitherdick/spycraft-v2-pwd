@@ -16,9 +16,10 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { addStatus, removeStatuses } from "./conditions.js";
+import { addStatus } from "./conditions.js";
 import { contestState, contestsOf, openContests, postContest, registerContestKind, updateContest } from "./contest.js";
 import { applyDamage, targetKind } from "./damage.js";
+import { dropVulnerable } from "./grapple.js";
 import { addFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
@@ -169,15 +170,17 @@ const active = (side) => side.members.filter((member) => !member.out);
 const everyone = (state) => state.sides.flatMap((side) => side.members);
 
 /**
- * The state once a stand off is over: everyone stops being vulnerable (p361).
+ * The state once a stand off is over: everyone stops being vulnerable (p361),
+ * unless something else still keeps them so.
+ * @param {ChatMessage} message
  * @param {object} state
  * @param {string[]} lines
  * @returns {Promise<object>}
  */
-async function endStandOff(state, lines) {
+async function endStandOff(message, state, lines) {
 	for (const member of everyone(state)) {
 		const actor = fromUuidSync(member.uuid);
-		if (actor) await removeStatuses(actor, ["vulnerable"]);
+		if (actor) await dropVulnerable(actor, { endingStandOff: message.id });
 	}
 	const left = state.sides.find((side) => active(side).length);
 	return { over: true, waiting: false, lines: [...lines, t("spycraft.standOff.over", { name: left?.name ?? "—" })] };
@@ -185,17 +188,18 @@ async function endStandOff(state, lines) {
 
 /**
  * The changes after one member leaves: the stand off ends once one side is left (p362).
+ * @param {ChatMessage} message
  * @param {object} state
  * @param {string} uuid
  * @param {string} line
  * @returns {Promise<object>}
  */
-async function leave(state, uuid, line) {
+async function leave(message, state, uuid, line) {
 	const sides = state.sides.map((side) => ({
 		...side, members: side.members.map((member) => (member.uuid === uuid ? { ...member, out: true, cracked: false } : member))
 	}));
 	const lines = [...(state.lines ?? []), line];
-	if (standOffOver(sides)) return { sides, ...(await endStandOff({ ...state, sides }, lines)) };
+	if (standOffOver(sides)) return { sides, ...(await endStandOff(message, { ...state, sides }, lines)) };
 	return { sides, lines };
 }
 
@@ -266,14 +270,14 @@ const actsFor = (user, uuid) => user.isGM || Boolean(fromUuidSync(uuid)?.testUse
 /** What the stand off card's buttons do, on the GM's client (module/actions/contest.js). */
 const ACTIONS = {
 	/** Surrender, before a round's check or on cracking (p362). */
-	async surrender(_message, state, { uuid }, user) {
+	async surrender(message, state, { uuid }, user) {
 		const member = everyone(state).find((entry) => entry.uuid === uuid && !entry.out);
 		if (!member || !actsFor(user, uuid)) return null;
-		return leave(state, uuid, t("spycraft.standOff.surrendered", { name: member.name }));
+		return leave(message, state, uuid, t("spycraft.standOff.surrendered", { name: member.name }));
 	},
 
 	/** A cracked participant takes the strike instead (p362). */
-	async attacked(_message, state, { uuid }, user) {
+	async attacked(message, state, { uuid }, user) {
 		const member = everyone(state).find((entry) => entry.uuid === uuid && entry.cracked && !entry.out);
 		const actor = member && fromUuidSync(uuid);
 		if (!actor || !actsFor(user, uuid)) return null;
@@ -287,7 +291,7 @@ const ACTIONS = {
 		} finally {
 			dealing.delete(actor.uuid);
 		}
-		return leave(state, uuid, t("spycraft.standOff.struck", { name: member.name }));
+		return leave(message, state, uuid, t("spycraft.standOff.struck", { name: member.name }));
 	},
 
 	/** Join as a half action from within CQB Range, on a side (p362). */
@@ -375,7 +379,7 @@ async function onActorUpdated(actor) {
 		const state = contestState(message);
 		const member = everyone(state).find((entry) => entry.uuid === actor.uuid);
 		if (!member || hurt(actor) <= (member.hurt ?? 0)) continue;
-		await updateContest(message, await endStandOff(state, [...(state.lines ?? []), t("spycraft.standOff.hurt", { name: member.name })]));
+		await updateContest(message, await endStandOff(message, state, [...(state.lines ?? []), t("spycraft.standOff.hurt", { name: member.name })]));
 	}
 }
 

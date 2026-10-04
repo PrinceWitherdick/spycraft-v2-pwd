@@ -20,7 +20,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
 import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
-import { postContest, registerContestKind } from "./contest.js";
+import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { actorToken } from "./scene.js";
 
 /**
@@ -41,6 +41,19 @@ const RECORD_FLAG = "grapple";
  * @returns {import("../rules/grapple.js").GrappleRecord}
  */
 export const grappleOf = (actor) => grappleRecord(actor?.getFlag(SYSTEM_ID, RECORD_FLAG));
+
+/**
+ * Take off the vulnerable status that holding someone in a grapple (p359) or
+ * standing off (p361) gave a character, once neither still does.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {string|null} [options.endingStandOff] The card of a stand off that's ending, which no longer counts.
+ */
+export async function dropVulnerable(actor, { endingStandOff = null } = {}) {
+	if (grappleOf(actor).holding.length) return;
+	if (contestsOf(actor.uuid, "standOff").some((message) => message.id !== endingStandOff)) return;
+	await removeStatuses(actor, ["vulnerable"]);
+}
 
 /**
  * Save a character's grapple record.
@@ -151,7 +164,7 @@ async function release(a, b) {
 	await saveRecord(a, freed.a);
 	await saveRecord(b, freed.b);
 	for (const [actor, was, record] of [[a, before.a, freed.a], [b, before.b, freed.b]]) {
-		if (was.holding.length && !record.holding.length) await removeStatuses(actor, ["vulnerable"]);
+		if (was.holding.length && !record.holding.length) await dropVulnerable(actor);
 		if (was.heldBy.length && !record.heldBy.length) await removeStatuses(actor, ["held", "pinned"]);
 		if (was.muting && !record.muting) await removeStatuses(actor === a ? b : a, ["mute"]);
 	}

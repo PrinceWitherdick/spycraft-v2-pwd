@@ -3,6 +3,9 @@ import { countField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
 
+/** A round number, or null for none. */
+const roundField = () => new fields.NumberField({ required: true, nullable: true, integer: true, initial: null });
+
 /**
  * A combatant's fluid Initiative for the round under way (p326, Table 5.2).
  * The count itself is the combatant's `initiative`; the modifiers it has
@@ -35,8 +38,33 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// Whether it attacked, and the squares it moved, this round: bleeding hurts more after either (p342).
 			attacked: new fields.BooleanField({ initial: false }),
 			moved: countField(),
+			// Feet moved this round, against the Run a condition may forbid (p342–343).
+			travelled: countField(),
 			// Whether its Initiative Count came round this round; one passed over saves against smoke as the round ends (p351).
-			counted: new fields.BooleanField({ initial: false })
+			counted: new fields.BooleanField({ initial: false }),
+			// Half actions spent this round, and actions taken, against actionBudget (p325).
+			spent: countField(),
+			actions: countField(),
+			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
+			readyRound: roundField(),
+			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).
+			aimTarget: new fields.StringField({ required: true, blank: true, initial: "" }),
+			// Feet that target has moved since, which Aim allows up to 5 ft. of.
+			aimMoved: countField(),
+			// Refresh: the round it was taken in, and whether an attack has spoiled it since (p361).
+			refreshRound: roundField(),
+			refreshSpoiled: new fields.BooleanField({ initial: false }),
+			// A Joint Action this combatant acts in, on its leader's count in that round (p360).
+			jointLeader: new fields.StringField({ required: true, blank: true, initial: "" }),
+			jointRound: roundField(),
+			// The round a Diversion last succeeded against this combatant; another can't that round (p358).
+			divertedRound: roundField(),
+			// Anticipate actions this combatant has standing against opponents, until its count comes round again (p356).
+			anticipated: new fields.ArrayField(new fields.SchemaField({
+				opponent: new fields.StringField({ required: true, blank: false }),
+				dodge: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+				threatCut: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+			}))
 		};
 	}
 

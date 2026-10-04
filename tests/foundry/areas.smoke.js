@@ -270,14 +270,15 @@ describe("areas", () => {
 		expect(gas.linger, "2d4 minutes").toBeGreaterThan(1);
 		await waitFor(() => npcToken.actor.statuses.has("smokeDense"), { message: "the Thug to be in dense smoke" });
 		expect(agentToken.actor.statuses.has("smokeDense"), "the thrower, a square off, is clear of it").toBe(false);
-		expect(npcToken.actor.system.conditionEffects.attackers.all, "−4 to attack it").toBe(-4);
-		expect(npcToken.actor.system.conditionEffects.targetDefense, "+4 to what it attacks").toBe(4);
+		// Dense smoke between attacker and target adds +4 to Defense, counted once (Table 5.14).
+		expect(npcToken.actor.system.conditionEffects.smoke, "+4 Defense through it").toBe(4);
 		await waitFor(() => game.messages.get(card.id)?.getFlag(SYSTEM_ID, "deviated"), { message: "the card to note it's placed" });
 		await waitFor(() => !cardElement(card)?.querySelector("[data-area-action=deviate]"), { message: "the place button to go" });
 
 		stage("attacking into the smoke");
 		const after = cardState(await attackFromSheet(agent, pistol));
-		expect(after.bonus - before.bonus, "the attack loses 4 into dense smoke").toBe(-4);
+		expect(after.dc - before.dc, "the target is 4 harder to hit in dense smoke").toBe(4);
+		expect(after.bonus, "and the attack itself is no worse").toBe(before.bonus);
 	});
 
 	it("a cloud spreads each round, and breathing its smoke calls for saves unless holding breath or on air", async () => {
@@ -545,10 +546,10 @@ describe("areas", () => {
 		await releaseGas(thugToken, { name: "Thick smoke", values: { density: "dense", wind: "none" } });
 		const statuses = () => ["smokeLight", "smokeModerate", "smokeDense"].filter((id) => thugToken.actor.statuses.has(id));
 		expect(statuses(), "dense smoke over light").toEqual(["smokeDense"]);
-		expect(thugToken.actor.system.conditionEffects.attackers.all, "−4, not −5").toBe(-4);
+		expect(thugToken.actor.system.conditionEffects.smoke, "+4, not +5").toBe(4);
 		await advanceHazards(canvas.scene);
 		expect(statuses(), "still only the dense after a round").toEqual(["smokeDense"]);
-		expect(thugToken.actor.system.conditionEffects.targetDefense).toBe(4);
+		expect(thugToken.actor.system.conditionEffects.smoke).toBe(4);
 	});
 
 	it("the Hazards tool lights an area where the mouse clicks, and it burns out", async () => {

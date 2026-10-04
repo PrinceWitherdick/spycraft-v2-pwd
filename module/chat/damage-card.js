@@ -3,7 +3,8 @@ import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { afterHit } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
+import { injuryPrice } from "../rules/combat.js";
+import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
 
@@ -54,6 +55,7 @@ function renderDamageCard(state) {
 		critical: state.criticalDice > 0 ? t("spycraft.damage.criticalTag", { dice: state.criticalDice }) : "",
 		calledShot: state.calledShot,
 		drDoubled: (state.drMultiplier ?? 1) > 1,
+		cover: state.cover ? t(state.cover.total ? "spycraft.damage.coverTotal" : "spycraft.damage.coverMissed") : "",
 		applied: state.applied.map((entry) => entry.name).join(", ")
 	});
 }
@@ -65,7 +67,7 @@ function renderDamageCard(state) {
  */
 const cardDefaults = () => ({
 	attacker: null, attackerName: "", target: null, targetName: "", weapon: "", formula: "", hits: [], types: ["lethal"],
-	ap: null, against: "ranged", criticalDice: 0, calledShot: false, ignoreDr: false, drMultiplier: 1, perDie: 1,
+	ap: null, against: "ranged", criticalDice: 0, injuryCost: 0, cover: null, calledShot: false, ignoreDr: false, drMultiplier: 1, perDie: 1,
 	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
 });
 
@@ -98,15 +100,18 @@ async function saveState(message, state) {
  * @param {object} [options]
  * @param {boolean} [options.half=false]
  * @param {"wounds"|"injury"} [options.critical="wounds"]
+ * @param {number[]|null} [options.amounts] The shots that land, if not all of them.
+ * @param {number} [options.criticalDice] The critical's dice, if not the card's.
  * @returns {import("../actions/damage.js").Hit}
  */
-function hitFrom(message, state, { half = false, critical = "wounds" } = {}) {
+function hitFrom(message, state, { half = false, critical = "wounds", amounts = null, criticalDice = state.criticalDice } = {}) {
 	return {
-		amounts: state.hits.map((hit) => hit.total),
+		amounts: amounts ?? state.hits.map((hit) => hit.total),
 		types: state.types,
 		ap: state.ap,
 		against: state.against,
-		criticalDice: state.criticalDice,
+		criticalDice,
+		injuryCost: state.injuryCost ?? 0,
 		critical,
 		calledShot: state.calledShot,
 		ignoreDr: state.ignoreDr,
@@ -146,6 +151,56 @@ async function applyTo(message, actors, options) {
 	}));
 	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
 	await saveState(message, state);
+}
+
+/**
+ * A hit that lands on the target's cover (p347): the cover makes a Damage
+ * save against each shot, as an item does (p224), and only the shots that
+ * get through reach the target. A selected token is the cover instead, such
+ * as a hostage: they take the damage themselves, saving with their Con
+ * score if special, their Damage save if standard. GM only.
+ * @param {ChatMessage} message
+ */
+async function applyThroughCover(message) {
+	const state = damageState(message);
+	const target = state?.target ? fromUuidSync(state.target) : null;
+	if (!state?.cover || !target) return warn("spycraft.damage.noTargets");
+	const shield = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== target)?.actor ?? null;
+	let bonus;
+	if (shield) bonus = targetKind(shield) === "special" ? shield.system.attributes?.con?.value ?? 10 : shield.system.damageSaveTotal ?? 0;
+	else {
+		const form = await foundry.applications.api.DialogV2.input({
+			window: { title: t("spycraft.damage.coverTitle"), icon: "fa-solid fa-shield-halved" },
+			content: `<p class="hint">${t("spycraft.damage.coverHint")}</p><div class="form-group"><label>${t("spycraft.damage.coverSave")}</label>`
+				+ `<div class="form-fields"><input type="number" name="bonus" value="0" step="1" autofocus></div></div>`,
+			ok: { label: t("spycraft.damage.coverRoll"), icon: "fa-solid fa-dice-d20" },
+			rejectClose: false
+		});
+		if (!form) return;
+		bonus = Math.trunc(Number(form.bonus)) || 0;
+	}
+	if (shield) await applyDamage(shield, { ...hitFrom(message, state), criticalDice: 0, reason: t("spycraft.damage.asCover", { name: target.name }) });
+	const save = itemSaveBonus({ bonus, ap: state.ap, muscle: state.muscle, strength: state.strength });
+	const through = [];
+	const lines = [];
+	const rolls = [];
+	let firstThrough = false;
+	for (const [index, hit] of state.hits.entries()) {
+		const dc = damageSaveDc(hit.total);
+		const roll = await new Roll(`1d20 + ${save}`).evaluate();
+		rolls.push(roll);
+		const penetrates = roll.total < dc;
+		if (penetrates) through.push(hit.total);
+		if (penetrates && index === 0) firstThrough = true;
+		lines.push(t(penetrates ? "spycraft.damage.coverPierced" : "spycraft.damage.coverHeld", { amount: hit.total, result: roll.total, dc }));
+	}
+	await postCard(null, await renderCard("damage-report", { title: t("spycraft.damage.coverTitle"), reason: state.weapon, lines }), { rolls });
+	// The critical rides on the first shot, so it's lost with that shot if the cover stops it.
+	if (through.length) await applyTo(message, [target], { amounts: through, ...(firstThrough ? {} : { criticalDice: 0 }) });
+	else {
+		state.applied.push({ uuid: target.uuid, name: target.name });
+		await saveState(message, state);
+	}
 }
 
 /**
@@ -189,6 +244,8 @@ async function onAction(message, button) {
 			if (!target) return warn("spycraft.damage.noTargets");
 			return applyTo(message, [target], { critical: button.dataset.damageAction === "injury" ? "injury" : "wounds" });
 		}
+		case "cover":
+			return applyThroughCover(message);
 		case "selected":
 			return applyTo(message, canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? []);
 		case "half":
@@ -220,11 +277,15 @@ function controlsFor(state, message) {
 	const canApply = (actor) => game.user.isGM || (actor?.isOwner && message.isOwner);
 	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);
 	// A blast, cone or cluster hits its target through the area card (module/actions/area.js), with everyone else caught.
-	const byArea = AREA_DAMAGE.has(state.area?.kind);
-	if (target && targetKind(target) && canApply(target) && !hitAlready(target) && !byArea) {
+	const open = target && targetKind(target) && !hitAlready(target) && !AREA_DAMAGE.has(state.area?.kind);
+	if (open && state.cover) {
+		// A hit on the cover has to get through it first (p347).
+		if (game.user.isGM) controls.push({ action: "cover", icon: "fa-solid fa-shield-halved", label: t("spycraft.damage.throughCover", { name: state.targetName || target.name }) });
+	} else if (open && canApply(target)) {
 		controls.push({ action: "apply", icon: "fa-solid fa-heart-crack", label: t("spycraft.damage.applyTo", { name: state.targetName || target.name }) });
-		// Two dice or more on a critical may buy a critical injury instead of wounds (p331).
-		if (state.criticalDice >= 2 && targetKind(target) === "special") {
+		// Enough dice on a critical may buy a critical injury instead of wounds (p331), at bulletproof's or gritty's price.
+		const vitality = target.system.vitality?.value ?? 0;
+		if (targetKind(target) === "special" && vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0)) {
 			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
 		}
 	}

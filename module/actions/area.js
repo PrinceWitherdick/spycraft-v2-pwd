@@ -20,6 +20,7 @@ import {
 	deviationDie,
 	explosiveSaves,
 	groundZero,
+	smothered,
 	splashDamage
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -394,6 +395,7 @@ function areaTargets(region, state) {
 	return hurtableTokens(region.parent).flatMap((token) => {
 		// A weapon's cone starts in front of it; a thrower caught in their own blast takes it like anyone.
 		if (state.kind === "cone" && token.uuid === attacker) return [];
+		if (state.excluded?.includes(token.uuid)) return [];
 		// A cluster's bomblets fall anywhere in its radius; each one's damage is rolled by clusterAttacks.
 		if (cluster && !inCircle(token, region)) return [];
 		const ring = tokenRing(token, shape);
@@ -452,12 +454,24 @@ async function clusterAttacks(state, rolls) {
  * @param {string} name
  * @returns {Promise<{contained: number, underwater: boolean, dcBonus: number}|null>}
  */
-async function askBlast(name) {
-	const form = await formDialog("area", {}, t("spycraft.area.placeTitle", { name }), {
+async function askBlast(name, smotherer = null) {
+	const form = await formDialog("area", { smotherer: smotherer?.name ?? "" }, t("spycraft.area.placeTitle", { name }), {
 		label: t("spycraft.area.place"), icon: "fa-solid fa-burst", okIcon: "fa-solid fa-location-crosshairs", width: 420
 	});
 	if (!form) return null;
-	return { contained: Math.max(0, Math.trunc(num(form.contained))), underwater: Boolean(form.underwater), dcBonus: Math.trunc(num(form.dcBonus)) };
+	return {
+		contained: Math.max(0, Math.trunc(num(form.contained))), underwater: Boolean(form.underwater), dcBonus: Math.trunc(num(form.dcBonus)),
+		smother: Boolean(smotherer && form.smother)
+	};
+}
+
+/**
+ * The character who might throw themselves on a blast: the GC's or player's
+ * selected token, if it's a character.
+ * @returns {Token|null}
+ */
+function selectedSmotherer() {
+	return canvas.tokens?.controlled.find((token) => token.actor && ["special", "standard"].includes(targetKind(token.actor))) ?? null;
 }
 
 /**
@@ -489,10 +503,23 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 		return startGas({ scene, name, point: snapToZero(scene, at, area.increment), increment: area.increment, smoke: area.smoke, contagion: area.contagion });
 	}
 
-	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name) : { contained: 0, underwater: false, dcBonus: 0 };
+	// A character may smother a blast with their body, if its dice are known (p345).
+	const smotherer = area.kind === "blast" && damage?.formula ? selectedSmotherer() : null;
+	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name, smotherer) : { contained: 0, underwater: false, dcBonus: 0 };
 	if (!options) return null;
 	const increment = options.underwater ? area.increment * 2 : area.increment;
 	let full = Math.max(0, Math.trunc(amount));
+	const excluded = [];
+	if (options.smother && smotherer) {
+		const maximum = (await new Roll(damage.formula).evaluate({ maximize: true })).total;
+		const smothering = smothered({ maximum, rolled: full, con: smotherer.actor.system.attributes?.con?.value ?? 10 });
+		await applyDamage(smotherer.actor, {
+			amounts: [smothering.smothering], types: damage.types, ap: damage.ap ?? null, against: "ranged", blast: true,
+			reason: t("spycraft.area.smothering", { name }), source: `${source || "blast"}-smother`
+		});
+		full = smothering.spreads;
+		excluded.push(smotherer.document.uuid);
+	}
 	// Blockbuster: an explosion's damage doesn't grow when its increments are interrupted (p408).
 	if (options.contained && activeCampaign().interruptedBlasts !== false) {
 		const extra = await new Roll(containedDice(options.contained)).evaluate();
@@ -539,6 +566,8 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 		deviation,
 		fire: area.fire,
 		smoke: area.smoke,
+		// A character who smothered it has taken their share already (p345).
+		excluded,
 		applied: false,
 		targets: []
 	};

@@ -211,6 +211,29 @@ export async function chooseOption({ title, label = title, options, hint = "", o
 }
 
 /**
+ * Ask the user to tick any number of entries from a list.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} input.icon     The window's Font Awesome icon.
+ * @param {string} [input.hint]
+ * @param {{id: string, label: string, checked?: boolean}[]} input.entries
+ * @param {string} input.ok       The OK button's label.
+ * @returns {Promise<Set<string>|null>} The ids ticked, or null if closed.
+ */
+export async function chooseMany({ title, icon, hint = "", entries, ok }) {
+	const escape = foundry.utils.escapeHTML;
+	const rows = entries.map((entry) => `<label class="checkbox"><input type="checkbox" name="${escape(entry.id)}"${entry.checked ? " checked" : ""}> `
+		+ `${escape(entry.label)}</label>`).join("");
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title, icon },
+		content: `${hint ? `<p class="hint">${hint}</p>` : ""}<div class="spycraft-choose-many">${rows}</div>`,
+		ok: { label: ok, icon: "fa-solid fa-check" },
+		rejectClose: false
+	});
+	return form ? new Set(entries.filter((entry) => form[entry.id]).map((entry) => entry.id)) : null;
+}
+
+/**
  * @typedef {object} RollRequest What the GC asked for, from a request card (module/chat/request-card.js).
  * @property {string} message    The request card's id.
  * @property {number|null} dc
@@ -348,15 +371,18 @@ function gearChoices(actor, row, gearChoice = "auto") {
 }
 
 /**
- * What the agent's conditions do to a check (p342–344).
+ * What the agent's conditions, and those of whoever the check is aimed at, do to a check (p342–344).
  * @param {Actor} actor
  * @param {object|null} row
  * @param {string} attribute
- * @returns {{noTake: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
+ * @param {Actor|null} [aimedAt]
+ * @returns {{noTake: boolean, blocked: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute) {
-	const effect = checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? [] });
-	return { noTake: effect.noTake, choices: { conditions: effect.modifier, capPenalty: effect.cap, skillRule: effect.rule } };
+function conditionChoices(actor, row, attribute, aimedAt = null) {
+	const effect = checkConditions(actor.system.conditionEffects, {
+		attribute, tags: row?.tags ?? [], aimedAt: aimedAt && aimedAt !== actor ? aimedAt.system.conditionEffects ?? null : null
+	});
+	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier, capPenalty: effect.cap, skillRule: effect.rule } };
 }
 
 /**
@@ -389,6 +415,53 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [] } = {}) {
 			...qualityChoices(actor, tagged)
 		}
 	});
+}
+
+/**
+ * Roll a check put together as defaultCheck does, with no dialog, and post
+ * its card, which action dice may still boost. Contests (p98), Initiative
+ * actions and a Triumph's Morale checks roll this way. Nobody takes 10 or 20
+ * here (p93).
+ * @param {Actor} actor
+ * @param {object} input
+ * @param {string} input.skill
+ * @param {string|null} [input.check] The Table 2.9 check's key, or null for an untyped check.
+ * @param {string} input.attribute
+ * @param {string[]} [input.tags] Tags an untyped check carries.
+ * @param {{label: string, value: number}[]} [input.modifiers] More modifiers, applied.
+ * @param {number|null} [input.dc]
+ * @param {string} [input.reason]
+ * @param {object} [input.extra] Merged into the card's state.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function rollQuickCheck(actor, { skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {} }) {
+	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
+	const row = check ? findCheck(skill, check) : null;
+	// A paralyzed character makes no Str or Dex checks, nor a bound one any with the Grasp or Hands-On tags (p342–344).
+	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags }).blocked) {
+		return warn("spycraft.check.conditionBlocked", { name: actor.name });
+	}
+	const assembled = defaultCheck(actor, skill, row, attribute, { tags });
+	const applied = modifiers.filter((modifier) => modifier.value);
+	const roll = await new Roll("1d20").evaluate();
+	return postCheckCard(actor, {
+		actor: actor.uuid,
+		skill,
+		check,
+		attribute,
+		focus: "",
+		...assembled,
+		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
+		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
+		hailMaryCost: 0,
+		natural: roll.total,
+		take: 0,
+		dc,
+		perDie: doublesDice(actor.system.doubledDice, { attribute, skill }) ? 2 : 1,
+		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
+		reason,
+		...extra
+	}, roll);
 }
 
 /**
@@ -533,7 +606,12 @@ export async function rollSkillCheck(actor, skill, {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
 	}
-	const conditions = conditionChoices(actor, tagged, attribute);
+	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
+	const conditions = conditionChoices(actor, tagged, attribute, aimedAt);
+	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
+	// may take no actions still makes passive checks (p342–344).
+	if (conditions.blocked) return warn("spycraft.check.conditionBlocked", { name: actor.name });
+	if (mode !== "passive" && actor.system.conditionEffects?.noActions) return warn("spycraft.combat.cantAct", { name: actor.name });
 	if (take && conditions.noTake) {
 		warn("spycraft.check.cantTake.shaken", { take });
 		return null;

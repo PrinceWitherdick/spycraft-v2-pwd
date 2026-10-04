@@ -1,10 +1,12 @@
+import { postNote } from "../chat/cards.js";
 import { cardState, postCheckCard, staleInitiative } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { PLAIN_CHECK, cardFluid, cardOutcome } from "../rules/check-card.js";
 import { SHAKEN, costsInitiative } from "../rules/conditions.js";
-import { FLUID_EVENTS, delay, press, readyCount, regroupGain } from "../rules/initiative.js";
+import { FLUID_EVENTS, delay, press } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
+import { canAct, ownTurn } from "./combat-actions.js";
 
 /**
  * Fluid Initiative in play (p325–327, p358–361). A combatant's count is its
@@ -93,7 +95,7 @@ const fluidKey = (source) => String(source).replace(/[^\w-]/g, "-");
  * @param {{event: string, value: number, label?: string}[]} entries
  * @returns {object|null}
  */
-function fluidUpdate(combatant, source, entries) {
+export function fluidUpdate(combatant, source, entries) {
 	const key = fluidKey(source);
 	const allowed = initiativeMode() === "static" ? entries.filter((entry) => STATIC_EVENTS.includes(entry.event)) : entries;
 	const next = allowed.filter((entry) => entry.value).map((entry) => ({
@@ -146,30 +148,6 @@ export function firstUntrainedUse(actor, weapon) {
 }
 
 /**
- * Remember that a weapon was used untrained this round.
- * @param {Actor} actor
- * @param {string} weapon
- */
-export async function markUntrained(actor, weapon) {
-	const combatant = combatantOf(actor);
-	if (!combatant?.combat?.started || combatant.system.untrained.has(weapon)) return;
-	await updateCombatant(combatant, { "system.untrained": [...combatant.system.untrained, weapon] });
-}
-
-/**
- * Whether it's a combatant's turn, for the actions they take in place of
- * acting. Before the fight starts anyone may.
- * @param {Combatant} combatant
- * @returns {boolean}
- */
-function onTurn(combatant) {
-	const combat = combatant.combat;
-	if (!combat?.started || combat.combatant?.id === combatant.id) return true;
-	warn("spycraft.combat.notYourTurn", { name: combatant.name });
-	return false;
-}
-
-/**
  * Change the count of the combatant whose turn it is, and hand the turn to
  * whoever now stands where they stood: they act later this round (p358, p360).
  * Left alone, the tracker would follow the combatant down the order and skip
@@ -183,48 +161,32 @@ function moveOnTurn(combatant, update) {
 }
 
 /**
- * Press: 20 off the count for an extra half action now, once a round, from a count of 25 or more (p360).
+ * Press: 20 off the count for an extra half action now, once a round, from a
+ * count of 25 or more (p360). The half action comes at once; the
+ * character's other actions wait for the new count.
  * @param {Combatant} combatant
  */
 export async function pressCombatant(combatant) {
 	const result = press({ count: combatant.initiative ?? 0, pressed: combatant.system.pressed, mode: initiativeMode() });
 	if (!result.allowed) return warn(`spycraft.combat.cantPress.${result.reason}`);
-	if (!onTurn(combatant)) return;
+	if (!ownTurn(combatant) || !canAct(combatant.actor, { press: true })) return;
 	await moveOnTurn(combatant, { initiative: result.count, "system.pressed": true, "system.mustPress": false });
+	await postNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
 }
 
 /**
- * Delay to a lower count this round (p358).
+ * Delay to a lower count this round (p358). The static variant only lets
+ * Regroup and character options move a count (p327).
  * @param {Combatant} combatant
  * @param {number} to
  */
 export async function delayCombatant(combatant, to) {
+	if (initiativeMode() === "static") return warn("spycraft.combat.staticOnly");
 	const bonus = initiativeBonus(combatant.actor).total;
 	const result = delay({ count: combatant.initiative ?? 0, bonus, delayed: combatant.system.delayed, to });
 	if (!result.allowed) return warn("spycraft.combat.cantDelay");
-	if (!onTurn(combatant)) return;
+	if (!ownTurn(combatant) || !canAct(combatant.actor)) return;
 	await moveOnTurn(combatant, { initiative: result.count, "system.delayed": combatant.system.delayed + result.steps });
-}
-
-/**
- * A Ready action's trigger came at some count (p361). The character has
- * already had their turn, so the lower count takes effect when the round
- * ends rather than giving them another.
- * @param {Combatant} combatant
- * @param {number} count
- */
-export async function readyCombatant(combatant, count) {
-	const next = readyCount(combatant.system.readyAt ?? combatant.initiative ?? 0, Math.trunc(count));
-	if (next !== combatant.initiative) await updateCombatant(combatant, { "system.readyAt": next });
-}
-
-/**
- * Regroup: 5 + the Int bonus, within the round's +10 (p361).
- * @param {Combatant} combatant
- */
-export async function regroupCombatant(combatant) {
-	const intMod = combatant.actor?.system.attributes?.int?.mod ?? 0;
-	await setFluid(combatant.actor, `regroup-${combatant.combat?.round ?? 0}`, [{ event: "regroup", value: regroupGain(intMod) }], { combatant });
 }
 
 /**
@@ -262,15 +224,19 @@ export async function rollInitiativeCheck(combatant) {
 
 /**
  * Post an Initiative check's card, which the roller may boost with action
- * dice to move the count (p325's special note).
- * @param {InitiativeCheck} check
+ * dice to move the count (p325's special note). A group's card moves all of
+ * its members.
+ * @param {InitiativeCheck & {group?: string[]}} check
  * @param {object} [options]
  * @param {string} [options.messageMode]
  * @returns {Promise<ChatMessage|null>}
  */
-export async function postInitiativeCheck({ combatant, roll, stacked }, { messageMode } = {}) {
+export async function postInitiativeCheck({ combatant, roll, stacked, group }, { messageMode } = {}) {
 	const actor = combatant.actor;
 	if (!actor) return null;
+	const combat = combatant.parent;
+	const grouped = group?.length > 1;
+	const names = grouped ? group.map((id) => combat.combatants.get(id)?.name).filter(Boolean).join(", ") : "";
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		natural: roll.total,
@@ -278,16 +244,18 @@ export async function postInitiativeCheck({ combatant, roll, stacked }, { messag
 		modifiers: stacked.modifiers,
 		...PLAIN_CHECK,
 		dc: null,
-		initiative: { combat: combatant.parent.id, combatant: combatant.id, round: combatant.parent.round }
+		...(names ? { reason: t("spycraft.combat.groupInitiative", { names }) } : {}),
+		initiative: { combat: combat.id, combatant: combatant.id, round: combat.round, ...(grouped ? { group } : {}) }
 	}, roll, { messageMode: messageMode ?? (combatant.hidden ? "gm" : undefined) });
 }
 
 /**
  * Keep a combatant and its round's modifiers in step with a card after it's
- * posted or changed: an Initiative check's boosts move the count, and an
- * attack's or save's outcome earns what cardFluid says. Runs on the client
- * that made the change: the card's owner, who owns the roller, or the GM
- * recording a player's change (module/chat/check-card.js).
+ * posted or changed: an Initiative check's boosts move the count (or a
+ * group's counts), and an attack's, save's or skill check's outcome earns
+ * what cardFluid says. Runs on the client that made the change: the card's
+ * owner, who owns the roller, or the GM recording a player's change
+ * (module/chat/check-card.js).
  * @param {ChatMessage} message
  * @param {object} data
  * @param {string} userId
@@ -301,12 +269,16 @@ async function syncCard(message, data, userId) {
 	if (state.initiative) {
 		// A count can't be boosted once its round has passed (p325).
 		if (staleInitiative(state)) return;
-		const combatant = game.combats.get(state.initiative.combat)?.combatants.get(state.initiative.combatant);
+		const combat = game.combats.get(state.initiative.combat);
 		const result = cardOutcome(state).result;
-		if (combatant && combatant.initiative !== result && combatant.isOwner) await combatant.update({ initiative: result });
+		const updates = (state.initiative.group ?? [state.initiative.combatant]).map((id) => combat?.combatants.get(id))
+			.filter((combatant) => combatant?.isOwner && combatant.initiative !== result)
+			.map((combatant) => ({ _id: combatant.id, initiative: result }));
+		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false }));
 		return;
 	}
-	if (state.attack || state.save) await setFluid(actor, message.id, cardFluid(state));
+	// A critical failure on any check costs the count too (Table 5.2).
+	await setFluid(actor, message.id, cardFluid(state));
 }
 
 /**

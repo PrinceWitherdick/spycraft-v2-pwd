@@ -3,6 +3,7 @@ import { t } from "../i18n.js";
 import { drawsFire, movesThrough, zoneActive } from "../rules/suppression.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { addStatus } from "./conditions.js";
+import { characterMoved } from "./exertion.js";
 import { combatantOf } from "./initiative.js";
 import { answererFor } from "./stand-off.js";
 
@@ -64,10 +65,12 @@ export function pickSquare(prompt) {
 /**
  * Whether any token on the scene covers a grid space (p363: the square must be empty).
  * @param {{i: number, j: number}} square
+ * @param {object} [options]
+ * @param {TokenDocument|null} [options.except] A token that doesn't count, such as the one moving.
  * @returns {boolean}
  */
-export function squareOccupied(square) {
-	return canvas.scene.tokens.some((token) => token.getOccupiedGridSpaceOffsets()
+export function squareOccupied(square, { except = null } = {}) {
+	return canvas.scene.tokens.some((token) => token !== except && token.getOccupiedGridSpaceOffsets()
 		.some((space) => space.i === square.i && space.j === square.j));
 }
 
@@ -168,8 +171,10 @@ function pathSteps(token, movement) {
  * attack and is suppressed (p363).
  * @param {TokenDocument} token
  * @param {object} movement
+ * @param {object} operation
  */
-async function onMoveToken(token, movement) {
+async function onMoveToken(token, movement, operation) {
+	if (!characterMoved(movement, operation)) return;
 	const zones = activeZones(token.parent?.id);
 	if (!zones.length || !movement?.passed?.waypoints?.length) return;
 	const steps = pathSteps(token, movement);

@@ -1,8 +1,9 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SAVES } from "../config.js";
-import { saveTitle } from "../i18n.js";
+import { saveTitle, t } from "../i18n.js";
 import { PLAIN_CHECK } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
+import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote } from "./check.js";
 
@@ -45,15 +46,17 @@ export function saveParts(actor, key) {
  * @param {{id: string, round: number, side: string, prompt: string}} [options.conflict] The Dramatic Conflict
  *   check this save answers, such as a brainwashing Crisis (module/actions/conflict.js).
  * @param {import("./check.js").RollRequest|null} [options.request] The GC's request this save answers.
+ * @param {string[]} [options.resists] Conditions failing the save brings, for the bonus against one already held (p342–343).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSave(actor, key, {
-	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null
+	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = []
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const stacked = stackModifiers([
 		...saveParts(actor, key),
 		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
+		{ label: "repeat", value: repeatResistBonus(actor.statuses, resists) },
 		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },
 		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
 	]);
@@ -100,6 +103,11 @@ export async function promptSave(actor, key, { request } = {}) {
 		request: requestNote(request),
 		reflex: key === "reflex",
 		coverOptions: coverOptions(),
+		// A save against a condition the character already has may get a bonus (p342–343).
+		resistOptions: [
+			{ value: "", label: t("spycraft.save.resistsNone") },
+			...Object.keys(REPEAT_RESIST).map((id) => ({ value: id, label: t(`spycraft.conditions.${id}`) }))
+		],
 		range: MODIFIER_TYPES.discretionary
 	}, saveTitle(key), { icon: "fa-solid fa-shield-heart", width: 400 });
 	if (!form || requestClosed(request)) return null;
@@ -107,6 +115,7 @@ export async function promptSave(actor, key, { request } = {}) {
 		dc: requestDc(request, form.dc),
 		cover: num(form.cover),
 		modifiers: { discretionary: requestDiscretionary(form, request), unnamed: num(form.unnamed) },
+		resists: form.resists ? [form.resists] : [],
 		request
 	});
 }

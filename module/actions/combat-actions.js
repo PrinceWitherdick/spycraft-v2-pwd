@@ -1,0 +1,875 @@
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
+import { deviationStep } from "../rules/areas.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { ACTIONS, dispositionSide, strafeHits } from "../rules/combat.js";
+import { expandConditions, freeOfConditions } from "../rules/conditions.js";
+import {
+	DIVERSION,
+	FLUID_EVENTS,
+	actionBudget,
+	anticipate,
+	anticipateStands,
+	groupInitiativeBonus,
+	jointActionDc,
+	jointActionLimit,
+	readyCount,
+	refreshHealing,
+	regroupGain,
+	spendAction
+} from "../rules/initiative.js";
+import { stackModifiers } from "../rules/modifiers.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
+import { chooseMany, rollQuickCheck } from "./check.js";
+import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
+import { postContest, registerContestKind } from "./contest.js";
+import { applyDamage } from "./damage.js";
+import { characterMoved } from "./exertion.js";
+import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode } from "./initiative.js";
+import { rollSave } from "./save.js";
+import { actorToken, currentTargets } from "./scene.js";
+import { squareOccupied } from "./suppression.js";
+
+/**
+ * The combat round's actions in play (p325, p354–363): what a character may
+ * still do this round and what stops them acting at all, and the Initiative
+ * actions that need more than a change to the count: Aim and Brace, Ready,
+ * Regroup and Refresh, Joint Action, Anticipate and Diversion. Changes that
+ * reach other people's combatants (a Joint Action's teammates, an
+ * Anticipate's or attack's target) are made on the active GM's client as the
+ * cards that cause them change.
+ */
+
+/** Flag on the Refresh card: the combatant it heals and whether it's been used. */
+const REFRESH_FLAG = "refresh";
+
+/** Query: the active GM marks a Refresh card used for the player spending it. */
+const REFRESH_QUERY = `${SYSTEM_ID}.refresh`;
+
+/** A Ready action's cancellation: a Reflex save against this (p361). */
+const READY_CANCEL_DC = 15;
+
+/* -------------------------------------------- */
+/*  What a character may do                      */
+/* -------------------------------------------- */
+
+/**
+ * A combatant's budget for the round (p325): its Press, reeling, nausea and
+ * whether it's the surprise round.
+ * @param {Combatant} combatant
+ * @returns {{halves: number, oneAction: boolean}}
+ */
+export function combatantBudget(combatant) {
+	const statuses = expandConditions(combatant.actor?.statuses ?? []);
+	return actionBudget({
+		pressed: combatant.system.pressed,
+		reeling: statuses.has("reeling"),
+		nauseated: statuses.has("nauseated"),
+		surprise: Boolean(combatant.combat?.isSurpriseRound)
+	});
+}
+
+/**
+ * What stops a character acting now, if anything: a condition that allows no
+ * actions (p342–344), the surprise round they didn't win (p325), or on their
+ * own turn the Press a count of 50 or more forces first (p326).
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {boolean} [options.press=false] The action is the Press itself.
+ * @returns {{key: string, data?: object}|null}
+ */
+function actionBlock(actor, { press = false } = {}) {
+	if (!actor) return null;
+	if (actor.system.conditionEffects?.noActions) return { key: "spycraft.combat.cantAct", data: { name: actor.name } };
+	const combatant = combatantOf(actor);
+	const combat = combatant?.combat;
+	if (!combat?.started) return null;
+	if (combat.isSurpriseRound && !combat.surpriseList.includes(combatant.id)) return { key: "spycraft.combat.notInSurprise", data: { name: actor.name } };
+	const ownTurn = combat.combatant?.id === combatant.id;
+	if (!press && ownTurn && initiativeMode() === "fluid" && combatant.system.mustPress) return { key: "spycraft.combat.mustPressFirst", data: { name: actor.name } };
+	return null;
+}
+
+/**
+ * Whether a character may act now, warning if not.
+ * @param {Actor} actor
+ * @param {object} [options] As for actionBlock.
+ * @returns {boolean}
+ */
+export function canAct(actor, options) {
+	const block = actionBlock(actor, options);
+	if (block) warn(block.key, block.data);
+	return !block;
+}
+
+/**
+ * The update that counts an action against the character's round (p325,
+ * Table 5.15); null outside a started fight. Going past what the round allows
+ * warns rather than refusing, since final attacks, readied actions and
+ * character options can grant more than the budget shows.
+ * @param {Combatant|null} combatant
+ * @param {"free"|"half"|"full"|"round"} time
+ * @returns {object|null}
+ */
+function actionUpdate(combatant, time) {
+	if (!combatant?.combat?.started || !time) return null;
+	const result = spendAction({ spent: combatant.system.spent, actions: combatant.system.actions, time, budget: combatantBudget(combatant) });
+	if (result.over) warn("spycraft.combat.overBudget", { name: combatant.name });
+	return { "system.spent": result.spent, "system.actions": result.actions };
+}
+
+/**
+ * Count an action against the character's round (p325, Table 5.15).
+ * @param {Actor} actor
+ * @param {"free"|"half"|"full"|"round"} time
+ * @param {object} [options]
+ * @param {Combatant} [options.combatant]
+ */
+export async function takeAction(actor, time, { combatant = combatantOf(actor) } = {}) {
+	const update = actionUpdate(combatant, time);
+	if (update && combatant.isOwner) await combatant.update(update);
+}
+
+/**
+ * Record an attack on the attacker's combatant in one update: its time
+ * against the round (Table 5.15), that they attacked, which makes bleeding
+ * worse (p342), and a weapon used untrained, which costs −4 once a round
+ * (Table 5.2 *).
+ * @param {Actor} actor
+ * @param {"free"|"half"|"full"|"round"} time
+ * @param {object} [options]
+ * @param {string|null} [options.untrained] The weapon's id, or "unarmed", when it was used untrained.
+ */
+export async function recordAttack(actor, time, { untrained = null } = {}) {
+	const combatant = combatantOf(actor);
+	if (!combatant?.combat?.started) return;
+	const system = combatant.system;
+	const update = { ...actionUpdate(combatant, time), ...(system.attacked ? {} : { "system.attacked": true }) };
+	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
+	if (combatant.isOwner && !foundry.utils.isEmpty(update)) await combatant.update(update);
+}
+
+/**
+ * Begin an Initiative action on the character's own turn (p354–363): check
+ * they may act, then count its time against the round, with the modifier to
+ * the count it earns (Table 5.2) and whatever else it changes, in one update.
+ * @param {Combatant} combatant
+ * @param {string} action A key of ACTIONS, for its time.
+ * @param {object} [changes]
+ * @param {object} [changes.update] More changes to the combatant.
+ * @param {{event: string, value: number, source?: string}} [changes.fluid] Filed under a source of its own unless one is given.
+ * @returns {Promise<boolean>} Whether the character could act.
+ */
+async function beginAction(combatant, action, { update = {}, fluid = null } = {}) {
+	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
+	const earned = fluid && combatant.combat?.started
+		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
+		: null;
+	const changes = { ...actionUpdate(combatant, ACTIONS[action].time), ...earned, ...update };
+	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes);
+	return true;
+}
+
+/**
+ * Correct a combatant's half actions by hand from the tracker.
+ * @param {Combatant} combatant
+ * @param {number} spent
+ */
+export async function setSpent(combatant, spent) {
+	if (!combatant?.isOwner) return;
+	await combatant.update({ "system.spent": Math.max(0, Math.trunc(spent)) });
+}
+
+/**
+ * Whether it's a combatant's turn, for actions taken in place of acting.
+ * Before the fight starts anyone may.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+export function ownTurn(combatant) {
+	const combat = combatant.combat;
+	if (!combat?.started || combat.combatant?.id === combatant.id) return true;
+	warn("spycraft.combat.notYourTurn", { name: combatant.name });
+	return false;
+}
+
+/* -------------------------------------------- */
+/*  Aim and Brace                                */
+/* -------------------------------------------- */
+
+/**
+ * Aim (p356): a half action at the user's target, +1 to the count, and +1
+ * with Standard Attacks against that target while it stays within 5 ft. of
+ * where it was (module/actions/attack.js reads `aimTarget`).
+ * @param {Combatant} combatant
+ */
+export async function aimCombatant(combatant) {
+	const [target] = currentTargets();
+	if (!target) return warn("spycraft.combat.aimNoTarget");
+	const update = { "system.aimTarget": target.actor.uuid, "system.aimMoved": 0 };
+	if (!(await beginAction(combatant, "aim", { update, fluid: { event: "aim", value: FLUID_EVENTS.aim.value } }))) return;
+	await postNote(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }));
+}
+
+/**
+ * Brace (p356): a half action, +1 to the count, and while the character
+ * doesn't move, +2 Str against recoil and +1 with Standard Attacks and
+ * Autofire, but −4 with Reflex saves (the braced status, which moving ends).
+ * @param {Combatant} combatant
+ */
+export async function braceCombatant(combatant) {
+	if (!(await beginAction(combatant, "brace", { fluid: { event: "brace", value: FLUID_EVENTS.brace.value } }))) return;
+	await addStatus(combatant.actor, "braced");
+}
+
+/* -------------------------------------------- */
+/*  Ready                                         */
+/* -------------------------------------------- */
+
+/**
+ * Ready (p361): a full action naming a half action and its trigger. The
+ * trigger is pressed later from the tracker.
+ * @param {Combatant} combatant
+ */
+export async function readyCombatant(combatant) {
+	await beginAction(combatant, "ready", { update: { "system.readyRound": combatant.combat?.round ?? 0 } });
+}
+
+/**
+ * A Ready action's trigger comes (p361): the readied half action happens now,
+ * and if the trigger came at a lower count than the character's, the count
+ * drops to it as the round ends. Cancelling calls for a Reflex save (DC 15)
+ * to hold back; either way the Ready action ends.
+ * @param {Combatant} combatant
+ * @param {object} [options]
+ * @param {boolean} [options.cancel=false]
+ */
+export async function triggerReady(combatant, { cancel = false } = {}) {
+	if (combatant.system.readyRound === null) return warn("spycraft.combat.notReady", { name: combatant.name });
+	// A character who can't act now can't take the readied action either (p342–344).
+	if (!canAct(combatant.actor)) return;
+	const combat = combatant.combat;
+	// The count the trigger came at: whoever's turn it is, or the character's own before the fight starts.
+	const at = combat?.started ? combat.combatant?.initiative ?? combatant.initiative : combatant.initiative;
+	const own = combatant.system.readyAt ?? combatant.initiative ?? 0;
+	await combatant.update({ "system.readyRound": null, "system.readyAt": Number.isFinite(at) ? readyCount(own, at) : null });
+	if (cancel && combatant.actor) {
+		await rollSave(combatant.actor, "reflex", { dc: READY_CANCEL_DC, reason: t("spycraft.combat.readyCancelReason") });
+	}
+}
+
+/* -------------------------------------------- */
+/*  Regroup and Refresh                           */
+/* -------------------------------------------- */
+
+/**
+ * Whether a character is free of conditions, as Regroup and Refresh need (p361), warning if not.
+ * @param {Combatant} combatant
+ * @returns {boolean}
+ */
+function unhindered(combatant) {
+	if (freeOfConditions(combatant.actor?.statuses ?? [])) return true;
+	warn("spycraft.combat.hasConditions", { name: combatant.name });
+	return false;
+}
+
+/**
+ * Regroup (p361): the whole round, free of conditions, for 5 + the Int
+ * bonus to the count within the round's +10.
+ * @param {Combatant} combatant
+ */
+export async function regroupCombatant(combatant) {
+	if (!unhindered(combatant)) return;
+	const intMod = combatant.actor?.system.attributes?.int?.mod ?? 0;
+	await beginAction(combatant, "regroup", { fluid: { event: "regroup", value: regroupGain(intMod), source: `regroup-${combatant.combat?.round ?? 0}` } });
+}
+
+/**
+ * Refresh (p361): the whole round, free of conditions. Unless the character
+ * is attacked before their count next round, they may then spend 1 action
+ * die to heal (offerRefresh).
+ * @param {Combatant} combatant
+ */
+export async function refreshCombatant(combatant) {
+	if (!unhindered(combatant)) return;
+	const update = { "system.refreshRound": combatant.combat?.round ?? 0, "system.refreshSpoiled": false };
+	if (!(await beginAction(combatant, "refresh", { update }))) return;
+	await postNote(combatant.actor, t("spycraft.combat.refreshing", { name: combatant.name }));
+}
+
+/**
+ * At the count after a Refresh, post its card: spoiled by an attack, or a
+ * button for the character to spend their die (p361). GM's client.
+ * @param {Combatant} combatant
+ * @param {{spoiled: boolean}} refresh
+ */
+export async function offerRefresh(combatant, { spoiled }) {
+	const actor = combatant.actor;
+	if (!actor) return;
+	if (spoiled) return postNote(actor, t("spycraft.combat.refreshSpoiled", { name: combatant.name }));
+	await postCard(actor, await renderCard("dice-note", { text: t("spycraft.combat.refreshReady", { name: combatant.name }) }), {
+		flags: { [REFRESH_FLAG]: { actor: actor.uuid, kind: actor.system.damageKind ?? "special", used: false } }
+	});
+}
+
+/** Refresh cards being marked used on this client, so two claims arriving together can't both win. */
+const claiming = new Set();
+
+/**
+ * Mark a Refresh card used, by a user who may update it.
+ * @param {ChatMessage} message
+ * @returns {Promise<boolean>} False if it was used already.
+ */
+async function markRefreshUsed(message) {
+	if (!message || flagState(message, REFRESH_FLAG)?.used || claiming.has(message.id)) return false;
+	claiming.add(message.id);
+	try {
+		await message.update({ [`flags.${SYSTEM_ID}.${REFRESH_FLAG}.used`]: true });
+	} finally {
+		claiming.delete(message.id);
+	}
+	return true;
+}
+
+/**
+ * Claim a Refresh card for its one roll, asking the active GM when this user
+ * doesn't own the message: the GM's client posts it, so a player can't mark it.
+ * @param {ChatMessage} message
+ * @returns {Promise<boolean>}
+ */
+async function claimRefresh(message) {
+	if (message.isOwner) return markRefreshUsed(message);
+	return Boolean(await askActiveGm(REFRESH_QUERY, { messageId: message.id }));
+}
+
+/**
+ * The GM's side of claimRefresh: the asking user must own the character the card heals.
+ * @param {{messageId: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onRefreshQuery({ messageId }, { user }) {
+	const message = game.messages.get(messageId);
+	const state = flagState(message, REFRESH_FLAG);
+	const actor = state && fromUuidSync(state.actor);
+	if (!actor?.testUserPermission(user, "OWNER")) return false;
+	return markRefreshUsed(message);
+}
+
+/**
+ * Spend the Refresh's die (p361): a standard character's damage this scene
+ * drops by its roll; a special one gains it as vitality or recovers 2 wounds.
+ * @param {ChatMessage} message
+ * @param {"vitality"|"wounds"} choice
+ */
+async function spendRefresh(message, choice) {
+	const state = flagState(message, REFRESH_FLAG);
+	const actor = state && fromUuidSync(state.actor);
+	if (!actor?.isOwner || state.used) return;
+	const spent = await spendRollerDice(actor, 1);
+	if (spent === false) return;
+	// A Refresh gives one roll (p361): the card is claimed once the die is paid, and the die handed back if it's gone.
+	if (!(await claimRefresh(message))) return refundRollerDice(actor, spent);
+	const { die, bonus, explode } = rollerDice(actor);
+	const roll = await rollActionDice({ count: 1, die, bonus, explode });
+	const healing = refreshHealing({ kind: state.kind, die: roll.total, choice });
+	const system = actor.system;
+	if ("sceneDamage" in healing) await actor.update({ "system.sceneDamage": Math.max(0, (system.sceneDamage ?? 0) + healing.sceneDamage) });
+	else if ("wounds" in healing) await actor.update(system.healthUpdate("wounds", Math.min(system.wounds.max, system.wounds.value + healing.wounds)));
+	else await actor.update(system.healthUpdate("vitality", system.vitality.value + healing.vitality));
+	await postNote(actor, t(`spycraft.combat.refreshed.${Object.keys(healing)[0]}`, { name: actor.name, amount: Math.abs(Object.values(healing)[0]) }), { rolls: [roll] });
+}
+
+/**
+ * The Refresh card's buttons for the character's owner.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateRefresh(message, html) {
+	const state = flagState(message, REFRESH_FLAG);
+	const actor = state && !state.used ? fromUuidSync(state.actor) : null;
+	if (!actor?.isOwner) return;
+	const controls = state.kind === "standard"
+		? [{ action: "vitality", icon: "fa-solid fa-heart", label: t("spycraft.combat.refreshDamage") }]
+		: [
+			{ action: "vitality", icon: "fa-solid fa-heart", label: t("spycraft.combat.refreshVitality") },
+			{ action: "wounds", icon: "fa-solid fa-kit-medical", label: t("spycraft.combat.refreshWounds") }
+		];
+	appendControls(html, controls, "refreshAction", (button) => spendRefresh(game.messages.get(message.id) ?? message, button.dataset.refreshAction));
+}
+
+/* -------------------------------------------- */
+/*  Joint Action                                 */
+/* -------------------------------------------- */
+
+/**
+ * The combatants a character could bring into a Joint Action: others in the
+ * fight on the same side, by their tokens' disposition.
+ * @param {Combatant} combatant
+ * @returns {Combatant[]}
+ */
+export function jointCandidates(combatant) {
+	const side = dispositionSide(combatant.token?.disposition);
+	return combatant.combat.combatants.filter((other) => other.id !== combatant.id && other.actor
+		&& dispositionSide(other.token?.disposition) === side && !other.isDefeated);
+}
+
+/**
+ * Joint Action (p360): a full action and a Tactics (Int) check, DC 10 per
+ * teammate, with up to the Cha modifier + 1 of them. With success, next
+ * round they all act on the character's count, in any order.
+ * @param {Combatant} combatant
+ * @param {Combatant[]} members
+ */
+export async function jointAction(combatant, members) {
+	const actor = combatant.actor;
+	const limit = jointActionLimit(actor?.system.attributes?.cha?.mod ?? 0);
+	if (!members.length) return warn("spycraft.combat.jointNone");
+	if (members.length > limit) return warn("spycraft.combat.jointTooMany", { count: limit });
+	if (!(await beginAction(combatant, "jointAction"))) return;
+	await rollQuickCheck(actor, {
+		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: jointActionDc(members.length),
+		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
+		extra: {
+			jointAction: {
+				combat: combatant.combat.id, leader: combatant.id, members: members.map((member) => member.id), round: combatant.combat.round + 1
+			}
+		}
+	});
+}
+
+/**
+ * Keep a Joint Action's combatants in step with its card (GM's client).
+ * @param {object} state
+ */
+async function syncJointAction(state) {
+	const { combat: combatId, leader, members, round } = state.jointAction;
+	const combat = game.combats.get(combatId);
+	if (!combat) return;
+	const success = cardOutcome(state).success === true;
+	const updates = [leader, ...members].map((id) => combat.combatants.get(id)).filter(Boolean)
+		.filter((member) => success ? member.system.jointLeader !== leader || member.system.jointRound !== round : member.system.jointLeader === leader)
+		.map((member) => ({ _id: member.id, "system.jointLeader": success ? leader : "", "system.jointRound": success ? round : null }));
+	if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false }));
+}
+
+/* -------------------------------------------- */
+/*  Anticipate                                   */
+/* -------------------------------------------- */
+
+/**
+ * Anticipate (p356): a half action and a Sense Motive (Wis) check against 10
+ * + the user's target's base attack bonus. Success gives a dodge bonus
+ * against that opponent's attacks for a round; a critical success also
+ * shrinks their threat range; a critical failure leaves the character
+ * flat-footed.
+ * @param {Combatant} combatant
+ */
+export async function anticipateCombatant(combatant) {
+	const [target] = currentTargets();
+	if (!target) return warn("spycraft.combat.anticipateNoTarget");
+	const actor = combatant.actor;
+	if (!(await beginAction(combatant, "anticipate"))) return;
+	const numbers = anticipate(actor.system.attributes?.wis?.mod ?? 0, target.actor.system.combat?.baseAttack ?? 0);
+	await rollQuickCheck(actor, {
+		skill: "senseMotive", attribute: "wis", tags: ["VIS"], dc: numbers.dc,
+		reason: t("spycraft.combat.anticipateReason", { name: target.token.name }),
+		extra: {
+			anticipate: {
+				combat: combatant.combat?.id ?? null, round: combatant.combat?.round ?? 0, combatant: combatant.id,
+				opponent: target.actor.uuid, dodge: numbers.dodge, threatCut: numbers.threatCut
+			}
+		}
+	});
+}
+
+/**
+ * Keep an Anticipate's standing bonus in step with its card (GM's client).
+ * A later Anticipate against the same opponent replaces the earlier one,
+ * even if it's worse (p356). Once it has run out, changes to the card
+ * don't bring it back.
+ * @param {object} state
+ */
+async function syncAnticipate(state) {
+	const link = state.anticipate;
+	const combat = game.combats.get(link.combat);
+	const combatant = combat?.combatants.get(link.combatant);
+	if (!combatant) return;
+	if (!anticipateStands({ taken: link.round ?? combat.round, round: combat.round, counted: combatant.system.counted })) return;
+	const outcome = cardOutcome(state);
+	const others = combatant.system.anticipated.filter((entry) => entry.opponent !== link.opponent);
+	const entry = outcome.success === true ? { opponent: link.opponent, dodge: link.dodge, threatCut: outcome.critical ? link.threatCut : 0 } : null;
+	const next = entry ? [...others, entry] : others;
+	if (JSON.stringify(next) !== JSON.stringify(combatant.system.anticipated)) await combatant.update({ "system.anticipated": next });
+	if (outcome.criticalFailure && combatant.actor) await addStatus(combatant.actor, "flatFooted");
+}
+
+/**
+ * What a target's Anticipate does to an attacker's attack on them (p356).
+ * @param {Actor} target
+ * @param {Actor} attacker
+ * @returns {{dodge: number, threatCut: number}}
+ */
+export function anticipatedBy(target, attacker) {
+	const entry = combatantOf(target)?.system.anticipated.find((item) => item.opponent === attacker?.uuid);
+	return { dodge: entry?.dodge ?? 0, threatCut: entry?.threatCut ?? 0 };
+}
+
+/* -------------------------------------------- */
+/*  Diversion                                    */
+/* -------------------------------------------- */
+
+/**
+ * Diversion (p358): a half action and an opposed check, the character's
+ * Bluff (Dex) against the user's target's Sense Motive (Wis), both with the
+ * Vision tag. A target already diverted this round can't be again.
+ * @param {Combatant} combatant
+ */
+export async function divert(combatant) {
+	const [target] = currentTargets();
+	if (!target) return warn("spycraft.combat.divertNoTarget");
+	const theirs = combatantOf(target.actor);
+	const round = combatant.combat?.round ?? 0;
+	if (theirs && theirs.system.divertedRound === round) return warn("spycraft.combat.divertedAlready", { name: target.token.name });
+	if (!(await beginAction(combatant, "diversion"))) return;
+	const self = { uuid: combatant.actor.uuid, name: actorToken(combatant.actor)?.name ?? combatant.name };
+	await postContest({
+		kind: "diversion",
+		round: 1,
+		combatRound: round,
+		sides: [
+			{ key: "a", name: self.name, members: [self] },
+			{ key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }] }
+		]
+	});
+}
+
+/**
+ * Resolve a Diversion (GM's client): the winner's critical, or the loser's
+ * critical failure, makes it worse.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {{winner: string, critical: boolean}} summary
+ * @returns {Promise<object>}
+ */
+async function resolveDiversion(_message, state, summary) {
+	const [first, second] = state.sides;
+	const diverter = fromUuidSync(first.members[0].uuid);
+	const target = fromUuidSync(second.members[0].uuid);
+	const lines = [t("spycraft.contest.won", { name: (summary.winner === first.key ? first : second).name })];
+	if (summary.winner === first.key) {
+		const roll = await new Roll(summary.critical ? DIVERSION.critical : DIVERSION.standard).evaluate();
+		const combatant = combatantOf(target);
+		if (combatant) {
+			const fluid = combatant.combat?.started ? fluidUpdate(combatant, `diversion-${foundry.utils.randomID()}`, [{ event: "diversion", value: -roll.total }]) : null;
+			await combatant.update({ "system.divertedRound": state.combatRound ?? combatant.combat?.round ?? 0, ...fluid });
+		}
+		lines.push(t("spycraft.combat.diverted", { name: second.name, amount: roll.total }));
+	} else {
+		if (diverter) await addStatus(diverter, "flatFooted");
+		lines.push(t("spycraft.combat.divertFailed", { name: first.name }));
+		if (summary.critical) lines.push(t("spycraft.combat.divertBackfired", { name: second.name, target: first.name }));
+	}
+	return { over: true, lines };
+}
+
+/* -------------------------------------------- */
+/*  Group Initiative                             */
+/* -------------------------------------------- */
+
+/**
+ * The GC's one Initiative check for a group of opponents (p325): one d20 and
+ * the group's best bonus for them all, and each its own roll-off for ties.
+ * @param {Combatant[]} group
+ * @returns {Promise<{combatant: Combatant, roll: Roll, stacked: object, updates: object[], group: string[]}>}
+ */
+export async function rollGroupInitiativeCheck(group) {
+	const bonus = groupInitiativeBonus(group.map((combatant) => initiativeBonus(combatant.actor).total));
+	const roll = await new Roll("1d20").evaluate();
+	const rollOffs = await Promise.all(group.map(() => new Roll("1d20").evaluate()));
+	const stacked = stackModifiers([{ label: "initiative", value: bonus }]);
+	return {
+		combatant: group[0],
+		roll,
+		stacked,
+		group: group.map((combatant) => combatant.id),
+		updates: group.map((combatant, index) => ({ _id: combatant.id, initiative: roll.total + bonus, "system.rollOff": rollOffs[index].total }))
+	};
+}
+
+/**
+ * The opponents a GC rolls group Initiative for: the fight's hostile
+ * combatants, by their tokens, that no player owns and that haven't rolled,
+ * as one group or by actor.
+ * @param {Combat} combat
+ * @param {"all"|"actor"} by
+ * @returns {Combatant[][]}
+ */
+export function initiativeGroups(combat, by) {
+	const opponents = combat.combatants.filter((combatant) => !combatant.hasPlayerOwner && combatant.actor
+		&& dispositionSide(combatant.token?.disposition) < 0 && !Number.isFinite(combatant.initiative));
+	if (by === "all") return opponents.length ? [opponents] : [];
+	return [...Map.groupBy(opponents, (combatant) => combatant.actorId ?? combatant.id).values()];
+}
+
+/* -------------------------------------------- */
+/*  The GM's watch on cards                       */
+/* -------------------------------------------- */
+
+/**
+ * The actors an attack card is aimed at, with whether each was hit.
+ * @param {object} state
+ * @returns {{uuid: string, hit: boolean}[]}
+ */
+function attackTargets(state) {
+	const attack = state.attack;
+	const outcome = cardOutcome(state);
+	if (attack.targets?.length) {
+		const hits = strafeHits(outcome.result, attack.targets, { gatling: attack.gatling });
+		return attack.targets.map((entry, index) => ({ uuid: entry.uuid, hit: outcome.success === true && hits[index].hit }));
+	}
+	return attack.target ? [{ uuid: attack.target.uuid, hit: outcome.success === true }] : [];
+}
+
+/**
+ * Whether an actor was flat-footed before a card was posted. A later change
+ * to an old card, such as rolling its damage, mustn't end a flat-footed
+ * status the target only gained since.
+ * @param {Actor} actor
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+function flatFootedBefore(actor, message) {
+	const posted = message._stats?.createdTime ?? Infinity;
+	return actor.appliedEffects.some((effect) => effect.statuses.has("flatFooted") && (effect._stats?.createdTime ?? 0) <= posted);
+}
+
+/**
+ * What an attack does to its targets beyond damage: a flat-footed target that's
+ * hit stops being flat-footed (p344), and a new attack spoils a Refresh (p361).
+ * Only a card just posted counts as an attack, so changes to one made before
+ * the Refresh leave it be.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {boolean} created
+ */
+async function syncAttack(message, state, created) {
+	for (const { uuid, hit } of attackTargets(state)) {
+		const target = fromUuidSync(uuid);
+		if (!target) continue;
+		if (hit && flatFootedBefore(target, message)) await removeStatuses(target, ["flatFooted"]);
+		const combatant = created ? combatantOf(target) : null;
+		if (combatant && combatant.system.refreshRound !== null && !combatant.system.refreshSpoiled) {
+			await combatant.update({ "system.refreshSpoiled": true });
+		}
+	}
+}
+
+/**
+ * Keep what check cards set up in step with them, on the active GM's
+ * client, which may change anyone's combatant.
+ * @param {ChatMessage} message
+ * @param {boolean} created The card was just posted.
+ */
+async function watchCards(message, created) {
+	if (!game.user.isActiveGM) return;
+	const state = cardState(message);
+	if (!state) return;
+	try {
+		if (state.attack) await syncAttack(message, state, created);
+		if (state.jointAction) await syncJointAction(state);
+		if (state.anticipate?.combat) await syncAnticipate(state);
+	} catch (error) {
+		console.error(error);
+	}
+}
+
+/**
+ * Moving ends Brace (p356), and a target that moves more than 5 ft. in all
+ * since it was aimed at loses the Aim trained on it, however many steps it
+ * takes. GM's client, which may change anyone's combatant.
+ * @param {TokenDocument} token
+ * @param {object} movement
+ * @param {object} operation
+ */
+async function onMoveToken(token, movement, operation) {
+	if (!game.user.isActiveGM || !characterMoved(movement, operation)) return;
+	const actor = token.actor;
+	if (!actor) return;
+	if (actor.statuses.has("braced")) await removeStatuses(actor, ["braced"]);
+	const feet = Math.max(0, Math.round(movement.passed?.distance ?? 0));
+	if (!feet) return;
+	const allowed = token.parent?.grid?.distance ?? 5;
+	for (const combat of game.combats) {
+		const updates = combat.combatants.filter((combatant) => combatant.system.aimTarget === actor.uuid)
+			.map((combatant) => {
+				const moved = combatant.system.aimMoved + feet;
+				return moved > allowed
+					? { _id: combatant.id, "system.aimTarget": "", "system.aimMoved": 0 }
+					: { _id: combatant.id, "system.aimMoved": moved };
+			});
+		if (updates.length) await combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+	}
+}
+
+/* -------------------------------------------- */
+/*  Dying, drink, fear and first aid             */
+/* -------------------------------------------- */
+
+/** Flag on the card that rolls a dying character's rounds outside combat. */
+const DYING_FLAG = "dying";
+
+/**
+ * A dying special character's roll at the end of a round (p343): d% at or
+ * under Con stabilizes them at 0 wounds, still unconscious; otherwise they
+ * lose a wound. GM's client.
+ * @param {Actor} actor
+ * @returns {Promise<string|null>} A line for the round's summary, or null if they aren't dying.
+ */
+export async function rollDying(actor) {
+	const system = actor.system;
+	if (!actor.statuses.has("dying") || !system.wounds || !("damage" in system.wounds)) return null;
+	const roll = await new Roll("1d100").evaluate();
+	const con = system.attributes?.con?.value ?? 10;
+	const name = actor.name;
+	if (roll.total <= con) {
+		await actor.update(system.healthUpdate("wounds", 0));
+		await removeStatuses(actor, ["dying"]);
+		await addStatus(actor, "unconscious");
+		return t("spycraft.combat.stabilized", { name, roll: roll.total, con });
+	}
+	await applyDamage(actor, { amounts: [1], types: ["lethal"], toWounds: true, ignoreDr: true, silent: true, reason: t("spycraft.conditions.dying") });
+	return t("spycraft.combat.stillDying", { name, roll: roll.total, con });
+}
+
+/**
+ * A character who starts dying outside a fight still rolls at the end of
+ * each round (p343): the GM gets a card to roll each one with.
+ * @param {ActiveEffect} effect
+ */
+async function onDying(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || !effect.statuses.has("dying")) return;
+	if (combatantOf(actor)?.combat?.started) return;
+	await postCard(actor, await renderCard("dice-note", { text: t("spycraft.combat.dyingOutside", { name: actor.name }) }), {
+		mode: "gm", flags: { [DYING_FLAG]: { actor: actor.uuid } }
+	});
+}
+
+/**
+ * The dying card's button: roll the round, while the character is still dying and out of a fight.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDying(message, html) {
+	const state = flagState(message, DYING_FLAG);
+	const actor = state && game.user.isGM ? fromUuidSync(state.actor) : null;
+	if (!actor?.statuses.has("dying") || combatantOf(actor)?.combat?.started) return;
+	appendControls(html, [{ action: "roll", icon: "fa-solid fa-heart-pulse", label: t("spycraft.combat.dyingRoll") }], "dyingAction", async () => {
+		const line = await rollDying(actor);
+		if (line) await postNote(actor, line, { mode: "gm" });
+	});
+}
+
+/**
+ * Drunk characters on their feet stagger 5 ft. in a random direction as each
+ * round starts, by the Deviation Diagram; it doesn't count as their movement
+ * (p343). A square someone stands in is skipped. GM's client.
+ * @param {Combat} combat
+ */
+export async function driftDrunks(combat) {
+	if (!game.user.isActiveGM || !canvas.ready || canvas.grid.isGridless) return;
+	const size = canvas.grid.size;
+	for (const combatant of combat.combatants) {
+		const token = combatant.token;
+		const actor = combatant.actor;
+		if (!token || token.parent !== canvas.scene || !actor?.statuses.has("drunk")) continue;
+		// Not when lying down, or held where they are (sprawled counts as that).
+		if (actor.system.conditionEffects?.immobile || hasCondition(actor, "prone")) continue;
+		const step = deviationStep((await new Roll("1d8").evaluate()).total, token.rotation ?? 0);
+		const x = token.x + step.dx * size;
+		const y = token.y + step.dy * size;
+		// Every square the token would cover, so a bigger token doesn't stagger into anyone either.
+		if (token.getOccupiedGridSpaceOffsets({ x, y }).some((space) => squareOccupied(space, { except: token }))) continue;
+		await token.update({ x, y }, { spycraftDrift: true });
+	}
+}
+
+/**
+ * A frightened character who can't flee becomes sickened (p343). Checked as
+ * either condition comes. GM's client.
+ * @param {ActiveEffect} effect
+ */
+async function onFear(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor)) return;
+	if (!hasCondition(actor, "frightened") || !actor.system.conditionEffects?.immobile) return;
+	if (!actor.statuses.has("sickened")) await addStatus(actor, "sickened");
+}
+
+/**
+ * A First Aid check of 20 or more stops the bleeding (p342): the character
+ * it was aimed at, or the roller treating themselves. GM only.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function stopBleeding(message, state) {
+	const patient = fromUuidSync(state.target?.uuid ?? state.actor);
+	if (!patient) return warn("spycraft.check.gone");
+	await removeStatuses(patient, ["bleeding"]);
+	await commitCheckChange(message, { type: "stopBleeding" });
+	await postNote(patient, t("spycraft.combat.bleedingStopped", { name: patient.name }));
+}
+
+/* -------------------------------------------- */
+/*  The surprise round                            */
+/* -------------------------------------------- */
+
+/**
+ * Set who acts in a fight's surprise round, before it starts (p325): the
+ * members of the group that won the opposed team Blend/Stealth or Sneak/Hide
+ * check, less any who couldn't take part in it. GM only.
+ * @param {Combat} combat
+ */
+export async function setUpSurprise(combat) {
+	if (!game.user.isGM || combat.started) return;
+	const chosen = new Set(combat.surpriseList);
+	const picked = await chooseMany({
+		title: t("spycraft.combat.surpriseTitle"),
+		icon: "fa-solid fa-user-ninja",
+		hint: t("spycraft.combat.surpriseHint"),
+		entries: combat.combatants.map((combatant) => ({ id: combatant.id, label: combatant.name, checked: chosen.has(combatant.id) })),
+		ok: t("spycraft.combat.surpriseSave")
+	});
+	if (picked) await combat.setSurpriseList([...picked]);
+}
+
+/** Called during init. */
+export function registerCombatActions() {
+	registerContestKind("diversion", {
+		title: () => t("spycraft.combat.diversionTitle"),
+		roller: (_state, side) => side.members[0]?.uuid ?? null,
+		check: (state, side) => (side.key === "a"
+			? { skill: "bluff", attribute: "dex", tags: ["VIS"], reason: t("spycraft.combat.diversionReason", { name: state.sides[1].name }) }
+			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),
+		resolve: resolveDiversion
+	});
+	registerCardAction("stopBleeding", {
+		icon: "fa-solid fa-kit-medical",
+		label: () => t("spycraft.combat.stopBleeding"),
+		run: stopBleeding
+	});
+	CONFIG.queries[REFRESH_QUERY] = onRefreshQuery;
+	Hooks.on("createChatMessage", (message) => watchCards(message, true));
+	Hooks.on("updateChatMessage", (message) => watchCards(message, false));
+	Hooks.on("renderChatMessageHTML", activateRefresh);
+	Hooks.on("renderChatMessageHTML", activateDying);
+	Hooks.on("moveToken", onMoveToken);
+	Hooks.on("createActiveEffect", (effect) => {
+		onDying(effect).catch((error) => console.error(error));
+		onFear(effect).catch((error) => console.error(error));
+	});
+}

@@ -16,6 +16,20 @@
 
 	{{#if mustPress}}<p class="spycraft-hint spycraft-hint--bad"><i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.mustPressShort"}}</p>{{/if}}
 
+	{{#if started}}
+	<div class="spycraft-fluid__row spycraft-fluid__budget" data-tooltip="{{localize 'spycraft.combat.budgetHint'}}">
+		<span>{{localize "spycraft.combat.budget"}}</span>
+		<span class="spycraft-fluid__pips">
+			{{#each pips}}
+			<button type="button" class="spycraft-fluid__pip{{#if spent}} spycraft-fluid__pip--spent{{/if}}{{#if extra}} spycraft-fluid__pip--extra{{/if}}" data-action="spend" data-index="{{index}}" aria-label="{{localize 'spycraft.combat.budgetPip' index=index}}"></button>
+			{{else}}
+			<em>{{localize "spycraft.combat.budgetNone"}}</em>
+			{{/each}}
+		</span>
+		{{#if oneAction}}<span class="spycraft-tag">{{localize "spycraft.combat.surpriseOne"}}</span>{{/if}}
+	</div>
+	{{/if}}
+
 	{{#if bleeding}}
 	<label class="spycraft-fluid__exerted" data-tooltip="{{localize 'spycraft.combat.exertedHint'}}">
 		<input type="checkbox" data-action="exerted" {{checked exerted}}> {{localize "spycraft.combat.exerted"}}
@@ -43,31 +57,55 @@
 		<button type="button" data-action="press" {{#unless canPress}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.combat.pressHint'}}">
 			<i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.press"}}
 		</button>
-		{{/if}}
 		<div class="spycraft-fluid__row">
 			<label for="{{appId}}-delay" data-tooltip="{{localize 'spycraft.combat.delayHint' floor=delayFloor}}">{{localize "spycraft.combat.delay"}}</label>
 			<input id="{{appId}}-delay" type="number" name="delayTo" min="{{delayFloor}}" step="1" placeholder="{{delayFloor}}">
-			<button type="button" data-action="delay"><i class="fa-solid fa-hourglass-half" inert></i></button>
+			<button type="button" data-action="delay" aria-label="{{localize 'spycraft.combat.delay'}}"><i class="fa-solid fa-hourglass-half" inert></i></button>
 		</div>
-		<div class="spycraft-fluid__row">
-			<label for="{{appId}}-ready" data-tooltip="{{localize 'spycraft.combat.readyHint'}}">{{localize "spycraft.combat.ready"}}</label>
-			<input id="{{appId}}-ready" type="number" name="readyAt" step="1">
-			<button type="button" data-action="ready"><i class="fa-solid fa-crosshairs" inert></i></button>
+		{{/if}}
+		<div class="spycraft-fluid__buttons">
+			<button type="button" data-action="aim" data-tooltip="{{localize 'spycraft.combat.aimHint'}}"><i class="fa-solid fa-crosshairs" inert></i> {{localize "spycraft.combat.aim"}}</button>
+			<button type="button" data-action="brace" data-tooltip="{{localize 'spycraft.combat.braceHint'}}"><i class="fa-solid fa-person-rifle" inert></i> {{localize "spycraft.combat.brace"}}</button>
+			<button type="button" data-action="anticipate" data-tooltip="{{localize 'spycraft.combat.anticipateHint'}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.combat.anticipate"}}</button>
+			<button type="button" data-action="diversion" data-tooltip="{{localize 'spycraft.combat.diversionHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{localize "spycraft.combat.diversion"}}</button>
 		</div>
-		<button type="button" data-action="regroup" data-tooltip="{{localize 'spycraft.combat.regroupHint'}}">
-			<i class="fa-solid fa-arrows-rotate" inert></i> {{localize "spycraft.combat.regroup"}} {{regroup}}
-		</button>
+		{{#if aimTarget}}<p class="spycraft-hint">{{localize "spycraft.combat.aimingAt" name=aimTarget}}</p>{{/if}}
+		{{#if readied}}
+		<div class="spycraft-fluid__buttons">
+			<button type="button" data-action="trigger" data-tooltip="{{localize 'spycraft.combat.triggerHint'}}"><i class="fa-solid fa-bell" inert></i> {{localize "spycraft.combat.trigger"}}</button>
+			<button type="button" data-action="cancelReady" data-tooltip="{{localize 'spycraft.combat.cancelReadyHint'}}"><i class="fa-solid fa-ban" inert></i> {{localize "spycraft.combat.cancelReady"}}</button>
+		</div>
+		{{else}}
+		<button type="button" data-action="ready" data-tooltip="{{localize 'spycraft.combat.readyHint'}}"><i class="fa-solid fa-hand" inert></i> {{localize "spycraft.combat.ready"}}</button>
+		{{/if}}
+		{{#if readyAt}}<p class="spycraft-hint">{{localize "spycraft.combat.readyAtLine" count=readyAt}}</p>{{/if}}
+		<div class="spycraft-fluid__buttons">
+			<button type="button" data-action="regroup" data-tooltip="{{localize 'spycraft.combat.regroupHint'}}">
+				<i class="fa-solid fa-arrows-rotate" inert></i> {{localize "spycraft.combat.regroup"}} {{regroup}}
+			</button>
+			<button type="button" data-action="refresh" {{#if refreshing}}disabled{{/if}} data-tooltip="{{localize 'spycraft.combat.refreshHint'}}">
+				<i class="fa-solid fa-mug-hot" inert></i> {{localize "spycraft.combat.refresh"}}
+			</button>
+		</div>
+		{{#if jointLeader}}<p class="spycraft-hint">{{localize "spycraft.combat.jointWith" name=jointLeader}}</p>{{/if}}
+		{{#if jointCandidates.length}}
+		<details class="spycraft-fluid__joint">
+			<summary data-tooltip="{{localize 'spycraft.combat.jointHint'}}">{{localize "spycraft.combat.joint"}} ({{localize "spycraft.combat.jointUpTo" count=jointLimit}})</summary>
+			{{#each jointCandidates}}
+			<label class="checkbox"><input type="checkbox" name="jointMember" value="{{id}}"> {{name}}</label>
+			{{/each}}
+			<button type="button" data-action="joint"><i class="fa-solid fa-people-group" inert></i> {{localize "spycraft.combat.jointRoll"}}</button>
+		</details>
+		{{/if}}
 	</section>
 
-	{{#if fluid}}
+	{{#if events.length}}
 	<section class="spycraft-fluid__actions">
 		<h2 class="spycraft-heading">{{localize "spycraft.combat.events.heading"}}</h2>
 		<div class="spycraft-fluid__events">
 			{{#each events}}
 			<button type="button" data-action="event" data-event="{{event}}">{{label}} {{value}}</button>
 			{{/each}}
-			<button type="button" data-action="diversion" data-critical="false">{{localize "spycraft.combat.events.diversion"}}</button>
-			<button type="button" data-action="diversion" data-critical="true">{{localize "spycraft.combat.diversionCritical"}}</button>
 		</div>
 	</section>
 	{{/if}}
@@ -75,7 +113,7 @@
 	<section class="spycraft-fluid__row">
 		<input type="text" name="otherLabel" placeholder="{{localize 'spycraft.combat.otherLabel'}}" aria-label="{{localize 'spycraft.combat.otherLabel'}}">
 		<input type="number" name="otherValue" step="1" placeholder="±" aria-label="{{localize 'spycraft.combat.otherValue'}}">
-		<button type="button" data-action="other"><i class="fa-solid fa-plus" inert></i></button>
+		<button type="button" data-action="other" aria-label="{{localize 'spycraft.combat.otherAdd'}}"><i class="fa-solid fa-plus" inert></i></button>
 	</section>
 	{{else}}
 	<p class="spycraft-placeholder">{{localize "spycraft.combat.notRolled"}}</p>

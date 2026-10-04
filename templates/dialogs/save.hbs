@@ -19,6 +19,13 @@
 		<p class="hint">{{localize "spycraft.save.coverHint"}}</p>
 	</div>
 	{{/if}}
+	<div class="form-group">
+		<label for="spycraft-save-resists">{{localize "spycraft.save.resists"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-save-resists" name="resists">{{selectOptions resistOptions selected="" valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.save.resistsHint"}}</p>
+	</div>
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
 		<label>{{localize "spycraft.check.types.discretionary"}} <input type="number" name="discretionary" value="0" min="{{range.min}}" max="{{range.max}}" step="1"></label>

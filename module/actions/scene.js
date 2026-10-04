@@ -37,6 +37,15 @@ export function actorsInPlay({ allScenes = false, type = null } = {}) {
 export const actorToken = (actor) => actor?.token ?? actor?.getActiveTokens?.(false, true)[0] ?? null;
 
 /**
+ * The tokens this user targets, with their actors. The first is the target
+ * of an attack (all of them for a Strafe), an Aim, an Anticipate or a Diversion.
+ * @returns {{token: Token, actor: Actor}[]}
+ */
+export function currentTargets() {
+	return [...game.user.targets].filter((token) => token.actor).map((token) => ({ token, actor: token.actor }));
+}
+
+/**
  * Work actors out again after something they read from elsewhere changed.
  * @param {Iterable<Actor>} actors
  */

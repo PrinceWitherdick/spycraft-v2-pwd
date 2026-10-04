@@ -50,37 +50,84 @@ export function ownStatuses(actor) {
 }
 
 /**
- * The effect that gives an actor a status, or null if it has it already or can't gain it.
- * @param {Actor} actor
- * @param {string} id
- * @param {number} [rounds] How long it lasts, in rounds.
- * @returns {Promise<object|null>}
+ * Whether a new length for a status outlasts what's left of the ones held:
+ * the higher of the two durations applies (p342). A status held with no end
+ * already outlasts anything.
+ * @param {ActiveEffect[]} held
+ * @param {number|undefined} rounds
+ * @returns {boolean}
  */
-async function statusEffectData(actor, id, rounds) {
-	if (!CONFIG.statusEffects[id] || statusEffectsOf(actor, id).some((effect) => effect.active)) return null;
-	// A construct never gains some conditions (p449).
-	if (actor.system?.construct && CONSTRUCT_IMMUNITIES.includes(id)) return null;
-	const effect = await foundry.documents.ActiveEffect.implementation.fromStatusEffect(id, { parent: actor });
-	// The expiry event has to be named: Foundry only fills it in for a duration given at construction.
-	if (rounds > 0) effect.updateSource({ duration: { value: rounds, units: "rounds", expiry: "turnStart" } });
-	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
-	return effect.toObject();
+function outlasts(held, rounds) {
+	// Foundry measures what's left in seconds both in a fight and out of one; in rounds only in a fight.
+	const roundTime = CONFIG.time?.roundTime || 0;
+	const left = (effect) => {
+		if (!effect.isTemporary) return Infinity;
+		const duration = effect.duration ?? {};
+		return roundTime ? duration.secondsRemaining ?? Infinity : (duration.remaining ?? Infinity);
+	};
+	const remaining = Math.max(...held.map(left));
+	if (!Number.isFinite(remaining)) return false;
+	return !(rounds > 0) || rounds * (roundTime || 1) > remaining;
 }
 
 /**
- * Give an actor the statuses it hasn't got, all at once.
+ * A status's duration in rounds, or none. The expiry event has to be named:
+ * Foundry only fills it in for a duration given at construction.
+ * @param {number} [rounds]
+ * @returns {object}
+ */
+const durationOf = (rounds) => (rounds > 0
+	? { value: rounds, units: "rounds", expiry: "turnStart", expired: false }
+	: { value: null, units: "seconds", expiry: null, expired: false });
+
+/**
+ * What giving an actor a status takes: a new effect, or the longer length
+ * for the one it holds, which restarts from now with no others left beside
+ * it; null if it has it already for as long, or can't gain it.
+ * @param {Actor} actor
+ * @param {string} id
+ * @param {number} [rounds] How long it lasts, in rounds.
+ * @returns {Promise<{create?: object, update?: object, remove?: string[]}|null>}
+ */
+async function statusEffectChange(actor, id, rounds) {
+	if (!CONFIG.statusEffects[id]) return null;
+	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
+	if (held.length && !outlasts(held, rounds)) return null;
+	// A construct never gains some conditions (p449).
+	if (actor.system?.construct && CONSTRUCT_IMMUNITIES.includes(id)) return null;
+	const ActiveEffect = foundry.documents.ActiveEffect.implementation;
+	if (held.length) {
+		// Lengthened where it is, so the status never goes and comes back (p342).
+		const [kept, ...rest] = held;
+		return { update: { _id: kept.id, duration: durationOf(rounds), start: ActiveEffect.getEffectStart() }, remove: rest.map((effect) => effect.id) };
+	}
+	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
+	if (rounds > 0) effect.updateSource({ duration: durationOf(rounds) });
+	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
+	return { create: effect.toObject() };
+}
+
+/**
+ * Give an actor the statuses it hasn't got, all at once. One it has for a
+ * shorter time than this gives lasts the longer time instead (p342).
  * @param {Actor} actor
  * @param {string[]} ids
  * @param {object} [options]
  * @param {number} [options.rounds] How long they last, in rounds.
- * @returns {Promise<string[]>} The statuses added.
+ * @returns {Promise<string[]>} The statuses added or lengthened.
  */
 export async function addStatuses(actor, ids, { rounds } = {}) {
 	const unique = [...new Set(ids)];
-	const data = await Promise.all(unique.map((id) => statusEffectData(actor, id, rounds)));
-	const added = unique.filter((_, index) => data[index]);
-	if (added.length) await actor.createEmbeddedDocuments("ActiveEffect", data.filter(Boolean));
-	return added;
+	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds)));
+	const created = changes.flatMap((change) => (change?.create ? [change.create] : []));
+	const updated = changes.flatMap((change) => (change?.update ? [change.update] : []));
+	const removed = changes.flatMap((change) => change?.remove ?? []);
+	await Promise.all([
+		created.length ? actor.createEmbeddedDocuments("ActiveEffect", created) : null,
+		updated.length ? actor.updateEmbeddedDocuments("ActiveEffect", updated) : null,
+		removed.length ? actor.deleteEmbeddedDocuments("ActiveEffect", removed) : null
+	]);
+	return unique.filter((_, index) => changes[index]);
 }
 
 /**

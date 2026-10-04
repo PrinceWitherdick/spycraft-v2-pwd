@@ -2,17 +2,25 @@ import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
+import { driftDrunks, offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
 import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck } from "../actions/initiative.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { costsInitiative, roundConditionFluid } from "../rules/conditions.js";
-import { compareInitiative, endRound } from "../rules/initiative.js";
+import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
+
+/** Combat flags: who may act in the surprise round, and which round it is (p325). */
+const SURPRISE_FLAG = "surprise";
+const SURPRISE_ROUND_FLAG = "surpriseRound";
+
+/** Ten 6-second rounds make a minute (p325). */
+const ROUNDS_PER_MINUTE = 10;
 
 /** Stances that last one full round, to the start of the character's next Initiative Count (p348). */
 const ONE_ROUND_STANCES = Object.freeze(["fightDefensively", "totalDefense"]);
@@ -33,15 +41,56 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	#reeling = new Set();
 
-	/** @override */
+	/**
+	 * Joint Action members sort with their leader in the round it's for
+	 * (p360). Foundry sorts with this unbound, so the combat comes from the
+	 * combatants.
+	 * @override
+	 */
 	_sortCombatants(a, b) {
-		const entry = (combatant) => ({
-			count: Number.isFinite(combatant.initiative) ? combatant.initiative : null,
-			bonus: initiativeBonus(combatant.actor).total,
-			rollOff: combatant.system?.rollOff ?? 0,
-			delayed: (combatant.system?.delayed ?? 0) > 0
-		});
+		const entry = (combatant) => {
+			const leader = jointLeaderOf(combatant);
+			const source = leader ?? combatant;
+			return {
+				count: Number.isFinite(source.initiative) ? source.initiative : null,
+				bonus: initiativeBonus(source.actor).total,
+				rollOff: source.system?.rollOff ?? 0,
+				delayed: (source.system?.delayed ?? 0) > 0,
+				joint: leader ? 1 : 0
+			};
+		};
 		return compareInitiative(entry(a), entry(b)) || (a.id > b.id ? 1 : -1);
+	}
+
+	/**
+	 * Sort the turns again as a new round starts, since a Joint Action's
+	 * order holds only in its own round (p360). Foundry re-sorts only when
+	 * combatants change. Only the order is set here: Foundry works out the
+	 * current turn, and the one ending, from it.
+	 * @override
+	 */
+	_onUpdate(changed, options, userId) {
+		if ("round" in changed && this.turns?.length) {
+			this.turns = this.combatants.contents.sort(this._sortCombatants);
+			this.turns.forEach((combatant, index) => (combatant.turnNumber = index));
+		}
+		super._onUpdate(changed, options, userId);
+	}
+
+	/**
+	 * Run some changes to the combatants that may reorder them without moving
+	 * the turn off whoever has it. Foundry keeps the turn's index, not its
+	 * combatant, so a reorder would otherwise hand the turn (and its start
+	 * and end events) to whoever lands in that slot. The changes must be made
+	 * with `turnEvents: false`.
+	 * @param {() => Promise<unknown>} change
+	 */
+	async keepTurn(change) {
+		const current = this.combatant?.id;
+		await change();
+		if (!current || !this.started) return;
+		const turn = this.turns.findIndex((entry) => entry.id === current);
+		if (turn >= 0 && turn !== this.turn) await this.update({ turn }, { turnEvents: false });
 	}
 
 	/**
@@ -50,29 +99,120 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async rollInitiative(ids, { updateTurn = true, messageMode } = {}) {
 		const list = typeof ids === "string" ? [ids] : ids;
-		const current = this.combatant?.id;
 		const combatants = list.map((id) => this.combatants.get(id)).filter((combatant) => combatant?.isOwner);
 		const checks = await Promise.all(combatants.map((combatant) => rollInitiativeCheck(combatant)));
-		if (checks.length) await this.updateEmbeddedDocuments("Combatant", checks.map((check) => check.update));
+		await this.#saveCounts(checks.map((check) => check.update), { updateTurn });
 		for (const check of checks) await postInitiativeCheck(check, { messageMode });
-		// Keep the turn on whoever had it.
-		if (updateTurn && current && this.started) {
-			const turn = this.turns.findIndex((entry) => entry.id === current);
-			if (turn >= 0 && turn !== this.turn) await this.update({ turn }, { turnEvents: false });
-		}
 		return this;
 	}
 
 	/**
-	 * Everyone starts a fight flat-footed unless they joined it on purpose (p325).
+	 * The GC's one Initiative check for a group of opponents (p325): one roll
+	 * with the group's best bonus gives them all the same count; each keeps
+	 * its own roll-off for ties. Its card, boosted, moves the whole group.
+	 * @param {Combatant[][]} groups
+	 */
+	async rollGroupInitiative(groups) {
+		const checks = await Promise.all(groups.filter((members) => members.length).map((group) => rollGroupInitiativeCheck(group)));
+		await this.#saveCounts(checks.flatMap((check) => check.updates));
+		for (const check of checks) await postInitiativeCheck(check);
+	}
+
+	/**
+	 * Save rolled counts in one update, keeping the turn on whoever has it unless told not to.
+	 * @param {object[]} updates
+	 * @param {object} [options]
+	 * @param {boolean} [options.updateTurn=true]
+	 */
+	async #saveCounts(updates, { updateTurn = true } = {}) {
+		if (!updates.length) return;
+		const save = () => this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+		await (updateTurn ? this.keepTurn(save) : save());
+	}
+
+	/**
+	 * Everyone starts a fight flat-footed unless they joined it on purpose
+	 * (p325). The GC is asked first about anyone without a count, who would
+	 * otherwise sit at the bottom and be passed over; Initiative checks can't
+	 * be boosted once the fight begins. A surprise round set up beforehand
+	 * starts with the first character who may act in it.
 	 * @override
 	 */
 	async startCombat() {
 		if (game.user.isGM) {
+			const unrolled = this.combatants.filter((combatant) => !Number.isFinite(combatant.initiative));
+			if (unrolled.length) {
+				const roll = await foundry.applications.api.DialogV2.confirm({
+					window: { title: t("spycraft.combat.unrolledTitle") },
+					content: `<p>${t("spycraft.combat.unrolled", { names: unrolled.map((combatant) => foundry.utils.escapeHTML(combatant.name)).join(", ") })}</p>`,
+					yes: { label: t("spycraft.combat.unrolledRoll"), icon: "fa-solid fa-dice-d20", default: true },
+					no: { label: t("spycraft.combat.unrolledStart"), icon: "fa-solid fa-play", default: false },
+					rejectClose: false
+				});
+				if (roll === null || roll === undefined) return this;
+				if (roll) await this.rollInitiative(unrolled.map((combatant) => combatant.id), { updateTurn: false });
+			}
 			const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
 			await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
+			if (this.surpriseList.length) await this.setFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG, 1);
 		}
+		// A surprise round opens on its first eligible character (onCombatStart), so no one else's turn starts.
 		return super.startCombat();
+	}
+
+	/**
+	 * The turn a surprise round opens on: the first eligible combatant's, or
+	 * null when there's no surprise round.
+	 * @returns {number|null}
+	 */
+	get surpriseOpening() {
+		return this.surpriseList.length ? this.#surpriseTurnAfter(-1) : null;
+	}
+
+	/** Combatant ids who may act in the surprise round, set before the fight starts (p325). */
+	get surpriseList() {
+		return this.getFlag(SYSTEM_ID, SURPRISE_FLAG) ?? [];
+	}
+
+	/**
+	 * Set who may act in the surprise round.
+	 * @param {string[]} ids Combatant ids.
+	 */
+	async setSurpriseList(ids) {
+		await this.setFlag(SYSTEM_ID, SURPRISE_FLAG, ids);
+	}
+
+	/** Whether the round under way is the surprise round (p325). */
+	get isSurpriseRound() {
+		return this.started && this.round === this.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG);
+	}
+
+	/**
+	 * The next turn after an index that may act in the surprise round.
+	 * @param {number} turn
+	 * @returns {number|null}
+	 */
+	#surpriseTurnAfter(turn) {
+		const eligible = new Set(this.surpriseList);
+		for (let index = turn + 1; index < this.turns.length; index++) {
+			if (eligible.has(this.turns[index].id)) return index;
+		}
+		return null;
+	}
+
+	/**
+	 * In a surprise round only those who won it act, in Initiative order (p325).
+	 * @override
+	 */
+	async nextTurn() {
+		if (!this.isSurpriseRound) return super.nextTurn();
+		const next = this.#surpriseTurnAfter(this.turn ?? -1);
+		if (next === null) return this.nextRound();
+		const updateData = { round: this.round, turn: next };
+		const updateOptions = { direction: 1, worldTime: { delta: this.getTimeDelta(this.round, this.turn, this.round, next) } };
+		Hooks.callAll("combatTurn", this, updateData, updateOptions);
+		await this.update(updateData, updateOptions);
+		return this;
 	}
 
 	/**
@@ -92,7 +232,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 			return this;
 		}
-		await this.#endRound();
+		// The new counts mustn't move the turn off whoever went last, or their turn's end lands on someone else.
+		await this.keepTurn(() => this.#endRound());
 		return super.nextRound();
 	}
 
@@ -101,60 +242,62 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async #endRound() {
 		const mode = initiativeMode();
+		const round = this.round;
 		const updates = [];
 		const lines = [];
 		for (const combatant of this.combatants) {
 			const actor = combatant.actor;
+			const system = combatant.system;
 			// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
-			if (actor) await hazardsAtCount(combatant, { smoke: !combatant.system.counted }).catch((error) => console.error(error));
+			if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
 			if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
-			// What bleeding looks back on starts afresh each round (p342).
-			const rested = { "system.attacked": false, "system.moved": 0, "system.counted": false };
-			if (!Number.isFinite(combatant.initiative)) {
+			const counted = Number.isFinite(combatant.initiative);
+			const rested = systemFields(roundEndReset(system, round, { counted }));
+			if (!counted) {
 				updates.push({ _id: combatant.id, ...rested });
 				continue;
 			}
 			const statuses = [...(actor?.statuses ?? [])];
-			const seen = [...new Set([...combatant.system.seen, ...statuses])];
+			const seen = [...new Set([...system.seen, ...statuses])];
 			const conditionModifiers = mode === "static" ? [] : roundConditionFluid(seen).map((entry) => entry.value);
-			// A readied action's trigger at a lower count sets where the count starts from (p361).
-			const count = combatant.system.readyAt === null ? combatant.initiative : Math.min(combatant.initiative, combatant.system.readyAt);
+			// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
+			// no count but by Regroup and character options (p327).
+			const count = system.readyAt === null || mode === "static" ? combatant.initiative : Math.min(combatant.initiative, system.readyAt);
 			const result = endRound({
 				count,
-				modifiers: [...combatant.system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
+				modifiers: [...system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
 				bonus: initiativeBonus(actor).total,
+				electrical: system.pendingEntries.some((entry) => entry.event === "electrical"),
 				mode
 			});
-			const cleared = Object.fromEntries(Object.keys(combatant.system.pending)
+			const cleared = Object.fromEntries(Object.keys(system.pending)
 				.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
 			updates.push({
 				_id: combatant.id,
 				initiative: result.count,
 				...cleared,
-				"system.pressed": false,
-				"system.delayed": 0,
-				"system.readyAt": null,
-				"system.mustPress": result.mustPress,
-				"system.untrained": [],
 				...rested,
+				"system.mustPress": result.mustPress,
 				// Conditions still held carry into the next round's costs.
 				"system.seen": statuses.filter(costsInitiative)
 			});
 			const change = result.count - combatant.initiative;
-			if (change || result.reeling || result.mustPress) {
+			if (change || result.reeling || result.knockout || result.mustPress) {
 				const notes = [
-					result.reeling ? t("spycraft.combat.roundReeling") : "",
+					result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
+						: result.reeling ? t("spycraft.combat.roundReeling") : "",
 					result.mustPress ? t("spycraft.combat.roundMustPress") : ""
 				].filter(Boolean).join(" ");
 				lines.push(t("spycraft.combat.roundLine", {
 					name: combatant.name, from: combatant.initiative, to: result.count, change: signed(change), notes
 				}));
 			}
-			if (result.reeling && actor) this.#reeling.add(combatant.id);
+			if (result.knockout && actor) await addStatus(actor, "unconscious", { rounds: result.knockout * ROUNDS_PER_MINUTE });
+			else if (result.reeling && actor) this.#reeling.add(combatant.id);
 		}
 		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
 		if (lines.length) {
-			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round: this.round }), lines });
+			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
 			await postCard(null, content, { mode: "gm" });
 		}
 	}
@@ -172,20 +315,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	async #endOfRoundHarm(actor, combatant) {
 		const lines = [];
 		const name = actor.name;
-		const system = actor.system;
-		if (actor.statuses.has("dying") && system.wounds && "damage" in system.wounds) {
-			const roll = await new Roll("1d100").evaluate();
-			const con = system.attributes?.con?.value ?? 10;
-			if (roll.total <= con) {
-				await actor.update(system.healthUpdate("wounds", 0));
-				await removeStatuses(actor, ["dying"]);
-				await addStatus(actor, "unconscious");
-				lines.push(t("spycraft.combat.stabilized", { name, roll: roll.total, con }));
-			} else {
-				await applyDamage(actor, { amounts: [1], types: ["lethal"], toWounds: true, ignoreDr: true, silent: true, reason: t("spycraft.conditions.dying") });
-				lines.push(t("spycraft.combat.stillDying", { name, roll: roll.total, con }));
-			}
-		}
+		const dying = await rollDying(actor);
+		if (dying) lines.push(dying);
 		if (actor.statuses.has("bleeding") && !actor.statuses.has("dead")) {
 			const bleed = bleedDamage({ attacked: combatant.system.attacked, moved: combatant.system.moved });
 			const roll = await new Roll(bleed.formula).evaluate();
@@ -210,6 +341,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		}
 		// The scene's fires, clouds and lights move on, and harm those in them, before the round's first turn.
 		if (context.round > 1) await advanceHazards(this.scene ?? canvas.scene, this).catch((error) => console.error(error));
+		// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
+		await driftDrunks(this).catch((error) => console.error(error));
 	}
 
 	/**
@@ -225,7 +358,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const actor = combatant.actor;
 		if (!actor || context.skipped) return;
 		await removeStatuses(actor, actor.statuses.has("reeling") ? ONE_ROUND_STANCES : ["flatFooted", ...ONE_ROUND_STANCES]);
-		if (!combatant.system.counted) await combatant.update({ "system.counted": true });
+		const { fields, refresh } = turnStartReset(combatant.system, context.round);
+		if (!foundry.utils.isEmpty(fields)) await combatant.update(systemFields(fields));
+		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));
 		await hazardsAtCount(combatant).catch((error) => console.error(error));
 	}
 
@@ -239,6 +374,26 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		if (context.skipped) return;
 		if (combatant.actor?.statuses.has("reeling")) await removeStatuses(combatant.actor, ["reeling"]);
 	}
+}
+
+/**
+ * A combatant's fields as update paths.
+ * @param {object} fields
+ * @returns {object}
+ */
+const systemFields = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`system.${key}`, value]));
+
+/**
+ * The leader whose count a combatant acts on this round, through a Joint
+ * Action (p360); null if none.
+ * @param {Combatant} combatant
+ * @returns {Combatant|null}
+ */
+function jointLeaderOf(combatant) {
+	const system = combatant.system;
+	const combat = combatant.parent;
+	if (!system?.jointLeader || !combat || system.jointRound !== combat.round || system.jointLeader === combatant.id) return null;
+	return combat.combatants.get(system.jointLeader) ?? null;
 }
 
 /**
@@ -287,11 +442,23 @@ async function onRoundQuery({ combat }, { user } = {}) {
 	return true;
 }
 
+/**
+ * Open a fight with a surprise round on its first eligible combatant, in
+ * the start's own update (p325). Foundry passes the update through this hook.
+ * @param {Combat} combat
+ * @param {{round: number, turn: number}} updateData
+ */
+function onCombatStart(combat, updateData) {
+	const opening = combat instanceof SpycraftCombat ? combat.surpriseOpening : null;
+	if (opening !== null) updateData.turn = opening;
+}
+
 /** Called during init. */
 export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
 	CONFIG.Combatant.documentClass = SpycraftCombatant;
 	CONFIG.queries[ROUND_QUERY] = onRoundQuery;
+	Hooks.on("combatStart", onCombatStart);
 	Hooks.on("combatTurnChange", noticeMustPress);
 	registerExertion();
 }

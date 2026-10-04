@@ -9,6 +9,7 @@
  */
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
+import { refreshCombatant } from "../../module/actions/combat-actions.js";
 import { getConflict, readRoll } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -455,18 +456,22 @@ describe("queries", () => {
 		await playerFillClick(fluid, { delayTo: 18 }, "[data-action=delay]");
 		await waitFor(() => combatant.initiative === 18 && combatant.system.delayed === 2, { message: "Delay to reach the GM" });
 		expect(combat.combatant?.id, "still the agent's turn").toBe(combatant.id);
-		await playerFillClick(fluid, { readyAt: 10 }, "[data-action=ready]");
-		await waitFor(() => combatant.system.readyAt === 10, { message: "Ready to reach the GM" });
+		// Regroup first: it takes the whole round, so it needs nothing spent yet.
 		await playerClick(`${fluid} [data-action=regroup]`);
 		const gain = 5 + Math.max(0, agent.system.attributes.int.mod);
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "regroup" && entry.value === gain), { message: "Regroup to be pending" });
+		// A Ready action, then its trigger, which comes on the agent's own count, 18 (p361).
+		await playerClick(`${fluid} [data-action=ready]`);
+		await waitFor(() => combatant.system.readyRound === 1, { message: "Ready to reach the GM" });
+		await playerClick(`${fluid} [data-action=trigger]`);
+		await waitFor(() => combatant.system.readyAt === 18 && combatant.system.readyRound === null, { message: "the trigger to reach the GM" });
 
 		stage("the player ends the round");
 		const before = game.messages.size;
 		await asPlayer((id) => game.combats.get(id).nextTurn().then(() => true), combat.id);
 		await waitFor(() => combat.round === 2, { message: "round 2" });
-		// The new round starts from the Ready count, plus Regroup (p361).
-		await waitFor(() => combatant.initiative === 10 + gain, { message: "the new count from the GM's end of the round" });
+		// The new round starts from the Ready trigger's count, plus Regroup (p361).
+		await waitFor(() => combatant.initiative === 18 + gain, { message: "the new count from the GM's end of the round" });
 		expect(combatant.system.pressed, "Press is spent only for a round").toBe(false);
 		expect(combatant.system.delayed).toBe(0);
 		expect(combatant.system.readyAt).toBe(null);
@@ -516,6 +521,35 @@ describe("queries", () => {
 		expect(combat.combatant.tokenId, "still the NPC's turn").toBe(npcToken.id);
 		const { warnings } = await playerLog();
 		expect(warnings, "the player is told").toContain(loc("spycraft.combat.notYourRound"));
+	});
+
+	playerTest("the player spends a Refresh the GM's client offered, and only once (p361)", async () => {
+		const { agent, agentToken, npcToken } = await battlefield();
+		await agent.update({ "system.vitality.damage": 10 });
+		const combat = await fight([agentToken, npcToken], [40, 30]);
+		await combat.startCombat();
+		const combatant = combat.combatants.find((entry) => entry.tokenId === agentToken.id);
+		await waitFor(() => !agent.statuses.has("flatFooted"), { message: "the agent's turn to end flat-footed" });
+		await refreshCombatant(combatant);
+		await waitFor(() => combatant.system.refreshRound === 1, { message: "the Refresh" });
+
+		stage("the next round's card, posted by the GM");
+		const before = game.messages.size;
+		await combat.nextRound();
+		const offer = await newMessage(before, (message) => flagOf(message, "refresh"), "the Refresh card");
+		expect(offer.author.id).not.toBe(PLAYER_ID);
+		const dice = agent.system.actionDice.value;
+
+		stage("the player spends it");
+		await playerClick(card(offer, "[data-refresh-action=vitality]"));
+		await waitFor(() => flagOf(game.messages.get(offer.id), "refresh")?.used === true, { message: "the GM to mark the card used" });
+		await waitFor(() => agent.system.vitality.damage < 10, { message: "the vitality to heal" });
+		expect(agent.system.actionDice.value, "one die").toBe(dice - 1);
+		const healed = agent.system.vitality.damage;
+		await waitFor(async () => !(await playerHas(card(offer, "[data-refresh-action]"))), { message: "the card's buttons to go" });
+		const again = await asPlayer(({ id, system }) => game.users.activeGM.query(`${system}.refresh`, { messageId: id }), { id: offer.id, system: SYSTEM_ID });
+		expect(again, "a second claim").toBe(false);
+		expect(agent.system.vitality.damage, "no second heal").toBe(healed);
 	});
 
 	playerTest("the player starts a grapple and rolls their half, and the GM rolls the NPC's and resolves it", async () => {

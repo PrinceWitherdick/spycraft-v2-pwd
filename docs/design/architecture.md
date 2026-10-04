@@ -434,12 +434,46 @@ expired ones are deleted.
   weapon, slow and massive weapons), +10 for a Triumph, −2 per die on a critical miss, −2 or −5 for
   a failed save. The client that changes the card rewrites that card's entries, so a boost that
   turns a failure around takes its −2 away.
-- Damage adds the wound modifiers; the Fluid Initiative window (a bolt on the tracker) records Aim,
-  Brace, terrain and the rest, and does Press, Delay, Ready and Regroup.
+- Damage adds the wound modifiers. The Fluid Initiative window (a bolt on the tracker) has two parts:
+  - **Initiative actions** (`module/actions/combat-actions.js`): Press, Delay, Aim, Brace, Ready,
+    Regroup, Refresh, Joint Action, Anticipate and Diversion.
+  - **Hand-recorded events:** terrain, Stand Off and "other".
+  - Attacks record their own events, final attacks included, and so do skill checks' critical
+    failures.
 - Press and Delay work on the combatant's own turn and move the count at once. The update names
   the turn to keep, so the tracker hands the turn to whoever now stands there instead of following
-  the combatant down the order and skipping those in between. A Ready trigger at a lower count
-  waits for the end of the round, since the character has already had their turn.
+  the combatant down the order and skipping those in between.
+- **Ready** is a full action that marks the combatant (`readyRound`). Its Trigger button notes the
+  count of whoever's turn it is (`readyAt`); a lower one becomes the count as the round ends, since
+  the character has already had their turn. Cancel rolls the Reflex save (DC 15). An untriggered
+  Ready lasts until the character's count next round.
+- **Regroup and Refresh** take the whole round and need no conditions held. Refresh is
+  `refreshRound`; any attack aimed at the combatant spoils it (`refreshSpoiled`). At their next count
+  the GC's client posts a card whose button spends the owner's action die: vitality or 2 wounds for
+  a special character, scene damage for a standard one.
+- **Joint Action** is a Tactics (Int) check card carrying `jointAction`; Anticipate's Sense Motive
+  card carries `anticipate`, and Diversion is a contest (`module/actions/contest.js`).
+  - The active GC's client keeps what those cards set up in step as they're boosted. Joint Action
+    sets the members' `jointLeader` / `jointRound`, and `_sortCombatants` puts them right after their
+    leader in that round. Anticipate keeps an `anticipated` entry for the attack's Defense and
+    threat range.
+  - The same watch takes flat-footed off a target an attack hits, and spoils a Refresh.
+  - Foundry only re-sorts the turns when combatants change, so `_onUpdate` re-sorts them as each
+    round starts.
+- **Actions per round:** `actionBudget` gives 2 half actions, 3 after a Press, none while reeling,
+  1 while nauseated, and in a surprise round a single action. `takeAction` counts each action's
+  Table 5.15 time against it as attacks, reloads and Initiative actions are taken
+  (`system.spent` / `actions`). Going over warns rather than refusing, since final attacks and
+  character options legitimately add more. The window's pips and the tracker's dots show what's
+  left, and the owner or GC can correct them.
+- **What stops an action:** `canAct` refuses a character with a `noActions` condition, one who
+  didn't win the surprise round, and on their own turn one who must Press first. Attacks are also
+  refused while paralyzed or held (except a grapple), bound (except a Kick), or terrified with
+  nowhere to run. Skill checks are refused when the condition rules out the attribute or tag
+  (paralyzed's Str and Dex, bound's Grasp and Hands-On). A player's token can't move while a
+  condition holds it, only a 5-ft. step while prone, and no further than two Standard Moves while
+  fatigued, exhausted or entangled (`preMoveToken`, from `system.travelled`). The GC's moves are
+  never stopped.
 - At the end of a round the GC's client applies the modifiers, held to ±10, before the next round
   starts, so it begins in the new order. A count at 0 or less reels (the statuses go on as the new
   round starts, after the old round's last turn has ended); 50 or more must Press, which the
@@ -451,24 +485,64 @@ expired ones are deleted.
   crouched, prone or sprawled, on the combatant's own turn counts as moving (p358, p362). The
   Fluid Initiative window shows a bleeding combatant's mark for the owner or GC to correct. The
   GC gets a summary card. Turn events Foundry fires for turns it passes over when
-  the order changes are ignored.
+  the order changes are ignored. Electrical damage that would send a combatant reeling knocks them
+  out instead, for the minutes the count fell below 0 (p337). Drunk combatants on their feet stagger
+  a square by the Deviation Diagram as each round starts (p343). A character who starts dying
+  outside a fight gets a GC card to roll each round's d% with.
+- **Keeping the turn.** Foundry keeps the turn's index, not its combatant, so any change that
+  reorders the combatants (the round's new counts, a late Initiative roll, a boosted card, a Joint
+  Action) runs through `keepTurn`. It writes the combatants with `turnEvents: false`, then puts the
+  turn back on whoever had it. Without it, the round's last turn would end for whoever the new
+  counts put in the last slot, and a reeling combatant would keep reeling for an extra round.
 - Initiative checks are check cards with no threat or error, boostable in their own round only.
-  Ties go to the higher Initiative bonus, then a hidden d20.
+  Ties go to the higher Initiative bonus, then a hidden d20. The GC's encounter menu can roll one
+  check for all hostile combatants, or one per kind of opponent (p325), using the group's best
+  bonus; boosting that card moves the whole group. Starting a fight with combatants who have no
+  count asks the GC to roll for them first, since they'd otherwise be passed over in round 1.
+- **Surprise round** (p325): before the fight, the encounter menu sets who won it (`surprise`
+  flag). The fight then starts with a surprise round, in which `nextTurn` passes over everyone else,
+  the tracker says so, and each eligible combatant has a single action.
 - Everyone starts a fight flat-footed. Flat-footed and the one-round stances end as a combatant's
-  turn starts; reeling ends with their next turn, which they lose, so they stay flat-footed until
-  the turn after.
+  turn starts, and flat-footed also ends when an attack hits them (p344). Reeling ends with their
+  next turn, which they lose, so they stay flat-footed until the turn after.
 - Fluid Initiative is recorded only in a combat that has started, looked up among the active and
   started combats rather than the one a client's tracker happens to show.
 - The static variant is a world setting. It keeps only Regroup and "other" modifiers and holds
-  counts between 1 and 20 + the bonus.
+  counts between 1 and 20 + the bonus; Delay is refused and a Ready trigger moves no count (p327).
 
-**Attacks** (`module/actions/attack.js`): the agent's Agent tab and the NPC's Combat tab roll with a weapon or unarmed against the
+**Attacks** (`module/actions/attack.js`): the agent sheet's weapons (the Modern Agent tab, the Classic Front) and the NPC's Combat tab roll with a weapon or unarmed against the
 user's target. Only the actor's owners may attack with it; the sheets grey the buttons out for
 anyone else. The dialog asks for the action, a trick (Burst, Called Shot, Cheap Shot, Bounce),
 cover, distance and the options Table 5.15 and Chapter 4 give. The card is a check card with an
 `attack` part: the target's Defense plus cover is its DC, it has no cap, and it shows hits, cover
 hits and the critical miss effects the dice allow. Standard NPCs can't activate threats unless
-treacherous. A hit offers "Roll damage". The actions:
+treacherous. A hit offers "Roll damage".
+
+The dialog starts from what the map and the round already say; the player may change any of it:
+- **Aim and Brace:** an Aim trained on this target, and Brace while the character holds still.
+- **Melee and flanking:** firing into melee (an able opponent next to the target) or out of it, and
+  flanking (`flanking` in attack.js, from `standsOpposite`).
+- **Cover:** ½ cover when the target holds a pinned hostage.
+
+The attack then works out:
+- **Defense:** the target's Anticipate dodge, smoke counted once at its thickest, and +8 when the
+  attacker is blind to the target (invisible, or fixated elsewhere).
+- **A thrown melee weapon** is a ranged attack throughout.
+- **Laser damage** drops a die per range increment past the first.
+
+On the card:
+- **Criticals.** The damage card's critical counts the dice past the activation price
+  (`criticalEffectDice`), so a henchman's surcharge buys nothing, and a critical injury's price
+  follows bulletproof and gritty (`injuryPrice`).
+- **Cover hits.** A miss into cover, or any hit behind total cover, still rolls damage. The damage
+  card is then marked for the cover, and the GC's "Through the cover" makes the cover's Damage save
+  against each shot (a selected token is the cover, and takes the damage) before the shots that
+  get through reach the target.
+- **Triumphs.** A Triumph's card gives the GC "Shake the witnesses": the opponents on the scene who
+  could see it (not dead, unconscious or blinded), to confirm, take its stress and roll Resolve/Morale
+  checks (p333).
+
+The actions:
 - Standard Attack, Autofire, Kick and Pummel.
 - **Strafe** (p362–363) takes every targeted token. The dialog sets each one's square along the
   chain, nearest first, its distance (measured from the tokens) and its cover, and the squares
@@ -720,8 +794,24 @@ on by the same time. A card reports what healed.
 Deal damage (a hand-rolled damage card for falls, fires and blasts).
 
 **Readings of the book to know about:**
-- A hit that takes vitality below 0 doesn't carry the rest over into wounds. The book says damage
-  goes to wounds only once vitality is gone (p333).
+- A hit that takes vitality below 0 carries the rest over into wounds. The book only says damage
+  goes to wounds once vitality is gone (p333), but the Explorer's Lifeline (p35) lets a hit stop at
+  0 vitality with "all excess damage ignored", which only means something if the excess normally
+  carries over.
+- Shaken II takes 4 off the count when it arrives (p344) and also costs Table 5.2's −2 each round
+  it's held (p326). The book prints both, so both apply.
+- The 50+ massive damage save applies to a hit "of any type" (p333), so subdual and stress hits
+  call for it too. The 25–49 save doesn't name a type and is kept to lethal hits.
+- Strafe's +2 Defense steps by square along the chain, empty ones included, as the book's diagram
+  says (p363), though the text says "each target opponent".
+- Table 5.2's "critical miss or failure" costs −2 per die on any check's critical failure, not just
+  an attack's.
+- Flanking is worked out from where the tokens stand. A teammate able to fight counts when they're
+  directly opposite the target (the line from the attacker through the target's middle runs into
+  their square) and within CQB Range (p343). The `flanked` status is only a marker. Uncanny Dodge's
+  "never flanked" isn't modelled.
+- A character used as cover (a hostage) takes the hit's damage and saves with their Con score as
+  the cover's Damage save bonus (p347). Damage that penetrates passes through to the target in full.
 - A Called Shot ignores "damage reduction provided by armor and other gear" (p357). An NPC's
   damage reduction quality is its own toughness (p449), so it still counts.
 - A standard NPC stunned or blinded by bang or flash takes the 1d4 stress as a Damage save against
@@ -762,10 +852,22 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 
 **Known simplifications:**
 - A blast's cover and each target's movement come from the GC's saves dialog, not the map. A
-  ricochet off a hard obstacle, and a body smothering a blast, are left to the GC, who can move the
-  Region and count again. Items carried by a burning character or hit by acid, acid hitting armor
-  or clothes, fire 10 ft. below a character, and contagions spreading from person to person are
-  also the GC's.
+  ricochet off a hard obstacle is left to the GC, who can move the Region and count again. A body
+  smothering a blast is the selected token, offered in the blast's dialog (p345). Items carried by a
+  burning character or hit by acid, acid hitting armor or clothes, fire 10 ft. below a character,
+  and contagions spreading from person to person are also the GC's.
+- **Combat rounds:**
+  - Movement actions other than token moves (Standard Move, Run, Withdraw) aren't tracked as
+    actions; the half-action pips can be set by hand.
+  - Terrain's −2 is recorded by hand.
+  - Whether a frightened or terrified character can flee is read from conditions that hold them
+    in place, not from the map.
+  - Fixated counts as blinded against every target, its source included, since the system doesn't
+    know the source.
+  - Hidden is a status, not a per-opponent state: attacking a hidden target warns, and attacking
+    from hiding ends it.
+  - A Joint Action's "any order" is the order the tracker gives; a failed check within it ending the
+    rest is the GC's call.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
 - Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report the
   benefits the system can't see (Disarm, Draw, Manipulate Gear, Move, Grapple Second Opponent).

@@ -14,4 +14,11 @@
 		<label for="spycraft-area-underwater">{{localize "spycraft.area.underwater"}}</label>
 		<div class="form-fields"><input id="spycraft-area-underwater" type="checkbox" name="underwater"></div>
 	</div>
+	{{#if smotherer}}
+	<div class="form-group">
+		<label for="spycraft-area-smother">{{localize "spycraft.area.smother" name=smotherer}}</label>
+		<div class="form-fields"><input id="spycraft-area-smother" type="checkbox" name="smother"></div>
+		<p class="hint">{{localize "spycraft.area.smotherHint"}}</p>
+	</div>
+	{{/if}}
 </div>

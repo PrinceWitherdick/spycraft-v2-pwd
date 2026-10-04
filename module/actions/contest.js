@@ -1,12 +1,11 @@
 import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
-import { cardState, postCheckCard } from "../chat/check-card.js";
+import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { doublesDice } from "../rules/classes.js";
 import { contestWinner } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { defaultCheck } from "./check.js";
+import { rollQuickCheck } from "./check.js";
 
 /**
  * Contests: opposed checks between two sides in combat, such as a grapple's
@@ -183,48 +182,9 @@ export async function updateContest(message, change = {}) {
 }
 
 /**
- * Roll one side's check (p98): the skill, its attribute and the kind's tags,
- * put together as any check without a dialog is (module/actions/check.js),
- * plus the side's own modifiers, posted as a check card linked to the
- * contest. Action dice may still boost it from the card. Nobody takes 10 or
- * 20 in an opposed check (p93).
- * @param {Actor} actor
- * @param {object} input
- * @param {string} input.skill
- * @param {string} input.attribute
- * @param {string[]} [input.tags]
- * @param {{label: string, value: number}[]} [input.modifiers]
- * @param {string} [input.reason]
- * @param {{message: string, side: string, round: number}} input.link
- * @returns {Promise<ChatMessage|null>}
- */
-export async function rollContestCheck(actor, { skill, attribute, tags = [], modifiers = [], reason = "", link }) {
-	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
-	const assembled = defaultCheck(actor, skill, null, attribute, { tags });
-	const extra = modifiers.filter((modifier) => modifier.value);
-	const roll = await new Roll("1d20").evaluate();
-	return postCheckCard(actor, {
-		actor: actor.uuid,
-		skill,
-		check: null,
-		attribute,
-		focus: "",
-		...assembled,
-		bonus: assembled.bonus + extra.reduce((sum, modifier) => sum + modifier.value, 0),
-		modifiers: [...assembled.modifiers, ...extra.map((modifier) => ({ ...modifier, applied: true }))],
-		hailMaryCost: 0,
-		natural: roll.total,
-		take: 0,
-		dc: null,
-		perDie: doublesDice(actor.system.doubledDice, { attribute, skill }) ? 2 : 1,
-		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
-		reason,
-		contest: link
-	}, roll);
-}
-
-/**
- * Roll for a side from its contest card, as the side's roller.
+ * Roll for a side from its contest card, as the side's roller (p98): the
+ * kind's skill, attribute and tags with the side's own modifiers, as a check
+ * card linked to the contest.
  * @param {ChatMessage} message
  * @param {string} sideKey
  */
@@ -235,7 +195,7 @@ async function rollFor(message, sideKey) {
 	const actor = side && fromUuidSync(kind.roller(state, side));
 	if (!actor) return warn("spycraft.check.gone");
 	const check = kind.check(state, side);
-	await rollContestCheck(actor, { ...check, modifiers: side.modifiers ?? [], link: { message: message.id, side: sideKey, round: state.round ?? 1 } });
+	await rollQuickCheck(actor, { ...check, modifiers: side.modifiers ?? [], extra: { contest: { message: message.id, side: sideKey, round: state.round ?? 1 } } });
 }
 
 /**
