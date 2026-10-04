@@ -2873,6 +2873,32 @@ drops its rules under the heads and under its last row. */
 	gap: 0.35rem;
 }
 
+/* Five agents show at a time; the rest scroll. */
+.spycraft-roll-request .spycraft-roll-request__agents {
+	--spycraft-agent-row: 2rem;
+	max-height: calc(5 * var(--spycraft-agent-row) + 4 * 0.25rem);
+	overflow-y: auto;
+}
+
+.spycraft-roll-request .spycraft-roll-request__agents li {
+	flex: none;
+	height: var(--spycraft-agent-row);
+	margin: 0;
+}
+
+/* The window already pads its content, and the page's gap spaces the hints. */
+.spycraft-roll-request .spycraft-page {
+	padding: 0;
+}
+
+.spycraft-roll-request .spycraft-page > .hint {
+	margin: 0;
+}
+
+.spycraft-roll-request .form-group > .hint {
+	margin: 0.25rem 0 0;
+}
+
 .spycraft-group-check .spycraft-group-check__agents img,
 .spycraft-roll-request .spycraft-roll-request__agents img {
 	flex: none;
