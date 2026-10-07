@@ -1,0 +1,20 @@
+{
+	"_id": "ad2b99e0965f8a5f",
+	"_key": "!items!ad2b99e0965f8a5f",
+	"name": "Last Stand",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −6 to the opposed check. To play it, the side needs Lead 1–3. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> A test of wills: each side makes a Fortitude or Will save against 10 + half the opponent's Career Level, the winner's DC lower. A failure costs 1d3 temporary Wisdom and Charisma; if only one fails, the other wins. Skipping gives the opponent 3 Lead.</li><li><strong>New Approach:</strong> The Predator switches between the mental and physical approaches.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "lastStand"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

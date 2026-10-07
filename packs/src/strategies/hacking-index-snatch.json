@@ -1,0 +1,20 @@
+{
+	"_id": "1b2fd634af608077",
+	"_key": "!items!1b2fd634af608077",
+	"name": "Index Snatch",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Hacking Strategy, at −6 to the opposed check. To play it, the side needs Lead 1–4. A win with it offers these Advantages:</p><ul><li><strong>Extract File:</strong> The winner copies 1 file(s) of their choice off an opponent's computer, if they know its name and place (otherwise it takes Research).</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p483",
+		"conflict": "hacking",
+		"key": "indexSnatch"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

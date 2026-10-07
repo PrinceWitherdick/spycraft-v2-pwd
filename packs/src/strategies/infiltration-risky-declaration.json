@@ -1,0 +1,20 @@
+{
+	"_id": "7c16db6d6cfdce4e",
+	"_key": "!items!7c16db6d6cfdce4e",
+	"name": "Risky Declaration",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −8 to the opposed check. The side rolls Impress (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs High profile; Cover identity Power Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> Loyalty and suspicion come to a head: the Predator makes an Impress check against 25 + the organization's two highest Ratings, the Prey a Security check against 25 + the Predator's Career Level, the winner's DC lower. If only one fails, the other wins. Skipping gives the opponent 3 Lead.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p485",
+		"conflict": "infiltration",
+		"key": "riskyDeclaration"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

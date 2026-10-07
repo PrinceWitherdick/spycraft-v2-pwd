@@ -1,0 +1,20 @@
+{
+	"_id": "4fb81b97159ea854",
+	"_key": "!items!4fb81b97159ea854",
+	"name": "Close In",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Chase Strategy, at −2 to the opposed check. To play it, the side needs Turning 5+. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p481",
+		"conflict": "chase",
+		"key": "closeIn"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

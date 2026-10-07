@@ -1,0 +1,20 @@
+{
+	"_id": "067831b852cf5eda",
+	"_key": "!items!067831b852cf5eda",
+	"name": "Good Cop",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Interrogation Strategy, at −6 to the opposed check. The side rolls Networking (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save 5+. When the Predator plays it, the round lasts 30 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Charm:</strong> The opponent warms 1 grade(s) toward the winner for the rest of the scene, up to Friendly.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "interrogation",
+		"key": "goodCop"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

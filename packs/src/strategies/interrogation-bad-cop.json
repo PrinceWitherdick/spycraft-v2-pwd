@@ -1,0 +1,20 @@
+{
+	"_id": "08593cc5e66c7df7",
+	"_key": "!items!08593cc5e66c7df7",
+	"name": "Bad Cop",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Interrogation Strategy, at +0 to the opposed check. To play it, the side needs Base Will save 4+. When the Predator plays it, the round lasts 15 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "interrogation",
+		"key": "badCop"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

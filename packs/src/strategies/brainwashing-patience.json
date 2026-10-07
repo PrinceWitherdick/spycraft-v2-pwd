@@ -1,0 +1,20 @@
+{
+	"_id": "3afaf922e4b0543b",
+	"_key": "!items!3afaf922e4b0543b",
+	"name": "Patience",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −2 to the opposed check. The side rolls Resolve (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Lead 3–7. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p478",
+		"conflict": "brainwashing",
+		"key": "patience"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "36f352b316d08c9b",
+	"_key": "!items!36f352b316d08c9b",
+	"name": "Security Alert",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −4 to the opposed check. The side rolls Security (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Security Power Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Silhouette:</strong> The Prey profiles the invader: +1 with hacking checks against them for the rest of the mission. Or the Prey wipes out one of their back doors.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "hacking",
+		"key": "securityAlert"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

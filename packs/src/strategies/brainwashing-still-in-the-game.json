@@ -1,0 +1,20 @@
+{
+	"_id": "eb0c0e8b8f242774",
+	"_key": "!items!eb0c0e8b8f242774",
+	"name": "Still in the Game",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −8 to the opposed check. The side rolls Bluff (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Lead 3–7. A win with it offers these Advantages:</p><ul><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li><li><strong>Twist:</strong> The winner's next opposed check may use Analysis (Wis), Cultures (Int), Falsify (Wis), Intimidate (Cha), Investigation (Cha), Science (Int) or Tactics (Int), without tags.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "stillInTheGame"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 4100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "0fb48fd2c2720276",
+	"_key": "!items!0fb48fd2c2720276",
+	"name": "Mind Games",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −4 to the opposed check. To play it, the side needs Base Will save 7+. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p478",
+		"conflict": "brainwashing",
+		"key": "mindGames"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 2800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

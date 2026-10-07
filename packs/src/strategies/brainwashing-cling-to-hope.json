@@ -1,0 +1,20 @@
+{
+	"_id": "7bb8fd89092e34ce",
+	"_key": "!items!7bb8fd89092e34ce",
+	"name": "Cling to Hope",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −2 to the opposed check. The side rolls Networking (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save (mental) or Fortitude save (physical) 5+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "clingToHope"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "8de583f280eae076",
+	"_key": "!items!8de583f280eae076",
+	"name": "Story Time",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Interrogation Strategy, at −6 to the opposed check. The side rolls Bluff (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save 5+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Charm:</strong> The opponent warms 1 grade(s) toward the winner for the rest of the scene, up to Friendly.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "interrogation",
+		"key": "storyTime"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

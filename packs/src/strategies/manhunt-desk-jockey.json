@@ -1,0 +1,20 @@
+{
+	"_id": "d337cb2f92a3f4a8",
+	"_key": "!items!d337cb2f92a3f4a8",
+	"name": "Desk Jockey",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at −4 to the opposed check. The side rolls Analysis (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Lead 1–4. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Shred:</strong> The opponent's weakest cover identity loses 1 Power Rating. At 0 it's blown and the rest moves to the next one.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "deskJockey"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

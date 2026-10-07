@@ -1,0 +1,20 @@
+{
+	"_id": "7bbb2e9d15568062",
+	"_key": "!items!7bbb2e9d15568062",
+	"name": "Never Surrender",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −12 to the opposed check. To play it, the side needs Base Will save (mental) or Fortitude save (physical) 8+. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "neverSurrender"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

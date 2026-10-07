@@ -1,0 +1,20 @@
+{
+	"_id": "917d77380ad9f486",
+	"_key": "!items!917d77380ad9f486",
+	"name": "Legwork",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at +2 to the opposed check. It has no requirements. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "legwork"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

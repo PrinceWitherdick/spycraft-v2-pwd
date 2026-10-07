@@ -1,0 +1,20 @@
+{
+	"_id": "aa40cf09d21ae3da",
+	"_key": "!items!aa40cf09d21ae3da",
+	"name": "Dial It Back",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at −2 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li><li><strong>Public Support:</strong> The manhunt's publicity drops by 2.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "dialItBack"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

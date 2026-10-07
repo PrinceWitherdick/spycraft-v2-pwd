@@ -1,0 +1,20 @@
+{
+	"_id": "aaad869e6bc01c44",
+	"_key": "!items!aaad869e6bc01c44",
+	"name": "Kernel Interrupt",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 1–2. A win with it offers these Advantages:</p><ul><li><strong>Core Command:</strong> The winner runs 1 of the target computer's core commands, though not a purge, a shutdown or a lockout.</li><li><strong>Elude:</strong> Trace software aimed at the winner is 3 weaker until the end of the next 1 round(s).</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p483",
+		"conflict": "hacking",
+		"key": "kernelInterrupt"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

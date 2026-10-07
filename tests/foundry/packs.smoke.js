@@ -3,7 +3,7 @@ import { describe, expect, it } from "./harness.js";
 import { checkSheet } from "./sheet-checks.js";
 
 // The counts the ROADMAP promises (M3, M6, M9).
-const COUNTS = { classes: 30, talents: 28, specialties: 40, feats: 314, npcs: 51, organizations: 4 };
+const COUNTS = { classes: 30, talents: 28, specialties: 40, feats: 314, npcs: 51, organizations: 4, strategies: 137 };
 // How many of each pack's entries to open on a sheet; all of the small ones.
 const SAMPLE = 12;
 
@@ -28,7 +28,7 @@ describe("packs", () => {
 		}
 	}, { timeout: 120_000 });
 
-	for (const name of ["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades", "npcs", "organizations"]) {
+	for (const name of ["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades", "npcs", "organizations", "strategies"]) {
 		it(`a sample of ${name} renders`, async () => {
 			const pack = game.packs.get(`${SYSTEM_ID}.${name}`);
 			const documents = await pack.getDocuments();

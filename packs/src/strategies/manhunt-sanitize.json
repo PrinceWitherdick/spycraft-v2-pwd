@@ -1,0 +1,20 @@
+{
+	"_id": "aaa80ce6f085bab1",
+	"_key": "!items!aaa80ce6f085bab1",
+	"name": "Sanitize",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −2 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Fade:</strong> The winner's weakest cover identity gains 1 Power Rating, to at most 7; with none, they gain one at 2.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "manhunt",
+		"key": "sanitize"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 12000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "64a671285db28367",
+	"_key": "!items!64a671285db28367",
+	"name": "Worrisome Smile",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −4 to the opposed check. The side rolls Manipulate (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save (mental) or Fortitude save (physical) 6+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "worrisomeSmile"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 4200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

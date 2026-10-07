@@ -138,6 +138,13 @@ tables give them, so this stage runs after the others. The parse lists names it 
 packs and anything the reader didn't understand. NPC qualities' hints are in `languages/en.json`
 (`spycraft.npc.qualityHints`), which `npm run overlap` checks too.
 
+## The Strategy cards (M7)
+
+`npm run parse -- --only strategies` writes the `strategies` pack from
+`module/rules/conflict-strategies.js` and `languages/en.json`. It needs no extracted pages. A full
+`npm run parse` writes it first, too. Its descriptions are generated, so they're rewritten every
+run. The cards' own text is left to Import Book (`module/rules/strategy-cards.js`).
+
 ## Writing the text
 
 Descriptions, class ability descriptions and origin grants are written by hand from the drafts and

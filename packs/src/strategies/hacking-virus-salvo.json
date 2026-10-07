@@ -1,0 +1,20 @@
+{
+	"_id": "69427e2eb41d1440",
+	"_key": "!items!69427e2eb41d1440",
+	"name": "Virus Salvo",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −8 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Seize Control:</strong> The winner starts or stops 1 program(s) on the target computer, or controls 1 of its devices until the next round's roll.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "hacking",
+		"key": "virusSalvo"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

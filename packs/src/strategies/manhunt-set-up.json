@@ -1,0 +1,20 @@
+{
+	"_id": "e66a2aed1a7c42e6",
+	"_key": "!items!e66a2aed1a7c42e6",
+	"name": "Set Up",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Manhunt Strategy, at −4 to the opposed check. To play it, the side needs Lead 5–9. A win with it offers these Advantages:</p><ul><li><strong>Twist:</strong> The winner's next opposed check may use Athletics (Str), Bureaucracy (Cha), Computers (Int), Drive (Dex), Networking (Cha), Search (Int), Sneak (Dex) or Streetwise (Wis), without tags.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "manhunt",
+		"key": "setUp"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 9900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

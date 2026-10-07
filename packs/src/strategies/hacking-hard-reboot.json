@@ -1,0 +1,20 @@
+{
+	"_id": "0d1db9f96aa2188a",
+	"_key": "!items!0d1db9f96aa2188a",
+	"name": "Hard Reboot",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −12 to the opposed check. To play it, the side needs Computer Power Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Trace:</strong> One opponent makes a Computers check against 10 + 5 × the winner's Trace software (+5 per extra pick). On a failure the winner learns where they are, and a defender who traces the invader wins. Skipping the check gives the winner 2 Lead.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "hacking",
+		"key": "hardReboot"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "0ffed3a952658f60",
+	"_key": "!items!0ffed3a952658f60",
+	"name": "Mantrap",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −6 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> Loyalty and suspicion come to a head: the Predator makes an Impress check against 25 + the organization's two highest Ratings, the Prey a Security check against 25 + the Predator's Career Level, the winner's DC lower. If only one fails, the other wins. Skipping gives the opponent 3 Lead.</li><li><strong>Showdown:</strong> The Predator is caught in a fight with one of the organization's special NPCs and a squad of minions. Beating them raises the Lead by 2; losing ends the infiltration for the Prey.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p486",
+		"conflict": "infiltration",
+		"key": "mantrap"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

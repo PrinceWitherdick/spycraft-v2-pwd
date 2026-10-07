@@ -1,0 +1,20 @@
+{
+	"_id": "0f95b98ca81e8c51",
+	"_key": "!items!0f95b98ca81e8c51",
+	"name": "Rotten Apples",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −2 to the opposed check. The side rolls Manipulate (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Cover identity Power Rating 6+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Conspiracy:</strong> The Predator works on 1 standard character(s) or squad(s): an Impress check against 10 + 5 × the organization's History. Success leaves them neutral and out of its fights this mission; failure raises the Lead by 1.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p485",
+		"conflict": "infiltration",
+		"key": "rottenApples"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -142,6 +142,21 @@ describe("conflict", () => {
 		expect(getConflict(conflict.id).picked.a).toBe(false);
 	}, SLOW);
 
+	it("a Strategy card opens its compendium entry", async () => {
+		const agent = await makeActor("agent");
+		const conflict = await start("chase", side(agent), flat(0, "Pursuers"));
+		const app = await tracker(conflict.id);
+		const view = await waitFor(() => app.element.querySelector(".spycraft-strategy-card[data-strategy=buyTime] [data-action=viewStrategy]"),
+			{ message: "the card's info button" });
+		view.click();
+		const sheet = await waitFor(() => [...foundry.applications.instances.values()]
+			.find((entry) => entry.document?.type === "strategy" && entry.document.system.key === "buyTime" && entry.rendered), { message: "the Strategy sheet" });
+		expect(sheet.document.pack).toBe(`${SYSTEM_ID}.strategies`);
+		expect(sheet.element.querySelector(".spycraft-strategy-card")).toBeTruthy();
+		expectClean(sheet.element, "the Strategy sheet");
+		await sheet.close();
+	}, SLOW);
+
 	it("Strategies stay secret until the GM reveals them", async () => {
 		const agent = await makeActor("agent");
 		const conflict = await start("chase", side(agent), flat(0, "Pursuers"));

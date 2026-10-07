@@ -14,12 +14,15 @@
  *   vehicles     vehicles (Tables 4.16–4.27)
  *   upgrades     armor, vehicle and weapon upgrades, vehicle weapons, detonators and ammunition (Tables 4.14, 4.28, 4.29, 4.60–4.62)
  *   npcs         the sample NPCs (p455–457), with their feats and origins from the packs above
+ *   strategies   the 137 Dramatic Conflict Strategy cards (p478–493), built from
+ *                module/rules/conflict-strategies.js; it needs no extracted pages
  *
  * Parsed fields (names, numbers, tables, prerequisites, sources) are
  * rewritten every run. Written fields (descriptions, ability descriptions,
  * origin grants) are kept. Gear descriptions are the exception: they're
- * assembled every run from the text written in packs/text. Drafts carrying
- * the book's text for authors to summarize go to .extract/drafts/, which
+ * assembled every run from the text written in packs/text, and so are the
+ * Strategies' summaries, from the rules table and languages/en.json. Drafts
+ * carrying the book's text for authors to summarize go to .extract/drafts/, which
  * never leaves this machine.
  *
  * Extract first:
@@ -31,7 +34,8 @@
  *   npm run extract -- --pages 455-457
  *
  * Options:
- *   --check   report what would change without writing packs/src
+ *   --check        report what would change without writing packs/src
+ *   --only <pack>  sync one pack; only "strategies" is supported
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,9 +53,13 @@ import { CELL_FIXES, GEAR_TABLES, buildGearEntries, gearDocuments, kitEntry, par
 import { describe, textIndex } from "./parse/gear-text.js";
 import { parseOrigins } from "./parse/origins.js";
 import { normalizePrerequisites } from "./parse/prerequisites.js";
+import { STRATEGY_PACK, strategyDocuments } from "./parse/strategies.js";
+
+/** The English strings, for folder names and written summaries. */
+const LANG = JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8"));
 
 /** English names of the feat trees, for the feat pack's folders (p173). */
-const TREE_NAMES = JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8")).spycraft.featTrees;
+const TREE_NAMES = LANG.spycraft.featTrees;
 
 function readPage(mode, page) {
 	const path = pagePath(mode, page);
@@ -90,7 +98,7 @@ function parseClasses() {
 	});
 }
 
-/** Documents kept in files named after them, as `npm run unpack` names them. */
+/** Documents kept in files named after them, as `npm run unpack` names new entries. */
 const byName = (documents) => documents.map((document) => ({ file: fileName(document.name), document }));
 
 /**
@@ -131,7 +139,11 @@ function unwritten(documents) {
 }
 
 function main() {
-	const { values } = parseArgs({ options: { check: { type: "boolean", default: false } } });
+	const { values } = parseArgs({ options: { check: { type: "boolean", default: false }, only: { type: "string" } } });
+	if (values.only && values.only !== STRATEGY_PACK) throw new Error(`--only supports "${STRATEGY_PACK}" alone.`);
+	// The Strategies come from the rules table, not the pages, so they come first and need no .extract.
+	writePack(STRATEGY_PACK, strategyDocuments(LANG), values);
+	if (values.only) return;
 	const current = Object.fromEntries(["classes", "talents", "specialties", "feats"].map((pack) => [pack, readPack(pack)]));
 	const existing = (pack, name) => current[pack].get(fileName(name)) ?? null;
 

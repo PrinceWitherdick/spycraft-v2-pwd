@@ -1,0 +1,20 @@
+{
+	"_id": "42010b418804e9be",
+	"_key": "!items!42010b418804e9be",
+	"name": "Without a Trace",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 7+ or Tools Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "manhunt",
+		"key": "withoutATrace"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 12200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

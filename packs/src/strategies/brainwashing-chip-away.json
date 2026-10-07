@@ -1,0 +1,20 @@
+{
+	"_id": "4cda12662f4b0625",
+	"_key": "!items!4cda12662f4b0625",
+	"name": "Chip Away",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at +0 to the opposed check. To play it, the side needs Lead 1–3. A win with it offers these Advantages:</p><ul><li><strong>Alter Memory:</strong> The Prey gains or loses the memory of 1 event(s), each up to an hour long, as the Predator chooses.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p478",
+		"conflict": "brainwashing",
+		"key": "chipAway"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 2500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

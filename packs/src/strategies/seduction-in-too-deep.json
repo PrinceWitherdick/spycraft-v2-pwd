@@ -1,0 +1,20 @@
+{
+	"_id": "d6c860d5fdd1a684",
+	"_key": "!items!d6c860d5fdd1a684",
+	"name": "In Too Deep",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Seduction Strategy, at −8 to the opposed check. To play it, the side needs Lead 1–3. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Swap:</strong> The Predator and the Prey trade places, and the Lead rises by 1.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p492",
+		"conflict": "seduction",
+		"key": "inTooDeep"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

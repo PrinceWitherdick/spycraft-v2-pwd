@@ -1,0 +1,20 @@
+{
+	"_id": "ccbed8a0ef7d109d",
+	"_key": "!items!ccbed8a0ef7d109d",
+	"name": "Take It Public",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −8 to the opposed check. The side rolls Impress (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Spending Cash 7+ or Tools Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Outcry:</strong> The manhunt's publicity rises by 1.</li><li><strong>Twist:</strong> The winner's next opposed check may use Athletics (Str), Bureaucracy (Cha), Computers (Int), Drive (Dex), Networking (Cha), Search (Int), Sneak (Dex) or Streetwise (Wis), without tags.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "manhunt",
+		"key": "takeItPublic"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 12100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

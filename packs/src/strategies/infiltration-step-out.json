@@ -1,0 +1,20 @@
+{
+	"_id": "60dc43b255e98798",
+	"_key": "!items!60dc43b255e98798",
+	"name": "Step Out",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −4 to the opposed check. To play it, the side needs Cover identity Power Rating 2+. A win with it offers these Advantages:</p><ul><li><strong>Free Time:</strong> The Predator can go unwatched for 1 hour(s). Leaving the organization and not coming back in time takes a Bluff check to explain.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p485",
+		"conflict": "infiltration",
+		"key": "stepOut"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "1e996488c3b5c391",
+	"_key": "!items!1e996488c3b5c391",
+	"name": "Shortcut",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Acceleration 4+; Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li><li><strong>Room:</strong> The winner shifts the Maneuvering Room 1 grade(s) either way; at 3 picks, to any grade.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p481",
+		"conflict": "chase",
+		"key": "shortcut"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "05f00701fe0e3275",
+	"_key": "!items!05f00701fe0e3275",
+	"name": "Clip",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Lead 1–2. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants, and attacks on them err on 0 more.</li><li><strong>Impact:</strong> The winner and one opponent take collision damage, the winner's 0 lower. Two characters on foot each take 1d4 lethal. With the GC's leave, the winner's passengers may try to jump across.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p480",
+		"conflict": "chase",
+		"key": "clip"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

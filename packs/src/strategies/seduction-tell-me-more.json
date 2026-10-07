@@ -1,0 +1,20 @@
+{
+	"_id": "30a5d323695e2091",
+	"_key": "!items!30a5d323695e2091",
+	"name": "“Tell Me More”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Seduction Strategy, at −4 to the opposed check. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Favor:</strong> The loser does one thing for the winner as if persuaded with a penalty of up to −6. Calling it in moves the Lead 1 against the winner.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p493",
+		"conflict": "seduction",
+		"key": "tellMeMore"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

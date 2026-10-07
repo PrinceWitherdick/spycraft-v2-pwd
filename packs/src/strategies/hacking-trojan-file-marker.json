@@ -1,0 +1,20 @@
+{
+	"_id": "1f01aa70816bc116",
+	"_key": "!items!1f01aa70816bc116",
+	"name": "Trojan File Marker",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Hacking Strategy, at −4 to the opposed check. The side rolls Falsify (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Computer Power Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Back Door:</strong> The Predator leaves a back door at the Lead as it now stands (a later hack starts 1 above it), or wipes out one of the Prey's silhouettes.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p483",
+		"conflict": "hacking",
+		"key": "trojanFileMarker"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

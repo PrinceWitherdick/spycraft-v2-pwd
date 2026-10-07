@@ -1,0 +1,20 @@
+{
+	"_id": "9396e6ec44502256",
+	"_key": "!items!9396e6ec44502256",
+	"name": "Go to Ground",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −2 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Pause:</strong> Nothing moves for the next 1 round(s), and publicity drops by 1. Outside actions still happen.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p490",
+		"conflict": "manhunt",
+		"key": "goToGround"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

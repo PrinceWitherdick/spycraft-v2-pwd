@@ -112,6 +112,13 @@
       "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
     },
     {
+      "name": "strategies",
+      "label": "Dramatic Conflict Strategies",
+      "path": "packs/strategies",
+      "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
       "name": "macros",
       "label": "Macros",
       "path": "packs/macros",
@@ -133,7 +140,7 @@
     {
       "name": "Spycraft 2.0: Game Control",
       "sorting": "m",
-      "packs": ["npcs", "organizations", "macros"]
+      "packs": ["npcs", "organizations", "strategies", "macros"]
     }
   ],
   "documentTypes": {

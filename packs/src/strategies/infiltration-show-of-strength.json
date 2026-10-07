@@ -1,0 +1,20 @@
+{
+	"_id": "02c492c3b93f6b88",
+	"_key": "!items!02c492c3b93f6b88",
+	"name": "Show of Strength",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Bluff (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Goals Rating 5+. A win with it offers these Advantages:</p><ul><li><strong>Convert:</strong> The organization runs 1 round(s) of a seduction against the Predator, its bonuses twice its Image or Tools. If it wins, the Predator serves it until the mission ends (a Will save each scene to break free).</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "infiltration",
+		"key": "showOfStrength"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 8500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "1fe566fd1d72a910",
+	"_key": "!items!1fe566fd1d72a910",
+	"name": "“People Will Talk”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Seduction Strategy, at +0 to the opposed check. To play it, the side needs Lifestyle 6+ or History Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p493",
+		"conflict": "seduction",
+		"key": "peopleWillTalk"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "4c36647444dd0d3f",
+	"_key": "!items!4c36647444dd0d3f",
+	"name": "Code Slinging",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Hacking Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "hacking",
+		"key": "codeSlinging"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 4300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

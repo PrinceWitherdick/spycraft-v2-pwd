@@ -1,0 +1,20 @@
+{
+	"_id": "2b5f8b66434380d3",
+	"_key": "!items!2b5f8b66434380d3",
+	"name": "Intense Scrutiny",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at +0 to the opposed check. The side rolls Search (Int) for it instead of the conflict's usual check, without tags. It has no requirements. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Shred:</strong> The opponent's weakest cover identity loses 1 Power Rating. At 0 it's blown and the rest moves to the next one.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "intenseScrutiny"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

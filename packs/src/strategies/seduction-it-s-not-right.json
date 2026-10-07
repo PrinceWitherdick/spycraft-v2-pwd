@@ -1,0 +1,20 @@
+{
+	"_id": "eb6c5770b3746817",
+	"_key": "!items!eb6c5770b3746817",
+	"name": "“It’s Not Right!”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Seduction Strategy, at −6 to the opposed check. To play it, the side needs Lifestyle 4+ or History Rating 3+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Disappoint:</strong> The Prey cools 1 grade(s) toward the Predator until the mission ends, down to Hostile.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p492",
+		"conflict": "seduction",
+		"key": "itsNotRight"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

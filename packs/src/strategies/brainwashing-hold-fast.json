@@ -1,0 +1,20 @@
+{
+	"_id": "0f1e049fb70019c1",
+	"_key": "!items!0f1e049fb70019c1",
+	"name": "Hold Fast",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −2 to the opposed check. To play it, the side needs Base Will save (mental) or Fortitude save (physical) 7+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "holdFast"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

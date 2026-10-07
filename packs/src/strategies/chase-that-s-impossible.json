@@ -1,0 +1,20 @@
+{
+	"_id": "7c59159d13aa2ad0",
+	"_key": "!items!7c59159d13aa2ad0",
+	"name": "“That’s Impossible!”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Chase Strategy, at +0 to the opposed check. To play it, the side needs That's Impossible class ability. A win with it offers any Advantage but Victory.</p>",
+		"source": "Spycraft 2.0 Rulebook p481",
+		"conflict": "chase",
+		"key": "thatsImpossible"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

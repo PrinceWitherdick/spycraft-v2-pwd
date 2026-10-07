@@ -1,0 +1,20 @@
+{
+	"_id": "536f5f7a00a3d2eb",
+	"_key": "!items!536f5f7a00a3d2eb",
+	"name": "“We’re Done Here”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Interrogation Strategy, at −12 to the opposed check. To play it, the side needs Base Will save 7+. When the Predator plays it, the round lasts 15 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "interrogation",
+		"key": "wereDoneHere"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 8900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

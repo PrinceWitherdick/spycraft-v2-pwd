@@ -19,6 +19,9 @@ import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/gra
 import { deriveNpc } from "../module/rules/npc.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
+import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
+import { CONFLICT_KEYS } from "../module/rules/conflicts.js";
+import { sourcePage } from "../module/rules/book-text.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { SYSTEM_PATH } from "../module/system-id.js";
@@ -401,5 +404,37 @@ describe("macros", () => {
 		const folder = documents.macros.find((doc) => doc._key.startsWith("!folders!"));
 		expect(folder).toMatchObject({ name: text("spycraft.testMacros.folder"), type: "Macro" });
 		for (const macro of macros) expect(macro.folder, macro.name).toBe(macro.img === TEST_MACRO_IMG ? folder._id : null);
+	});
+});
+
+describe("Dramatic Conflict Strategies", () => {
+	const strategies = () => items("strategies");
+	const folders = () => documents.strategies.filter((doc) => doc._key.startsWith("!folders!"));
+
+	it("hold every card, foldered by conflict (p478–493)", () => {
+		expect(strategies()).toHaveLength(STRATEGIES.length);
+		expect(STRATEGIES).toHaveLength(137);
+		expect(folders()).toHaveLength(CONFLICT_KEYS.length);
+		const counts = Object.fromEntries(CONFLICT_KEYS.map((type) => [type, 0]));
+		const folderType = new Map(folders().map((folder) => [folder._id, folder.name]));
+		for (const doc of strategies()) {
+			counts[doc.system.conflict] += 1;
+			expect(folderType.get(doc.folder)?.toLowerCase(), doc.name).toBe(doc.system.conflict);
+		}
+		expect(counts).toEqual({ chase: 24, brainwashing: 18, hacking: 17, infiltration: 26, interrogation: 12, manhunt: 25, seduction: 15 });
+	});
+
+	it("name a Strategy the rules know, and cite its card", () => {
+		for (const doc of strategies()) {
+			const row = findStrategy(doc.system.conflict, doc.system.key);
+			expect(row, doc.name).not.toBeNull();
+			expect(sourcePage(doc.system.source), doc.name).toBe(row.page);
+		}
+	});
+
+	it("give Set Up an entry in each conflict that has it", () => {
+		const setUps = strategies().filter((doc) => doc.system.key === "setUp");
+		expect(setUps.length).toBe(STRATEGIES.filter((row) => row.key === "setUp").length);
+		expect(new Set(setUps.map((doc) => doc.system.conflict)).size).toBe(setUps.length);
 	});
 });

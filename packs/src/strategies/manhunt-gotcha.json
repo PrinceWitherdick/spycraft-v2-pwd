@@ -1,0 +1,20 @@
+{
+	"_id": "35ebd469db23cb35",
+	"_key": "!items!35ebd469db23cb35",
+	"name": "“Gotcha!”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at −12 to the opposed check. To play it, the side needs Spending Cash 6+ or Tools Rating 6+. A win with it offers these Advantages:</p><ul><li><strong>Profile:</strong> The Predator retraces the Prey's steps and visits somewhere they were. How far behind they arrive and the DC to find a clue follow from the Lead (Table 6.15). Each clue gives +2 with later checks.</li><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "gotcha"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

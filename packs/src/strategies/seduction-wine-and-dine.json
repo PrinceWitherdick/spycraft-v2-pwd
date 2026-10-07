@@ -1,0 +1,20 @@
+{
+	"_id": "565d1e3bd81f95d8",
+	"_key": "!items!565d1e3bd81f95d8",
+	"name": "Wine and Dine",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Seduction Strategy, at −6 to the opposed check. To play it, the side needs Spending Cash 4+ or Image Rating 3+. When the Predator plays it, the round lasts 2 hour(s). A win with it offers these Advantages:</p><ul><li><strong>Charm:</strong> The Prey warms 1 grade(s) toward the Predator until the mission ends, up to Supportive.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p492",
+		"conflict": "seduction",
+		"key": "wineAndDine"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

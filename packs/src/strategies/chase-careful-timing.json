@@ -1,0 +1,20 @@
+{
+	"_id": "f6a67d22d4eef4b9",
+	"_key": "!items!f6a67d22d4eef4b9",
+	"name": "Careful Timing",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Chase Strategy, at −2 to the opposed check. To play it, the side needs Acceleration 5+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "chase",
+		"key": "carefulTiming"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

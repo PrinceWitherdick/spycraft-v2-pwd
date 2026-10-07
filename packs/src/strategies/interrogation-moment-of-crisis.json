@@ -1,0 +1,20 @@
+{
+	"_id": "5fdf9e1663dd064b",
+	"_key": "!items!5fdf9e1663dd064b",
+	"name": "Moment of Crisis",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Interrogation Strategy, at −6 to the opposed check. To play it, the side needs Lead 1–3. When the Predator plays it, the round lasts 5 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> Each side makes a Sense Motive check against 25 + the opponent's Career Level, the winner's DC lower. If only one cracks, the other wins. Skipping gives the opponent 2 Lead.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "interrogation",
+		"key": "momentOfCrisis"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 8700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

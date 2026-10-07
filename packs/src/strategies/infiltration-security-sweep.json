@@ -1,0 +1,20 @@
+{
+	"_id": "b764c2988b549511",
+	"_key": "!items!b764c2988b549511",
+	"name": "Security Sweep",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −4 to the opposed check. To play it, the side needs Lead 4–6. A win with it offers these Advantages:</p><ul><li><strong>Showdown:</strong> The Predator is caught in a fight with one of the organization's special NPCs and a squad of minions. Beating them raises the Lead by 2; losing ends the infiltration for the Prey.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "infiltration",
+		"key": "securitySweep"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 8400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

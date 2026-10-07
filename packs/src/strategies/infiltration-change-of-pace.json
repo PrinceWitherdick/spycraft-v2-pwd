@@ -1,0 +1,20 @@
+{
+	"_id": "153a15117c8f6183",
+	"_key": "!items!153a15117c8f6183",
+	"name": "Change of Pace",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −4 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Extraction:</strong> The Predator gets out of the organization, and the Prey can trigger nothing because of it.</li><li><strong>New Approach:</strong> The Predator switches between high and low profile.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "infiltration",
+		"key": "changeOfPace"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

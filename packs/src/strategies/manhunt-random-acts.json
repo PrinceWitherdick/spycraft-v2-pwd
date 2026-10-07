@@ -1,0 +1,20 @@
+{
+	"_id": "b4d391684e3d18bd",
+	"_key": "!items!b4d391684e3d18bd",
+	"name": "Random Acts",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −4 to the opposed check. The side rolls Manipulate (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Lead 1–5. Playing it moves the manhunt's publicity −1. A win with it offers these Advantages:</p><ul><li><strong>Fake Out:</strong> False clues: the next 1 Profile(s) treat the Lead as 2 higher.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "manhunt",
+		"key": "randomActs"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

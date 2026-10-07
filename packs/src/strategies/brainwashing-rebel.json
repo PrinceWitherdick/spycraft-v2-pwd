@@ -1,0 +1,20 @@
+{
+	"_id": "be2baa66f4731b4c",
+	"_key": "!items!be2baa66f4731b4c",
+	"name": "Rebel",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at +0 to the opposed check. To play it, the side needs Lead 7–9. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "rebel"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 4000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

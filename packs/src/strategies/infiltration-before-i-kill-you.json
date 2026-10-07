@@ -1,0 +1,20 @@
+{
+	"_id": "08bcf0f495c2a09d",
+	"_key": "!items!08bcf0f495c2a09d",
+	"name": "“Before I Kill You…”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at +0 to the opposed check. To play it, the side needs Big Brother or Global Search class ability. A win with it offers any Advantage but Victory.</p>",
+		"source": "Spycraft 2.0 Rulebook p486",
+		"conflict": "infiltration",
+		"key": "beforeIKillYou"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

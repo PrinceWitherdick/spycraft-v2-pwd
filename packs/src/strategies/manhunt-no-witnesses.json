@@ -1,0 +1,20 @@
+{
+	"_id": "6d681f57bb60599c",
+	"_key": "!items!6d681f57bb60599c",
+	"name": "No Witnesses",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −2 to the opposed check. The side rolls Intimidate (Str) for it instead of the conflict's usual check, without tags. To play it, the side needs Spending Cash 3+ or Tools Rating 3+. A win with it offers these Advantages:</p><ul><li><strong>Confront:</strong> A fight breaks out with only Possessions to hand, the Prey getting a quick ambush. Whoever wins it wins the manhunt.</li><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p490",
+		"conflict": "manhunt",
+		"key": "noWitnesses"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

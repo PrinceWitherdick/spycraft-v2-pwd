@@ -1,0 +1,20 @@
+{
+	"_id": "a5e9dbc1ad74d64c",
+	"_key": "!items!a5e9dbc1ad74d64c",
+	"name": "“Nothing to Say”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Interrogation Strategy, at +0 to the opposed check. To play it, the side needs Base Will save 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "interrogation",
+		"key": "nothingToSay"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

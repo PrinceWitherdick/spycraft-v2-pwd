@@ -1,0 +1,20 @@
+{
+	"_id": "ca3d0f741d8ab053",
+	"_key": "!items!ca3d0f741d8ab053",
+	"name": "Seeds of Doubt",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Splinter:</strong> For 1 round(s) the Prey group rolls as a team check, with its lowest bonus.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p478",
+		"conflict": "brainwashing",
+		"key": "seedsOfDoubt"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "e899472c225724e3",
+	"_key": "!items!e899472c225724e3",
+	"name": "Head Fake",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Interrogation Strategy, at −2 to the opposed check. The side rolls Manipulate (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save 6+. When the Predator plays it, the round lasts 30 minute(s). A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p487",
+		"conflict": "interrogation",
+		"key": "headFake"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 8600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

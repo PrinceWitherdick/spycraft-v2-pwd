@@ -1,0 +1,20 @@
+{
+	"_id": "30db0bdcfa6c14dc",
+	"_key": "!items!30db0bdcfa6c14dc",
+	"name": "New Face, New Man",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −6 to the opposed check. The side rolls Falsify (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Fade:</strong> The winner's weakest cover identity gains 1 Power Rating, to at most 7; with none, they gain one at 2.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p490",
+		"conflict": "manhunt",
+		"key": "newFaceNewMan"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

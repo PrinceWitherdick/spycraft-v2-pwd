@@ -1,0 +1,20 @@
+{
+	"_id": "40b4d411f7acc964",
+	"_key": "!items!40b4d411f7acc964",
+	"name": "Weave",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants, and attacks on them err on 0 more.</li><li><strong>Crisis:</strong> Obstacles: everyone makes a Maneuver check against the Room's Crisis DC, the winner's lower. A failure crashes; skipping the check gives the opponent 3 Lead.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p481",
+		"conflict": "chase",
+		"key": "weave"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

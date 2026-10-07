@@ -1,0 +1,20 @@
+{
+	"_id": "d8e77b45b01f3b79",
+	"_key": "!items!d8e77b45b01f3b79",
+	"name": "Inverse Query",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Hacking Strategy, at −6 to the opposed check. To play it, the side needs Lead 6–9. A win with it offers these Advantages:</p><ul><li><strong>Extract File:</strong> The winner copies 1 file(s) of their choice off an opponent's computer, if they know its name and place (otherwise it takes Research).</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "hacking",
+		"key": "inverseQuery"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 5700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

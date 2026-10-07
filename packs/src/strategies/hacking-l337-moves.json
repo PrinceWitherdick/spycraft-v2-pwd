@@ -1,0 +1,20 @@
+{
+	"_id": "6cd585046ee4844e",
+	"_key": "!items!6cd585046ee4844e",
+	"name": "'L337 Moves",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Hacking Strategy, at +2 to the opposed check. To play it, the side needs Computer Power Rating 7+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "hacking",
+		"key": "l337Moves"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 4400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

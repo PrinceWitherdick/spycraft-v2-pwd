@@ -1,0 +1,20 @@
+{
+	"_id": "82df0516218d33b1",
+	"_key": "!items!82df0516218d33b1",
+	"name": "Compromising Position",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Seduction Strategy, at −6 to the opposed check. To play it, the side needs Spending Cash 5+ or Image Rating 4+. When the Predator plays it, the round lasts 1 day(s). A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> Feelings in the open: each side makes a Cultures (Cha) check against 25 + the opponent's Career Level, the winner's DC lower. If only one slips, the other wins. Skipping gives the opponent 2 Lead.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "seduction",
+		"key": "compromisingPosition"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 12600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

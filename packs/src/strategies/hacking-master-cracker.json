@@ -1,0 +1,20 @@
+{
+	"_id": "784ca552a64b6db6",
+	"_key": "!items!784ca552a64b6db6",
+	"name": "Master Cracker",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Hacking Strategy, at +0 to the opposed check. To play it, the side needs Master Cracker class ability. A win with it offers any Advantage but Victory.</p>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "hacking",
+		"key": "masterCracker"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 4500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "f83baf04a0bbc632",
+	"_key": "!items!f83baf04a0bbc632",
+	"name": "Media Blitz",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at −6 to the opposed check. The side rolls Impress (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Spending Cash 6+ or Tools Rating 6+. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Public Support:</strong> The manhunt's publicity drops by 2.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "mediaBlitz"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

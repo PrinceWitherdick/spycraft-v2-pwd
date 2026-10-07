@@ -1,0 +1,20 @@
+{
+	"_id": "9b627f730c1b0947",
+	"_key": "!items!9b627f730c1b0947",
+	"name": "Stalk",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Acceleration 6+ or Turning 3+. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants, and attacks on them err on 0 more.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p481",
+		"conflict": "chase",
+		"key": "stalk"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 1800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

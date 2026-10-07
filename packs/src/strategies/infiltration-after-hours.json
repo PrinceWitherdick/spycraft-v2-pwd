@@ -1,0 +1,20 @@
+{
+	"_id": "7cd3eb3d68bab1aa",
+	"_key": "!items!7cd3eb3d68bab1aa",
+	"name": "After Hours",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −4 to the opposed check. The side rolls Sneak (Dex) for it instead of the conflict's usual check, without tags. To play it, the side needs Cover identity Power Rating 3+. A win with it offers these Advantages:</p><ul><li><strong>Access Point:</strong> The Predator gets up to 1 hour(s) at an unwatched terminal, hacking the organization with Internal Access.</li><li><strong>Reconnaissance:</strong> The Predator learns 1 of: an unknown Site, an unknown Rating, or a standard character's stat block.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "infiltration",
+		"key": "afterHours"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

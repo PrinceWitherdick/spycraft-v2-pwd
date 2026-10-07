@@ -1,0 +1,20 @@
+{
+	"_id": "d21bb00391e12612",
+	"_key": "!items!d21bb00391e12612",
+	"name": "Misdirect",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Brainwashing Strategy, at −4 to the opposed check. To play it, the side needs Base Will save (mental) or Fortitude save (physical) 4+. A win with it offers these Advantages:</p><ul><li><strong>Revelation:</strong> The winner reveals 1 secret(s) about their own organization and gains 1 bonus action dice.</li><li><strong>Twist:</strong> The winner's next opposed check may use Analysis (Wis), Cultures (Int), Falsify (Wis), Intimidate (Cha), Investigation (Cha), Science (Int) or Tactics (Int), without tags.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p479",
+		"conflict": "brainwashing",
+		"key": "misdirect"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

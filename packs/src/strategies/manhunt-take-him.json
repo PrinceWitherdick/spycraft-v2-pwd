@@ -1,0 +1,20 @@
+{
+	"_id": "8d5d924f3891386d",
+	"_key": "!items!8d5d924f3891386d",
+	"name": "“Take Him!”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Manhunt Strategy, at +0 to the opposed check. To play it, the side needs Master Tracker class ability. A win with it offers any Advantage but Victory.</p>",
+		"source": "Spycraft 2.0 Rulebook p489",
+		"conflict": "manhunt",
+		"key": "takeHim"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 10000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

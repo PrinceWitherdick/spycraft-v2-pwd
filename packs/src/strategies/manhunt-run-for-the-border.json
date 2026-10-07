@@ -1,0 +1,20 @@
+{
+	"_id": "55fa4d297c4a10f9",
+	"_key": "!items!55fa4d297c4a10f9",
+	"name": "Run for the Border",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −8 to the opposed check. To play it, the side needs Spending Cash 6+ or Tools Rating 6+. A win with it offers these Advantages:</p><ul><li><strong>Chase:</strong> A chase breaks out at the current Lead, the Predator with 2 bonus dice for it. If the Prey wins the chase, they win the manhunt.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "manhunt",
+		"key": "runForTheBorder"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

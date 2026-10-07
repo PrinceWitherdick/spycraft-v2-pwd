@@ -1,0 +1,20 @@
+{
+	"_id": "b41ab3d3cd705670",
+	"_key": "!items!b41ab3d3cd705670",
+	"name": "The Usual Suspects",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Manhunt Strategy, at −2 to the opposed check. The side rolls Intimidate (Str) for it instead of the conflict's usual check, without tags. To play it, the side needs Spending Cash 3+ or Tools Rating 3+. Playing it moves the manhunt's publicity +1. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p490",
+		"conflict": "manhunt",
+		"key": "theUsualSuspects"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

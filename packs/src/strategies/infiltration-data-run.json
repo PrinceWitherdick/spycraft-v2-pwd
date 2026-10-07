@@ -1,0 +1,20 @@
+{
+	"_id": "79bc7dff56be3391",
+	"_key": "!items!79bc7dff56be3391",
+	"name": "Data Run",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −8 to the opposed check. To play it, the side needs Cover identity Power Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Access Point:</strong> The Predator gets up to 1 hour(s) at an unwatched terminal, hacking the organization with Internal Access.</li><li><strong>Intelligence:</strong> The Predator learns 1 of the organization's secrets: an unknown goal, its full history, or one of its special characters' Origin, attributes, qualities, feats and class abilities.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p485",
+		"conflict": "infiltration",
+		"key": "dataRun"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

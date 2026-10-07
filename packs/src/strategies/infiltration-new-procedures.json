@@ -1,0 +1,20 @@
+{
+	"_id": "dbce827b3cd85f47",
+	"_key": "!items!dbce827b3cd85f47",
+	"name": "New Procedures",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −8 to the opposed check. To play it, the side needs Goals Rating 6+. A win with it offers these Advantages:</p><ul><li><strong>New Approach:</strong> The Predator switches between high and low profile.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p486",
+		"conflict": "infiltration",
+		"key": "newProcedures"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 8000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

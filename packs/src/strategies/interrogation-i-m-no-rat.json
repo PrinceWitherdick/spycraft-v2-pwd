@@ -1,0 +1,20 @@
+{
+	"_id": "ea4ae247ccc6cdf7",
+	"_key": "!items!ea4ae247ccc6cdf7",
+	"name": "“I’m No Rat”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Interrogation Strategy, at −4 to the opposed check. The side rolls Networking (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "interrogation",
+		"key": "imNoRat"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

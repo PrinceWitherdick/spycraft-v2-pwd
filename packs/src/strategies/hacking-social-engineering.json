@@ -1,0 +1,20 @@
+{
+	"_id": "660c525550cc9c97",
+	"_key": "!items!660c525550cc9c97",
+	"name": "Social Engineering",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Hacking Strategy, at −4 to the opposed check. The side rolls Bureaucracy (Cha) for it instead of the conflict's usual check, without tags. To play it, the side needs Probe software. A win with it offers these Advantages:</p><ul><li><strong>Probe:</strong> One opponent makes a Computers check against 10 + 5 × the winner's Probe software (+5 per extra pick). On a failure the winner runs 1 core command. Skipping the check gives the winner 2 Lead.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p483",
+		"conflict": "hacking",
+		"key": "socialEngineering"
+	},
+	"effects": [],
+	"folder": "38a212adb5bd6a3d",
+	"sort": 4900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

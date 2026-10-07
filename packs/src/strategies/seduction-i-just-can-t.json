@@ -1,0 +1,20 @@
+{
+	"_id": "4d365fc7ad3d4443",
+	"_key": "!items!4d365fc7ad3d4443",
+	"name": "“I Just Can’t”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Seduction Strategy, at −12 to the opposed check. To play it, the side needs Lifestyle 7+ or History Rating 6+. A win with it offers these Advantages:</p><ul><li><strong>Victory:</strong> The winner wins the conflict.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p492",
+		"conflict": "seduction",
+		"key": "iJustCant"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 13200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

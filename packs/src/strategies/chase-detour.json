@@ -1,0 +1,20 @@
+{
+	"_id": "81b942e413da8e6b",
+	"_key": "!items!81b942e413da8e6b",
+	"name": "Detour",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Chase Strategy, at −4 to the opposed check. To play it, the side needs Acceleration 6+; Turning 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li><li><strong>Room:</strong> The winner shifts the Maneuvering Room 1 grade(s) either way; at 3 picks, to any grade.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "chase",
+		"key": "detour"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 2100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

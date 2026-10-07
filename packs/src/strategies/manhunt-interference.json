@@ -1,0 +1,20 @@
+{
+	"_id": "c9abea75ecc7ac44",
+	"_key": "!items!c9abea75ecc7ac44",
+	"name": "Interference",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Manhunt Strategy, at −4 to the opposed check. To play it, the side needs Spending Cash 4+ or Tools Rating 4+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Slip:</strong> The winner draws out 1 clue(s) or secret(s), or has a lie believed as if Bluffed with a penalty of up to −6.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p490",
+		"conflict": "manhunt",
+		"key": "interference"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 11500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

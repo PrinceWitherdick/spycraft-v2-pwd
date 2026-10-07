@@ -1,0 +1,20 @@
+{
+	"_id": "b415cdec88a047c6",
+	"_key": "!items!b415cdec88a047c6",
+	"name": "Stunt",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Chase Strategy, at −8 to the opposed check. To play it, the side needs Daredevil feat; Acceleration 6+ or Turning 6+. A win with it offers these Advantages:</p><ul><li><strong>Room:</strong> The winner shifts the Maneuvering Room 1 grade(s) either way; at 3 picks, to any grade.</li><li><strong>Swap:</strong> The Predator and the Prey trade places, and the Lead rises by 1.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p480",
+		"conflict": "chase",
+		"key": "stunt"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 900,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

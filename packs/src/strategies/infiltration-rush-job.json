@@ -1,0 +1,20 @@
+{
+	"_id": "673c3bff0d404bf5",
+	"_key": "!items!673c3bff0d404bf5",
+	"name": "Rush Job",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −6 to the opposed check. To play it, the side needs Cover identity Power Rating 5+. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p485",
+		"conflict": "infiltration",
+		"key": "rushJob"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

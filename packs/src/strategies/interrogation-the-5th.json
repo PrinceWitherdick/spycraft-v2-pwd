@@ -1,0 +1,20 @@
+{
+	"_id": "7baed572e223d2bd",
+	"_key": "!items!7baed572e223d2bd",
+	"name": "The 5th",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Interrogation Strategy, at −8 to the opposed check. To play it, the side needs Base Will save 8+. A win with it offers these Advantages:</p><ul><li><strong>Crisis:</strong> Each side makes a Sense Motive check against 25 + the opponent's Career Level, the winner's DC lower. If only one cracks, the other wins. Skipping gives the opponent 2 Lead.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "interrogation",
+		"key": "theFifth"
+	},
+	"effects": [],
+	"folder": "f37f5c2986d30e3f",
+	"sort": 9400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,20 @@
+{
+	"_id": "a483622edb39071b",
+	"_key": "!items!a483622edb39071b",
+	"name": "Heightened Security",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at −2 to the opposed check. To play it, the side needs Goals Rating 2+. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p486",
+		"conflict": "infiltration",
+		"key": "heightenedSecurity"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

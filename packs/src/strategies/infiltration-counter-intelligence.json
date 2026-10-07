@@ -1,0 +1,20 @@
+{
+	"_id": "40d37bd13b73ae1c",
+	"_key": "!items!40d37bd13b73ae1c",
+	"name": "Counter-Intelligence",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Infiltration Strategy, at +0 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p486",
+		"conflict": "infiltration",
+		"key": "counterIntelligence"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 7500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

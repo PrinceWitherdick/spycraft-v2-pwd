@@ -1,0 +1,20 @@
+{
+	"_id": "9c6110d807e85926",
+	"_key": "!items!9c6110d807e85926",
+	"name": "“Call Me”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Seduction Strategy, at +0 to the opposed check. It has no requirements. When the Predator plays it, the round lasts 1 day(s). A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Pause:</strong> Nothing moves for the next 1 round(s). Outside actions still happen.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p491",
+		"conflict": "seduction",
+		"key": "callMe"
+	},
+	"effects": [],
+	"folder": "57e1708c3993374f",
+	"sort": 12300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

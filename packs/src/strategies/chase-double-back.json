@@ -1,0 +1,20 @@
+{
+	"_id": "027b8741bb037ee3",
+	"_key": "!items!027b8741bb037ee3",
+	"name": "Double Back",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Prey may play this Chase Strategy, at +0 to the opposed check. To play it, the side needs Acceleration 4+; Turning 5+. A win with it offers these Advantages:</p><ul><li><strong>Defense:</strong> For 1 round the winner has +4 Defense against other chase participants, and attacks on them err on 0 more.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p482",
+		"conflict": "chase",
+		"key": "doubleBack"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 2200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

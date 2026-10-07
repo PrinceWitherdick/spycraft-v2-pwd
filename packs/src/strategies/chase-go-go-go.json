@@ -1,0 +1,20 @@
+{
+	"_id": "9cf9cf572f7ea025",
+	"_key": "!items!9cf9cf572f7ea025",
+	"name": "“Go, Go, Go!”",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Chase Strategy, at −4 to the opposed check. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor. Each point past the first may instead cost an opponent 1 Smash.</li><li><strong>Crisis:</strong> Obstacles: everyone makes a Maneuver check against the Room's Crisis DC, the winner's lower. A failure crashes; skipping the check gives the opponent 3 Lead.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p480",
+		"conflict": "chase",
+		"key": "goGoGo"
+	},
+	"effects": [],
+	"folder": "22a8bd247eab4b8d",
+	"sort": 400,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

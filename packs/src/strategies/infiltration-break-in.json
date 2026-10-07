@@ -1,0 +1,20 @@
+{
+	"_id": "c71e547c405b08ca",
+	"_key": "!items!c71e547c405b08ca",
+	"name": "Break-In",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at −6 to the opposed check. The side rolls Security (Int) for it instead of the conflict's usual check, without tags. To play it, the side needs High profile; Lead 1–3. A win with it offers these Advantages:</p><ul><li><strong>Raid:</strong> The Predator steals or wrecks 1 of the organization's Site benefits here, then must flee. The Prey gains action dice equal to the Lead, to set a chase, fight or Wanted event on them.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p484",
+		"conflict": "infiltration",
+		"key": "breakIn"
+	},
+	"effects": [],
+	"folder": "90816dbe79268e1d",
+	"sort": 6200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

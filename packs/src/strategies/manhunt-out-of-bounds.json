@@ -1,0 +1,20 @@
+{
+	"_id": "7f9a7b11ce630612",
+	"_key": "!items!7f9a7b11ce630612",
+	"name": "Out of Bounds",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Either side may play this Manhunt Strategy, at +0 to the opposed check. The side rolls Survival (Wis) for it instead of the conflict's usual check, without tags. It has no requirements. A win with it offers these Advantages:</p><ul><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li><li><strong>Stress:</strong> Everyone but the winner takes 1d4 stress damage, which no one recovers until the conflict ends.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p488",
+		"conflict": "manhunt",
+		"key": "outOfBounds"
+	},
+	"effects": [],
+	"folder": "e0d36dfb98ae744c",
+	"sort": 9800,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

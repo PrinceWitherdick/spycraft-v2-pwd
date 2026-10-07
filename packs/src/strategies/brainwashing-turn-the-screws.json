@@ -1,0 +1,20 @@
+{
+	"_id": "30379e147b22175d",
+	"_key": "!items!30379e147b22175d",
+	"name": "Turn the Screws",
+	"type": "strategy",
+	"img": "icons/svg/card-hand.svg",
+	"system": {
+		"description": "<p>Only the Predator may play this Brainwashing Strategy, at −8 to the opposed check. The side rolls Medicine (Wis) for it instead of the conflict's usual check, without tags. To play it, the side needs Base Will save 5+. A win with it offers these Advantages:</p><ul><li><strong>Haste:</strong> The next round takes half as long, halved 1 time(s) in all, but never under 5 minutes.</li><li><strong>Lead:</strong> The Lead moves 1 in the winner's favor.</li></ul>",
+		"source": "Spycraft 2.0 Rulebook p478",
+		"conflict": "brainwashing",
+		"key": "turnTheScrews"
+	},
+	"effects": [],
+	"folder": "7504535ade1bfbb3",
+	"sort": 3200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}
