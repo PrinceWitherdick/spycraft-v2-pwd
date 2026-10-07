@@ -40,7 +40,8 @@ import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { featStatus, featTreeLabel } from "../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../sheets/grant-labels.js";
-import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { packEntries } from "./pack-entries.js";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -128,30 +129,6 @@ const CATALOG_PACKS = Object.freeze({
  */
 const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
 const GEAR_FIELDS = Object.freeze(["system.caliber", "system.category"]);
-
-/** Each compendium's entries, by the compendium's name, read once; a change to a compendium reads it again. */
-const packCache = new Map();
-
-/**
- * A compendium's entries of some item types, sorted by name.
- * @param {string} name The compendium's name, as packId takes it.
- * @param {string[]} fields Index fields beyond the image.
- * @param {string[]} types
- * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object}[]>}
- */
-function packEntries(name, fields, types) {
-	if (!packCache.has(name)) {
-		packCache.set(name, (async () => {
-			const pack = game.packs.get(packId(name));
-			if (!pack) return [];
-			const index = await pack.getIndex({ fields: ["img", ...fields] });
-			return [...index].filter((entry) => types.includes(entry.type))
-				.map((entry) => ({ uuid: entry.uuid ?? pack.getUuid(entry._id), name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {} }))
-				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
-		})());
-	}
-	return packCache.get(name);
-}
 
 /**
  * A new random id for an item in the draft, so Finish can keep it.
@@ -2022,8 +1999,7 @@ export async function registerAgentBuilder() {
 	});
 	for (const hook of ["createItem", "updateItem", "deleteItem"]) {
 		Hooks.on(hook, (item) => {
-			if (item.pack) for (const name of packCache.keys()) if (item.pack === packId(name)) packCache.delete(name);
-			// Open windows' gear steps read it again, whether it's a compendium's or the world's.
+			// Open windows' gear steps read it again, whether it's a compendium's (module/apps/pack-entries.js forgets it first) or the world's.
 			if (item.parent || !PICKED_TYPES.includes(item.type)) return;
 			for (const app of foundry.applications.instances.values()) if (app instanceof AgentBuilder) app.gearChanged();
 		});

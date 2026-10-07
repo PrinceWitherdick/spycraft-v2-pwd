@@ -36,6 +36,7 @@ import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
+import { registerPackEntries } from "./module/apps/pack-entries.js";
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
 import { GearPicksApp } from "./module/apps/GearPicksApp.js";
@@ -194,6 +195,8 @@ Hooks.once("init", () => {
 	registerInitiative();
 	registerCombatActions();
 	registerFluidInitiativeApp();
+	// Before the builder, whose own item hooks read the compendiums again.
+	registerPackEntries();
 	registerAgentBuilder();
 	registerBuilderLaunch();
 	// Players start or carry on a new agent from their hotbar's New Agent macro.
