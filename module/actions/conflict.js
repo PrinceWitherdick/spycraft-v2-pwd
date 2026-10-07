@@ -144,6 +144,34 @@ export function getConflict(id) {
 }
 
 /**
+ * Remember a side's pick on this client, in the conflictPicks setting: the
+ * active GC's holds every side's until the reveal, anyone else's only the
+ * picks they made. Picks for conflicts no longer running are let go.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {string} strategy
+ * @param {string} pick The pick's id, which the world keeps in `picked`.
+ */
+export async function rememberPick(conflict, side, strategy, pick) {
+	const conflicts = allConflicts();
+	const picks = Object.fromEntries(Object.entries(getSetting(SETTINGS.conflictPicks) ?? {})
+		.filter(([id]) => conflicts[id]?.status === "active"));
+	picks[conflict.id] = { ...(picks[conflict.id] ?? {}), [side]: { round: conflict.round, strategy, pick } };
+	await setSetting(SETTINGS.conflictPicks, picks);
+}
+
+/**
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {string} The Strategy this client remembers the side picking, or "" when
+ * it doesn't, or someone has picked for the side since.
+ */
+export function rememberedPick(conflict, side) {
+	const pick = getSetting(SETTINGS.conflictPicks)?.[conflict.id]?.[side];
+	return pick?.round === conflict.round && pick.pick === conflict.picked[side] ? pick.strategy : "";
+}
+
+/**
  * Conflicts in the order they began, active ones first, a group's pairs together.
  * @returns {object[]}
  */
@@ -1198,12 +1226,12 @@ const HANDLERS = {
 			const option = sideStrategies(conflict, side).find((entry) => entry.strategy.key === strategy);
 			if (!option) return { warning: "spycraft.conflict.badStrategy" };
 			if (option.met === false) return { warning: "spycraft.conflict.requirementsUnmet" };
-			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
-			picks[conflict.id] = { ...(picks[conflict.id] ?? {}), [side]: { round: conflict.round, strategy } };
-			await setSetting(SETTINGS.conflictPicks, picks);
-			conflict.picked[side] = true;
+			// A fresh id each time, so a client holding an older pick for this side can tell.
+			const pick = foundry.utils.randomID();
+			await rememberPick(conflict, side, strategy, pick);
+			conflict.picked[side] = pick;
 			await save(conflict);
-			return { picked: true };
+			return { picked: pick };
 		}
 	},
 
@@ -1216,7 +1244,8 @@ const HANDLERS = {
 			if (conflict.step !== "choose" || !SIDES.every((side) => conflict.picked[side])) return { warning: "spycraft.conflict.notBothPicked" };
 			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
 			const mine = picks[conflict.id] ?? {};
-			const lost = SIDES.filter((side) => mine[side]?.round !== conflict.round || !findStrategy(conflict.type, mine[side]?.strategy));
+			const lost = SIDES.filter((side) => mine[side]?.round !== conflict.round || mine[side]?.pick !== conflict.picked[side]
+				|| !findStrategy(conflict.type, mine[side]?.strategy));
 			if (lost.length) {
 				// This client never saw the pick (another GM's browser, say): ask for it again.
 				for (const side of lost) conflict.picked[side] = false;

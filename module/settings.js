@@ -20,7 +20,7 @@ export const SETTINGS = Object.freeze({
 	startingLevel: "startingLevel",
 	// Dramatic Conflicts by id (module/actions/conflict.js), kept by the active GM.
 	conflicts: "conflicts",
-	// The GM's own record of Strategies picked but not yet revealed. It's per client, so no player can read it.
+	// Strategies picked but not yet revealed: the GM's record of every side's, a player's of their own. It's per client, so no player can read another's.
 	conflictPicks: "conflictPicks",
 	// The season's campaign qualities and the historical year (module/actions/campaign.js).
 	campaign: "campaign",
