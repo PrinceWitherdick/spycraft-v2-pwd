@@ -100,10 +100,12 @@ function mostCommon(counts) {
  * A page's text items as lines, in reading order, without the watermark or
  * the footer.
  * @param {TextItem[]} items
+ * @param {object} [options]
+ * @param {number} [options.footerY=FOOTER_Y] Drop text below this height; 0 keeps it all (the strategy cards print to the page's foot).
  * @returns {Line[]}
  */
-export function pageLines(items) {
-	const kept = withoutWatermark(items.filter((item) => typeof item.str === "string" && (item.transform?.[5] ?? 0) >= FOOTER_Y));
+export function pageLines(items, { footerY = FOOTER_Y } = {}) {
+	const kept = withoutWatermark(items.filter((item) => typeof item.str === "string" && (item.transform?.[5] ?? 0) >= footerY));
 	// The body font is the one most of the page's letters are set in.
 	const fontCounts = new Map();
 	for (const item of kept) fontCounts.set(item.fontName, (fontCounts.get(item.fontName) ?? 0) + item.str.trim().length);
@@ -146,7 +148,7 @@ export function pageLines(items) {
  * @param {TextItem[]} items
  * @returns {TextItem[]}
  */
-function withoutWatermark(items) {
+export function withoutWatermark(items) {
 	const global = new RegExp(WATERMARK.source, "g");
 	let text = "";
 	const offsets = items.map((item) => {

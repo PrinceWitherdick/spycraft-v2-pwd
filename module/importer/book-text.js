@@ -2,6 +2,7 @@ import { t, warn } from "../i18n.js";
 import {
 	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
+import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../rules/strategy-cards.js";
 import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -24,7 +25,38 @@ export const BOOK_FILE = "book-text.json";
 export const ART_DIR = `${BOOK_DIR}/art`;
 
 /** Packs whose entries have text worth reading. The NPCs' stat blocks are already in their sheets. */
-export const TEXT_PACKS = Object.freeze(["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"]);
+export const TEXT_PACKS = Object.freeze(["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles", "upgrades", "strategies"]);
+
+/**
+ * How some TEXT_PACKS are read beyond finding each entry's name on its page.
+ * `fields` are index fields besides the source, and `entry` copies them onto
+ * the entry looked for. A pack with `read` is read from its own `pages`' text
+ * items, and its entries are found among what that read with `match`.
+ */
+const PACK_READING = Object.freeze({
+	// A class's abilities are found one by one too.
+	classes: {
+		fields: ["system.abilities"],
+		entry: (system) => {
+			const abilities = (system.abilities ?? []).map((ability) => ability.name).filter(Boolean);
+			return abilities.length ? { abilities } : {};
+		}
+	},
+	// The Strategy cards sit side by side in a grid, so they're read card by card (module/rules/strategy-cards.js).
+	strategies: {
+		fields: ["system.conflict"],
+		entry: (system) => ({ conflict: system.conflict }),
+		pages: STRATEGY_CARD_PAGES,
+		read: readStrategyCards,
+		match: matchStrategyCards
+	}
+});
+
+/** The packs with a reader of their own. */
+const PACK_READERS = Object.entries(PACK_READING).filter(([, reading]) => reading.read);
+
+/** @param {{key: string}} entry @returns {string} The pack an entry looked for is in. */
+const packOf = (entry) => entry.key.split(".")[0];
 
 /**
  * Called during init: when the world's text or logo changes, every client
@@ -137,17 +169,17 @@ async function choosePdf() {
  * @returns {Promise<import("../rules/book-text.js").EntryWanted[]>}
  */
 async function wantedEntries() {
-	const indexes = await Promise.all(TEXT_PACKS.map((name) => {
-		// A class's abilities are found one by one too; only the classes have them.
-		const fields = name === "classes" ? ["system.source", "system.abilities"] : ["system.source"];
-		return game.packs.get(packId(name))?.getIndex({ fields });
-	}));
+	const indexes = await Promise.all(TEXT_PACKS.map((name) =>
+		game.packs.get(packId(name))?.getIndex({ fields: ["system.source", ...(PACK_READING[name]?.fields ?? [])] })));
 	const entries = [];
 	TEXT_PACKS.forEach((name, i) => {
 		for (const entry of indexes[i] ?? []) {
 			const page = sourcePage(entry.system?.source);
-			const abilities = (entry.system?.abilities ?? []).map((ability) => ability.name).filter(Boolean);
-			if (page) entries.push({ key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type, ...(abilities.length ? { abilities } : {}) });
+			if (!page) continue;
+			entries.push({
+				key: `${name}.${entry._id}`, name: entry.name, page, type: entry.type,
+				...PACK_READING[name]?.entry(entry.system ?? {})
+			});
 		}
 	});
 	return entries;
@@ -197,10 +229,16 @@ export async function importBookText() {
 
 		const progress = ui.notifications.info(t("spycraft.importer.reading", { page: 1, last: pdf.numPages }), { progress: true });
 		const pages = new Map();
+		/** What each pack with a reader of its own read from its pages. */
+		const read = new Map(PACK_READERS.map(([name]) => [name, []]));
 		for (let number = 1; number <= pdf.numPages; number++) {
 			if (number % 20 === 0) progress.update({ pct: number / pdf.numPages, message: t("spycraft.importer.reading", { page: number, last: pdf.numPages }) });
 			try {
-				pages.set(number, pageLines(await pageItems(pdf, number)));
+				const items = await pageItems(pdf, number);
+				pages.set(number, pageLines(items));
+				for (const [name, { pages: range, read: reader }] of PACK_READERS) {
+					if (number >= range.first && number <= range.last) read.get(name).push(...reader(number, items));
+				}
 			} catch (error) {
 				console.error(`${SYSTEM_ID} | Couldn't read page ${number}`, error);
 			}
@@ -210,9 +248,10 @@ export async function importBookText() {
 		if (missing.length && !(await confirmMismatch(t("spycraft.importer.landmarkMismatch", { count: missing.length, total: LANDMARKS.length })))) return null;
 
 		const entries = await wantedEntries();
-		const { found } = findEntries(pages, entries);
+		const { found } = findEntries(pages, entries.filter((entry) => !read.has(packOf(entry))));
+		for (const [name, { match }] of PACK_READERS) Object.assign(found, match(read.get(name), entries.filter((entry) => packOf(entry) === name)).found);
 		const count = Object.keys(found).length;
-		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(entry.key.split(".")[0])));
+		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(packOf(entry))));
 		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
 		const logo = await saveRecordLogo(pdf);
 		const saved = await saveText({ entries: found, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version });
