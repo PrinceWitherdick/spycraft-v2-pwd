@@ -102,6 +102,14 @@ The simplifications left for later are listed under "NPCs (M6)" in `docs/design/
   manhunt modifiers, publicity and profiling; cover identities, Twists, Pauses and Haste.
 - Crises and the other checks Advantages call for, stress for the losers, bonus dice, concessions,
   and each conflict's ending on a chat card.
+- The window runs a round one step at a time:
+  - the Lead bar and step strip on top, with a line telling each user what to do now;
+  - each side's hand of Strategy cards (players see only their own);
+  - a face-off of the revealed cards;
+  - Advantage cards with − / + counters;
+  - the GC's setup in a collapsed drawer.
+- The 137 Strategy cards as a "Dramatic Conflict Strategies" compendium, foldered by conflict, with
+  summaries in our own words. Import Book attaches each card's own text.
 
 The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
 `docs/design/architecture.md`.

@@ -1090,6 +1090,13 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
   chains and hunters, the order pairs resolve in), Impact's collisions, disposition shifts and ends,
   Shred and Fade on cover identity items, and the cues a combat gives a chase.
 - `collisions.js`: Table 5.6, Collision Damage (p337).
+- `conflict-view.js`: how the window presents a round, with no Foundry globals. It holds:
+  - the stage a conflict is at (`stageOf`) and the step strip;
+  - each user's call to action (`callToAction`, as localization keys);
+  - requirements in words (`describeTerm`);
+  - an Advantage's text keys and numbers (`advantageMessage`, which `advantageEntry` wraps);
+  - a Strategy as a card model (`strategyCardData`) and the order of a hand (`handOrder`).
+- `strategy-cards.js`: the importer's reader for the cards (see "The in-app importer").
 
 **What a conflict stores.** Conflicts are plain objects in the `conflicts` world setting, by id,
 and only the active GC writes them. A conflict has two sides, `a` and `b`, and `predator` names the
@@ -1161,6 +1168,44 @@ set such dice on any side. A shaken roller pays the surcharge from them too (p34
 **Disposition Advantages** carry how long they last. An interrogation's Charm is undone by End
 scene (p382), and a seduction's Charm and Disappoint by the next mission (p389), from the grades
 kept on the NPC's disposition entry (`scene` and `temporary`).
+
+**The window** (`module/apps/ConflictTracker.js`, `templates/apps/conflict/`) has four parts:
+- `tabs`: the conflicts.
+- `board`: the Lead bar, the round, the facts (distance, publicity, Smash), the step strip, the
+  call to action and a chain's pairs.
+- `stage`: only the current step. It's one of:
+  - the hands and face-down cards (`choose.hbs`);
+  - the face-off (`faceoff.hbs`);
+  - the Advantage counters (`advantages.hbs`);
+  - the prompted checks (`checks.hbs`);
+  - the next round or the result.
+
+  Its foot holds the step's buttons and Concede.
+- `drawer`: the GC's controls. It's dropped from players' renders, so they never get the setup's
+  inputs.
+
+Its partials are registered with the sheets' in `module/sheets/actor-sheets.js`. The Strategy card
+partial (`spycraft-strategy-card`, localized by `module/apps/strategy-card.js`) is shared with the
+Strategy item's sheet. The cards find their compendium entries through `packEntries`
+(`module/apps/pack-entries.js`), the cached index the agent builder also reads.
+
+How the stage behaves:
+- **Which hand shows.** A user who plays both sides (the GC) sees one hand at a time. It's the one
+  they chose, else the first that still has to pick, so after picking one side the other's hand
+  comes up.
+- **"Mine" for the GC.** For the call to action, the GC "plays" a side only when no logged-in
+  player owns one of its actors.
+- **Remembering picks.** The world records only that a side has picked. Which card is kept in the
+  `conflictPicks` client setting (`rememberPick`): the GC's holds every side's until the reveal, a
+  player's only their own. Picks for conflicts no longer running are dropped on the next pick.
+- **Advantage counters.** They are real number inputs inside `.spycraft-conflict__picker`, stepped
+  by `stepAdvantage` with no server call. The window keeps the text for each count, by Advantage,
+  from its last render.
+
+**Strategy items** (`module/data-models/strategy.js`, type `strategy`) store only `conflict` and
+`key`. `prepareDerivedData` reads the row from `STRATEGIES` as `system.rules`, so the compendium
+can't drift from the rules. A card in the tracker opens its compendium entry, and with it the
+book's text.
 
 **Readings of the book to know about:**
 - A class ability's Strategy offers "any Advantage but Victory". It's read as any that a Strategy
@@ -1498,8 +1543,13 @@ agent can be prepared before its organization is loaded.
   - `specialties`;
   - `feats`, foldered by tree.
 
-  The gear packs sit in a "Gear" folder, and `npcs` (Actors, foldered by type, GC only) in a "Game
-  Control" folder. An NPC's feats and origins are embedded items with their own ids.
+  The gear packs sit in a "Gear" folder. The "Game Control" folder holds:
+  - `npcs` (Actors, foldered by type, GC only). An NPC's feats and origins are embedded items with
+    their own ids.
+  - `strategies`, the Dramatic Conflict Strategy cards, foldered by conflict. They're generated from
+    `module/rules/conflict-strategies.js`, ids from `conflict:key`, by
+    `npm run parse -- --only strategies`, which needs no extracted pages. `npm run unpack` writes
+    each entry back to the file it came from, so both Set Up cards keep their own.
 - **Every entry sets `system.source`**, e.g. "Spycraft 2.0 Rulebook p174". This meets OGL §8.
 - **Descriptions are short and functional, and in our own words.** Flavor text comes only from the
   importer.
@@ -1863,6 +1913,19 @@ already reads a PDF the GC picked on the server.
   `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}}` as `Data/spycraft-v2-pwd-book/book-text.json`,
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
+- `module/rules/strategy-cards.js` reads the strategy cards (p478–493).
+  - **Finding the cards.** The cards sit in a grid, so reading order runs side-by-side cards
+    together. Each card is found by the conflict's name at its foot instead. The foot's
+    small-capital pieces are joined into runs, after gathering lines that sit a hair off one
+    baseline.
+  - **What a card holds.** The card is the text centred above its foot: its name is the tall
+    text, and its body is read with `pageLines` (`footerY: 0`, since the bottom row prints below the
+    page footer). The header up to "Modifier" is skipped.
+  - **Matching.** `matchStrategyCards` matches by name, preferring the entry's own conflict, then
+    the nearest page. Each card is used once, so both Set Up cards are found.
+
+  On the second printing it reads and matches all 137 cards. The importer runs it on those pages
+  as it reads them, for the `strategies` pack, and `findEntries` for the rest.
 - `SpycraftItemSheet` shows an entry's text, and its picture, under "From the book", found through
   its compendium id or the `compendiumSource` of a copy. The agent sheet's Class Abilities panel
   shows each ability's book text instead of our summary: the flavor in italics, then the rules.

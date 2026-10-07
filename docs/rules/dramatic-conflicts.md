@@ -58,6 +58,14 @@ Trace, Victory.
 - The card layout is trade dress. Take the data from them, but not the design.
 - There are 137 cards: Chase 24, Brainwashing 18, Hacking 17, Infiltration 26, Interrogation 12,
   Manhunt 25 and Seduction 15. They're in `module/rules/conflict-strategies.js`.
+- **The compendium.** The "Dramatic Conflict Strategies" pack (`strategies`) holds an item for each
+  card, foldered by conflict. It's generated from that table (`npm run parse -- --only strategies`).
+  Each item names its conflict and key, and reads its numbers from the table. Its description is a
+  short summary in our own words: who may play it, the modifier, the requirements, and the
+  Advantages with our effect text. Set Up has an entry in both Chase and Manhunt.
+- **The cards' own text** comes only from Import Book, which reads each card from the GC's PDF and
+  shows it under "From the book". It's shown as printed, so the five cards below still read as the
+  book has them, though the rules use the tables.
 - **The cards and tables disagree in five places**, and the chapter's tables win:
   - "Go, Go, Go!" is Lead/Crisis and Parting Shot is Attack/Crisis; the cards swap them.
   - Attack Run is Attack/Lead and Close In is Pause/Stress; the cards swap them too.
@@ -110,6 +118,22 @@ Each conflict's Crisis DCs, skip costs and Twist skills are there too. The Organ
 and can be changed by hand.
 
 ## The tracker (M7)
+
+The window shows one step of the round at a time: **Choose → Reveal → Roll → Advantages → Checks →
+Next round**.
+- **The board**, always in view, holds:
+  - the Lead bar, from the Predator's goal (0) to the Prey's (10);
+  - the round and its length;
+  - facts such as distance or publicity;
+  - the step strip;
+  - one line telling each user what to do now.
+- **Choose:** each user sees only the hand of the side they play, as cards. Cards whose
+  requirements fail are dimmed and say why. Both sides show face down as Picked or Choosing.
+- **Roll:** a face-off of the two revealed cards, each side's modifiers and its roll.
+- **Advantages:** a card per Advantage with a − / + counter. The text changes to the escalated
+  amount as the count rises.
+- **The GC's drawer**, collapsed, holds the setup, each side's fields, pending document changes,
+  End and Delete.
 
 See "Dramatic Conflicts (M7)" in `docs/design/architecture.md` for how the window runs a round, and
 for the readings and simplifications.
