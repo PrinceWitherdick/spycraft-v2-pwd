@@ -693,6 +693,16 @@ export function splitDuration(seconds) {
 	return { count: seconds, unit: "seconds" };
 }
 
+/**
+ * A length in seconds as a localization key and its data.
+ * @param {number} seconds
+ * @returns {{key: string, data: {count: number}}}
+ */
+export function durationMessage(seconds) {
+	const { count, unit } = splitDuration(seconds);
+	return { key: `spycraft.conflict.durations.${unit}`, data: { count } };
+}
+
 // ---------- Strategies ----------
 
 /**

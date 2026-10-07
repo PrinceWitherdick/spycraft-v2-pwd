@@ -1,0 +1,234 @@
+/**
+ * How the Dramatic Conflicts window presents a round (p365–390): which stage
+ * it's at, what each user should do next, and the Strategy cards a side may
+ * play. Pure, with no Foundry globals: words come back as localization keys,
+ * or through a `format(key, data)` the caller passes in.
+ */
+import { advantageNumbers } from "./conflicts.js";
+
+/** The stages the window steps through each round, in order. */
+export const STAGES = Object.freeze(["choose", "reveal", "roll", "advantages", "checks", "next"]);
+
+/** Where the call-to-action keys live. */
+const CTA = "spycraft.conflict.cta";
+
+/**
+ * The stage a conflict is at. Choosing turns into revealing once both sides
+ * have picked; the checks Advantages call for are "checks"; outside actions
+ * and a Pause wait on the next round.
+ * @param {object} conflict
+ * @returns {string} A STAGES key, or "ended".
+ */
+export function stageOf(conflict) {
+	if (conflict.status !== "active") return "ended";
+	switch (conflict.step) {
+		case "choose": return conflict.picked?.a && conflict.picked?.b ? "reveal" : "choose";
+		case "roll": return "roll";
+		case "advantages": return "advantages";
+		case "prompts": return "checks";
+		default: return "next";
+	}
+}
+
+/**
+ * The strip of steps across the top of the window.
+ * @param {string} stage
+ * @returns {{key: string, state: "done"|"current"|"todo"}[]}
+ */
+export function stepStrip(stage) {
+	const at = stage === "ended" ? STAGES.length : STAGES.indexOf(stage);
+	return STAGES.map((key, index) => ({ key, state: index < at ? "done" : index === at ? "current" : "todo" }));
+}
+
+/**
+ * What this user should do now, or what they're waiting on. Their own
+ * moves come first, then the GC's, then waiting.
+ * @param {object} facts
+ * @param {string} facts.stage stageOf()
+ * @param {boolean} facts.isGM
+ * @param {boolean} [facts.grouped] The pair is one of a chain or a hunt, run together.
+ * @param {boolean} [facts.paused]
+ * @param {Record<string, object>} facts.sides By side key: `mine` (this user plays it), `name`, `picked`, `canRoll`, `rolled`, `helpers` (helper rolls this user may make).
+ * @param {string|null} [facts.winner] The round's winner.
+ * @param {number} [facts.advantages] How many Advantages the winner chooses.
+ * @param {boolean} [facts.tied] Level rolls wait on a roll-off.
+ * @param {number} [facts.prompts] Prompted checks this user may roll.
+ * @param {boolean} [facts.settled] Every prompted check has an answer.
+ * @param {string} [facts.ended] Who won, in words, once it's over.
+ * @returns {{key: string, data: object, tone: "act"|"wait"|"done", icon: string}}
+ */
+export function callToAction(facts) {
+	const act = (key, icon, data = {}) => ({ key: `${CTA}.${key}`, data, tone: "act", icon });
+	const wait = (key, data = {}) => ({ key: `${CTA}.${key}`, data, tone: "wait", icon: "fa-solid fa-hourglass-half" });
+	const sides = Object.entries(facts.sides ?? {}).map(([key, side]) => ({ key, ...side }));
+	const mine = sides.filter((side) => side.mine);
+	const gm = facts.isGM;
+	switch (facts.stage) {
+		case "ended":
+			return { key: `${CTA}.ended`, data: { text: facts.ended ?? "" }, tone: "done", icon: "fa-solid fa-flag-checkered" };
+		case "choose":
+		case "reveal": {
+			const toPick = mine.find((side) => !side.picked);
+			if (toPick) return act("pickStrategy", "fa-solid fa-hand", { name: toPick.name });
+			if (facts.stage === "reveal") return gm ? (facts.grouped ? act("useGroup", "fa-solid fa-layer-group") : act("revealNow", "fa-solid fa-eye")) : wait("waitingReveal");
+			return wait("waitingOther", { name: sides.find((side) => !side.picked)?.name ?? "" });
+		}
+		case "roll": {
+			const toRoll = mine.find((side) => side.canRoll);
+			if (toRoll) return act("rollCheck", "fa-solid fa-dice-d20", { name: toRoll.name });
+			if (mine.some((side) => side.helpers > 0)) return act("rollHelp", "fa-solid fa-hands-helping");
+			const rolled = sides.every((side) => side.rolled);
+			if (gm && rolled && facts.tied) return act("rollOffNow", "fa-solid fa-scale-balanced");
+			if (gm && rolled) return facts.grouped ? act("useGroup", "fa-solid fa-layer-group") : act("resolveNow", "fa-solid fa-gavel");
+			return wait(rolled ? "waitingResolve" : "waitingRolls");
+		}
+		case "advantages": {
+			const winner = sides.find((side) => side.key === facts.winner);
+			if (winner?.mine) return act("chooseAdvantages", "fa-solid fa-star", { count: facts.advantages ?? 1 });
+			return wait("waitingAdvantages", { name: winner?.name ?? "" });
+		}
+		case "checks":
+			if (facts.prompts > 0) return act("makeCheck", "fa-solid fa-dice-d20");
+			if (gm) return facts.settled ? act("settleChecks", "fa-solid fa-gavel") : wait("waitingChecks");
+			return wait("waitingChecks");
+		default:
+			if (!gm) return wait("waitingNext");
+			if (facts.grouped) return act("useGroup", "fa-solid fa-layer-group");
+			return facts.paused ? act("passPause", "fa-solid fa-forward-step") : act("nextRound", "fa-solid fa-forward-step");
+	}
+}
+
+/**
+ * The GC's buttons at the foot of the stage, from callToAction's facts.
+ * Players have none: they act from their hands, the face-off and the checks.
+ * A grouped pair reveals, resolves and moves on from its group's buttons.
+ * @param {object} facts callToAction's, and `chase`: the round's Advantages started a chase.
+ * @returns {{action: string, icon: string, label: string, disabled?: boolean, tooltip?: string}[]} Labels and tooltips as keys.
+ */
+export function stageActions(facts) {
+	if (!facts.isGM) return [];
+	const button = (action, icon, label, extra = {}) => ({ action, icon, label: `spycraft.conflict.${label}`, ...extra });
+	const own = !facts.grouped;
+	const chase = button("startChase", "fa-solid fa-car-side", "startChase");
+	switch (facts.stage) {
+		case "choose":
+		case "reveal":
+			return own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : [];
+		case "roll":
+			return [
+				...(facts.tied ? [button("rollOff", "fa-solid fa-scale-balanced", "rollOff")] : []),
+				...(own ? [button("resolve", "fa-solid fa-gavel", "resolve")] : [])
+			];
+		// A chase may start as soon as the Advantages call for it, before their checks are settled.
+		case "checks":
+			return [
+				...(facts.chase ? [chase] : []),
+				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : [])
+			];
+		case "next":
+			return [
+				...(facts.chase ? [chase] : []),
+				...(own ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
+			];
+		default:
+			return [];
+	}
+}
+
+/**
+ * Which hand to show a user who plays more than one side: the one they chose
+ * this round, else the first of their own still to pick, else the first still
+ * to pick, else the first.
+ * @param {{key: string, picked: boolean, mine: boolean}[]} controlled The sides this user plays, in order.
+ * @param {{id: string, round: number, side: string}|null} chosen The hand they last chose.
+ * @param {{id: string, round: number}} conflict
+ * @returns {string|null}
+ */
+export function activeHand(controlled, chosen, conflict) {
+	if (chosen?.id === conflict.id && chosen.round === conflict.round && controlled.some((side) => side.key === chosen.side)) return chosen.side;
+	return (controlled.find((side) => !side.picked && side.mine) ?? controlled.find((side) => !side.picked) ?? controlled[0])?.key ?? null;
+}
+
+/** A class ability's key as its name: "bald-faced lie" is "Bald-Faced Lie". */
+const titleCase = (key) => key.replace(/(^|[\s-])([a-z])/g, (_, before, letter) => `${before}${letter.toUpperCase()}`);
+
+/**
+ * A Strategy's requirement in words.
+ * @param {object} term A requirement term (conflict-strategies.js).
+ * @param {(key: string, data?: object) => string} format Localizes a key.
+ * @returns {string}
+ */
+export function describeTerm(term, format) {
+	const or = format("spycraft.conflict.requires.or");
+	if (term.lead) return format("spycraft.conflict.requires.lead", { min: term.lead[0], max: term.lead[1] });
+	if (term.any) return term.any.map((entry) => describeTerm(entry, format)).join(or);
+	if (term.stat) return format("spycraft.conflict.requires.stat", { stat: format(`spycraft.conflict.stats.${term.stat}`), min: term.min });
+	if (term.feat) return format("spycraft.conflict.requires.feat", { name: term.feat });
+	if (term.ability) return format("spycraft.conflict.requires.ability", { names: term.ability.map(titleCase).join(or) });
+	if (term.software) return format(`spycraft.conflict.requires.software.${term.software}`);
+	if (term.approach) return format(`spycraft.conflict.approaches.${term.approach}`);
+	return "";
+}
+
+/**
+ * An Advantage taken a number of times: the keys for its name and for what
+ * it comes to, with the numbers that text needs.
+ * @param {string} type The conflict.
+ * @param {string} key The Advantage.
+ * @param {number} count
+ * @param {(key: string) => boolean} has Whether a localization key exists, so a conflict's own wording wins over the shared one.
+ * @returns {{name: string, text: string, data: object}}
+ */
+export function advantageMessage(type, key, count, has) {
+	const specific = `spycraft.conflict.advantageText.${type}.${key}`;
+	return {
+		name: `spycraft.conflict.advantages.${key}`,
+		text: has(specific) ? specific : `spycraft.conflict.advantageText.any.${key}`,
+		data: { count, ...advantageNumbers(type, key, count) }
+	};
+}
+
+/**
+ * A Strategy as a card shows it, before any words: its numbers, its
+ * requirements and whether each holds, and whether it may be played.
+ * @param {object} row A STRATEGIES row.
+ * @param {object} [options]
+ * @param {{term: object, met: boolean|null}[]} [options.terms] checkStrategy's terms; without them the requirements are just listed.
+ * @param {boolean|null} [options.met] checkStrategy's verdict.
+ * @param {boolean} [options.picked] This side's pick this round.
+ * @returns {object}
+ */
+export function strategyCardData(row, { terms = null, met = true, picked = false } = {}) {
+	const requires = (terms ?? row.requires.map((term) => ({ term, met: undefined }))).map(({ term, met: termMet }) => ({
+		term,
+		status: termMet === undefined ? "neutral" : termMet === false ? "unmet" : termMet === null ? "unknown" : "met"
+	}));
+	return {
+		key: row.key,
+		conflict: row.conflict,
+		side: row.side,
+		modifier: row.modifier,
+		skill: row.skill ?? null,
+		time: row.time ?? null,
+		publicity: row.publicity ?? 0,
+		page: row.page,
+		advantages: row.advantages === "any" ? "any" : [...row.advantages],
+		requires,
+		blocked: met === false,
+		unknown: met === null,
+		reason: requires.find((entry) => entry.status === "unmet")?.term ?? null,
+		picked: Boolean(picked)
+	};
+}
+
+/**
+ * A hand of cards in the order to show them: those that may be played,
+ * then those the window can't check, then those ruled out. Each group
+ * keeps the table's order.
+ * @param {object[]} cards strategyCardData() results.
+ * @returns {object[]}
+ */
+export function handOrder(cards) {
+	const rank = (card) => (card.blocked ? 2 : card.unknown ? 1 : 0);
+	return cards.map((card, index) => ({ card, index })).sort((x, y) => rank(x.card) - rank(y.card) || x.index - y.index).map(({ card }) => card);
+}

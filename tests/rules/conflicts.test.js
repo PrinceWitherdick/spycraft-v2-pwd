@@ -43,6 +43,7 @@ import {
 	situationModifiers,
 	smashAfter,
 	softwareDc,
+	durationMessage,
 	splitDuration,
 	strategyOptions,
 	topSpeedBonus
@@ -272,6 +273,10 @@ describe("round lengths", () => {
 		expect(splitDuration(12)).toEqual({ count: 2, unit: "rounds" });
 		expect(splitDuration(1350)).toEqual({ count: 22.5, unit: "minutes" });
 		expect(splitDuration(3)).toEqual({ count: 3, unit: "seconds" });
+	});
+
+	it("words a length as its unit's key", () => {
+		expect(durationMessage(1800)).toEqual({ key: "spycraft.conflict.durations.minutes", data: { count: 30 } });
 	});
 });
 

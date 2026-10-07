@@ -2,7 +2,7 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, checkCardUpdate, registerDiceReserve } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { SKILLS } from "../config.js";
-import { signed, t, warn } from "../i18n.js";
+import { localizeMessage, signed, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { findCheck } from "../rules/checks-table.js";
 import { abilityKey } from "../rules/classes.js";
@@ -23,6 +23,7 @@ import {
 	splinterRoller
 } from "../rules/conflict-play.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
+import { advantageMessage } from "../rules/conflict-view.js";
 import {
 	CHASE_CLASS_BY_VEHICLE,
 	CHASE_MODES,
@@ -43,6 +44,7 @@ import {
 	conflictWinner,
 	crisisCheck,
 	demandFavor,
+	durationMessage,
 	footRatings,
 	hackStartingLead,
 	holdLead,
@@ -62,7 +64,6 @@ import {
 	situationModifiers,
 	smashAfter,
 	splintered,
-	splitDuration,
 	strategyOptions
 } from "../rules/conflicts.js";
 import { RATINGS } from "../rules/organizations.js";
@@ -662,9 +663,7 @@ export function sideName(conflict, side) {
  * @returns {string}
  */
 export function durationLabel(seconds) {
-	if (seconds == null) return "—";
-	const { count, unit } = splitDuration(seconds);
-	return t(`spycraft.conflict.durations.${unit}`, { count });
+	return seconds == null ? "—" : localizeMessage(durationMessage(seconds));
 }
 
 /**
@@ -675,10 +674,8 @@ export function durationLabel(seconds) {
  * @returns {{name: string, count: number, text: string}}
  */
 export function advantageEntry(type, key, count) {
-	const numbers = advantageNumbers(type, key, count);
-	const specific = `spycraft.conflict.advantageText.${type}.${key}`;
-	const text = game.i18n.has(specific) ? specific : `spycraft.conflict.advantageText.any.${key}`;
-	return { name: t(`spycraft.conflict.advantages.${key}`), count, text: t(text, { count, ...numbers }) };
+	const message = advantageMessage(type, key, count, (entry) => game.i18n.has(entry));
+	return { name: t(message.name), count, text: t(message.text, message.data) };
 }
 
 // ---------- Changes to documents ----------
