@@ -1,0 +1,22 @@
+<section class="spycraft-conflict__prompts">
+	<h3 class="spycraft-heading">{{localize "spycraft.conflict.promptsTitle"}}</h3>
+	<ul>
+		{{#each prompts}}
+		<li class="{{#if status}}spycraft-conflict__prompt--{{status}}{{/if}}">
+			<span><strong>{{kind}}</strong>: {{name}} · {{localize "spycraft.check.dc"}} {{dc}}{{#if arrival}} · {{arrival}}{{/if}}</span>
+			<span>{{#if roll}}{{roll}} · {{/if}}{{statusLabel}}</span>
+			<span class="spycraft-conflict__buttons">
+				{{#if canRoll}}
+				{{#if saves}}{{#each saves}}<button type="button" data-action="promptRoll" data-prompt="{{../id}}" data-save="{{key}}">{{label}}</button>{{/each}}
+				{{else}}<button type="button" data-action="promptRoll" data-prompt="{{id}}" aria-label="{{localize 'spycraft.conflict.roll'}}" data-tooltip="{{localize 'spycraft.conflict.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+				{{/if}}
+				{{#if canSkip}}<button type="button" data-action="promptSkip" data-prompt="{{id}}">{{localize "spycraft.conflict.skip"}}</button>{{/if}}
+				{{#if isGM}}
+				<button type="button" class="spycraft-icon-button" data-action="promptSet" data-prompt="{{id}}" data-status="pass" aria-label="{{localize 'spycraft.conflict.status.pass'}}" data-tooltip="{{localize 'spycraft.conflict.status.pass'}}"><i class="fa-solid fa-check" inert></i></button>
+				<button type="button" class="spycraft-icon-button" data-action="promptSet" data-prompt="{{id}}" data-status="fail" aria-label="{{localize 'spycraft.conflict.status.fail'}}" data-tooltip="{{localize 'spycraft.conflict.status.fail'}}"><i class="fa-solid fa-xmark" inert></i></button>
+				{{/if}}
+			</span>
+		</li>
+		{{/each}}
+	</ul>
+</section>

@@ -1,0 +1,61 @@
+<header class="spycraft-conflict__board">
+	{{#if board}}
+	<div class="spycraft-conflict__title">
+		<h2 class="spycraft-heading">{{board.name}}</h2>
+		<p class="spycraft-muted">
+			{{board.type}} · {{board.round}}
+			<span data-tooltip="{{localize 'spycraft.conflict.roundLengthHint'}}"><i class="fa-solid fa-hourglass-half" inert></i> {{board.duration}}</span>
+			<span data-tooltip="{{localize 'spycraft.conflict.elapsedHint'}}"><i class="fa-solid fa-clock" inert></i> {{board.elapsed}}</span>
+		</p>
+	</div>
+
+	<section class="spycraft-conflict__leadbar" aria-label="{{localize 'spycraft.conflict.lead'}}">
+		<div class="spycraft-conflict__ends">
+			<span class="spycraft-conflict__end spycraft-conflict__end--predator"><i class="fa-solid fa-crosshairs" inert></i> {{board.lead.predator}}</span>
+			<strong class="spycraft-conflict__lead-value">{{localize "spycraft.conflict.lead"}} {{board.lead.value}}</strong>
+			<span class="spycraft-conflict__end spycraft-conflict__end--prey">{{board.lead.prey}} <i class="fa-solid fa-person-running" inert></i></span>
+		</div>
+		<div class="spycraft-conflict__track-row">
+			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="-1" aria-label="{{localize 'spycraft.conflict.leadDown'}}" data-tooltip="{{localize 'spycraft.conflict.leadDown'}}"><i class="fa-solid fa-minus" inert></i></button>{{/if}}
+			<ol class="spycraft-conflict__track" data-tooltip="{{board.lead.tooltip}}">
+				{{#each board.lead.cells}}<li class="{{#if here}}spycraft-conflict__cell--here{{/if}} {{#if goal}}spycraft-conflict__cell--goal{{/if}}" {{#if here}}aria-current="true"{{/if}}>{{value}}</li>{{/each}}
+			</ol>
+			{{#if board.lead.nudge}}<button type="button" class="spycraft-icon-button" data-action="lead" data-change="1" aria-label="{{localize 'spycraft.conflict.leadUp'}}" data-tooltip="{{localize 'spycraft.conflict.leadUp'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+		</div>
+		<div class="spycraft-conflict__wins spycraft-muted">
+			<span>{{localize "spycraft.conflict.board.predatorWins"}}</span>
+			<span>{{localize "spycraft.conflict.board.preyWins"}}</span>
+		</div>
+	</section>
+
+	{{#if board.facts.length}}
+	<ul class="spycraft-conflict__facts">
+		{{#each board.facts}}<li>{{this}}</li>{{/each}}
+	</ul>
+	{{/if}}
+
+	<ol class="spycraft-conflict__steps" aria-label="{{localize 'spycraft.conflict.board.steps'}}">
+		{{#each board.strip}}
+		<li class="spycraft-conflict__step--{{state}}" data-stage="{{key}}" {{#if current}}aria-current="step"{{/if}}>{{#if done}}<i class="fa-solid fa-check" inert></i> {{/if}}{{label}}</li>
+		{{/each}}
+	</ol>
+
+	<p class="spycraft-conflict__cta spycraft-conflict__cta--{{board.cta.tone}}" role="status" aria-live="polite"><i class="{{board.cta.icon}}" inert></i> {{board.cta.text}}</p>
+
+	{{#if board.group}}
+	<section class="spycraft-conflict__group">
+		<p><strong>{{board.group.name}}</strong> <span class="spycraft-muted">{{board.group.order}}</span></p>
+		<ol>
+			{{#each board.group.pairs}}<li class="{{#if here}}spycraft-conflict__pair--here{{/if}}"><button type="button" class="spycraft-link" data-action="select" data-id="{{id}}">{{name}}</button> <span class="spycraft-muted">{{localize "spycraft.conflict.lead"}} {{lead}} · {{step}}</span></li>{{/each}}
+		</ol>
+		{{#if @root.isGM}}
+		<div class="spycraft-conflict__buttons">
+			{{#if board.group.isChoose}}<button type="button" data-action="groupReveal" {{#unless board.group.canReveal}}disabled{{/unless}}><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.conflict.groupReveal"}}</button>{{/if}}
+			{{#if board.group.canResolve}}<button type="button" data-action="groupResolve"><i class="fa-solid fa-gavel" inert></i> {{localize "spycraft.conflict.groupResolve"}}</button>{{/if}}
+			{{#if board.group.canNext}}<button type="button" data-action="groupNext"><i class="fa-solid fa-forward-step" inert></i> {{localize "spycraft.conflict.groupNext"}}</button>{{/if}}
+		</div>
+		{{/if}}
+	</section>
+	{{/if}}
+	{{/if}}
+</header>

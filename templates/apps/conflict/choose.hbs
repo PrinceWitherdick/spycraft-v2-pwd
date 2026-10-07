@@ -1,0 +1,24 @@
+<div class="spycraft-conflict__table">
+	{{#each backs}}
+	{{> spycraft-strategy-back this}}
+	{{#if @first}}<span class="spycraft-conflict__versus">{{localize "spycraft.conflict.versus"}}</span>{{/if}}
+	{{/each}}
+</div>
+{{#if switcher.length}}
+<div class="spycraft-conflict__hand-tabs" role="tablist" aria-label="{{localize 'spycraft.conflict.hand.switch'}}">
+	{{#each switcher}}
+	<button type="button" role="tab" class="{{#if active}}active{{/if}}" aria-selected="{{#if active}}true{{else}}false{{/if}}" data-action="showHand" data-side="{{key}}">{{label}}{{#if picked}} <i class="fa-solid fa-check" inert></i>{{/if}}</button>
+	{{/each}}
+</div>
+{{/if}}
+{{#each hands}}
+<section class="spycraft-conflict__hand" data-side="{{key}}" {{#unless active}}hidden{{/unless}}>
+	<header class="spycraft-conflict__hand-head">
+		<h3 class="spycraft-heading">{{title}}</h3>
+		<p class="spycraft-muted">{{localize "spycraft.conflict.hand.hint"}}</p>
+	</header>
+	<div class="spycraft-conflict__cards">
+		{{#each cards}}{{> spycraft-strategy-card this}}{{/each}}
+	</div>
+</section>
+{{/each}}

@@ -1,0 +1,33 @@
+<article class="spycraft-strategy-card spycraft-strategy-card--{{side}}{{#if blocked}} spycraft-strategy-card--blocked{{/if}}{{#if unknown}} spycraft-strategy-card--unknown{{/if}}{{#if picked}} spycraft-strategy-card--picked{{/if}}{{#if compact}} spycraft-strategy-card--compact{{/if}}" data-strategy="{{key}}">
+	<header class="spycraft-strategy-card__head">
+		{{#if pickSide}}
+		<button type="button" class="spycraft-strategy-card__name spycraft-strategy-card__pick" data-action="pick" data-side="{{pickSide}}" data-strategy="{{key}}" aria-pressed="{{#if picked}}true{{else}}false{{/if}}" {{#if blocked}}disabled{{/if}}>{{name}}</button>
+		{{else}}
+		<h3 class="spycraft-strategy-card__name">{{name}}</h3>
+		{{/if}}
+		<span class="spycraft-strategy-card__mod">{{modifier}}</span>
+	</header>
+	<p class="spycraft-strategy-card__meta">{{sideLabel}}{{#if check}} · {{check}}{{/if}}{{#if time}} · {{time}}{{/if}}{{#if publicity}} · {{publicity}}{{/if}}</p>
+	{{#if requires.length}}
+	<ul class="spycraft-strategy-card__requires" aria-label="{{localize 'spycraft.strategy.requires'}}">
+		{{#each requires}}<li class="spycraft-strategy-card__term--{{status}}">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{text}}</li>{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-strategy-card__requires spycraft-muted">{{localize "spycraft.strategy.noRequirements"}}</p>
+	{{/if}}
+	{{#if reason}}<p class="spycraft-strategy-card__reason">{{reason}}</p>{{/if}}
+	<ul class="spycraft-strategy-card__advantages" aria-label="{{localize 'spycraft.strategy.advantages'}}">
+		{{#if anyText}}
+		<li>{{anyText}}</li>
+		{{else if compact}}
+		{{#each advantages}}<li data-tooltip="{{text}}"><strong>{{name}}</strong></li>{{/each}}
+		{{else}}
+		{{#each advantages}}<li><strong>{{name}}:</strong> {{text}}</li>{{/each}}
+		{{/if}}
+	</ul>
+	<footer class="spycraft-strategy-card__foot">
+		<span class="spycraft-muted">{{conflictLabel}} · {{page}}</span>
+		{{#if picked}}<span class="spycraft-strategy-card__ribbon">{{localize "spycraft.strategy.yourPick"}}</span>{{/if}}
+		{{#if uuid}}<button type="button" class="spycraft-icon-button spycraft-strategy-card__view" data-action="viewStrategy" data-uuid="{{uuid}}" aria-label="{{localize 'spycraft.strategy.view'}}" data-tooltip="{{localize 'spycraft.strategy.view'}}"><i class="fa-solid fa-book-open" inert></i></button>{{/if}}
+	</footer>
+</article>

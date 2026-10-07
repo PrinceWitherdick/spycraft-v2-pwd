@@ -10,7 +10,7 @@
 import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { refreshCombatant } from "../../module/actions/combat-actions.js";
-import { getConflict, readRoll } from "../../module/actions/conflict.js";
+import { conflictAction, getConflict, readRoll } from "../../module/actions/conflict.js";
 import { ConflictTracker } from "../../module/apps/ConflictTracker.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postRequestCard } from "../../module/chat/request-card.js";
@@ -270,18 +270,29 @@ describe("queries", () => {
 		expect(await playerHas(`${tracker} [data-action=pick][data-side=b]`), "the other side's Strategies").toBe(false);
 		expect(await playerHas(`${tracker} [data-action=reveal]`), "the GM's reveal").toBe(false);
 		expect(await playerHas(`${tracker} [data-action=newConflict]`), "the GM's new-conflict button").toBe(false);
+		expect(await playerHas(`${tracker} .spycraft-conflict__drawer`), "the GC's drawer").toBe(false);
+		expect(await playerHas(`${tracker} [data-path]`), "the GC's setup fields").toBe(false);
+		expect(await playerHas(`${tracker} .spycraft-strategy-card--back[data-side=b]`), "the other side face down").toBe(true);
 
 		stage("the player's pick");
 		await playerClick(`${tracker} [data-action=pick][data-side=a][data-strategy=goGoGo]`);
 		const picked = await until((conflict) => conflict.picked.a, "the player's pick to reach the GM");
-		// The world only knows a pick was made; the GM's client holds which, and the player's page can't read it.
+		// The world only knows a pick was made; the GM's client holds which.
 		expect(picked.strategies.a).toBe("");
 		expect(setting("conflictPicks")[id]?.a?.strategy, "the pick on the GM's client").toBe("goGoGo");
+		// The player's own client remembers which card they picked, and only that.
+		await waitFor(() => playerHas(`${tracker} .spycraft-strategy-card--picked[data-strategy=goGoGo]`), { message: "the player's pick marked" });
 		const seen = await asPlayer(({ id: conflictId, system }) => ({
 			strategy: game.settings.get(system, "conflicts")[conflictId]?.strategies.a,
 			picks: game.settings.get(system, "conflictPicks")[conflictId] ?? null
 		}), { id, system: SYSTEM_ID });
-		expect(seen).toEqual({ strategy: "", picks: null });
+		expect(seen).toEqual({ strategy: "", picks: { a: { round: picked.round, strategy: "goGoGo", pick: picked.picked.a } } });
+
+		stage("the GC picks again for the player's side");
+		await conflictAction("pick", { id, side: "a", strategy: "goGoGo" });
+		await until((conflict) => conflict.picked.a && conflict.picked.a !== picked.picked.a, "the GC's pick");
+		// The player's client no longer knows the side's pick, so it marks no card.
+		await waitFor(async () => !(await playerHas(`${tracker} .spycraft-strategy-card--picked`)), { message: "the player's mark cleared" });
 
 		stage("what the player may not do");
 		const refused = await asPlayer(async (conflictId) => {
@@ -312,6 +323,7 @@ describe("queries", () => {
 		expect(revealed.strategies).toEqual({ a: "goGoGo", b: "buyTime" });
 
 		stage("the player's roll");
+		await waitFor(() => playerHas(`${tracker} .spycraft-conflict__faceoff .spycraft-strategy-card[data-strategy=buyTime]`), { message: "the other side's card face up" });
 		const before = game.messages.size;
 		await playerClick(`${tracker} [data-action=roll][data-side=a]`);
 		await waitFor(() => readRoll(getConflict(id), "a"), { message: "the player's roll on the GM's client" });

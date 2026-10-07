@@ -1,0 +1,19 @@
+<div class="form-group spycraft-conflict__field">
+	<label>{{label}}</label>
+	<div class="form-fields">
+		{{#if select}}
+		<select data-path="{{path}}" data-kind="select" aria-label="{{label}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
+		{{else if multi}}
+		<select data-path="{{path}}" data-kind="multi" multiple aria-label="{{label}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+		{{else if checkbox}}
+		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}} aria-label="{{label}}">
+		{{else if number}}
+		<input type="number" step="1" data-path="{{path}}" data-kind="number" {{#if nullable}}data-nullable="1"{{/if}} value="{{value}}" aria-label="{{label}}">
+		{{else if list}}
+		<input type="text" data-path="{{path}}" data-kind="list" value="{{value}}" placeholder="3, 2" aria-label="{{label}}">
+		{{else}}
+		<input type="text" data-path="{{path}}" data-kind="text" value="{{value}}" aria-label="{{label}}">
+		{{/if}}
+	</div>
+	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+</div>

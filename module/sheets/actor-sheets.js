@@ -4,7 +4,7 @@ import { templatePath } from "../system-id.js";
 
 /**
  * What the agent, NPC and vehicle sheets share: the partials their templates
- * include, their item and roll buttons, typed current health, and notes.
+ * (and the system's other windows) include, their item and roll buttons, typed current health, and notes.
  */
 
 /** Shared partials by name, from templates/. */
@@ -62,7 +62,16 @@ const PARTIALS = Object.freeze({
 	"spycraft-notes": "actor/notes-editor.hbs",
 	"spycraft-quality-tags": "actor/quality-tags.hbs",
 	// What a GC's roll request fixes, on the check, Knowledge and save dialogs.
-	"spycraft-request-note": "dialogs/request-note.hbs"
+	"spycraft-request-note": "dialogs/request-note.hbs",
+	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.
+	"spycraft-strategy-card": "apps/conflict/strategy-card.hbs",
+	"spycraft-strategy-back": "apps/conflict/card-back.hbs",
+	// The Dramatic Conflicts window's stages and the GC's fields.
+	"spycraft-conflict-choose": "apps/conflict/choose.hbs",
+	"spycraft-conflict-faceoff": "apps/conflict/faceoff.hbs",
+	"spycraft-conflict-advantages": "apps/conflict/advantages.hbs",
+	"spycraft-conflict-checks": "apps/conflict/checks.hbs",
+	"spycraft-conflict-field": "apps/conflict/field.hbs"
 });
 
 /** Called during init. */

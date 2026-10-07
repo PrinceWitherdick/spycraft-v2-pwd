@@ -1,0 +1,32 @@
+<section class="spycraft-conflict__stage" data-stage="{{stage.key}}">
+	{{#if stage}}
+	{{#if stage.suggested}}
+	<p class="spycraft-hint">{{localize "spycraft.conflict.suggestedLead" lead=stage.suggested}}
+		<button type="button" data-action="useSuggestedLead">{{localize "spycraft.conflict.useSuggested"}}</button></p>
+	{{/if}}
+	{{#if stage.impervious}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.conflict.impervious"}}</p>{{/if}}
+	{{#if stage.outcome}}<p class="spycraft-conflict__outcome"><i class="fa-solid fa-trophy" inert></i> {{stage.outcome}}</p>{{/if}}
+	{{#if stage.choose}}{{> spycraft-conflict-choose stage.choose}}{{/if}}
+	{{#if stage.faceoff}}{{> spycraft-conflict-faceoff stage.faceoff}}{{/if}}
+	{{#if stage.advantages}}{{> spycraft-conflict-advantages stage.advantages}}{{/if}}
+	{{#if stage.checks}}{{> spycraft-conflict-checks stage.checks}}{{/if}}
+	{{#if stage.ended}}<p class="spycraft-conflict__result"><i class="fa-solid fa-flag-checkered" inert></i> {{stage.ended}}</p>{{/if}}
+	{{#if stage.applied.length}}
+	<section class="spycraft-conflict__applied-box">
+		<h3 class="spycraft-heading">{{localize "spycraft.conflict.board.applied"}}</h3>
+		<ul class="spycraft-conflict__applied">
+			{{#each stage.applied}}<li><strong>{{name}} ×{{count}}</strong> <span class="spycraft-muted">{{text}}</span></li>{{/each}}
+		</ul>
+	</section>
+	{{/if}}
+	{{#if stage.foot}}
+	<footer class="spycraft-conflict__stage-foot">
+		{{#each stage.concede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> {{label}}</button>{{/each}}
+		<span class="spycraft-conflict__spacer"></span>
+		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
+	</footer>
+	{{/if}}
+	{{else}}
+	<p class="spycraft-placeholder">{{localize "spycraft.conflict.none"}}</p>
+	{{/if}}
+</section>

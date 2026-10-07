@@ -1,0 +1,5 @@
+<article class="spycraft-strategy-card spycraft-strategy-card--back{{#if picked}} spycraft-strategy-card--ready{{/if}}" data-side="{{key}}">
+	<i class="fa-solid fa-user-secret spycraft-strategy-card__emblem" inert></i>
+	<p class="spycraft-strategy-card__back-name">{{label}}</p>
+	<p class="spycraft-strategy-card__back-status">{{#if picked}}<i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.hand.picked"}}{{else}}{{localize "spycraft.conflict.hand.choosing"}}{{/if}}</p>
+</article>

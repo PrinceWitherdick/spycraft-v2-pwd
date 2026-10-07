@@ -41,6 +41,7 @@ import {
 } from "../module/rules/npc-qualities.js";
 import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
+import { STAGES } from "../module/rules/conflict-view.js";
 import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
@@ -90,6 +91,11 @@ const PRESS_REFUSALS = ["static", "pressed", "count"];
 // Dramatic Conflicts (module/actions/conflict.js, module/apps/ConflictTracker.js): the round's steps, the
 // checks an Advantage calls for, their results, the tracker's fields and the modifiers it names.
 const CONFLICT_STEPS = ["choose", "roll", "advantages", "prompts", "outside", "paused"];
+const CONFLICT_CTAS = [
+	"pickStrategy", "waitingOther", "revealNow", "waitingReveal", "rollCheck", "rollHelp", "waitingRolls", "waitingResolve", "rollOffNow",
+	"resolveNow", "chooseAdvantages", "waitingAdvantages", "makeCheck", "settleChecks", "waitingChecks", "nextRound", "passPause",
+	"waitingNext", "useGroup", "ended"
+];
 const CONFLICT_PROMPTS = ["crisis", "trace", "probe", "conspiracy", "profile"];
 const CONFLICT_FIELDS = [
 	"room", "ships", "smashSide", "smashPoints", "approach", "access", "security", "priorBackDoor", "silhouettes", "backDoor",
@@ -261,6 +267,11 @@ describe("localization", () => {
 		...under("conflict.pursuitOrder", ["chain", "hunters"]),
 		...under("conflict.help", ["pass", "fail"]),
 		...under("conflict.changes", ["cover", "coverBlown", "coverNew", "disposition", "memory", "brainwashed", "files", "relocate", "raid"]),
+		// The tracker's stages and calls to action (module/rules/conflict-view.js), and the Strategy cards.
+		...under("conflict.stages", STAGES),
+		...under("conflict.cta", CONFLICT_CTAS),
+		...under("strategy.sides", ["general", "predator", "prey"]),
+		...under("strategy.summary", ["general", "predator", "prey", "skill", "requires", "free", "time", "publicity", "advantages", "any"]),
 		// Game Control tools (M8).
 		...Object.keys(CAMPAIGN_QUALITIES).flatMap((key) => under(`campaign.qualities.${key}`, ["name", "text"])),
 		...under("campaign.genres", Object.keys(GENRES)),
@@ -323,7 +334,7 @@ describe("localization", () => {
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
-		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites"
+		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

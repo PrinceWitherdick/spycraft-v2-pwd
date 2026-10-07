@@ -107,6 +107,11 @@ describe("conflict", () => {
 			// The GM sees every Strategy each side may pick, and both sides' setup.
 			expect(app.element.querySelectorAll("[data-action=pick][data-side=a]").length, `${type} predator Strategies`).toBeGreaterThan(0);
 			expect(app.element.querySelectorAll("[data-action=pick][data-side=b]").length, `${type} prey Strategies`).toBeGreaterThan(0);
+			// They're drawn as cards, the round's first step is current, and the setup waits in the GC's drawer.
+			expect(app.element.querySelectorAll(".spycraft-conflict__hand .spycraft-strategy-card").length, `${type} cards`).toBeGreaterThan(0);
+			expect(app.element.querySelector("[aria-current=step]")?.dataset.stage, `${type} step`).toBe("choose");
+			expect(app.element.querySelector(".spycraft-conflict__drawer [data-path]"), `${type} drawer`).toBeTruthy();
+			expect(app.element.querySelectorAll(".spycraft-strategy-card--back").length, `${type} face-down cards`).toBe(2);
 		}
 		expect(Object.keys(setting("conflicts"))).toHaveLength(CONFLICT_KEYS.length);
 	}, SLOW);
@@ -123,6 +128,8 @@ describe("conflict", () => {
 		expect(option("buyTime")?.disabled, "Buy Time needs nothing").toBe(false);
 		expect(option("eatMyDust")?.disabled, "Eat My Dust needs Acceleration or Turning 5").toBe(true);
 		expect(option("redline")?.disabled, "Redline needs Acceleration 6").toBe(true);
+		const reason = option("eatMyDust")?.closest(".spycraft-strategy-card")?.querySelector(".spycraft-strategy-card__reason");
+		expect(reason?.textContent ?? "", "why Eat My Dust is ruled out").toContain(loc("spycraft.conflict.stats.acceleration"));
 		// The GC gives the side a vehicle's numbers, and the Strategies open up.
 		const input = app.element.querySelector("[data-path='sides.a.stats.acceleration']");
 		expect(input, "the Acceleration field").toBeTruthy();
@@ -142,14 +149,24 @@ describe("conflict", () => {
 		expect(app.element.querySelector("[data-action=reveal]")?.disabled, "reveal before picks").toBe(true);
 		await click(app, "[data-action=pick][data-side=a][data-strategy=buyTime]");
 		const picked = await until(conflict.id, (entry) => entry.picked.a, "the pick");
+		await waitFor(() => app.element.querySelector(".spycraft-strategy-card--picked [data-strategy=buyTime], .spycraft-strategy-card--picked[data-strategy=buyTime]"),
+			{ message: "the picked card marked" });
 		// The world only knows a pick was made; the GM's client holds which.
 		expect(picked.strategies.a).toBe("");
 		expect(setting("conflictPicks")[conflict.id]?.a?.strategy).toBe("buyTime");
 		await click(app, "[data-action=pick][data-side=b][data-strategy=setUp]");
 		await until(conflict.id, (entry) => entry.picked.b, "the second pick");
+		await waitFor(() => app.element.querySelector(".spycraft-conflict__cta")?.textContent.includes(loc("spycraft.conflict.cta.revealNow")),
+			{ message: "the call to reveal" });
+		expect(app.element.querySelector("[aria-current=step]")?.dataset.stage).toBe("reveal");
 		const before = game.messages.size;
 		await click(app, "[data-action=reveal]");
 		const revealed = await until(conflict.id, (entry) => entry.step === "roll", "the reveal");
+		// Both cards face up in the face-off.
+		await waitFor(() => app.element.querySelectorAll(".spycraft-conflict__faceoff .spycraft-strategy-card").length === 2, { message: "the face-off" });
+		expect(app.element.querySelector(".spycraft-conflict__faceoff [data-strategy=buyTime]")).toBeTruthy();
+		expect(app.element.querySelector(".spycraft-conflict__faceoff [data-strategy=setUp]")).toBeTruthy();
+		expect(app.element.querySelector("[aria-current=step]")?.dataset.stage).toBe("roll");
 		expect(revealed.strategies).toEqual({ a: "buyTime", b: "setUp" });
 		const card = await cardWith(loc("spycraft.conflict.roundTitle", { round: 1 }), before);
 		expect(card.content).toContain(loc("spycraft.conflict.strategies.buyTime"));
@@ -178,8 +195,18 @@ describe("conflict", () => {
 		expect(resolved.outcome.advantages, "Advantages from the margin").toBeGreaterThan(3);
 		const leadBefore = resolved.lead;
 		const beforeAdvantages = game.messages.size;
-		// Lead chosen three times moves 2 (1, and 1 more for every 2 beyond the first, p369).
-		const applied = await chooseAdvantages(app, conflict.id, { lead: 3 });
+		// Lead chosen three times moves 2 (1, and 1 more for every 2 beyond the first, p369), counted up with its + button.
+		await waitFor(() => app.element.querySelector(".spycraft-conflict__picker [data-action=applyAdvantages]"), { message: "the Advantage picker" });
+		const picker = app.element.querySelector(".spycraft-conflict__picker");
+		const plus = picker.querySelector("[data-action=stepAdvantage][data-key=lead][data-change='1']");
+		expect(plus, "the Lead's + button").toBeTruthy();
+		for (let index = 0; index < 3; index += 1) plus.click();
+		expect(picker.querySelector("input[name=lead]")?.value).toBe("3");
+		expect(picker.querySelector(".spycraft-conflict__advantage[data-key=lead]")?.classList.contains("spycraft-conflict__advantage--chosen")).toBe(true);
+		expect(picker.querySelector(".spycraft-conflict__left")?.textContent).toBe(loc("spycraft.conflict.advantagesLeft", { count: resolved.outcome.advantages - 3 }));
+		picker.querySelector("[data-action=applyAdvantages]").click();
+		const applied = await until(conflict.id, (entry) => entry.step !== "advantages", "the Advantages to apply");
+		expect(applied.applied?.choices).toEqual({ lead: 3 });
 		expect(applied.lead, "the Predator drives the Lead down").toBe(leadBefore - 2);
 		expect(applied.applied.choices).toEqual({ lead: 3 });
 		const card = await cardWith(loc("spycraft.conflict.wonRound", { name: loc("spycraft.conflict.sideName", {

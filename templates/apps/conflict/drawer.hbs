@@ -1,0 +1,54 @@
+{{#if drawer}}
+<details class="spycraft-conflict__drawer" {{#if drawer.open}}open{{/if}}>
+	<summary>
+		<i class="fa-solid fa-sliders" inert></i> {{localize "spycraft.conflict.drawer"}}
+		{{#if drawer.changes.length}}<span class="spycraft-conflict__badge" data-tooltip="{{localize 'spycraft.conflict.changesTitle'}}">{{drawer.changes.length}}</span>{{/if}}
+	</summary>
+	<div class="spycraft-conflict__drawer-body">
+		{{#if drawer.changes.length}}
+		<section class="spycraft-conflict__changes">
+			<h3 class="spycraft-heading">{{localize "spycraft.conflict.changesTitle"}}</h3>
+			<p class="spycraft-muted">{{localize "spycraft.conflict.changesHint"}}</p>
+			<ul>
+				{{#each drawer.changes}}
+				<li>
+					<span>{{text}}</span>
+					<span class="spycraft-conflict__buttons">
+						<button type="button" data-action="settleChange" data-change="{{id}}" data-apply="1"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.conflict.applyChange"}}</button>
+						<button type="button" class="spycraft-icon-button" data-action="settleChange" data-change="{{id}}" data-apply="0" aria-label="{{localize 'spycraft.conflict.dismissChange'}}" data-tooltip="{{localize 'spycraft.conflict.dismissChange'}}"><i class="fa-solid fa-xmark" inert></i></button>
+					</span>
+				</li>
+				{{/each}}
+			</ul>
+		</section>
+		{{/if}}
+
+		<div class="spycraft-conflict__drawer-grid">
+			{{#if drawer.setupFields.length}}
+			<section class="spycraft-conflict__drawer-section">
+				<h3 class="spycraft-heading">{{localize "spycraft.conflict.setup"}}</h3>
+				{{#each drawer.setupFields}}{{> spycraft-conflict-field}}{{/each}}
+			</section>
+			{{/if}}
+			{{#each drawer.sides}}
+			<section class="spycraft-conflict__drawer-section" data-side="{{key}}">
+				<h3 class="spycraft-heading">{{heading}}</h3>
+				<p class="spycraft-muted">{{localize "spycraft.conflict.rolls"}}: {{roller}}{{#if members}} · {{members}}{{/if}}</p>
+				{{#each fields}}{{> spycraft-conflict-field}}{{/each}}
+			</section>
+			{{/each}}
+		</div>
+
+		<section class="spycraft-conflict__controls">
+			{{#if drawer.active}}
+			<select name="endWinner" aria-label="{{localize 'spycraft.conflict.winner'}}">{{selectOptions drawer.endOptions valueAttr="value" labelAttr="label"}}</select>
+			<button type="button" data-action="end"><i class="fa-solid fa-flag-checkered" inert></i> {{localize "spycraft.conflict.end"}}</button>
+			{{/if}}
+			<button type="button" data-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "spycraft.conflict.delete"}}</button>
+			<span class="spycraft-muted">{{localize "spycraft.conflict.source" page=drawer.page}}</span>
+		</section>
+	</div>
+</details>
+{{else}}
+<div class="spycraft-conflict__drawer-empty" hidden></div>
+{{/if}}

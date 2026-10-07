@@ -1,0 +1,6 @@
+<nav class="spycraft-conflict__tabs" aria-label="{{localize 'spycraft.conflict.appTitle'}}">
+	{{#each tabs}}
+	<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{name}} <span class="spycraft-muted">{{type}}{{#if pair}} · {{pair}}{{/if}}</span></button>
+	{{/each}}
+	{{#if isGM}}<button type="button" class="spycraft-conflict__new" data-action="newConflict"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.conflict.new"}}</button>{{/if}}
+</nav>

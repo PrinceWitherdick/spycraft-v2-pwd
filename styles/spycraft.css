@@ -11,11 +11,16 @@
 	--spycraft-paper: #fcfcfa;
 	/* A chosen toggle, such as a condition's icon. */
 	--spycraft-selected: var(--color-warm-2, #c9593f);
+	--spycraft-good: var(--color-level-success, #2e7d32);
+	/* The sides of a Dramatic Conflict, in its window and on the Strategy sheet's card. */
+	--spycraft-predator: var(--spycraft-selected);
+	--spycraft-prey: #2f6e9e;
 }
 
 body.theme-dark .spycraft.application:not(.theme-light),
 .spycraft.application.theme-dark {
 	--spycraft-selected: var(--color-warm-1, #ee9b3a);
+	--spycraft-prey: #7cb9e8;
 }
 
 /*
@@ -3820,13 +3825,29 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 
 /* ---------- Dramatic Conflicts (M7) ---------- */
 
+/*
+ * The window is a board (the Lead and the round's steps), a stage that shows
+ * only the current step and scrolls, and the GC's drawer at the foot.
+ */
+.spycraft-conflicts .window-content {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	overflow: hidden;
+}
+
 .spycraft-conflicts .spycraft-hint--good {
-	color: var(--color-level-success, #2e7d32);
+	color: var(--spycraft-good);
 	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-heading {
+	margin: 0;
 }
 
 .spycraft-conflicts .spycraft-conflict__tabs {
 	display: flex;
+	flex: none;
 	flex-wrap: wrap;
 	gap: 0.25rem;
 }
@@ -3834,142 +3855,266 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 .spycraft-conflicts .spycraft-conflict__tabs button {
 	flex: none;
 	width: auto;
+	padding: 0 0.6rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__tabs button.active {
-	border-color: currentColor;
+.spycraft-conflicts .spycraft-conflict__tabs button.active,
+.spycraft-conflicts .spycraft-conflict__hand-tabs button.active {
+	border-color: var(--spycraft-selected);
 	font-weight: bold;
 }
 
-.spycraft-conflicts .spycraft-conflict__header {
+/* ---------- The board ---------- */
+
+.spycraft-conflicts .spycraft-conflict__board {
 	display: flex;
-	align-items: flex-start;
+	flex: none;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__board:empty {
+	display: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 1rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__title p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.6rem;
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__leadbar {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__ends,
+.spycraft-conflicts .spycraft-conflict__wins {
+	display: flex;
+	align-items: baseline;
 	justify-content: space-between;
 	gap: 0.5rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__header p {
-	margin: 0;
-}
-
-.spycraft-conflicts .spycraft-conflict__time {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-}
-
-.spycraft-conflicts .spycraft-conflict__lead {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
+.spycraft-conflicts .spycraft-conflict__wins {
+	font-size: 0.75rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__end {
-	font-size: 0.8em;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	opacity: 0.8;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: bold;
 }
 
+.spycraft-conflicts .spycraft-conflict__end--predator {
+	color: var(--spycraft-predator);
+}
+
+.spycraft-conflicts .spycraft-conflict__end--prey {
+	color: var(--spycraft-prey);
+}
+
+.spycraft-conflicts .spycraft-conflict__lead-value {
+	flex: none;
+	font-size: 1.1em;
+}
+
+.spycraft-conflicts .spycraft-conflict__track-row {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__track-row .spycraft-icon-button {
+	flex: none;
+}
+
+/* Eleven cells from the Predator's goal (0) to the Prey's (10), shading from one side's colour to the other's. */
 .spycraft-conflicts .spycraft-conflict__track {
 	display: grid;
-	grid-template-columns: repeat(11, 1fr);
 	flex: 1;
+	grid-template-columns: repeat(11, 1fr);
 	margin: 0;
 	padding: 0;
-	list-style: none;
+	overflow: hidden;
 	border: 1px solid var(--spycraft-rule);
+	border-radius: 6px;
+	background: linear-gradient(to right,
+		color-mix(in srgb, var(--spycraft-predator) 22%, transparent),
+		transparent 45%, transparent 55%,
+		color-mix(in srgb, var(--spycraft-prey) 22%, transparent));
+	list-style: none;
 }
 
 .spycraft-conflicts .spycraft-conflict__track li {
-	padding: 0.2rem 0;
-	text-align: center;
+	display: grid;
+	place-items: center;
+	height: 1.9rem;
 	border-left: 1px solid var(--spycraft-rule);
+	font-variant-numeric: tabular-nums;
 }
 
 .spycraft-conflicts .spycraft-conflict__track li:first-child {
 	border-left: none;
 }
 
-.spycraft-conflicts .spycraft-conflict__track li.here {
-	outline: 2px solid currentColor;
-	outline-offset: -2px;
-	background: var(--spycraft-faint);
+.spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--goal {
 	font-weight: bold;
 }
 
-.spycraft-conflicts .spycraft-conflict__nudge {
-	display: flex;
-	gap: 0.25rem;
-}
-
-.spycraft-conflicts .spycraft-conflict__sides {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-	gap: 0.75rem;
-}
-
-.spycraft-conflicts .spycraft-conflict__side {
-	display: flex;
-	flex-direction: column;
-	gap: 0.35rem;
-	padding: 0.5rem;
-	border: 1px solid var(--spycraft-rule);
+.spycraft-conflicts .spycraft-conflict__track li.spycraft-conflict__cell--here {
+	margin: 2px;
+	border-left: none;
 	border-radius: 4px;
+	background: var(--spycraft-selected);
+	color: var(--color-light-1, #f7f3e8);
+	font-size: 1.15em;
+	font-weight: bold;
 }
 
-.spycraft-conflicts .spycraft-conflict__side--predator {
-	background: var(--spycraft-faint);
-}
-
-.spycraft-conflicts .spycraft-conflict__side p {
-	margin: 0;
-}
-
-.spycraft-conflicts .spycraft-conflict__modifiers,
-.spycraft-conflicts .spycraft-conflict__options,
-.spycraft-conflicts .spycraft-conflict__picker ul,
-.spycraft-conflicts .spycraft-conflict__applied,
-.spycraft-conflicts .spycraft-conflict__prompts ul {
+.spycraft-conflicts .spycraft-conflict__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.spycraft-conflicts .spycraft-conflict__modifiers li {
+.spycraft-conflicts .spycraft-conflict__facts li {
+	padding: 0.05rem 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	background: var(--spycraft-faint);
+	font-size: 0.8rem;
+}
+
+/* The round's steps, the current one underlined. */
+.spycraft-conflicts .spycraft-conflict__steps {
 	display: flex;
-	gap: 0.35rem;
-	align-items: baseline;
+	margin: 0;
+	padding: 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+	list-style: none;
 }
 
-.spycraft-conflicts .spycraft-conflict__modifiers li > span:first-child {
+.spycraft-conflicts .spycraft-conflict__steps li {
 	flex: 1;
+	padding: 0.2rem 0.25rem;
+	border-bottom: 3px solid transparent;
+	text-align: center;
+	white-space: nowrap;
+	font-size: 0.85rem;
+	opacity: 0.6;
 }
 
-.spycraft-conflicts .spycraft-conflict__total {
+.spycraft-conflicts .spycraft-conflict__steps li.spycraft-conflict__step--done {
+	opacity: 0.8;
+}
+
+.spycraft-conflicts .spycraft-conflict__steps li[aria-current="step"] {
+	border-bottom-color: var(--spycraft-selected);
+	font-weight: bold;
+	opacity: 1;
+}
+
+/* What this user should do now. */
+.spycraft-conflicts .spycraft-conflict__cta {
+	margin: 0;
+	padding: 0.35rem 0.6rem;
+	border-left: 4px solid var(--spycraft-rule);
+	border-radius: 4px;
+	background: var(--spycraft-faint);
+}
+
+.spycraft-conflicts .spycraft-conflict__cta--act {
+	border-left-color: var(--spycraft-selected);
+	background: color-mix(in srgb, var(--spycraft-selected) 12%, transparent);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__cta--done {
+	border-left-color: var(--spycraft-good);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.35rem 0.5rem;
+	border: 1px dashed var(--spycraft-rule);
+	border-radius: 4px;
+}
+
+.spycraft-conflicts .spycraft-conflict__group p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__group ol {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-conflicts .spycraft-conflict__group li.spycraft-conflict__pair--here {
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__group button.spycraft-link {
+	width: auto;
+	padding: 0;
+	border: none;
+	background: none;
+	text-decoration: underline;
+}
+
+/* ---------- The stage ---------- */
+
+.spycraft-conflicts .spycraft-conflict__stage {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.6rem;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 0.2rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__stage-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	margin-top: auto;
+	padding-top: 0.4rem;
 	border-top: 1px solid var(--spycraft-rule);
 }
 
-.spycraft-conflicts .spycraft-conflict__options {
-	display: flex;
-	flex-direction: column;
-	gap: 0.2rem;
-	max-height: 18rem;
-	overflow-y: auto;
+.spycraft-conflicts .spycraft-conflict__spacer {
+	flex: 1;
 }
 
-.spycraft-conflicts .spycraft-conflict__options li {
-	display: flex;
-	flex-direction: column;
-}
-
-.spycraft-conflicts .spycraft-conflict__options button {
-	justify-content: flex-start;
-	text-align: left;
-}
-
-.spycraft-conflicts .spycraft-conflict__options li.blocked {
-	opacity: 0.5;
+.spycraft-conflicts .spycraft-conflict__stage-foot button,
+.spycraft-conflicts .spycraft-conflict__buttons button,
+.spycraft-conflicts .spycraft-conflict__controls button,
+.spycraft-conflicts .spycraft-conflict__controls select {
+	flex: none;
+	width: auto;
 }
 
 .spycraft-conflicts .spycraft-conflict__buttons,
@@ -3980,96 +4125,537 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	gap: 0.25rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__buttons button,
-.spycraft-conflicts .spycraft-conflict__controls button,
-.spycraft-conflicts .spycraft-conflict__controls select {
-	flex: none;
+.spycraft-conflicts button.spycraft-conflict__primary:not(:disabled) {
+	border-color: var(--spycraft-selected);
+	background: color-mix(in srgb, var(--spycraft-selected) 18%, transparent);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__concede {
+	border-color: transparent;
+	background: none;
+	font-size: 0.85rem;
+	opacity: 0.75;
+}
+
+.spycraft-conflicts .spycraft-conflict__concede:hover {
+	opacity: 1;
+}
+
+.spycraft-conflicts .spycraft-conflict__result,
+.spycraft-conflicts .spycraft-conflict__outcome {
+	margin: 0;
+	font-size: 1.1em;
+	font-weight: bold;
+}
+
+/* Choosing: a face-down card for each side, then this user's hand. */
+.spycraft-conflicts .spycraft-conflict__table {
+	display: grid;
+	grid-template-columns: minmax(0, 12rem) auto minmax(0, 12rem);
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__versus {
+	font-size: 1.2em;
+	font-weight: bold;
+	text-transform: uppercase;
+	opacity: 0.6;
+}
+
+.spycraft-conflicts .spycraft-conflict__hand-tabs {
+	display: flex;
+	gap: 0.25rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__hand-tabs button {
 	width: auto;
 }
 
-.spycraft-conflicts .spycraft-conflict__picker li,
-.spycraft-conflicts .spycraft-conflict__applied li {
-	margin-bottom: 0.25rem;
+.spycraft-conflicts .spycraft-conflict__hand {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__picker input[type="number"] {
-	width: 3rem;
-	margin-right: 0.25rem;
+.spycraft-conflicts .spycraft-conflict__hand-head p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+	gap: 0.5rem;
+}
+
+/* The face-off: both revealed cards, each side's check under its card. */
+.spycraft-conflicts .spycraft-conflict__faceoff {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: start;
+	gap: 0.6rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__faceoff > .spycraft-conflict__versus {
+	align-self: center;
+}
+
+.spycraft-conflicts .spycraft-conflict__contender {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__contender--predator > .spycraft-heading {
+	color: var(--spycraft-predator);
+}
+
+.spycraft-conflicts .spycraft-conflict__contender--prey > .spycraft-heading {
+	color: var(--spycraft-prey);
+}
+
+.spycraft-conflicts .spycraft-conflict__check {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__check p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__roll {
+	font-size: 1.1em;
+}
+
+.spycraft-conflicts .spycraft-conflict__modifiers,
+.spycraft-conflicts .spycraft-conflict__helpers,
+.spycraft-conflicts .spycraft-conflict__applied,
+.spycraft-conflicts .spycraft-conflict__prompts ul,
+.spycraft-conflicts .spycraft-conflict__changes ul,
+.spycraft-conflicts .spycraft-conflict__modifiers li {
+	display: flex;
+	gap: 0.4rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__modifiers li > span:first-child {
+	flex: 1;
+}
+
+.spycraft-conflicts .spycraft-conflict__total {
+	padding-top: 0.15rem;
+	border-top: 1px solid var(--spycraft-rule);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__helpers li,
+.spycraft-conflicts .spycraft-conflict__changes li,
+.spycraft-conflicts .spycraft-conflict__prompts li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__changes li > span:first-child,
+.spycraft-conflicts .spycraft-conflict__prompts li > span:first-child {
+	flex: 1;
 }
 
 .spycraft-conflicts .spycraft-conflict__prompts li {
-	display: grid;
-	grid-template-columns: 1fr auto auto;
-	gap: 0.5rem;
-	align-items: center;
-	padding: 0.2rem 0;
-	border-bottom: 1px solid var(--spycraft-rule);
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
 }
 
-.spycraft-conflicts .spycraft-conflict__helpers,
-.spycraft-conflicts .spycraft-conflict__changes ul,
-.spycraft-conflicts .spycraft-conflict__group ol {
+.spycraft-conflicts .spycraft-conflict__prompts li.spycraft-conflict__prompt--pass {
+	border-color: var(--spycraft-good);
+}
+
+.spycraft-conflicts .spycraft-conflict__prompts li.spycraft-conflict__prompt--fail {
+	border-color: var(--spycraft-bad);
+}
+
+.spycraft-conflicts .spycraft-conflict__applied-box,
+.spycraft-conflicts .spycraft-conflict__prompts {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+/* Advantages: a card each, with a counter. */
+.spycraft-conflicts .spycraft-conflict__picker {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__picker-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__left {
+	padding: 0.05rem 0.6rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--spycraft-selected) 18%, transparent);
+	font-weight: bold;
+}
+
+.spycraft-conflicts .spycraft-conflict__left--done {
+	background: color-mix(in srgb, var(--spycraft-good) 20%, transparent);
+}
+
+.spycraft-conflicts .spycraft-conflict__left--over {
+	background: color-mix(in srgb, var(--spycraft-bad) 22%, transparent);
+	color: var(--spycraft-bad);
+}
+
+.spycraft-conflicts .spycraft-conflict__advantage-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	gap: 0.5rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.spycraft-conflicts .spycraft-conflict__helpers li,
-.spycraft-conflicts .spycraft-conflict__changes li {
+.spycraft-conflicts .spycraft-conflict__advantage {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 6px;
+}
+
+.spycraft-conflicts .spycraft-conflict__advantage--chosen {
+	border-color: var(--spycraft-selected);
+	background: color-mix(in srgb, var(--spycraft-selected) 10%, transparent);
+}
+
+.spycraft-conflicts .spycraft-conflict__advantage-head {
+	display: flex;
 	align-items: center;
-	padding: 0.15rem 0;
+	justify-content: space-between;
+	gap: 0.4rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__changes li > span:first-child {
-	flex: 1;
+.spycraft-conflicts .spycraft-conflict__advantage-text {
+	margin: 0;
+	font-size: 0.85rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__helpers button,
-.spycraft-conflicts .spycraft-conflict__group button.spycraft-link {
+.spycraft-conflicts .spycraft-conflict__counter {
+	display: flex;
 	flex: none;
-	width: auto;
+	align-items: center;
+	gap: 0.15rem;
 }
 
-.spycraft-conflicts .spycraft-conflict__group button.spycraft-link {
-	border: none;
-	background: none;
-	padding: 0;
-	text-decoration: underline;
-}
-
-.spycraft-conflicts .spycraft-conflict__group li.here {
-	font-weight: bold;
+.spycraft-conflicts .spycraft-conflict__counter input[type="number"] {
+	width: 2.5rem;
+	text-align: center;
 }
 
 .spycraft-conflicts .spycraft-conflict__picker label {
-	display: block;
-	margin: 0.2rem 0;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__picker select {
 	width: auto;
 }
 
-.spycraft-conflicts .spycraft-conflict__fields summary {
-	cursor: pointer;
+/* ---------- The GC's drawer ---------- */
+
+.spycraft-conflicts .spycraft-conflict__drawer {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	max-height: 50%;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 6px;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.6rem;
+	background: var(--spycraft-faint);
 	font-weight: bold;
+	cursor: pointer;
+}
+
+.spycraft-conflicts .spycraft-conflict__badge {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.3rem;
+	height: 1.3rem;
+	padding: 0 0.3rem;
+	border-radius: 999px;
+	background: var(--spycraft-warn);
+	color: var(--color-light-1, #f7f3e8);
+	font-size: 0.75rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.5rem 0.6rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-body p {
+	margin: 0;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	gap: 0.75rem;
+}
+
+.spycraft-conflicts .spycraft-conflict__drawer-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
 }
 
 .spycraft-conflicts .spycraft-conflict__field {
-	margin: 0.2rem 0;
+	margin: 0.1rem 0;
 }
 
-.spycraft-conflicts .spycraft-conflict__result {
-	font-size: 1.1em;
+/* ---------- Strategy cards (the tracker and the Strategy sheet) ---------- */
+
+.spycraft .spycraft-strategy-card {
+	--spycraft-card-side: var(--spycraft-rule);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding: 0.5rem 0.6rem;
+	border: 1px solid var(--spycraft-rule);
+	border-top: 4px solid var(--spycraft-card-side);
+	border-radius: 6px;
+	background: var(--spycraft-faint);
+	font-size: 0.85rem;
+	transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.spycraft .spycraft-strategy-card--predator {
+	--spycraft-card-side: var(--spycraft-predator);
+}
+
+.spycraft .spycraft-strategy-card--prey {
+	--spycraft-card-side: var(--spycraft-prey);
+}
+
+.spycraft .spycraft-strategy-card p,
+.spycraft .spycraft-strategy-card ul {
+	margin: 0;
+}
+
+.spycraft .spycraft-strategy-card ul {
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-strategy-card__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.4rem;
+}
+
+.spycraft .spycraft-strategy-card__name {
+	margin: 0;
+	border: none;
+	font-size: 1.05em;
+	font-weight: bold;
+	line-height: 1.2;
+	text-align: left;
+}
+
+/* A card in a hand is one big button: its name stretched over the whole card. */
+.spycraft .spycraft-strategy-card__pick {
+	flex: 1;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.spycraft .spycraft-strategy-card__pick::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+}
+
+.spycraft .spycraft-strategy-card__pick:focus-visible::after {
+	outline: 2px solid var(--spycraft-selected);
+	outline-offset: 2px;
+}
+
+.spycraft .spycraft-strategy-card__pick:disabled {
+	cursor: not-allowed;
+}
+
+.spycraft .spycraft-strategy-card:has(.spycraft-strategy-card__pick:not(:disabled)):hover {
+	box-shadow: 0 2px 6px color-mix(in srgb, currentColor 25%, transparent);
+	transform: translateY(-2px);
+}
+
+.spycraft .spycraft-strategy-card__mod {
+	flex: none;
+	padding: 0 0.45rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--spycraft-card-side) 22%, transparent);
+	font-weight: bold;
+	font-variant-numeric: tabular-nums;
+}
+
+.spycraft .spycraft-strategy-card__meta {
+	opacity: 0.75;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-strategy-card__requires li.spycraft-strategy-card__term--met i {
+	color: var(--spycraft-good);
+}
+
+.spycraft .spycraft-strategy-card__requires li.spycraft-strategy-card__term--unmet {
+	color: var(--spycraft-bad);
+}
+
+.spycraft .spycraft-strategy-card__requires li.spycraft-strategy-card__term--unknown i {
+	color: var(--spycraft-warn);
+}
+
+.spycraft .spycraft-strategy-card__reason {
+	color: var(--spycraft-bad);
 	font-weight: bold;
 }
 
-.spycraft-conflicts .spycraft-conflict__concede {
-	align-self: flex-start;
-	width: auto;
+.spycraft .spycraft-strategy-card__advantages {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
+.spycraft .spycraft-strategy-card--compact .spycraft-strategy-card__advantages {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 0.2rem;
+}
+
+.spycraft .spycraft-strategy-card--compact .spycraft-strategy-card__advantages li {
+	padding: 0 0.4rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	cursor: help;
+}
+
+.spycraft .spycraft-strategy-card__foot {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-top: auto;
+	font-size: 0.75rem;
+}
+
+.spycraft .spycraft-strategy-card__foot > .spycraft-muted {
+	flex: 1;
+}
+
+/* The info button sits above the stretched pick button. */
+.spycraft .spycraft-strategy-card__view {
+	position: relative;
+	z-index: 1;
+	flex: none;
+}
+
+.spycraft .spycraft-strategy-card__ribbon {
+	padding: 0 0.45rem;
+	border-radius: 999px;
+	background: var(--spycraft-selected);
+	color: var(--color-light-1, #f7f3e8);
+	font-weight: bold;
+}
+
+.spycraft .spycraft-strategy-card--picked {
+	outline: 2px solid var(--spycraft-selected);
+	outline-offset: 1px;
+	background: color-mix(in srgb, var(--spycraft-selected) 10%, transparent);
+}
+
+.spycraft .spycraft-strategy-card--unknown {
+	border-style: dashed;
+}
+
+.spycraft .spycraft-strategy-card--blocked {
+	filter: grayscale(1);
+	opacity: 0.55;
+}
+
+/* A side's card, face down until the GC reveals it. */
+.spycraft .spycraft-strategy-card--back {
+	align-items: center;
+	justify-content: center;
+	min-height: 6.5rem;
+	border-top-width: 1px;
+	background: repeating-linear-gradient(45deg, var(--spycraft-faint) 0 8px, transparent 8px 16px);
+	text-align: center;
+}
+
+.spycraft .spycraft-strategy-card--ready {
+	border-color: var(--spycraft-selected);
+}
+
+.spycraft .spycraft-strategy-card__emblem {
+	font-size: 1.6rem;
+	opacity: 0.6;
+}
+
+.spycraft .spycraft-strategy-card__back-name {
+	font-weight: bold;
+}
+
+.spycraft .spycraft-strategy-card--ready .spycraft-strategy-card__back-status {
+	color: var(--spycraft-selected);
+	font-weight: bold;
+}
+
+.spycraft .spycraft-strategy-sheet .spycraft-strategy-card {
+	font-size: 0.95rem;
+}
+
+.spycraft .spycraft-strategy-sheet__rules summary {
+	cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spycraft .spycraft-strategy-card {
+		transition: none;
+	}
+
+	.spycraft .spycraft-strategy-card:has(.spycraft-strategy-card__pick:not(:disabled)):hover {
+		transform: none;
+	}
 }
 
 .spycraft-dialog .spycraft-new-conflict__candidates {
