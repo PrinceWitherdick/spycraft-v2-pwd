@@ -584,12 +584,34 @@ export async function conflictAction(action, data) {
 	return answer;
 }
 
+/** The last action queued on this client: each one waits for the one before. */
+let actionQueue = Promise.resolve();
+
+/**
+ * Run a task after every task queued before it. Handlers read a conflict, await,
+ * then save their copy, so two at once would overwrite each other's changes.
+ * @param {() => Promise<unknown>} task
+ * @returns {Promise<unknown>}
+ */
+function queued(task) {
+	const run = actionQueue.then(task);
+	actionQueue = run.catch(() => {});
+	return run;
+}
+
 /**
  * @param {string} action
  * @param {object} data
  * @param {User} user Who asked.
  */
-async function runAction(action, data, user) {
+const runAction = (action, data, user) => queued(() => runQueuedAction(action, data, user));
+
+/**
+ * @param {string} action
+ * @param {object} data
+ * @param {User} user Who asked.
+ */
+async function runQueuedAction(action, data, user) {
 	const handler = HANDLERS[action];
 	if (!handler) return null;
 	if (handler.gm && !user.isGM) return { warning: "spycraft.conflict.gmOnly" };
@@ -1747,7 +1769,7 @@ async function onCombatUpdate(combat, changed) {
 		const key = conflict.group?.id ?? conflict.id;
 		if (seen.has(key)) continue;
 		seen.add(key);
-		await combatStep(combat, conflict, newRound);
+		await queued(() => combatStep(combat, conflict, newRound));
 	}
 }
 
