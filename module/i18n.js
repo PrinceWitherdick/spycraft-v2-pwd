@@ -58,6 +58,14 @@ export function checkTitle(skill, check) {
 export const checkLabel = (skill, check, attribute) => `${checkTitle(skill, check)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
 
 /**
+ * A skill with its attribute: "Skill (Attr)".
+ * @param {string} skill
+ * @param {string} attribute
+ * @returns {string}
+ */
+export const skillLabel = (skill, attribute) => `${t(`spycraft.skills.${skill}`)} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+
+/**
  * @param {string} key
  * @returns {string} A save's heading, such as "Fortitude Save".
  */

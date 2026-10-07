@@ -1,6 +1,6 @@
 import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
-import { t, warn } from "../i18n.js";
+import { skillLabel, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { contestWinner } from "../rules/grapple.js";
@@ -151,7 +151,7 @@ async function renderContest(message, state) {
 				members: side.members.length > 1 || active.length !== side.members.length
 					? side.members.map((member) => (member.out ? `(${member.name})` : member.name)).join(", ")
 					: "",
-				check: check ? `${t(`spycraft.skills.${check.skill}`)} (${t(`spycraft.attributesAbbr.${check.attribute}`)})` : "",
+				check: check ? skillLabel(check.skill, check.attribute) : "",
 				result: state.over ? "" : side.outcome ? (side.hidden ? t("spycraft.group.rolledHidden") : side.outcome.result) : t("spycraft.group.waiting"),
 				rollOff: state.rollOffs?.[side.key]
 			};
