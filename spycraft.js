@@ -83,6 +83,7 @@ import { HEALTH_TRACKS } from "./module/data-models/fields.js";
 import { CombatantModel } from "./module/data-models/combatant.js";
 import { ClassModel, FeatModel, OriginModel } from "./module/data-models/items.js";
 import { ContactModel, SubplotModel } from "./module/data-models/dossier.js";
+import { StrategyModel } from "./module/data-models/strategy.js";
 import { callContact, registerContacts } from "./module/actions/contacts.js";
 import { migrateDossiers } from "./module/actions/dossier.js";
 import { linkAgentTokens } from "./module/actions/link-agents.js";
@@ -127,7 +128,9 @@ const ITEM_MODELS = {
 	vehicle: VehicleItemModel,
 	// The Dossier's Subplots and contacts (module/data-models/dossier.js).
 	subplot: SubplotModel,
-	contact: ContactModel
+	contact: ContactModel,
+	// The Dramatic Conflict Strategy cards (module/data-models/strategy.js).
+	strategy: StrategyModel
 };
 
 Hooks.once("init", () => {

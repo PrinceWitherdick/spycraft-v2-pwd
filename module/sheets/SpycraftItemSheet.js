@@ -27,6 +27,9 @@ import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { describeGrant, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
+import { strategyCardContext } from "../apps/strategy-card.js";
+import { strategiesFor } from "../rules/conflict-strategies.js";
+import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { qualityTags } from "./quality-tags.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -59,6 +62,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	// The window scrolls as a whole; see .spycraft-item-window in the stylesheet.
 	static PARTS = {
 		header: { template: templatePath("item/header.hbs") },
+		// A Dramatic Conflict Strategy drawn as its card (templates/apps/conflict/strategy-card.hbs).
+		strategy: { template: templatePath("item/strategy.hbs") },
 		class: { template: templatePath("item/class.hbs") },
 		feat: { template: templatePath("item/feat.hbs") },
 		grants: { template: templatePath("item/grants.hbs") },
@@ -74,6 +79,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		options = super._initializeApplicationOptions(options);
 		// A class table has nine columns.
 		if (options.document?.type === "class") options.position.width = 820;
+		if (options.document?.type === "strategy") Object.assign(options.position, { width: 440, height: 680 });
 		return options;
 	}
 
@@ -89,6 +95,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (!GEAR_TYPES.includes(this.item.type)) delete parts.gear;
 		if (this.item.type !== "subplot") delete parts.subplot;
 		if (this.item.type !== "contact") delete parts.contact;
+		if (this.item.type !== "strategy") delete parts.strategy;
 		return parts;
 	}
 
@@ -114,7 +121,22 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
 		if (item.type === "subplot") context.subplot = subplotContext(item);
 		if (item.type === "contact") context.contact = contactContext(item);
+		if (item.type === "strategy") Object.assign(context, this.#strategyContext());
 		return context;
+	}
+
+	/** A Strategy's card, read from the rules row it names, and the choices that link it to one. */
+	#strategyContext() {
+		const system = this.item.system;
+		return {
+			card: system.rules ? strategyCardContext(system.rules) : null,
+			// The compendium's summary says what the card shows; a copy that can be edited keeps its notes in view.
+			summaryOnCard: Boolean(system.rules) && !this.isEditable,
+			strategyRules: {
+				conflicts: CONFLICT_KEYS.map((key) => ({ value: key, label: t(`spycraft.conflict.types.${key}`) })),
+				keys: strategiesFor(system.conflict).map((row) => ({ value: row.key, label: t(`spycraft.conflict.strategies.${row.key}`) }))
+			}
+		};
 	}
 
 	/**

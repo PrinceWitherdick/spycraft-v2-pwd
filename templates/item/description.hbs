@@ -1,10 +1,12 @@
 <section class="spycraft-page spycraft-notes">
+	{{#unless summaryOnCard}}
 	<h2 class="spycraft-heading">{{localize "spycraft.item.description"}}</h2>
 	{{#if editable}}
 	<prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
 	{{else}}
 	<div class="editor-content">{{{enrichedDescription}}}</div>
 	{{/if}}
+	{{/unless}}
 	{{#if bookText}}
 	<details class="spycraft-book-text">
 		<summary>{{localize "spycraft.importer.fromTheBook" page=bookText.page}}</summary>

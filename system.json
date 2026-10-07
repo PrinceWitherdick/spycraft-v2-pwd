@@ -194,6 +194,9 @@
       },
       "contact": {
         "htmlFields": ["description"]
+      },
+      "strategy": {
+        "htmlFields": ["description"]
       }
     }
   },

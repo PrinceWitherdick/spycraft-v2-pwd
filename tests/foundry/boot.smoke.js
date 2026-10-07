@@ -23,7 +23,7 @@ describe("boot", () => {
 
 	it("registers the data models and sheets", () => {
 		for (const type of ["agent", "npc", "vehicle", "organization"]) expect(CONFIG.Actor.dataModels[type], type).toBeTruthy();
-		expect(Object.keys(CONFIG.Item.dataModels)).toHaveLength(14);
+		expect(Object.keys(CONFIG.Item.dataModels)).toHaveLength(15);
 	});
 
 	it("replaces the status effects with the conditions", () => {

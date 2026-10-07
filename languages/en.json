@@ -21,7 +21,8 @@
       "ammunition": "Ammunition",
       "vehicle": "Vehicle",
       "subplot": "Subplot",
-      "contact": "Contact"
+      "contact": "Contact",
+      "strategy": "Strategy"
     }
   },
   "spycraft": {
