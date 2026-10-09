@@ -3,6 +3,7 @@ import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from ".
 import { movementBlock } from "../rules/conditions.js";
 import { HARMLESS_STATUSES, adjacencyStop, movementAction } from "../rules/movement.js";
 import { combatantOf } from "./initiative.js";
+import { currentStance } from "./feat-rules.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -128,7 +129,7 @@ async function onStatusChange(effect, userId, change) {
 	if (![...(effect.statuses ?? [])].some((id) => MOVEMENT_STATUSES[change].includes(id))) return;
 	const combatant = ownCombatant(effect.parent);
 	if (combatant && change === "lost" && ["prone", "sprawled", "crouched"].some((id) => effect.statuses.has(id))
-		&& !(effect.parent.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "standUpFooting")) {
+		&& !effect.parent.system.featEffects?.standUpFooting) {
 		const { addStatus } = await import("./conditions.js");
 		await addStatus(effect.parent, "flatFooted");
 	}
@@ -148,7 +149,7 @@ function moveFor(token, combatant, feet) {
 	return movementAction({
 		feet, speed: actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
-		runScale: actor.system.rules?.filter((rule) => rule.kind === "effect" && rule.key === "runScale").reduce((scale, rule) => scale * (Number(rule.value) || 1), 1) ?? 1
+		runScale: actor.system.featEffects?.runScale ?? 1
 	});
 }
 
@@ -157,7 +158,7 @@ function moveFor(token, combatant, feet) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-const runnerKeepsFooting = (actor) => (actor.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "runFooting");
+const runnerKeepsFooting = (actor) => Boolean(actor.system.featEffects?.runFooting);
 
 /**
  * Why a player's move goes too far: past a Run's reach (p361), or on past an opponent able to act, beside whom a
@@ -171,7 +172,7 @@ const runnerKeepsFooting = (actor) => (actor.system.rules ?? []).some((rule) => 
 function moveLimit(token, combatant, movement, feet) {
 	if (moveFor(token, combatant, combatant.system.travelled + feet).action === "over") return "tooFar";
 	// A stance may hold its holder to so many feet a round (Side Stance's 20 ft., p180).
-	const stance = (token.actor.system.rules ?? []).find((rule) => rule.kind === "stance" && rule.ref === token.actor.system.stance);
+	const stance = currentStance(token.actor);
 	if (stance?.speedMax !== undefined && combatant.system.travelled + feet > Number(stance.speedMax)) return "stance";
 	const grid = token.parent?.grid;
 	if (!grid || grid.type !== CONST.GRID_TYPES.SQUARE) return null;

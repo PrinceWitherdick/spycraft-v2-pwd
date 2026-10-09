@@ -797,10 +797,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	async #featContext(feat) {
 		const description = feat.system.description;
 		// What the feat leaves to the player and GC: its notes (module/rules/feat-rules.js).
-		const reminders = (this.actor.system.rules ?? []).filter((rule) => rule.kind === "note" && rule.ref.startsWith(`feat:${feat.id}/`))
-			.map((rule) => rule.text);
-		// Its stances and actions, as buttons (module/actions/feat-rules.js).
 		const own = (this.actor.system.rules ?? []).filter((rule) => rule.ref.startsWith(`feat:${feat.id}/`));
+		const reminders = own.filter((rule) => rule.kind === "note").map((rule) => rule.text);
+		// Its stances and actions, as buttons (module/actions/feat-rules.js).
 		const left = usesLeftFor(this.actor);
 		const buttons = [
 			...own.filter((rule) => rule.kind === "stance").map((rule) => ({

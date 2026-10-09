@@ -664,8 +664,7 @@ async function applyArea(message) {
 		if (!actor) continue;
 		const saved = entry.reflex ? saveSuccess(entry.reflex) === true : false;
 		// Evasion, unless flat-footed: half on a failed save at its second stage (p39).
-		const evasion = actor.statuses?.has("flatFooted") ? 0
-			: Math.max(0, ...(actor.system.rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "evasion").map((rule) => Number(rule.value) || 0));
+		const evasion = actor.statuses?.has("flatFooted") ? 0 : Math.max(0, actor.system.featEffects?.evasion ?? 0);
 		let half = saved || (Boolean(entry.reflex) && evasion >= 2);
 		if (half && state.kind === "cluster" && clusterLeap((await new Roll("1d20").evaluate()).total)) {
 			half = false;

@@ -1573,7 +1573,8 @@ ability with options was gained.
 adds their grants to the origin's before anything else is worked out, then works out the rules' formulas
 with the agent's numbers. `derived` modifiers (only those whose circumstances certainly hold) change vitality,
 wounds, Speed, Defense, saves, Initiative, Knowledge, action dice, DR, armor's penalties (toward 0, never past),
-stress and subdual resistance and the threshold scores. The rules are kept as `system.rules`. `deriveNpc` does
+stress and subdual resistance and the threshold scores. The rules are kept as `system.rules`, and the "actor"
+effects that certainly hold, merged, as `system.featEffects` (runScale, evasion, initiativeTwice…). `deriveNpc` does
 the same for an NPC's feats. The origin panel still lists only the origin's own grants.
 
 **Rolls** (`module/actions/feat-rules.js` `rollRules`): the skill check, Knowledge check, save and attack
@@ -1660,9 +1661,9 @@ what has been written so far: each entry in them needs at least one grant or rul
   error range).
 - `naturalFloor`: a natural roll below it counts as it, never an error and never a threat (`resolveCheck`).
 - `ranks` reads the ranks the character holds in the check's skill.
-- Conflicts (`module/actions/conflict.js`): `leadShift` moves `suggestedLead` for the holder's role in the
-  conflict types it names; `anyStrategy` opens every Strategy of a role (`sideStrategies`); `strategyRatings`
-  raises a side's Acceleration and Turning for Strategy requirements (`sideFacts`).
+- Conflicts (`module/actions/conflict.js`), each for the conflict types and role its `when` names: `leadShift`
+  moves `suggestedLead`; `anyStrategy` opens every Strategy (`sideStrategies`); `strategyRatings` raises a side's
+  Acceleration and Turning for Strategy requirements (`sideFacts`).
 - Derived `coldResistance`, `heatResistance` and `fallingResistance` join the resistances.
 - `terrain` still asks (M22 reads the map).
 

@@ -15,13 +15,13 @@
 				"id": "lead",
 				"kind": "effect",
 				"key": "leadShift",
-				"value": {
-					"types": [
+				"value": -2,
+				"when": {
+					"conflict": [
 						"chase",
 						"manhunt"
 					],
-					"role": "predator",
-					"value": -2
+					"role": "predator"
 				}
 			},
 			{
@@ -30,7 +30,7 @@
 				"text": "Every chase and manhunt Strategy also offers you the Lead Advantage."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

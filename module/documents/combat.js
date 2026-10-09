@@ -53,7 +53,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const source = leader ?? combatant;
 			return {
 				count: Number.isFinite(source.initiative) ? source.initiative : null,
-				bonus: initiativeBonus(source.actor).total,
+				// Only a tie reads it, and it runs the feats' rules.
+				get bonus() {
+					return initiativeBonus(source.actor).total;
+				},
 				rollOff: source.system?.rollOff ?? 0,
 				delayed: (source.system?.delayed ?? 0) > 0,
 				joint: leader ? 1 : 0

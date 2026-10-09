@@ -175,10 +175,10 @@ export const EFFECTS = Object.freeze({
 	sneakPerDie: { scope: "attack", merge: "sum" },
 	// A natural roll below this counts as it, unless it's an error (Practice Makes Perfect's 10, p202).
 	naturalFloor: { scope: "check", merge: "max" },
-	// Dramatic Conflicts (module/actions/conflict.js): the starting Lead moved for a role, {types, role, value}; any
-	// Strategy open to a role whatever its requirements, {types, role}; chase ratings counted higher (p194, p210–211).
-	leadShift: { scope: "actor", merge: "set" },
-	anyStrategy: { scope: "actor", merge: "set" },
+	// Dramatic Conflicts (module/actions/conflict.js), for the conflicts and roles `when` names: the starting Lead moved,
+	// every Strategy open whatever its requirements, chase ratings counted higher (p194, p210–211).
+	leadShift: { scope: "actor", merge: "sum" },
+	anyStrategy: { scope: "actor", merge: "any" },
 	strategyRatings: { scope: "actor", merge: "sum" },
 	// Feats a class ability adds to the allowance, kept or lent for the mission (Bonus Feat, Smooth Operator, p33, p35).
 	bonusFeats: { scope: "actor", merge: "sum" },
@@ -208,8 +208,8 @@ export const EFFECT_KEYS = Object.freeze(Object.keys(EFFECTS));
  * @returns {{bonus: number, temporary: number}}
  */
 export function classFeatCounts(rules) {
-	const sum = (key) => (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === key).reduce((total, rule) => total + (Number(rule.value) || 0), 0);
-	return { bonus: sum("bonusFeats"), temporary: sum("temporaryFeats") };
+	const { bonusFeats = 0, temporaryFeats = 0 } = ruleEffects(rules, "actor", {}).effects;
+	return { bonus: bonusFeats, temporary: temporaryFeats };
 }
 
 /**

@@ -462,7 +462,7 @@ export async function boost(message, actor, reserve = null) {
 			});
 			await showDice(roll, message);
 			if (!goal && !reserve && !state?.attack && roll.dice[0]?.results[0]?.result === 1
-				&& (actor.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "refundOnOne")) {
+				&& actor.system.featEffects?.refundOnOne) {
 				await refundRollerDice(actor, 1);
 				ui.notifications.info(t("spycraft.featRules.dieBack", { name: actor.name }));
 			}

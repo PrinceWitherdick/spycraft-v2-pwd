@@ -239,6 +239,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		const origins = items.filter((item) => ORIGIN_TYPES.includes(item.type));
 		// Item counts by kind, one per Caliber.
 		this.equipmentCounts = Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, CALIBER_KEYS.map((key) => this.equipment[kind][key])]));
+		// The periods feats' marks last (module/actions/feat-rules.js).
+		const now = epochs();
 		const derived = deriveNpc({
 			category: this.category,
 			group: this.group,
@@ -266,10 +268,10 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
 			// Its feats' marks in force, such as a rage's (module/actions/feat-rules.js).
-			marks: marksInForce(this.marks, epochs()),
+			marks: marksInForce(this.marks, now),
 			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(items.filter((item) => item.type === "weapon")),
-			markValues: markValues(this.marks, epochs()),
+			markValues: markValues(this.marks, now),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

@@ -16,7 +16,7 @@ import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
-import { derivedModifiers, heldFeats, readCell, sourceGrants, sourceRules } from "./feat-rules.js";
+import { derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -396,7 +396,10 @@ export function deriveNpc(input) {
 		bdb: stats.defense,
 		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }
 	});
-	const derivedBy = derivedModifiers(rules, { armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [] });
+	const derivedContext = { armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [] };
+	const derivedBy = derivedModifiers(rules, derivedContext);
+	// What its rules do to it whatever the roll (the "actor" effects, module/rules/feat-rules.js).
+	const featEffects = ruleEffects(rules, "actor", derivedContext).effects;
 	const fromRules = (key) => derivedBy[key] ?? 0;
 	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0) + fromRules(target);
 
@@ -550,6 +553,7 @@ export function deriveNpc(input) {
 		origin: { feats: originGrants.feats, notes: originGrants.notes },
 		// Its feats' rules, for the rolls (module/actions/feat-rules.js).
 		rules,
+		featEffects,
 		xp,
 		warnings: npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) })
 	};

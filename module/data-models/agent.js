@@ -265,6 +265,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// A Faction agent can't have gear above their organization's Tools (p221, p396). The world's
 		// actors may not all be loaded yet; they're worked out again once they are.
 		this.toolLimits = this.allegiance === "faction" ? (organizationById(this.organization.id)?.system.tools ?? null) : null;
+		// The periods feats' marks last (module/actions/feat-rules.js).
+		const now = epochs();
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
@@ -327,11 +329,11 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
 			// Feats' marks in force, such as a rage's (module/actions/feat-rules.js).
-			marks: marksInForce(this.marks, epochs()),
+			marks: marksInForce(this.marks, now),
 			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(ofType("weapon")),
 			actionDiceHeld: this.actionDice.value,
-			markValues: markValues(this.marks, epochs()),
+			markValues: markValues(this.marks, now),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

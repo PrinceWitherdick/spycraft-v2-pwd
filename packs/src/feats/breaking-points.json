@@ -15,21 +15,21 @@
 				"id": "lead",
 				"kind": "effect",
 				"key": "leadShift",
-				"value": {
-					"types": [
+				"value": -1,
+				"when": {
+					"conflict": [
 						"brainwashing",
 						"interrogation"
 					],
-					"role": "predator",
-					"value": -1
+					"role": "predator"
 				}
 			},
 			{
 				"id": "strategies",
 				"kind": "effect",
 				"key": "anyStrategy",
-				"value": {
-					"types": [
+				"when": {
+					"conflict": [
 						"brainwashing",
 						"interrogation"
 					],
@@ -42,7 +42,7 @@
 				"text": "In such a Conflict you may take +1 error range on your check to make the round last half as long."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

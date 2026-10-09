@@ -59,7 +59,10 @@ export function epochs({ conflict = "" } = {}) {
  * @param {object} [options] As for epochs.
  * @returns {(rule: object) => number}
  */
-export const usesLeftFor = (actor, options) => (rule) => usesLeft(rule, actor?.system?.featUses ?? [], epochs(options));
+export function usesLeftFor(actor, options) {
+	const now = epochs(options);
+	return (rule) => usesLeft(rule, actor?.system?.featUses ?? [], now);
+}
 
 /**
  * The boxes a roll dialog shows for the rules it can't decide alone.
@@ -183,6 +186,9 @@ export function targetContext(actor) {
  */
 export const firstRound = () => Boolean(game.combat?.started && game.combat.round <= 1);
 
+/** The conditions read from the map, which only the rules that use them pay for. */
+const MAP_CONDITIONS = Object.freeze(["terrain", "light", "odds"]);
+
 /**
  * What every roll's rules may read about the roller and the moment.
  * @param {Actor} actor
@@ -197,7 +203,7 @@ export function rollerContext(actor) {
 		armor: actor?.system?.combat?.armorType || "none",
 		armed: armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? []),
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
-		...mapContext(actor),
+		...(actorRules(actor).some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {}),
 		combat: Boolean(game.combat?.started),
 		dramatic: Boolean(getSetting(SETTINGS.dramaticScene))
 	};
@@ -458,12 +464,14 @@ function reactionControls(message, state) {
 	const controls = [];
 	const offer = (actor, side) => {
 		if (!actor?.isOwner) return;
+		const left = usesLeftFor(actor);
+		let context = null;
 		for (const rule of actorRules(actor).filter((entry) => entry.kind === "reaction" && (entry.side ?? "attacker") === side)) {
 			if (used.has(rule.ref) || !reactionTriggered(rule, outcome, state.dc)) continue;
+			if (rule.uses && left(rule) <= 0) continue;
 			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).
-			const context = { ...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band };
+			context ??= { ...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band };
 			if (matchWhen(rule.when, context) === false) continue;
-			if (rule.uses && usesLeftFor(actor)(rule) <= 0) continue;
 			controls.push({
 				action: `reaction-${controls.length}`,
 				icon: "fa-solid fa-reply",

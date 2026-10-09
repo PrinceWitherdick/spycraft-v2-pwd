@@ -634,7 +634,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, form.finalFrom) ? form.finalFrom : null;
 	const adjacent = feet > 0 ? feet <= reach : kind === "melee" || kind === "unarmed";
 	// Melee, CQB or beyond (p329); gladiators bring CQB's edge in to 20 ft., gunmen out to 60 ft. (p409).
-	const band = rangeBand(feet, { reach, cqb: Math.max(cqbRange(activeCampaign()), rollRules(actor, "attack", rollerContext(actor), { scope: "actor" }).effects.cqbRange ?? 0) });
+	const band = rangeBand(feet, { reach, cqb: Math.max(cqbRange(activeCampaign()), actor.system.featEffects?.cqbRange ?? 0) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
 	const conditions = actor.system.conditionEffects ?? {};
 	const targetEffects = target?.actor.system.conditionEffects;

@@ -90,7 +90,8 @@ import { setDisposition } from "./disposition.js";
 import { addEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, writeIntelNote } from "./intel.js";
 import { organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
-import { matchWhen } from "../rules/feat-conditions.js";
+import { ruleEffects } from "../rules/feat-rules.js";
+import { actorRules } from "./feat-rules.js";
 import { currentThreatLevel } from "./threat-level.js";
 
 /**
@@ -299,7 +300,7 @@ export function sideFacts(conflict, sideKey) {
 	const agent = actor?.type === "agent" ? actor : null;
 	const orgRating = (key) => (Number.isFinite(side.org?.[key]) ? side.org[key] : null);
 	// Daredevil counts the ratings 2 higher when choosing chase Strategies (p194).
-	const ratingBonus = conflictEffects(conflict, sideKey, "strategyRatings").reduce((sum, value) => sum + (Number(value) || 0), 0);
+	const ratingBonus = conflictEffects(conflict, sideKey).strategyRatings ?? 0;
 	const rating = (value) => (Number.isFinite(value) ? value + ratingBonus : value ?? null);
 	const stats = {
 		acceleration: rating(side.stats?.acceleration),
@@ -340,7 +341,7 @@ export function sideStrategies(conflict, side) {
 	const role = roleOf(conflict, side);
 	const options = strategyOptions(conflict.type, role, sideFacts(conflict, side));
 	// Breaking Points and Hold Out open every Strategy of their role (p210–211).
-	const open = conflictEffects(conflict, side, "anyStrategy").some((entry) => entry.role === role && (entry.types ?? []).includes(conflict.type));
+	const open = Boolean(conflictEffects(conflict, side).anyStrategy);
 	return open ? options.map((option) => ({ ...option, met: true })) : options;
 }
 
@@ -1234,24 +1235,19 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 export function suggestedLead(conflict) {
 	const suggested = rulesLead(conflict);
 	// Feats that move the start for their holder's role (Jackrabbit Start, Breaking Points, p194, p210).
-	const shift = ROLES.reduce((sum, role) => sum + conflictEffects(conflict, sideOf(conflict, role), "leadShift")
-		.filter((entry) => entry.role === role && (entry.types ?? []).includes(conflict.type))
-		.reduce((total, entry) => total + (Number(entry.value) || 0), 0), 0);
+	const shift = ROLES.reduce((sum, role) => sum + (conflictEffects(conflict, sideOf(conflict, role)).leadShift ?? 0), 0);
 	return shift ? { ...suggested, lead: holdLead(suggested.lead + shift) } : suggested;
 }
 
 /**
- * The effects of one key a side's roller's feats and abilities have, as a list (module/rules/feat-rules.js).
+ * The effects a side's roller's feats and abilities have in this conflict, for their role in it (module/rules/feat-rules.js).
  * @param {object} conflict
  * @param {string} sideKey
- * @param {string} key
- * @returns {object[]}
+ * @returns {object}
  */
-function conflictEffects(conflict, sideKey, key) {
+function conflictEffects(conflict, sideKey) {
 	const actor = actorOf(conflict.sides[sideKey]?.roller);
-	const rules = (actor?.system.rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === key
-		&& matchWhen(rule.when, { conflict: { type: conflict.type, role: roleOf(conflict, sideKey) } }) !== false);
-	return rules.flatMap((rule) => [rule.value].flat());
+	return ruleEffects(actorRules(actor), "actor", { conflict: { type: conflict.type, role: roleOf(conflict, sideKey) } }).effects;
 }
 
 /**

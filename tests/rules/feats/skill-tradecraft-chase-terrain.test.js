@@ -44,10 +44,9 @@ describe("Advanced Skill feats (p201–203)", () => {
 describe("Tradecraft feats (p210–211)", () => {
 	it("Breaking Points opens every Predator Strategy and moves the Lead 1 lower (p210)", () => {
 		const rules = rulesOf(["breaking-points"]);
-		expect(effectsOf(rules, "actor", {})).toMatchObject({
-			leadShift: [{ types: ["brainwashing", "interrogation"], role: "predator", value: -1 }],
-			anyStrategy: [{ types: ["brainwashing", "interrogation"], role: "predator" }]
-		});
+		expect(effectsOf(rules, "actor", { conflict: { type: "interrogation", role: "predator" } })).toMatchObject({ leadShift: -1, anyStrategy: true });
+		expect(effectsOf(rules, "actor", { conflict: { type: "interrogation", role: "prey" } })).toEqual({});
+		expect(effectsOf(rules, "actor", { conflict: { type: "chase", role: "predator" } })).toEqual({});
 	});
 
 	it("Career Agent's +1 insight to every save (p210)", () => {
@@ -63,8 +62,9 @@ describe("Chase feats (p193–195)", () => {
 	});
 
 	it("Jackrabbit Start and Relentless Pursuit move a chase or manhunt's Lead by 2 (p194–195)", () => {
-		expect(effectsOf(rulesOf(["jackrabbit-start"]), "actor", {}).leadShift).toEqual([{ types: ["chase", "manhunt"], role: "prey", value: 2 }]);
-		expect(effectsOf(rulesOf(["relentless-pursuit"]), "actor", {}).leadShift).toEqual([{ types: ["chase", "manhunt"], role: "predator", value: -2 }]);
+		expect(effectsOf(rulesOf(["jackrabbit-start"]), "actor", { conflict: { type: "manhunt", role: "prey" } }).leadShift).toBe(2);
+		expect(effectsOf(rulesOf(["relentless-pursuit"]), "actor", { conflict: { type: "chase", role: "predator" } }).leadShift).toBe(-2);
+		expect(effectsOf(rulesOf(["relentless-pursuit"]), "actor", { conflict: { type: "chase", role: "prey" } }).leadShift).toBeUndefined();
 	});
 
 	it("Sprint adds 10 ft. of Speed and Dash a longer Run (p194–195)", () => {

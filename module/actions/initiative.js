@@ -221,7 +221,7 @@ export async function removeFluid(combatant, source, index) {
 export async function rollInitiativeCheck(combatant) {
 	const stacked = stackModifiers(initiativeBonus(combatant.actor).parts);
 	// Lightning Reflexes rolls twice and keeps the better (p176).
-	const twice = Boolean(rollRules(combatant.actor, "initiative", rollerContext(combatant.actor), { scope: "actor" }).effects.initiativeTwice);
+	const twice = Boolean(combatant.actor?.system.featEffects?.initiativeTwice);
 	const [first, rollOff, second] = await Promise.all([new Roll("1d20").evaluate(), new Roll("1d20").evaluate(), twice ? new Roll("1d20").evaluate() : null]);
 	const roll = second && second.total > first.total ? second : first;
 	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: roll.total + stacked.total, "system.rollOff": rollOff.total } };

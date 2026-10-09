@@ -38,7 +38,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
-import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, sourceGrants, sourceRules } from "./feat-rules.js";
+import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, ruleEffects, sourceGrants, sourceRules } from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -166,10 +166,28 @@ export function deriveAgent(input) {
 
 	// Attributes: bought score, then the Talent, age, then Career Level increases (p17–19, p62–63).
 	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
+	// Classes, their levels and abilities held (p30–31, p66).
+	const byClass = classLevels(advancement);
+	const cores = coreAbilityClasses(advancement, (id) => classOf(id)?.tier);
+	const classes = Object.entries(input.classes).map(([id, cls]) => {
+		const level = byClass.get(id) ?? 0;
+		return {
+			id,
+			name: cls.name,
+			tier: cls.tier,
+			level,
+			core: cores.has(id),
+			// Each ability's key finds its description on the class (abilityKey).
+			abilities: abilityLevels((cls.table ?? []).slice(0, level))
+		};
+	});
+	const legacy = legacyAbilities(classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })));
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js).
-	const sources = ruleSources(input, advancement);
+	const sources = ruleSources(input, classes, legacy);
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
-	const raised = derivedModifiers(sourceRules(sources, { careerLevel }), { statuses: input.conditions ?? [], marks: input.marks ?? [] });
+	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
+	const levelRules = sourceRules(sources, { careerLevel });
+	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const featGrants = sourceGrants(sources, { careerLevel, startingDice: actionDice(careerLevel).count });
 	const allGrants = [...(input.grants ?? []), ...featGrants];
@@ -271,23 +289,8 @@ export function deriveAgent(input) {
 	});
 	if (unrolled) warnings.push(warning("spycraft.warnings.vitalityUnrolled", { count: unrolled }));
 
-	// Classes and their summed table rows (p66).
-	const byClass = classLevels(advancement);
-	const cores = coreAbilityClasses(advancement, (id) => classOf(id)?.tier);
-	const classes = Object.entries(input.classes).map(([id, cls]) => {
-		const level = byClass.get(id) ?? 0;
-		return {
-			id,
-			name: cls.name,
-			tier: cls.tier,
-			level,
-			core: cores.has(id),
-			// Each ability's key finds its description on the class (abilityKey).
-			abilities: abilityLevels((cls.table ?? []).slice(0, level))
-		};
-	});
+	// Classes' summed table rows (p66).
 	const totals = classTotals(classes.map(({ id, level }) => ({ table: classOf(id).table, level })));
-	const legacy = legacyAbilities(classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table })));
 
 	// Step 8: derived values (p61–62).
 	// Origin bonuses to a target: the best insight bonus plus any untyped ones.
@@ -414,7 +417,7 @@ export function deriveAgent(input) {
 	// Modular's feats bought or given up at creation, and feat purchase's bought after missions (p409–410).
 	// Class abilities give bonus feats, and lend temporary ones for a mission on top (p35, p37, p50).
 	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules.
-	const fromClasses = classFeatCounts(sourceRules(sources, { careerLevel }));
+	const fromClasses = classFeatCounts(levelRules);
 	const feats = Math.max(0, reached(campaign.levels.feats) + grants.feats.length + fromClasses.bonus + modular.feats
 		+ (input.purchasedFeats ?? 0));
 	const owned = input.feats ?? [];
@@ -467,10 +470,13 @@ export function deriveAgent(input) {
 		appearance: lifestyle.appearance,
 		actionDice: input.actionDiceHeld ?? 0
 	});
-	const derivedBy = derivedModifiers(rules, {
+	const derivedContext = {
 		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: (input.feats ?? []).map((feat) => feat.name),
 		armed: input.armed ?? []
-	});
+	};
+	const derivedBy = derivedModifiers(rules, derivedContext);
+	// What the rules do to the agent whatever the roll (the "actor" effects, module/rules/feat-rules.js).
+	const featEffects = ruleEffects(rules, "actor", derivedContext).effects;
 	const fromRules = (key) => derivedBy[key] ?? 0;
 	// Armor's own numbers: a feat brings its penalties toward 0, never past it.
 	const towardZero = (value, change) => (value < 0 ? Math.min(0, value + change) : value);
@@ -502,8 +508,8 @@ export function deriveAgent(input) {
 		sneakAttack: fromRules("sneakAttack")
 	};
 	// The Mark feats read a tree's prerequisites 3 levels and base attack bonus higher (p192).
-	const prereqBoost = (tree) => rules.filter((rule) => rule.kind === "effect" && rule.key === "prereqBoost" && rule.value?.tree === tree)
-		.reduce((sum, rule) => sum + (Number(rule.value.value) || 0), 0);
+	const prereqBoost = (tree) => (featEffects.prereqBoost ?? []).filter((boost) => boost?.tree === tree)
+		.reduce((sum, boost) => sum + (Number(boost.value) || 0), 0);
 	const featChecks = Object.fromEntries(owned.map((feat, index) => {
 		const boost = prereqBoost(feat.tree);
 		const others = { ...facts, bab: facts.bab + boost, careerLevel: facts.careerLevel + boost, feats: facts.feats.filter((_, other) => other !== index) };
@@ -575,7 +581,7 @@ export function deriveAgent(input) {
 			die: stepDie(dice.die, campaign.dieSteps + fromRules("actionDieStep")),
 			insight: insight("actionDice"),
 			// Lady Luck's Smile: the two highest faces explode, unless the campaign stops dice exploding (p192, p408).
-			explode: campaign.explode === "max" && rules.some((rule) => rule.kind === "effect" && rule.key === "explodeWide") ? "wide" : campaign.explode
+			explode: campaign.explode === "max" && featEffects.explodeWide ? "wide" : campaign.explode
 		},
 		crossroadsXp: crossroads.xp,
 		surprise: insight("surprise"),
@@ -608,6 +614,7 @@ export function deriveAgent(input) {
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
 		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring.
 		rules,
+		featEffects,
 		featChecks,
 		// What the agent brings to a prerequisite (module/rules/prerequisites.js), for feats not yet taken.
 		prerequisiteFacts: facts,
@@ -630,27 +637,22 @@ export function deriveAgent(input) {
  * (module/rules/feat-rules.js): each class's abilities up to its level, with
  * their legacy stage (p31) and the options picked.
  * @param {object} input deriveAgent's.
- * @param {object[]} advancement
+ * @param {object[]} classes deriveAgent's, each with its abilities held.
+ * @param {object} legacy legacyAbilities's.
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function ruleSources(input, advancement) {
-	const byClass = classLevels(advancement);
-	// A class's core ability counts only from the first base class and the first expert class taken (p30).
-	const cores = coreAbilityClasses(advancement, (id) => input.classes?.[id]?.tier);
-	const classes = Object.entries(input.classes ?? {}).map(([id, cls]) => {
-		const level = byClass.get(id) ?? 0;
-		const core = abilityKey(cls.coreAbility ?? "");
-		const abilities = abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => cores.has(id) || !core || ability.key !== core);
-		return { id, name: cls.name, level, table: cls.table ?? [], abilities };
-	});
-	const legacy = legacyAbilities(classes.map(({ name, level, table }) => ({ name, level, table })));
+function ruleSources(input, classes, legacy) {
 	return [
 		...heldFeats(input.feats ?? []),
 		...heldAbilities({
-			classes,
-			sources: Object.fromEntries(Object.entries(input.classes ?? {}).map(([id, cls]) => [id, cls.abilities ?? []])),
+			// A class's core ability counts only from the first base class and the first expert class taken (p30).
+			classes: classes.map(({ id, name, level, core, abilities }) => {
+				const coreKey = abilityKey(input.classes[id].coreAbility ?? "");
+				return { id, name, level, table: input.classes[id].table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) };
+			}),
+			sources: Object.fromEntries(Object.entries(input.classes).map(([id, cls]) => [id, cls.abilities ?? []])),
 			legacy,
-			picks: Object.fromEntries(Object.entries(input.classes ?? {}).map(([id, cls]) => [id, cls.picks ?? []]))
+			picks: Object.fromEntries(Object.entries(input.classes).map(([id, cls]) => [id, cls.picks ?? []]))
 		})
 	];
 }

@@ -291,6 +291,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const traits = new Set(system.traits ?? []);
 		const owner = actor.isOwner;
 		const button = (action, label, icon, extra = {}) => ({ action, label, icon, disabled: !owner, ...extra });
+		const usesLeft = usesLeftFor(actor);
 		const name = (key) => qualityLabel(key);
 		const combat = combatantOf(actor)?.combat;
 		const buttons = [
@@ -312,7 +313,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				ref: rule.ref, hint: `${rule.name}${system.stance === rule.ref ? ` · ${t("spycraft.featRules.inStance", { stance: rule.text })}` : ""}`
 			})),
 			...(system.rules ?? []).filter((rule) => rule.kind === "action").map((rule) => button("featAction", rule.text, "fa-solid fa-bolt", {
-				ref: rule.ref, hint: rule.name, disabled: !owner || (rule.uses ? usesLeftFor(actor)(rule) <= 0 : false)
+				ref: rule.ref, hint: rule.name, disabled: !owner || (rule.uses ? usesLeft(rule) <= 0 : false)
 			}))
 		];
 		const party = playerAgents();
