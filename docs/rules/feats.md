@@ -133,7 +133,8 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Dash's 5 × Speed Run is a quarter more than the usual 4 × (so 3¾ × in full armor).
 - Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) stays a
   reminder: a chase has one room for both sides.
-- Terrain trainings ask whether the character is in their terrain until the map can say (M22).
+- Terrain trainings read the terrain a Region or the scene names (M22). They ask whether the character is in their
+  terrain only where neither names one, the GC has turned that reading off, or the character has no token.
 
 ## Class ability readings
 

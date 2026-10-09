@@ -347,5 +347,16 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   attack.
 - Each is a world setting the GC may turn off, and the dialogs stay editable.
 
+## M23: Last map readings and NPC team checks (built; smoke-tested in Foundry)
+- An explosion's saves dialog starts each target's cover from the walls between them and the blast, and their
+  half or full action move in their last Initiative Count, toward the blast or away, from the moves their combatant
+  kept (p338, p347).
+- Special surfaces (Table 5.3, p327): a Surface select on Regions. Moves across one use its Speed, take Table 5.2's
+  −2 Initiative for each slowed movement action, and tell the mover and the GC of any check the surface calls for.
+- NPCs in the Group Check window. An NPC group's team check rolls with its own or its commander's bonus, the higher
+  if synchronized and the lower if uncoordinated, and an uncoordinated group can't make cooperative or directed
+  checks (p93, p453).
+- Two new world settings, `mapReadingBlastMoves` and `mapReadingSurfaces`.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
