@@ -681,6 +681,25 @@ export function derivedModifiers(rules, context) {
 	return totals;
 }
 
+/** The derived targets that raise a resistance, and the resistance each raises. */
+const RESISTANCE_TARGETS = Object.freeze({
+	stressResistance: "stress", subdualResistance: "subdual", coldResistance: "cold", heatResistance: "heat", fallingResistance: "falling"
+});
+
+/**
+ * Resistances with what the `derived` modifiers add to them; one that's total ("all") stays so.
+ * @param {Record<string, number|"all">} resistances
+ * @param {Record<string, number>} derivedBy As derivedModifiers gives them.
+ * @returns {Record<string, number|"all">}
+ */
+export function withRuleResistances(resistances, derivedBy) {
+	const result = { ...resistances };
+	for (const [key, type] of Object.entries(RESISTANCE_TARGETS)) {
+		if (derivedBy[key] && result[type] !== "all") result[type] = (result[type] ?? 0) + derivedBy[key];
+	}
+	return result;
+}
+
 /**
  * A damage formula with each die changed by an amount, never below 1 a die
  * (Double Jab's 2 less per die rolled, p186): "2d6 + 3" by −2 is

@@ -4,8 +4,8 @@
 <fieldset class="spycraft-feat-toggles">
 	<legend>{{localize "spycraft.featRules.toggles"}}</legend>
 	{{#each featToggles}}
-	<label class="spycraft-feat-toggles__entry" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
-		<input type="checkbox" name="featRules.{{index}}" {{checked checked}}>
+	<label class="spycraft-feat-toggles__entry">
+		<input type="checkbox" name="featRules.{{index}}">
 		<strong>{{name}}</strong>{{#if text}}: {{text}}{{/if}}{{#if value}} <span class="spycraft-muted">({{value}})</span>{{/if}}
 		{{#if left}}<span class="spycraft-tag">{{left}}</span>{{/if}}
 	</label>

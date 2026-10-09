@@ -240,6 +240,20 @@ describe("deriveNpc", () => {
 		]));
 	});
 
+	it("takes its feats' derived thresholds and resistances as an agent does (Iron Will, p176)", () => {
+		const ironWill = {
+			id: "f-iw", name: "Iron Will", grants: [],
+			rules: [
+				{ id: "stress", kind: "modifier", roll: "derived", target: "stressThreshold", value: 3 },
+				{ id: "cold", kind: "modifier", roll: "derived", target: "coldResistance", value: 2 }
+			]
+		};
+		const plain = deriveNpc(GUARD);
+		const npc = deriveNpc({ ...GUARD, featItems: [ironWill] });
+		expect(npc.stressThreshold).toBe(plain.stressThreshold + 3);
+		expect(npc.resistanceMap.cold).toBe((plain.resistanceMap.cold ?? 0) + 2);
+	});
+
 	it("never shadows a stored field", () => {
 		const npc = deriveNpc(GUARD);
 		const stored = [

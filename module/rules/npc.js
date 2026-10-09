@@ -16,7 +16,7 @@ import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
-import { derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules } from "./feat-rules.js";
+import { derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -460,11 +460,7 @@ export function deriveNpc(input) {
 	const checkBonuses = { ...effects.checkBonuses };
 	if (animal && effects.trained) checkBonuses.morale = (checkBonuses.morale ?? 0) + effects.trained;
 
-	const resistanceMap = { ...effects.resistances };
-	for (const [key, type] of [["stressResistance", "stress"], ["subdualResistance", "subdual"],
-		["coldResistance", "cold"], ["heatResistance", "heat"], ["fallingResistance", "falling"]]) {
-		if (fromRules(key) && resistanceMap[type] !== "all") resistanceMap[type] = (resistanceMap[type] ?? 0) + fromRules(key);
-	}
+	const resistanceMap = withRuleResistances(effects.resistances, derivedBy);
 	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed"));
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
@@ -546,7 +542,11 @@ export function deriveNpc(input) {
 		trainingDc: animal ? (effects.trained ? Math.max(TRAINING_DC.min, TRAINING_DC.wild - attributes.wis.value) : TRAINING_DC.wild) : null,
 		speed: conditions.speedHalf ? Math.floor(speed / 2) : speed,
 		flightSpeed: effects.flightSpeed,
-		...buildUpTracks({ stress: input.stress, subdual: input.subdual, wis: attributes.wis.value, con: attributes.con.value }),
+		// Iron Will counts Wis and Con 3 higher for the thresholds, as an agent's (p176).
+		...buildUpTracks({
+			stress: input.stress, subdual: input.subdual,
+			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
+		}),
 		conditionEffects: conditions,
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: derivedBy.sneakAttack ?? 0,

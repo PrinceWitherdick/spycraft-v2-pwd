@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
 import { actorSize } from "./grapple.js";
 import { MANEUVERS, maneuverEffects, sizeAllows, sizeModifiers } from "../rules/maneuvers.js";
-import { addStatus } from "./conditions.js";
+import { addStatusFor } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { applyDamage } from "./damage.js";
 import { combatantOf } from "./initiative.js";
@@ -73,8 +73,7 @@ async function resolveManeuver(_message, state, summary) {
 		const who = effect.to === "actor" ? actor : target;
 		if (!who) continue;
 		if (effect.status) {
-			const rounds = effect.rounds ? (await new Roll(effect.rounds).evaluate()).total : undefined;
-			await addStatus(who, effect.status, rounds ? { rounds } : {});
+			await addStatusFor(who, effect.status, effect.rounds);
 			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));
 		}
 		if (effect.damage) {

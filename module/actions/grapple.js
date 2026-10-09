@@ -230,10 +230,7 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 			continue;
 		}
 		const effect = benefitEffect(key, { strMod: winner.system.attributes.str.mod });
-		await addStatuses(winner, effect.self.add);
-		await removeStatuses(winner, effect.self.remove);
-		await addStatuses(loser, effect.opponent.add);
-		await removeStatuses(loser, effect.opponent.remove);
+		await changeStatuses(winner, loser, effect);
 		if (effect.releases) await release(winner, loser);
 		if (effect.mutes) await saveRecord(winner, { ...grappleOf(winner), muting: loser.uuid });
 		lines.push(t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName }));
@@ -251,6 +248,19 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		await postBenefitDamage({ winner, loser, winnerName, loserName, source }, { ...damage, types }, t(`spycraft.grapple.benefits.${key}`));
 	}
 	return lines;
+}
+
+/**
+ * The statuses a benefit or grapple trick gives and takes away, on the winner (`self`) and the loser (`opponent`).
+ * @param {Actor} winner
+ * @param {Actor} loser
+ * @param {{self?: {add?: string[], remove?: string[]}, opponent?: {add?: string[], remove?: string[]}}} effect
+ */
+async function changeStatuses(winner, loser, { self, opponent }) {
+	await addStatuses(winner, self?.add ?? []);
+	await removeStatuses(winner, self?.remove ?? []);
+	await addStatuses(loser, opponent?.add ?? []);
+	await removeStatuses(loser, opponent?.remove ?? []);
 }
 
 /**
@@ -284,10 +294,7 @@ async function postBenefitDamage({ winner, loser, winnerName, loserName, source 
 async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, weapon, source }) {
 	const lines = [t("spycraft.grapple.trickUsed", { name: winnerName, trick: rule.text, target: loserName })];
 	if (rule.summary) lines.push(rule.summary);
-	await addStatuses(winner, rule.self?.add ?? []);
-	await removeStatuses(winner, rule.self?.remove ?? []);
-	await addStatuses(loser, rule.opponent?.add ?? []);
-	await removeStatuses(loser, rule.opponent?.remove ?? []);
+	await changeStatuses(winner, loser, rule);
 	if (rule.releases) await release(winner, loser);
 	let dealt = 0;
 	if (rule.damage) {

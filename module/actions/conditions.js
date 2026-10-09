@@ -147,6 +147,18 @@ export async function addStatus(actor, id, options) {
 }
 
 /**
+ * Give an actor a status for the rounds a formula rolls ("1d4"), or with no end when there's none.
+ * @param {Actor} actor
+ * @param {string} id
+ * @param {string|number|null} [rounds]
+ * @returns {Promise<boolean>} Whether it was added.
+ */
+export async function addStatusFor(actor, id, rounds) {
+	const count = rounds ? (await new Roll(String(rounds)).evaluate()).total : 0;
+	return addStatus(actor, id, count ? { rounds: count } : {});
+}
+
+/**
  * Take statuses off an actor.
  * @param {Actor} actor
  * @param {string[]} ids

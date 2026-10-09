@@ -848,6 +848,21 @@ function noteChange(actor, key, data) {
 const advantageTitle = (key, count) => `${t(`spycraft.conflict.advantages.${key}`)} ×${count}`;
 
 /**
+ * What every change an information Advantage makes carries: the pieces learned, by whom, and where from.
+ * @param {object} conflict
+ * @param {string} key
+ * @param {number} count
+ * @param {string} learner The side that learns.
+ * @returns {{advantage: string, pieces: number, knowers: string[], title: string, source: string, who: string}}
+ */
+function intelBase(conflict, key, count, learner) {
+	return {
+		advantage: key, pieces: intelPieces(conflict.type, key, count), knowers: knowersOf(conflict.sides[learner]),
+		title: advantageTitle(key, count), source: conflict.name, who: sideName(conflict, learner)
+	};
+}
+
+/**
  * What an information Advantage reveals, waiting for the GC to pick the
  * facts (p372, p379–381): an organization's secrets, from the side whose
  * organization it's about to the other side. Without an organization to
@@ -859,12 +874,9 @@ const advantageTitle = (key, count) => `${t(`spycraft.conflict.advantages.${key}
  * @returns {object}
  */
 function intelChange(conflict, key, count, sourceSide) {
-	const learner = otherSide(sourceSide);
 	const organization = actorOf(conflict.sides[sourceSide].organization);
-	const pieces = intelPieces(conflict.type, key, count);
-	const title = advantageTitle(key, count);
-	const who = sideName(conflict, learner);
-	const base = { advantage: key, pieces, knowers: knowersOf(conflict.sides[learner]), title, source: conflict.name, who };
+	const base = intelBase(conflict, key, count, otherSide(sourceSide));
+	const { pieces, title, who } = base;
 	if (organization?.type !== "organization") {
 		const about = conflict.sides[sourceSide].label;
 		return change("intelNote", t("spycraft.intel.changes.note", { title, name: who, count: pieces }), {
@@ -887,13 +899,10 @@ function intelChange(conflict, key, count, sourceSide) {
  * @returns {object}
  */
 function noteIntelChange(conflict, key, count, winnerSide) {
-	const numbers = advantageNumbers(conflict.type, key, count);
-	const pieces = intelPieces(conflict.type, key, count);
-	const title = advantageTitle(key, count);
-	const who = sideName(conflict, winnerSide);
+	const base = intelBase(conflict, key, count, winnerSide);
+	const { pieces, title, who } = base;
 	return change("intelNote", t("spycraft.intel.changes.note", { title, name: who, count: pieces }), {
-		advantage: key, pieces, knowers: knowersOf(conflict.sides[winnerSide]), title, source: conflict.name, who,
-		hint: t(`spycraft.intel.note.${key}`, { ...numbers, count: pieces, from: conflict.sides[otherSide(winnerSide)].label })
+		...base, hint: t(`spycraft.intel.note.${key}`, { ...advantageNumbers(conflict.type, key, count), count: pieces, from: conflict.sides[otherSide(winnerSide)].label })
 	});
 }
 
@@ -1349,11 +1358,10 @@ function buildConflict({ type, name, sides, group = null }) {
  */
 function carryIntoHack(conflict) {
 	const { effects } = intelStore();
-	const predator = conflict.sides[sideOf(conflict, "predator")];
-	const prey = conflict.sides[sideOf(conflict, "prey")];
-	const backDoor = priorBackDoor(effects, hackParty(predator), systemKey(prey));
+	const { predator, prey, system } = hackParties(conflict);
+	const backDoor = priorBackDoor(effects, predator, system);
 	if (backDoor != null) conflict.setup.priorBackDoor = backDoor;
-	conflict.setup.silhouettes = carriedSilhouettes(effects, hackParty(prey), hackParty(predator));
+	conflict.setup.silhouettes = carriedSilhouettes(effects, prey, predator);
 }
 
 /** What a new round starts with. */

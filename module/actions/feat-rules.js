@@ -6,7 +6,7 @@ import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { matchWhen } from "../rules/feat-conditions.js";
-import { addStatus, gainConditionOn } from "./conditions.js";
+import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
 import { registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
@@ -372,8 +372,7 @@ export async function useFeatAction(actor, ref) {
 		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
 	}
 	if (rule.status) {
-		const rounds = rule.rounds ? (await new Roll(String(rule.rounds)).evaluate()).total : undefined;
-		await addStatus(actor, rule.status, rounds ? { rounds } : {});
+		await addStatusFor(actor, rule.status, rule.rounds);
 	}
 	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit.
 	let value = 0;
@@ -415,8 +414,7 @@ export async function forceHitSaves(target, onHit, damage) {
 	if (!onHit?.length || !(damage > 0)) return;
 	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
 	for (const entry of onHit.filter((rule) => rule.status)) {
-		const rounds = entry.rounds ? (await new Roll(String(entry.rounds)).evaluate()).total : 0;
-		await addStatus(target, entry.status, rounds ? { rounds } : {});
+		await addStatusFor(target, entry.status, entry.rounds);
 	}
 	const { rollSave } = await import("./save.js");
 	for (const entry of hitSaves(onHit, damage)) {

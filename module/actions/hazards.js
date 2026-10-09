@@ -420,6 +420,7 @@ async function airborneSpread(scene) {
 		const from = tokenCenter(carrier);
 		const near = tokens.filter((other) => other.actor !== carrier.actor && breathing(other.actor)
 			&& Math.hypot(tokenCenter(other).x - from.x, tokenCenter(other).y - from.y) <= reach);
+		let changed = false;
 		for (const record of airborne) {
 			const counts = {};
 			for (const other of near) {
@@ -434,9 +435,12 @@ async function airborneSpread(scene) {
 					? await exposeTo(other.actor, record.contagion, t("spycraft.area.caughtFrom", { name: carrier.name }), "inhalation") : "";
 				if (line) lines.push(line);
 			}
+			// Only a change in who's near is written.
+			if (foundry.utils.objectsEqual(record.near ?? {}, counts)) continue;
 			record.near = counts;
+			changed = true;
 		}
-		await saveHazards(carrier.actor, hazards);
+		if (changed) await saveHazards(carrier.actor, hazards);
 	}
 	return lines;
 }
@@ -1131,11 +1135,13 @@ function canBreathe(actor) {
  */
 async function startSuffocating(actor) {
 	const result = suffocation({ special: targetKind(actor) === "special", stage: "failed" });
-	if (result.vitality !== undefined) await actor.update(actor.system.healthUpdate("vitality", result.vitality));
-	if (result.status) await addStatus(actor, result.status);
 	const hazards = hazardsOf(actor);
 	hazards.breath = { ...hazards.breath, suffocating: true };
-	await saveHazards(actor, hazards);
+	await actor.update({
+		...(result.vitality !== undefined ? actor.system.healthUpdate("vitality", result.vitality) : {}),
+		[`flags.${SYSTEM_ID}.${FLAG}`]: hazards
+	});
+	if (result.status) await addStatus(actor, result.status);
 	return [t("spycraft.area.suffocates", { name: actor.name })];
 }
 

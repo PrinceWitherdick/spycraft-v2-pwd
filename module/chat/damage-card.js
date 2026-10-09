@@ -149,12 +149,13 @@ async function applyTo(message, actors, options) {
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
 	await Promise.all(hit.map(async (actor) => {
 		const dealt = hitFrom(message, state, { ...options, half: Boolean(options?.half) || savedHalf(message, actor) });
+		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
-		if (state.types.includes("acid") && (await acidOnArmor(actor, dealt.amounts.reduce((sum, amount) => sum + amount, 0)))) dealt.ignoreArmorDr = true;
+		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
 		const landed = await applyDamage(actor, dealt);
 		await afterHit(actor, dealt, landed);
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js).
-		if (landed && state.onHit?.length) await forceHitSaves(actor, state.onHit, dealt.amounts.reduce((sum, amount) => sum + amount, 0));
+		if (landed && state.onHit?.length) await forceHitSaves(actor, state.onHit, total);
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));
@@ -214,16 +215,18 @@ async function itemSaves(message) {
 	if (!form) return;
 	const damage = state.hits.reduce((sum, hit) => sum + hit.total, 0);
 	const dc = damageSaveDc(damage);
-	const lines = [];
+	const results = [];
 	for (const item of items.filter((entry) => form[`pick-${entry.id}`])) {
 		const save = await new Roll(`1d20 + ${Math.trunc(Number(form[`save-${item.id}`])) || 0}`).evaluate();
-		const failures = itemFailedSaves({ dc, result: save.total, critical: (state.criticalDice ?? 0) > 0 });
-		if (failures) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + failures });
-		const condition = item.system.condition;
-		lines.push(t(failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", {
-			name: item.name, result: save.total, dc, condition: t(`spycraft.gear.conditions.${condition}`)
-		}));
+		results.push({ item, result: save.total, failures: itemFailedSaves({ dc, result: save.total, critical: (state.criticalDice ?? 0) > 0 }) });
 	}
+	const updates = results.filter(({ failures }) => failures)
+		.map(({ item, failures }) => ({ _id: item.id, "system.failedSaves": (item.system.failedSaves ?? 0) + failures }));
+	if (updates.length) await target.updateEmbeddedDocuments("Item", updates);
+	// Each item's condition as the failures leave it.
+	const lines = results.map(({ item, result, failures }) => t(failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", {
+		name: item.name, result, dc, condition: t(`spycraft.gear.conditions.${item.system.condition}`)
+	}));
 	if (lines.length) await postCard(null, await renderCard("round-summary", { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), lines }), { mode: "gm" });
 }
 

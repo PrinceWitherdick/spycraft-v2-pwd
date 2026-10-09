@@ -38,7 +38,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
-import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, ruleEffects, sourceGrants, sourceRules } from "./feat-rules.js";
+import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -483,11 +483,7 @@ export function deriveAgent(input) {
 	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
 	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
 	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
-	const resistances = { ...protection.resistances };
-	for (const [key, type] of [["stressResistance", "stress"], ["subdualResistance", "subdual"],
-		["coldResistance", "cold"], ["heatResistance", "heat"], ["fallingResistance", "falling"]]) {
-		if (fromRules(key) && resistances[type] !== "all") resistances[type] = (resistances[type] ?? 0) + fromRules(key);
-	}
+	const resistances = withRuleResistances(protection.resistances, derivedBy);
 	const ruleInsight = (target) => insight(target) + fromRules(target);
 
 	// Prerequisites (p66, p173), against the agent as it stands now: a feat or

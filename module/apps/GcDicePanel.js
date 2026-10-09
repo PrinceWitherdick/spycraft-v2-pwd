@@ -24,6 +24,7 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { startComplexTask } from "../chat/task-card.js";
+import { TERMINAL } from "../rules/combat.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -176,7 +177,7 @@ export class GcDicePanel extends SingletonApp {
 		if (!opponent || !victim) return ui.notifications.warn(t("spycraft.combat.terminalPick"));
 		const outcome = await chooseOption({
 			title: t("spycraft.combat.terminalTitle", { name: victim.name }),
-			options: ["unconscious", "dying"].map((value) => ({ value, label: t(`spycraft.combat.terminalOutcomes.${value}`) })),
+			options: TERMINAL.outcomes.map((value) => ({ value, label: t(`spycraft.combat.terminalOutcomes.${value}`) })),
 			hint: t("spycraft.combat.terminalHint", { opponent: opponent.name })
 		});
 		if (outcome) await terminalSituation(opponent, victim, outcome);
