@@ -9,7 +9,42 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +6, CQB Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"band": [
+						"melee",
+						"cqb"
+					],
+					"weapon": {
+						"ranged": true
+					}
+				}
+			},
+			{
+				"id": "intoMelee",
+				"kind": "effect",
+				"key": "noIntoMeleePenalty",
+				"value": true,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
+			},
+			{
+				"id": "threaten",
+				"kind": "note",
+				"text": "Holding a readied ranged weapon, you may Threaten a target you haven't hurt. If the check fails, they get no +2 on their next attack on you (+1 on a critical failure)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -9,7 +9,40 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +3, Marksmanship Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "aim",
+				"kind": "effect",
+				"key": "aimBonus",
+				"value": 1
+			},
+			{
+				"id": "firearm",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 1.5,
+				"when": {
+					"weapon": {
+						"kind": "firearm"
+					},
+					"withoutFeat": "Marksmanship Supremacy"
+				}
+			},
+			{
+				"id": "hurled",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"kind": "hurled"
+					},
+					"withoutFeat": "Marksmanship Supremacy"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

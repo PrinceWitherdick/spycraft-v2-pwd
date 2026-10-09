@@ -9,7 +9,82 @@
 		"source": "Spycraft 2.0 Rulebook p190",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "note",
+				"text": "You resist 6 points of sneak attack damage."
+			},
+			{
+				"id": "guard",
+				"kind": "stance",
+				"key": "guardStance",
+				"text": "Guard Stance"
+			},
+			{
+				"id": "guardThreat",
+				"kind": "modifier",
+				"roll": "defense",
+				"field": "threat",
+				"value": 2,
+				"when": {
+					"stance": "guardStance",
+					"weapon": {
+						"kind": [
+							"hurled",
+							"melee",
+							"unarmed"
+						]
+					}
+				}
+			},
+			{
+				"id": "guardNote",
+				"kind": "note",
+				"when": {
+					"stance": "guardStance"
+				},
+				"text": "Guard Stance: no Run actions or Acrobatics/Tumble checks."
+			},
+			{
+				"id": "atemi",
+				"kind": "trick",
+				"key": "atemi",
+				"text": "Atemi",
+				"group": "unarmed"
+			},
+			{
+				"id": "atemiDamage",
+				"kind": "effect",
+				"key": "baseDamage",
+				"value": "1d6",
+				"when": {
+					"trick": "atemi"
+				}
+			},
+			{
+				"id": "atemiSubdual",
+				"kind": "effect",
+				"key": "damageTypes",
+				"value": [
+					"subdual"
+				],
+				"when": {
+					"trick": "atemi"
+				}
+			},
+			{
+				"id": "atemiNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "atemi"
+				},
+				"text": "Atemi: on a threat or critical, the target also takes 1 temporary Str, Dex or Wis damage (your choice) until the scene ends, not below half the score."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

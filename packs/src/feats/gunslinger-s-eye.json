@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "2 Ranged Combat feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sizeUp",
+				"kind": "action",
+				"key": "gunslingersEye",
+				"text": "Size up a character's ranged attack, Initiative and Ranged Combat feats",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": "@featCount.rangedCombat"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Not on the same character twice a mission. They may spend 1 action die per detail to keep it from you."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BDB +1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "guard",
+				"kind": "action",
+				"key": "duelGuard",
+				"text": "+1 dodge against every attack for 1 full round",
+				"time": "free",
+				"mark": "duelGuard",
+				"duration": "round"
+			},
+			{
+				"id": "guardDefense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"mark": "duelGuard"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Instead of the +1 against everyone, pick an opponent during your count: +2 dodge against their attacks for 1 full round. Once a round, you may make a melee attack up to 5 ft. beyond your Reach; a miss leaves you flat-footed."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

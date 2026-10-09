@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "endurance",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"when": {
+					"check": [
+						"athletics.forcedMarch",
+						"athletics.powerLifting",
+						"athletics.speedPush"
+					]
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You ignore the fatigued condition's penalties; your Table of Ouch roll is 1d10 + the damage; under revolving door you return 2d10 rounds into the next dramatic scene."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

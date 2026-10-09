@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p179",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cleave",
+				"kind": "reaction",
+				"trigger": "hit",
+				"text": "Cleave another opponent, if this knocked out or killed the target",
+				"when": {
+					"weapon": {
+						"melee": true
+					},
+					"withoutFeat": "Cleave Mastery"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

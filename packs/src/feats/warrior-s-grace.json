@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Two-Hit Combo, 2 Unarmed Combat feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "warriorsGrace",
+				"kind": "action",
+				"key": "warriorsGrace",
+				"text": "A second Two-Hit Combo final attack (its penalty becomes −4)",
+				"time": "free",
+				"mark": "warriorsGrace",
+				"duration": "round"
+			},
+			{
+				"id": "warriorsGraceAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "warriorsGrace"
+				}
+			},
+			{
+				"id": "warriorsGraceSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "warriorsGrace"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

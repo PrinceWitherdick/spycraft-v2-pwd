@@ -9,7 +9,29 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "basicCombat",
 		"prerequisites": "Career Level 12, Wolf Pack Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"flanked": true
+				}
+			},
+			{
+				"id": "sneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"flanked": true
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

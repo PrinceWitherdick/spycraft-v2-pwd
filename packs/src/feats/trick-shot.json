@@ -9,7 +9,20 @@
 		"source": "Spycraft 2.0 Rulebook p185",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Hurled)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "held",
+				"kind": "note",
+				"text": "A hit with a non-grenade hurled weapon dealing lethal damage may leave the target held instead: a half-action Athletics (Str) check against the damage frees them, one check against all such hits that round."
+			},
+			{
+				"id": "strafe",
+				"kind": "note",
+				"text": "You may Strafe with a non-grenade hurled weapon: 1 shot in all, half damage (rounded up) per hit."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

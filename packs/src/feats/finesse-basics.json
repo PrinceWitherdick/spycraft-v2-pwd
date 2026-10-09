@@ -9,7 +9,35 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "finesse",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"FIN"
+				],
+				"when": {
+					"weapon": {
+						"kind": "melee",
+						"hands": 1
+					}
+				}
+			},
+			{
+				"id": "massive",
+				"kind": "effect",
+				"key": "noMassiveFluid",
+				"value": true,
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

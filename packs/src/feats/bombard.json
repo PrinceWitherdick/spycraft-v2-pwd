@@ -9,7 +9,47 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Indirect Fire)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 2,
+				"when": {
+					"indirect": true
+				}
+			},
+			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"indirect": true
+				}
+			},
+			{
+				"id": "reduce",
+				"kind": "effect",
+				"key": "reduceDcBonus",
+				"value": 2,
+				"when": {
+					"indirect": true
+				}
+			},
+			{
+				"id": "deviation",
+				"kind": "effect",
+				"key": "deviationTwice",
+				"value": true,
+				"when": {
+					"indirect": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

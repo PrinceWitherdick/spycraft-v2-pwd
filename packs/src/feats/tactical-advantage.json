@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "Tactics 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "For numerical advantage, you and each teammate count as 2 characters (this doesn't stack). Joint Actions you take part in are 10 easier, and you may lead one as a half action."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -9,7 +9,47 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Handgun)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "burst",
+				"kind": "effect",
+				"key": "burstMode",
+				"value": true,
+				"when": {
+					"weapon": {
+						"category": [
+							"serviceRevolver",
+							"backupRevolver",
+							"huntingRevolver"
+						]
+					}
+				}
+			},
+			{
+				"id": "intimidate",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 4,
+				"when": {
+					"skill": "intimidate",
+					"armed": [
+						"serviceRevolver",
+						"backupRevolver",
+						"huntingRevolver"
+					],
+					"ask": true
+				},
+				"text": "Your readied revolver holds just 1 shot"
+			},
+			{
+				"id": "reload",
+				"kind": "note",
+				"text": "Once a round, fully reloading a revolver costs you only a free action."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

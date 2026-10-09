@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "Career Level 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "final",
+				"kind": "action",
+				"key": "contempt",
+				"text": "A free final attack on a standard character",
+				"time": "free",
+				"uses": {
+					"per": "combat",
+					"max": "@startingDice"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Once a round. Make it with the attack dialog's Final Attack (a feat or ability)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

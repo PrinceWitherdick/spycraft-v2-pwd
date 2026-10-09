@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "basicCombat",
 		"prerequisites": "BAB +9, Two-Weapon Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "twoWeaponMore",
+				"kind": "action",
+				"key": "twoWeaponMore",
+				"text": "A second final attack (Two-Weapon Basics' penalty becomes −4)",
+				"time": "free",
+				"mark": "twoWeaponMore",
+				"duration": "round"
+			},
+			{
+				"id": "twoWeaponMoreAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "twoWeaponMore"
+				}
+			},
+			{
+				"id": "twoWeaponMoreSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "twoWeaponMore"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

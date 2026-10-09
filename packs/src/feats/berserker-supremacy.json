@@ -9,7 +9,42 @@
 		"source": "Spycraft 2.0 Rulebook p186",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Berserker Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "rage",
+				"kind": "action",
+				"key": "rage",
+				"text": "Fly into a berserker rage",
+				"time": "free",
+				"status": "enraged",
+				"rounds": "4d4+4",
+				"mark": "berserk",
+				"duration": "combat",
+				"uses": {
+					"per": "session",
+					"max": "@startingDice",
+					"pool": "berserkerRage"
+				}
+			},
+			{
+				"id": "frenzy",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 4,
+				"when": {
+					"mark": "berserk",
+					"ask": true
+				},
+				"text": "Resisting becoming frenzied while raging"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Ending a rage is a free action, and afterward you're fatigued rather than exhausted."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

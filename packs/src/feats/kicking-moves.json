@@ -9,7 +9,103 @@
 		"source": "Spycraft 2.0 Rulebook p188",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "backFlip",
+				"kind": "trick",
+				"key": "backFlip",
+				"text": "Back Flip",
+				"group": "unarmed",
+				"actions": [
+					"standardAttack",
+					"kick"
+				]
+			},
+			{
+				"id": "backFlipMiss",
+				"kind": "effect",
+				"key": "missFlatFooted",
+				"value": true,
+				"when": {
+					"trick": "backFlip"
+				}
+			},
+			{
+				"id": "backFlipNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "backFlip"
+				},
+				"text": "Back Flip: on a hit, you may shift 5 ft. and gain +1 dodge for 1 full round."
+			},
+			{
+				"id": "guillotineKick",
+				"kind": "trick",
+				"key": "guillotineKick",
+				"text": "Guillotine Kick",
+				"group": "unarmed",
+				"actions": [
+					"kick"
+				]
+			},
+			{
+				"id": "guillotineKickAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -4,
+				"when": {
+					"trick": "guillotineKick"
+				}
+			},
+			{
+				"id": "guillotineKickThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"trick": "guillotineKick"
+				}
+			},
+			{
+				"id": "guillotineKickSave",
+				"kind": "onHit",
+				"when": {
+					"trick": "guillotineKick"
+				},
+				"save": {
+					"key": "fortitude",
+					"dc": "10 + @damage",
+					"condition": "reeling"
+				},
+				"text": "Guillotine Kick: Fortitude save or reeling"
+			},
+			{
+				"id": "powerKick",
+				"kind": "trick",
+				"key": "powerKick",
+				"text": "Power Kick",
+				"group": "unarmed",
+				"actions": [
+					"kick"
+				]
+			},
+			{
+				"id": "powerKickQualities",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"AP (2)",
+					"TKD"
+				],
+				"when": {
+					"trick": "powerKick"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

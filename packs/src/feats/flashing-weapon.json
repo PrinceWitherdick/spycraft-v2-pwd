@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +12, Darting Weapon, 2 Melee Combat feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "flashingWeapon",
+				"kind": "action",
+				"key": "flashingWeapon",
+				"text": "A second Darting Weapon final attack (its penalty becomes −4)",
+				"time": "free",
+				"mark": "flashingWeapon",
+				"duration": "round"
+			},
+			{
+				"id": "flashingWeaponAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "flashingWeapon"
+				}
+			},
+			{
+				"id": "flashingWeaponSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "flashingWeapon"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

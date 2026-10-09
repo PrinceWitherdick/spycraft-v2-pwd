@@ -9,7 +9,24 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "basicCombat",
 		"prerequisites": "Career Level 6, Wolf Pack Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"flanked": true
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "An adjacent opponent is flanked whenever you and a teammate are both adjacent to them."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

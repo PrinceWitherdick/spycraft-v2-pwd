@@ -9,7 +9,32 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cover",
+				"kind": "effect",
+				"key": "coverStep",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
+			},
+			{
+				"id": "size",
+				"kind": "effect",
+				"key": "halveSizeDefense",
+				"value": true,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

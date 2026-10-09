@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "meleeCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "clobber",
+				"kind": "trick",
+				"key": "clobber",
+				"text": "Clobber",
+				"group": "grapple"
+			},
+			{
+				"id": "clobberNote",
+				"kind": "note",
+				"text": "Clobber: holding a readied melee weapon, an Athletics (Str) check at −2 (1-handed) or −4 (2-handed) deals your unarmed damage, then the weapon's (again with Darting Weapon, and again with Flashing Weapon), each with takedown. Move the target to an adjacent square; the grapple ends and you make no more attacks on them this round."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

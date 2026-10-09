@@ -9,7 +9,68 @@
 		"source": "Spycraft 2.0 Rulebook p190",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Vital Points Basics, Vital Points Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "barTheGates",
+				"kind": "trick",
+				"key": "barTheGates",
+				"text": "Bar the Gates",
+				"group": "unarmed"
+			},
+			{
+				"id": "barTheGatesSave",
+				"kind": "onHit",
+				"when": {
+					"trick": "barTheGates"
+				},
+				"save": {
+					"key": "fortitude",
+					"dc": "10 + @damage",
+					"condition": "paralyzed",
+					"rounds": "1d4"
+				},
+				"text": "Bar the Gates: Fortitude save or paralyzed for 1d4 rounds"
+			},
+			{
+				"id": "blackPalm",
+				"kind": "trick",
+				"key": "blackPalm",
+				"text": "Black Palm",
+				"group": "unarmed"
+			},
+			{
+				"id": "blackPalmError",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": 2,
+				"when": {
+					"trick": "blackPalm"
+				}
+			},
+			{
+				"id": "blackPalmNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "blackPalm"
+				},
+				"text": "Black Palm: on a hit, spend 1 action die to poison the target (1d2 Con at once, DC 20; drained 1 level after 12 hours, DC 20). One Black Palm at a time; they're immune until healed."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

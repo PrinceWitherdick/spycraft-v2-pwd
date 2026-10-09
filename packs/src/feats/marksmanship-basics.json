@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "reflex",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "reflex",
+				"value": 3,
+				"when": {
+					"status": "braced"
+				}
+			},
+			{
+				"id": "brace",
+				"kind": "note",
+				"text": "Aiming lets you Brace too, as a free action, and you can Brace with nothing to brace against."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

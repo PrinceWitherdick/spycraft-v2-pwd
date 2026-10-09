@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "Containment Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Every opponent you can see has its Speed halved (rounded up to 5 ft.). Only while your side outnumbers the opposition 2 to 1 or more."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

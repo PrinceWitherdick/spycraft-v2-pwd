@@ -9,7 +9,63 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "draw",
+				"kind": "note",
+				"text": "You draw knives as a free action, and every knife you carry is readied."
+			},
+			{
+				"id": "circlingStance",
+				"kind": "stance",
+				"key": "circlingStance",
+				"text": "Circling Stance"
+			},
+			{
+				"id": "circling",
+				"kind": "effect",
+				"key": "halveDodge",
+				"value": true,
+				"when": {
+					"stance": "circlingStance",
+					"weapon": {
+						"melee": true
+					},
+					"ask": true
+				},
+				"text": "Circling Stance: a square next to you is empty"
+			},
+			{
+				"id": "circlingNote",
+				"kind": "note",
+				"when": {
+					"stance": "circlingStance"
+				},
+				"text": "Circling Stance: after the attack you shift to an empty adjacent square of your choice."
+			},
+			{
+				"id": "betweenTheRibs",
+				"kind": "trick",
+				"key": "betweenTheRibs",
+				"text": "Between the Ribs",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "betweenTheRibsSneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"trick": "betweenTheRibs",
+					"weapon": {
+						"sub": "KN"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

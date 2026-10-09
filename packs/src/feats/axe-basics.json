@@ -9,7 +9,116 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "ap",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"AP (2)"
+				],
+				"when": {
+					"weapon": {
+						"sub": "AX"
+					}
+				}
+			},
+			{
+				"id": "trip",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"action": "trip",
+					"armed": "AX"
+				}
+			},
+			{
+				"id": "disarm",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"action": "disarm",
+					"weapon": {
+						"sub": "AX"
+					}
+				}
+			},
+			{
+				"id": "menacingStance",
+				"kind": "stance",
+				"key": "menacingStance",
+				"text": "Menacing Stance"
+			},
+			{
+				"id": "menacing",
+				"kind": "effect",
+				"key": "followUpDamage",
+				"value": {
+					"formula": "2",
+					"types": [
+						"stress"
+					]
+				},
+				"when": {
+					"stance": "menacingStance",
+					"weapon": {
+						"melee": true
+					}
+				}
+			},
+			{
+				"id": "chop",
+				"kind": "trick",
+				"key": "chop",
+				"text": "Chop!",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "chopAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 3,
+				"when": {
+					"trick": "chop",
+					"weapon": {
+						"sub": "AX"
+					}
+				}
+			},
+			{
+				"id": "chopDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 3,
+				"when": {
+					"trick": "chop",
+					"weapon": {
+						"sub": "AX"
+					}
+				}
+			},
+			{
+				"id": "chopTakedown",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"TKD"
+				],
+				"when": {
+					"trick": "chop",
+					"weapon": {
+						"sub": "AX"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

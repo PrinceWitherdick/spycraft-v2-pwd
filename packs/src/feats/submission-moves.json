@@ -9,7 +9,51 @@
 		"source": "Spycraft 2.0 Rulebook p190",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "boneGrind",
+				"kind": "trick",
+				"key": "boneGrind",
+				"text": "Bone Grind",
+				"group": "grapple",
+				"needs": "opponentHeld",
+				"summary": "Bone Grind: 1 temporary Str or Dex damage (your choice), not below half the score."
+			},
+			{
+				"id": "jointLock",
+				"kind": "trick",
+				"key": "jointLock",
+				"text": "Joint Lock",
+				"group": "grapple",
+				"needs": "opponentHeld",
+				"summary": "Joint Lock: the opponent takes −4 on skill checks to escape."
+			},
+			{
+				"id": "reversal",
+				"kind": "trick",
+				"key": "reversal",
+				"text": "Reversal",
+				"group": "grapple",
+				"needs": "selfPinned",
+				"self": {
+					"add": [
+						"held"
+					],
+					"remove": [
+						"pinned"
+					]
+				},
+				"opponent": {
+					"add": [
+						"pinned"
+					],
+					"remove": []
+				},
+				"summary": "Reversal: you're held instead of pinned, and your opponent is pinned."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

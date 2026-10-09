@@ -580,6 +580,20 @@ describe("fixated on its source (p343)", () => {
 	});
 });
 
+describe("feats' Burst and Autofire variants (p182)", () => {
+	it("Two-Shot Burst uses 1 extra shot and lands at most 2 hits", () => {
+		expect(shotsUsed({ trick: "twoShotBurst" })).toBe(2);
+		expect(hitsFor({ margin: 12, trick: "twoShotBurst" })).toBe(2);
+		expect(hitsFor({ margin: 3, trick: "twoShotBurst" })).toBe(1);
+	});
+
+	it("Autofire Supremacy lands a hit per 3 points, and its Strafe steps +1", () => {
+		expect(hitsFor({ margin: 9, action: "autofire", volleys: 5 })).toBe(3);
+		expect(hitsFor({ margin: 9, action: "autofire", volleys: 5, autofireStep: 3 })).toBe(4);
+		expect(strafeHits(20, [{ square: 3, defense: 10 }], { step: 1 })[0].dc).toBe(13);
+	});
+});
+
 describe("self-guided weapons and adjusted fire (p302)", () => {
 	it("reads a weapon's guidance from its guided quality", () => {
 		expect(selfGuidance([{ code: "GUI", param: "GPS" }])).toBe("gps");

@@ -9,7 +9,50 @@
 		"source": "Spycraft 2.0 Rulebook p185",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Handgun)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "damage",
+				"kind": "effect",
+				"key": "baseDamage",
+				"value": "1d10+2",
+				"when": {
+					"weapon": {
+						"proficiency": "handgun"
+					},
+					"ask": true
+				},
+				"text": "Deal 1d10+2 in place of the pistol's damage"
+			},
+			{
+				"id": "cheapShot",
+				"kind": "effect",
+				"key": "cheapShotPenalty",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "handgun"
+					}
+				}
+			},
+			{
+				"id": "cheapShotSafe",
+				"kind": "effect",
+				"key": "cheapShotSafe",
+				"value": true,
+				"when": {
+					"weapon": {
+						"proficiency": "handgun"
+					}
+				}
+			},
+			{
+				"id": "request",
+				"kind": "note",
+				"text": "A pistol or pistol ammunition comes with twice the shots when you request it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

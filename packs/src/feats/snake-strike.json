@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "BAB +6, Quick Draw",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"limit": true,
+				"text": "As a free action, once per opponent a combat, draw a weapon you haven't used yet this combat and Feint; if the Feint succeeds, your next hit with it on that opponent this round deals 1 sneak attack die."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

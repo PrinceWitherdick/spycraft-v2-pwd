@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "rangedCombat",
 		"prerequisites": "Dex 13",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "aimed",
+				"kind": "tradeoff",
+				"text": "Bullseye: penalty for damage",
+				"max": "@mod.dex + 2",
+				"damage": 1,
+				"missFlatFooted": true,
+				"when": {
+					"weapon": {
+						"ranged": true
+					},
+					"action": "standardAttack",
+					"trick": "none"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

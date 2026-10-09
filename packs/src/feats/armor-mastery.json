@@ -9,7 +9,151 @@
 		"source": "Spycraft 2.0 Rulebook p174",
 		"tree": "basicCombat",
 		"prerequisites": "BDB +3, Armor Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "partialDr",
+				"option": "partial",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 1,
+				"when": {
+					"armor": "P",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "partialDefense",
+				"option": "partial",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorDefense",
+				"value": 2,
+				"when": {
+					"armor": "P",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "partialAcp",
+				"option": "partial",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 1,
+				"when": {
+					"armor": "P",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "moderateDr",
+				"option": "moderate",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 1,
+				"when": {
+					"armor": "M",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "moderateAcp",
+				"option": "moderate",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 2,
+				"when": {
+					"armor": "M",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "moderateSpeed",
+				"option": "moderate",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorSpeed",
+				"value": 5,
+				"when": {
+					"armor": "M",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "fullMelee",
+				"option": "full",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 2,
+				"when": {
+					"armor": "F",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "fullRanged",
+				"option": "full",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 2,
+				"when": {
+					"armor": "F",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "fullAcp",
+				"option": "full",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 1,
+				"when": {
+					"armor": "F",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armor": [
+						"P",
+						"M",
+						"F"
+					]
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Armor Basics covers this armor type too. The +1 Defense counts only in the types you've chosen; nobody may Coup de Grace you unless you're helpless."
+			}
+		],
+		"options": [
+			{
+				"key": "partial",
+				"label": "Partial armor"
+			},
+			{
+				"key": "moderate",
+				"label": "Moderate armor"
+			},
+			{
+				"key": "full",
+				"label": "Full armor"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

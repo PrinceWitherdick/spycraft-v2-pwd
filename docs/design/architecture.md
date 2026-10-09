@@ -1615,6 +1615,29 @@ a choice (`spycraft.warnings.featChoice`) and lists each feat's notes under it.
 **Pack tests.** Every grant and rule must pass `ruleProblems`. `AUTOMATED_TREES` and `AUTOMATED_CLASSES` list
 what has been written so far: each entry in them needs at least one grant or rule, and a feat whose text says
 "per session", "Pick 1" or "take this feat more than once" needs uses, options or `repeatable`.
+`tests/rules/feats/<tree>.test.js` spot-check each tree's entries through `sourceRules` (`feat-data.js` loads them).
+
+**The combat feats (M16).** Basic, Ranged, Melee and Unarmed Combat are written. What they added:
+- Weapons in conditions: `weapon` matches the attack's weapon by `kind`, `category`, `sub` (its type code: AX axe,
+  SW sword, HG hand grenade…), `proficiency`, `hands`, `quality` and `noQuality`. `armed` asks what the character
+  carries (`armedWith`, a carried weapon counting as readied), by any of those keys or a whole `weapon` object;
+  the derivations pass it too, so Defense can depend on it (Dueling Mastery). `indirect` reads an indirect attack.
+- Effects: `burstMode` and `bounceMode` (a weapon that may Burst or Bounce), `shotScale` (shots used, rounded up,
+  and the Autofire and Strafe limits stretched to match), `oneHandPenalty`, `autofireStep`, `strafeStep`,
+  `cqbRange` (the character's own CQB Range), `saveDcBonus` (the hit's Damage and Fortitude saves),
+  `reduceDcBonus` (its blast's Reflex save), `deviationTwice` (the attacker keeps either roll),
+  `unarmedDamage`, `damageTypes` and `damageScale`. Booleans, lists and objects pass `resolveValue` unchanged.
+  The attack dialog works out the weapon's effects before it opens (`earlyEffects`), for the choices it offers.
+- `sourceRules` drops a rule whose `when.withoutFeat` names a feat held, and strips that condition from the
+  rest: a greater feat replaces a lesser one's numbers, ranges and actions everywhere (Berserker Mastery's rage).
+- `uses.pool`: rules in one pool share their count (`useKey`), as every Berserker feat's rages do.
+- A stance's `speedMax` stops players' token moves past it in combat (`moveLimit`). A trick's `time` is what
+  the attack costs (Chop!'s full action). An `onHit` with `on: "threat"` lands only on a threat or critical, and
+  its `status` may last `rounds`. A target's `defense` rules with `field: "threat"` shrink the attacker's threat
+  range as an Anticipate does (Guard Stance). Reactions read the card's weapon, action and trick (`featWeapon`).
+- Grapple tricks (`group: "grapple"`) join the grapple benefits when the winner's standing meets their `needs`
+  (`benefitNeedsMet`), and `useGrappleTrick` applies their statuses, damage (unarmed or the weapon's, `times`
+  over, in their own types) and save, posting their `summary` for the rest.
 
 ## Complex Tasks (M12)
 

@@ -9,7 +9,79 @@
 		"source": "Spycraft 2.0 Rulebook p187",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Boxing Basics, Boxing Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "con",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "con",
+				"value": 1
+			},
+			{
+				"id": "drivingPunch",
+				"kind": "trick",
+				"key": "drivingPunch",
+				"text": "Driving Punch",
+				"group": "unarmed",
+				"time": "full"
+			},
+			{
+				"id": "drivingPunchThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 2,
+				"when": {
+					"trick": "drivingPunch"
+				}
+			},
+			{
+				"id": "drivingPunchMiss",
+				"kind": "effect",
+				"key": "missFlatFooted",
+				"value": true,
+				"when": {
+					"trick": "drivingPunch"
+				}
+			},
+			{
+				"id": "drivingPunchNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "drivingPunch"
+				},
+				"text": "Driving Punch: first move up to your Speed, 10 ft. of it toward the target."
+			},
+			{
+				"id": "turningPunch",
+				"kind": "trick",
+				"key": "turningPunch",
+				"text": "Turning Punch",
+				"group": "unarmed",
+				"time": "full"
+			},
+			{
+				"id": "turningPunchTriple",
+				"kind": "effect",
+				"key": "damageScale",
+				"value": 3,
+				"when": {
+					"trick": "turningPunch"
+				}
+			},
+			{
+				"id": "turningPunchNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "turningPunch"
+				},
+				"text": "Turning Punch: the target's dodge bonus counts twice against this attack."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

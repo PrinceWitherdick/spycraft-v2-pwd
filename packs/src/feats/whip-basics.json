@@ -9,7 +9,85 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Blunt)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "jump",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"check": "acrobatics.jump",
+					"armed": "WP"
+				}
+			},
+			{
+				"id": "trip",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "trip",
+					"armed": "WP"
+				}
+			},
+			{
+				"id": "intenseStance",
+				"kind": "stance",
+				"key": "intenseStance",
+				"text": "Intense Stance"
+			},
+			{
+				"id": "intenseAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 2,
+				"when": {
+					"stance": "intenseStance",
+					"weapon": {
+						"melee": true
+					},
+					"ask": true
+				},
+				"text": "Intense Stance: you made no attack checks the last full round"
+			},
+			{
+				"id": "intenseDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 2,
+				"when": {
+					"stance": "intenseStance",
+					"weapon": {
+						"melee": true
+					},
+					"ask": true
+				},
+				"text": "Intense Stance: you made no attack checks the last full round"
+			},
+			{
+				"id": "entwine",
+				"kind": "trick",
+				"key": "entwine",
+				"text": "Entwine",
+				"group": "melee"
+			},
+			{
+				"id": "entwineHeld",
+				"kind": "onHit",
+				"status": "held",
+				"when": {
+					"trick": "entwine",
+					"weapon": {
+						"sub": "WP"
+					}
+				},
+				"text": "Entwine: held until they escape, you let go, or you move more than 10 ft. away; each round's end you may move them to an empty square next to them"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

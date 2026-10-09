@@ -9,7 +9,60 @@
 		"source": "Spycraft 2.0 Rulebook p187",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "initiative",
+				"kind": "modifier",
+				"roll": "initiative",
+				"value": 2
+			},
+			{
+				"id": "coiled",
+				"kind": "stance",
+				"key": "coiledStance",
+				"text": "Coiled Stance"
+			},
+			{
+				"id": "coiledAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 2,
+				"when": {
+					"stance": "coiledStance",
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"ask": true
+				},
+				"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
+			},
+			{
+				"id": "coiledStep",
+				"kind": "note",
+				"when": {
+					"stance": "coiledStance"
+				},
+				"text": "Coiled Stance: you may take a second bonus 5-ft. step each round."
+			},
+			{
+				"id": "headButt",
+				"kind": "trick",
+				"key": "headButt",
+				"text": "Head Butt",
+				"group": "grapple",
+				"needs": "opponentHeld",
+				"damage": {
+					"from": "unarmed",
+					"times": 2,
+					"types": [
+						"flash"
+					]
+				},
+				"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

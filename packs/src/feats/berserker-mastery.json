@@ -9,7 +9,58 @@
 		"source": "Spycraft 2.0 Rulebook p185",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +6, Berserker Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "rage",
+				"kind": "action",
+				"key": "rage",
+				"text": "Fly into a berserker rage",
+				"time": "free",
+				"status": "enraged",
+				"rounds": "3d4+3",
+				"mark": "berserk",
+				"duration": "combat",
+				"uses": {
+					"per": "session",
+					"max": "@startingDice",
+					"pool": "berserkerRage"
+				},
+				"when": {
+					"withoutFeat": [
+						"Berserker Supremacy"
+					]
+				}
+			},
+			{
+				"id": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "str",
+				"value": 5,
+				"when": {
+					"status": "enraged",
+					"mark": "berserk"
+				}
+			},
+			{
+				"id": "con",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "con",
+				"value": 5,
+				"when": {
+					"status": "enraged",
+					"mark": "berserk"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "While raging, you count as armed with a deadly weapon for Intimidate checks."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

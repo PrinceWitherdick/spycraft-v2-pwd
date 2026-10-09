@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +6, Finesse Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

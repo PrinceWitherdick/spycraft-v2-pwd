@@ -9,7 +9,49 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "step",
+				"kind": "note",
+				"text": "After hitting with a 1-handed sword without finesse, you may move to the empty square on the opponent's far side. A finesse weapon in hand loses you all of this feat."
+			},
+			{
+				"id": "unbeatableStance",
+				"kind": "stance",
+				"key": "unbeatableStance",
+				"text": "Unbeatable Stance"
+			},
+			{
+				"id": "unbeatable",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "morale",
+				"value": 1,
+				"when": {
+					"stance": "unbeatableStance",
+					"ask": true
+				},
+				"text": "Unbeatable Stance: your melee weapons have damaged this opponent this combat"
+			},
+			{
+				"id": "impale",
+				"kind": "trick",
+				"key": "impale",
+				"text": "Impale",
+				"group": "melee"
+			},
+			{
+				"id": "impaleNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "impale"
+				},
+				"text": "Impale: +1 damage for every 2 points your result beats Defense."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

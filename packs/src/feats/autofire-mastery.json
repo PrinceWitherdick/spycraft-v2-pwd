@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +3, Autofire Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "burst",
+				"kind": "effect",
+				"key": "burstNoError",
+				"value": true
+			},
+			{
+				"id": "teammates",
+				"kind": "note",
+				"text": "Once a round per opponent, when your ranged attack hits them, your teammates gain +2 on ranged attacks against them for 1 full round."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

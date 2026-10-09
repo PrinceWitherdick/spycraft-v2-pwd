@@ -9,7 +9,48 @@
 		"source": "Spycraft 2.0 Rulebook p187",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Dirty Fighting Basics, Dirty Fighting Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "curbStomp",
+				"kind": "trick",
+				"key": "curbStomp",
+				"text": "Curb Stomp",
+				"group": "unarmed",
+				"actions": [
+					"coupDeGrace"
+				]
+			},
+			{
+				"id": "curbStompNote",
+				"kind": "note",
+				"text": "Curb Stomp: you may Coup de Grace unarmed, against a target who's only sprawled."
+			},
+			{
+				"id": "workTheHead",
+				"kind": "trick",
+				"key": "workTheHead",
+				"text": "Work the Head",
+				"group": "grapple",
+				"needs": "opponentPinned",
+				"damage": {
+					"from": "unarmed",
+					"times": 2
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

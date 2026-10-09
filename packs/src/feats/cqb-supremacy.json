@@ -9,7 +9,40 @@
 		"source": "Spycraft 2.0 Rulebook p183",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +12, CQB Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cover",
+				"kind": "effect",
+				"key": "coverStep",
+				"value": 1,
+				"when": {
+					"band": [
+						"melee",
+						"cqb"
+					],
+					"weapon": {
+						"ranged": true
+					},
+					"withoutFeat": "Sharpshooter Basics"
+				}
+			},
+			{
+				"id": "initiative",
+				"kind": "modifier",
+				"roll": "initiative",
+				"value": 5,
+				"when": {
+					"armed": "ranged"
+				}
+			},
+			{
+				"id": "threaten",
+				"kind": "note",
+				"text": "When a Threaten you make with a readied ranged weapon fails, you may take 1 final attack on its target at once."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

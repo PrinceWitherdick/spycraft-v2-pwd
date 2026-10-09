@@ -291,6 +291,17 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - Bull Rush, Feint, Taunt, Threaten, Tire and Trip as opposed-check contests from the Fluid Initiative
   window; a proficiency forte's +1 with attacks (p30).
 
+## M16: Combat feats (built; smoke-tested in Foundry)
+- Basic, Ranged, Melee and Unarmed Combat written as data: 132 feats, each tree spot-checked in
+  `tests/rules/feats/`.
+- Weapon conditions by type code, proficiency, hands and quality, and by what the character carries.
+- Two-Shot Burst; Autofire Supremacy's hits and Strafe step; Burst and Bounce for more weapons; fewer shots a
+  volley; one-handed fire; a character's own CQB Range; harder Damage, Fortitude and blast Reflex saves;
+  deviation rolled twice; Martial Arts' unarmed damage.
+- Greater feats replace lesser ones' rules; shared use pools; stances that limit movement; tricks that take a
+  full action or land only on a threat; Guard Stance's cut to attackers' threat ranges.
+- Grapple tricks among the grapple benefits.
+
 ## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
 - Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
 - Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits

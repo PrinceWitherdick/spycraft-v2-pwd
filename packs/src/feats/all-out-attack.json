@@ -9,7 +9,23 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "meleeCombat",
 		"prerequisites": "Str 13",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "allOut",
+				"kind": "tradeoff",
+				"text": "All-Out Attack: penalty for double damage",
+				"max": "@mod.str + 2",
+				"damage": 2,
+				"missFlatFooted": true,
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

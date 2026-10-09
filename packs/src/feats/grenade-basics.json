@@ -9,7 +9,52 @@
 		"source": "Spycraft 2.0 Rulebook p183",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Hurled)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "rangeAdd",
+				"value": 5,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"HG",
+							"MG"
+						]
+					}
+				}
+			},
+			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": -2,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"HG",
+							"MG"
+						]
+					}
+				}
+			},
+			{
+				"id": "bounce",
+				"kind": "effect",
+				"key": "bouncePenalty",
+				"value": 2
+			},
+			{
+				"id": "request",
+				"kind": "note",
+				"text": "Whenever you request grenades, you get 1 more."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

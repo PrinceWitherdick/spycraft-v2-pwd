@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "improvised",
+				"kind": "effect",
+				"key": "noImprovisedPenalty",
+				"value": true
+			},
+			{
+				"id": "find",
+				"kind": "note",
+				"text": "+3 on Gear checks to find an improvised weapon."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

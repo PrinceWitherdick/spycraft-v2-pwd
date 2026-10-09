@@ -9,7 +9,41 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Wrestling Basics, Wrestling Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "str",
+				"value": 1
+			},
+			{
+				"id": "doubleHurl",
+				"kind": "trick",
+				"key": "doubleHurl",
+				"text": "Double Hurl",
+				"group": "unarmed",
+				"actions": [
+					"trip"
+				]
+			},
+			{
+				"id": "doubleHurlNote",
+				"kind": "note",
+				"text": "Double Hurl: a successful Trip also deals twice your unarmed damage, plus as much flash and bang damage."
+			},
+			{
+				"id": "backBreaker",
+				"kind": "trick",
+				"key": "backBreaker",
+				"text": "Back Breaker",
+				"group": "grapple",
+				"needs": "opponentPinned",
+				"summary": "Back Breaker (a free action): a Coup de Grace against the opponent you're pinning."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

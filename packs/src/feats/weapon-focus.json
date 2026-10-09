@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p178",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "forte",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"proficiency": "@pick"
+					}
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Build, Modify and Repair checks on weapons of this proficiency are 10 easier (DC 5 at least)."
+			}
+		],
+		"pickKind": "proficiency",
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

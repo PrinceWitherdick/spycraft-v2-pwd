@@ -9,7 +9,57 @@
 		"source": "Spycraft 2.0 Rulebook p188",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "kick",
+				"kind": "effect",
+				"key": "noKickFluid",
+				"value": true
+			},
+			{
+				"id": "shifting",
+				"kind": "stance",
+				"key": "shiftingStance",
+				"text": "Shifting Stance"
+			},
+			{
+				"id": "shiftingDodge",
+				"kind": "effect",
+				"key": "halveDodge",
+				"value": true,
+				"when": {
+					"stance": "shiftingStance",
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "shiftingNote",
+				"kind": "note",
+				"when": {
+					"stance": "shiftingStance"
+				},
+				"text": "Shifting Stance: on an unarmed threat or critical, you may move to the empty square on the opponent's far side."
+			},
+			{
+				"id": "sweep",
+				"kind": "trick",
+				"key": "sweep",
+				"text": "Sweep",
+				"group": "unarmed",
+				"actions": [
+					"trip"
+				]
+			},
+			{
+				"id": "sweepNote",
+				"kind": "note",
+				"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

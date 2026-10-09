@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +15, Sharpshooter Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"ranged": true
+					},
+					"aimed": true
+				}
+			},
+			{
+				"id": "critical",
+				"kind": "effect",
+				"key": "critCost",
+				"value": -1,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

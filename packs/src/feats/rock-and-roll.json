@@ -9,7 +9,52 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Rifle) or Proficiency (Tactical)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "shots",
+				"kind": "effect",
+				"key": "shotScale",
+				"value": 0.6666666666666666,
+				"when": {
+					"action": [
+						"autofire",
+						"strafe"
+					]
+				}
+			},
+			{
+				"id": "rifle",
+				"kind": "effect",
+				"key": "oneHandPenalty",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "rifle"
+					}
+				}
+			},
+			{
+				"id": "machineGun",
+				"kind": "effect",
+				"key": "oneHandPenalty",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"category": [
+							"gpmg",
+							"hmg"
+						]
+					}
+				}
+			},
+			{
+				"id": "request",
+				"kind": "note",
+				"text": "A weapon capable of Autofire, or its ammunition, comes with twice the shots when you request it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

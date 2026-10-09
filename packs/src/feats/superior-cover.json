@@ -9,7 +9,66 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "BDB +3, Battle Hardened",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cover",
+				"kind": "action",
+				"key": "superiorCover",
+				"text": "Hunker down behind your cover",
+				"time": "free",
+				"mark": "superiorCover",
+				"duration": "round",
+				"input": {
+					"max": 4,
+					"text": "Your cover's Reflex bonus"
+				}
+			},
+			{
+				"id": "attack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "superiorCover"
+				}
+			},
+			{
+				"id": "skill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "superiorCover"
+				}
+			},
+			{
+				"id": "drMelee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": "@markValue.superiorCover",
+				"when": {
+					"mark": "superiorCover"
+				}
+			},
+			{
+				"id": "drRanged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": "@markValue.superiorCover",
+				"when": {
+					"mark": "superiorCover"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "The DR ends early if you lose the cover."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

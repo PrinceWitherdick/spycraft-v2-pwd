@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +3, Improvised Weapon Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "find",
+				"kind": "action",
+				"key": "findImprovised",
+				"text": "Look for an improvised weapon without spending an action die",
+				"time": "free",
+				"uses": {
+					"per": "combat",
+					"max": 1
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "When you find an improvised weapon, you pick its type, and it lies in a square next to you."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

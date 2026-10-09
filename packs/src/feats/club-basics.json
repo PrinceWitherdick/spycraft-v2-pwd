@@ -9,7 +9,93 @@
 		"source": "Spycraft 2.0 Rulebook p179",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Blunt)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "convert",
+				"kind": "effect",
+				"key": "freeConvert",
+				"value": true,
+				"when": {
+					"weapon": {
+						"sub": "CL"
+					}
+				}
+			},
+			{
+				"id": "improvised",
+				"kind": "effect",
+				"key": "noImprovisedPenalty",
+				"value": true,
+				"when": {
+					"weapon": {
+						"melee": true
+					},
+					"ask": true
+				},
+				"text": "The improvised weapon is a club"
+			},
+			{
+				"id": "furiousStance",
+				"kind": "stance",
+				"key": "furiousStance",
+				"text": "Furious Stance"
+			},
+			{
+				"id": "furious",
+				"kind": "note",
+				"when": {
+					"stance": "furiousStance"
+				},
+				"text": "Furious Stance: at the end of each round, raise your Initiative Count by the melee attacks you made that round."
+			},
+			{
+				"id": "outOfThePark",
+				"kind": "trick",
+				"key": "outOfThePark",
+				"text": "Out of the Park",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "outOfTheParkAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 2,
+				"when": {
+					"trick": "outOfThePark",
+					"weapon": {
+						"sub": "CL"
+					}
+				}
+			},
+			{
+				"id": "outOfTheParkDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 2,
+				"when": {
+					"trick": "outOfThePark",
+					"weapon": {
+						"sub": "CL"
+					}
+				}
+			},
+			{
+				"id": "outOfTheParkThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 2,
+				"when": {
+					"trick": "outOfThePark",
+					"weapon": {
+						"sub": "CL"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

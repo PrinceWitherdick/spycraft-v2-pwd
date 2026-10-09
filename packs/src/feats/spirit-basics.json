@@ -9,7 +9,79 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "absorb",
+				"kind": "action",
+				"key": "spiritAbsorb",
+				"text": "Take your base attack bonus off one source's lethal damage",
+				"time": "free",
+				"uses": {
+					"per": "combat",
+					"max": 1
+				}
+			},
+			{
+				"id": "rooted",
+				"kind": "stance",
+				"key": "rootedStance",
+				"text": "Rooted Stance",
+				"speedMax": 0
+			},
+			{
+				"id": "rootedFortitude",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "fortitude",
+				"value": 1,
+				"when": {
+					"stance": "rootedStance"
+				}
+			},
+			{
+				"id": "rootedReflex",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "reflex",
+				"value": 1,
+				"when": {
+					"stance": "rootedStance"
+				}
+			},
+			{
+				"id": "rootedWill",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "will",
+				"value": 1,
+				"when": {
+					"stance": "rootedStance"
+				}
+			},
+			{
+				"id": "forced",
+				"kind": "note",
+				"text": "Being moved against your will, as by a Bull Rush, doesn't end this feat's benefits."
+			},
+			{
+				"id": "palmStrike",
+				"kind": "trick",
+				"key": "palmStrike",
+				"text": "Palm Strike",
+				"group": "unarmed"
+			},
+			{
+				"id": "palmStrikeNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "palmStrike"
+				},
+				"text": "Palm Strike: a hit pushes the target 5 ft. away (1d4 subdual instead if blocked)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

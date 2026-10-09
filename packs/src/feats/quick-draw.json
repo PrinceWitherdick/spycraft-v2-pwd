@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Up to twice a round, a Draw, Holster or Pick Up Weapon or a Reload costs you only a free action."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

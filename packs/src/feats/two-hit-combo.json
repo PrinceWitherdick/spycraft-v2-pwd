@@ -9,7 +9,42 @@
 		"source": "Spycraft 2.0 Rulebook p190",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3, 1 Unarmed Combat feat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "twoHitCombo",
+				"kind": "action",
+				"key": "twoHitCombo",
+				"text": "An unarmed final attack as your count begins",
+				"time": "free",
+				"mark": "twoHitCombo",
+				"duration": "round"
+			},
+			{
+				"id": "twoHitComboAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "twoHitCombo"
+				}
+			},
+			{
+				"id": "twoHitComboSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "twoHitCombo"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

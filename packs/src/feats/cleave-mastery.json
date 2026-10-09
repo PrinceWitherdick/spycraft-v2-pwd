@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p179",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +6, Cleave Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cleave",
+				"kind": "reaction",
+				"trigger": "hit",
+				"text": "Cleave another opponent, if this knocked out or killed the target",
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			},
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"melee": true
+					},
+					"targetSpecial": false
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

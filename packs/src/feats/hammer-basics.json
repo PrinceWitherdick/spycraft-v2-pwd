@@ -9,7 +9,80 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Blunt)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "ap",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"AP (2)"
+				],
+				"when": {
+					"weapon": {
+						"sub": "HM"
+					}
+				}
+			},
+			{
+				"id": "intimidate",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"skill": "intimidate",
+					"armed": "HM"
+				}
+			},
+			{
+				"id": "drivingStance",
+				"kind": "stance",
+				"key": "drivingStance",
+				"text": "Driving Stance"
+			},
+			{
+				"id": "driving",
+				"kind": "note",
+				"when": {
+					"stance": "drivingStance"
+				},
+				"text": "Driving Stance: each melee hit pushes the opponent 5 ft. away (1d4 subdual instead if blocked), and you may follow 5 ft."
+			},
+			{
+				"id": "crush",
+				"kind": "trick",
+				"key": "crush",
+				"text": "Crush!",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "crushAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 2,
+				"when": {
+					"trick": "crush",
+					"weapon": {
+						"sub": "HM"
+					}
+				}
+			},
+			{
+				"id": "crushDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 5,
+				"when": {
+					"trick": "crush",
+					"weapon": {
+						"sub": "HM"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

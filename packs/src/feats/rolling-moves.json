@@ -9,7 +9,70 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "circle",
+				"kind": "trick",
+				"key": "circle",
+				"text": "Circle",
+				"group": "unarmed",
+				"actions": [
+					"standardAttack",
+					"kick"
+				]
+			},
+			{
+				"id": "circleNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "circle"
+				},
+				"text": "Circle: on a hit, you may move to any empty square next to the target."
+			},
+			{
+				"id": "leap",
+				"kind": "trick",
+				"key": "leap",
+				"text": "Leap",
+				"group": "unarmed",
+				"actions": [
+					"standardAttack",
+					"kick"
+				]
+			},
+			{
+				"id": "leapNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "leap"
+				},
+				"text": "Leap: first move up to your Speed, passing freely by and through opponents' squares."
+			},
+			{
+				"id": "sway",
+				"kind": "trick",
+				"key": "sway",
+				"text": "Sway",
+				"group": "unarmed",
+				"actions": [
+					"standardAttack",
+					"kick"
+				]
+			},
+			{
+				"id": "swayNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "sway"
+				},
+				"text": "Sway: on a hit, +1 dodge against the target's attacks for 1 full round."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

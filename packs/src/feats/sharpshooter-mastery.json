@@ -9,7 +9,29 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +9, Sharpshooter Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"ranged": true
+					},
+					"braced": true
+				}
+			},
+			{
+				"id": "calledShot",
+				"kind": "effect",
+				"key": "calledShotPenalty",
+				"value": 3
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

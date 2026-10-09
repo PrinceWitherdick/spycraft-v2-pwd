@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BDB +2, Dueling Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armed": "melee"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "An adjacent opponent who attacks you and misses lowers their Initiative Count by 2. You keep an unarmed combat stance's benefits while attacking with a melee weapon."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -9,7 +9,304 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "Career Level 15, Martial Arts, 2 Unarmed Combat feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "damage",
+				"kind": "effect",
+				"key": "unarmedDamage",
+				"value": "2d6",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 3,
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "strAttack",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "strDamage",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "strDefense",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.str"
+			},
+			{
+				"id": "strInitiative",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.str"
+			},
+			{
+				"id": "dexAttack",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.dex",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "dexDamage",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.dex",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "dexDefense",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.dex"
+			},
+			{
+				"id": "dexInitiative",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.dex"
+			},
+			{
+				"id": "conAttack",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.con",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "conDamage",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.con",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "conDefense",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.con"
+			},
+			{
+				"id": "conInitiative",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.con"
+			},
+			{
+				"id": "intAttack",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.int",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "intDamage",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.int",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "intDefense",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.int"
+			},
+			{
+				"id": "intInitiative",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.int"
+			},
+			{
+				"id": "wisAttack",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.wis",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "wisDamage",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.wis",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "wisDefense",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.wis"
+			},
+			{
+				"id": "wisInitiative",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.wis"
+			},
+			{
+				"id": "chaAttack",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.cha",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "chaDamage",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.cha",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				}
+			},
+			{
+				"id": "chaDefense",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.cha"
+			},
+			{
+				"id": "chaInitiative",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.cha"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Choose the same attribute you chose for Martial Arts."
+			}
+		],
+		"options": [
+			{
+				"key": "str",
+				"label": "Strength"
+			},
+			{
+				"key": "dex",
+				"label": "Dexterity"
+			},
+			{
+				"key": "con",
+				"label": "Constitution"
+			},
+			{
+				"key": "int",
+				"label": "Intelligence"
+			},
+			{
+				"key": "wis",
+				"label": "Wisdom"
+			},
+			{
+				"key": "cha",
+				"label": "Charisma"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

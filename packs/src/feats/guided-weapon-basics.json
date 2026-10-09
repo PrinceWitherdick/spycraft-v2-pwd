@@ -9,7 +9,49 @@
 		"source": "Spycraft 2.0 Rulebook p183",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Guided)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "guided"
+					}
+				}
+			},
+			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"weapon": {
+						"proficiency": "guided"
+					}
+				}
+			},
+			{
+				"id": "deviation",
+				"kind": "effect",
+				"key": "deviationTwice",
+				"value": true,
+				"when": {
+					"weapon": {
+						"proficiency": "guided"
+					}
+				}
+			},
+			{
+				"id": "request",
+				"kind": "note",
+				"text": "A guided weapon or its ammunition you request comes with twice the shots."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

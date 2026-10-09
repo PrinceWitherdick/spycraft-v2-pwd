@@ -9,7 +9,56 @@
 		"source": "Spycraft 2.0 Rulebook p190",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cheapShot",
+				"kind": "note",
+				"text": "A Cheap Shot on a successful unarmed attack doubles the penalties it gives the target."
+			},
+			{
+				"id": "prone",
+				"kind": "stance",
+				"key": "proneStance",
+				"text": "Prone Stance"
+			},
+			{
+				"id": "proneGrapple",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 1,
+				"when": {
+					"stance": "proneStance",
+					"action": "grapple"
+				}
+			},
+			{
+				"id": "proneNote",
+				"kind": "note",
+				"when": {
+					"stance": "proneStance"
+				},
+				"text": "Prone Stance: no attack penalty for being prone; whatever would sprawl you leaves you prone instead, and going prone keeps the stance."
+			},
+			{
+				"id": "snap",
+				"kind": "trick",
+				"key": "snap",
+				"text": "Snap!",
+				"group": "grapple",
+				"needs": "opponentPinned",
+				"damage": {
+					"from": "unarmed"
+				},
+				"save": {
+					"key": "fortitude",
+					"dc": "10 + @damage/2",
+					"consequence": "featCondition"
+				},
+				"summary": "Snap!: on a failed Fortitude save (DC 10 + half the damage), a limb of your choice breaks (a broken limb critical injury)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

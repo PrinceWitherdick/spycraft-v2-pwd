@@ -9,7 +9,33 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +12, Finesse Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			},
+			{
+				"id": "critical",
+				"kind": "effect",
+				"key": "critCost",
+				"value": -1,
+				"when": {
+					"weapon": {
+						"melee": true
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

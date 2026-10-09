@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "Tac-Squad Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Once a round, Suppressive Fire costs you only a half action. Only while your side outnumbers the opposition 2 to 1 or more."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

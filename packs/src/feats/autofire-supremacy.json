@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p182",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +9, Autofire Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "autofire",
+				"kind": "effect",
+				"key": "autofireStep",
+				"value": 3
+			},
+			{
+				"id": "strafe",
+				"kind": "effect",
+				"key": "strafeStep",
+				"value": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

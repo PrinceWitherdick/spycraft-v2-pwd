@@ -9,7 +9,45 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Rolling Basics, Rolling Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "speed",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "speed",
+				"value": 10
+			},
+			{
+				"id": "stickyFingers",
+				"kind": "note",
+				"text": "Sticky Fingers (trick): your Total Defense also gives you DR 5/— against every adjacent opponent."
+			},
+			{
+				"id": "stickyFingersTrick",
+				"kind": "trick",
+				"key": "stickyFingers",
+				"text": "Sticky Fingers",
+				"group": "unarmed",
+				"actions": []
+			},
+			{
+				"id": "torpedo",
+				"kind": "trick",
+				"key": "torpedo",
+				"text": "Torpedo",
+				"group": "unarmed",
+				"actions": [
+					"bullRush"
+				]
+			},
+			{
+				"id": "torpedoNote",
+				"kind": "note",
+				"text": "Torpedo: Bull Rush as a full action with +2 on the Athletics (Str) check; success also deals twice your unarmed damage."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -9,7 +9,133 @@
 		"source": "Spycraft 2.0 Rulebook p174",
 		"tree": "basicCombat",
 		"prerequisites": "BDB +6, Armor Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "partialDr",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 1,
+				"when": {
+					"armor": "P"
+				}
+			},
+			{
+				"id": "partialDefense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorDefense",
+				"value": 2,
+				"when": {
+					"armor": "P"
+				}
+			},
+			{
+				"id": "partialAcp",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 1,
+				"when": {
+					"armor": "P"
+				}
+			},
+			{
+				"id": "moderateDr",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 1,
+				"when": {
+					"armor": "M"
+				}
+			},
+			{
+				"id": "moderateAcp",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 2,
+				"when": {
+					"armor": "M"
+				}
+			},
+			{
+				"id": "moderateSpeed",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorSpeed",
+				"value": 5,
+				"when": {
+					"armor": "M"
+				}
+			},
+			{
+				"id": "fullMelee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 2,
+				"when": {
+					"armor": "F"
+				}
+			},
+			{
+				"id": "fullRanged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 2,
+				"when": {
+					"armor": "F"
+				}
+			},
+			{
+				"id": "fullAcp",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "armorAcp",
+				"value": 1,
+				"when": {
+					"armor": "F"
+				}
+			},
+			{
+				"id": "drMelee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 1,
+				"when": {
+					"armor": [
+						"P",
+						"M",
+						"F"
+					]
+				}
+			},
+			{
+				"id": "drRanged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 1,
+				"when": {
+					"armor": [
+						"P",
+						"M",
+						"F"
+					]
+				}
+			},
+			{
+				"id": "sneak",
+				"kind": "note",
+				"text": "While armored, you take no sneak attack damage."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

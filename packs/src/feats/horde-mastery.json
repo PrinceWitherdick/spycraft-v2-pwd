@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "Horde Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You and your teammates may each Pummel once a round as a half action, with +1 morale on Grapple skill checks. Only while your side outnumbers the opposition 2 to 1 or more."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

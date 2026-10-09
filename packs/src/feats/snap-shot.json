@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "snap",
+				"kind": "reaction",
+				"trigger": "hit",
+				"text": "Snap shot at another opponent, if this knocked out or killed the target",
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

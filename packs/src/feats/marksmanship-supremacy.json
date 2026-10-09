@@ -9,7 +9,38 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +6, Marksmanship Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cqb",
+				"kind": "effect",
+				"key": "cqbRange",
+				"value": 60
+			},
+			{
+				"id": "firearm",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"kind": "firearm"
+					}
+				}
+			},
+			{
+				"id": "hurled",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 3,
+				"when": {
+					"weapon": {
+						"kind": "hurled"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

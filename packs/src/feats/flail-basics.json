@@ -9,7 +9,76 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Blunt)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cheapShot",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"trick": "cheapShot",
+					"weapon": {
+						"sub": "FL"
+					}
+				}
+			},
+			{
+				"id": "feint",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "feint",
+					"armed": "FL"
+				}
+			},
+			{
+				"id": "punishingStance",
+				"kind": "stance",
+				"key": "punishingStance",
+				"text": "Punishing Stance"
+			},
+			{
+				"id": "punishing",
+				"kind": "effect",
+				"key": "followUpDamage",
+				"value": {
+					"formula": "2",
+					"types": [
+						"subdual"
+					]
+				},
+				"when": {
+					"stance": "punishingStance",
+					"weapon": {
+						"melee": true
+					}
+				}
+			},
+			{
+				"id": "doubleTwirl",
+				"kind": "trick",
+				"key": "doubleTwirl",
+				"text": "Double Twirl",
+				"group": "melee"
+			},
+			{
+				"id": "doubleTwirlAgain",
+				"kind": "reaction",
+				"trigger": "miss",
+				"text": "Double Twirl: a final attack on the same opponent (not after an error)",
+				"when": {
+					"trick": "doubleTwirl",
+					"weapon": {
+						"sub": "FL"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

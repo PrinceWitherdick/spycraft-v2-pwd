@@ -9,7 +9,62 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armed": "PA"
+				}
+			},
+			{
+				"id": "reach",
+				"kind": "effect",
+				"key": "noReachPenalty",
+				"value": true,
+				"when": {
+					"weapon": {
+						"sub": "PA"
+					}
+				}
+			},
+			{
+				"id": "strikingStance",
+				"kind": "stance",
+				"key": "strikingStance",
+				"text": "Striking Stance",
+				"speedMax": 5
+			},
+			{
+				"id": "striking",
+				"kind": "note",
+				"when": {
+					"stance": "strikingStance"
+				},
+				"text": "Striking Stance: once a round, when an opponent moves next to you, you may make 1 final melee attack on them."
+			},
+			{
+				"id": "fend",
+				"kind": "trick",
+				"key": "fend",
+				"text": "Fend",
+				"group": "melee"
+			},
+			{
+				"id": "fendNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "fend"
+				},
+				"text": "Fend: after the attack, hit or miss, you may move 5 ft."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

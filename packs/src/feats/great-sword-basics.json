@@ -9,7 +9,105 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "defense",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"melee": true
+					},
+					"armed": {
+						"sub": "SW",
+						"hands": 2
+					}
+				}
+			},
+			{
+				"id": "trip",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "trip",
+					"armed": {
+						"sub": "SW",
+						"hands": 2
+					},
+					"ask": true
+				},
+				"text": "You're resisting the Trip"
+			},
+			{
+				"id": "powerStance",
+				"kind": "stance",
+				"key": "powerStance",
+				"text": "Power Stance",
+				"speedMax": 10
+			},
+			{
+				"id": "power",
+				"kind": "note",
+				"when": {
+					"stance": "powerStance"
+				},
+				"text": "Power Stance: your Initiative Count rises by your Strength score."
+			},
+			{
+				"id": "hack",
+				"kind": "trick",
+				"key": "hack",
+				"text": "Hack!",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "hackAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 1,
+				"when": {
+					"trick": "hack",
+					"weapon": {
+						"sub": "SW",
+						"hands": 2
+					}
+				}
+			},
+			{
+				"id": "hackDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 4,
+				"when": {
+					"trick": "hack",
+					"weapon": {
+						"sub": "SW",
+						"hands": 2
+					}
+				}
+			},
+			{
+				"id": "hackThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"trick": "hack",
+					"weapon": {
+						"sub": "SW",
+						"hands": 2
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

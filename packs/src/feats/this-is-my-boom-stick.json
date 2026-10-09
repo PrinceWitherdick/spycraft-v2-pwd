@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p185",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Shotgun)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "saves",
+				"kind": "effect",
+				"key": "saveDcBonus",
+				"value": 4,
+				"when": {
+					"weapon": {
+						"proficiency": "shotgun"
+					}
+				}
+			},
+			{
+				"id": "oneHand",
+				"kind": "effect",
+				"key": "oneHandPenalty",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "shotgun"
+					}
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A readied shotgun works as a heavy club in melee. Each shotgun hit pushes the opponent 5 ft. back, or deals 1d4 subdual if the square is blocked."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

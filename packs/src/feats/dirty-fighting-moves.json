@@ -9,7 +9,80 @@
 		"source": "Spycraft 2.0 Rulebook p187",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "eyeGouge",
+				"kind": "trick",
+				"key": "eyeGouge",
+				"text": "Eye Gouge",
+				"group": "unarmed"
+			},
+			{
+				"id": "eyeGougeSave",
+				"kind": "onHit",
+				"when": {
+					"trick": "eyeGouge"
+				},
+				"save": {
+					"key": "reflex",
+					"dc": "10 + @damage",
+					"condition": "blinded",
+					"rounds": "1d4"
+				},
+				"text": "Eye Gouge: Reflex save or blinded for 1d4 rounds"
+			},
+			{
+				"id": "mudInYourEye",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"when": {
+					"action": "feint",
+					"ask": true
+				},
+				"limit": true,
+				"text": "Mud in Your Eye (once per opponent a combat)"
+			},
+			{
+				"id": "rabbitPunch",
+				"kind": "trick",
+				"key": "rabbitPunch",
+				"text": "Rabbit Punch",
+				"group": "unarmed"
+			},
+			{
+				"id": "rabbitPunchAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -4,
+				"when": {
+					"trick": "rabbitPunch"
+				}
+			},
+			{
+				"id": "rabbitPunchThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"trick": "rabbitPunch"
+				}
+			},
+			{
+				"id": "rabbitPunchNausea",
+				"kind": "onHit",
+				"on": "threat",
+				"when": {
+					"trick": "rabbitPunch"
+				},
+				"status": "nauseated",
+				"rounds": "1",
+				"text": "Rabbit Punch: nauseated for 1 round"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

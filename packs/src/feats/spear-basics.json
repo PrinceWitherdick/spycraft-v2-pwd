@@ -9,7 +9,93 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "rush",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": [
+						"bullRush",
+						"trip"
+					],
+					"armed": "SP"
+				}
+			},
+			{
+				"id": "grippingStance",
+				"kind": "stance",
+				"key": "grippingStance",
+				"text": "Gripping Stance"
+			},
+			{
+				"id": "gripping",
+				"kind": "effect",
+				"key": "oneHandPenalty",
+				"value": 2,
+				"when": {
+					"stance": "grippingStance"
+				}
+			},
+			{
+				"id": "spearCharge",
+				"kind": "trick",
+				"key": "spearCharge",
+				"text": "Spear Charge",
+				"group": "melee",
+				"time": "full"
+			},
+			{
+				"id": "spearChargeAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"trick": "spearCharge",
+					"weapon": {
+						"sub": "SP"
+					}
+				}
+			},
+			{
+				"id": "spearChargeDamage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 3,
+				"when": {
+					"trick": "spearCharge",
+					"weapon": {
+						"sub": "SP"
+					}
+				}
+			},
+			{
+				"id": "spearChargeThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 3,
+				"when": {
+					"trick": "spearCharge",
+					"weapon": {
+						"sub": "SP"
+					}
+				}
+			},
+			{
+				"id": "spearChargeNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "spearCharge"
+				},
+				"text": "Spear Charge: first move up to your Speed, 10 ft. of it toward the target."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

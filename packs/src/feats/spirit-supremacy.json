@@ -9,7 +9,49 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +12, Spirit Basics, Spirit Moves",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "wis",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "wis",
+				"value": 1
+			},
+			{
+				"id": "handOfGod",
+				"kind": "trick",
+				"key": "handOfGod",
+				"text": "Hand of God",
+				"group": "unarmed",
+				"actions": []
+			},
+			{
+				"id": "handOfGodNote",
+				"kind": "note",
+				"text": "Hand of God: under Total Defense, once a round, an adjacent opponent who misses you takes that attack's damage."
+			},
+			{
+				"id": "shadowWalk",
+				"kind": "trick",
+				"key": "shadowWalk",
+				"text": "Shadow Walk",
+				"group": "unarmed",
+				"actions": [
+					"pummel"
+				]
+			},
+			{
+				"id": "shadowWalkNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "shadowWalk"
+				},
+				"text": "Shadow Walk: before the Pummel, move up to your Speed, passing freely by and through opponents' squares."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -9,7 +9,218 @@
 		"source": "Spycraft 2.0 Rulebook p188",
 		"tree": "unarmedCombat",
 		"prerequisites": "Career Level 6, Proficiency (Unarmed), 1 Unarmed Combat feat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "damage",
+				"kind": "effect",
+				"key": "unarmedDamage",
+				"value": "1d6",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "strDefense",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@mod.str - @mod.dex",
+				"when": {
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "strInitiative",
+				"option": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "initiative",
+				"value": "@mod.str - @mod.dex",
+				"when": {
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "dexAttack",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.dex - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "dexDamage",
+				"option": "dex",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.dex - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "conAttack",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.con - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "conDamage",
+				"option": "con",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.con - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "intAttack",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.int - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "intDamage",
+				"option": "int",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.int - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "wisAttack",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.wis - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "wisDamage",
+				"option": "wis",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.wis - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "chaAttack",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "@mod.cha - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "chaDamage",
+				"option": "cha",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": "@mod.cha - @mod.str",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					},
+					"withoutFeat": "Master's Art"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You always count as armed with a deadly weapon for Intimidate checks."
+			}
+		],
+		"options": [
+			{
+				"key": "str",
+				"label": "Strength"
+			},
+			{
+				"key": "dex",
+				"label": "Dexterity"
+			},
+			{
+				"key": "con",
+				"label": "Constitution"
+			},
+			{
+				"key": "int",
+				"label": "Intelligence"
+			},
+			{
+				"key": "wis",
+				"label": "Wisdom"
+			},
+			{
+				"key": "cha",
+				"label": "Charisma"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -9,7 +9,45 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Hurled)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "burst",
+				"kind": "effect",
+				"key": "burstMode",
+				"value": true,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
+			},
+			{
+				"id": "stash",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 4,
+				"when": {
+					"check": [
+						"stashItemPerson",
+						"stashItemScenery"
+					],
+					"ask": true
+				},
+				"text": "Stashing a hurled weapon without a blast increment"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Hurled weapons without a blast increment are always readied and drawn as a free action, and may lay down Cover Fire and Suppressive Fire."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

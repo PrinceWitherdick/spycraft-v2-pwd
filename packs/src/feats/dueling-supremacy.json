@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BDB +4, Dueling Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 2
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Each hit with a melee weapon raises your Initiative Count by 1."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

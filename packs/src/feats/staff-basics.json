@@ -9,7 +9,54 @@
 		"source": "Spycraft 2.0 Rulebook p181",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Exotic Blunt)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "jump",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 3,
+				"when": {
+					"check": "acrobatics.jump",
+					"armed": "ST"
+				}
+			},
+			{
+				"id": "whirlingStance",
+				"kind": "stance",
+				"key": "whirlingStance",
+				"text": "Whirling Stance"
+			},
+			{
+				"id": "whirling",
+				"kind": "note",
+				"when": {
+					"stance": "whirlingStance"
+				},
+				"text": "Whirling Stance: characters of a lower career level than yours can't flank you."
+			},
+			{
+				"id": "threadTheNeedle",
+				"kind": "trick",
+				"key": "threadTheNeedle",
+				"text": "Thread the Needle",
+				"group": "melee"
+			},
+			{
+				"id": "threadTheNeedleHeld",
+				"kind": "onHit",
+				"status": "held",
+				"when": {
+					"trick": "threadTheNeedle",
+					"weapon": {
+						"sub": "ST"
+					}
+				},
+				"text": "Thread the Needle: held until they escape, you let go, or you move more than 5 ft. away"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

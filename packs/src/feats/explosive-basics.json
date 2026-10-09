@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "Proficiency (Explosives)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": -2,
+				"when": {
+					"weapon": {
+						"kind": "explosive"
+					}
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Mines and explosives you place are 4 harder to find and 2 harder to save against."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

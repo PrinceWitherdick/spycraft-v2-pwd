@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p184",
 		"tree": "rangedCombat",
 		"prerequisites": "BAB +12, Follow-Up Shot, 2 Ranged Combat feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "hailOfFire",
+				"kind": "action",
+				"key": "hailOfFire",
+				"text": "A second Follow-Up Shot final attack (its penalty becomes −4)",
+				"time": "free",
+				"mark": "hailOfFire",
+				"duration": "round"
+			},
+			{
+				"id": "hailOfFireAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "hailOfFire"
+				}
+			},
+			{
+				"id": "hailOfFireSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "hailOfFire"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

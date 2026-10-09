@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "BDB +1, Combat Mobility",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "run",
+				"kind": "effect",
+				"key": "runFooting",
+				"value": true
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "With a Standard Move or Run you may lower your Initiative Count by 2 for a +2 dodge bonus for 1 full round."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

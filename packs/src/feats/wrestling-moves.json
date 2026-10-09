@@ -9,7 +9,75 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "clothesline",
+				"kind": "trick",
+				"key": "clothesline",
+				"text": "Clothesline",
+				"group": "unarmed"
+			},
+			{
+				"id": "clotheslineTakedown",
+				"kind": "effect",
+				"key": "addQualities",
+				"value": [
+					"TKD"
+				],
+				"when": {
+					"trick": "clothesline"
+				}
+			},
+			{
+				"id": "clotheslineNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "clothesline"
+				},
+				"text": "Clothesline: the takedown's Fortitude save DC is 4 higher."
+			},
+			{
+				"id": "hipToss",
+				"kind": "trick",
+				"key": "hipToss",
+				"text": "Hip Toss",
+				"group": "unarmed",
+				"actions": [
+					"trip"
+				]
+			},
+			{
+				"id": "hipTossNote",
+				"kind": "note",
+				"text": "Hip Toss: a successful Trip also deals your unarmed damage, and a Fortitude save (DC 10 + the damage) or fatigued for 1d4 rounds."
+			},
+			{
+				"id": "fling",
+				"kind": "trick",
+				"key": "fling",
+				"text": "Fling",
+				"group": "grapple",
+				"needs": "holding",
+				"damage": {
+					"from": "unarmed",
+					"times": 2
+				},
+				"opponent": {
+					"add": [
+						"sprawled"
+					],
+					"remove": [
+						"held",
+						"pinned"
+					]
+				},
+				"releases": true,
+				"summary": "Fling (only as your first benefit in a grapple): throw them into an empty square up to 15 ft. away."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

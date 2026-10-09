@@ -83,3 +83,30 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Toughness adds the base Fortitude bonus, which counts Great Fortitude's +3 (both raise the "base" bonus).
 - Armor Basics brings armor's penalties toward 0, never past it. Its Defense, check and Speed penalties are the
   armor's together with the load's, since the sheet keeps only the worse of each (p220).
+- "While holding a readied weapon" reads as carrying one: the system doesn't track which weapon is in hand. A
+  roll that has a weapon (an attack, the Defense against one) reads that weapon instead.
+- A greater feat that "replaces" a lesser one's benefit removes the lesser one's rule outright (Marksmanship
+  Supremacy's ranges, Berserker Mastery's rage and +5, Martial Arts' damage under Master's Art).
+- CQB Supremacy's and Sharpshooter Basics' "cover counts as ¼ less" don't add up: with both, cover drops one step.
+- Cleave and Snap Shot are offered on every hit with the right weapon; the player judges whether the hit
+  knocked the target out or killed it.
+- Two-Shot Burst is fired in Single-Shot mode for recoil. Rock and Roll!'s 2-shot volleys use ⅔ of the shots,
+  and its "volleys up to half the shots left" is the usual limit on half again as many shots.
+- This… is my Boom Stick! raises the DC of every Damage save and Fortitude save the shotgun's hit calls for:
+  takedown, massive damage and the subdual threshold included.
+- Bombard's and Guided Weapon Basics' "roll deviation twice" rolls both and lets the attacker keep either.
+- Dueling Basics' +1 dodge against everyone is an action from the sheet; its +2 against one opponent stays a
+  reminder, since a Defense doesn't know whom the character picked.
+- Martial Arts' attribute works as the difference: another attribute's modifier minus Strength's on unarmed
+  attacks and damage, or Strength's minus Dexterity's on Defense and Initiative. Master's Art asks for the same
+  attribute again and adds it on top.
+- Attribute increases from feats (Boxing, Kicking, Spirit and Wrestling Supremacy) raise the score as a rage
+  does, so they don't change skill points already spent.
+- Every Berserker feat's rages come from one count per session (the starting action dice).
+- Grapple tricks are picked in place of a grapple benefit (p178). Those the system can't carry out post their
+  text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker);
+  Clobber and Tighten the Noose stay reminders.
+- Margin-based damage (Impale, One-Two), pushes and shifts, and tricks on Trip, Bull Rush, Threaten and Pummel
+  (which are contests, not attacks) stay reminders on the card or the sheet.
+- Stances that limit movement stop a player's token at their limit in combat: Side and Stalking 20 ft., Power
+  10 ft., Striking 5 ft., Rooted not at all.

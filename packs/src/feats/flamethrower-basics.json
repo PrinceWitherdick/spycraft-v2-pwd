@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p183",
 		"tree": "rangedCombat",
 		"prerequisites": "Proficiency (Tactical)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "shots",
+				"kind": "effect",
+				"key": "shotScale",
+				"value": 0.5,
+				"when": {
+					"weapon": {
+						"category": "flamethrower"
+					}
+				}
+			},
+			{
+				"id": "bounce",
+				"kind": "effect",
+				"key": "bounceMode",
+				"value": true,
+				"when": {
+					"weapon": {
+						"category": "flamethrower"
+					}
+				}
+			},
+			{
+				"id": "imprecise",
+				"kind": "note",
+				"text": "Your flamethrower attacks ignore the imprecise quality."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

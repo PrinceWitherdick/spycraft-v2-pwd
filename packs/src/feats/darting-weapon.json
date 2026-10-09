@@ -9,7 +9,42 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "BAB +3, 1 Melee Combat feat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "dartingWeapon",
+				"kind": "action",
+				"key": "dartingWeapon",
+				"text": "A melee or hurled final attack as your count begins",
+				"time": "free",
+				"mark": "dartingWeapon",
+				"duration": "round"
+			},
+			{
+				"id": "dartingWeaponAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"mark": "dartingWeapon"
+				}
+			},
+			{
+				"id": "dartingWeaponSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -2,
+				"when": {
+					"mark": "dartingWeapon"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

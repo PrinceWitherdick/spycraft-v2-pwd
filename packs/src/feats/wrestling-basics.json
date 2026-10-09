@@ -9,7 +9,69 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "unarmedCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "defense",
+				"value": 1,
+				"when": {
+					"band": "melee"
+				}
+			},
+			{
+				"id": "open",
+				"kind": "stance",
+				"key": "openStance",
+				"text": "Open Stance"
+			},
+			{
+				"id": "openNote",
+				"kind": "note",
+				"when": {
+					"stance": "openStance"
+				},
+				"text": "Open Stance: once a round, when an opponent within your Reach misses you, pull them into your square and Grapple or Trip them as a free action. No Run actions."
+			},
+			{
+				"id": "brush",
+				"kind": "trick",
+				"key": "brush",
+				"text": "Brush",
+				"group": "unarmed"
+			},
+			{
+				"id": "brushDamage",
+				"kind": "effect",
+				"key": "baseDamage",
+				"value": "1d6",
+				"when": {
+					"trick": "brush"
+				}
+			},
+			{
+				"id": "brushSubdual",
+				"kind": "effect",
+				"key": "damageTypes",
+				"value": [
+					"subdual"
+				],
+				"when": {
+					"trick": "brush"
+				}
+			},
+			{
+				"id": "brushNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "brush"
+				},
+				"text": "Brush: the target's Initiative Count drops by the subdual damage dealt."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

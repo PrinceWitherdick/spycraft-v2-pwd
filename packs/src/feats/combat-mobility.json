@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p174",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may take Standard Moves away from adjacent opponents. A Standard Move with Total Defense covers twice your Speed, and a Run may turn up to your Dex modifier times (at least once), 90° at most."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -9,7 +9,89 @@
 		"source": "Spycraft 2.0 Rulebook p180",
 		"tree": "meleeCombat",
 		"prerequisites": "Proficiency (Edged)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "feint",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "feint",
+					"armed": {
+						"sub": "SW",
+						"hands": 1,
+						"quality": "FIN"
+					}
+				}
+			},
+			{
+				"id": "disarm",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "disarm",
+					"weapon": {
+						"sub": "SW",
+						"hands": 1,
+						"quality": "FIN"
+					}
+				}
+			},
+			{
+				"id": "sideStance",
+				"kind": "stance",
+				"key": "sideStance",
+				"text": "Side Stance",
+				"speedMax": 20
+			},
+			{
+				"id": "sideDefense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": -1,
+				"when": {
+					"stance": "sideStance"
+				}
+			},
+			{
+				"id": "sideSneak",
+				"kind": "effect",
+				"key": "sneakDice",
+				"value": 1,
+				"when": {
+					"stance": "sideStance",
+					"ask": true
+				},
+				"text": "Side Stance: your target is one you've Feinted"
+			},
+			{
+				"id": "remiss",
+				"kind": "trick",
+				"key": "remiss",
+				"text": "Remiss",
+				"group": "melee"
+			},
+			{
+				"id": "remissAgain",
+				"kind": "reaction",
+				"trigger": "miss",
+				"text": "Remiss: a final attack on the same opponent (not after an error)",
+				"when": {
+					"trick": "remiss",
+					"weapon": {
+						"sub": "SW",
+						"hands": 1,
+						"quality": "FIN"
+					}
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

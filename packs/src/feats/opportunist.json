@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p177",
 		"tree": "basicCombat",
 		"prerequisites": "BAB +6, Combat Instincts",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Once a round, when a second opponent you and an opponent can both see is stunned or drops below 0 wounds, you may make 1 free final attack on the first, at half damage."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

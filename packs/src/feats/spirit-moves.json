@@ -9,7 +9,52 @@
 		"source": "Spycraft 2.0 Rulebook p189",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "oneWarning",
+				"kind": "trick",
+				"key": "oneWarning",
+				"text": "One Warning",
+				"group": "unarmed",
+				"actions": [
+					"threaten"
+				]
+			},
+			{
+				"id": "oneWarningNote",
+				"kind": "note",
+				"limit": true,
+				"text": "One Warning (once per opponent a combat): a successful Threaten on an unhurt target deals extra stress equal to your base attack bonus minus theirs."
+			},
+			{
+				"id": "shatterWeapon",
+				"kind": "trick",
+				"key": "shatterWeapon",
+				"text": "Shatter Weapon",
+				"group": "unarmed",
+				"actions": []
+			},
+			{
+				"id": "shatterNote",
+				"kind": "note",
+				"text": "Shatter Weapon: under Total Defense, once a round, Athletics/Smash the weapon an adjacent opponent just attacked you with."
+			},
+			{
+				"id": "vitalize",
+				"kind": "trick",
+				"key": "vitalize",
+				"text": "Vitalize",
+				"group": "unarmed"
+			},
+			{
+				"id": "vitalizeNote",
+				"kind": "note",
+				"limit": true,
+				"text": "Vitalize (once a scene per teammate): an unarmed hit on a teammate restores 1 wound point and 1d6 vitality instead of hurting."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",
