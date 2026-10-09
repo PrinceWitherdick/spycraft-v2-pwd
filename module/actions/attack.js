@@ -235,12 +235,16 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
  */
 function findLock(actor, weapon, target) {
 	const recent = game.messages.contents.slice(-100).reverse();
+	// Shots come after the lock they use, so walking back from the newest meets them first.
+	const used = new Set();
 	for (const message of recent) {
 		const state = cardState(message);
 		if (state?.actor !== actor.uuid || !state.attack) continue;
-		if (state.attack.lockFrom) return null;
+		if (state.attack.lockFrom) used.add(state.attack.lockFrom);
 		const lock = state.attack.lockOn;
-		if (lock?.weapon === weapon.id && lock.target === target.uuid && cardOutcome(state).success === true) return message.id;
+		if (lock?.weapon === weapon.id && lock.target === target.uuid && !used.has(message.id) && cardOutcome(state).success === true) {
+			return message.id;
+		}
 	}
 	return null;
 }
