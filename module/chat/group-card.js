@@ -95,6 +95,7 @@ const MODE_VIEWS = {
 		lines({ state, participants, line }) {
 			const ready = mayRoll({ ...state, participants });
 			const rollers = participants.filter((p) => ready.has(p.id) || p.outcome);
+			if (state.npcRule) line(t(`spycraft.group.npcRule.${state.npcRule}`));
 			line(t(`spycraft.group.teamRoller.${state.need}`, { names: names(rollers) || "—" }));
 		}
 	},

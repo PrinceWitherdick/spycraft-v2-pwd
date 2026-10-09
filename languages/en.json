@@ -1739,6 +1739,19 @@
       "gcBonus": "Bonus",
       "post": "Post to chat",
       "noAgents": "There are no agents in this world.",
+      "npcs": "NPCs on this scene",
+      "npcsHint": "One row for each NPC group, whose members share their stats. Tick a group and its commander for its team check: it rolls with whichever bonus the check needs, the higher if synchronized and the lower if uncoordinated (p93, p453).",
+      "npc": {
+        "group": "group",
+        "commander": "commander",
+        "synchronized": "group, synchronized",
+        "uncoordinated": "group, uncoordinated"
+      },
+      "npcRule": {
+        "synchronized": "Synchronized: the group always rolls with the higher bonus.",
+        "uncoordinated": "Uncoordinated: the group always rolls with the lower bonus."
+      },
+      "uncoordinated": "{name} is uncoordinated and can't attempt cooperative or directed checks (p453).",
       "noCheck": "Choose a check.",
       "noParticipants": "Choose who takes part.",
       "noLead": "Choose who leads.",

@@ -9,8 +9,8 @@ import { adjustAgentDice, awardDie, missionThreatLevel, rollActionDice, spendAge
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
-import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, fillNext, flagOf, pause, pickHeaderControl, rendered, setSetting, setting, withDice } from "./helpers.js";
+import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
+import { change, fillNext, flagOf, loc, pause, pickHeaderControl, rendered, setSetting, setting, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -410,6 +410,60 @@ describe("rolls", () => {
 		const winner = game.i18n.format("spycraft.group.winner", { name: first.name });
 		card = await rendered(group, (el) => el.innerText.includes(winner));
 		expectClean(card, "the opposed group card");
+	}, { timeout: 30_000 });
+
+	it("an NPC group's team check rolls with the bonus its quality picks, and an uncoordinated one can't cooperate (p453)", async () => {
+		const squad = await makeActor("npc", { name: "Smoke Squad", system: { category: "standard", group: true, qualities: [{ key: "synchronized", rank: 1 }] } });
+		const sergeant = await makeActor("npc", { name: "Smoke Sergeant", system: { category: "standard", group: true, commander: true } });
+		// A linked NPC is one character however many tokens they have.
+		const boss = await makeActor("npc", { name: "Smoke Boss", system: { category: "special" }, prototypeToken: { actorLink: true } });
+		await sceneWithTokens([
+			{ actor: squad, x: 2, y: 2 }, { actor: squad, x: 4, y: 2 }, { actor: sergeant, x: 6, y: 2 },
+			{ actor: boss, x: 8, y: 2 }, { actor: boss, x: 10, y: 2 }
+		]);
+		expect(squad.system.traits).toContain("synchronized");
+		const open = async () => {
+			const app = await game.system.api.openGroupCheck();
+			await waitFor(() => app.rendered, { message: "the Group Check window" });
+			for (const box of app.element.querySelectorAll("input[name$='.include']")) box.checked = false;
+			app.element.querySelector("[name=check]").value = "athletics||str";
+			return app;
+		};
+		let app = await open();
+		expectClean(app.element, "the Group Check window with NPCs");
+		const rows = [...app.element.querySelectorAll("input[name^='npcs.'][name$='.include']")];
+		expect(rows, "one row for the squad, whose two tokens share it, one for its commander and one for the boss").toHaveLength(3);
+		app.element.querySelector("[name=need]").value = "worst";
+		for (const box of rows) box.checked = true;
+		const count = game.messages.size;
+		app.element.querySelector("button[type=submit]").click();
+		await waitFor(() => game.messages.size > count, { message: "the group card" });
+		const group = game.messages.contents.at(-1);
+		const state = group.flags[SYSTEM_ID].group;
+		const ids = state.participants.map((entry) => entry.actor);
+		expect(new Set(ids).size, "no participant twice").toBe(ids.length);
+		expect(state.need, "synchronized always takes the higher bonus").toBe("best");
+		expect(state.npcRule).toBe("synchronized");
+		const highest = Math.max(...state.participants.map((entry) => entry.bonus));
+		const card = await rendered(group, (el) => el.querySelector("[data-group-action=roll]"));
+		expect([...card.querySelectorAll("[data-group-action=roll]")].map((button) => button.dataset.actor))
+			.toEqual(state.participants.filter((entry) => entry.bonus === highest).map((entry) => entry.actor));
+		expect(card.textContent).toContain(loc("spycraft.group.npcRule.synchronized"));
+		expectClean(card, "the NPC group's card");
+
+		await squad.update({ "system.qualities": [{ key: "uncoordinated", rank: 1 }] });
+		app = await open();
+		change(app.element.querySelector("[name=mode]"), "cooperative");
+		const [squadRow] = app.element.querySelectorAll("input[name^='npcs.'][name$='.include']");
+		squadRow.checked = true;
+		const key = squadRow.name.split(".")[1];
+		app.element.querySelector(`[name=lead][value="${key}"]`).checked = true;
+		const before = game.messages.size;
+		app.element.querySelector("button[type=submit]").click();
+		await pause();
+		expect(game.messages.size, "no cooperative check for an uncoordinated group").toBe(before);
+		expect(app.rendered, "the window stays open").toBe(true);
+		await app.close({ animate: false });
 	}, { timeout: 30_000 });
 
 	it("refuses a group check with nobody in it", async () => {

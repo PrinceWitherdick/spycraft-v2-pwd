@@ -1141,10 +1141,8 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
   class ability, extended training, flight's turning and subdual, low-light vision (the system has
   no dawn or dusk penalties) and open doors. Mount isn't a command: it's the rider box. Fast
   healing's reminder stays too, but Rest doubles its healing.
-- An NPC group has no team check of its own: the GC rolls the group's bonus. So synchronized and
-  uncoordinated change only Joint Actions (5 per teammate, or none), and their team-check rule is a
-  reminder. Uncoordinated's ban on cooperative and directed checks has nothing to stop either:
-  the Group Check window lists agents only.
+- An NPC group and its commander are linked only by the GC ticking both in the Group Check window: nothing on
+  the NPC names its squad's commander.
 - Captivating's full action checks CQB Range between the tokens; that the target can see or hear
   the NPC is the GC's call.
 - A 'full' special NPC ignores prerequisites it can't meet as an NPC (Reputation, Net Worth,
@@ -1163,6 +1161,12 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
   know nothing are the GC's.
 - Synchronized and uncoordinated: `jointAction` refuses an uncoordinated leader and gives a
   synchronized one DC 5 per teammate (`jointActionDc`, p453).
+- NPC group checks (p93, p453): the Group Check window lists the NPCs on the viewed scene too, one row for each
+  group (whose tokens share their stats), one for each linked NPC however many tokens they have, and one for each
+  other NPC's token, commanders included. A team of NPCs alone is
+  an NPC group: `npcTeamNeed` makes a synchronized one roll with the higher of the group's and its commander's
+  bonus and an uncoordinated one with the lower, whatever the team needs, and the card says which quality chose.
+  The window refuses a cooperative or directed check with an uncoordinated group in it (`npcGroupBarred`).
 - NPCs have Interests, typed on the Disposition tab. An agent's check aimed at a targeted NPC
   offers "shared with its target" only when they share one (`sharedInterests`, matched without
   regard to case), and only a Disposition-tagged check takes it, no more than they share

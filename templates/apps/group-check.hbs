@@ -41,31 +41,43 @@
 		<p class="hint">{{localize "spycraft.group.breakTiesHint"}}</p>
 	</div>
 
+	{{#*inline "participantRow"}}
+	<li>
+		<input type="checkbox" name="{{list}}.{{row.id}}.include" {{checked row.included}} aria-label="{{row.name}}">
+		<img src="{{row.img}}" alt="" width="28" height="28">
+		<span class="spycraft-group-check__name">{{row.name}}{{#if row.note}} <span class="spycraft-group-check__note">{{row.note}}</span>{{/if}}</span>
+		<label class="spycraft-only" data-modes="cooperative directed"><input type="radio" name="lead" value="{{row.id}}"> {{localize "spycraft.group.lead"}}</label>
+		<select class="spycraft-only" data-modes="opposed" name="{{list}}.{{row.id}}.check" aria-label="{{row.name}}: {{localize 'spycraft.check.check'}}">
+			<option value="">{{localize "spycraft.group.sameCheck"}}</option>
+			{{#each checkGroups}}
+			<optgroup label="{{label}}">
+				{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+			</optgroup>
+			{{/each}}
+		</select>
+	</li>
+	{{/inline}}
+
 	<fieldset>
 		<legend>{{localize "spycraft.group.participants"}}</legend>
 		{{#if agents.length}}
 		<ul class="spycraft-group-check__agents">
-			{{#each agents}}
-			<li>
-				<input type="checkbox" name="agents.{{id}}.include" {{checked included}} aria-label="{{name}}">
-				<img src="{{img}}" alt="" width="28" height="28">
-				<span class="spycraft-group-check__name">{{name}}</span>
-				<label class="spycraft-only" data-modes="cooperative directed"><input type="radio" name="lead" value="{{id}}"> {{localize "spycraft.group.lead"}}</label>
-				<select class="spycraft-only" data-modes="opposed" name="agents.{{id}}.check" aria-label="{{name}}: {{localize 'spycraft.check.check'}}">
-					<option value="">{{localize "spycraft.group.sameCheck"}}</option>
-					{{#each @root.checkGroups}}
-					<optgroup label="{{label}}">
-						{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
-					</optgroup>
-					{{/each}}
-				</select>
-			</li>
-			{{/each}}
+			{{#each agents}}{{> participantRow list="agents" row=this checkGroups=@root.checkGroups}}{{/each}}
 		</ul>
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.group.noAgents"}}</p>
 		{{/if}}
 	</fieldset>
+
+	{{#if npcs.length}}
+	<fieldset>
+		<legend>{{localize "spycraft.group.npcs"}}</legend>
+		<p class="hint">{{localize "spycraft.group.npcsHint"}}</p>
+		<ul class="spycraft-group-check__agents">
+			{{#each npcs}}{{> participantRow list="npcs" row=this checkGroups=@root.checkGroups}}{{/each}}
+		</ul>
+	</fieldset>
+	{{/if}}
 
 	<fieldset class="spycraft-only" data-modes="opposed">
 		<legend>{{localize "spycraft.group.gcSide"}}</legend>

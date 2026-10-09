@@ -9,6 +9,8 @@ import { cardModifiers, cardOutcome, changeCard } from "../../module/rules/check
 import {
 	assignRoles,
 	mayRoll,
+	npcGroupBarred,
+	npcTeamNeed,
 	participantDc,
 	summarizeCooperative,
 	summarizeDirected,
@@ -173,5 +175,31 @@ describe("participantDc (p93)", () => {
 
 	it("gives an opposed side no DC", () => {
 		expect(participantDc(group, waiting("a", "side"), [])).toBeNull();
+	});
+});
+
+describe("NPC group team checks (p93, p453)", () => {
+	it("leaves an ordinary group to what the team needs", () => {
+		expect(npcTeamNeed("worst", [])).toEqual({ need: "worst", rule: null });
+		expect(npcTeamNeed("best", ["commander"])).toEqual({ need: "best", rule: null });
+	});
+
+	it("takes the higher bonus for a synchronized group and the lower for an uncoordinated one", () => {
+		expect(npcTeamNeed("worst", ["synchronized"])).toEqual({ need: "best", rule: "synchronized" });
+		expect(npcTeamNeed("best", new Set(["uncoordinated"]))).toEqual({ need: "worst", rule: "uncoordinated" });
+	});
+
+	it("rolls the group's or its commander's bonus as the quality says", () => {
+		const members = [waiting("group", "member", 4), waiting("commander", "member", 7)];
+		const roller = (traits) => [...mayRoll({ mode: "team", need: npcTeamNeed("worst", traits).need, participants: members })];
+		expect(roller(["synchronized"])).toEqual(["commander"]);
+		expect(roller(["uncoordinated"])).toEqual(["group"]);
+	});
+
+	it("keeps an uncoordinated group from cooperative and directed checks", () => {
+		expect(npcGroupBarred("cooperative", ["uncoordinated"])).toBe(true);
+		expect(npcGroupBarred("directed", ["uncoordinated"])).toBe(true);
+		expect(npcGroupBarred("team", ["uncoordinated"])).toBe(false);
+		expect(npcGroupBarred("cooperative", ["synchronized"])).toBe(false);
 	});
 });

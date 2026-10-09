@@ -1,15 +1,50 @@
 import { checkGroups, parseCheck, previewCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
 import { postGroupCard } from "../chat/group-card.js";
-import { parseDc, warn } from "../i18n.js";
+import { parseDc, t, warn } from "../i18n.js";
 import { findCheck } from "../rules/checks-table.js";
-import { GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles } from "../rules/group-checks.js";
+import { GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, npcGroupBarred, npcTeamNeed } from "../rules/group-checks.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /**
+ * The NPCs on the scene the GC is viewing who may take part: one token for
+ * each NPC group, whose members share their stats (p445), one for each linked
+ * NPC, who is one character however many tokens they have, and every other
+ * NPC's own.
+ * @returns {TokenDocument[]}
+ */
+function sceneNpcs() {
+	const seen = new Set();
+	return (canvas.scene?.tokens ?? []).filter((token) => {
+		if (token.actor?.type !== "npc") return false;
+		const system = token.actor.system;
+		if (!token.actorLink && (!system.group || system.commander)) return true;
+		if (seen.has(token.actorId)) return false;
+		seen.add(token.actorId);
+		return true;
+	});
+}
+
+/**
+ * What an NPC's row says of it: a group, perhaps synchronized or uncoordinated, or a squad's commander (p449, p453).
+ * @param {Actor} actor
+ * @returns {string}
+ */
+function npcNote(actor) {
+	const system = actor.system;
+	if (system.commander) return t("spycraft.group.npc.commander");
+	if (!system.group) return "";
+	const traits = new Set(system.traits ?? []);
+	const quality = ["synchronized", "uncoordinated"].find((key) => traits.has(key));
+	return quality ? t(`spycraft.group.npc.${quality}`) : t("spycraft.group.npc.group");
+}
+
+/**
  * The GM's window for starting a team, cooperative, opposed or directed check
- * (p93–94). It posts a group card; the participants roll from there.
+ * (p93–94). It posts a group card; the participants roll from there. NPCs on
+ * the scene may take part too, and an NPC group's team check follows its
+ * qualities (p453).
  */
 export class GroupCheckApp extends SingletonApp {
 	static DEFAULT_OPTIONS = {
@@ -26,10 +61,15 @@ export class GroupCheckApp extends SingletonApp {
 		main: { template: templatePath("apps/group-check.hbs") }
 	};
 
+	/** The NPC rows' tokens as last shown, by row key. */
+	#npcTokens = new Map();
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const active = new Set(activeAgents().map((actor) => actor.id));
+		const npcs = sceneNpcs();
+		this.#npcTokens = new Map(npcs.map((token) => [token.id, token.uuid]));
 		return Object.assign(context, {
 			modeOptions: Object.fromEntries(GROUP_MODES.map((mode) => [mode, `spycraft.group.modes.${mode}`])),
 			needOptions: Object.fromEntries(TEAM_NEEDS.map((need) => [need, `spycraft.group.needs.${need}`])),
@@ -39,6 +79,12 @@ export class GroupCheckApp extends SingletonApp {
 				name: actor.name,
 				img: actor.img,
 				included: active.has(actor.id)
+			})),
+			npcs: npcs.map((token) => ({
+				id: token.id,
+				name: token.name,
+				img: token.texture?.src || token.actor.img,
+				note: npcNote(token.actor)
 			}))
 		});
 	}
@@ -66,10 +112,12 @@ export class GroupCheckApp extends SingletonApp {
 		const groupCheck = parseCheck(data.check);
 		if (!groupCheck) return warn("spycraft.group.noCheck");
 
-		const chosen = Object.entries(data.agents ?? {}).filter(([, row]) => row.include)
-			.map(([id, row]) => ({ actor: game.actors.get(id), row }))
-			.filter(({ actor }) => actor);
-		const lead = rules.lead ? chosen.find(({ actor }) => actor.id === data.lead)?.actor ?? null : null;
+		// Agents are keyed by actor, NPCs by their token, since a squad's tokens share an actor.
+		const chosen = [
+			...Object.entries(data.agents ?? {}).map(([key, row]) => ({ key, row, actor: game.actors.get(key) })),
+			...Object.entries(data.npcs ?? {}).map(([key, row]) => ({ key, row, actor: fromUuidSync(this.#npcTokens.get(key) ?? "")?.actor }))
+		].filter(({ row, actor }) => row.include && actor);
+		const lead = rules.lead ? chosen.find(({ key }) => key === data.lead) ?? null : null;
 		const gcSide = rules.gcSide && data.gcLabel?.trim()
 			? { label: data.gcLabel.trim(), bonus: Math.trunc(Number(data.gcBonus) || 0), result: null }
 			: null;
@@ -77,26 +125,35 @@ export class GroupCheckApp extends SingletonApp {
 		if (!chosen.length) return warn("spycraft.group.noParticipants");
 		if (rules.lead && !lead) return warn("spycraft.group.noLead");
 		if (chosen.length + (gcSide ? 1 : 0) < rules.minSides) return warn("spycraft.group.needTwoSides");
+		// An uncoordinated NPC group attempts no cooperative or directed checks (p453).
+		const barred = chosen.find(({ actor }) => actor.type === "npc" && npcGroupBarred(mode, actor.system.traits));
+		if (barred) return warn("spycraft.group.uncoordinated", { name: barred.actor.name });
+		// A team of NPCs alone is an NPC group, whose qualities may choose its roller (p453).
+		const npcTeam = chosen.every(({ actor }) => actor.type === "npc");
+		const { need, rule } = npcTeam
+			? npcTeamNeed(data.need, chosen.flatMap(({ actor }) => actor.system.commander ? [] : [...(actor.system.traits ?? [])]))
+			: { need: TEAM_NEEDS.includes(data.need) ? data.need : "best", rule: null };
 
-		const roles = assignRoles(mode, chosen.map(({ actor }) => actor.id), lead?.id ?? null);
-		const participants = chosen.map(({ actor, row }) => {
+		const roles = assignRoles(mode, chosen.map(({ key }) => key), lead?.key ?? null);
+		const participants = chosen.map(({ key, actor, row }) => {
 			// Each side of an opposed check may use its own check (p93).
 			const own = rules.ownChecks ? parseCheck(row.check) ?? groupCheck : groupCheck;
 			return {
 				actor: actor.uuid,
 				name: actor.name,
-				role: roles[actor.id],
+				role: roles[key],
 				...own,
 				...previewCheck(actor, own.skill, own.check, own.attribute)
 			};
 		});
 		await postGroupCard({
 			mode,
-			need: TEAM_NEEDS.includes(data.need) ? data.need : "best",
+			need,
+			npcRule: mode === "team" ? rule : null,
 			dc: parseDc(data.dc),
 			breakTies: Boolean(data.breakTies),
 			cooperative: groupCheck.check ? findCheck(groupCheck.skill, groupCheck.check)?.cooperative ?? true : true,
-			leaderChaMod: lead?.system.attributes.cha.mod ?? 0,
+			leaderChaMod: lead?.actor.system.attributes.cha.mod ?? 0,
 			participants,
 			gcSide,
 			rollOffs: {}

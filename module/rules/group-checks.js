@@ -56,6 +56,36 @@ export const TEAM_NEEDS = Object.freeze(["best", "worst"]);
 /** A directed check takes 10 times as long (p94). */
 export const DIRECTED_TIME = 10;
 
+/** Kinds of group check an uncoordinated NPC group may not attempt (p453). */
+export const UNCOORDINATED_BARRED = Object.freeze(["cooperative", "directed"]);
+
+/**
+ * Who rolls an NPC group's team check (p93, p453): the group's bonus or its
+ * commander's, the higher one when one success will do and the lower when
+ * everyone must succeed. A synchronized group always takes the higher and an
+ * uncoordinated one the lower, whatever kind of team check it is.
+ * @param {"best"|"worst"} need What the team needs.
+ * @param {Iterable<string>} traits The group's qualities.
+ * @returns {{need: "best"|"worst", rule: "synchronized"|"uncoordinated"|null}} `rule` names the quality that set it.
+ */
+export function npcTeamNeed(need, traits) {
+	const held = new Set(traits ?? []);
+	if (held.has("uncoordinated")) return { need: "worst", rule: "uncoordinated" };
+	if (held.has("synchronized")) return { need: "best", rule: "synchronized" };
+	return { need: TEAM_NEEDS.includes(need) ? need : "best", rule: null };
+}
+
+/**
+ * Whether an NPC group's qualities keep it from a kind of group check: an
+ * uncoordinated one attempts no cooperative or directed checks (p453).
+ * @param {string} mode One of GROUP_MODES.
+ * @param {Iterable<string>} traits
+ * @returns {boolean}
+ */
+export function npcGroupBarred(mode, traits) {
+	return UNCOORDINATED_BARRED.includes(mode) && new Set(traits ?? []).has("uncoordinated");
+}
+
 /**
  * @typedef {object} Participant
  * @property {string} id
