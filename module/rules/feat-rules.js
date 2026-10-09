@@ -397,6 +397,23 @@ export function readCell(text) {
  */
 
 /**
+ * A class ability as a rule source.
+ * @param {string} ref
+ * @param {{name: string, grants?: object[], rules?: object[]}} definition Its written data.
+ * @param {object} held
+ * @param {string[]} [held.options] The options picked.
+ * @param {number} held.numeral    The stage held.
+ * @param {number} held.classLevel
+ * @param {number} held.gained     How many times it was gained.
+ * @param {object} held.cell       readCell's, from the table entry.
+ * @param {Record<string, number>} held.optionCount
+ * @returns {RuleSource}
+ */
+export function abilitySource(ref, definition, { options = [], ...context }) {
+	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, context };
+}
+
+/**
  * The class abilities a character holds, each with what it brings: the
  * latest stage's cell, the legacy stage (p31), and the class level.
  * @param {object} input
@@ -420,15 +437,9 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {} }) {
 			const chosen = (picks[cls.id] ?? []).filter((entry) => entry.ability === ability.key).map((entry) => entry.option);
 			// How many times each option was picked, for abilities picked anew each time they're gained (Fight On, p51).
 			const optionCount = chosen.reduce((counts, option) => ({ ...counts, [option]: (counts[option] ?? 0) + 1 }), {});
-			held.push({
-				ref: `ability:${cls.id}:${ability.key}`,
-				name: definition.name,
-				source: "ability",
-				grants: definition.grants ?? [],
-				rules: definition.rules ?? [],
-				options: chosen,
-				context: { numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount }
-			});
+			held.push(abilitySource(`ability:${cls.id}:${ability.key}`, definition, {
+				options: chosen, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount
+			}));
 		}
 	}
 	return held;

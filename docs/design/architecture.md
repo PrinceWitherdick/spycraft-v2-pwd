@@ -1585,16 +1585,19 @@ the rules are worked out again with what the player chose (the check, the action
 Modifiers go on the card under the feat's name; `threat`, `error` and `cap` modifiers move the ranges and the
 cap; attack effects join the ammunition's (`assembleAttack` and `damageFor` read `aimBonus`, `flankBonus`,
 the melee-fire switches, trick penalties, `burstNoError`, `sneakDice` and `baseDamage`). Initiative and a
-target's Defense take only what certainly applies. A rule with uses is always asked; its use is spent as the
-card posts and given back if the card is deleted (`ruleUses` on the card).
+target's Defense take only what certainly applies, as a quick check (`quickRules`) does, which puts the same
+fields on its card as the dialog's checks (`ruleCardFields`). A rule with uses is always asked; its use is spent
+as the card posts and given back if the card is deleted (`ruleUses` on the card).
 
 **Owned copies.** `syncRules` runs on the GC's client when the world is ready: an owned feat or class whose
-compendium entry has a higher `rulesVersion` takes the entry's grants and rules, keeping its choices. The parse
-stage keeps the written fields (`writtenRules`).
+compendium entry has a higher `rulesVersion` (read from the pack's index) takes the entry's `FEAT_RULE_FIELDS`
+or its abilities' `ABILITY_RULE_FIELDS`, keeping its choices. The parse stage keeps the same written fields
+(`writtenRules`).
 
 **Sheets.** A feat's sheet lists what it does (`describeGrant`, `describeRule`), and on an agent asks for its
 option and pick; a class's sheet does the same for each ability. The agent sheet marks feats still waiting for
-a choice (`spycraft.warnings.featChoice`) and lists each feat's notes under it.
+a choice (`spycraft.warnings.featChoice`) and lists each feat's notes under it. A feat's and a class ability's
+stances and actions are buttons (`ruleButtons`), on the agent's rows and among an NPC's play buttons.
 
 **Stances, tricks, hits, reactions and actions (M14).** Five more rule kinds:
 - `stance` (p178): `system.stance` holds the stance rule's ref, so a character is in one at a time. The feats

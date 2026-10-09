@@ -191,6 +191,33 @@ export async function formDialog(template, context, title, {
 }
 
 /**
+ * Ask for a whole number.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} [input.label]  The input's label, the title by default.
+ * @param {string} [input.hint]   A line of explanation above the input.
+ * @param {number|string} [input.value] What the input starts with.
+ * @param {number} [input.min]
+ * @param {number} [input.max]
+ * @param {string} [input.icon]   The window's.
+ * @param {{label: string, icon?: string}} [input.ok]
+ * @returns {Promise<number|null>} Null if closed or left empty.
+ */
+export async function askNumber({ title, label = title, hint = "", value = "", min, max, icon, ok }) {
+	const limits = `${Number.isFinite(min) ? ` min="${min}"` : ""}${Number.isFinite(max) ? ` max="${max}"` : ""}`;
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title, ...(icon ? { icon } : {}) },
+		content: `${hint ? `<p class="hint">${hint}</p>` : ""}<div class="form-group"><label>${label}</label>`
+			+ `<div class="form-fields"><input type="number" name="value" value="${value}"${limits} step="1" autofocus></div></div>`,
+		...(ok ? { ok } : {}),
+		rejectClose: false
+	});
+	if (form?.value === "" || form?.value == null) return null;
+	const number = Number(form.value);
+	return Number.isFinite(number) ? number : null;
+}
+
+/**
  * Ask for one of several options from a drop-down.
  * @param {object} input
  * @param {string} input.title

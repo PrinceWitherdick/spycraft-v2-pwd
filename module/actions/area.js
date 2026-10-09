@@ -32,7 +32,7 @@ import { damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { chooseOption, coverOptions, formDialog, num } from "./check.js";
+import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
@@ -836,14 +836,8 @@ async function areaAmount(attack, rolls) {
  * @returns {Promise<{x: number, y: number}|null>} Where it lands after the ricochet, or null if it doesn't.
  */
 async function ricochet({ scene, from, at, remaining, damage, rolls }) {
-	const form = await foundry.applications.api.DialogV2.input({
-		window: { title: t("spycraft.area.ricochetTitle") },
-		content: `<p>${t("spycraft.area.ricochetHint")}</p><div class="form-group"><label>${t("spycraft.area.ricochetSave")}</label>`
-			+ "<div class=\"form-fields\"><input type=\"number\" name=\"bonus\" step=\"1\" placeholder=\"—\"></div></div>",
-		rejectClose: false
-	});
-	const bonus = form?.bonus === "" || form?.bonus == null ? null : Number(form.bonus);
-	if (!Number.isFinite(bonus) || bonus < RICOCHET_SAVE) return null;
+	const bonus = await askNumber({ title: t("spycraft.area.ricochetTitle"), label: t("spycraft.area.ricochetSave"), hint: t("spycraft.area.ricochetHint") });
+	if (bonus === null || bonus < RICOCHET_SAVE) return null;
 	const save = await new Roll(`1d20 + ${bonus}`).evaluate();
 	rolls.push(save);
 	if (save.total < damageSaveDc(damage)) return null;

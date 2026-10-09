@@ -2,6 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { askNumber } from "./check.js";
 
 /**
  * Spending, refunding and handing out action dice (p63–65, p399–400). An
@@ -141,15 +142,7 @@ export async function refundRollerDice(actor, count) {
  * @returns {Promise<number|null>} Null if cancelled or not a whole number from `min` to `max`.
  */
 export async function askDice({ title, min = 1, max = Infinity, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
-	const limit = Number.isFinite(max) ? ` max="${max}"` : "";
-	const data = await foundry.applications.api.DialogV2.input({
-		window: { title },
-		content: `${hint ? `<p class="hint">${hint}</p>` : ""}<div class="form-group"><label>${t("spycraft.check.diceToSpend")}</label>`
-			+ `<div class="form-fields"><input type="number" name="dice" value="${min}" min="${min}"${limit} step="1" autofocus></div></div>`,
-		ok,
-		rejectClose: false
-	});
-	const dice = Number(data?.dice);
+	const dice = await askNumber({ title, label: t("spycraft.check.diceToSpend"), hint, value: min, min, max, ok });
 	return Number.isInteger(dice) && dice >= min && dice <= max ? dice : null;
 }
 

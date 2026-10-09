@@ -410,14 +410,13 @@ export async function useFeatAction(actor, ref) {
 	let value = 0;
 	if (rule.input) {
 		const max = Math.max(0, Number(rule.input.max) || 0);
-		const form = await foundry.applications.api.DialogV2.input({
-			window: { title: rule.text, icon: "fa-solid fa-bolt" },
-			content: `<div class="form-group"><label>${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})</label><div class="form-fields"><input type="number" name="value" min="0" max="${max}" step="1" value="${max}" autofocus></div></div>`,
-			ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" },
-			rejectClose: false
+		const { askNumber } = await import("./check.js");
+		const picked = await askNumber({
+			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`, value: max, min: 0, max,
+			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
 		});
-		if (!form) return false;
-		value = Math.max(0, Math.min(max, Math.trunc(Number(form.value)) || 0));
+		if (picked === null) return false;
+		value = Math.max(0, Math.min(max, Math.trunc(picked)));
 	}
 	if (rule.mark) {
 		const now = epochs();

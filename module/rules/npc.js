@@ -16,7 +16,7 @@ import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
-import { derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -310,14 +310,8 @@ export function npcXp(input) {
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
 export function npcAbilities(abilities, threatLevel) {
-	return abilities.filter((entry) => entry.definition).map(({ choice, definition }) => ({
-		ref: `ability:npc:${abilityKey(choice)}`,
-		name: definition.name,
-		source: "ability",
-		grants: definition.grants ?? [],
-		rules: definition.rules ?? [],
-		options: [],
-		context: { numeral: readAbility(choice).numeral || 1, classLevel: threatLevel, gained: 1, cell: readCell(choice), optionCount: {} }
+	return abilities.filter((entry) => entry.definition).map(({ choice, definition }) => abilitySource(`ability:npc:${abilityKey(choice)}`, definition, {
+		numeral: readAbility(choice).numeral || 1, classLevel: threatLevel, gained: 1, cell: readCell(choice), optionCount: {}
 	}));
 }
 /**
