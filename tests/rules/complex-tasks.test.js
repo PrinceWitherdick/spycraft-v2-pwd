@@ -83,13 +83,22 @@ describe("a Challenge's effect on the count (p101–102)", () => {
 
 describe("a Subplot's Complex Task (p56–59)", () => {
 	it("moves by the difference a card makes, so a later boost or a deleted card counts", () => {
-		expect(subplotChallenge({ progress: 2, need: 5, before: 0, after: 1 })).toEqual({ progress: 3, completed: false, failed: false });
-		expect(subplotChallenge({ progress: 3, need: 5, before: 1, after: 2 })).toEqual({ progress: 4, completed: false, failed: false });
-		expect(subplotChallenge({ progress: 4, need: 5, before: 2, after: 0 })).toEqual({ progress: 2, completed: false, failed: false });
+		expect(subplotChallenge({ progress: 2, need: 5, before: 0, after: 1 })).toEqual({ progress: 3, completed: false, failed: false, applied: 1 });
+		expect(subplotChallenge({ progress: 3, need: 5, before: 1, after: 2 })).toEqual({ progress: 4, completed: false, failed: false, applied: 2 });
+		expect(subplotChallenge({ progress: 4, need: 5, before: 2, after: 0 })).toEqual({ progress: 2, completed: false, failed: false, applied: 0 });
 	});
 
 	it("completes at its last Challenge and fails below 0", () => {
-		expect(subplotChallenge({ progress: 4, need: 5, after: 2 })).toEqual({ progress: 5, completed: true, failed: false });
-		expect(subplotChallenge({ progress: 1, need: 5, after: -2 })).toEqual({ progress: 0, completed: false, failed: true });
+		expect(subplotChallenge({ progress: 4, need: 5, after: 2 })).toEqual({ progress: 5, completed: true, failed: false, applied: 1 });
+		expect(subplotChallenge({ progress: 1, need: 5, after: -2 })).toEqual({ progress: 0, completed: false, failed: true, applied: -1 });
+	});
+
+	it("takes back only what a card really moved the count by", () => {
+		// A critical failure at 0 moves nothing, so deleting its card leaves 0.
+		const failed = subplotChallenge({ progress: 0, need: 5, after: -2 });
+		expect(subplotChallenge({ progress: failed.progress, need: 5, before: failed.applied, after: 0 }).progress).toBe(0);
+		// A critical success one short of the end moves it 1, so deleting it goes back 1.
+		const finished = subplotChallenge({ progress: 4, need: 5, after: 2 });
+		expect(subplotChallenge({ progress: finished.progress, need: 5, before: finished.applied, after: 0 }).progress).toBe(4);
 	});
 });

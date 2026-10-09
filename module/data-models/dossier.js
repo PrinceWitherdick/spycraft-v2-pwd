@@ -47,10 +47,11 @@ export class SubplotModel extends foundry.abstract.TypeDataModel {
 			progress: countField(),
 			challenges: countField({ max: 7 }),
 			// What each Challenge card counted toward `progress`, so a card boosted or deleted later changes it by the
-			// difference (module/chat/task-card.js).
+			// difference (module/chat/task-card.js); `applied` is what it really moved the count by, within 0 and need.
 			challengeCards: new fields.ArrayField(new fields.SchemaField({
 				card: new fields.StringField({ required: true, blank: false }),
-				delta: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+				delta: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+				applied: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null })
 			})),
 			// A Discredited Subplot's Reputation or Net Worth to win back (p57).
 			target: signedField(),

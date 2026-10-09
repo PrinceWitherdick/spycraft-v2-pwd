@@ -197,14 +197,15 @@ async function syncSubplotCard(message, deleted = false) {
 	const system = subplot.system;
 	const recorded = system.challengeCards.find((entry) => entry.card === message.id);
 	const after = deleted ? 0 : challengeDelta(resultOf(message));
-	const before = recorded?.delta ?? 0;
-	if (after === before && (recorded || deleted)) return;
+	if (after === (recorded?.delta ?? 0) && (recorded || deleted)) return;
 	const need = subplotProgress(system).need;
+	// What the card really moved the count by, which the 0 and need limits may have cut short.
+	const before = recorded ? recorded.applied ?? recorded.delta : 0;
 	const next = subplotChallenge({ progress: system.progress, need, before, after });
 	const cards = system.challengeCards.filter((entry) => entry.card !== message.id);
 	await subplot.update({
 		"system.progress": next.progress,
-		"system.challengeCards": deleted ? cards : [...cards, { card: message.id, delta: after }],
+		"system.challengeCards": deleted ? cards : [...cards, { card: message.id, delta: after, applied: next.applied }],
 		...(next.completed && !system.completed ? { "system.completed": true } : {}),
 		...(next.failed && !system.failed ? { "system.failed": true } : {})
 	});

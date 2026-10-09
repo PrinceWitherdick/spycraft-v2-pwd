@@ -101,17 +101,22 @@ export function challengeDelta(result) {
  * A Subplot's Complex Task after one of its Challenges changes (p56–59): the
  * count moves by the difference the card makes, and the Subplot completes at
  * its last Challenge or fails below 0. Its Challenges come one a mission, so
- * the count lives on the Subplot, not in the chat log.
+ * the count lives on the Subplot, not in the chat log. The count stays
+ * between 0 and the Challenges needed, so a card may move it less than its
+ * delta; `applied` is what it really moved, which is what undoing the card
+ * takes back.
  * @param {object} input
  * @param {number} input.progress  Challenges completed so far.
  * @param {number} input.need
- * @param {number} input.before    What this card counted for before (0 if new).
+ * @param {number} input.before    What this card moved the count by before (0 if new).
  * @param {number} input.after     What it counts for now (0 if deleted).
- * @returns {{progress: number, completed: boolean, failed: boolean}}
+ * @returns {{progress: number, completed: boolean, failed: boolean, applied: number}}
  */
 export function subplotChallenge({ progress, need, before = 0, after = 0 }) {
-	const total = progress + after - before;
-	return { progress: Math.max(0, Math.min(need, total)), completed: total >= need, failed: total < 0 };
+	const without = progress - before;
+	const total = without + after;
+	const clamped = Math.max(0, Math.min(need, total));
+	return { progress: clamped, completed: total >= need, failed: total < 0, applied: clamped - without };
 }
 
 /**
