@@ -256,37 +256,246 @@
 		"abilities": [
 			{
 				"name": "Dexterous",
-				"description": "<p>When an action die you spend boosts a Dexterity-based skill check, the boost is doubled up: roll 2 dice of that type and add both (for example, 1d4 becomes 2d4). This costs only the 1 action die.</p>"
+				"description": "<p>When an action die you spend boosts a Dexterity-based skill check, the boost is doubled up: roll 2 dice of that type and add both (for example, 1d4 becomes 2d4). This costs only the 1 action die.</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"attributes": [
+								"dex"
+							]
+						}
+					}
+				]
 			},
 			{
 				"name": "Gear Prep",
-				"description": "<p>At Level 1, you may choose 1 mission gear pick as though the mission's Caliber were 1 higher. On a Caliber V mission, you instead gain extra upgrades, up to your starting action dice, which you may apply to any of your mission gear picks.</p>"
+				"description": "<p>At Level 1, you may choose 1 mission gear pick as though the mission's Caliber were 1 higher. On a Caliber V mission, you instead gain extra upgrades, up to your starting action dice, which you may apply to any of your mission gear picks.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "1 mission gear pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades up to your starting action dice."
+					}
+				]
 			},
 			{
 				"name": "Evasion",
-				"description": "<p>At Level 2, when you aren't flat-footed and an attack or event (such as an explosion or a grenade) allows a Reflex save to reduce its damage, you take no damage on a successful save. At Level 11, under the same conditions, you take only half damage (rounded down) on a failed save. At Level 19, you may take 10 with any Reflex save.</p>"
+				"description": "<p>At Level 2, when you aren't flat-footed and an attack or event (such as an explosion or a grenade) allows a Reflex save to reduce its damage, you take no damage on a successful save. At Level 11, under the same conditions, you take only half damage (rounded down) on a failed save. At Level 19, you may take 10 with any Reflex save.</p>",
+				"rules": [
+					{
+						"id": "evasion",
+						"kind": "effect",
+						"key": "evasion",
+						"value": "@numeral"
+					},
+					{
+						"id": "take10",
+						"kind": "note",
+						"text": "You may take 10 on any Reflex save.",
+						"minStage": 3
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You pick up 1 extra Basic Combat or Covert feat at every odd level from 3 through 19.</p>"
+				"description": "<p>You pick up 1 extra Basic Combat or Covert feat at every odd level from 3 through 19.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Combat or Covert feat."
+					}
+				]
 			},
 			{
 				"name": "Uncanny Dodge",
-				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>"
+				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>",
+				"rules": [
+					{
+						"id": "keep",
+						"kind": "note",
+						"text": "You keep your Dex bonus to Defense when flat-footed or attacked by an invisible opponent (not while held)."
+					},
+					{
+						"id": "flank",
+						"kind": "note",
+						"text": "You can't be flanked.",
+						"minStage": 2
+					},
+					{
+						"id": "devicesSave",
+						"kind": "modifier",
+						"roll": "save",
+						"value": 4,
+						"when": {
+							"save": "reflex",
+							"ask": true
+						},
+						"text": "Avoiding a security device",
+						"minStage": 3
+					},
+					{
+						"id": "devices",
+						"kind": "note",
+						"text": "+4 Defense against security devices' attacks.",
+						"minStage": 3
+					},
+					{
+						"id": "count",
+						"kind": "note",
+						"text": "Others' attacks and effects lower your Initiative Count by only half.",
+						"minStage": 4
+					},
+					{
+						"id": "never",
+						"kind": "note",
+						"text": "You're never flat-footed, and nobody may Coup de Grace you unless you're held, paralyzed or unconscious.",
+						"minStage": 5
+					}
+				]
 			},
 			{
 				"name": "Criminal Mind",
-				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Booby Trap:</strong> Electronics or Mechanics checks to sabotage an item, and Security checks to set a trap, take you half the standard time (rounded down, minimum 1 half action).</li><li><strong>Improvisation:</strong> With a full action and no Gear check, you cobble together any 1 Common Item from whatever is at hand. Uses per mission: equal to your starting action dice.</li><li><strong>Master Thief:</strong> Once per session, when you would make an opposed check with an Intruder class skill in which you have 4 or more ranks, you may set your result at 1 more than your opponent's instead of rolling. The result can't be an error or a threat.</li><li><strong>Procure (city):</strong> In each mission's Intel Phase, you can keep 2 extra Reserve gear picks and/or Common Items in hand; this works even with a Wisdom modifier of +0 or less. Your Reserve gear picks arrive in half the standard delivery time (rounded up), and your Request checks treat the mission's Caliber as 1 higher (maximum Caliber IV).</li><li><strong>Skill Mastery:</strong> Pick 1 Intruder class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li><li><strong>Sprint:</strong> Your Speed rises by 10 ft.</li><li><strong>Stash It:</strong> You can hide 1 object weighing up to 1 lb. on your person by spending a full action on a Sleight of Hand/Conceal Item check. Even a successful search of you misses it unless the searcher also scores a threat.</li><li><strong>Tricky:</strong> If an adjacent opponent misses you with an attack by 5 or more, you can respond at once with a free Tire action against him (once per round). For that action you may use your Acrobatics (Dex) bonus instead of your Resolve (Con) bonus.</li></ul>"
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Booby Trap:</strong> Electronics or Mechanics checks to sabotage an item, and Security checks to set a trap, take you half the standard time (rounded down, minimum 1 half action).</li><li><strong>Improvisation:</strong> With a full action and no Gear check, you cobble together any 1 Common Item from whatever is at hand. Uses per mission: equal to your starting action dice.</li><li><strong>Master Thief:</strong> Once per session, when you would make an opposed check with an Intruder class skill in which you have 4 or more ranks, you may set your result at 1 more than your opponent's instead of rolling. The result can't be an error or a threat.</li><li><strong>Procure (city):</strong> In each mission's Intel Phase, you can keep 2 extra Reserve gear picks and/or Common Items in hand; this works even with a Wisdom modifier of +0 or less. Your Reserve gear picks arrive in half the standard delivery time (rounded up), and your Request checks treat the mission's Caliber as 1 higher (maximum Caliber IV).</li><li><strong>Skill Mastery:</strong> Pick 1 Intruder class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li><li><strong>Sprint:</strong> Your Speed rises by 10 ft.</li><li><strong>Stash It:</strong> You can hide 1 object weighing up to 1 lb. on your person by spending a full action on a Sleight of Hand/Conceal Item check. Even a successful search of you misses it unless the searcher also scores a threat.</li><li><strong>Tricky:</strong> If an adjacent opponent misses you with an attack by 5 or more, you can respond at once with a free Tire action against him (once per round). For that action you may use your Acrobatics (Dex) bonus instead of your Resolve (Con) bonus.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "boobyTrap",
+						"kind": "note",
+						"text": "Booby Trap: sabotage and trap-setting checks take half the time.",
+						"option": "boobyTrap"
+					},
+					{
+						"id": "improvisation",
+						"kind": "action",
+						"key": "improvisation",
+						"text": "Cobble a Common Item from what's at hand (a full action)",
+						"time": "full",
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						},
+						"option": "improvisation"
+					},
+					{
+						"id": "masterThief",
+						"kind": "action",
+						"key": "masterThief",
+						"text": "Skip an opposed check with a class skill of 4+ ranks: 1 more than theirs",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"option": "masterThief"
+					},
+					{
+						"id": "procure",
+						"kind": "note",
+						"text": "Procure (city): keep 2 extra Reserve picks or Common Items; Reserve picks arrive in half the time; Request checks treat the Caliber 1 higher (at most IV).",
+						"option": "procure"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					},
+					{
+						"id": "sprint",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "speed",
+						"value": 10,
+						"option": "sprint"
+					},
+					{
+						"id": "stashIt",
+						"kind": "note",
+						"text": "Stash It: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on you that only a searcher's threat finds.",
+						"option": "stashIt"
+					},
+					{
+						"id": "tricky",
+						"kind": "note",
+						"text": "Tricky: an adjacent opponent who misses you by 5+ may be Tired as a free action (once a round), with Acrobatics (Dex).",
+						"option": "tricky"
+					}
+				],
+				"options": [
+					{
+						"key": "boobyTrap",
+						"label": "Booby Trap"
+					},
+					{
+						"key": "improvisation",
+						"label": "Improvisation"
+					},
+					{
+						"key": "masterThief",
+						"label": "Master Thief"
+					},
+					{
+						"key": "procure",
+						"label": "Procure"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					},
+					{
+						"key": "sprint",
+						"label": "Sprint"
+					},
+					{
+						"key": "stashIt",
+						"label": "Stash It"
+					},
+					{
+						"key": "tricky",
+						"label": "Tricky"
+					}
+				]
 			},
 			{
 				"name": "Wildcard Gear",
-				"description": "<p>From Level 10, once per session, you can use a free action to produce 1 piece of Combat, Electronic or Tradecraft gear, or a Gadget with 1 Mechanism, with a Caliber no higher than the mission's. The item must be Tiny or smaller. It counts as having been requested during the Intel Phase along with your other mission gear, can't be found by any search before you reveal it, and leaves play with the rest of your mission gear when the mission ends. At Level 20, you can do this twice per session, and the item can be up to Small.</p>"
+				"description": "<p>From Level 10, once per session, you can use a free action to produce 1 piece of Combat, Electronic or Tradecraft gear, or a Gadget with 1 Mechanism, with a Caliber no higher than the mission's. The item must be Tiny or smaller. It counts as having been requested during the Intel Phase along with your other mission gear, can't be found by any search before you reveal it, and leaves play with the rest of your mission gear when the mission ends. At Level 20, you can do this twice per session, and the item can be up to Small.</p>",
+				"rules": [
+					{
+						"id": "wildcardGear",
+						"kind": "action",
+						"key": "wildcardGear",
+						"text": "Produce a Tiny (Small at Level 20) mission gear item you requested all along",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "The Great Escape",
-				"description": "<p>From Level 14, when you're the Prey in a chase, a result 4 or more higher than your pursuer's lets you get away automatically, as though you had chosen the Victory Advantage.</p>"
+				"description": "<p>From Level 14, when you're the Prey in a chase, a result 4 or more higher than your pursuer's lets you get away automatically, as though you had chosen the Victory Advantage.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "As a chase's Prey, beating your pursuer's result by 4+ gets you away, as the Victory Advantage."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

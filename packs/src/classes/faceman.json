@@ -253,41 +253,242 @@
 		"abilities": [
 			{
 				"name": "1,000 Faces",
-				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat. In addition, once you've successfully disguised yourself (with the Falsify skill) as a special character, you can add that character as an extra persona for your Flawless Identity feat until the mission ends. You can do this a number of times per mission equal to your starting action dice.</p>"
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat. In addition, once you've successfully disguised yourself (with the Falsify skill) as a special character, you can add that character as an extra persona for your Flawless Identity feat until the mission ends. You can do this a number of times per mission equal to your starting action dice.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Flawless Identity"
+					}
+				],
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A special character you've disguised yourself as becomes an extra persona until the mission ends, as many times a mission as your starting action dice."
+					}
+				]
 			},
 			{
 				"name": "Doublespeak",
-				"description": "<p>As a free action, you may spend 1 action die to shift a target's disposition toward you and each of your allies 1 grade better or worse until the end of the scene. You can't use this on the same character more than once per scene, and it can't raise anyone's disposition toward you or your allies above Supportive.</p>"
+				"description": "<p>As a free action, you may spend 1 action die to shift a target's disposition toward you and each of your allies 1 grade better or worse until the end of the scene. You can't use this on the same character more than once per scene, and it can't raise anyone's disposition toward you or your allies above Supportive.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "As a free action, spend 1 action die to shift a target's disposition toward you and your allies 1 grade either way for the scene (once per character a scene, not above Supportive)."
+					}
+				]
 			},
 			{
 				"name": "Cold Read",
-				"description": "<p>At Level 2, once per session, when you first meet a character, you may spend 1 free action to ask the GC a number of personal questions about that character equal to your starting action dice (his job, his tastes and so on). The target can withhold any answer by spending 1 action die per question; once he does, you can't ask him that question with this ability again for the rest of the mission. At Levels 11 and 19, you gain 1 additional use per session.</p>"
+				"description": "<p>At Level 2, once per session, when you first meet a character, you may spend 1 free action to ask the GC a number of personal questions about that character equal to your starting action dice (his job, his tastes and so on). The target can withhold any answer by spending 1 action die per question; once he does, you can't ask him that question with this ability again for the rest of the mission. At Levels 11 and 19, you gain 1 additional use per session.</p>",
+				"rules": [
+					{
+						"id": "coldRead",
+						"kind": "action",
+						"key": "coldRead",
+						"text": "Ask the GC personal questions about a character you've just met",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Quick Change",
-				"description": "<p>Starting at Level 3, twice per session, a Falsify/Disguise or Sneak/Hide check whose normal time is 2d4 minutes or less takes you only a free action, and you ignore any kit requirement. You get 2 more uses per session at each of Levels 7, 11, 15 and 19.</p>"
+				"description": "<p>Starting at Level 3, twice per session, a Falsify/Disguise or Sneak/Hide check whose normal time is 2d4 minutes or less takes you only a free action, and you ignore any kit requirement. You get 2 more uses per session at each of Levels 7, 11, 15 and 19.</p>",
+				"rules": [
+					{
+						"id": "quickChange",
+						"kind": "action",
+						"key": "quickChange",
+						"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Masks",
-				"description": "<p>At Levels 4, 8, 12, 16 and 20, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Convincing:</strong> When an opponent succeeds with a skill check that would see through your disguise or cover, you can spend 1 action die to force a re-roll (once per session). This doesn't work against a critical success.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Fake It:</strong> For 10 minutes, you pass yourself off as having a skill you lack, with a +20 bonus on Bluff/Deception checks to pretend you're using it. This doesn't let you actually use the skill; you only look like you can. Uses per session: equal to your starting action dice.</li><li><strong>Follow My Lead:</strong> Whenever you're with a disguised teammate, he gains an insight bonus equal to your Charisma modifier (minimum +1) on his Falsify/Disguise check result.</li><li><strong>Old Debts:</strong> Friends you summon with Backup arrive in only 1d4 hours and start Helpful toward you instead of Supportive.</li><li><strong>Ready for the Worst:</strong> Surprise checks get a +5 synergy bonus for you whenever you're in disguise.</li><li><strong>Schmooze:</strong> You gain a new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Faceman class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li></ul>"
+				"description": "<p>At Levels 4, 8, 12, 16 and 20, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Convincing:</strong> When an opponent succeeds with a skill check that would see through your disguise or cover, you can spend 1 action die to force a re-roll (once per session). This doesn't work against a critical success.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Fake It:</strong> For 10 minutes, you pass yourself off as having a skill you lack, with a +20 bonus on Bluff/Deception checks to pretend you're using it. This doesn't let you actually use the skill; you only look like you can. Uses per session: equal to your starting action dice.</li><li><strong>Follow My Lead:</strong> Whenever you're with a disguised teammate, he gains an insight bonus equal to your Charisma modifier (minimum +1) on his Falsify/Disguise check result.</li><li><strong>Old Debts:</strong> Friends you summon with Backup arrive in only 1d4 hours and start Helpful toward you instead of Supportive.</li><li><strong>Ready for the Worst:</strong> Surprise checks get a +5 synergy bonus for you whenever you're in disguise.</li><li><strong>Schmooze:</strong> You gain a new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Faceman class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "convincing",
+						"kind": "action",
+						"key": "convincing",
+						"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"option": "convincing"
+					},
+					{
+						"id": "favorForAFavor",
+						"kind": "note",
+						"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+						"option": "favorForAFavor"
+					},
+					{
+						"id": "fakeIt",
+						"kind": "action",
+						"key": "fakeIt",
+						"text": "Pass as having a skill for 10 minutes: +20 Bluff/Deception to pretend",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						},
+						"option": "fakeIt"
+					},
+					{
+						"id": "followMyLead",
+						"kind": "note",
+						"text": "Follow My Lead: a disguised teammate with you adds your Cha modifier (at least +1) as insight to Falsify/Disguise.",
+						"option": "followMyLead"
+					},
+					{
+						"id": "oldDebts",
+						"kind": "note",
+						"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+						"option": "oldDebts"
+					},
+					{
+						"id": "readyForTheWorst",
+						"kind": "note",
+						"text": "Ready for the Worst: +5 synergy on surprise checks while disguised.",
+						"option": "readyForTheWorst"
+					},
+					{
+						"id": "schmooze",
+						"kind": "note",
+						"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+						"option": "schmooze"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					}
+				],
+				"options": [
+					{
+						"key": "convincing",
+						"label": "Convincing"
+					},
+					{
+						"key": "favorForAFavor",
+						"label": "Favor for a Favor"
+					},
+					{
+						"key": "fakeIt",
+						"label": "Fake It"
+					},
+					{
+						"key": "followMyLead",
+						"label": "Follow My Lead"
+					},
+					{
+						"key": "oldDebts",
+						"label": "Old Debts"
+					},
+					{
+						"key": "readyForTheWorst",
+						"label": "Ready for the Worst"
+					},
+					{
+						"key": "schmooze",
+						"label": "Schmooze"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					}
+				]
 			},
 			{
 				"name": "Backup",
-				"description": "<p>At Level 5, once per session, you may call on a friend for help. He turns up 1d6 hours after the call, is Supportive toward you, and lends a hand with 1 task that can be wrapped up before the scene ends. When you call him, decide what type of Tier I standard NPC he is; he has a Grade VIII skill you pick and 1 Caliber I gear pick you choose, and he takes the item with him when the scene is over. At Level 9 you may call up to 2 friends per session, each a Tier II NPC with a Caliber II item. At Level 13 it's up to 3 per session, Tier III with a Caliber III item, and at Level 17 up to 4 per session, Tier IV with a Caliber IV item.</p>"
+				"description": "<p>At Level 5, once per session, you may call on a friend for help. He turns up 1d6 hours after the call, is Supportive toward you, and lends a hand with 1 task that can be wrapped up before the scene ends. When you call him, decide what type of Tier I standard NPC he is; he has a Grade VIII skill you pick and 1 Caliber I gear pick you choose, and he takes the item with him when the scene is over. At Level 9 you may call up to 2 friends per session, each a Tier II NPC with a Caliber II item. At Level 13 it's up to 3 per session, Tier III with a Caliber III item, and at Level 17 up to 4 per session, Tier IV with a Caliber IV item.</p>",
+				"rules": [
+					{
+						"id": "backup",
+						"kind": "action",
+						"key": "backup",
+						"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@numeral"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A standard NPC of Tier and gear Caliber equal to the stage, with a Grade VIII skill you pick."
+					}
+				]
 			},
 			{
 				"name": "Smooth Operator",
-				"description": "<p>Starting at Level 6, you can pick up 1 temporary Style feat of your choice during the Intel Phase, once per mission; it lasts until the mission is over. You get 1 more use per mission at each of Levels 9, 12, 15 and 18.</p>"
+				"description": "<p>Starting at Level 6, you can pick up 1 temporary Style feat of your choice during the Intel Phase, once per mission; it lasts until the mission is over. You get 1 more use per mission at each of Levels 9, 12, 15 and 18.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "temporaryFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A temporary Style feat in the Intel Phase, for the mission."
+					}
+				]
 			},
 			{
 				"name": "Bald-Faced Lie",
-				"description": "<p>From Level 10, once per session, when you tell an NPC 1 lie, he accepts it as true for a number of minutes equal to your class level. After that he may begin to doubt it, depending on the situation and the GC's judgment. It can't make anyone accept something he knows for certain is false. A special character whose career level equals or exceeds yours may make a Will save (DC 10 + your class level) and, on a success, sees through the lie when you tell it. At Level 20 you can use this twice per session.</p>"
+				"description": "<p>From Level 10, once per session, when you tell an NPC 1 lie, he accepts it as true for a number of minutes equal to your class level. After that he may begin to doubt it, depending on the situation and the GC's judgment. It can't make anyone accept something he knows for certain is false. A special character whose career level equals or exceeds yours may make a Will save (DC 10 + your class level) and, on a success, sees through the lie when you tell it. At Level 20 you can use this twice per session.</p>",
+				"rules": [
+					{
+						"id": "baldFacedLie",
+						"kind": "action",
+						"key": "baldFacedLie",
+						"text": "An NPC accepts 1 lie as true for minutes equal to your class level",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Doppelganger",
-				"description": "<p>At Level 14, once per mission, pick 1 character you've targeted with 1,000 Faces. While you play that persona, you use the target's character sheet in place of your own, including attribute scores, feats and skills. If the target's career level is higher than yours, the persona's career level drops to your class level, and it loses the statistics, abilities and other features of the higher levels (this affects only your imitation, not the real character). You can't copy special powers such as birthrights, mysticism or psionics; implanted gear or permanent modifications such as implants, augmentations and chems, unless you have them yourself; a character of another species; or another character's Doppelganger ability.</p>"
+				"description": "<p>At Level 14, once per mission, pick 1 character you've targeted with 1,000 Faces. While you play that persona, you use the target's character sheet in place of your own, including attribute scores, feats and skills. If the target's career level is higher than yours, the persona's career level drops to your class level, and it loses the statistics, abilities and other features of the higher levels (this affects only your imitation, not the real character). You can't copy special powers such as birthrights, mysticism or psionics; implanted gear or permanent modifications such as implants, augmentations and chems, unless you have them yourself; a character of another species; or another character's Doppelganger ability.</p>",
+				"rules": [
+					{
+						"id": "doppelganger",
+						"kind": "action",
+						"key": "doppelganger",
+						"text": "Play a 1,000 Faces persona with its own character sheet",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

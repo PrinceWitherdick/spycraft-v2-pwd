@@ -1666,6 +1666,24 @@ what has been written so far: each entry in them needs at least one grant or rul
 - Derived `coldResistance`, `heatResistance` and `fallingResistance` join the resistances.
 - `terrain` still asks (M22 reads the map).
 
+**Base class abilities (M19).** The 12 base classes' abilities are written as data, and every expert class's
+Bonus Feat. The code tables are gone:
+- `bonusFeats` and `temporaryFeats` ("@gained": once per table entry) feed the feat allowance through
+  `classFeatCounts`, worked out from the sources before the allowance needs them; `doubledDice` ({attack},
+  {attributes}, {checks}) feeds `doubledDiceOf`, which gives `doublesDice` the shape it always read.
+- A class's core ability counts only from the first base and the first expert class taken (`ruleSources`
+  leaves the others' out).
+- An ability's rule or grant may start at a later stage (`minStage`, Uncanny Dodge III) or class level
+  (`minLevel`, Manual Adjustment's Electronics at 11).
+- Picks: an ability with options asks for one each time it's gained, or with `slots: "cell"` as many as its
+  latest table entry's parentheses say (Versatility (4 skills)). `@optionCount.<option>` counts the picks of an
+  option, for abilities that choose anew each time (Fight On's feat or 2 proficiencies, Crash Course, Networks).
+- `autoSucceed` ("@classLevel", summed across classes): a failed check without an error succeeds when its DC is
+  at most the sum + 20 (`cardOutcome`'s `rescued`).
+- `evasion` ("@numeral"): an explosion's damage is nothing on a successful Reflex save, half on a failed one at
+  the second stage, unless flat-footed (`applyArea`).
+- `autoNatural20` and `attackNatural20`: a box with its use, which makes the d20 a natural 20.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

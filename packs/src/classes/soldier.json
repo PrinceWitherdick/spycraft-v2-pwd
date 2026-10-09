@@ -250,33 +250,305 @@
 		"abilities": [
 			{
 				"name": "Accurate",
-				"description": "<p>Each action die you spend to boost an attack check rolls as 2 dice, and you add both results (e.g. a Level 1 Soldier rolls 2d4 instead of 1d4).</p>"
+				"description": "<p>Each action die you spend to boost an attack check rolls as 2 dice, and you add both results (e.g. a Level 1 Soldier rolls 2d4 instead of 1d4).</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"attack": true
+						}
+					}
+				]
 			},
 			{
 				"name": "Fight On",
-				"description": "<p>You gain your choice of 2 extra weapon proficiencies or 1 extra Basic, Melee, Ranged or Unarmed Combat feat at each of Levels 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>"
+				"description": "<p>You gain your choice of 2 extra weapon proficiencies or 1 extra Basic, Melee, Ranged or Unarmed Combat feat at each of Levels 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>",
+				"grants": [
+					{
+						"type": "proficiency",
+						"formula": "2 * @optionCount.proficiencies",
+						"option": "proficiencies"
+					}
+				],
+				"rules": [
+					{
+						"id": "feat",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@optionCount.feat",
+						"option": "feat"
+					}
+				],
+				"options": [
+					{
+						"key": "feat",
+						"label": "A Basic, Melee, Ranged or Unarmed Combat feat"
+					},
+					{
+						"key": "proficiencies",
+						"label": "2 weapon proficiencies"
+					}
+				]
 			},
 			{
 				"name": "Fortunes of War",
-				"description": "<p>At Level 2, you gain damage reduction 1/—. As a free action, you may double this DR for 1 full round, as many times per session as your starting action dice. At Level 11, the DR becomes 2/— (4/— when doubled). At Level 19, it becomes 3/— (6/— when doubled).</p>"
+				"description": "<p>At Level 2, you gain damage reduction 1/—. As a free action, you may double this DR for 1 full round, as many times per session as your starting action dice. At Level 11, the DR becomes 2/— (4/— when doubled). At Level 19, it becomes 3/— (6/— when doubled).</p>",
+				"rules": [
+					{
+						"id": "drMelee",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "drMelee",
+						"value": "@numeral"
+					},
+					{
+						"id": "drRanged",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "drRanged",
+						"value": "@numeral"
+					},
+					{
+						"id": "fortunesOfWar",
+						"kind": "action",
+						"key": "fortunesOfWar",
+						"text": "Double your Fortunes of War DR for 1 full round",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						},
+						"mark": "fortunesOfWar",
+						"duration": "round"
+					},
+					{
+						"id": "doubledMelee",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "drMelee",
+						"value": "@numeral",
+						"when": {
+							"mark": "fortunesOfWar"
+						}
+					},
+					{
+						"id": "doubledRanged",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "drRanged",
+						"value": "@numeral",
+						"when": {
+							"mark": "fortunesOfWar"
+						}
+					}
+				]
 			},
 			{
 				"name": "Armor Use",
-				"description": "<p>At Level 4, while you wear armor you gain a +1 bonus to Defense, and your armor check penalty drops by 1 (minimum 0). You also receive 1 piece of Caliber I armor for free as part of your mission gear during each mission's Intel Phase.</p><p>The Defense bonus becomes +2 at Level 8, +3 at Level 12, +4 at Level 16 and +5 at Level 20. The free armor may come from Calibers I–II at Level 8, I–III at Level 12, I–IV at Level 16 and any Caliber at Level 20.</p>"
+				"description": "<p>At Level 4, while you wear armor you gain a +1 bonus to Defense, and your armor check penalty drops by 1 (minimum 0). You also receive 1 piece of Caliber I armor for free as part of your mission gear during each mission's Intel Phase.</p><p>The Defense bonus becomes +2 at Level 8, +3 at Level 12, +4 at Level 16 and +5 at Level 20. The free armor may come from Calibers I–II at Level 8, I–III at Level 12, I–IV at Level 16 and any Caliber at Level 20.</p>",
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@numeral",
+						"when": {
+							"armor": [
+								"P",
+								"M",
+								"F"
+							]
+						}
+					},
+					{
+						"id": "acp",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "armorAcp",
+						"value": 1,
+						"when": {
+							"armor": [
+								"P",
+								"M",
+								"F"
+							]
+						}
+					},
+					{
+						"id": "gear",
+						"kind": "note",
+						"text": "A free piece of armor in each Intel Phase, of a Caliber up to the stage (any at the fifth)."
+					}
+				]
 			},
 			{
 				"name": "Weapon Specialist",
-				"description": "<p>At Level 6, choose 1 weapon proficiency you have and 1 of these options, which applies only with weapons covered by that proficiency. At Levels 9, 12, 15 and 18, choose either 1 more option or 1 more weapon proficiency you have. Every option you've gained applies to weapons covered by every proficiency you've chosen. You can't take the same option twice.</p><ul><li><strong>Big Stick:</strong> 1 Weapon gear pick covered by your chosen proficiencies is made as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, which may go on any of your Weapon mission gear picks.</li><li><strong>Foibles:</strong> When attacked with a weapon covered by your chosen proficiencies, you get an extra DR 1/— and a +1 dodge bonus to Defense.</li><li><strong>Killer Instinct:</strong> Each attack you make with a covered weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within CQB range.</li><li><strong>Most Deadly:</strong> Activating a critical hit with a covered weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Mow Down:</strong> Once per round, you may make 1 extra final attack against a standard character with a covered weapon.</li><li><strong>No Worries:</strong> Your error range with covered weapons drops by 2 (minimum 0).</li><li><strong>Showdown:</strong> Using a covered weapon, you can take a Stand Off action with no action die spent, as many times per session as your starting action dice.</li></ul>"
+				"description": "<p>At Level 6, choose 1 weapon proficiency you have and 1 of these options, which applies only with weapons covered by that proficiency. At Levels 9, 12, 15 and 18, choose either 1 more option or 1 more weapon proficiency you have. Every option you've gained applies to weapons covered by every proficiency you've chosen. You can't take the same option twice.</p><ul><li><strong>Big Stick:</strong> 1 Weapon gear pick covered by your chosen proficiencies is made as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, which may go on any of your Weapon mission gear picks.</li><li><strong>Foibles:</strong> When attacked with a weapon covered by your chosen proficiencies, you get an extra DR 1/— and a +1 dodge bonus to Defense.</li><li><strong>Killer Instinct:</strong> Each attack you make with a covered weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within CQB range.</li><li><strong>Most Deadly:</strong> Activating a critical hit with a covered weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Mow Down:</strong> Once per round, you may make 1 extra final attack against a standard character with a covered weapon.</li><li><strong>No Worries:</strong> Your error range with covered weapons drops by 2 (minimum 0).</li><li><strong>Showdown:</strong> Using a covered weapon, you can take a Stand Off action with no action die spent, as many times per session as your starting action dice.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "bigStick",
+						"kind": "note",
+						"text": "Big Stick: 1 Weapon pick of your proficiencies as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades equal to your starting action dice.",
+						"option": "bigStick"
+					},
+					{
+						"id": "foibles",
+						"kind": "note",
+						"text": "Foibles: attacked with a weapon of your proficiencies, you gain DR 1/— and +1 dodge.",
+						"option": "foibles"
+					},
+					{
+						"id": "killerInstinct",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "1d4",
+						"when": {
+							"ask": true
+						},
+						"text": "A weapon of your specialist proficiencies (ranged: within CQB Range)",
+						"option": "killerInstinct"
+					},
+					{
+						"id": "mostDeadly",
+						"kind": "effect",
+						"key": "critCost",
+						"value": -1,
+						"when": {
+							"ask": true
+						},
+						"text": "A weapon of your specialist proficiencies",
+						"option": "mostDeadly"
+					},
+					{
+						"id": "mowDown",
+						"kind": "note",
+						"text": "Mow Down: once a round, an extra final attack against a standard character with a weapon of your proficiencies.",
+						"option": "mowDown"
+					},
+					{
+						"id": "noWorries",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"ask": true
+						},
+						"text": "A weapon of your specialist proficiencies",
+						"option": "noWorries"
+					},
+					{
+						"id": "showdown",
+						"kind": "action",
+						"key": "showdown",
+						"text": "A Stand Off with a weapon of your proficiencies, no action die",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						},
+						"option": "showdown"
+					},
+					{
+						"id": "proficiency",
+						"kind": "note",
+						"text": "Your specialist options also cover another weapon proficiency you have.",
+						"option": "proficiency"
+					}
+				],
+				"options": [
+					{
+						"key": "bigStick",
+						"label": "Big Stick"
+					},
+					{
+						"key": "foibles",
+						"label": "Foibles"
+					},
+					{
+						"key": "killerInstinct",
+						"label": "Killer Instinct"
+					},
+					{
+						"key": "mostDeadly",
+						"label": "Most Deadly"
+					},
+					{
+						"key": "mowDown",
+						"label": "Mow Down"
+					},
+					{
+						"key": "noWorries",
+						"label": "No Worries"
+					},
+					{
+						"key": "showdown",
+						"label": "Showdown"
+					},
+					{
+						"key": "proficiency",
+						"label": "Another proficiency"
+					}
+				]
 			},
 			{
 				"name": "Portable Cover",
-				"description": "<p>At Level 10, you and every teammate within 10 ft. of you always count as having 1/4 scenery cover, even out in the open. Being flat-footed strips the benefit from you and your teammates until your next action begins. Level 20 upgrades it to 1/2 scenery cover and extends it to teammates within 15 ft.</p>"
+				"description": "<p>At Level 10, you and every teammate within 10 ft. of you always count as having 1/4 scenery cover, even out in the open. Being flat-footed strips the benefit from you and your teammates until your next action begins. Level 20 upgrades it to 1/2 scenery cover and extends it to teammates within 15 ft.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "You and teammates within 10 ft. always have ¼ scenery cover (½ within 15 ft. at Level 20); being flat-footed loses it until your next action."
+					}
+				]
 			},
 			{
 				"name": "One in a Million",
-				"description": "<p>At Level 14, once per session, you may declare before rolling that 1 attack check, Fortitude save or skill check whose key ability is Strength or Constitution is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it.</p>"
+				"description": "<p>At Level 14, once per session, you may declare before rolling that 1 attack check, Fortitude save or skill check whose key ability is Strength or Constitution is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it.</p>",
+				"rules": [
+					{
+						"id": "skill",
+						"kind": "effect",
+						"key": "autoNatural20",
+						"value": true,
+						"when": {
+							"attribute": [
+								"str",
+								"con"
+							]
+						},
+						"uses": {
+							"per": "session",
+							"max": 1,
+							"pool": "oneInAMillion"
+						},
+						"text": "One in a Million: an automatic natural 20"
+					},
+					{
+						"id": "attack",
+						"kind": "effect",
+						"key": "attackNatural20",
+						"value": true,
+						"uses": {
+							"per": "session",
+							"max": 1,
+							"pool": "oneInAMillion"
+						},
+						"text": "One in a Million: an automatic natural 20"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A Fortitude save may be the natural 20 instead; nothing can force a re-roll."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

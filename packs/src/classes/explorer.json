@@ -253,37 +253,165 @@
 		"abilities": [
 			{
 				"name": "All Over the World",
-				"description": "<p>At Level 1, when you fail an Athletics or Cultures check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>"
+				"description": "<p>At Level 1, when you fail an Athletics or Cultures check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>",
+				"rules": [
+					{
+						"id": "succeed",
+						"kind": "effect",
+						"key": "autoSucceed",
+						"value": "@classLevel",
+						"when": {
+							"skill": [
+								"athletics",
+								"cultures"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+					}
+				]
 			},
 			{
 				"name": "Connected",
-				"description": "<p>By spending 1d6 hours and 1 action die, you track down someone you've dealt with before. This NPC works as an acquaintance-grade contact whose consultant has 1 skill of your choice. His starting disposition toward you is Friendly, but you must pay him $100 per hour of help, plus the cost of any of his gear or materials used up or destroyed along the way (a Streetwise/Haggle check can lower this cost). You can use this even somewhere remote, as long as at least 40 people are within 25 miles of you at the time.</p>"
+				"description": "<p>By spending 1d6 hours and 1 action die, you track down someone you've dealt with before. This NPC works as an acquaintance-grade contact whose consultant has 1 skill of your choice. His starting disposition toward you is Friendly, but you must pay him $100 per hour of help, plus the cost of any of his gear or materials used up or destroyed along the way (a Streetwise/Haggle check can lower this cost). You can use this even somewhere remote, as long as at least 40 people are within 25 miles of you at the time.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Spend 1d6 hours and 1 action die to find someone you've dealt with: an acquaintance-grade contact with one consultant skill, Friendly, paid $100 an hour."
+					}
+				]
 			},
 			{
 				"name": "Bookworm",
-				"description": "<p>At Level 2, your Investigation/Research checks take 1/2 the standard time. At Level 11 they take 1/4 the standard time, and at Level 19 1/10 the standard time. In every case the minimum is 5 minutes.</p>"
+				"description": "<p>At Level 2, your Investigation/Research checks take 1/2 the standard time. At Level 11 they take 1/4 the standard time, and at Level 19 1/10 the standard time. In every case the minimum is 5 minutes.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Investigation/Research takes 1/2 the time at the first stage, 1/4 at the second and 1/10 at the third (at least 5 minutes)."
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You pick up 1 extra Basic Combat or Chance feat at every odd level from 3 through 19.</p>"
+				"description": "<p>You pick up 1 extra Basic Combat or Chance feat at every odd level from 3 through 19.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Combat or Chance feat."
+					}
+				]
 			},
 			{
 				"name": "Uncanny Dodge",
-				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>"
+				"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>",
+				"rules": [
+					{
+						"id": "keep",
+						"kind": "note",
+						"text": "You keep your Dex bonus to Defense when flat-footed or attacked by an invisible opponent (not while held)."
+					},
+					{
+						"id": "flank",
+						"kind": "note",
+						"text": "You can't be flanked.",
+						"minStage": 2
+					},
+					{
+						"id": "devicesSave",
+						"kind": "modifier",
+						"roll": "save",
+						"value": 4,
+						"when": {
+							"save": "reflex",
+							"ask": true
+						},
+						"text": "Avoiding a security device",
+						"minStage": 3
+					},
+					{
+						"id": "devices",
+						"kind": "note",
+						"text": "+4 Defense against security devices' attacks.",
+						"minStage": 3
+					},
+					{
+						"id": "count",
+						"kind": "note",
+						"text": "Others' attacks and effects lower your Initiative Count by only half.",
+						"minStage": 4
+					},
+					{
+						"id": "never",
+						"kind": "note",
+						"text": "You're never flat-footed, and nobody may Coup de Grace you unless you're held, paralyzed or unconscious.",
+						"minStage": 5
+					}
+				]
 			},
 			{
 				"name": "Rugged",
-				"description": "<p>Your Constitution score goes up by 1 at each of Levels 6, 9, 12, 15 and 18.</p>"
+				"description": "<p>Your Constitution score goes up by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "con",
+						"formula": "@cell.bonus"
+					}
+				]
 			},
 			{
 				"name": "The Notebook",
-				"description": "<p>At Level 10, once per session, you may spend a full action checking your notes (a notebook, PDA or similar record) to cut the number of Challenges left in a Complex Task by your starting action dice. If that leaves 0 or fewer Challenges, the task is complete at once. At Level 20 you can use this twice per session, but only once per Complex Task.</p>"
+				"description": "<p>At Level 10, once per session, you may spend a full action checking your notes (a notebook, PDA or similar record) to cut the number of Challenges left in a Complex Task by your starting action dice. If that leaves 0 or fewer Challenges, the task is complete at once. At Level 20 you can use this twice per session, but only once per Complex Task.</p>",
+				"rules": [
+					{
+						"id": "notebook",
+						"kind": "action",
+						"key": "notebook",
+						"text": "Check your notes: cut a Complex Task's Challenges by your starting action dice (a full action)",
+						"time": "full",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Lifeline",
-				"description": "<p>At Level 14, when you or an adjacent teammate has at least 1 vitality point and takes enough damage to go below 0 vitality, that character instead drops to exactly 0 vitality and becomes flat-footed. When you have at least 1 wound point and take enough damage to go below 0 wounds, you instead drop to exactly 0 wounds and become sprawled. Either way, the extra damage is lost. This works against lethal damage from any source, including attacks, falls and poison. There's no limit per round, but you can use it only a number of times per session equal to your class level.</p>"
+				"description": "<p>At Level 14, when you or an adjacent teammate has at least 1 vitality point and takes enough damage to go below 0 vitality, that character instead drops to exactly 0 vitality and becomes flat-footed. When you have at least 1 wound point and take enough damage to go below 0 wounds, you instead drop to exactly 0 wounds and become sprawled. Either way, the extra damage is lost. This works against lethal damage from any source, including attacks, falls and poison. There's no limit per round, but you can use it only a number of times per session equal to your class level.</p>",
+				"rules": [
+					{
+						"id": "lifeline",
+						"kind": "action",
+						"key": "lifeline",
+						"text": "You or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@classLevel"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only from 1 vitality or 1 wound or more; the extra damage is lost."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

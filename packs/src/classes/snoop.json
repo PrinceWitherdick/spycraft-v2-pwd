@@ -256,45 +256,269 @@
 		"abilities": [
 			{
 				"name": "Astute",
-				"description": "<p>Each action die you spend to boost an Intelligence- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Snoop rolls 2d4 instead of 1d4).</p>"
+				"description": "<p>Each action die you spend to boost an Intelligence- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Snoop rolls 2d4 instead of 1d4).</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"attributes": [
+								"int",
+								"wis"
+							]
+						}
+					}
+				]
 			},
 			{
 				"name": "Flawless Search",
-				"description": "<p>At Level 1, when you fail a Analysis or Search check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants flawless search, total your levels in all of them before adding 20.</p>"
+				"description": "<p>At Level 1, when you fail a Analysis or Search check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants flawless search, total your levels in all of them before adding 20.</p>",
+				"rules": [
+					{
+						"id": "succeed",
+						"kind": "effect",
+						"key": "autoSucceed",
+						"value": "@classLevel",
+						"when": {
+							"skill": [
+								"analysis",
+								"search"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+					}
+				]
 			},
 			{
 				"name": "Intuition",
-				"description": "<p>At Level 2, as a 1-minute action, you may ask the GC for a hint, and the GC gains no action dice for giving it. A refusal earns you 1 bonus action die instead. This works as many times per mission as your starting action dice. A refusal gives you 2 action dice from Level 11, and 3 action dice from Level 19.</p>"
+				"description": "<p>At Level 2, as a 1-minute action, you may ask the GC for a hint, and the GC gains no action dice for giving it. A refusal earns you 1 bonus action die instead. This works as many times per mission as your starting action dice. A refusal gives you 2 action dice from Level 11, and 3 action dice from Level 19.</p>",
+				"rules": [
+					{
+						"id": "intuition",
+						"kind": "action",
+						"key": "intuition",
+						"text": "Ask the GC for a hint (1 minute); a refusal gives you action dice equal to the stage",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Intercept Communication",
-				"description": "<p>At Level 3, once per session, choose 1 specific location you know of. With no skill check, you secretly intercept the next phone call, email or other message sent to or from it (you must still decipher it if it's encrypted), and you learn the address, phone number or frequency it came from. You gain 1 more use per session at each of Levels 7, 11, 15 and 19.</p>"
+				"description": "<p>At Level 3, once per session, choose 1 specific location you know of. With no skill check, you secretly intercept the next phone call, email or other message sent to or from it (you must still decipher it if it's encrypted), and you learn the address, phone number or frequency it came from. You gain 1 more use per session at each of Levels 7, 11, 15 and 19.</p>",
+				"rules": [
+					{
+						"id": "interceptCommunication",
+						"kind": "action",
+						"key": "interceptCommunication",
+						"text": "Secretly intercept the next message to or from a known location",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You gain 1 extra Covert or Gear feat at each of Levels 4, 8, 12, 16 and 20.</p>"
+				"description": "<p>You gain 1 extra Covert or Gear feat at each of Levels 4, 8, 12, 16 and 20.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Covert or Gear feat."
+					}
+				]
 			},
 			{
 				"name": "Spookshow",
-				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Current Dossier:</strong> Whenever you successfully build or request a dossier on a special character, you also get a full list of that character's current mission gear.</li><li><strong>Intelligence Analysis:</strong> Research you do on a computer takes half the usual time (rounded up, minimum 1 minute).</li><li><strong>No Worries:</strong> When you make a skill check using Tradecraft gear, your error range drops by 2 (minimum 0).</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Snoop class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spy vs. Spy:</strong> You may pick 1 Tradecraft gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Tradecraft mission gear picks.</li><li><strong>Subvert:</strong> Each round of a brainwash Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Wired for Sound:</strong> You can spend a full action on a Sleight of Hand/Conceal Item check to hide 1 object of up to 1 lb. on a person. Anyone inspecting that person misses the object, even on a successful inspection, unless the inspector also rolls a threat.</li></ul>"
+				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Current Dossier:</strong> Whenever you successfully build or request a dossier on a special character, you also get a full list of that character's current mission gear.</li><li><strong>Intelligence Analysis:</strong> Research you do on a computer takes half the usual time (rounded up, minimum 1 minute).</li><li><strong>No Worries:</strong> When you make a skill check using Tradecraft gear, your error range drops by 2 (minimum 0).</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Snoop class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spy vs. Spy:</strong> You may pick 1 Tradecraft gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Tradecraft mission gear picks.</li><li><strong>Subvert:</strong> Each round of a brainwash Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Wired for Sound:</strong> You can spend a full action on a Sleight of Hand/Conceal Item check to hide 1 object of up to 1 lb. on a person. Anyone inspecting that person misses the object, even on a successful inspection, unless the inspector also rolls a threat.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "complexSubstitution",
+						"kind": "note",
+						"text": "Complex Substitution: codes you create or request have a decryption DC 5 higher.",
+						"option": "complexSubstitution"
+					},
+					{
+						"id": "currentDossier",
+						"kind": "note",
+						"text": "Current Dossier: a dossier on a special character also lists their current mission gear.",
+						"option": "currentDossier"
+					},
+					{
+						"id": "intelligenceAnalysis",
+						"kind": "note",
+						"text": "Intelligence Analysis: research on a computer takes half the time (at least 1 minute).",
+						"option": "intelligenceAnalysis"
+					},
+					{
+						"id": "noWorries",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"ask": true
+						},
+						"text": "Using Tradecraft gear",
+						"option": "noWorries"
+					},
+					{
+						"id": "schmooze",
+						"kind": "note",
+						"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+						"option": "schmooze"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					},
+					{
+						"id": "spyVsSpy",
+						"kind": "note",
+						"text": "Spy vs. Spy: 1 Tradecraft pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades.",
+						"option": "spyVsSpy"
+					},
+					{
+						"id": "subvert",
+						"kind": "note",
+						"text": "Subvert: in a brainwashing, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+						"option": "subvert"
+					},
+					{
+						"id": "wiredForSound",
+						"kind": "note",
+						"text": "Wired for Sound: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on someone that only an inspector's threat finds.",
+						"option": "wiredForSound"
+					}
+				],
+				"options": [
+					{
+						"key": "complexSubstitution",
+						"label": "Complex Substitution"
+					},
+					{
+						"key": "currentDossier",
+						"label": "Current Dossier"
+					},
+					{
+						"key": "intelligenceAnalysis",
+						"label": "Intelligence Analysis"
+					},
+					{
+						"key": "noWorries",
+						"label": "No Worries"
+					},
+					{
+						"key": "schmooze",
+						"label": "Schmooze"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					},
+					{
+						"key": "spyVsSpy",
+						"label": "Spy vs. Spy"
+					},
+					{
+						"key": "subvert",
+						"label": "Subvert"
+					},
+					{
+						"key": "wiredForSound",
+						"label": "Wired for Sound"
+					}
+				]
 			},
 			{
 				"name": "Black Hat",
-				"description": "<p>From Level 6, you may pick 1 Tradecraft feat during the Intel Phase once per mission; you have it as a temporary feat until the mission ends. You gain 1 more use per mission at each of Levels 12 and 18.</p>"
+				"description": "<p>From Level 6, you may pick 1 Tradecraft feat during the Intel Phase once per mission; you have it as a temporary feat until the mission ends. You gain 1 more use per mission at each of Levels 12 and 18.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "temporaryFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A temporary Tradecraft feat in the Intel Phase, for the mission."
+					}
+				]
 			},
 			{
 				"name": "\"Abort!\"",
-				"description": "<p>Starting at Level 9, you may cancel an action once per session when it results in an error for you or for a teammate who can see or hear you. The character instead takes any other action that needs at least as much time, and can't retry the cancelled action until the new one is done. Call it before the GC or an opposing player spends action dice activating the error as a critical failure. At Level 15, you may do this twice per session.</p>"
+				"description": "<p>Starting at Level 9, you may cancel an action once per session when it results in an error for you or for a teammate who can see or hear you. The character instead takes any other action that needs at least as much time, and can't retry the cancelled action until the new one is done. Call it before the GC or an opposing player spends action dice activating the error as a critical failure. At Level 15, you may do this twice per session.</p>",
+				"rules": [
+					{
+						"id": "abort",
+						"kind": "action",
+						"key": "abort",
+						"text": "Cancel an action that errs, yours or a teammate's, before the error is activated",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Big Brother",
-				"description": "<p>At Level 10, once per mission, you may bug a single area (a building, a park, a street and so on) so thoroughly that everything that happens there is monitored and recorded. The area can be any shape, up to 4,000 cubic ft. per class level. Setup takes 1 minute per 10-ft. × 10-ft. zone if you can physically enter the area, or 15 minutes per zone if you can't. Once it's in place, all visual, audio and electronic communication into or out of the area is recorded automatically and relayed to a location of your choice, where you can review it whenever you like.</p><p>Investigation, Search, Security and Sense Motive checks you make via the feed to scrutinize a person or event get a +2 gear bonus. Anyone hunting for your bugs faces a Notice or Search DC equal to your class level + 30, and taking them out takes as long as putting them in. At Level 20, you may use this twice per mission and the gear bonus rises to +4.</p>"
+				"description": "<p>At Level 10, once per mission, you may bug a single area (a building, a park, a street and so on) so thoroughly that everything that happens there is monitored and recorded. The area can be any shape, up to 4,000 cubic ft. per class level. Setup takes 1 minute per 10-ft. × 10-ft. zone if you can physically enter the area, or 15 minutes per zone if you can't. Once it's in place, all visual, audio and electronic communication into or out of the area is recorded automatically and relayed to a location of your choice, where you can review it whenever you like.</p><p>Investigation, Search, Security and Sense Motive checks you make via the feed to scrutinize a person or event get a +2 gear bonus. Anyone hunting for your bugs faces a Notice or Search DC equal to your class level + 30, and taking them out takes as long as putting them in. At Level 20, you may use this twice per mission and the gear bonus rises to +4.</p>",
+				"rules": [
+					{
+						"id": "bigBrother",
+						"kind": "action",
+						"key": "bigBrother",
+						"text": "Bug an area thoroughly: everything there is recorded and relayed",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Checks through the feed gain +2 gear (+4 at Level 20); finding the bugs is DC class level + 30."
+					}
+				]
 			},
 			{
 				"name": "Eye in the Sky",
-				"description": "<p>At Level 14, you gain permanent, continuous and unlimited access to a Caliber V keyhole (satellite reconnaissance) resource.</p>"
+				"description": "<p>At Level 14, you gain permanent, continuous and unlimited access to a Caliber V keyhole (satellite reconnaissance) resource.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Permanent, unlimited access to a Caliber V keyhole (satellite) resource."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

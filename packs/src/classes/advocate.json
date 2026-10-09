@@ -253,37 +253,836 @@
 		"abilities": [
 			{
 				"name": "Absolute Certainty",
-				"description": "<p>At Level 1, add your class level to your Wisdom when you work out your stress damage thresholds. Also, each time you win an opposed Resolve check (such as one made within a standard skill check), every opposed skill check you make against that opponent gets a +2 morale bonus until the scene ends.</p>"
+				"description": "<p>At Level 1, add your class level to your Wisdom when you work out your stress damage thresholds. Also, each time you win an opposed Resolve check (such as one made within a standard skill check), every opposed skill check you make against that opponent gets a +2 morale bonus until the scene ends.</p>",
+				"rules": [
+					{
+						"id": "threshold",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "stressThreshold",
+						"value": "@classLevel"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Winning an opposed Resolve check gives +2 morale on every opposed skill check against that opponent for the scene."
+					}
+				]
 			},
 			{
 				"name": "Persistent",
-				"description": "<p>Once per Complex Task, before its first Challenge, you may spend and roll 1 action die. You may take 10 on a number of that task's Challenges equal to the result, and taking 10 on those checks doesn't double the time they take.</p>"
+				"description": "<p>Once per Complex Task, before its first Challenge, you may spend and roll 1 action die. You may take 10 on a number of that task's Challenges equal to the result, and taking 10 on those checks doesn't double the time they take.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Once per Complex Task, before its first Challenge, spend and roll 1 action die: take 10 on that many of its Challenges, without doubling their time."
+					}
+				]
 			},
 			{
 				"name": "Behind the Scenes",
-				"description": "<p>Usable only while you're in a city. Starting at Level 2, you can spend 1 hour briefing your supporters on your needs; afterward, 1 Request check with a DC of 20 or less succeeds automatically and costs no action dice. You can do this a number of times per mission equal to your starting action dice. At Level 11 the limit rises to DC 30 or less, and at Level 19 to DC 40 or less.</p>"
+				"description": "<p>Usable only while you're in a city. Starting at Level 2, you can spend 1 hour briefing your supporters on your needs; afterward, 1 Request check with a DC of 20 or less succeeds automatically and costs no action dice. You can do this a number of times per mission equal to your starting action dice. At Level 11 the limit rises to DC 30 or less, and at Level 19 to DC 40 or less.</p>",
+				"rules": [
+					{
+						"id": "behindTheScenes",
+						"kind": "action",
+						"key": "behindTheScenes",
+						"text": "Brief your supporters (1 hour, in a city): a Request check succeeds free",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						}
+					},
+					{
+						"id": "dc",
+						"kind": "note",
+						"text": "Up to DC 20 at its first stage, 30 at its second and 40 at its third."
+					}
+				]
 			},
 			{
 				"name": "Networks",
-				"description": "<p>At every odd level from 3 through 19, pick one reward: 1 extra Gear feat, or a new associate-grade contact.</p>"
+				"description": "<p>At every odd level from 3 through 19, pick one reward: 1 extra Gear feat, or a new associate-grade contact.</p>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "feat",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@optionCount.feat",
+						"option": "feat"
+					},
+					{
+						"id": "contact",
+						"kind": "note",
+						"text": "Networks: a new associate-grade contact (add it on the Dossier).",
+						"option": "contact"
+					}
+				],
+				"options": [
+					{
+						"key": "feat",
+						"label": "A Gear feat"
+					},
+					{
+						"key": "contact",
+						"label": "An associate-grade contact"
+					}
+				]
 			},
 			{
 				"name": "By Any Means",
-				"description": "<p>At Level 4, pick 1 skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed. A cross-class skill picked this way counts as an Advocate class skill for you from then on. You pick another skill for this benefit at each of Levels 8, 12, 16 and 20, never the same skill twice.</p>"
+				"description": "<p>At Level 4, pick 1 skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed. A cross-class skill picked this way counts as an Advocate class skill for you from then on. You pick another skill for this benefit at each of Levels 8, 12, 16 and 20, never the same skill twice.</p>",
+				"grants": [
+					{
+						"type": "classSkill",
+						"key": "acrobatics",
+						"option": "acrobatics"
+					},
+					{
+						"type": "classSkill",
+						"key": "analysis",
+						"option": "analysis"
+					},
+					{
+						"type": "classSkill",
+						"key": "athletics",
+						"option": "athletics"
+					},
+					{
+						"type": "classSkill",
+						"key": "blend",
+						"option": "blend"
+					},
+					{
+						"type": "classSkill",
+						"key": "bluff",
+						"option": "bluff"
+					},
+					{
+						"type": "classSkill",
+						"key": "bureaucracy",
+						"option": "bureaucracy"
+					},
+					{
+						"type": "classSkill",
+						"key": "computers",
+						"option": "computers"
+					},
+					{
+						"type": "classSkill",
+						"key": "cultures",
+						"option": "cultures"
+					},
+					{
+						"type": "classSkill",
+						"key": "drive",
+						"option": "drive"
+					},
+					{
+						"type": "classSkill",
+						"key": "electronics",
+						"option": "electronics"
+					},
+					{
+						"type": "classSkill",
+						"key": "falsify",
+						"option": "falsify"
+					},
+					{
+						"type": "classSkill",
+						"key": "impress",
+						"option": "impress"
+					},
+					{
+						"type": "classSkill",
+						"key": "intimidate",
+						"option": "intimidate"
+					},
+					{
+						"type": "classSkill",
+						"key": "investigation",
+						"option": "investigation"
+					},
+					{
+						"type": "classSkill",
+						"key": "manipulate",
+						"option": "manipulate"
+					},
+					{
+						"type": "classSkill",
+						"key": "mechanics",
+						"option": "mechanics"
+					},
+					{
+						"type": "classSkill",
+						"key": "medicine",
+						"option": "medicine"
+					},
+					{
+						"type": "classSkill",
+						"key": "networking",
+						"option": "networking"
+					},
+					{
+						"type": "classSkill",
+						"key": "notice",
+						"option": "notice"
+					},
+					{
+						"type": "classSkill",
+						"key": "profession",
+						"option": "profession"
+					},
+					{
+						"type": "classSkill",
+						"key": "resolve",
+						"option": "resolve"
+					},
+					{
+						"type": "classSkill",
+						"key": "science",
+						"option": "science"
+					},
+					{
+						"type": "classSkill",
+						"key": "search",
+						"option": "search"
+					},
+					{
+						"type": "classSkill",
+						"key": "security",
+						"option": "security"
+					},
+					{
+						"type": "classSkill",
+						"key": "senseMotive",
+						"option": "senseMotive"
+					},
+					{
+						"type": "classSkill",
+						"key": "sleightOfHand",
+						"option": "sleightOfHand"
+					},
+					{
+						"type": "classSkill",
+						"key": "sneak",
+						"option": "sneak"
+					},
+					{
+						"type": "classSkill",
+						"key": "streetwise",
+						"option": "streetwise"
+					},
+					{
+						"type": "classSkill",
+						"key": "survival",
+						"option": "survival"
+					},
+					{
+						"type": "classSkill",
+						"key": "tactics",
+						"option": "tactics"
+					}
+				],
+				"rules": [
+					{
+						"id": "acrobatics",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "acrobatics"
+						},
+						"option": "acrobatics"
+					},
+					{
+						"id": "analysis",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "analysis"
+						},
+						"option": "analysis"
+					},
+					{
+						"id": "athletics",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "athletics"
+						},
+						"option": "athletics"
+					},
+					{
+						"id": "blend",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "blend"
+						},
+						"option": "blend"
+					},
+					{
+						"id": "bluff",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "bluff"
+						},
+						"option": "bluff"
+					},
+					{
+						"id": "bureaucracy",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "bureaucracy"
+						},
+						"option": "bureaucracy"
+					},
+					{
+						"id": "computers",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "computers"
+						},
+						"option": "computers"
+					},
+					{
+						"id": "cultures",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "cultures"
+						},
+						"option": "cultures"
+					},
+					{
+						"id": "drive",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "drive"
+						},
+						"option": "drive"
+					},
+					{
+						"id": "electronics",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "electronics"
+						},
+						"option": "electronics"
+					},
+					{
+						"id": "falsify",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "falsify"
+						},
+						"option": "falsify"
+					},
+					{
+						"id": "impress",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "impress"
+						},
+						"option": "impress"
+					},
+					{
+						"id": "intimidate",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "intimidate"
+						},
+						"option": "intimidate"
+					},
+					{
+						"id": "investigation",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "investigation"
+						},
+						"option": "investigation"
+					},
+					{
+						"id": "manipulate",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "manipulate"
+						},
+						"option": "manipulate"
+					},
+					{
+						"id": "mechanics",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "mechanics"
+						},
+						"option": "mechanics"
+					},
+					{
+						"id": "medicine",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "medicine"
+						},
+						"option": "medicine"
+					},
+					{
+						"id": "networking",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "networking"
+						},
+						"option": "networking"
+					},
+					{
+						"id": "notice",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "notice"
+						},
+						"option": "notice"
+					},
+					{
+						"id": "profession",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "profession"
+						},
+						"option": "profession"
+					},
+					{
+						"id": "resolve",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "resolve"
+						},
+						"option": "resolve"
+					},
+					{
+						"id": "science",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "science"
+						},
+						"option": "science"
+					},
+					{
+						"id": "search",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "search"
+						},
+						"option": "search"
+					},
+					{
+						"id": "security",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "security"
+						},
+						"option": "security"
+					},
+					{
+						"id": "senseMotive",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "senseMotive"
+						},
+						"option": "senseMotive"
+					},
+					{
+						"id": "sleightOfHand",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "sleightOfHand"
+						},
+						"option": "sleightOfHand"
+					},
+					{
+						"id": "sneak",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "sneak"
+						},
+						"option": "sneak"
+					},
+					{
+						"id": "streetwise",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "streetwise"
+						},
+						"option": "streetwise"
+					},
+					{
+						"id": "survival",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "survival"
+						},
+						"option": "survival"
+					},
+					{
+						"id": "tactics",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"skill": "tactics"
+						},
+						"option": "tactics"
+					},
+					{
+						"id": "take10",
+						"kind": "note",
+						"text": "Taking 10 with the chosen skills doesn't double the time; a cross-class one becomes an Advocate class skill."
+					}
+				],
+				"options": [
+					{
+						"key": "acrobatics",
+						"label": "Acrobatics"
+					},
+					{
+						"key": "analysis",
+						"label": "Analysis"
+					},
+					{
+						"key": "athletics",
+						"label": "Athletics"
+					},
+					{
+						"key": "blend",
+						"label": "Blend"
+					},
+					{
+						"key": "bluff",
+						"label": "Bluff"
+					},
+					{
+						"key": "bureaucracy",
+						"label": "Bureaucracy"
+					},
+					{
+						"key": "computers",
+						"label": "Computers"
+					},
+					{
+						"key": "cultures",
+						"label": "Cultures"
+					},
+					{
+						"key": "drive",
+						"label": "Drive"
+					},
+					{
+						"key": "electronics",
+						"label": "Electronics"
+					},
+					{
+						"key": "falsify",
+						"label": "Falsify"
+					},
+					{
+						"key": "impress",
+						"label": "Impress"
+					},
+					{
+						"key": "intimidate",
+						"label": "Intimidate"
+					},
+					{
+						"key": "investigation",
+						"label": "Investigation"
+					},
+					{
+						"key": "manipulate",
+						"label": "Manipulate"
+					},
+					{
+						"key": "mechanics",
+						"label": "Mechanics"
+					},
+					{
+						"key": "medicine",
+						"label": "Medicine"
+					},
+					{
+						"key": "networking",
+						"label": "Networking"
+					},
+					{
+						"key": "notice",
+						"label": "Notice"
+					},
+					{
+						"key": "profession",
+						"label": "Profession"
+					},
+					{
+						"key": "resolve",
+						"label": "Resolve"
+					},
+					{
+						"key": "science",
+						"label": "Science"
+					},
+					{
+						"key": "search",
+						"label": "Search"
+					},
+					{
+						"key": "security",
+						"label": "Security"
+					},
+					{
+						"key": "senseMotive",
+						"label": "Sense Motive"
+					},
+					{
+						"key": "sleightOfHand",
+						"label": "Sleight of Hand"
+					},
+					{
+						"key": "sneak",
+						"label": "Sneak"
+					},
+					{
+						"key": "streetwise",
+						"label": "Streetwise"
+					},
+					{
+						"key": "survival",
+						"label": "Survival"
+					},
+					{
+						"key": "tactics",
+						"label": "Tactics"
+					}
+				]
 			},
 			{
 				"name": "Small Steps",
-				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Backers:</strong> Your Spending Cash rises by 1 (maximum 10).</li><li><strong>Charm:</strong> Once per session, you improve 1 non-villain NPC's disposition toward you by 1 grade, with no skill check.</li><li><strong>Cover-Up (city):</strong> Once per session, pick 1 event from that session (such as a kidnapping, a murder or a political move) that could expose you, your allies or your organization. After you spend 4 hours contacting your supporters, every Analysis, Investigation, Search and Request check made to learn about that event has its DC raised by your class level.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Inner Drive:</strong> Your maximum vitality points rise by your class level, and your maximum wound points rise by your Charisma modifier (minimum +1).</li><li><strong>Media Personality:</strong> Skill checks with the Remote tag cost you only a –4 penalty.</li><li><strong>Professional Recognition:</strong> Any NPC with 8 or more ranks in Profession and a focus matching one of your Profession focuses automatically has a disposition toward you 1 grade better.</li></ul>"
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Backers:</strong> Your Spending Cash rises by 1 (maximum 10).</li><li><strong>Charm:</strong> Once per session, you improve 1 non-villain NPC's disposition toward you by 1 grade, with no skill check.</li><li><strong>Cover-Up (city):</strong> Once per session, pick 1 event from that session (such as a kidnapping, a murder or a political move) that could expose you, your allies or your organization. After you spend 4 hours contacting your supporters, every Analysis, Investigation, Search and Request check made to learn about that event has its DC raised by your class level.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Inner Drive:</strong> Your maximum vitality points rise by your class level, and your maximum wound points rise by your Charisma modifier (minimum +1).</li><li><strong>Media Personality:</strong> Skill checks with the Remote tag cost you only a –4 penalty.</li><li><strong>Professional Recognition:</strong> Any NPC with 8 or more ranks in Profession and a focus matching one of your Profession focuses automatically has a disposition toward you 1 grade better.</li></ul>",
+				"grants": [
+					{
+						"type": "spendingCash",
+						"value": 1,
+						"option": "backers"
+					}
+				],
+				"rules": [
+					{
+						"id": "charm",
+						"kind": "action",
+						"key": "charm",
+						"text": "Improve a non-villain NPC's disposition 1 grade",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"option": "charm"
+					},
+					{
+						"id": "coverUp",
+						"kind": "note",
+						"text": "Cover-Up (city, once a session): after 4 hours with your supporters, checks to learn about one event of the session have their DC raised by your class level.",
+						"option": "coverUp"
+					},
+					{
+						"id": "favorForAFavor",
+						"kind": "note",
+						"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+						"option": "favorForAFavor"
+					},
+					{
+						"id": "innerDrive",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "vitality",
+						"value": "@classLevel",
+						"option": "innerDrive"
+					},
+					{
+						"id": "innerDrive2",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "wounds",
+						"value": "max(1, @mod.cha)",
+						"option": "innerDrive"
+					},
+					{
+						"id": "mediaPersonality",
+						"kind": "note",
+						"text": "Media Personality: Remote-tagged skill checks cost you only −4.",
+						"option": "mediaPersonality"
+					},
+					{
+						"id": "professionalRecognition",
+						"kind": "note",
+						"text": "Professional Recognition: NPCs with 8+ ranks in the field and a matching focus start a grade friendlier.",
+						"option": "professionalRecognition"
+					}
+				],
+				"options": [
+					{
+						"key": "backers",
+						"label": "Backers"
+					},
+					{
+						"key": "charm",
+						"label": "Charm"
+					},
+					{
+						"key": "coverUp",
+						"label": "Cover-Up"
+					},
+					{
+						"key": "favorForAFavor",
+						"label": "Favor for a Favor"
+					},
+					{
+						"key": "innerDrive",
+						"label": "Inner Drive"
+					},
+					{
+						"key": "mediaPersonality",
+						"label": "Media Personality"
+					},
+					{
+						"key": "professionalRecognition",
+						"label": "Professional Recognition"
+					}
+				]
 			},
 			{
 				"name": "Crusade",
-				"description": "<p>At Level 10, once per session, when you would make an opposed check with an Advocate class skill, you may skip the roll and set your result at 1 more than your opponent's. The result can't be an error or a threat. At Level 20 you can do this twice per session.</p>"
+				"description": "<p>At Level 10, once per session, when you would make an opposed check with an Advocate class skill, you may skip the roll and set your result at 1 more than your opponent's. The result can't be an error or a threat. At Level 20 you can do this twice per session.</p>",
+				"rules": [
+					{
+						"id": "crusade",
+						"kind": "action",
+						"key": "crusade",
+						"text": "Skip an opposed check with a class skill: your result is 1 more than theirs",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "True Believer",
-				"description": "<p>At Level 14, once per session, you may spend a free action rallying others to a cause. The initial audience is you, your teammates, any special characters who are willing, and as many as 10 standard characters with a disposition of Neutral or better toward you. Each round you keep talking (a free action), you sway another 10 standard characters, up to a total of 10 × your class level. For a number of minutes equal to your Charisma score, every standard character you're swaying has a disposition toward you 2 grades better (maximum Helpful). Every affected character is also immune to Morale checks and gains a +4 synergy bonus with checks using any skill you chose with By Any Means.</p>"
+				"description": "<p>At Level 14, once per session, you may spend a free action rallying others to a cause. The initial audience is you, your teammates, any special characters who are willing, and as many as 10 standard characters with a disposition of Neutral or better toward you. Each round you keep talking (a free action), you sway another 10 standard characters, up to a total of 10 × your class level. For a number of minutes equal to your Charisma score, every standard character you're swaying has a disposition toward you 2 grades better (maximum Helpful). Every affected character is also immune to Morale checks and gains a +4 synergy bonus with checks using any skill you chose with By Any Means.</p>",
+				"rules": [
+					{
+						"id": "trueBeliever",
+						"kind": "action",
+						"key": "trueBeliever",
+						"text": "Rally others to a cause",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Swayed standard characters (10 a round, up to 10 × your class level) are 2 grades friendlier for minutes equal to your Cha, immune to Morale checks and +4 synergy with your By Any Means skills."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { campaignEffects } from "../../module/rules/campaign-qualities.js";
-import { classFeats } from "../../module/rules/classes.js";
+import { classFeatCounts } from "../../module/rules/feat-rules.js";
 import { contactAllowance, contactGrade } from "../../module/rules/contacts.js";
 import {
 	AGE_CATEGORIES,
@@ -163,13 +163,16 @@ function table(length, abilities = {}) {
 }
 
 const CLASSES = {
+	// Their abilities carry the written rules the feat allowance reads (module/rules/feat-rules.js classFeatCounts).
 	ranger: {
 		name: "Ranger", tier: "base", vitalityDie: 12, skillPoints: 4, proficiencies: 5,
-		classSkills: ["survival", "notice"], table: table(20, { 1: "Bonus feat", 3: "Bonus feat" })
+		classSkills: ["survival", "notice"], table: table(20, { 1: "Bonus feat", 3: "Bonus feat" }),
+		abilities: [{ name: "Bonus Feat", rules: [{ id: "feat", kind: "effect", key: "bonusFeats", value: "@gained" }] }]
 	},
 	charmer: {
 		name: "Charmer", tier: "base", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
-		classSkills: ["bluff"], table: table(20, { 1: "Smooth operator (1 feat)" })
+		classSkills: ["bluff"], table: table(20, { 1: "Smooth operator (1 feat)" }),
+		abilities: [{ name: "Smooth Operator", rules: [{ id: "feat", kind: "effect", key: "temporaryFeats", value: "@gained" }] }]
 	},
 	plain: {
 		name: "Plain", tier: "base", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
@@ -198,7 +201,8 @@ const has = (result, key) => result.warnings.some((warning) => warning.key === `
 
 describe("deriveAgent: feats at creation", () => {
 	it("counts class bonus feats and temporary feats (p35, p37)", () => {
-		expect(classFeats([{ abilities: [{ key: "bonus feat", levels: [1, 3] }, { key: "black hat", levels: [6] }] }]))
+		// Bonus Feat's rule worked out at its second gain, and Black Hat's at its first (module/rules/feat-rules.js).
+		expect(classFeatCounts([{ kind: "effect", key: "bonusFeats", value: 2 }, { kind: "effect", key: "temporaryFeats", value: 1 }]))
 			.toEqual({ bonus: 2, temporary: 1 });
 	});
 

@@ -256,41 +256,253 @@
 		"abilities": [
 			{
 				"name": "Human Nature",
-				"description": "<p>At Level 1, when you fail a Investigation or Sense Motive check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants human nature, total your levels in all of them before adding 20.</p>"
+				"description": "<p>At Level 1, when you fail a Investigation or Sense Motive check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants human nature, total your levels in all of them before adding 20.</p>",
+				"rules": [
+					{
+						"id": "succeed",
+						"kind": "effect",
+						"key": "autoSucceed",
+						"value": "@classLevel",
+						"when": {
+							"skill": [
+								"investigation",
+								"senseMotive"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+					}
+				]
 			},
 			{
 				"name": "Sympathetic",
-				"description": "<p>Each action die you spend to boost a Charisma- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Sleuth rolls 2d4 instead of 1d4).</p>"
+				"description": "<p>Each action die you spend to boost a Charisma- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Sleuth rolls 2d4 instead of 1d4).</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"attributes": [
+								"cha",
+								"wis"
+							]
+						}
+					}
+				]
 			},
 			{
 				"name": "Sources",
-				"description": "<p>At Level 2, 1 hour spent with informants, snitches, reporters and similar contacts (face to face or over the phone) lets you make a dossier Request check that costs no action dice. You add your class level to the roll in place of your career level. These requests go around your Faction entirely and ignore all Faction restrictions, such as its Tools Rating. This works as many times per session as your starting action dice.</p><p>At Level 11, you may also use it for Request checks for skill training, even outside the Intel Phase. At Level 19, you may also use it for Request checks for legal immunity.</p>"
+				"description": "<p>At Level 2, 1 hour spent with informants, snitches, reporters and similar contacts (face to face or over the phone) lets you make a dossier Request check that costs no action dice. You add your class level to the roll in place of your career level. These requests go around your Faction entirely and ignore all Faction restrictions, such as its Tools Rating. This works as many times per session as your starting action dice.</p><p>At Level 11, you may also use it for Request checks for skill training, even outside the Intel Phase. At Level 19, you may also use it for Request checks for legal immunity.</p>",
+				"rules": [
+					{
+						"id": "sources",
+						"kind": "action",
+						"key": "sources",
+						"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					},
+					{
+						"id": "skills",
+						"kind": "note",
+						"text": "Skill training requests too, even outside the Intel Phase.",
+						"minStage": 2
+					},
+					{
+						"id": "immunity",
+						"kind": "note",
+						"text": "Legal immunity requests too.",
+						"minStage": 3
+					}
+				]
 			},
 			{
 				"name": "Little Details",
-				"description": "<p>From Level 3, once per session, an Athletics/Smash check or a Disarm, Feint or Tire action takes you only a free action. You gain 1 more use per session at each of Levels 7, 11, 15 and 19, but you can never use this more than once in the same round.</p>"
+				"description": "<p>From Level 3, once per session, an Athletics/Smash check or a Disarm, Feint or Tire action takes you only a free action. You gain 1 more use per session at each of Levels 7, 11, 15 and 19, but you can never use this more than once in the same round.</p>",
+				"rules": [
+					{
+						"id": "littleDetails",
+						"kind": "action",
+						"key": "littleDetails",
+						"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You gain 1 extra Basic Skill or Style feat at each of Levels 4, 8, 12, 16 and 20.</p>"
+				"description": "<p>You gain 1 extra Basic Skill or Style feat at each of Levels 4, 8, 12, 16 and 20.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Skill or Style feat."
+					}
+				]
 			},
 			{
 				"name": "It's Elementary",
-				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Alertness:</strong> Skill checks you make to determine surprise get a +4 bonus.</li><li><strong>Friends on the Force (city):</strong> A number of police officers equal to your starting action dice can be called in once per mission, each a Tier II police officer NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member fails a Morale check, suffers a critical injury, loses 1 or more wound points, or loses more than half his vitality points (rounded down).</li><li><strong>The Game is Afoot:</strong> Each round of a manhunt Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Inner Drive:</strong> Your maximum vitality points increase by your class level, and your maximum wound points increase by your Charisma modifier (minimum +1).</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Skill Mastery:</strong> Pick 1 Sleuth class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>The Truth Will Set You Free:</strong> Each round of an interrogation Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li></ul>"
+				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Alertness:</strong> Skill checks you make to determine surprise get a +4 bonus.</li><li><strong>Friends on the Force (city):</strong> A number of police officers equal to your starting action dice can be called in once per mission, each a Tier II police officer NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member fails a Morale check, suffers a critical injury, loses 1 or more wound points, or loses more than half his vitality points (rounded down).</li><li><strong>The Game is Afoot:</strong> Each round of a manhunt Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Inner Drive:</strong> Your maximum vitality points increase by your class level, and your maximum wound points increase by your Charisma modifier (minimum +1).</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Skill Mastery:</strong> Pick 1 Sleuth class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>The Truth Will Set You Free:</strong> Each round of an interrogation Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "alertness",
+						"kind": "note",
+						"text": "Alertness: +4 on checks to determine surprise.",
+						"option": "alertness"
+					},
+					{
+						"id": "friendsOnTheForce",
+						"kind": "note",
+						"text": "Friends on the Force (city): once a mission, police officers (Tier II) equal to your starting action dice, until the next scene ends.",
+						"option": "friendsOnTheForce"
+					},
+					{
+						"id": "theGameIsAfoot",
+						"kind": "note",
+						"text": "The Game is Afoot: in a manhunt, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+						"option": "theGameIsAfoot"
+					},
+					{
+						"id": "innerDrive",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "vitality",
+						"value": "@classLevel",
+						"option": "innerDrive"
+					},
+					{
+						"id": "innerDrive2",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "wounds",
+						"value": "max(1, @mod.cha)",
+						"option": "innerDrive"
+					},
+					{
+						"id": "keenSenses",
+						"kind": "note",
+						"text": "Keen Senses: you can find opponents by scent alone; your visual, hearing and scent ranges grow by 20 ft.",
+						"option": "keenSenses"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					},
+					{
+						"id": "theTruthWillSetYouFree",
+						"kind": "note",
+						"text": "The Truth Will Set You Free: in an interrogation, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+						"option": "theTruthWillSetYouFree"
+					},
+					{
+						"id": "trailSigns",
+						"kind": "note",
+						"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+						"option": "trailSigns"
+					}
+				],
+				"options": [
+					{
+						"key": "alertness",
+						"label": "Alertness"
+					},
+					{
+						"key": "friendsOnTheForce",
+						"label": "Friends on the Force"
+					},
+					{
+						"key": "theGameIsAfoot",
+						"label": "The Game is Afoot"
+					},
+					{
+						"key": "innerDrive",
+						"label": "Inner Drive"
+					},
+					{
+						"key": "keenSenses",
+						"label": "Keen Senses"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					},
+					{
+						"key": "theTruthWillSetYouFree",
+						"label": "The Truth Will Set You Free"
+					},
+					{
+						"key": "trailSigns",
+						"label": "Trail Signs"
+					}
+				]
 			},
 			{
 				"name": "Perceptive",
-				"description": "<p>Your Wisdom increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>"
+				"description": "<p>Your Wisdom increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "wis",
+						"formula": "@cell.bonus"
+					}
+				]
 			},
 			{
 				"name": "Global Search",
-				"description": "<p>At Level 10, once per mission, you may find out which city, or which 20-mile by 20-mile area, any special character is in. The search takes a number of hours equal to the target's level × 8, and you can take only free actions while it's under way. At Level 20, you may search twice per mission, and each search takes only the target's level × 4 hours.</p>"
+				"description": "<p>At Level 10, once per mission, you may find out which city, or which 20-mile by 20-mile area, any special character is in. The search takes a number of hours equal to the target's level × 8, and you can take only free actions while it's under way. At Level 20, you may search twice per mission, and each search takes only the target's level × 4 hours.</p>",
+				"rules": [
+					{
+						"id": "globalSearch",
+						"kind": "action",
+						"key": "globalSearch",
+						"text": "Find which city or 20-mile area a special character is in",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Final Deduction",
-				"description": "<p>At Level 14, once per session, you may study 1 special character you've observed for at least 1 round, in person or through an audio or video recording. Each full round of study reveals more about the target:</p><ul><li><strong>After 1 round:</strong> attribute scores.</li><li><strong>After 2 rounds:</strong> Specialty.</li><li><strong>After 3 rounds:</strong> Talent, plus 1 Subplot of the GC's choice (if there are any).</li><li><strong>After 4 rounds:</strong> the highest-level class and the number of levels in it.</li><li><strong>Each round after that:</strong> the next-highest class and its levels, until every class is known; then 1 skill and its ranks, from most ranks to fewest, until every skill is known; then the remaining Subplots and proficiencies, in an order the GC chooses. The GC breaks any ties.</li></ul><p>If the study is interrupted, you may pick it up again at any point in the same session. If a session ends before you finish, you must start over.</p>"
+				"description": "<p>At Level 14, once per session, you may study 1 special character you've observed for at least 1 round, in person or through an audio or video recording. Each full round of study reveals more about the target:</p><ul><li><strong>After 1 round:</strong> attribute scores.</li><li><strong>After 2 rounds:</strong> Specialty.</li><li><strong>After 3 rounds:</strong> Talent, plus 1 Subplot of the GC's choice (if there are any).</li><li><strong>After 4 rounds:</strong> the highest-level class and the number of levels in it.</li><li><strong>Each round after that:</strong> the next-highest class and its levels, until every class is known; then 1 skill and its ranks, from most ranks to fewest, until every skill is known; then the remaining Subplots and proficiencies, in an order the GC chooses. The GC breaks any ties.</li></ul><p>If the study is interrupted, you may pick it up again at any point in the same session. If a session ends before you finish, you must start over.</p>",
+				"rules": [
+					{
+						"id": "finalDeduction",
+						"kind": "action",
+						"key": "finalDeduction",
+						"text": "Study a special character round by round to learn their numbers",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

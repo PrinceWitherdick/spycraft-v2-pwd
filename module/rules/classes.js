@@ -219,6 +219,15 @@ export function readAbility(entry) {
 }
 
 /**
+ * The number in a table entry's parentheses: "Versatility (4 skills)" gives 4.
+ * @param {string} entry
+ * @returns {number} 0 if there's none.
+ */
+export function cellCount(entry) {
+	return Number(/\((\d+)/.exec(String(entry ?? ""))?.[1]) || 0;
+}
+
+/**
  * A class ability's name with each word capitalized, as sheets show it: the
  * tables print "Fight on, fortunes of war II". A bracketed note and a
  * "1/session" stay as they are: "Portable Cover (1/4 cover)".
@@ -286,37 +295,6 @@ export function classAbilityLevels(classes) {
 }
 
 /**
- * The class ability that gives 1 more feat, from the trees it names, at each
- * class level its table lists it (the Explorer's, p35).
- */
-export const BONUS_FEAT_ABILITY = "bonus feat";
-
-/**
- * Class abilities that lend a temporary feat for the mission at each class
- * level their table lists them: the Faceman's smooth operator (p37) and the
- * Snoop's black hat (p50).
- */
-export const TEMPORARY_FEAT_ABILITIES = Object.freeze(["smooth operator", "black hat"]);
-
-/**
- * Feats the classes' abilities give: bonus feats to keep, and temporary feats
- * an agent may hold for a mission on top of their choices.
- * @param {{abilities?: {key: string, levels: number[]}[]}[]} classes
- *   Each class's abilities up to its class level, as abilityLevels gives them.
- * @returns {{bonus: number, temporary: number}}
- */
-export function classFeats(classes) {
-	const counts = { bonus: 0, temporary: 0 };
-	for (const { abilities = [] } of classes) {
-		for (const { key, levels } of abilities) {
-			if (key === BONUS_FEAT_ABILITY) counts.bonus += levels.length;
-			else if (TEMPORARY_FEAT_ABILITIES.includes(key)) counts.temporary += levels.length;
-		}
-	}
-	return counts;
-}
-
-/**
  * Legacy abilities (p31): abilities with a Roman numeral that more than one
  * class grants. The numerals gained from each class add together, up to the
  * highest numeral any of the character's classes offers.
@@ -351,23 +329,6 @@ export function legacyAbilities(classes) {
 }
 
 /**
- * Core abilities that roll 2 dice for each action die spent boosting some
- * checks (p65), by ability key: accurate with attack checks (p51);
- * dexterous with Dex-based skill checks (p39); sympathetic with Cha- or
- * Wis-based ones (p46); astute with Int- or Wis-based ones (p49); driven with
- * Maneuver checks and Mechanics/Repair (p52).
- */
-export const DOUBLED_DICE_ABILITIES = Object.freeze({
-	accurate: { attack: true },
-	dexterous: { attributes: ["dex"] },
-	sympathetic: { attributes: ["cha", "wis"] },
-	astute: { attributes: ["int", "wis"] },
-	driven: {
-		checks: ["maneuverFoot", "maneuverVehicle", "maneuverPersonalVehicle", "maneuverCrewedVehicle", "maneuverAnimal", "mechanics.repair"]
-	}
-});
-
-/**
  * @typedef {object} DoubledDice
  * @property {string[]} abilities   The keys of the abilities that give them.
  * @property {boolean} attack       Attack checks.
@@ -376,28 +337,6 @@ export const DOUBLED_DICE_ABILITIES = Object.freeze({
  * @property {string[]} [damage]    Damage rolls with these attack kinds, or "improvised" (Ferocious, p67).
  * @property {boolean} [firstRound] Every roll in a combat's surprise or first round (Shoot First, p71).
  */
-
-/**
- * Which checks roll doubled action dice, from the core abilities a
- * character has (p65).
- * @param {string[]} abilities Core ability names, such as "Accurate".
- * @returns {DoubledDice}
- */
-export function doubledDice(abilities) {
-	const result = { abilities: [], attack: false, attributes: [], checks: [] };
-	for (const name of abilities) {
-		const key = abilityKey(name);
-		const entry = DOUBLED_DICE_ABILITIES[key];
-		if (!entry) continue;
-		result.abilities.push(key);
-		if (entry.attack) result.attack = true;
-		result.attributes.push(...(entry.attributes ?? []));
-		result.checks.push(...(entry.checks ?? []));
-	}
-	result.attributes = [...new Set(result.attributes)];
-	result.checks = [...new Set(result.checks)];
-	return result;
-}
 
 /**
  * Whether a roll gets doubled action dice (p65). Two abilities that apply

@@ -316,6 +316,15 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - A natural-roll floor (Practice Makes Perfect), checks that read the skill's ranks, cold, heat and falling
   resistance.
 
+## M19: Base class abilities (built; smoke-tested in Foundry)
+- The 12 base classes' 101 abilities written as data, and every expert class's Bonus Feat.
+- Bonus and temporary feats and doubled dice come from the data; the code tables are gone, with a test that the
+  data counts what they did.
+- Only the first base and expert class's core ability counts; abilities' stages and levels gate their rules;
+  picks per gain or per table entry; abilities that choose a feat or something else each time.
+- Succeeding anyway up to class level + 20, Evasion against explosions, automatic natural 20s, sneak attack dice,
+  Fortunes of War's DR, Armor Use, Master Key, Rugged, Brilliant and Perceptive.
+
 ## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
 - Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
 - Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits

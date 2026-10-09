@@ -247,37 +247,386 @@
 		"abilities": [
 			{
 				"name": "Generous",
-				"description": "<p>When a teammate who can see or hear you makes a roll, you may spend and roll 1 of your own action dice to boost his result. You roll the die and apply your own action die modifiers, never the teammate's. A single roll can benefit from this only once, even if the team has several Pointmen.</p>"
+				"description": "<p>When a teammate who can see or hear you makes a roll, you may spend and roll 1 of your own action dice to boost his result. You roll the die and apply your own action die modifiers, never the teammate's. A single roll can benefit from this only once, even if the team has several Pointmen.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Spend and roll 1 of your action dice to boost a teammate who can see or hear you (once per roll)."
+					}
+				]
 			},
 			{
 				"name": "Versatility",
-				"description": "<p>At Level 1, choose 4 cross-class skills; they become Pointman class skills for you. At Levels 5, 10, 15 and 20, choose 1 more.</p>"
+				"description": "<p>At Level 1, choose 4 cross-class skills; they become Pointman class skills for you. At Levels 5, 10, 15 and 20, choose 1 more.</p>",
+				"grants": [
+					{
+						"type": "classSkill",
+						"key": "acrobatics",
+						"option": "acrobatics"
+					},
+					{
+						"type": "classSkill",
+						"key": "analysis",
+						"option": "analysis"
+					},
+					{
+						"type": "classSkill",
+						"key": "athletics",
+						"option": "athletics"
+					},
+					{
+						"type": "classSkill",
+						"key": "blend",
+						"option": "blend"
+					},
+					{
+						"type": "classSkill",
+						"key": "bluff",
+						"option": "bluff"
+					},
+					{
+						"type": "classSkill",
+						"key": "bureaucracy",
+						"option": "bureaucracy"
+					},
+					{
+						"type": "classSkill",
+						"key": "computers",
+						"option": "computers"
+					},
+					{
+						"type": "classSkill",
+						"key": "cultures",
+						"option": "cultures"
+					},
+					{
+						"type": "classSkill",
+						"key": "drive",
+						"option": "drive"
+					},
+					{
+						"type": "classSkill",
+						"key": "electronics",
+						"option": "electronics"
+					},
+					{
+						"type": "classSkill",
+						"key": "falsify",
+						"option": "falsify"
+					},
+					{
+						"type": "classSkill",
+						"key": "impress",
+						"option": "impress"
+					},
+					{
+						"type": "classSkill",
+						"key": "intimidate",
+						"option": "intimidate"
+					},
+					{
+						"type": "classSkill",
+						"key": "investigation",
+						"option": "investigation"
+					},
+					{
+						"type": "classSkill",
+						"key": "manipulate",
+						"option": "manipulate"
+					},
+					{
+						"type": "classSkill",
+						"key": "mechanics",
+						"option": "mechanics"
+					},
+					{
+						"type": "classSkill",
+						"key": "medicine",
+						"option": "medicine"
+					},
+					{
+						"type": "classSkill",
+						"key": "networking",
+						"option": "networking"
+					},
+					{
+						"type": "classSkill",
+						"key": "notice",
+						"option": "notice"
+					},
+					{
+						"type": "classSkill",
+						"key": "profession",
+						"option": "profession"
+					},
+					{
+						"type": "classSkill",
+						"key": "resolve",
+						"option": "resolve"
+					},
+					{
+						"type": "classSkill",
+						"key": "science",
+						"option": "science"
+					},
+					{
+						"type": "classSkill",
+						"key": "search",
+						"option": "search"
+					},
+					{
+						"type": "classSkill",
+						"key": "security",
+						"option": "security"
+					},
+					{
+						"type": "classSkill",
+						"key": "senseMotive",
+						"option": "senseMotive"
+					},
+					{
+						"type": "classSkill",
+						"key": "sleightOfHand",
+						"option": "sleightOfHand"
+					},
+					{
+						"type": "classSkill",
+						"key": "sneak",
+						"option": "sneak"
+					},
+					{
+						"type": "classSkill",
+						"key": "streetwise",
+						"option": "streetwise"
+					},
+					{
+						"type": "classSkill",
+						"key": "survival",
+						"option": "survival"
+					},
+					{
+						"type": "classSkill",
+						"key": "tactics",
+						"option": "tactics"
+					}
+				],
+				"rules": [],
+				"options": [
+					{
+						"key": "acrobatics",
+						"label": "Acrobatics"
+					},
+					{
+						"key": "analysis",
+						"label": "Analysis"
+					},
+					{
+						"key": "athletics",
+						"label": "Athletics"
+					},
+					{
+						"key": "blend",
+						"label": "Blend"
+					},
+					{
+						"key": "bluff",
+						"label": "Bluff"
+					},
+					{
+						"key": "bureaucracy",
+						"label": "Bureaucracy"
+					},
+					{
+						"key": "computers",
+						"label": "Computers"
+					},
+					{
+						"key": "cultures",
+						"label": "Cultures"
+					},
+					{
+						"key": "drive",
+						"label": "Drive"
+					},
+					{
+						"key": "electronics",
+						"label": "Electronics"
+					},
+					{
+						"key": "falsify",
+						"label": "Falsify"
+					},
+					{
+						"key": "impress",
+						"label": "Impress"
+					},
+					{
+						"key": "intimidate",
+						"label": "Intimidate"
+					},
+					{
+						"key": "investigation",
+						"label": "Investigation"
+					},
+					{
+						"key": "manipulate",
+						"label": "Manipulate"
+					},
+					{
+						"key": "mechanics",
+						"label": "Mechanics"
+					},
+					{
+						"key": "medicine",
+						"label": "Medicine"
+					},
+					{
+						"key": "networking",
+						"label": "Networking"
+					},
+					{
+						"key": "notice",
+						"label": "Notice"
+					},
+					{
+						"key": "profession",
+						"label": "Profession"
+					},
+					{
+						"key": "resolve",
+						"label": "Resolve"
+					},
+					{
+						"key": "science",
+						"label": "Science"
+					},
+					{
+						"key": "search",
+						"label": "Search"
+					},
+					{
+						"key": "security",
+						"label": "Security"
+					},
+					{
+						"key": "senseMotive",
+						"label": "Sense Motive"
+					},
+					{
+						"key": "sleightOfHand",
+						"label": "Sleight of Hand"
+					},
+					{
+						"key": "sneak",
+						"label": "Sneak"
+					},
+					{
+						"key": "streetwise",
+						"label": "Streetwise"
+					},
+					{
+						"key": "survival",
+						"label": "Survival"
+					},
+					{
+						"key": "tactics",
+						"label": "Tactics"
+					}
+				],
+				"slots": "cell"
 			},
 			{
 				"name": "Assistance",
-				"description": "<p>At Level 2, you may raise the error range of a teammate's skill check by 1 to cut the time it takes to 1/2 standard (rounded up, minimum 5 minutes). At Level 11, you may raise it by 2 to cut the time to 1/4 standard (rounded up, minimum 5 minutes). At Level 19, you may raise it by 3 to cut the time to 1/10 standard (rounded up, minimum 1 round). Checks made within a Dramatic Conflict can't be sped up this way; any other skill check can. You can help only 1 teammate at a time and can't take other non-free actions while doing so.</p>"
+				"description": "<p>At Level 2, you may raise the error range of a teammate's skill check by 1 to cut the time it takes to 1/2 standard (rounded up, minimum 5 minutes). At Level 11, you may raise it by 2 to cut the time to 1/4 standard (rounded up, minimum 5 minutes). At Level 19, you may raise it by 3 to cut the time to 1/10 standard (rounded up, minimum 1 round). Checks made within a Dramatic Conflict can't be sped up this way; any other skill check can. You can help only 1 teammate at a time and can't take other non-free actions while doing so.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Raise a teammate's check's error range by the stage to cut its time to 1/2, 1/4 or 1/10 (not in Conflicts); one at a time."
+					}
+				]
 			},
 			{
 				"name": "Lead",
-				"description": "<p>At Level 3, once per session, when your team makes a team skill check, you choose which teammate rolls it. Alternatively, as a half action, you may lend 1 focus or weapon proficiency you have to a teammate or ally until the session ends. You get 1 more use per session at every odd level from 5 through 19.</p>"
+				"description": "<p>At Level 3, once per session, when your team makes a team skill check, you choose which teammate rolls it. Alternatively, as a half action, you may lend 1 focus or weapon proficiency you have to a teammate or ally until the session ends. You get 1 more use per session at every odd level from 5 through 19.</p>",
+				"rules": [
+					{
+						"id": "lead",
+						"kind": "action",
+						"key": "lead",
+						"text": "Choose who rolls a team check, or lend a focus or proficiency for the session (a half action)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Orders",
-				"description": "<p>Starting at Level 4, you can spend a free action once per session to give specific instructions (a concrete task, not a vague call for help) to allies, as many as your Charisma modifier + 1 (minimum 1). Until the order is carried out, any teammate or ally able to see or hear you adds a +1 synergy bonus to skill checks that further it (the GC decides which checks qualify). You gain the bonus too on checks that support your own order, and if you're the only one who benefits you needn't say anything aloud. At Level 8 the bonus becomes +2 and you may use this twice per session; at Level 12, +3 and 3 times; at Level 16, +4 and 4 times; at Level 20, +5 and 5 times.</p>"
+				"description": "<p>Starting at Level 4, you can spend a free action once per session to give specific instructions (a concrete task, not a vague call for help) to allies, as many as your Charisma modifier + 1 (minimum 1). Until the order is carried out, any teammate or ally able to see or hear you adds a +1 synergy bonus to skill checks that further it (the GC decides which checks qualify). You gain the bonus too on checks that support your own order, and if you're the only one who benefits you needn't say anything aloud. At Level 8 the bonus becomes +2 and you may use this twice per session; at Level 12, +3 and 3 times; at Level 16, +4 and 4 times; at Level 20, +5 and 5 times.</p>",
+				"rules": [
+					{
+						"id": "orders",
+						"kind": "action",
+						"key": "orders",
+						"text": "Give orders: allies furthering them gain synergy equal to the stage",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@numeral"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "As many allies as your Cha modifier + 1 (at least 1); the GC decides which checks further them."
+					}
+				]
 			},
 			{
 				"name": "Cross-Class Ability",
-				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 base class ability from the lists below. Most can be taken only once; entries showing 2 or more grades (such as ×1, ×2) can be taken again, gaining 1 grade per pick.</p><ul><li><strong>Advocate:</strong> Absolute Certainty; Behind the Scenes I; Networks; By Any Means.</li><li><strong>Explorer:</strong> All Over the World; Bookworm I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Faceman:</strong> 1,000 Faces; Cold Read 1/session; Quick Change 2/session; Masks.</li><li><strong>Hacker:</strong> 'L337; Master Key I; Trap Door 1/session; Bonus Feat.</li><li><strong>Intruder:</strong> Gear Prep; Evasion I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Scientist:</strong> Intense Study ×1, ×2; Ph.D. (1 skill); Bright Idea 1/session.</li><li><strong>Scout:</strong> Stalker; Rough Living +1; Bonus Feat; Sneak Attack 1 die.</li><li><strong>Sleuth:</strong> Human Nature; Sources I; Little Details 1/session; Bonus Feat.</li><li><strong>Snoop:</strong> Flawless Search; Intuition I; Intercept Communication 1/session; Bonus Feat.</li><li><strong>Soldier:</strong> Fight On ×1, ×2; Fortunes of War I; Armor Use I.</li><li><strong>Wheelman:</strong> Custom Ride; Manual Adjustment I; Driving School; Vehicle Familiarity +1.</li></ul><p>You can't pick a cross-class ability you already have from the class it comes from. If you later gain, through levels in that class, an ability you already have as a cross-class ability, you don't gain it again and it doesn't improve; make a new cross-class choice instead. For a cross-class ability that depends on class level, you count as having the minimum level in the emulated class needed to gain it. Actual levels in that class don't add to this assumed level, but once your actual levels there equal or exceed it, use your actual levels instead. If the GC bars a base class from the campaign, its options are unavailable; the GC may also allow options for base classes from other sources.</p>"
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 base class ability from the lists below. Most can be taken only once; entries showing 2 or more grades (such as ×1, ×2) can be taken again, gaining 1 grade per pick.</p><ul><li><strong>Advocate:</strong> Absolute Certainty; Behind the Scenes I; Networks; By Any Means.</li><li><strong>Explorer:</strong> All Over the World; Bookworm I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Faceman:</strong> 1,000 Faces; Cold Read 1/session; Quick Change 2/session; Masks.</li><li><strong>Hacker:</strong> 'L337; Master Key I; Trap Door 1/session; Bonus Feat.</li><li><strong>Intruder:</strong> Gear Prep; Evasion I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Scientist:</strong> Intense Study ×1, ×2; Ph.D. (1 skill); Bright Idea 1/session.</li><li><strong>Scout:</strong> Stalker; Rough Living +1; Bonus Feat; Sneak Attack 1 die.</li><li><strong>Sleuth:</strong> Human Nature; Sources I; Little Details 1/session; Bonus Feat.</li><li><strong>Snoop:</strong> Flawless Search; Intuition I; Intercept Communication 1/session; Bonus Feat.</li><li><strong>Soldier:</strong> Fight On ×1, ×2; Fortunes of War I; Armor Use I.</li><li><strong>Wheelman:</strong> Custom Ride; Manual Adjustment I; Driving School; Vehicle Familiarity +1.</li></ul><p>You can't pick a cross-class ability you already have from the class it comes from. If you later gain, through levels in that class, an ability you already have as a cross-class ability, you don't gain it again and it doesn't improve; make a new cross-class choice instead. For a cross-class ability that depends on class level, you count as having the minimum level in the emulated class needed to gain it. Actual levels in that class don't add to this assumed level, but once your actual levels there equal or exceed it, use your actual levels instead. If the GC bars a base class from the campaign, its options are unavailable; the GC may also allow options for base classes from other sources.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Pick a base class ability from the lists (p41) at each gain; add its effects by hand, counting the minimum class level that gives it."
+					}
+				]
 			},
 			{
 				"name": "Improved Fortune",
-				"description": "<p>From Level 10, the whole team, including you, begins each mission with 1 more action die than usual, of the type set by your career level. This also improves any class ability that depends on a character's starting action dice. No character's starting action dice can rise by more than 3 through this ability, however many Pointmen are on the team. At Level 20, the increase becomes 2 dice.</p>"
+				"description": "<p>From Level 10, the whole team, including you, begins each mission with 1 more action die than usual, of the type set by your career level. This also improves any class ability that depends on a character's starting action dice. No character's starting action dice can rise by more than 3 through this ability, however many Pointmen are on the team. At Level 20, the increase becomes 2 dice.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "The whole team starts each mission with 1 more action die (2 at Level 20), at most 3 more from all Pointmen."
+					}
+				]
 			},
 			{
 				"name": "Serendipity",
-				"description": "<p>At Level 14, once per session at a moment of crisis, the GC may step in unprompted with something that helps your team, such as a partner-grade contact turning up, a major clue, a 4-die event that hampers your opponents, or a skill check that succeeds automatically (even for an untrained character, or one who wasn't making a check). You may pass such an automatic success on to teammates and allies with your Lead ability. Once per session you may also ask to use this ability by proposing a lucky event to the GC. The GC may refuse by offering you 4 action dice instead. Accepting them earns you no XP and gives the GC no extra action dice, and it counts as your use of Serendipity for the session.</p>"
+				"description": "<p>At Level 14, once per session at a moment of crisis, the GC may step in unprompted with something that helps your team, such as a partner-grade contact turning up, a major clue, a 4-die event that hampers your opponents, or a skill check that succeeds automatically (even for an untrained character, or one who wasn't making a check). You may pass such an automatic success on to teammates and allies with your Lead ability. Once per session you may also ask to use this ability by proposing a lucky event to the GC. The GC may refuse by offering you 4 action dice instead. Accepting them earns you no XP and gives the GC no extra action dice, and it counts as your use of Serendipity for the session.</p>",
+				"rules": [
+					{
+						"id": "serendipity",
+						"kind": "action",
+						"key": "serendipity",
+						"text": "A lucky break from the GC, or ask for one (the GC may offer 4 action dice instead)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

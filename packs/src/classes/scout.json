@@ -250,37 +250,227 @@
 		"abilities": [
 			{
 				"name": "Stalker",
-				"description": "<p>At Level 1, when you fail a Survival or Tactics check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants stalker, total your levels in all of them before adding 20.</p>"
+				"description": "<p>At Level 1, when you fail a Survival or Tactics check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants stalker, total your levels in all of them before adding 20.</p>",
+				"rules": [
+					{
+						"id": "succeed",
+						"kind": "effect",
+						"key": "autoSucceed",
+						"value": "@classLevel",
+						"when": {
+							"skill": [
+								"survival",
+								"tactics"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+					}
+				]
 			},
 			{
 				"name": "Trailblazer",
-				"description": "<p>At the start of each session, select Terrain feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate has the selected feats as temporary feats.</p>"
+				"description": "<p>At the start of each session, select Terrain feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate has the selected feats as temporary feats.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Each session, Terrain feats you have, up to your starting action dice, are temporary feats for every teammate."
+					}
+				]
 			},
 			{
 				"name": "Rough Living",
-				"description": "<p>At Level 2, you gain a +2 bonus to Defense and a +2 bonus with saves against cold, fire and heat damage, starvation, thirst, underwater hazards and nature's fury. Both bonuses rise by a further +2 at Level 11 and again at Level 19 (+6 in total).</p>"
+				"description": "<p>At Level 2, you gain a +2 bonus to Defense and a +2 bonus with saves against cold, fire and heat damage, starvation, thirst, underwater hazards and nature's fury. Both bonuses rise by a further +2 at Level 11 and again at Level 19 (+6 in total).</p>",
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@cell.bonus"
+					},
+					{
+						"id": "saves",
+						"kind": "modifier",
+						"roll": "save",
+						"value": "@cell.bonus",
+						"when": {
+							"ask": true
+						},
+						"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You gain 1 extra Basic Combat or Terrain feat at each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>"
+				"description": "<p>You gain 1 extra Basic Combat or Terrain feat at each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Combat or Terrain feat."
+					}
+				]
 			},
 			{
 				"name": "Sneak Attack",
-				"description": "<p>At Level 4, each successful attack you make can deal 1 die (1d6) of sneak attack damage. You add 1 more die at each of Levels 8, 12, 16 and 20 (5d6 at Level 20).</p>"
+				"description": "<p>At Level 4, each successful attack you make can deal 1 die (1d6) of sneak attack damage. You add 1 more die at each of Levels 8, 12, 16 and 20 (5d6 at Level 20).</p>",
+				"rules": [
+					{
+						"id": "dice",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "sneakAttack",
+						"value": "@gained"
+					}
+				]
 			},
 			{
 				"name": "Huntsman",
-				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Game Hunter:</strong> Your threat range increases by 3 when you attack an animal.</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty from low ambient light except for the None light level.</li><li><strong>Rough Riding:</strong> Any ground vehicle you control counts as having the off-road quality.</li><li><strong>Silent Rush:</strong> Your Speed increases by 10 ft. while you move through terrain covered by one of your Terrain feats.</li><li><strong>Skill Mastery:</strong> Pick 1 Scout class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li><li><strong>Woodcraft:</strong> The insight bonus from each of your Terrain feats increases by a further +1.</li></ul>"
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Game Hunter:</strong> Your threat range increases by 3 when you attack an animal.</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty from low ambient light except for the None light level.</li><li><strong>Rough Riding:</strong> Any ground vehicle you control counts as having the off-road quality.</li><li><strong>Silent Rush:</strong> Your Speed increases by 10 ft. while you move through terrain covered by one of your Terrain feats.</li><li><strong>Skill Mastery:</strong> Pick 1 Scout class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li><li><strong>Woodcraft:</strong> The insight bonus from each of your Terrain feats increases by a further +1.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "gameHunter",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 3,
+						"when": {
+							"ask": true
+						},
+						"text": "Attacking an animal",
+						"option": "gameHunter"
+					},
+					{
+						"id": "keenSenses",
+						"kind": "note",
+						"text": "Keen Senses: you can find opponents by scent alone; your visual, hearing and scent ranges grow by 20 ft.",
+						"option": "keenSenses"
+					},
+					{
+						"id": "lowLightVision",
+						"kind": "note",
+						"text": "Low-Light Vision: you ignore low light's vision penalties except at None.",
+						"option": "lowLightVision"
+					},
+					{
+						"id": "roughRiding",
+						"kind": "note",
+						"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+						"option": "roughRiding"
+					},
+					{
+						"id": "silentRush",
+						"kind": "note",
+						"text": "Silent Rush: +10 ft. Speed in terrain one of your Terrain feats covers.",
+						"option": "silentRush"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					},
+					{
+						"id": "trailSigns",
+						"kind": "note",
+						"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+						"option": "trailSigns"
+					},
+					{
+						"id": "woodcraft",
+						"kind": "note",
+						"text": "Woodcraft: each Terrain feat's insight bonus is 1 higher.",
+						"option": "woodcraft"
+					}
+				],
+				"options": [
+					{
+						"key": "gameHunter",
+						"label": "Game Hunter"
+					},
+					{
+						"key": "keenSenses",
+						"label": "Keen Senses"
+					},
+					{
+						"key": "lowLightVision",
+						"label": "Low-Light Vision"
+					},
+					{
+						"key": "roughRiding",
+						"label": "Rough Riding"
+					},
+					{
+						"key": "silentRush",
+						"label": "Silent Rush"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					},
+					{
+						"key": "trailSigns",
+						"label": "Trail Signs"
+					},
+					{
+						"key": "woodcraft",
+						"label": "Woodcraft"
+					}
+				]
 			},
 			{
 				"name": "Master Tracker",
-				"description": "<p>At Level 10, once per session, you may succeed at a Sneak/Hide check with a DC of up to your class level + 20 without rolling. Alternatively, in a manhunt Conflict, you may spend the use to choose the Take Him Strategy. At Level 20, you have 2 uses per session.</p>"
+				"description": "<p>At Level 10, once per session, you may succeed at a Sneak/Hide check with a DC of up to your class level + 20 without rolling. Alternatively, in a manhunt Conflict, you may spend the use to choose the Take Him Strategy. At Level 20, you have 2 uses per session.</p>",
+				"rules": [
+					{
+						"id": "masterTracker",
+						"kind": "action",
+						"key": "masterTracker",
+						"text": "Succeed at a Sneak/Hide check up to DC class level + 20, or choose Take Him in a manhunt",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Overrun",
-				"description": "<p>At Level 14, once per session, you may declare as a free action that you're overrunning. You can only do so at the start of the first round of combat. While you're overrunning, whenever an opponent drops to 0 or fewer wounds from an attack made by you or by a teammate who can see or hear you, the attacker may immediately make another final attack with the same weapon against a different opponent. This keeps going until you and your teammates have made a combined number of these final attacks equal to your class level. You can only use this in terrain covered by one of your Terrain feats.</p>"
+				"description": "<p>At Level 14, once per session, you may declare as a free action that you're overrunning. You can only do so at the start of the first round of combat. While you're overrunning, whenever an opponent drops to 0 or fewer wounds from an attack made by you or by a teammate who can see or hear you, the attacker may immediately make another final attack with the same weapon against a different opponent. This keeps going until you and your teammates have made a combined number of these final attacks equal to your class level. You can only use this in terrain covered by one of your Terrain feats.</p>",
+				"rules": [
+					{
+						"id": "overrun",
+						"kind": "action",
+						"key": "overrun",
+						"text": "Overrun, at the start of the first round, in your Terrain feats' terrain",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Whenever you or a teammate who sees or hears you drops an opponent to 0 wounds or less, they may make a final attack on another, up to your class level in all."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

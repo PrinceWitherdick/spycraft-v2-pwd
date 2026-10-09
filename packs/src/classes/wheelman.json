@@ -253,41 +253,297 @@
 		"abilities": [
 			{
 				"name": "Custom Ride",
-				"description": "<p>Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Vehicle mission gear picks.</p>"
+				"description": "<p>Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Vehicle mission gear picks.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "1 Vehicle pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades equal to your starting action dice."
+					}
+				]
 			},
 			{
 				"name": "Daredevil",
-				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>"
+				"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Daredevil"
+					}
+				]
 			},
 			{
 				"name": "Driven",
-				"description": "<p>Each action die you spend to boost a Maneuver check or a Mechanics/Repair check rolls as 2 dice, and you add both results (e.g. a Level 1 Wheelman rolls 2d4 instead of 1d4).</p><p>To activate an error you suffer on a Maneuver or Mechanics/Repair check as a critical failure, the GC needs 1 extra action die.</p>"
+				"description": "<p>Each action die you spend to boost a Maneuver check or a Mechanics/Repair check rolls as 2 dice, and you add both results (e.g. a Level 1 Wheelman rolls 2d4 instead of 1d4).</p><p>To activate an error you suffer on a Maneuver or Mechanics/Repair check as a critical failure, the GC needs 1 extra action die.</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"checks": [
+								"maneuverFoot",
+								"maneuverVehicle",
+								"maneuverPersonalVehicle",
+								"maneuverCrewedVehicle",
+								"maneuverAnimal",
+								"mechanics.repair"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "The GC pays 1 more action die to activate your errors on Maneuver and Mechanics/Repair checks."
+					}
+				]
 			},
 			{
 				"name": "Manual Adjustment",
-				"description": "<p>At Level 2, when you fail a Mechanics check that can be retried, you may spend 1 half action giving the device a frustrated whack. If the DC is no higher than your class level + 20, the failure becomes a success; if the check has several grades of success, you get only the lowest successful one. You may do this as many times per session as your starting action dice. It works even if the failed check was an error, but you must declare it before action dice are spent to activate a critical failure.</p><p>If more than one of your classes grants manual adjustment, total your levels in all of them before adding 20. At Level 11, you may also use this with Electronics checks, and at Level 19 with Security checks.</p>"
+				"description": "<p>At Level 2, when you fail a Mechanics check that can be retried, you may spend 1 half action giving the device a frustrated whack. If the DC is no higher than your class level + 20, the failure becomes a success; if the check has several grades of success, you get only the lowest successful one. You may do this as many times per session as your starting action dice. It works even if the failed check was an error, but you must declare it before action dice are spent to activate a critical failure.</p><p>If more than one of your classes grants manual adjustment, total your levels in all of them before adding 20. At Level 11, you may also use this with Electronics checks, and at Level 19 with Security checks.</p>",
+				"rules": [
+					{
+						"id": "manualAdjustment",
+						"kind": "action",
+						"key": "manualAdjustment",
+						"text": "Whack it: a failed Mechanics check up to DC class level + 20 succeeds (a half action)",
+						"time": "half",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					},
+					{
+						"id": "electronics",
+						"kind": "note",
+						"text": "Electronics checks too.",
+						"minLevel": 11
+					},
+					{
+						"id": "security",
+						"kind": "note",
+						"text": "Security checks too.",
+						"minLevel": 19
+					}
+				]
 			},
 			{
 				"name": "Crash Course",
-				"description": "<p>Each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19 grants your choice of 2 Drive skill focuses or vehicle fortes, or else 1 Chase feat.</p>"
+				"description": "<p>Each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19 grants your choice of 2 Drive skill focuses or vehicle fortes, or else 1 Chase feat.</p>",
+				"grants": [
+					{
+						"type": "focus",
+						"key": "drive",
+						"formula": "2 * @optionCount.focuses",
+						"option": "focuses"
+					}
+				],
+				"rules": [
+					{
+						"id": "feat",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@optionCount.feat",
+						"option": "feat"
+					}
+				],
+				"options": [
+					{
+						"key": "feat",
+						"label": "A Chase feat"
+					},
+					{
+						"key": "focuses",
+						"label": "2 Drive focuses or vehicle fortes"
+					}
+				]
 			},
 			{
 				"name": "Vehicle Familiarity",
-				"description": "<p>Starting at Level 4, you pick 1 specific vehicle or mount at the beginning of each mission and count as familiar with it. If it's part of your mission gear, you must first have operated it for a number of hours equal to twice the highest Caliber among the vehicle or mount and any vehicle weapons or gadgets installed on it. There's no time requirement if it comes from your Lifestyle or the Favored Gear feat. You can be familiar with only 1 vehicle or mount at a time. The familiar vehicle or mount receives +1 to its Defense and Damage saves; you receive the same +1 with Initiative and Maneuver checks made using it and with Electronics, Mechanics and Medicine checks made to repair or heal it.</p><p>At Level 8, the bonus becomes +2 and the time needed to become familiar is halved (rounded down). At Level 12, the bonus becomes +3 and you may be familiar with a second vehicle or mount. At Level 16, the bonus becomes +4 and becoming familiar takes just 1 hour. At Level 20, the bonus becomes +5 and you may be familiar with a third vehicle or mount.</p>"
+				"description": "<p>Starting at Level 4, you pick 1 specific vehicle or mount at the beginning of each mission and count as familiar with it. If it's part of your mission gear, you must first have operated it for a number of hours equal to twice the highest Caliber among the vehicle or mount and any vehicle weapons or gadgets installed on it. There's no time requirement if it comes from your Lifestyle or the Favored Gear feat. You can be familiar with only 1 vehicle or mount at a time. The familiar vehicle or mount receives +1 to its Defense and Damage saves; you receive the same +1 with Initiative and Maneuver checks made using it and with Electronics, Mechanics and Medicine checks made to repair or heal it.</p><p>At Level 8, the bonus becomes +2 and the time needed to become familiar is halved (rounded down). At Level 12, the bonus becomes +3 and you may be familiar with a second vehicle or mount. At Level 16, the bonus becomes +4 and becoming familiar takes just 1 hour. At Level 20, the bonus becomes +5 and you may be familiar with a third vehicle or mount.</p>",
+				"rules": [
+					{
+						"id": "initiative",
+						"kind": "modifier",
+						"roll": "initiative",
+						"value": "@numeral",
+						"when": {
+							"ask": true
+						},
+						"text": "Using your familiar vehicle or mount"
+					},
+					{
+						"id": "maneuver",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": "@numeral",
+						"when": {
+							"check": [
+								"maneuverVehicle",
+								"maneuverPersonalVehicle",
+								"maneuverCrewedVehicle",
+								"maneuverAnimal"
+							],
+							"ask": true
+						},
+						"text": "With your familiar vehicle or mount"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Your familiar vehicle gains the same bonus to Defense and Damage saves, and you to repairing or healing it. A second at its third stage, a third at its fifth."
+					}
+				]
 			},
 			{
 				"name": "Drivers Only",
-				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Gunnery:</strong> Firing a vehicle-mounted weapon that normally takes 1 full action or 2 half actions takes you only 1 half action.</li><li><strong>Most Lethal:</strong> Activating a critical hit with a vehicle-mounted weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Pit Crew (city):</strong> A number of mechanics experts equal to your starting action dice can be called in once per mission, each a Tier II tool-pusher NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Rough Riding:</strong> Any mount or ground vehicle you control counts as having the off-road quality.</li><li><strong>Skill Mastery:</strong> Pick 1 Wheelman class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spare Keys:</strong> Once per mission, when a vehicle or mount you're familiar with is lost, killed or destroyed, you may reveal that you have an identical replacement. Fetching it takes 1d4 hours wherever you are, and you're familiar with it too.</li><li><strong>Trade-In:</strong> Once per mission, you may hand back a vehicle or mount you're familiar with, to your Faction or to a street buyer. You get back every mission gear pick spent on it, and must at once put in a request for a replacement vehicle or mount worth no more than those picks; unused picks are lost. The new one is ready at a location of your choice in 1 hour, and you're familiar with it. A vehicle or mount traded in from your Lifestyle or Possessions comes back to you at the end of the mission.</li><li><strong>Vehicular Instinct:</strong> Each attack you make with a vehicle-mounted weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within 1 range increment.</li></ul>"
+				"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Gunnery:</strong> Firing a vehicle-mounted weapon that normally takes 1 full action or 2 half actions takes you only 1 half action.</li><li><strong>Most Lethal:</strong> Activating a critical hit with a vehicle-mounted weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Pit Crew (city):</strong> A number of mechanics experts equal to your starting action dice can be called in once per mission, each a Tier II tool-pusher NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Rough Riding:</strong> Any mount or ground vehicle you control counts as having the off-road quality.</li><li><strong>Skill Mastery:</strong> Pick 1 Wheelman class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spare Keys:</strong> Once per mission, when a vehicle or mount you're familiar with is lost, killed or destroyed, you may reveal that you have an identical replacement. Fetching it takes 1d4 hours wherever you are, and you're familiar with it too.</li><li><strong>Trade-In:</strong> Once per mission, you may hand back a vehicle or mount you're familiar with, to your Faction or to a street buyer. You get back every mission gear pick spent on it, and must at once put in a request for a replacement vehicle or mount worth no more than those picks; unused picks are lost. The new one is ready at a location of your choice in 1 hour, and you're familiar with it. A vehicle or mount traded in from your Lifestyle or Possessions comes back to you at the end of the mission.</li><li><strong>Vehicular Instinct:</strong> Each attack you make with a vehicle-mounted weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within 1 range increment.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "elbowGrease",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 4,
+						"when": {
+							"check": [
+								"electronics.repair",
+								"mechanics.repair"
+							]
+						},
+						"option": "elbowGrease"
+					},
+					{
+						"id": "gunnery",
+						"kind": "note",
+						"text": "Gunnery: a vehicle weapon that takes a full action (or 2 halves) takes you a half action.",
+						"option": "gunnery"
+					},
+					{
+						"id": "mostLethal",
+						"kind": "effect",
+						"key": "critCost",
+						"value": -1,
+						"when": {
+							"weapon": {
+								"category": "vehicle"
+							}
+						},
+						"option": "mostLethal"
+					},
+					{
+						"id": "pitCrew",
+						"kind": "note",
+						"text": "Pit Crew (city): once a mission, mechanics (Tier II) equal to your starting action dice, until the next scene ends.",
+						"option": "pitCrew"
+					},
+					{
+						"id": "roughRiding",
+						"kind": "note",
+						"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+						"option": "roughRiding"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					},
+					{
+						"id": "spareKeys",
+						"kind": "note",
+						"text": "Spare Keys: once a mission, a lost familiar vehicle or mount has an identical replacement 1d4 hours away.",
+						"option": "spareKeys"
+					},
+					{
+						"id": "tradeIn",
+						"kind": "note",
+						"text": "Trade-In: once a mission, trade a familiar vehicle for a replacement worth its picks, ready in 1 hour.",
+						"option": "tradeIn"
+					},
+					{
+						"id": "vehicularInstinct",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "1d4",
+						"when": {
+							"weapon": {
+								"category": "vehicle"
+							}
+						},
+						"option": "vehicularInstinct"
+					}
+				],
+				"options": [
+					{
+						"key": "elbowGrease",
+						"label": "Elbow Grease"
+					},
+					{
+						"key": "gunnery",
+						"label": "Gunnery"
+					},
+					{
+						"key": "mostLethal",
+						"label": "Most Lethal"
+					},
+					{
+						"key": "pitCrew",
+						"label": "Pit Crew"
+					},
+					{
+						"key": "roughRiding",
+						"label": "Rough Riding"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					},
+					{
+						"key": "spareKeys",
+						"label": "Spare Keys"
+					},
+					{
+						"key": "tradeIn",
+						"label": "Trade-In"
+					},
+					{
+						"key": "vehicularInstinct",
+						"label": "Vehicular Instinct"
+					}
+				]
 			},
 			{
 				"name": "That's Impossible!",
-				"description": "<p>At Level 10, once per session while operating any vehicle or mount, you may succeed at a Maneuver check with a DC of up to your class level + 20 without rolling. Alternatively, in a chase Conflict, you may spend the use to choose the That's Impossible! Strategy. At Level 20, you have 2 uses per session.</p>"
+				"description": "<p>At Level 10, once per session while operating any vehicle or mount, you may succeed at a Maneuver check with a DC of up to your class level + 20 without rolling. Alternatively, in a chase Conflict, you may spend the use to choose the That's Impossible! Strategy. At Level 20, you have 2 uses per session.</p>",
+				"rules": [
+					{
+						"id": "thatsImpossible",
+						"kind": "action",
+						"key": "thatsImpossible",
+						"text": "Succeed at a Maneuver check up to DC class level + 20, or choose That's Impossible! in a chase",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Soup Her Up",
-				"description": "<p>At Level 14, you may make improvements to vehicles you're familiar with, up to a total number of improvements across all of them equal to your class level. Each improvement adds 1 to a vehicle's Acceleration, Turning, Defense or Damage save, or adds 1/10 to its top speed (rounded up). Any one statistic can receive at most half of that vehicle's improvements (rounded down). The improvements only work while you're controlling the vehicle. Each one takes 30 minutes to make and 30 minutes to change. Mounts can't be improved.</p>"
+				"description": "<p>At Level 14, you may make improvements to vehicles you're familiar with, up to a total number of improvements across all of them equal to your class level. Each improvement adds 1 to a vehicle's Acceleration, Turning, Defense or Damage save, or adds 1/10 to its top speed (rounded up). Any one statistic can receive at most half of that vehicle's improvements (rounded down). The improvements only work while you're controlling the vehicle. Each one takes 30 minutes to make and 30 minutes to change. Mounts can't be improved.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Improvements to familiar vehicles, up to your class level in all, each +1 Acceleration, Turning, Defense or Damage save, or +1/10 top speed, only while you drive."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

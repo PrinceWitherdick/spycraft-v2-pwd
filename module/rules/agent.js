@@ -12,11 +12,9 @@ import {
 	LEVEL_ZERO_VITALITY,
 	abilityKey,
 	abilityLevels,
-	classFeats,
 	classLevels,
 	classTotals,
 	coreAbilityClasses,
-	doubledDice,
 	formatGearPicks,
 	legacyAbilities,
 	skillPointsForLevel,
@@ -40,7 +38,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
-import { derivedModifiers, heldAbilities, heldFeats, sourceGrants, sourceRules } from "./feat-rules.js";
+import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, sourceGrants, sourceRules } from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -415,7 +413,8 @@ export function deriveAgent(input) {
 	if (input.interestsTaken > interests) warnings.push(warning("spycraft.warnings.interestsOver", { allowed: interests }));
 	// Modular's feats bought or given up at creation, and feat purchase's bought after missions (p409–410).
 	// Class abilities give bonus feats, and lend temporary ones for a mission on top (p35, p37, p50).
-	const fromClasses = classFeats(classes);
+	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules.
+	const fromClasses = classFeatCounts(sourceRules(sources, { careerLevel }));
 	const feats = Math.max(0, reached(campaign.levels.feats) + grants.feats.length + fromClasses.bonus + modular.feats
 		+ (input.purchasedFeats ?? 0));
 	const owned = input.feats ?? [];
@@ -615,7 +614,7 @@ export function deriveAgent(input) {
 		loadout,
 		legacy,
 		// Core abilities such as the Soldier's accurate roll 2 dice a die on some boosts (p65).
-		doubledDice: doubledDice(classes.filter((cls) => cls.core && cls.level > 0).map((cls) => classOf(cls.id).coreAbility ?? "")),
+		doubledDice: doubledDiceOf(rules),
 		// XP for the next Career Level, and whether it's been earned (levels come between missions, p29).
 		// Fast and slow growth halve or double it (p409–410).
 		nextLevel: {

@@ -63,6 +63,9 @@ export class ClassModel extends DescribedModel {
 				grants: grantsField(),
 				rules: rulesField(),
 				options: optionsField(),
+				// How many options are picked: one each time it's gained (""), or as many as the table entry's
+				// parentheses say ("cell": Versatility (4 skills), p41).
+				slots: textField()
 			})),
 			// On an agent: the option chosen each time an ability with options was gained, by ability key.
 			picks: new fields.ArrayField(new fields.SchemaField({ ability: textField(), option: textField() })),

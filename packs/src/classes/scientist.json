@@ -256,37 +256,533 @@
 		"abilities": [
 			{
 				"name": "Intense Study",
-				"description": "<p>You gain 1 extra Basic Skill or Advanced Skill feat at each of Levels 1, 4, 8, 12, 16 and 20. You must meet the feat's prerequisites, but your career level counts as up to 2 higher when checking them.</p>"
+				"description": "<p>You gain 1 extra Basic Skill or Advanced Skill feat at each of Levels 1, 4, 8, 12, 16 and 20. You must meet the feat's prerequisites, but your career level counts as up to 2 higher when checking them.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Each is a Basic or Advanced Skill feat; your career level counts up to 2 higher for its prerequisites."
+					}
+				]
 			},
 			{
 				"name": "Professor",
-				"description": "<p>At the start of each session, select Basic Skill feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate may use the selected feats as temporary feats.</p>"
+				"description": "<p>At the start of each session, select Basic Skill feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate may use the selected feats as temporary feats.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Each session, Basic Skill feats you have, up to your starting action dice, are temporary feats for every teammate."
+					}
+				]
 			},
 			{
 				"name": "Ph.D.",
-				"description": "<p>At Levels 2, 11 and 19, pick 1 Scientist class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this cap any further, though it still rises with your career level. You also gain a synergy bonus with Knowledge checks related to the skill, equal to half your ranks in it (rounded down).</p>"
+				"description": "<p>At Levels 2, 11 and 19, pick 1 Scientist class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this cap any further, though it still rises with your career level. You also gain a synergy bonus with Knowledge checks related to the skill, equal to half your ranks in it (rounded down).</p>",
+				"grants": [
+					{
+						"type": "maxRank",
+						"key": "acrobatics",
+						"value": 5,
+						"option": "acrobatics"
+					},
+					{
+						"type": "maxRank",
+						"key": "analysis",
+						"value": 5,
+						"option": "analysis"
+					},
+					{
+						"type": "maxRank",
+						"key": "athletics",
+						"value": 5,
+						"option": "athletics"
+					},
+					{
+						"type": "maxRank",
+						"key": "blend",
+						"value": 5,
+						"option": "blend"
+					},
+					{
+						"type": "maxRank",
+						"key": "bluff",
+						"value": 5,
+						"option": "bluff"
+					},
+					{
+						"type": "maxRank",
+						"key": "bureaucracy",
+						"value": 5,
+						"option": "bureaucracy"
+					},
+					{
+						"type": "maxRank",
+						"key": "computers",
+						"value": 5,
+						"option": "computers"
+					},
+					{
+						"type": "maxRank",
+						"key": "cultures",
+						"value": 5,
+						"option": "cultures"
+					},
+					{
+						"type": "maxRank",
+						"key": "drive",
+						"value": 5,
+						"option": "drive"
+					},
+					{
+						"type": "maxRank",
+						"key": "electronics",
+						"value": 5,
+						"option": "electronics"
+					},
+					{
+						"type": "maxRank",
+						"key": "falsify",
+						"value": 5,
+						"option": "falsify"
+					},
+					{
+						"type": "maxRank",
+						"key": "impress",
+						"value": 5,
+						"option": "impress"
+					},
+					{
+						"type": "maxRank",
+						"key": "intimidate",
+						"value": 5,
+						"option": "intimidate"
+					},
+					{
+						"type": "maxRank",
+						"key": "investigation",
+						"value": 5,
+						"option": "investigation"
+					},
+					{
+						"type": "maxRank",
+						"key": "manipulate",
+						"value": 5,
+						"option": "manipulate"
+					},
+					{
+						"type": "maxRank",
+						"key": "mechanics",
+						"value": 5,
+						"option": "mechanics"
+					},
+					{
+						"type": "maxRank",
+						"key": "medicine",
+						"value": 5,
+						"option": "medicine"
+					},
+					{
+						"type": "maxRank",
+						"key": "networking",
+						"value": 5,
+						"option": "networking"
+					},
+					{
+						"type": "maxRank",
+						"key": "notice",
+						"value": 5,
+						"option": "notice"
+					},
+					{
+						"type": "maxRank",
+						"key": "profession",
+						"value": 5,
+						"option": "profession"
+					},
+					{
+						"type": "maxRank",
+						"key": "resolve",
+						"value": 5,
+						"option": "resolve"
+					},
+					{
+						"type": "maxRank",
+						"key": "science",
+						"value": 5,
+						"option": "science"
+					},
+					{
+						"type": "maxRank",
+						"key": "search",
+						"value": 5,
+						"option": "search"
+					},
+					{
+						"type": "maxRank",
+						"key": "security",
+						"value": 5,
+						"option": "security"
+					},
+					{
+						"type": "maxRank",
+						"key": "senseMotive",
+						"value": 5,
+						"option": "senseMotive"
+					},
+					{
+						"type": "maxRank",
+						"key": "sleightOfHand",
+						"value": 5,
+						"option": "sleightOfHand"
+					},
+					{
+						"type": "maxRank",
+						"key": "sneak",
+						"value": 5,
+						"option": "sneak"
+					},
+					{
+						"type": "maxRank",
+						"key": "streetwise",
+						"value": 5,
+						"option": "streetwise"
+					},
+					{
+						"type": "maxRank",
+						"key": "survival",
+						"value": 5,
+						"option": "survival"
+					},
+					{
+						"type": "maxRank",
+						"key": "tactics",
+						"value": 5,
+						"option": "tactics"
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "note",
+						"text": "Knowledge checks about the chosen skills gain synergy equal to half your ranks in them."
+					}
+				],
+				"options": [
+					{
+						"key": "acrobatics",
+						"label": "Acrobatics"
+					},
+					{
+						"key": "analysis",
+						"label": "Analysis"
+					},
+					{
+						"key": "athletics",
+						"label": "Athletics"
+					},
+					{
+						"key": "blend",
+						"label": "Blend"
+					},
+					{
+						"key": "bluff",
+						"label": "Bluff"
+					},
+					{
+						"key": "bureaucracy",
+						"label": "Bureaucracy"
+					},
+					{
+						"key": "computers",
+						"label": "Computers"
+					},
+					{
+						"key": "cultures",
+						"label": "Cultures"
+					},
+					{
+						"key": "drive",
+						"label": "Drive"
+					},
+					{
+						"key": "electronics",
+						"label": "Electronics"
+					},
+					{
+						"key": "falsify",
+						"label": "Falsify"
+					},
+					{
+						"key": "impress",
+						"label": "Impress"
+					},
+					{
+						"key": "intimidate",
+						"label": "Intimidate"
+					},
+					{
+						"key": "investigation",
+						"label": "Investigation"
+					},
+					{
+						"key": "manipulate",
+						"label": "Manipulate"
+					},
+					{
+						"key": "mechanics",
+						"label": "Mechanics"
+					},
+					{
+						"key": "medicine",
+						"label": "Medicine"
+					},
+					{
+						"key": "networking",
+						"label": "Networking"
+					},
+					{
+						"key": "notice",
+						"label": "Notice"
+					},
+					{
+						"key": "profession",
+						"label": "Profession"
+					},
+					{
+						"key": "resolve",
+						"label": "Resolve"
+					},
+					{
+						"key": "science",
+						"label": "Science"
+					},
+					{
+						"key": "search",
+						"label": "Search"
+					},
+					{
+						"key": "security",
+						"label": "Security"
+					},
+					{
+						"key": "senseMotive",
+						"label": "Sense Motive"
+					},
+					{
+						"key": "sleightOfHand",
+						"label": "Sleight of Hand"
+					},
+					{
+						"key": "sneak",
+						"label": "Sneak"
+					},
+					{
+						"key": "streetwise",
+						"label": "Streetwise"
+					},
+					{
+						"key": "survival",
+						"label": "Survival"
+					},
+					{
+						"key": "tactics",
+						"label": "Tactics"
+					}
+				],
+				"slots": "cell"
 			},
 			{
 				"name": "Bright Idea",
-				"description": "<p>At Level 3, twice per session, you may roll an Intelligence- or Wisdom-based skill check twice and use whichever result you prefer. You gain 2 more uses per session at each of Levels 7, 11, 15 and 19 (10 per session at Level 19).</p>"
+				"description": "<p>At Level 3, twice per session, you may roll an Intelligence- or Wisdom-based skill check twice and use whichever result you prefer. You gain 2 more uses per session at each of Levels 7, 11, 15 and 19 (10 per session at Level 19).</p>",
+				"rules": [
+					{
+						"id": "brightIdea",
+						"kind": "action",
+						"key": "brightIdea",
+						"text": "Roll an Int- or Wis-based skill check twice and keep either",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Research Project",
-				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Electronics Familiarity:</strong> All your Electronics checks get a +1 bonus.</li><li><strong>Faculty (city):</strong> A number of academic assistants equal to your starting action dice can be called in once per mission, each a Tier II academic NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Improvisation:</strong> As a full action, you can make any 1 Common Item out of whatever is at hand, with no Gear check. You may do this as many times per mission as your starting action dice.</li><li><strong>No Worries:</strong> When you make a skill check using Electronic gear, your error range drops by 2 (minimum 0).</li><li><strong>Professional Recognition:</strong> Any NPC who has 8 or more ranks in Science and a focus matching one of your Science focuses has his disposition toward you improved by 1 grade automatically.</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Scientist class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li></ul>"
+				"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Electronics Familiarity:</strong> All your Electronics checks get a +1 bonus.</li><li><strong>Faculty (city):</strong> A number of academic assistants equal to your starting action dice can be called in once per mission, each a Tier II academic NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Improvisation:</strong> As a full action, you can make any 1 Common Item out of whatever is at hand, with no Gear check. You may do this as many times per mission as your starting action dice.</li><li><strong>No Worries:</strong> When you make a skill check using Electronic gear, your error range drops by 2 (minimum 0).</li><li><strong>Professional Recognition:</strong> Any NPC who has 8 or more ranks in Science and a focus matching one of your Science focuses has his disposition toward you improved by 1 grade automatically.</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Scientist class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "elbowGrease",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 4,
+						"when": {
+							"check": [
+								"electronics.repair",
+								"mechanics.repair"
+							]
+						},
+						"option": "elbowGrease"
+					},
+					{
+						"id": "electronicsFamiliarity",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 1,
+						"when": {
+							"skill": "electronics"
+						},
+						"option": "electronicsFamiliarity"
+					},
+					{
+						"id": "faculty",
+						"kind": "note",
+						"text": "Faculty (city): once a mission, academic assistants (Tier II) equal to your starting action dice, until the next scene ends.",
+						"option": "faculty"
+					},
+					{
+						"id": "improvisation",
+						"kind": "action",
+						"key": "improvisation",
+						"text": "Cobble a Common Item from what's at hand (a full action)",
+						"time": "full",
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						},
+						"option": "improvisation"
+					},
+					{
+						"id": "noWorries",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"ask": true
+						},
+						"text": "Using Electronic gear",
+						"option": "noWorries"
+					},
+					{
+						"id": "professionalRecognition",
+						"kind": "note",
+						"text": "Professional Recognition: NPCs with 8+ ranks in the field and a matching focus start a grade friendlier.",
+						"option": "professionalRecognition"
+					},
+					{
+						"id": "schmooze",
+						"kind": "note",
+						"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+						"option": "schmooze"
+					},
+					{
+						"id": "skillMastery",
+						"kind": "note",
+						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"option": "skillMastery"
+					}
+				],
+				"options": [
+					{
+						"key": "elbowGrease",
+						"label": "Elbow Grease"
+					},
+					{
+						"key": "electronicsFamiliarity",
+						"label": "Electronics Familiarity"
+					},
+					{
+						"key": "faculty",
+						"label": "Faculty"
+					},
+					{
+						"key": "improvisation",
+						"label": "Improvisation"
+					},
+					{
+						"key": "noWorries",
+						"label": "No Worries"
+					},
+					{
+						"key": "professionalRecognition",
+						"label": "Professional Recognition"
+					},
+					{
+						"key": "schmooze",
+						"label": "Schmooze"
+					},
+					{
+						"key": "skillMastery",
+						"label": "Skill Mastery"
+					}
+				]
 			},
 			{
 				"name": "Brilliant",
-				"description": "<p>Your Intelligence increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>"
+				"description": "<p>Your Intelligence increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"formula": "@cell.bonus"
+					}
+				]
 			},
 			{
 				"name": "Know It All",
-				"description": "<p>Starting at Level 10, you may pick any 2 Advanced Skill feats once per mission as a free action, and you have them as temporary feats until the mission ends. From Level 20, you can do this twice per mission.</p>"
+				"description": "<p>Starting at Level 10, you may pick any 2 Advanced Skill feats once per mission as a free action, and you have them as temporary feats until the mission ends. From Level 20, you can do this twice per mission.</p>",
+				"rules": [
+					{
+						"id": "knowItAll",
+						"kind": "action",
+						"key": "knowItAll",
+						"text": "Gain 2 Advanced Skill feats as temporary feats until the mission ends",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "10-Second Solution",
-				"description": "<p>At Level 14, once per session, you may declare before rolling that 1 Intelligence-based skill check is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it. The check also takes half the usual time (rounded down, minimum 1 full action). You can't use this on a check made as part of a Complex Task or Dramatic Conflict.</p>"
+				"description": "<p>At Level 14, once per session, you may declare before rolling that 1 Intelligence-based skill check is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it. The check also takes half the usual time (rounded down, minimum 1 full action). You can't use this on a check made as part of a Complex Task or Dramatic Conflict.</p>",
+				"rules": [
+					{
+						"id": "twenty",
+						"kind": "effect",
+						"key": "autoNatural20",
+						"value": true,
+						"when": {
+							"attribute": "int"
+						},
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"text": "10-Second Solution: an automatic natural 20 (not in a Complex Task or Conflict)"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "The check takes half the time."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

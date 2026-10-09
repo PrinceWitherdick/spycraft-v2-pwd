@@ -134,3 +134,15 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) stays a
   reminder: a chase has one room for both sides.
 - Terrain trainings ask whether the character is in their terrain until the map can say (M22).
+
+## Class ability readings
+
+- Rugged, Brilliant and Perceptive raise the score as grants do, so a higher Int counts for every level's skill
+  points, not only those after it was gained.
+- Intense Study's feats count as bonus feats, which the old table didn't.
+- Menus' Skill Mastery, Pointman's Cross-Class Ability and Weapon Specialist's proficiencies are picked but
+  applied by hand: an option can't hold a further pick. Weapon Specialist's options ask whether the weapon is one
+  of the chosen proficiencies.
+- Fight On, Networks and Crash Course choose anew each time they're gained: a feat counts toward the
+  allowance, and 2 proficiencies or 2 Drive focuses go to their pools.
+- One in a Million's skill check and attack share one use a session; its Fortitude save is left to the table.

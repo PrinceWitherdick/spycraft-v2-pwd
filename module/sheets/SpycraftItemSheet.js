@@ -17,7 +17,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, maxClassLevel } from "../rules/classes.js";
+import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, cellCount, maxClassLevel } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { isOpenGrant } from "../rules/grants.js";
@@ -357,10 +357,17 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const levelsOf = new Map(abilityLevels(system.rows).map(({ key, levels }) => [key, levels]));
 		const core = abilityKey(system.coreAbility);
 		const { enrichHTML } = foundry.applications.ux.TextEditor.implementation;
+		// On an agent, an ability with options asks for one each time it was gained.
+		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const key = abilityKey(ability.name);
 			const levels = levelsOf.get(key) ?? [];
+			const options = (ability.options ?? []).map((option) => ({ value: option.key, label: option.label || option.key }));
+			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
+			// One pick each time it was gained, or as many as its latest table entry says (Versatility's skills, p41).
+			const latest = abilityLevels(system.rows.slice(0, classLevel)).find((entry) => entry.key === key)?.text ?? "";
+			const slots = !options.length ? 0 : ability.slots === "cell" ? cellCount(latest) : levels.filter((level) => level <= classLevel).length;
 			return {
 				...ability,
 				index,
@@ -368,6 +375,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
 					...(ability.rules ?? []).map(describeRule)
 				],
+				picks: Array.from({ length: slots }, (_, slot) => ({ slot, options, selected: chosen[slot] ?? "" })),
 				levels: levels.join(", "),
 				unused: !levels.length && key !== core,
 				open: !ability.description,
@@ -386,6 +394,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const edited = data.system?.abilities;
 		if (edited && !Array.isArray(edited)) {
 			data.system.abilities = stored.map((ability, index) => ({ ...ability, ...(edited[index] ?? {}) }));
+		}
+		if (data.abilityPicks) {
+			data.system ??= {};
+			data.system.picks = Object.entries(data.abilityPicks).flatMap(([index, slots]) => {
+				const ability = abilityKey(stored[Number(index)]?.name ?? "");
+				return Object.values(slots).filter(Boolean).map((option) => ({ ability, option }));
+			});
+			delete data.abilityPicks;
 		}
 	}
 

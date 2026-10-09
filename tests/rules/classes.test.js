@@ -8,7 +8,6 @@ import {
 	classLevels,
 	classTotals,
 	coreAbilityClasses,
-	doubledDice,
 	doublesDice,
 	formatGearPicks,
 	legacyAbilities,
@@ -19,6 +18,7 @@ import {
 	splitAbilities,
 	vitalityForLevel
 } from "../../module/rules/classes.js";
+import { doubledDiceOf } from "../../module/rules/feat-rules.js";
 
 describe("readAbility", () => {
 	it.each([
@@ -210,16 +210,20 @@ describe("canGainLevel (p29)", () => {
 	});
 });
 
+/** The doubled dice of some core abilities' written rules (module/rules/feat-rules.js doubledDiceOf). */
+const coreRules = (entries) => entries.map(([name, value]) => ({ name, kind: "effect", key: "doubledDice", value }));
+const DRIVEN = ["maneuverFoot", "maneuverVehicle", "maneuverPersonalVehicle", "maneuverCrewedVehicle", "maneuverAnimal", "mechanics.repair"];
+
 describe("doubled action dice (p65)", () => {
 	it("gives the Soldier's accurate to attack checks only", () => {
-		const doubled = doubledDice(["Accurate"]);
+		const doubled = doubledDiceOf(coreRules([["Accurate", { attack: true }]]));
 		expect(doubled.abilities).toEqual(["accurate"]);
 		expect(doublesDice(doubled, { attack: true })).toBe(true);
 		expect(doublesDice(doubled, { attribute: "str", skill: "athletics" })).toBe(false);
 	});
 
 	it("gives the skill abilities to their checks", () => {
-		const doubled = doubledDice(["Astute", "Driven", "Fight on"]);
+		const doubled = doubledDiceOf([...coreRules([["Astute", { attributes: ["int", "wis"] }], ["Driven", { checks: DRIVEN }]]), { name: "Fight On", kind: "note" }]);
 		expect(doubled.abilities).toEqual(["astute", "driven"]);
 		expect(doublesDice(doubled, { attack: true })).toBe(false);
 		expect(doublesDice(doubled, { attribute: "wis", skill: "notice" })).toBe(true);
