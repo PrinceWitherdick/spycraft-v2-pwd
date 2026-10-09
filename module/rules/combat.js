@@ -150,8 +150,21 @@ export const ACTIONS = Object.freeze({
  * rules reference and played by hand.
  */
 export const ATTACK_ACTIONS = Object.freeze([
-	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel", "grapple"
+	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel", "grapple", "coupDeGrace"
 ]);
+
+/**
+ * Coup de Grace (p358): against 1 adjacent helpless opponent, either knock them out, or deal an automatic
+ * critical hit at no action die cost; a target who survives that makes a Fortitude save (DC 10 + the damage)
+ * or dies.
+ */
+export const COUP_DE_GRACE = Object.freeze({ modes: ["critical", "knockout"], save: "fortitude", dc: "10 + @damage", wounds: -10 });
+
+/**
+ * Terminal Situations (p352): outside combat, a helpless or vulnerable victim the GC says can't escape; any
+ * opponent who can see them spends 1 action die to knock them out, or to drop them to −9 wounds.
+ */
+export const TERMINAL = Object.freeze({ dice: 1, outcomes: ["unconscious", "dying"], wounds: -9, victims: ["helpless", "vulnerable"] });
 
 /** A square's Defense, occupied or not (p331). */
 export const SQUARE_DEFENSE = 15;
@@ -411,7 +424,9 @@ export function assembleAttack({
 		...(options.ammo ?? []).map((modifier) => ({ label: "ammo", ...modifier })),
 		{ label: "finalAttack", value: action === "finalAttack" ? options.finalPenalty ?? 0 : 0 },
 		// A terminal-guided weapon's Aim actions (p302).
-		{ label: "guidance", value: options.guidance ?? 0 }
+		{ label: "guidance", value: options.guidance ?? 0 },
+		// A forte with the weapon's proficiency (p30).
+		{ label: "forte", value: options.forte ?? 0 },
 	]);
 
 	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
@@ -826,9 +841,10 @@ export const opposedSides = (a, b) => dispositionSide(a) * dispositionSide(b) < 
  * @param {{active?: string[], smoke?: number}|null} target The target's.
  * @returns {number}
  */
-export function sightDefense(attacker, target) {
+export function sightDefense(attacker, target, { onFocus = false } = {}) {
 	const has = (mods, id) => (mods?.active ?? []).includes(id);
-	const blindTo = !has(attacker, "blinded") && (has(target, "invisible") || has(attacker, "fixated"));
+	// A fixated attacker is blinded to everyone but whatever fixated them (p343).
+	const blindTo = !has(attacker, "blinded") && (has(target, "invisible") || (has(attacker, "fixated") && !onFocus));
 	return (attacker?.targetDefense ?? 0) + (blindTo ? CONDITIONS.blinded.effects.targetDefense : 0)
 		+ Math.max(attacker?.smoke ?? 0, target?.smoke ?? 0);
 }

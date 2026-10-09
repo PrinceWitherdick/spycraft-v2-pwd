@@ -9,6 +9,7 @@ import { cardOutcome, coverHitOf } from "../rules/check-card.js";
 import {
 	ACTIONS,
 	ATTACK_ACTIONS,
+	COUP_DE_GRACE,
 	ATTACK_TRICKS,
 	AUTOFIRE,
 	COVER,
@@ -66,11 +67,11 @@ import { attackArea } from "./area.js";
 import { activeCampaign } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
 import { cqbRange, rangeBand } from "../rules/campaign-qualities.js";
-import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck } from "./check.js";
+import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
-import { attackBlock } from "../rules/conditions.js";
-import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
-import { applyDamage, targetKind } from "./damage.js";
+import { UNDERWATER, attackBlock } from "../rules/conditions.js";
+import { addStatus, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
 import { registerContests } from "./contest.js";
@@ -367,6 +368,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (action === "suppressiveFire" || action === "coverFire") return firearm && loaded >= shotsUsed({ action });
 		if (action === "finalAttack") return firearm && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
+		// Only against a helpless target in reach (p358).
+		if (action === "coupDeGrace") return !target || hasCondition(target.actor, "helpless");
 		// Unarmed, or holding a 1-handed weapon (p359).
 		if (action === "grapple") return !weapon || system.hands === 1;
 		return true;
@@ -385,12 +388,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const combatant = combatantOf(actor);
 	const aimed = Boolean(target && combatant?.system.aimTarget === target.actor.uuid);
 	const meleeAttack = kind === "melee" || kind === "unarmed";
-	const hidden = actor.statuses.has("hidden");
+	// Hidden from the target, a hidden attacker flanks it (p344).
+	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
 	// A flanked status marks flanking the map can't show, such as on a gridless scene, so it ticks the box too.
 	const flanks = target ? hasCondition(target.actor, "flanked") || flanking(from, target.token, { melee: meleeAttack, reach, hidden }) : false;
 	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
 	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
-	if (target?.actor.statuses.has("hidden")) warn("spycraft.attack.targetHidden", { name: target.token.name });
+	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
 
 	const form = await formDialog("attack", {
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
@@ -477,6 +481,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (posted) await takeAction(actor, ACTIONS.grapple.time);
 		return posted;
 	}
+	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
+	const underwater = underwaterOf(actor);
+	if (underwater && !UNDERWATER.kinds.includes(kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
+	// A Coup de Grace needs a helpless target within reach (p358).
+	if (action === "coupDeGrace" && (!target || !hasCondition(target.actor, "helpless"))) return warn("spycraft.attack.coupNeedsHelpless");
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
@@ -564,7 +573,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			flanking: Boolean(form.flanking),
 			target: targetBonus,
 			// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
-			conditions: (conditions.attack ?? 0) + (ranged ? 0 : conditions.meleeAttack ?? 0) + (conditions.attackAttributes?.[basics.attribute] ?? 0),
+			conditions: (conditions.attack ?? 0) + (ranged ? 0 : conditions.meleeAttack ?? 0) + (conditions.attackAttributes?.[basics.attribute] ?? 0)
+				// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
+				+ (kind === "unarmed" ? 0 : underwater),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
 			surfaces: num(form.surfaces),
 			size: combatOf(actor).sizeModifier,
@@ -607,7 +618,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const theirs = actorTarget.system.conditionEffects ?? null;
 		const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(actorTarget, actor).dodge;
 		return defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), extraDodge })
-			+ sightDefense(conditions, theirs)
+			+ sightDefense(conditions, theirs, { onFocus: statusFocus(actor, "fixated", "source") === actorTarget.uuid })
 			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 			+ campaignDefense(actorTarget, { ranged });
 	};
@@ -745,7 +756,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.
 	await recordAttack(actor, ACTIONS[action]?.time ?? "half", { untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null });
 	// An attacker is no longer hidden from their target once the attack is made (p344).
-	if (hidden) await removeStatuses(actor, ["hidden"]);
+	if (actor.statuses.has("hidden")) await removeStatuses(actor, ["hidden"]);
 	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).
 	// A move through the square has already done so (module/actions/suppression.js).
 	if (finalFrom === "suppressiveFire" && target && !preset?.suppressed && delay === 0) await suppress(target.actor, message);
@@ -891,6 +902,8 @@ function damageFor(actor, { weapon, kind, basics, action, trick, form, twoHands,
 		: 0;
 	if (improvised) flat -= 2;
 	flat += actor.system.conditionEffects?.damage ?? 0;
+	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
+	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);
 	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323).
 	const multiplier = (action === "pummel" ? 2 : 1) * (effects.damageScale ?? 1);
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
@@ -1219,6 +1232,12 @@ export function registerAttacks() {
 		icon: "fa-solid fa-trophy",
 		label: () => t("spycraft.attack.triumphWitnesses"),
 		run: triumphWitnesses
+	});
+	// A failed save after a Coup de Grace's critical: the target drops to −10 wounds, dead (p358).
+	registerSaveConsequence("coupDeGrace", async (actor, _consequence, { lines }) => {
+		if (actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", COUP_DE_GRACE.wounds));
+		await addStatus(actor, "dead");
+		lines.push(t("spycraft.damage.nowCondition", { condition: t("spycraft.conditions.dead") }));
 	});
 	// Grapples, stand offs, suppressed squares and hang time (p302, p359–363).
 	registerContests();

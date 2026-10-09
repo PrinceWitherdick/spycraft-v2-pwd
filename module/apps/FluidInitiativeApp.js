@@ -10,10 +10,13 @@ import {
 	refreshCombatant,
 	regroupCombatant,
 	setSpent,
-	triggerReady
+	triggerReady,
+	withdrawCombatant
 } from "../actions/combat-actions.js";
 import { addFluid, delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid } from "../actions/initiative.js";
 import { combatantExerted, setExerted } from "../actions/exertion.js";
+import { startManeuver } from "../actions/maneuvers.js";
+import { MANEUVER_KEYS } from "../rules/maneuvers.js";
 import { parseDc, signed, t } from "../i18n.js";
 import { FLUID_EVENTS, PRESS_MINIMUM, delayFloor, jointActionLimit, limitFluid, regroupGain } from "../rules/initiative.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -47,7 +50,8 @@ const COMBATANT_ACTIONS = Object.freeze({
 	aim: aimCombatant,
 	brace: braceCombatant,
 	anticipate: anticipateCombatant,
-	diversion: divert
+	diversion: divert,
+	withdraw: withdrawCombatant
 });
 
 /**
@@ -80,6 +84,7 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		position: { width: 360, height: "auto" },
 		actions: {
 			...Object.fromEntries(Object.keys(COMBATANT_ACTIONS).map((action) => [action, FluidInitiativeApp.#onAction])),
+			maneuver: FluidInitiativeApp.#onManeuver,
 			delay: FluidInitiativeApp.#onDelay,
 			cancelReady: FluidInitiativeApp.#onCancelReady,
 			joint: FluidInitiativeApp.#onJoint,
@@ -151,12 +156,18 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			jointLimit: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0),
 			jointLeader: system.jointLeader ? combatant.combat?.combatants.get(system.jointLeader)?.name ?? "" : "",
 			jointCandidates: started ? jointCandidates(combatant).map((other) => ({ id: other.id, name: other.name })) : [],
+			maneuvers: MANEUVER_KEYS.map((key) => ({ key, label: t(`spycraft.maneuvers.names.${key}`), hint: t(`spycraft.maneuvers.hints.${key}`) })),
 			events: fluid ? QUICK_EVENTS.map((event) => ({ event, label: t(`spycraft.combat.events.${event}`), value: signed(FLUID_EVENTS[event].value) })) : []
 		});
 	}
 
 	static async #onAction(_event, target) {
 		await COMBATANT_ACTIONS[target.dataset.action](this.combatant);
+	}
+
+	/** A maneuver against the user's target: Bull Rush, Feint, Taunt, Threaten, Tire or Trip (p356–363). */
+	static async #onManeuver(_event, target) {
+		await startManeuver(this.combatant.actor, target.dataset.maneuver);
 	}
 
 	static async #onDelay() {

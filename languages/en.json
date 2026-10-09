@@ -1219,7 +1219,8 @@
         "interest": "Interests",
         "consultant": "Consultant",
         "guidance": "Guidance",
-        "repeat": "Already suffering it"
+        "repeat": "Already suffering it",
+        "underwater": "Underwater"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
@@ -2398,7 +2399,8 @@
         "suppressiveFire": "Suppressive Fire",
         "coverFire": "Cover Fire",
         "finalAttack": "Final attack",
-        "grapple": "Grapple"
+        "grapple": "Grapple",
+        "coupDeGrace": "Coup de Grace"
       },
       "trick": "Trick",
       "trickHint": "Tricks go with a Standard Attack.",
@@ -2540,7 +2542,14 @@
       "triumphHint": "Standard opponents who saw it take 2d10 stress, special ones 1d10 once a session, and each makes a Resolve/Morale check.",
       "triumphApply": "Shake them",
       "triumphStress": "Saw a Triumph",
-      "triumphMorale": "Saw {name}'s Triumph"
+      "triumphMorale": "Saw {name}'s Triumph",
+      "coupMode": "Coup de Grace",
+      "coupCritical": "An automatic critical hit; a survivor saves or dies",
+      "coupKnockout": "Knock the target out",
+      "coupSave": "A Fortitude save (DC 10 + the damage) or the target dies",
+      "coupNeedsHelpless": "A Coup de Grace needs a helpless target within reach.",
+      "underwaterKind": "Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).",
+      "adjustedBonus": "Adjusted fire: +{bonus} morale at this target."
     },
     "contest": {
       "tie": "Tied on results and bonuses: resolving rolls a d20 for each side.",
@@ -2600,7 +2609,12 @@
         "sprawl": "{target} is sprawled and takes 1d4 + Str subdual; {name} goes prone.",
         "throw": "{name} throws {target} into an adjacent square: sprawled and no longer held.",
         "useWeapon": "{name} turns {target}'s own weapon on them."
-      }
+      },
+      "dropWhich": "Which weapon does {name} drop?",
+      "dropped": "{name} drops {weapon} in the grapple's square.",
+      "drawWhich": "Which weapon does {name} draw?",
+      "drew": "{name} draws {weapon}.",
+      "trickUsed": "{name} uses {trick} on {target}."
     },
     "standOff": {
       "title": "Stand off",
@@ -2872,7 +2886,11 @@
       "cantMove": {
         "immobile": "{name} can't move.",
         "crawl": "{name} is prone, and can only crawl a 5-ft. step.",
-        "noRun": "{name} can't Run in this state."
+        "noRun": "{name} can't Run in this state.",
+        "tooFar": "{name} can't move that far this round: a Run reaches 4 × Speed, or 3 × in full armor.",
+        "mustStop": "{name} must stop on reaching a square beside an opponent who can act.",
+        "adjacent": "{name} is beside an opponent who can act: only the bonus 5-ft. step or a Withdraw.",
+        "stance": "{name}'s stance doesn't let them move that far this round."
       },
       "roundShocked": "Knocked out for {minutes} minutes by electricity.",
       "unrolledTitle": "Initiative not rolled",
@@ -2891,7 +2909,26 @@
       "dyingRoll": "Roll this round",
       "stopBleeding": "Stop the bleeding",
       "bleedingStopped": "{name} is no longer bleeding.",
-      "otherAdd": "Add the modifier"
+      "otherAdd": "Add the modifier",
+      "withdraw": "Withdraw",
+      "withdrawHint": "A full action to break away from adjacent opponents and move up to twice your Speed, if the first 5 ft. leaves you beside none of them (p363).",
+      "withdrew": "{name} withdraws.",
+      "terminalButton": "Terminal situation",
+      "terminalButtonHint": "Outside combat, a helpless or vulnerable victim who can't escape (p352): select the opponent's token and target the victim's. The opponent spends 1 action die.",
+      "terminalPick": "Select the opponent's token and target the victim's first.",
+      "terminalTitle": "Terminal situation: {name}",
+      "terminalHint": "{opponent} spends 1 action die.",
+      "terminalOutcomes": {
+        "unconscious": "Knock them out",
+        "dying": "Drop them to −9 wounds, dying"
+      },
+      "terminal": {
+        "unconscious": "{by} knocks {name} out.",
+        "dying": "{by} drops {name} to −9 wounds; they are dying."
+      },
+      "terminalInCombat": "Terminal situations happen outside combat (p352).",
+      "terminalNotHelpless": "{name} isn't helpless or vulnerable, as a terminal situation usually needs.",
+      "jointFailed": "The Joint Action falls apart: {names} lose the rest of their actions this round."
     },
     "conditions": {
       "baffled": "Baffled",
@@ -2949,7 +2986,8 @@
       "burning": "On fire",
       "holdingBreath": "Holding breath",
       "airSupply": "Breathing from a mask or air supply",
-      "braced": "Braced"
+      "braced": "Braced",
+      "underwater": "Underwater"
     },
     "cover": {
       "none": "None",
@@ -3243,7 +3281,10 @@
       },
       "smother": "{name} smothers it",
       "smotherHint": "They take the dice's maximum, and the blast spreads with their Con score less.",
-      "smothering": "Smothering {name}"
+      "smothering": "Smothering {name}",
+      "suffocates": "{name} fails to hold their breath any longer and is suffocating.",
+      "drowning": "{name} still can't breathe, and starts to die.",
+      "caughtFrom": "Caught from {name}"
     },
     "injuries": {
       "bleeding": "Bleeding",
@@ -3706,7 +3747,9 @@
         "ignite": "on fire",
         "contagion": "the contagion's next phase",
         "smoke": "choking on smoke",
-        "breath": "breathing again"
+        "breath": "breathing again",
+        "coupDeGrace": "death",
+        "featCondition": "the condition"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -5982,6 +6025,42 @@
       "saveAnyway": "Save anyway?",
       "saveAnywayText": "Some levels still spend more points than they have, or leave a skill over its limit. The sheet will warn about it. Save anyway?",
       "levelsChanged": "The agent's Career Levels changed while this was open, so the respec started again from what the agent has now."
+    },
+    "maneuvers": {
+      "names": {
+        "bullRush": "Bull Rush",
+        "feint": "Feint",
+        "taunt": "Taunt",
+        "threaten": "Threaten",
+        "tire": "Tire",
+        "trip": "Trip"
+      },
+      "hints": {
+        "bullRush": "A full action: move up to your Speed at the target and make an opposed Athletics (Str) check; the bigger gains +4 a Size category (p356).",
+        "feint": "Sleight of Hand (Dex) against the adjacent target's Notice (Wis): win and they're flat-footed (p359).",
+        "taunt": "Manipulate (Cha) against the target's Sense Motive (Wis): win and they must attack you next (p363).",
+        "threaten": "Intimidate (Wis) against the Resolve (Wis) of a target your attacks have hurt: win and they take 1d4+1 stress (p363).",
+        "tire": "Resolve (Con) against the adjacent target's Resolve (Con): win and they take 1d4+1 subdual (p363).",
+        "trip": "Acrobatics (Dex) against the adjacent target's Acrobatics (Dex): win and they're sprawled (p363)."
+      },
+      "noTarget": "Target the opponent first.",
+      "tooBig": "{name} is too big for that: at most 1 Size category bigger than you.",
+      "already": "{name} has already been beaten by a {maneuver} this round.",
+      "status": "{name} is {status}.",
+      "damage": "{name} takes {amount} {type}.",
+      "reason": "{maneuver} against {name}",
+      "resist": "Resisting {name}'s {maneuver}",
+      "notes": {
+        "bullRushPush": "{target} is pushed back 1 square, plus 1 per 4 points the result beat theirs and 1 per Size category {actor} is bigger, and ends sprawled. Obstacles and characters in the way are the GC's.",
+        "bullRushBack": "{actor} moves back 1 square.",
+        "nextAttackBonus": "{actor} gains +2 with their next attack on {target}, this round or the next.",
+        "nextAttackAgainst": "{target} gains +2 with their next attack on {actor}, this round or the next.",
+        "mustAttack": "{target} must attack {actor} with their next available action.",
+        "tauntPlusOne": "{target} gains +1 with their next attack on {actor} this combat.",
+        "tauntPlusTwo": "{target} gains +2 with their next attack on {actor} this combat.",
+        "tripFinalAttack": "{actor} gains 1 final attack on {target}, at −4.",
+        "tripBack": "{target} may take a free Trip action against {actor}."
+      }
     }
   }
 }

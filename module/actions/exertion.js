@@ -1,6 +1,7 @@
 import { t } from "../i18n.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
+import { HARMLESS_STATUSES, adjacencyStop, movementAction } from "../rules/movement.js";
 import { combatantOf } from "./initiative.js";
 
 /**
@@ -68,6 +69,17 @@ async function onMoveToken(token, movement, operation, user) {
 	if (!combatant) return;
 	const feet = Math.max(0, Math.round(movement.passed?.distance ?? 0));
 	const update = feet ? { "system.travelled": combatant.system.travelled + feet } : {};
+	// What the round's movement amounts to now (p327–328, p361): charge the half actions it adds, and a Run leaves
+	// the runner flat-footed unless a feat says otherwise (Mobile Defense, p177).
+	const moved = moveFor(token, combatant, combatant.system.travelled + feet);
+	if (moved.halves > combatant.system.movedHalves) {
+		update["system.movedHalves"] = moved.halves;
+		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
+	}
+	if (moved.action === "run" && !runnerKeepsFooting(token.actor)) {
+		const { addStatus } = await import("./conditions.js");
+		await addStatus(token.actor, "flatFooted");
+	}
 	// Only moving past the bonus step counts for bleeding (p342), so once it has, later moves change nothing there.
 	if (!combatantExerted(combatant)) {
 		const squares = squaresMoved({
@@ -96,7 +108,7 @@ function onPreMoveToken(token, movement) {
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
 		feet, movedFeet: combatant.system.travelled, speed: token.actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5
-	});
+	}) ?? moveLimit(token, combatant, movement, feet);
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
 	return false;
@@ -115,8 +127,60 @@ async function onStatusChange(effect, userId, change) {
 	if (userId !== game.user.id || !(effect.parent instanceof Actor)) return;
 	if (![...(effect.statuses ?? [])].some((id) => MOVEMENT_STATUSES[change].includes(id))) return;
 	const combatant = ownCombatant(effect.parent);
+	if (combatant && change === "lost" && ["prone", "sprawled", "crouched"].some((id) => effect.statuses.has(id))
+		&& !(effect.parent.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "standUpFooting")) {
+		const { addStatus } = await import("./conditions.js");
+		await addStatus(effect.parent, "flatFooted");
+	}
 	if (!combatant || combatant.combat.combatant?.id !== combatant.id || combatantExerted(combatant)) return;
 	await combatant.update({ "system.moved": afterMovementAction(combatant.system.moved) });
+}
+
+/**
+ * The movement action a combatant's round of movement amounts to.
+ * @param {TokenDocument} token
+ * @param {Combatant} combatant
+ * @param {number} feet The round's movement in all.
+ * @returns {ReturnType<typeof movementAction>}
+ */
+function moveFor(token, combatant, feet) {
+	const actor = token.actor;
+	return movementAction({
+		feet, speed: actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
+		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
+	});
+}
+
+/**
+ * Whether a feat keeps a runner from becoming flat-footed (Mobile Defense, p177).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const runnerKeepsFooting = (actor) => (actor.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "runFooting");
+
+/**
+ * Why a player's move goes too far: past a Run's reach (p361), or on past an opponent able to act, beside whom a
+ * character must stop and may then only take the bonus step or Withdraw (p328). Square grids only.
+ * @param {TokenDocument} token
+ * @param {Combatant} combatant
+ * @param {object} movement The pending TokenMovementOperation.
+ * @param {number} feet
+ * @returns {string|null} A key under spycraft.combat.cantMove, or null.
+ */
+function moveLimit(token, combatant, movement, feet) {
+	if (moveFor(token, combatant, combatant.system.travelled + feet).action === "over") return "tooFar";
+	const grid = token.parent?.grid;
+	if (!grid || grid.type !== CONST.GRID_TYPES.SQUARE) return null;
+	const square = (point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) });
+	const waypoints = [movement.origin ?? token, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])].filter(Boolean);
+	const path = waypoints.map(square).filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+	const side = token.disposition;
+	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
+		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !HARMLESS_STATUSES.some((status) => other.actor.statuses.has(status)))
+		.map((other) => square(other));
+	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing) });
+	if (pinned) return "adjacent";
+	return stop === null ? null : "mustStop";
 }
 
 /** Called during init. */

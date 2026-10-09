@@ -262,5 +262,16 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   by a critical failure's dice, failed below 0. A failed pressure check costs 1d6 stress.
 - A Subplot's Challenges move its own count, which lasts between missions.
 
+## M15: Combat rules that don't read the map (built; smoke-tested in Foundry)
+- Token moves are charged as movement actions; a Run leaves the runner flat-footed; Withdraw;
+  standing up leaves a character flat-footed; players stop beside opponents who can act (p327–328,
+  p361–363).
+- Coup de Grace, underwater combat, suffocation and Terminal Situations (p351–352, p358).
+- Fixated keeps its source; hidden may name whom it hides from; a failed check ends a Joint Action;
+  Disarm and Draw Weapon in grapples, and the second opponent's −4.
+- Scenes default to 5-ft squares.
+- Bull Rush, Feint, Taunt, Threaten, Tire and Trip as opposed-check contests from the Fluid Initiative
+  window; a proficiency forte's +1 with attacks (p30).
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

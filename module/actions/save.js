@@ -5,7 +5,7 @@ import { PLAIN_CHECK } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
-import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote } from "./check.js";
+import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, underwaterOf } from "./check.js";
 
 /**
  * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
@@ -55,6 +55,8 @@ export async function rollSave(actor, key, {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	const stacked = stackModifiers([
 		...saveParts(actor, key),
+		// Underwater, Reflex saves take the Athletics-based penalty (p351).
+		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
 		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
 		{ label: "repeat", value: repeatResistBonus(actor.statuses, resists) },
 		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },

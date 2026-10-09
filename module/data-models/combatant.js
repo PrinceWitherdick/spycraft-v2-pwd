@@ -45,6 +45,9 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// Half actions spent this round, and actions taken, against actionBudget (p325).
 			spent: countField(),
 			actions: countField(),
+			// The half actions this round's movement has been charged so far, and whether it took a Withdraw (p327–328, p363).
+			movedHalves: countField(),
+			withdrawing: new fields.BooleanField({ initial: false }),
 			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
 			readyRound: roundField(),
 			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).
@@ -59,6 +62,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			jointRound: roundField(),
 			// The round a Diversion last succeeded against this combatant; another can't that round (p358).
 			divertedRound: roundField(),
+			// The round a once-a-round maneuver last succeeded against it, by maneuver (a Feint, p359).
+			maneuvered: new fields.ObjectField(),
 			// Anticipate actions this combatant has standing against opponents, until its count comes round again (p356).
 			anticipated: new fields.ArrayField(new fields.SchemaField({
 				opponent: new fields.StringField({ required: true, blank: false }),

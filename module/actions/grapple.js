@@ -219,6 +219,9 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		if (effect.releases) await release(winner, loser);
 		if (effect.mutes) await saveRecord(winner, { ...grappleOf(winner), muting: loser.uuid });
 		lines.push(t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName }));
+		// Disarm drops a weapon in the grapple's square; Draw Weapon puts one in hand, dropping what was held (p359).
+		if (key === "disarm") lines.push(...(await dropWeapon(loser, loserName)));
+		if (key === "drawWeapon") lines.push(...(await drawWeapon(winner, winnerName)));
 		const damage = benefitDamage(effect, winner, loser, weapon);
 		if (effect.damage !== "none" && !damage) lines.push(t("spycraft.grapple.noWeapon", { target: loserName }));
 		if (!damage) continue;
@@ -237,6 +240,42 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		}, [roll]);
 	}
 	return lines;
+}
+
+/**
+ * Disarm (p359): the loser drops 1 weapon, which is no longer carried (it lies in the grapple's square). The GM
+ * picks which when there's more than one.
+ * @param {Actor} actor
+ * @param {string} name
+ * @returns {Promise<string[]>}
+ */
+async function dropWeapon(actor, name) {
+	const weapons = actor.items.filter((item) => item.type === "weapon" && item.system.carried);
+	if (!weapons.length) return [];
+	const id = weapons.length === 1 ? weapons[0].id : await chooseOption({
+		title: t("spycraft.grapple.dropWhich", { name }), options: weapons.map((item) => ({ value: item.id, label: item.name }))
+	});
+	const weapon = actor.items.get(id);
+	if (!weapon) return [];
+	await weapon.update({ "system.carried": false });
+	return [t("spycraft.grapple.dropped", { name, weapon: weapon.name })];
+}
+
+/**
+ * Draw Weapon/Item (p359): a 1-handed weapon the winner has with them but not in hand comes out; it's
+ * carried again if it had been dropped. The player picks which.
+ * @param {Actor} actor
+ * @param {string} name
+ * @returns {Promise<string[]>}
+ */
+async function drawWeapon(actor, name) {
+	const weapons = actor.items.filter((item) => item.type === "weapon" && item.system.hands === 1 && !item.system.carried);
+	if (!weapons.length) return [];
+	const id = await chooseOption({ title: t("spycraft.grapple.drawWhich", { name }), options: weapons.map((item) => ({ value: item.id, label: item.name })) });
+	const weapon = actor.items.get(id);
+	if (!weapon) return [];
+	await weapon.update({ "system.carried": true });
+	return [t("spycraft.grapple.drew", { name, weapon: weapon.name })];
 }
 
 /**

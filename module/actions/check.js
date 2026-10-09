@@ -5,7 +5,7 @@ import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, check
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS } from "../rules/combat.js";
-import { checkConditions } from "../rules/conditions.js";
+import { checkConditions, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
@@ -383,7 +383,19 @@ function conditionChoices(actor, row, attribute, aimedAt = null) {
 	const effect = checkConditions(actor.system.conditionEffects, {
 		attribute, tags: row?.tags ?? [], aimedAt: aimedAt && aimedAt !== actor ? aimedAt.system.conditionEffects ?? null : null
 	});
-	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier, capPenalty: effect.cap, skillRule: effect.rule } };
+	// Underwater, every skill check but Athletics/Swim (p351).
+	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
+	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier + underwater, capPenalty: effect.cap, skillRule: effect.rule } };
+}
+
+/**
+ * A character's underwater penalty (p351), or 0 when they aren't underwater or are at home there (aquatic, p448).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export function underwaterOf(actor) {
+	if (!actor?.statuses?.has("underwater") || actor.system.traits?.includes("aquatic")) return 0;
+	return underwaterPenalty(actor.system.skills?.athletics?.ranks ?? 0);
 }
 
 /**

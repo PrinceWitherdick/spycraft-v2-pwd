@@ -1,3 +1,4 @@
+import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, expandConditions, gainCondition } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 
@@ -89,7 +90,7 @@ const durationOf = (rounds) => (rounds > 0
  * @param {number} [rounds] How long it lasts, in rounds.
  * @returns {Promise<{create?: object, update?: object, remove?: string[]}|null>}
  */
-async function statusEffectChange(actor, id, rounds) {
+async function statusEffectChange(actor, id, rounds, flags = null) {
 	if (!CONFIG.statusEffects[id]) return null;
 	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
 	if (held.length && !outlasts(held, rounds)) return null;
@@ -104,6 +105,8 @@ async function statusEffectChange(actor, id, rounds) {
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
 	if (rounds > 0) effect.updateSource({ duration: durationOf(rounds) });
 	if (CONDITIONS[id]?.overlay) effect.updateSource({ "flags.core.overlay": true });
+	// Whom a status is about: the one a fixated character can't look away from, those a hidden one is hidden from.
+	if (flags) effect.updateSource({ [`flags.${SYSTEM_ID}`]: flags });
 	return { create: effect.toObject() };
 }
 
@@ -114,11 +117,13 @@ async function statusEffectChange(actor, id, rounds) {
  * @param {string[]} ids
  * @param {object} [options]
  * @param {number} [options.rounds] How long they last, in rounds.
+ * @param {object} [options.flags] The system's flags for new statuses: `source` (a fixated character's focus), `from`
+ *   (whom a hidden character is hidden from).
  * @returns {Promise<string[]>} The statuses added or lengthened.
  */
-export async function addStatuses(actor, ids, { rounds } = {}) {
+export async function addStatuses(actor, ids, { rounds, flags = null } = {}) {
 	const unique = [...new Set(ids)];
-	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds)));
+	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds, flags)));
 	const created = changes.flatMap((change) => (change?.create ? [change.create] : []));
 	const updated = changes.flatMap((change) => (change?.update ? [change.update] : []));
 	const removed = changes.flatMap((change) => change?.remove ?? []);
@@ -163,4 +168,39 @@ export async function gainConditionOn(actor, id, options) {
 	const { add, remove } = gainCondition(ownStatuses(actor), id);
 	if (remove.length) await removeStatuses(actor, remove);
 	return addStatuses(actor, add, options);
+}
+
+/**
+ * What a status an actor holds is about, from its system flags: a fixated character's focus (`source`), or those
+ * a hidden character is hidden from (`from`). Null when it names nobody, which means everyone.
+ * @param {Actor|null} actor
+ * @param {string} id
+ * @param {"source"|"from"} key
+ * @returns {string|string[]|null}
+ */
+export function statusFocus(actor, id, key) {
+	const effect = actor ? statusEffectsOf(actor, id).find((entry) => entry.active) : null;
+	return effect?.flags?.[SYSTEM_ID]?.[key] ?? null;
+}
+
+/**
+ * Whether a hidden character is hidden from someone (p344): from everyone unless the status names whom.
+ * @param {Actor} hidden
+ * @param {Actor} viewer
+ * @returns {boolean}
+ */
+export function hiddenFrom(hidden, viewer) {
+	if (!hidden?.statuses?.has("hidden")) return false;
+	const from = statusFocus(hidden, "hidden", "from");
+	return !Array.isArray(from) || !from.length || from.includes(viewer?.uuid);
+}
+
+/**
+ * Hide a character from some opponents only (p344), or from everyone with an empty list.
+ * @param {Actor} actor
+ * @param {string[]} uuids
+ */
+export async function hideFrom(actor, uuids) {
+	await removeStatuses(actor, ["hidden"]);
+	await addStatuses(actor, ["hidden"], { flags: { from: uuids } });
 }

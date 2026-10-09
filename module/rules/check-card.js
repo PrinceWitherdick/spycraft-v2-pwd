@@ -118,7 +118,8 @@ export function cardOutcome(state) {
 	const bloodbath = Boolean(state.attack && state.autoCritical && outcome.threat && outcome.success === true && !state.noCritical);
 	const autoCritical = bloodbath && !state.criticalDeclined;
 	// A Triumph with an attack counts as a 1-die critical hit, and more dice may follow (p333).
-	const freeDice = state.attack && (outcome.triumph || autoCritical) ? 1 : 0;
+	// A Coup de Grace's critical comes free on a hit (p358).
+	const freeDice = state.attack && (outcome.triumph || autoCritical || (state.attack.freeCritical && outcome.success === true)) ? 1 : 0;
 	const critical = state.threatDice > 0 || Boolean(state.threatActivated) || freeDice > 0;
 	const criticalFailure = state.errorDice > 0 || Boolean(state.errorActivated);
 	return {

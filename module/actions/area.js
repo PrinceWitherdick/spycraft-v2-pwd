@@ -452,10 +452,12 @@ async function clusterAttacks(state, rolls) {
  * Ask how a blast goes off: a contained space's extra dice, underwater, and a
  * harder Reflex save (an airburst, Indirect Fire's +2).
  * @param {string} name
+ * @param {Actor|null} [smotherer]
+ * @param {boolean} [underwater=false] Whether the box starts ticked: the attacker is underwater (p351).
  * @returns {Promise<{contained: number, underwater: boolean, dcBonus: number}|null>}
  */
-async function askBlast(name, smotherer = null) {
-	const form = await formDialog("area", { smotherer: smotherer?.name ?? "" }, t("spycraft.area.placeTitle", { name }), {
+async function askBlast(name, smotherer = null, underwater = false) {
+	const form = await formDialog("area", { smotherer: smotherer?.name ?? "", underwater }, t("spycraft.area.placeTitle", { name }), {
 		label: t("spycraft.area.place"), icon: "fa-solid fa-burst", okIcon: "fa-solid fa-location-crosshairs", width: 420
 	});
 	if (!form) return null;
@@ -505,7 +507,7 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 
 	// A character may smother a blast with their body, if its dice are known (p345).
 	const smotherer = area.kind === "blast" && damage?.formula ? selectedSmotherer() : null;
-	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name, smotherer) : { contained: 0, underwater: false, dcBonus: 0 };
+	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name, smotherer, Boolean(actor?.statuses?.has("underwater"))) : { contained: 0, underwater: false, dcBonus: 0 };
 	if (!options) return null;
 	const increment = options.underwater ? area.increment * 2 : area.increment;
 	let full = Math.max(0, Math.trunc(amount));

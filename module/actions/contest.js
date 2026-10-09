@@ -195,7 +195,7 @@ async function rollFor(message, sideKey) {
 	const actor = side && fromUuidSync(kind.roller(state, side));
 	if (!actor) return warn("spycraft.check.gone");
 	const check = kind.check(state, side);
-	await rollQuickCheck(actor, { ...check, modifiers: side.modifiers ?? [], extra: { contest: { message: message.id, side: sideKey, round: state.round ?? 1 } } });
+	await rollQuickCheck(actor, { ...check, modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest: { message: message.id, side: sideKey, round: state.round ?? 1 } } });
 }
 
 /**

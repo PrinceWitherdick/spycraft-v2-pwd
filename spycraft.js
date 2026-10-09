@@ -51,6 +51,7 @@ import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
+import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { registerActor } from "./module/documents/actor.js";
@@ -201,6 +202,7 @@ Hooks.once("init", () => {
 	registerHazards();
 	registerInitiative();
 	registerCombatActions();
+	registerManeuvers();
 	registerFluidInitiativeApp();
 	// Before the builder, whose own item hooks read the compendiums again.
 	registerPackEntries();

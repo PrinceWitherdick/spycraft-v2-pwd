@@ -182,7 +182,7 @@ export function endRound({ count, modifiers = [], bonus = 0, electrical = false,
  */
 export function roundEndReset({ jointRound, readyAt }, round, { counted = true } = {}) {
 	return {
-		attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0,
+		attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false,
 		...(jointRound !== null && jointRound <= round ? { jointLeader: "", jointRound: null } : {}),
 		...(counted ? { pressed: false, delayed: 0, readyAt: null, untrained: [], ...(readyAt !== null ? { readyRound: null } : {}) } : {})
 	};

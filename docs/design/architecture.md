@@ -893,28 +893,60 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   burning character or hit by acid, acid hitting armor or clothes, fire 10 ft. below a character,
   and contagions spreading from person to person are also the GC's.
 - **Combat rounds:**
-  - Movement actions other than token moves (Standard Move, Run, Withdraw) aren't tracked as
-    actions; the half-action pips can be set by hand.
   - Terrain's −2 is recorded by hand.
   - Whether a frightened or terrified character can flee is read from conditions that hold them
     in place, not from the map.
-  - Fixated counts as blinded against every target, its source included, since the system doesn't
-    know the source.
-  - Hidden is a status, not a per-opponent state: attacking a hidden target warns, and attacking
-    from hiding ends it.
-  - A Joint Action's "any order" is the order the tracker gives; a failed check within it ending the
-    rest is the GC's call.
+  - Fixated knows its source only when a captivating NPC brought it; otherwise it blinds the
+    character to everyone. Deafened to all but the source isn't applied (only blinded is).
+  - Hidden names whom it hides from only through `hideFrom`; the token HUD's hidden hides from
+    everyone.
+  - A Joint Action's "any order" is the order the tracker gives.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
-- Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report the
-  benefits the system can't see (Disarm, Draw, Manipulate Gear, Move, Grapple Second Opponent).
-  Multiple grapplers each make their own grapple; cooperative grapple checks are made by hand.
 - A self-guided weapon's lock-on check (p302) and a forward observer's adjust fire, which is the
   dialog's morale bonus, are the player's to enter.
+- Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report
+  Manipulate Gear and Move. Multiple grapplers each make their own grapple; cooperative grapple checks
+  are made by hand.
+- Underwater's bends, euphoria and pressure damage depend on depth and time below, which the system
+  doesn't track; they're the GC's.
+- The adjacency stop and a Run's reach are checked only for players' moves on square grids; the GC
+  moves freely.
 - A standard NPC hit by cold or heat makes its Damage save and takes no attribute damage, since it
   makes no subdual save.
 - The system can't see cargo, occupants, vehicle gear or draft animals, so a Table 4.72 result
   that needs one is kept unless the GC rerolls it. Damage to cargo and gear is reported, not
   applied. A blast's extra occupants are named on the card for the GC to pick.
+
+**Combat rules that don't read the map (M15):**
+- `module/rules/movement.js`: `movementAction` (a step is free, Speed a half action, 2 × Speed a full
+  action or a Withdraw, more a Run up to 3 × Speed in full armor or 4 × otherwise), `adjacencyStop`
+  (p328). A combatant records the half actions its movement has been charged (`movedHalves`) and a
+  Withdraw (`withdrawing`); the mover's client charges the difference as the token moves, and a Run
+  leaves the runner flat-footed (unless `runFooting`). A player can't move past a Run's reach, on past
+  an opponent able to act, or (beside one) more than a step without a Withdraw.
+- Withdraw is a Fluid Initiative button. Standing up (losing prone, sprawled or crouched in combat)
+  leaves the character flat-footed (unless `standUpFooting`).
+- Coup de Grace (p358) is an attack action against a helpless target: a knockout, or a free critical
+  (`freeCritical`) whose damage forces a Fortitude save (10 + damage) or death (−10 wounds).
+- Underwater is a status (p351): the penalty by Athletics ranks with attacks (not unarmed), Reflex
+  saves and skill checks but Swim; melee error +2 and half Str damage; only unarmed, melee and
+  explosive attacks; and the blast dialog's underwater box. Aquatic NPCs ignore it.
+- Suffocation (p351): a failed held-breath save drops a special character to 0 vitality or knocks
+  anyone else out; next round they breathe if they can, else drop to 0 wounds and start dying.
+- Terminal Situations (p352): a GC dice panel button; the opponent spends 1 action die and the victim
+  falls unconscious or drops to −9 wounds, dying.
+- Fixated keeps its source (`statusFocus`) and blinds the character to everyone else; hidden may name
+  whom it hides from (`hideFrom`, `hiddenFrom`).
+- A failed attack or skill check by someone in a Joint Action ends it, and the round's remaining
+  actions of everyone in it (p360).
+- Grapples: Disarm drops a weapon (no longer carried), Draw Weapon picks one up, and grappling a
+  second opponent or holding two costs −4 (p359).
+- The system's scenes default to 5-ft squares (`system.json` grid), as the book's are (p327).
+- Maneuvers (`module/rules/maneuvers.js`, `module/actions/maneuvers.js`): Bull Rush, Feint, Taunt, Threaten, Tire and
+  Trip as contests from the Fluid Initiative window, each side's check from the table, Size's +4 a category where it
+  counts, and the outcome applied on Resolve (statuses, damage, and notes for pushes and bonus attacks). The acting
+  side's check carries the maneuver as its action, which feats' conditions read. A Feint can't succeed twice on one
+  target a round. Disarm stays a note: it's an opposed attack check, not a skill contest.
 
 ## NPCs (M6)
 

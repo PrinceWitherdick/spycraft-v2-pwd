@@ -16,6 +16,16 @@
 
 	{{!-- Fields marked data-show-action / data-show-trick appear only for those choices (attack.js toggleAttackFields). --}}
 	<div class="form-group" data-show-action="standardAttack">
+	<div class="form-group" data-show-action="coupDeGrace">
+		<label for="spycraft-attack-coup">{{localize "spycraft.attack.coupMode"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-attack-coup" name="coupMode">
+				<option value="critical">{{localize "spycraft.attack.coupCritical"}}</option>
+				<option value="knockout">{{localize "spycraft.attack.coupKnockout"}}</option>
+			</select>
+		</div>
+	</div>
+
 		<label for="spycraft-attack-trick">{{localize "spycraft.attack.trick"}}</label>
 		<div class="form-fields">
 			<select id="spycraft-attack-trick" name="trick">{{selectOptions trickOptions selected="none" valueAttr="value" labelAttr="label"}}</select>

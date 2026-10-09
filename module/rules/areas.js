@@ -305,6 +305,20 @@ export function ricochetDistance(remaining) {
 /** Rounds after release at which a gas cloud reaches its 1st to 5th increments (p348). */
 export const GAS_SCHEDULE = Object.freeze([0, 1, 3, 6, 10]);
 
+/**
+ * Suffocation (p351): what failing a held breath's save does, and what the next round brings if the character
+ * still can't breathe. A player or special character drops to 0 vitality and then to 0 wounds, dying; anyone
+ * else falls unconscious and then starts dying.
+ * @param {object} input
+ * @param {boolean} input.special A player or special character.
+ * @param {"failed"|"stillAirless"} input.stage
+ * @returns {{vitality?: number, wounds?: number, status: string|null}}
+ */
+export function suffocation({ special, stage }) {
+	if (stage === "failed") return special ? { vitality: 0, status: null } : { status: "unconscious" };
+	return special ? { wounds: 0, status: "dying" } : { status: "dying" };
+}
+
 /** Rounds in a minute (6-second rounds). */
 export const ROUNDS_PER_MINUTE = 10;
 

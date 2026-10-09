@@ -568,3 +568,11 @@ describe("sides by disposition", () => {
 		expect(opposedSides(undefined, 1)).toBe(false);
 	});
 });
+
+describe("fixated on its source (p343)", () => {
+	it("blinds a fixated attacker to all but its focus", () => {
+		const fixated = { active: ["fixated"], targetDefense: 0, smoke: 0 };
+		expect(sightDefense(fixated, { active: [] })).toBe(8);
+		expect(sightDefense(fixated, { active: [] }, { onFocus: true })).toBe(0);
+	});
+});

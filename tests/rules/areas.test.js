@@ -13,6 +13,7 @@ import {
 	blastRings,
 	blastStunRounds,
 	breathSaveDc,
+	suffocation,
 	burningDamage,
 	circleRing,
 	clusterLeap,
@@ -294,5 +295,14 @@ describe("special ammunition", () => {
 		expect(areaKind({ types: ["fire"], blast: true, name: "Grenade, white phosphorus" })).toMatchObject({ kind: "blast", smoke: true, fire: true });
 		expect(areaKind({ types: ["explosive"], blast: true })).toMatchObject({ kind: "blast", fire: false });
 		expect(areaKind({ types: ["lethal"] })).toBeNull();
+	});
+});
+
+describe("suffocation (p351)", () => {
+	it("drops a special character's vitality, then wounds; knocks anyone else out, then they die", () => {
+		expect(suffocation({ special: true, stage: "failed" })).toEqual({ vitality: 0, status: null });
+		expect(suffocation({ special: false, stage: "failed" })).toEqual({ status: "unconscious" });
+		expect(suffocation({ special: true, stage: "stillAirless" })).toEqual({ wounds: 0, status: "dying" });
+		expect(suffocation({ special: false, stage: "stillAirless" })).toEqual({ status: "dying" });
 	});
 });

@@ -10,7 +10,8 @@ import {
 	spendGcDice,
 	startSession
 } from "../actions/action-dice.js";
-import { formDialog } from "../actions/check.js";
+import { chooseOption, formDialog } from "../actions/check.js";
+import { terminalSituation } from "../actions/combat-actions.js";
 import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
 import { endScene } from "../actions/scene.js";
 import { postNote } from "../chat/cards.js";
@@ -56,6 +57,7 @@ export class GcDicePanel extends SingletonApp {
 			dealDamage: GcDicePanel.#onDealDamage,
 			ledger: () => MissionLedger.open(),
 			complexTask: () => startComplexTask(),
+			terminal: GcDicePanel.#onTerminal
 		}
 	};
 
@@ -163,6 +165,21 @@ export class GcDicePanel extends SingletonApp {
 	static async #onAward(_event, target) {
 		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId);
 		if (actor) await awardDie(actor);
+	}
+
+	/**
+	 * A Terminal Situation (p352): the selected token's character is the opponent, the targeted one the victim.
+	 */
+	static async #onTerminal() {
+		const opponent = canvas.tokens?.controlled[0]?.actor ?? null;
+		const victim = game.user.targets.first()?.actor ?? null;
+		if (!opponent || !victim) return ui.notifications.warn(t("spycraft.combat.terminalPick"));
+		const outcome = await chooseOption({
+			title: t("spycraft.combat.terminalTitle", { name: victim.name }),
+			options: ["unconscious", "dying"].map((value) => ({ value, label: t(`spycraft.combat.terminalOutcomes.${value}`) })),
+			hint: t("spycraft.combat.terminalHint", { opponent: opponent.name })
+		});
+		if (outcome) await terminalSituation(opponent, victim, outcome);
 	}
 
 	/** Black and white: an exemplary act in keeping with the agent's nature earns a die (p408). */

@@ -4,8 +4,8 @@ import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { ACTIONS, dispositionSide, strafeHits } from "../rules/combat.js";
 import { ranThisMove } from "../rules/bleeding.js";
+import { ACTIONS, TERMINAL, dispositionSide, strafeHits } from "../rules/combat.js";
 import { expandConditions, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
@@ -225,6 +225,21 @@ export async function aimCombatant(combatant) {
 export async function braceCombatant(combatant) {
 	if (!(await beginAction(combatant, "brace", { fluid: { event: "brace", value: FLUID_EVENTS.brace.value } }))) return;
 	await addStatus(combatant.actor, "braced");
+}
+
+/* -------------------------------------------- */
+/*  Withdraw                                      */
+/* -------------------------------------------- */
+
+/**
+ * Withdraw (p363): a full action to break away from adjacent opponents and move up to twice Speed, so long as
+ * the first 5 ft. leaves the character beside none of them (which the player and GC judge). The move that
+ * follows costs nothing more, and opponents don't stop it (module/actions/exertion.js).
+ * @param {Combatant} combatant
+ */
+export async function withdrawCombatant(combatant) {
+	if (!(await beginAction(combatant, "withdraw", { update: { "system.withdrawing": true, "system.movedHalves": 2 } }))) return;
+	await postNote(combatant.actor, t("spycraft.combat.withdrew", { name: combatant.name }));
 }
 
 /* -------------------------------------------- */
@@ -674,6 +689,25 @@ async function syncAttack(message, state, created) {
 }
 
 /**
+ * A Joint Action falls apart when any attack or skill check made in it fails (p360): every involved character
+ * loses the rest of their actions this round, and acts on their own count again after it. Active GM.
+ * @param {object} state A check card's.
+ */
+async function failJointAction(state) {
+	if (cardOutcome(state).success !== false) return;
+	const combatant = combatantOf(fromUuidSync(state.actor ?? ""));
+	const combat = combatant?.combat;
+	const leader = combatant?.system.jointLeader;
+	if (!combat?.started || !leader || combatant.system.jointRound !== combat.round) return;
+	const involved = combat.combatants.filter((member) => member.system.jointLeader === leader && member.system.jointRound === combat.round);
+	if (!involved.length) return;
+	await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", involved.map((member) => ({
+		_id: member.id, "system.jointLeader": "", "system.jointRound": null, "system.spent": Math.max(member.system.spent, combatantBudget(member).halves)
+	})), { turnEvents: false }));
+	await postNote(null, t("spycraft.combat.jointFailed", { names: involved.map((member) => member.name).join(", ") }));
+}
+
+/**
  * Keep what check cards set up in step with them, on the active GM's
  * client, which may change anyone's combatant.
  * @param {ChatMessage} message
@@ -687,6 +721,7 @@ async function watchCards(message, created) {
 		if (state.attack) await syncAttack(message, state, created);
 		if (state.jointAction) await syncJointAction(state);
 		if (state.anticipate?.combat) await syncAnticipate(state);
+		if (!state.save && !state.initiative && !state.knowledge) await failJointAction(state);
 	} catch (error) {
 		console.error(error);
 	}
@@ -885,4 +920,28 @@ export function registerCombatActions() {
 		onDying(effect).catch((error) => console.error(error));
 		onFear(effect).catch((error) => console.error(error));
 	});
+}
+
+/* -------------------------------------------- */
+/*  Terminal Situations (p352)                    */
+/* -------------------------------------------- */
+
+/**
+ * A Terminal Situation (p352): outside combat, an opponent spends 1 action die and the helpless or vulnerable
+ * victim falls unconscious, or drops to −9 wounds and is dying. The GC declares it, so may override the checks.
+ * GM only.
+ * @param {Actor} opponent
+ * @param {Actor} victim
+ * @param {"unconscious"|"dying"} outcome
+ * @returns {Promise<boolean>}
+ */
+export async function terminalSituation(opponent, victim, outcome) {
+	if (!game.user.isGM || !opponent || !victim || !TERMINAL.outcomes.includes(outcome)) return false;
+	if (game.combat?.started) warn("spycraft.combat.terminalInCombat");
+	if (!TERMINAL.victims.some((status) => hasCondition(victim, status))) warn("spycraft.combat.terminalNotHelpless", { name: victim.name });
+	if ((await spendRollerDice(opponent, TERMINAL.dice)) === false) return false;
+	if (outcome === "dying" && victim.system.wounds) await victim.update(victim.system.healthUpdate("wounds", TERMINAL.wounds));
+	await addStatus(victim, outcome);
+	await postNote(victim, t(`spycraft.combat.terminal.${outcome}`, { name: victim.name, by: opponent.name }));
+	return true;
 }

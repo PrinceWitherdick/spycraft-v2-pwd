@@ -22,7 +22,8 @@ import {
 	halve,
 	scars,
 	smokeDc,
-	spreadFire
+	spreadFire,
+	suffocation
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds } from "../rules/contagions.js";
@@ -642,8 +643,8 @@ async function holdBreath(actor) {
 		if (onCard(actor)) {
 			await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" } });
 		} else if (!(await flatSave(actor, "fortitude", dc)).success) {
-			await removeStatuses(actor, ["holdingBreath"]);
-			lines.push(t("spycraft.area.breathes", { name: actor.name }));
+			lines.push(...(await startSuffocating(actor)));
+			return lines;
 		}
 	}
 	await saveHazards(actor, hazards);
@@ -795,7 +796,9 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	}
 	if (changed) await saveHazards(actor, hazards);
 	if (!hazards.burning && fireIgnites(square)) lines.push(await catchFire(actor, square, t("spycraft.damageTypes.fire")));
-	lines.push(...(await holdBreath(actor)));
+	// Breath held: a failed save last round must be answered now, else the held breath runs on (p351).
+	const suffocating = await suffocationRound(actor);
+	lines.push(...(suffocating.length ? suffocating : await holdBreath(actor)));
 	const after = hazardsOf(actor);
 	return { lines, tend: Boolean(after.burning || after.acid.length) };
 }
@@ -1045,8 +1048,53 @@ async function resolveSmoke(actor, consequence, { lines }) {
  * @param {{lines: string[]}} context
  */
 async function resolveBreath(actor, consequence, { lines }) {
-	await removeStatuses(actor, ["holdingBreath"]);
-	lines.push(t("spycraft.area.breathes", { name: actor.name }));
+	lines.push(...(await startSuffocating(actor)));
+}
+
+/**
+ * Whether a character can breathe where they are: not underwater without air, unless at home there (aquatic, p448).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function canBreathe(actor) {
+	return !actor.statuses.has("underwater") || actor.statuses.has("airSupply") || Boolean(actor.system.traits?.includes("aquatic"));
+}
+
+/**
+ * A held breath's save failed (p351): a player or special character drops to 0 vitality, anyone else falls
+ * unconscious. Next round they must breathe if they can (suffocationRound).
+ * @param {Actor} actor
+ * @returns {Promise<string[]>}
+ */
+async function startSuffocating(actor) {
+	const result = suffocation({ special: targetKind(actor) === "special", stage: "failed" });
+	if (result.vitality !== undefined) await actor.update(actor.system.healthUpdate("vitality", result.vitality));
+	if (result.status) await addStatus(actor, result.status);
+	const hazards = hazardsOf(actor);
+	hazards.breath = { ...hazards.breath, suffocating: true };
+	await saveHazards(actor, hazards);
+	return [t("spycraft.area.suffocates", { name: actor.name })];
+}
+
+/**
+ * The round after a failed breath save (p351): a character who can breathe does, and stops holding their breath;
+ * one who can't drops to 0 wounds (a player or special character) and starts dying.
+ * @param {Actor} actor
+ * @returns {Promise<string[]>}
+ */
+async function suffocationRound(actor) {
+	const hazards = hazardsOf(actor);
+	if (!hazards.breath?.suffocating) return [];
+	hazards.breath = { rounds: 0, saves: 0 };
+	await saveHazards(actor, hazards);
+	if (canBreathe(actor)) {
+		await removeStatuses(actor, ["holdingBreath"]);
+		return [t("spycraft.area.breathes", { name: actor.name })];
+	}
+	const result = suffocation({ special: targetKind(actor) === "special", stage: "stillAirless" });
+	if (result.wounds !== undefined && actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", result.wounds));
+	if (result.status) await addStatus(actor, result.status);
+	return [t("spycraft.area.drowning", { name: actor.name })];
 }
 
 /** The contagion tick in progress; each waits for the last so none sees a phase another is still rolling. */

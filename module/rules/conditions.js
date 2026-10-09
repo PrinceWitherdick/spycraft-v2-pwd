@@ -135,6 +135,8 @@ export const CONDITIONS = Object.freeze({
 	burning: { img: "icons/svg/fire.svg" },
 	holdingBreath: { img: "icons/svg/windmill.svg", notCondition: true },
 	airSupply: { img: "icons/svg/oak.svg", notCondition: true },
+	// Underwater (p351): its penalties depend on Athletics ranks, so the rolls work them out (underwaterPenalty).
+	underwater: { img: "icons/svg/waterfall.svg", notCondition: true },
 	// Not a condition the book names: bracing a firearm, which costs 4 with Reflex saves until the character moves (p356).
 	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } }
 });
@@ -253,6 +255,21 @@ export function conditionModifiers(statuses) {
 	total.immobile ||= total.noActions;
 	return total;
 }
+
+/**
+ * Underwater (p351): the penalty with attack checks, Reflex saves and skill checks (but Athletics/Swim) for 4 or
+ * fewer Athletics ranks, or for 5 or more; melee attacks' error range +2 and half their Strength damage (rounded
+ * up); the attacks that can be made at all without special gear (unarmed, melee and explosive); and an
+ * explosive's blast increment doubled, with 2 more error range to set it.
+ */
+export const UNDERWATER = Object.freeze({ penalty: { untrained: -4, trained: -2 }, trainedRanks: 5, meleeError: 2, explosiveError: 2, kinds: ["unarmed", "melee", "explosive"] });
+
+/**
+ * The underwater penalty for a character's Athletics ranks (p351).
+ * @param {number} athleticsRanks
+ * @returns {number}
+ */
+export const underwaterPenalty = (athleticsRanks) => (athleticsRanks >= UNDERWATER.trainedRanks ? UNDERWATER.penalty.trained : UNDERWATER.penalty.untrained);
 
 /**
  * What a character's conditions do to one skill check (p342–344): penalties
