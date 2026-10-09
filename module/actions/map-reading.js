@@ -1,4 +1,5 @@
 import { t } from "../i18n.js";
+import { blastMovement } from "../rules/areas.js";
 import { harmless } from "../rules/movement.js";
 import { TERRAINS } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
@@ -6,11 +7,13 @@ import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
 import { currentStance } from "./feat-rules.js";
+import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
 
 /**
- * Reading the map (M22): cover from walls, blasts that walls stop, the
- * terrain a Region or scene names, the ambient light (Table 5.14), a side's
+ * Reading the map (M22): cover from walls, blasts that walls stop, how
+ * characters moved before a blast, the terrain a Region or scene names, the
+ * ambient light (Table 5.14), a side's
  * numerical advantage, squares taken by others, and whether a terrified
  * character has anywhere to flee. Each is a world setting the GC may turn
  * off, and each only starts the dialogs off: the player or GC may change
@@ -18,7 +21,7 @@ import { actorToken } from "./scene.js";
  */
 
 /** The parts of the map the system reads, each with its world setting. */
-export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "terrain", "light", "occupancy", "odds", "fleeing"]);
+export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "light", "occupancy", "odds", "fleeing"]);
 
 /** @param {string} feature @returns {string} */
 const settingKey = (feature) => `mapReading${feature[0].toUpperCase()}${feature.slice(1)}`;
@@ -36,6 +39,13 @@ export const readsMap = (feature) => Boolean(safeSetting(settingKey(feature), fa
  * @returns {TokenDocument}
  */
 const docOf = (token) => token?.document ?? token;
+
+/**
+ * Whether a token stands on the scene the canvas shows, whose walls are the ones walled() can test.
+ * @param {Token|TokenDocument} token
+ * @returns {boolean}
+ */
+const onCanvas = (token) => canvas.ready && Boolean(canvas.scene) && docOf(token)?.parent === canvas.scene;
 
 /**
  * The four corners of a token's footprint, just inside it.
@@ -72,9 +82,43 @@ function walled(from, to, type = "sight") {
  * @returns {number|null} A cover step, or null when the map isn't read.
  */
 export function wallCover(from, to) {
-	if (!readsMap("cover") || !from || !to || !canvas.ready) return null;
+	if (!readsMap("cover") || !from || !to || !onCanvas(from) || !onCanvas(to)) return null;
 	const targets = corners(to);
 	return coverFromCorners(corners(from).map((corner) => targets.filter((point) => walled(corner, point)).length));
+}
+
+/**
+ * The cover walls give a character against a blast (p338, p347): how many of their token's corners a wall hides
+ * from the point it went off.
+ * @param {{x: number, y: number}|null} origin
+ * @param {Token|TokenDocument|null} token
+ * @returns {number|null} A cover step, or null when the map isn't read.
+ */
+export function blastCover(origin, token) {
+	if (!readsMap("cover") || !origin || !token || !onCanvas(token)) return null;
+	return coverFromCorners([corners(token).filter((point) => walled(origin, point)).length]);
+}
+
+/**
+ * How a character moved in their most recent Initiative Count, and whether it was toward a blast (p338), from the
+ * moves their combatant kept (module/actions/exertion.js).
+ * @param {{x: number, y: number}|null} origin
+ * @param {TokenDocument} token
+ * @returns {{moved: "none"|"half"|"full", toward: boolean}|null} Null when the map isn't read or they aren't fighting.
+ */
+export function blastMoves(origin, token) {
+	if (!readsMap("blastMoves") || !token?.actor) return null;
+	const combatant = game.combats.filter((combat) => combat.started).flatMap((combat) => [...combat.combatants])
+		.find((entry) => entry.tokenId === token.id && entry.sceneId === token.parent?.id) ?? combatantOf(token.actor);
+	if (!combatant?.combat?.started) return null;
+	const system = combatant.system;
+	return blastMovement({
+		round: { kind: system.moveKind, from: system.moveFrom },
+		last: system.lastMove,
+		counted: system.counted || combatant.combat.combatant?.id === combatant.id,
+		origin,
+		at: tokenCenter(token)
+	});
 }
 
 /**
@@ -84,7 +128,7 @@ export function wallCover(from, to) {
  * @returns {boolean}
  */
 export function shieldedFrom(origin, token) {
-	if (!readsMap("blastWalls") || !origin) return false;
+	if (!readsMap("blastWalls") || !origin || !onCanvas(token)) return false;
 	return walled(origin, tokenCenter(token), "move");
 }
 

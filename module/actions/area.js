@@ -38,7 +38,7 @@ import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
-import { shieldedFrom } from "./map-reading.js";
+import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
 
 /**
  * Area attacks on the map (p322–323, p345–348): a blast placed as a Region,
@@ -101,6 +101,16 @@ export function tokenCenter(token, at = token.document ?? token) {
 	const doc = token.document ?? token;
 	const size = doc.parent.grid.size;
 	return { x: at.x + (doc.width * size) / 2, y: at.y + (doc.height * size) / 2 };
+}
+
+/**
+ * Where an area went off, in pixels: its Region's first shape's centre or origin.
+ * @param {RegionDocument|null} region
+ * @returns {{x: number, y: number}|null}
+ */
+export function blastOrigin(region) {
+	const shape = region?.shapes?.[0];
+	return shape ? { x: shape.x, y: shape.y } : null;
 }
 
 /**
@@ -400,7 +410,7 @@ function areaTargets(region, state) {
 	const attacker = state.attackerToken;
 	const cluster = state.kind === "cluster";
 	// Where it goes off, for the walls that shield those behind them (module/actions/map-reading.js).
-	const origin = region.shapes?.[0] ? { x: region.shapes[0].x, y: region.shapes[0].y } : null;
+	const origin = blastOrigin(region);
 	return hurtableTokens(region.parent).flatMap((token) => {
 		if (!cluster && shieldedFrom(origin, token)) return [];
 		// A weapon's cone starts in front of it; a thrower caught in their own blast takes it like anyone.
@@ -592,13 +602,27 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 /* -------------------------------------------- */
 
 /**
- * Ask for each target's cover and movement before the saves (p338, p347).
+ * Ask for each target's cover and movement before the saves (p338, p347),
+ * starting from the walls between them and the blast and the moves their
+ * combatants kept, as far as the GC lets the map be read.
  * @param {object[]} targets
+ * @param {object} state The area card's state.
  * @returns {Promise<object|null>}
  */
-async function askSaveOptions(targets) {
+async function askSaveOptions(targets, state) {
+	// A cluster's bomblets fall anywhere in its radius, so its centre says nothing of the walls or the way moved.
+	const origin = state.kind === "cluster" ? null : blastOrigin(state.region ? fromUuidSync(state.region) : null);
 	return formDialog("area-saves", {
-		targets: targets.map((entry, index) => ({ index, name: entry.name })),
+		targets: targets.map((entry, index) => {
+			const token = entry.token ? fromUuidSync(entry.token) : null;
+			const moves = token ? blastMoves(origin, token) : null;
+			return {
+				index, name: entry.name,
+				cover: (token ? blastCover(origin, token) : null) ?? 0,
+				moved: moves?.moved ?? "none",
+				toward: moves?.toward ?? false
+			};
+		}),
 		coverOptions: coverOptions(),
 		moveOptions: ["none", "half", "full"].map((value) => ({ value, label: t(`spycraft.area.moved.${value}`) }))
 	}, t("spycraft.area.savesTitle"), { label: t("spycraft.area.rollSaves"), icon: "fa-solid fa-person-running", width: 560 });
@@ -615,7 +639,7 @@ async function rollAreaSaves(message) {
 	if (!state || !state.types.includes("explosive")) return;
 	const pending = state.targets.filter((entry) => !entry.reflex && !entry.applied && entry.amount > 0 && entry.kind !== "item");
 	if (!pending.length) return;
-	const form = await askSaveOptions(pending);
+	const form = await askSaveOptions(pending, state);
 	if (!form) return;
 	for (const [index, entry] of pending.entries()) {
 		const actor = fromUuidSync(entry.actor);
@@ -700,15 +724,14 @@ async function leaveBehind(state) {
 	const region = fromUuidSync(state.region);
 	if (!region) return;
 	const scene = region.parent;
-	const shape = region.shapes[0];
-	const center = { x: shape.x, y: shape.y };
-	if (state.fire && state.amount > 0) {
+	const center = blastOrigin(region);
+	if (center && state.fire && state.amount > 0) {
 		const zero = groundZero(toSquares(scene, center), state.increment);
 		const squares = [];
 		for (let i = 0; i < zero.size; i++) for (let j = 0; j < zero.size; j++) squares.push({ x: zero.x + i, y: zero.y + j });
 		await startFire({ scene, name: state.name, squares, damage: state.amount });
 	}
-	if (state.smoke) await startGas({ scene, name: state.name, point: center, increment: state.increment, smoke: true, contagion: null });
+	if (center && state.smoke) await startGas({ scene, name: state.name, point: center, increment: state.increment, smoke: true, contagion: null });
 	if (region.isOwner || game.user.isGM) await region.delete();
 }
 

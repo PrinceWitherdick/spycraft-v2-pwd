@@ -205,9 +205,17 @@ describe("round and turn resets", () => {
 	it("clears the round's actions, exertion and Press as it ends (p325, p342, p358, p360)", () => {
 		expect(roundEndReset(record, 3)).toEqual({
 			attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false,
+			moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "none", from: null, to: null },
 			pressed: false, delayed: 0, readyAt: null, untrained: []
 		});
 		expect(roundEndReset(record, 3, { counted: false })).not.toHaveProperty("pressed");
+	});
+
+	it("keeps the round's movement a round longer, for an explosion's saves (p338)", () => {
+		const reset = roundEndReset({ ...record, moveKind: "full", moveFrom: { x: 50, y: 150 }, moveTo: { x: 350, y: 150 } }, 3);
+		expect(reset).toMatchObject({
+			moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "full", from: { x: 50, y: 150 }, to: { x: 350, y: 150 } }
+		});
 	});
 
 	it("ends a Joint Action after its round, and a Ready whose trigger came (p360, p361)", () => {

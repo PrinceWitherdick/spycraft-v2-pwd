@@ -914,13 +914,22 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   target, up to their Wis modifier (`adjustFireBonus`, the attacker's `adjustFire` flag).
 
 **Reading the map (M22):** `module/actions/map-reading.js`, with the pure parts in `module/rules/map-reading.js`.
-Each part is a world setting (`mapReadingCover`, `mapReadingBlastWalls`, `mapReadingTerrain`, `mapReadingLight`,
-`mapReadingOccupancy`, `mapReadingOdds`, `mapReadingFleeing`), on by default, and each only starts things off:
-the dialogs stay editable.
+Each part is a world setting (`mapReadingCover`, `mapReadingBlastWalls`, `mapReadingBlastMoves`, `mapReadingTerrain`,
+`mapReadingLight`, `mapReadingOccupancy`, `mapReadingOdds`, `mapReadingFleeing`), on by default,
+and each only starts things off: the dialogs stay editable.
 - *Cover* (p347): the attack dialog's cover starts at what walls give, corner to corner: from the attacker's corner
   that sees most, 1 to 4 hidden target corners are ¼, ½, ¾ and total cover (`wallCover`, `coverFromCorners`).
 - *Blasts* (p345): a blast doesn't catch a token a wall shields from where it went off (`shieldedFrom` in
   `areaTargets`).
+- *Blast saves* (p338, p347): the saves dialog starts each target's cover at the corners of their token a wall hides
+  from where the blast went off (`blastCover`, under the cover setting). Its movement starts from their most recent
+  Initiative Count (`blastMoves`, `blastMovement`): a combatant keeps the round's `moveKind` (one or two Standard
+  Moves are a half action move, a Run or Withdraw a full one, `moveKind` in `module/rules/areas.js`), `moveFrom` and
+  `moveTo`, and `roundEndReset` keeps them a round longer as `lastMove`. This round's movement counts once their count
+  has come or they've moved, last round's otherwise. "Toward the blast" starts ticked when the move ended nearer the
+  blast than it began, judged by where it ended rather than where the token stands now. Cover and "toward" are read
+  only for tokens on the scene the canvas shows, whose walls are the ones Foundry can test, and not for a cluster
+  munition, whose bomblets fall anywhere in its radius.
 - *Terrain* (p208–209): a Region's or the scene's sheet has a Terrain select (a flag); rolls read the first Region
   there that names one, else the scene's, for the `terrain` condition.
 - *Light* (Table 5.14, p353): the scene's darkness and the light sources reaching a point set the ambient light;
@@ -935,9 +944,10 @@ the dialogs stay editable.
   noise; those stay the GC's.
 
 **Known simplifications:**
-- A blast's cover and each target's movement come from the GC's saves dialog, not the map. A body
-  smothering a blast is the selected token, offered in the blast's dialog (p345). Fire 10 ft. below a
-  character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
+- A blast's saves dialog starts from the map (see "Blast saves" above), but whether a target can move into the next
+  ring ("Can't move away") is the GC's. So is whether a move counts as toward the blast, which the book leaves to the
+  GC's discretion. A body smothering a blast is the selected token, offered in the blast's dialog (p345). Fire 10 ft.
+  below a character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
   and their freedom from vision penalties is the player's to apply.
 - **Combat rounds:**
   - Terrain's −2 is recorded by hand; the terrain itself is read for feats (M22).

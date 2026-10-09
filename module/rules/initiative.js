@@ -175,14 +175,19 @@ export function endRound({ count, modifiers = [], bonus = 0, electrical = false,
  * @param {object} record The combatant's data.
  * @param {number|null} record.jointRound
  * @param {number|null} record.readyAt
+ * @param {string} [record.moveKind] The round's movement, as module/rules/areas.js moveKind names it.
+ * @param {{x: number, y: number}|null} [record.moveFrom] Where that movement began.
+ * @param {{x: number, y: number}|null} [record.moveTo] Where it ended.
  * @param {number} round The round ending.
  * @param {object} [options]
  * @param {boolean} [options.counted=true] The combatant has a count.
  * @returns {object} The fields to set, by name.
  */
-export function roundEndReset({ jointRound, readyAt }, round, { counted = true } = {}) {
+export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom = null, moveTo = null }, round, { counted = true } = {}) {
 	return {
 		attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false,
+		// The round's movement is kept a round longer, for an explosion before the character's next count (p338).
+		moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: moveKind, from: moveFrom, to: moveTo },
 		...(jointRound !== null && jointRound <= round ? { jointLeader: "", jointRound: null } : {}),
 		...(counted ? { pressed: false, delayed: 0, readyAt: null, untrained: [], ...(readyAt !== null ? { readyRound: null } : {}) } : {})
 	};

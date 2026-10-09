@@ -1,13 +1,14 @@
 /**
  * Reading the map (M22): cover from walls, walls that stop a blast, terrain, light, numerical advantage and a
- * terrified character with nowhere to flee, each behind its world setting.
+ * terrified character with nowhere to flee, each behind its world setting. Then an explosion's saves started from
+ * the walls and each character's last move.
  */
 import { addStatus } from "../../module/actions/conditions.js";
 import { tokenCenter } from "../../module/actions/area.js";
-import { isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
+import { blastCover, blastMoves, isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
-import { setSetting, tokenOf } from "./helpers.js";
+import { describe, expect, it, makeActor, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { fight, setSetting, tokenOf } from "./helpers.js";
 
 /** A wall that blocks movement, sight, light and sound, from one point to another (in pixels). */
 const wall = (c) => ({
@@ -17,6 +18,20 @@ const wall = (c) => ({
 
 /** A linked agent, whose token the map readings find. */
 const linkedAgent = () => makeActor("agent", { prototypeToken: { actorLink: true } });
+
+/**
+ * A linked agent on square 2,2 and a foe far off, in a started fight where the foe's count comes first.
+ * @returns {Promise<{agent: Actor, combat: Combat, combatant: Combatant, token: TokenDocument}>}
+ */
+async function agentInFight() {
+	const agent = await linkedAgent();
+	const foe = await makeActor("npc", { system: { category: "special" } });
+	await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: foe, x: 20, y: 15 }]);
+	const combat = await fight([tokenOf(agent), tokenOf(foe)], [10, 20]);
+	await combat.startCombat();
+	const combatant = combat.combatants.find((entry) => entry.actorId === agent.id);
+	return { agent, combat, combatant, token: tokenOf(agent).document };
+}
 
 describe("reading the map", () => {
 	it("a wall between them gives the target total cover, and shields it from a blast (p345, p347)", async () => {
@@ -63,5 +78,29 @@ describe("reading the map", () => {
 			wall([480, 480, 620, 480]), wall([620, 480, 620, 620]), wall([620, 620, 480, 620]), wall([480, 620, 480, 480])
 		]);
 		await waitFor(() => isCornered(agent), { message: "cornered" });
+	});
+
+	it("an explosion's saves start from the walls and the move in each one's last Initiative Count (p338)", async () => {
+		const { combat, combatant, token } = await agentInFight();
+		stage("a Standard Move");
+		await token.move([{ x: token.x + 400, y: token.y }]);
+		await waitFor(() => combatant.system.moveKind === "half" && combatant.system.moveFrom, { message: "the move kept" });
+		const east = { x: 1250, y: 250 };
+		expect(blastMoves(east, token), "moved toward a blast to the east").toEqual({ moved: "half", toward: true });
+		expect(blastMoves({ x: 50, y: 250 }, token), "away from one to the west").toEqual({ moved: "half", toward: false });
+		expect(blastCover(east, token)).toBe(0);
+		await canvas.scene.createEmbeddedDocuments("Wall", [wall([1000, 0, 1000, 1000])]);
+		await waitFor(() => blastCover(east, token) === 4, { message: "total cover from the blast" });
+		stage("the next round, before the agent's count");
+		await combat.nextRound();
+		await waitFor(() => combatant.system.lastMove?.kind === "half" && combatant.system.moveKind === "none", { message: "last round's move kept" });
+		expect(blastMoves({ x: 50, y: 250 }, token).moved, "last round's move still counts").toBe("half");
+		expect(combatant.system.lastMove.to, "where last round's move ended").toEqual(tokenCenter(token));
+		await setSetting("mapReadingBlastMoves", false);
+		try {
+			expect(blastMoves(east, token)).toBe(null);
+		} finally {
+			await setSetting("mapReadingBlastMoves", true);
+		}
 	});
 });

@@ -1,8 +1,10 @@
 import { t } from "../i18n.js";
+import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
 import { adjacencyStop, harmless, movementAction, walkedSquares } from "../rules/movement.js";
 import { combatantOf } from "./initiative.js";
+import { tokenCenter } from "./area.js";
 import { currentStance } from "./feat-rules.js";
 
 /**
@@ -76,6 +78,13 @@ async function onMoveToken(token, movement, operation, user) {
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
+	}
+	// Half or full action moves, and where they began and ended, for an explosion's saves (p338).
+	const kind = moveKind(moved.action);
+	if (kind !== combatant.system.moveKind) update["system.moveKind"] = kind;
+	if (feet && token.parent?.grid) {
+		if (!combatant.system.moveFrom) update["system.moveFrom"] = tokenCenter(token, movement.origin ?? token);
+		update["system.moveTo"] = tokenCenter(token, movement.destination ?? token);
 	}
 	if (moved.action === "run" && !runnerKeepsFooting(token.actor)) {
 		const { addStatus } = await import("./conditions.js");

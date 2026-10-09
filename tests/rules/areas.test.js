@@ -10,6 +10,7 @@ import {
 	blastDamage,
 	blastFeet,
 	blastIncrement,
+	blastMovement,
 	blastRings,
 	blastStunRounds,
 	breathSaveDc,
@@ -32,6 +33,7 @@ import {
 	groundZero,
 	halve,
 	illuminationHit,
+	moveKind,
 	ricochetDistance,
 	scars,
 	smokeDc,
@@ -164,6 +166,34 @@ describe("explosive saves", () => {
 		expect(blastStunRounds(0)).toBe(0);
 		expect(blastStunRounds(1)).toBe(1);
 		expect(blastStunRounds(9)).toBe(3);
+	});
+
+	it("counts Standard Moves as half action moves and a Run or Withdraw as a full one", () => {
+		expect(["none", "step", "standardMove", "twoMoves", "withdraw", "run"].map(moveKind)).toEqual(["none", "none", "half", "half", "full", "full"]);
+	});
+
+	it("reads the most recent Initiative Count's movement: this round's once it has come or moved, else last round's", () => {
+		const round = { kind: "none", from: null };
+		const last = { kind: "full", from: { x: 0, y: 0 } };
+		expect(blastMovement({ round, last }).moved).toBe("full");
+		expect(blastMovement({ round, last, counted: true }).moved).toBe("none");
+		expect(blastMovement({ round: { kind: "half", from: { x: 0, y: 0 } }, last }).moved).toBe("half");
+		expect(blastMovement({ round })).toEqual({ moved: "none", toward: false });
+	});
+
+	it("calls a move toward the blast when it ended nearer than it began", () => {
+		const round = { kind: "half", from: { x: 0, y: 0 } };
+		expect(blastMovement({ round, counted: true, origin: { x: 500, y: 0 }, at: { x: 300, y: 0 } }).toward).toBe(true);
+		expect(blastMovement({ round, counted: true, origin: { x: 500, y: 0 }, at: { x: -200, y: 0 } }).toward).toBe(false);
+		expect(blastMovement({ round, counted: true, origin: null, at: { x: 300, y: 0 } }).toward).toBe(false);
+	});
+
+	it("judges last round's move by where it ended, not by a step taken since", () => {
+		const round = { kind: "none", from: null, to: null };
+		const last = { kind: "full", from: { x: 0, y: 0 }, to: { x: -300, y: 0 } };
+		const origin = { x: 500, y: 0 };
+		expect(blastMovement({ round, last, origin, at: { x: 50, y: 0 } })).toEqual({ moved: "full", toward: false });
+		expect(blastMovement({ round, last: { ...last, to: { x: 200, y: 0 } }, origin, at: { x: -500, y: 0 } }).toward).toBe(true);
 	});
 });
 

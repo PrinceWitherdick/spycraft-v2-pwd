@@ -3336,7 +3336,7 @@
       "recount": "Count again",
       "rollSaves": "Roll saves",
       "savesTitle": "Saves against the blast",
-      "savesHint": "Cover between each character and the blast, and how they moved in their last Initiative Count. Moving toward the blast gains nothing; one who can't move away with less than ½ cover fails the Reflex save (p338).",
+      "savesHint": "Cover between each character and the blast, and how they moved in their last Initiative Count. Moving toward the blast gains nothing; one who can't move away with less than ½ cover fails the Reflex save (p338). What the map shows is filled in; change anything it got wrong.",
       "movedLabel": "Moved",
       "moved": {
         "none": "Didn't move",
@@ -6305,11 +6305,15 @@
       "settings": {
         "cover": {
           "name": "Map reading: cover from walls",
-          "hint": "Attacks start with the cover walls give the target, corner to corner (p347)."
+          "hint": "Attacks start with the cover walls give the target, corner to corner, and an explosion's saves with the corners walls hide from where it went off (p338, p347)."
         },
         "blastWalls": {
           "name": "Map reading: walls stop blasts",
           "hint": "A blast doesn't catch anyone a wall shields from where it goes off (p345)."
+        },
+        "blastMoves": {
+          "name": "Map reading: moving before a blast",
+          "hint": "An explosion's saves start with the half or full action moves each character's token made in their last Initiative Count, and whether it ended nearer the blast (p338)."
         },
         "terrain": {
           "name": "Map reading: terrain",

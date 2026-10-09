@@ -171,6 +171,46 @@ export const MOVE_BONUS = Object.freeze({ none: 0, half: 4, full: 8 });
 export const BLAST_STUN_DIVISOR = 4;
 
 /**
+ * Which of MOVE_BONUS a round's movement action is (p338, p361–363): one or
+ * two Standard Moves are half action moves, a Run or a Withdraw a full action
+ * move, and the bonus 5-ft. step is neither.
+ * @param {string} action A movementAction action (module/rules/movement.js).
+ * @returns {"none"|"half"|"full"}
+ */
+export function moveKind(action) {
+	if (action === "standardMove" || action === "twoMoves") return "half";
+	if (action === "run" || action === "withdraw" || action === "over") return "full";
+	return "none";
+}
+
+/**
+ * How a character moved in their most recent Initiative Count, for the
+ * explosive saves (p338): this round's movement once their count has come or
+ * they've moved, else last round's. Whether that move was toward the blast is
+ * the GC's call; this starts it off as ending nearer the blast than it began.
+ * @param {object} input
+ * @param {{kind?: string, from?: {x: number, y: number}|null, to?: {x: number, y: number}|null}} input.round
+ *   This round's movement so far: its kind, where it began and where it ended.
+ * @param {{kind?: string, from?: {x: number, y: number}|null, to?: {x: number, y: number}|null}|null} [input.last]
+ *   Last round's.
+ * @param {boolean} [input.counted=false] Their count has come this round.
+ * @param {{x: number, y: number}|null} [input.origin] Where the blast went off.
+ * @param {{x: number, y: number}|null} [input.at] Where the character stands now, for a move that didn't keep its end.
+ * @returns {{moved: "none"|"half"|"full", toward: boolean}}
+ */
+export function blastMovement({ round, last = null, counted = false, origin = null, at = null }) {
+	const thisRound = MOVE_BONUS[round?.kind] !== undefined && round.kind !== "none";
+	const recent = counted || thisRound ? round : last;
+	const moved = MOVE_BONUS[recent?.kind] !== undefined ? recent.kind : "none";
+	const from = recent?.from;
+	// Where that move ended, not where they've stepped since: a 5-ft. step this round doesn't turn last round's move.
+	const to = recent?.to ?? at;
+	const reach = (point) => Math.hypot(point.x - origin.x, point.y - origin.y);
+	const toward = moved !== "none" && Boolean(origin && to && from) && reach(to) < reach(from);
+	return { moved, toward };
+}
+
+/**
  * The two saves each character in an explosion makes (p338): Reflex to halve
  * the damage and move out a ring, Fortitude against being stunned, both
  * against the damage in their square. Moving last turn helps both, unless

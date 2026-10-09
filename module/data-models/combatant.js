@@ -6,6 +6,15 @@ const fields = foundry.data.fields;
 /** A round number, or null for none. */
 const roundField = () => new fields.NumberField({ required: true, nullable: true, integer: true, initial: null });
 
+/** A point on the scene in pixels, or null for none. */
+const pointField = () => new fields.SchemaField({
+	x: new fields.NumberField({ required: true, nullable: false, initial: 0 }),
+	y: new fields.NumberField({ required: true, nullable: false, initial: 0 })
+}, { required: true, nullable: true, initial: null });
+
+/** Which of the explosive saves' movement bonuses a round's movement earns (module/rules/areas.js moveKind). */
+const moveKindField = () => new fields.StringField({ required: true, initial: "none", choices: ["none", "half", "full"] });
+
 /**
  * A combatant's fluid Initiative for the round under way (p326, Table 5.2).
  * The count itself is the combatant's `initiative`; the modifiers it has
@@ -48,6 +57,12 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// The half actions this round's movement has been charged so far, and whether it took a Withdraw (p327–328, p363).
 			movedHalves: countField(),
 			withdrawing: new fields.BooleanField({ initial: false }),
+			// The half or full action moves taken this round, where the token stood before them and where they left it,
+			// then last round's, for an explosion's saves (p338).
+			moveKind: moveKindField(),
+			moveFrom: pointField(),
+			moveTo: pointField(),
+			lastMove: new fields.SchemaField({ kind: moveKindField(), from: pointField(), to: pointField() }),
 			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
 			readyRound: roundField(),
 			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).
