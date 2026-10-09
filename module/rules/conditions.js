@@ -351,11 +351,13 @@ export function movementBlock(mods, { feet, movedFeet, speed, step = 5 }) {
  * run only Fight Defensively or Total Defense.
  * @param {ConditionModifiers} mods
  * @param {string|null} [action] The attack action; null for whether any attack might still be made.
+ * @param {object} [options]
+ * @param {boolean} [options.cornered=false] The map shows nowhere to flee (module/actions/map-reading.js).
  * @returns {string|null} The reason, a key under spycraft.combat; null if the attack may be made.
  */
-export function attackBlock(mods, action = null) {
+export function attackBlock(mods, action = null, { cornered = false } = {}) {
 	for (const limit of mods?.attackLimits ?? []) {
-		if (limit.trapped && !mods.immobile) continue;
+		if (limit.trapped && !mods.immobile && !cornered) continue;
 		if (action === null ? !limit.only.length : !limit.only.includes(action)) return limit.reason;
 	}
 	return null;

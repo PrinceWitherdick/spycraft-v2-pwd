@@ -280,5 +280,13 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - Vehicles know who and what is aboard, for Table 4.72's results and the occupant they hit.
 - Self-guided weapons lock on before they fire; a forward observer's adjusted fire is kept.
 
+## M22: Reading the map (built; smoke-tested in Foundry)
+- Cover from walls, corner to corner, starts the attack dialog; walls stop blasts.
+- Terrain from a Region or the scene; Table 5.14's ambient light on Vision checks and Defense, with low-light vision;
+  numerical advantage counted from the tokens.
+- Players can't end a move in an occupied square (Closed Stance excepted); a terrified character walled in can't
+  attack.
+- Each is a world setting the GC may turn off, and the dialogs stay editable.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

@@ -3586,7 +3586,8 @@
         "jungle": "Jungle",
         "mountain": "Mountain",
         "plains": "Plains",
-        "swamp": "Swamp"
+        "swamp": "Swamp",
+        "urban": "Urban"
       },
       "seekTargets": {
         "animals": "Animals",
@@ -6098,6 +6099,42 @@
         "tauntPlusTwo": "{target} gains +2 with their next attack on {actor} this combat.",
         "tripFinalAttack": "{actor} gains 1 final attack on {target}, at −4.",
         "tripBack": "{target} may take a free Trip action against {actor}."
+      }
+    },
+    "mapReading": {
+      "occupied": "{name} can't end a move in {other}'s square.",
+      "terrain": "Terrain",
+      "terrainHint": "The terrain here, for Terrain feats and the like (p208–209).",
+      "light": "Light",
+      "settings": {
+        "cover": {
+          "name": "Map reading: cover from walls",
+          "hint": "Attacks start with the cover walls give the target, corner to corner (p347)."
+        },
+        "blastWalls": {
+          "name": "Map reading: walls stop blasts",
+          "hint": "A blast doesn't catch anyone a wall shields from where it goes off (p345)."
+        },
+        "terrain": {
+          "name": "Map reading: terrain",
+          "hint": "Rolls read the terrain a Region or the scene names, for Terrain feats (p208–209)."
+        },
+        "light": {
+          "name": "Map reading: light",
+          "hint": "The scene's darkness and its light sources set the ambient light: Vision-tagged checks and the Defense of targets in it (Table 5.14, p353)."
+        },
+        "occupancy": {
+          "name": "Map reading: occupied squares",
+          "hint": "Players can't end a move in a square another able character holds, except an opponent's in Closed Stance (p328)."
+        },
+        "odds": {
+          "name": "Map reading: numerical advantage",
+          "hint": "Rolls count the able characters on each side for the feats that need 2 to 1 (p174)."
+        },
+        "fleeing": {
+          "name": "Map reading: nowhere to flee",
+          "hint": "A terrified character with every square around walled off or taken can't attack (p344)."
+        }
       }
     }
   }

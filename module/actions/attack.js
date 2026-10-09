@@ -90,6 +90,7 @@ import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-action
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
+import { isCornered, lightDefense, wallCover } from "./map-reading.js";
 
 /**
  * Attacks (p329–363): a dialog for the target and the options Table 5.15
@@ -388,7 +389,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// Dazed, stunned and unconscious characters take no actions (p342–344).
 	if (!canAct(actor)) return null;
 	// A paralyzed character, or a terrified one with nowhere to run, makes no attack at all (p344).
-	const ruledOut = attackBlock(actor.system.conditionEffects);
+	// Terrified with nowhere to flee on the map (p344, module/actions/map-reading.js).
+	const cornered = isCornered(actor);
+	const ruledOut = attackBlock(actor.system.conditionEffects, null, { cornered });
 	if (ruledOut) return warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
 	const weapon = weaponId ? actor.items.get(weaponId) : null;
 	const system = weapon?.system;
@@ -516,7 +519,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: Boolean(target && engagedInMelee(target.token)),
 		outOfMelee: engagedInMelee(from),
-		coverSelected: hostage ? 2 : 0
+		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
+		coverSelected: Math.max(hostage ? 2 : 0, wallCover(from, target?.token) ?? 0),
 	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), {
 		icon: "fa-solid fa-crosshairs",
 		render: (event, dialog) => {
@@ -543,7 +547,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (!observer.allowed) return warn("spycraft.attack.observerFailed");
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
-	const limited = attackBlock(actor.system.conditionEffects, action);
+	const limited = attackBlock(actor.system.conditionEffects, action, { cornered });
 	if (limited) return warn(`spycraft.combat.${limited}`, { name: actor.name });
 	const trick = action === "standardAttack" && tricks.includes(form.trick) ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
@@ -701,6 +705,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(actorTarget, actor).dodge;
 		return defenseAgainst(actorTarget, { attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), extraDodge })
 			+ sightDefense(conditions, theirs, { onFocus: statusFocus(actor, "fixated", "source") === actorTarget.uuid })
+			// The light the target stands in (Table 5.14, module/actions/map-reading.js).
+			+ lightDefense(actor, actorToken(actorTarget))
 			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 			+ campaignDefense(actorTarget, { ranged });
 	};

@@ -38,6 +38,7 @@ import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
+import { shieldedFrom } from "./map-reading.js";
 
 /**
  * Area attacks on the map (p322–323, p345–348): a blast placed as a Region,
@@ -395,7 +396,10 @@ function areaTargets(region, state) {
 	if (!shape) return [];
 	const attacker = state.attackerToken;
 	const cluster = state.kind === "cluster";
+	// Where it goes off, for the walls that shield those behind them (module/actions/map-reading.js).
+	const origin = region.shapes?.[0] ? { x: region.shapes[0].x, y: region.shapes[0].y } : null;
 	return hurtableTokens(region.parent).flatMap((token) => {
+		if (!cluster && shieldedFrom(origin, token)) return [];
 		// A weapon's cone starts in front of it; a thrower caught in their own blast takes it like anyone.
 		if (state.kind === "cone" && token.uuid === attacker) return [];
 		if (state.excluded?.includes(token.uuid)) return [];

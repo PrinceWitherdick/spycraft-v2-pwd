@@ -913,15 +913,36 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   Tactics (Int) check against 15; each success adds +1 morale to the attacker's next indirect attacks on that
   target, up to their Wis modifier (`adjustFireBonus`, the attacker's `adjustFire` flag).
 
+**Reading the map (M22):** `module/actions/map-reading.js`, with the pure parts in `module/rules/map-reading.js`.
+Each part is a world setting (`mapReadingCover`, `mapReadingBlastWalls`, `mapReadingTerrain`, `mapReadingLight`,
+`mapReadingOccupancy`, `mapReadingOdds`, `mapReadingFleeing`), on by default, and each only starts things off:
+the dialogs stay editable.
+- *Cover* (p347): the attack dialog's cover starts at what walls give, corner to corner: from the attacker's corner
+  that sees most, 1 to 4 hidden target corners are ¼, ½, ¾ and total cover (`wallCover`, `coverFromCorners`).
+- *Blasts* (p345): a blast doesn't catch a token a wall shields from where it went off (`shieldedFrom` in
+  `areaTargets`).
+- *Terrain* (p208–209): a Region's or the scene's sheet has a Terrain select (a flag); rolls read the first Region
+  there that names one, else the scene's, for the `terrain` condition.
+- *Light* (Table 5.14, p353): the scene's darkness and the light sources reaching a point set the ambient light;
+  Vision-tagged checks take its modifier, and a target's Defense its bonus, which low-light vision ignores but in
+  pitch black. The `light` condition reads it too.
+- *Odds* (p174): able tokens of each side (friendly against hostile) give the `odds` condition its ratio.
+- *Occupied squares* (p328): players can't end a move in a square an able character holds, but Closed Stance may
+  end in an opponent's (p186).
+- *Fleeing* (p344): a terrified character whose every neighbouring square is walled off or taken is cornered, and
+  makes no attack.
+- Not read: visual and hearing range increments (Wis × 10 and × 5 ft., p352), scent, and Table 5.14's weather and
+  noise; those stay the GC's.
+
 **Known simplifications:**
 - A blast's cover and each target's movement come from the GC's saves dialog, not the map. A body
   smothering a blast is the selected token, offered in the blast's dialog (p345). Fire 10 ft. below a
   character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
   and their freedom from vision penalties is the player's to apply.
 - **Combat rounds:**
-  - Terrain's −2 is recorded by hand.
-  - Whether a frightened or terrified character can flee is read from conditions that hold them
-    in place, not from the map.
+  - Terrain's −2 is recorded by hand; the terrain itself is read for feats (M22).
+  - Whether a terrified character can flee is read from conditions that hold them in place, and from the map
+    when the GC lets it (M22).
   - Fixated knows its source only when a captivating NPC brought it; otherwise it blinds the
     character to everyone. Deafened to all but the source isn't applied (only blinded is).
   - Hidden names whom it hides from only through `hideFrom`; the token HUD's hidden hides from
