@@ -169,7 +169,7 @@ describe("effects that outlast a conflict", () => {
 	it("a finished hack leaves its back door and silhouettes (p375)", () => {
 		expect(hackCarryOvers({ backDoor: 3, silhouettes: 2 }, sides)).toEqual([
 			{ kind: "backDoor", by: ["Actor.hacker"], system: "Actor.corp", lead: 3 },
-			{ kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 2, lasts: "mission" }
+			{ kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 2 }
 		]);
 		expect(hackCarryOvers({ backDoor: null, silhouettes: 0 }, sides)).toEqual([]);
 	});
@@ -178,8 +178,8 @@ describe("effects that outlast a conflict", () => {
 		const effects = [
 			{ id: "door", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.corp", lead: 2 },
 			{ id: "elsewhere", kind: "backDoor", by: ["Actor.hacker"], system: "Actor.bank", lead: 2 },
-			{ id: "profile", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 2, lasts: "mission" },
-			{ id: "other", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.rival"], count: 1, lasts: "mission" }
+			{ id: "profile", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 2 },
+			{ id: "other", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.rival"], count: 1 }
 		];
 		expect(hackSettled(effects, { silhouettes: 0 }, sides).map((effect) => effect.id)).toEqual(["door", "elsewhere", "other"]);
 		expect(hackSettled(effects, { priorBackDoorWiped: true }, sides).map((effect) => effect.id)).toEqual(["elsewhere", "other"]);
@@ -197,8 +197,8 @@ describe("effects that outlast a conflict", () => {
 	});
 
 	it("replaces a defender's silhouettes of the same invader", () => {
-		let effects = addEffect([], { id: "1", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 1, lasts: "mission" });
-		effects = addEffect(effects, { id: "2", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 3, lasts: "mission" });
+		let effects = addEffect([], { id: "1", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 1 });
+		effects = addEffect(effects, { id: "2", kind: "silhouette", by: ["Actor.sysop"], against: ["Actor.hacker"], count: 3 });
 		expect(carriedSilhouettes(effects, ["Actor.sysop"], ["Actor.hacker"])).toBe(3);
 		expect(carriedSilhouettes(effects, ["Actor.sysop"], ["Actor.other"])).toBe(0);
 	});
@@ -206,7 +206,7 @@ describe("effects that outlast a conflict", () => {
 	it("clears what lasts a mission when the next one starts, but not back doors", () => {
 		const effects = [
 			{ kind: "backDoor", by: [], system: "x", lead: 2 },
-			{ kind: "silhouette", by: [], against: [], count: 1, lasts: "mission" },
+			{ kind: "silhouette", by: [], against: [], count: 1 },
 			{ kind: "conspiracy", targets: 1 },
 			{ kind: "freeTime", hours: 2 }
 		];

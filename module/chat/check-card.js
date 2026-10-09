@@ -97,19 +97,33 @@ export const cardState = (message) => flagState(message, FLAG);
 export const privateCard = (message) => Boolean(message.blind || message.whisper?.length);
 
 /**
- * The check cards rolled for another card, such as a group check or a GC's
- * roll request, the latest per actor. They all come after that card, so the
- * search walks back from the newest message and stops there.
+ * The check cards rolled for another card, such as a group check, a GC's roll
+ * request or a Complex Task, newest first. They all come after that card, so
+ * the search walks back from the newest message and stops there.
  * @param {string} cardId
- * @param {"group"|"rollRequest"} link The part of a check card's state that names the card.
+ * @param {"group"|"rollRequest"|"complexTask"} link The part of a check card's state that names the card.
+ * @returns {ChatMessage[]}
+ */
+export function cardsLinkedTo(cardId, link) {
+	const cards = [];
+	const messages = game.messages.contents;
+	for (let index = messages.length - 1; index >= 0 && messages[index].id !== cardId; index--) {
+		if (cardState(messages[index])?.[link]?.message === cardId) cards.push(messages[index]);
+	}
+	return cards;
+}
+
+/**
+ * The check cards rolled for another card, the latest per actor.
+ * @param {string} cardId
+ * @param {"group"|"rollRequest"} link
  * @returns {Map<string, ChatMessage>} By actor UUID.
  */
 export function linkedCheckCards(cardId, link) {
 	const cards = new Map();
-	const messages = game.messages.contents;
-	for (let index = messages.length - 1; index >= 0 && messages[index].id !== cardId; index--) {
-		const state = cardState(messages[index]);
-		if (state?.[link]?.message === cardId && !cards.has(state.actor)) cards.set(state.actor, messages[index]);
+	for (const card of cardsLinkedTo(cardId, link)) {
+		const actor = cardState(card).actor;
+		if (!cards.has(actor)) cards.set(actor, card);
 	}
 	return cards;
 }

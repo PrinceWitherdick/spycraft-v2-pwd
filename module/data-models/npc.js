@@ -1,4 +1,5 @@
 import { epochs } from "../actions/feat-rules.js";
+import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
@@ -8,7 +9,7 @@ import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES,
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
-import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, markValues, marksInForce, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 

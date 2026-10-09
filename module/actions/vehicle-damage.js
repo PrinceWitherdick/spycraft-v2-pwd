@@ -10,6 +10,7 @@ import {
 	vehicleDamageChoices
 } from "../rules/vehicle-damage.js";
 import { chooseOption } from "./check.js";
+import { targetKind } from "./damage.js";
 
 /**
  * Vehicle damage in play (p291–293). A critical hit that makes a vehicle fail
@@ -59,8 +60,7 @@ function aboard(system) {
  * @returns {Actor|null}
  */
 function randomOccupant(system, who) {
-	const kind = (actor) => (actor.type === "agent" || actor.system.special ? "special" : "standard");
-	const pool = aboard(system).filter((actor) => !who || kind(actor) === who);
+	const pool = aboard(system).filter((actor) => !who || targetKind(actor) === who);
 	return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 

@@ -155,7 +155,7 @@ export async function rollJoinCombat(npc) {
  */
 export async function questionNpc(npc) {
 	if (!game.user.isGM || npc?.type !== "npc") return;
-	if (npc.system.qualities.some((entry) => entry.key === "steadfast")) {
+	if (npc.system.traits?.includes("steadfast")) {
 		await postNote(npc, t("spycraft.snitch.steadfast", { name: npc.name }), { mode: "gm" });
 		return;
 	}

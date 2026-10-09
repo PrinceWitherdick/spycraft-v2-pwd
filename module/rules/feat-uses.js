@@ -56,3 +56,27 @@ export function spendUses(records, rule, epochs, count = 1) {
 	const used = Math.max(0, (current?.used ?? 0) + count);
 	return used ? [...others, { ref: key, per, epoch, used }] : others;
 }
+
+/**
+ * Whether a mark (a rage, a stance's trade…) is in force: set in the period that's still current.
+ * @param {{per: string, until: string}} mark
+ * @param {Record<string, string>} now The current epoch of each period.
+ * @returns {boolean}
+ */
+export const markInForce = (mark, now) => mark.until !== "" && now[mark.per] === mark.until;
+
+/**
+ * The keys of the marks in force.
+ * @param {{key: string, per: string, until: string}[]} marks
+ * @param {Record<string, string>} now
+ * @returns {string[]}
+ */
+export const marksInForce = (marks, now) => (marks ?? []).filter((mark) => markInForce(mark, now)).map((mark) => mark.key);
+
+/**
+ * The values of the marks in force, by key, for formulas (@markValue.<key>).
+ * @param {{key: string, per: string, until: string, value: number}[]} marks
+ * @param {Record<string, string>} now
+ * @returns {Record<string, number>}
+ */
+export const markValues = (marks, now) => Object.fromEntries((marks ?? []).filter((mark) => markInForce(mark, now)).map((mark) => [mark.key, mark.value ?? 0]));

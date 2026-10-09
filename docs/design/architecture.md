@@ -1665,7 +1665,7 @@ what has been written so far: each entry in them needs at least one grant or rul
   moves `suggestedLead`; `anyStrategy` opens every Strategy (`sideStrategies`); `strategyRatings` raises a side's
   Acceleration and Turning for Strategy requirements (`sideFacts`).
 - Derived `coldResistance`, `heatResistance` and `fallingResistance` join the resistances.
-- `terrain` still asks (M22 reads the map).
+- `terrain`, `light` and `odds` read the map where the GC lets them (`mapContext`), and ask otherwise.
 
 **Base class abilities (M19).** The 12 base classes' abilities are written as data, and every expert class's
 Bonus Feat. The code tables are gone:

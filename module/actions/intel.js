@@ -212,10 +212,7 @@ export async function addLog(entry) {
  * @param {object[]} effects
  */
 export async function addEffects(effects) {
-	if (!effects.length) return;
-	const store = intelStore();
-	for (const effect of effects) store.effects = addEffect(store.effects, { id: foundry.utils.randomID(), created: Date.now(), ...effect });
-	await saveStore(store);
+	if (effects.length) await settleEffects((list) => list, effects);
 }
 
 /**
@@ -281,8 +278,7 @@ export async function revealIntel(organization, knowers, { kinds, pieces = Infin
 		}
 		chosen = [...picked];
 	}
-	await organization.update(Object.fromEntries(Object.entries(revealFacts(orgData(organization), knowers, chosen))
-		.map(([key, value]) => [`system.${key}`, value])));
+	await organization.update({ system: revealFacts(orgData(organization), knowers, chosen) });
 	await shareStatBlocks(organization);
 	const lines = chosen.map((id) => describeFact(organization, id)).filter(Boolean);
 	const entry = { title, source, organization: { uuid: organization.uuid, name: organization.name }, knowers, who, lines };
@@ -375,7 +371,7 @@ export async function relocateIntel(organization, knowers, pieces, { title, owne
  * @param {string} id
  */
 export async function forgetIntel(organization, id) {
-	await organization.update(Object.fromEntries(Object.entries(forgetFact(orgData(organization), id)).map(([key, value]) => [`system.${key}`, value])));
+	await organization.update({ system: forgetFact(orgData(organization), id) });
 	await shareStatBlocks(organization);
 }
 
@@ -393,6 +389,7 @@ export async function shareStatBlocks(organization) {
 	const knowersByUser = Object.fromEntries(game.users.filter((user) => !user.isGM).map((user) => [user.id, userKnowers(user) ?? []]));
 	const readers = statBlockReaders(orgData(organization).known?.characters ?? [], knowersByUser);
 	const level = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
+	const updates = [];
 	for (const [id, users] of Object.entries(readers)) {
 		const actor = game.actors.get(id);
 		if (!actor || actor.type !== "npc") continue;
@@ -404,11 +401,13 @@ export async function shareStatBlocks(organization) {
 			if (value === null) delete ownership[user];
 			else ownership[user] = value;
 		}
-		await actor.update({
+		updates.push({
+			_id: actor.id,
 			ownership: foundry.data.operators.ForcedReplacement.create(ownership),
 			[`flags.${SYSTEM_ID}.${READERS_FLAG}`]: access.shared
 		});
 	}
+	if (updates.length) await Actor.implementation.updateDocuments(updates);
 }
 
 /**

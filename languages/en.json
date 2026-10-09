@@ -1619,8 +1619,6 @@
         "saveDcBonus": "The DCs of saves it causes rise by {value}",
         "baseDamage": "Deals {value} in place of the weapon's damage",
         "initiativeTwice": "Roll Initiative twice and keep the better",
-        "errorShift": "Error range {value}",
-        "dropTags": "The check loses these tags: {value}",
         "classSkill": "Class skill: {value}",
         "damagePerDie": "Damage {value} per die rolled (at least 1 a die)",
         "runScale": "Runs ×{value} as far",
@@ -1671,9 +1669,6 @@
       "usedAction": "{name}: {action}",
       "noUses": "No uses of {name} are left this period.",
       "react": "{name}: {text}",
-      "stances": "Stances",
-      "normalStance": "Normal stance",
-      "actions": "Feat actions",
       "inStance": "In {stance}",
       "tradeoffs": "Trade attack for damage",
       "take": "Take it",
@@ -6294,7 +6289,6 @@
       "occupied": "{name} can't end a move in {other}'s square.",
       "terrain": "Terrain",
       "terrainHint": "The terrain here, for Terrain feats and the like (p208–209).",
-      "light": "Light",
       "settings": {
         "cover": {
           "name": "Map reading: cover from walls",

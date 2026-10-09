@@ -73,11 +73,11 @@ export function intelPieces(type, key, count) {
 export const intelKinds = (type, key) => INTEL_ADVANTAGES[key]?.kinds[type] ?? [];
 
 /**
- * @param {string[]|undefined} list Knowers.
- * @param {string[]} knowers
- * @returns {boolean} Whether any of the knowers is on the list.
+ * @param {string[]|undefined} a
+ * @param {string[]|undefined} b
+ * @returns {boolean} Whether the two lists of UUIDs share one: whether any of a fact's knowers is among some.
  */
-const knows = (list, knowers) => (list ?? []).some((id) => knowers.includes(id));
+export const overlaps = (a, b) => (a ?? []).some((id) => (b ?? []).includes(id));
 
 /** @returns {object} A blank `known` record. */
 export function emptyKnown() {
@@ -138,28 +138,28 @@ export function hiddenFacts(org, members, knowers, kinds) {
 	const facts = [];
 	if (want.has("goal")) {
 		goals.forEach((goal, index) => {
-			if (!knows(goal.known, knowers)) facts.push({ id: `goal-${index}`, kind: "goal", index });
+			if (!overlaps(goal.known, knowers)) facts.push({ id: `goal-${index}`, kind: "goal", index });
 		});
 	}
-	if (want.has("history") && turningPoints.length && !knows(known.history, knowers)) facts.push({ id: "history", kind: "history" });
+	if (want.has("history") && turningPoints.length && !overlaps(known.history, knowers)) facts.push({ id: "history", kind: "history" });
 	if (want.has("rating")) {
-		for (const rating of RATINGS) if (!knows(known.ratings?.[rating], knowers)) facts.push({ id: `rating-${rating}`, kind: "rating", rating });
+		for (const rating of RATINGS) if (!overlaps(known.ratings?.[rating], knowers)) facts.push({ id: `rating-${rating}`, kind: "rating", rating });
 	}
 	if (want.has("site")) {
 		sites.forEach((site, index) => {
-			if (!knows(site.known, knowers)) facts.push({ id: `site-${index}`, kind: "site", index });
+			if (!overlaps(site.known, knowers)) facts.push({ id: `site-${index}`, kind: "site", index });
 		});
 	}
 	if (want.has("location")) {
-		const unlocated = sites.map((site, index) => ({ site, index })).filter(({ site }) => knows(site.known, knowers) && !knows(site.located, knowers));
+		const unlocated = sites.map((site, index) => ({ site, index })).filter(({ site }) => overlaps(site.known, knowers) && !overlaps(site.located, knowers));
 		for (const { index } of unlocated) facts.push({ id: `location-${index}`, kind: "location", index });
-		const allFound = sites.every((site) => knows(site.located, knowers));
-		if (!unlocated.length && allFound && !knows(known.hq, knowers)) facts.push({ id: "hq", kind: "hq" });
+		const allFound = sites.every((site) => overlaps(site.located, knowers));
+		if (!unlocated.length && allFound && !overlaps(known.hq, knowers)) facts.push({ id: "hq", kind: "hq" });
 	}
 	for (const kind of ["profile", "stats", "codeName"]) {
 		if (!want.has(kind)) continue;
 		for (const actor of membersFor(members, kind)) {
-			if (!knows(characterEntry(known, actor)?.[kind], knowers)) facts.push({ id: `${kind}-${actor}`, kind, actor });
+			if (!overlaps(characterEntry(known, actor)?.[kind], knowers)) facts.push({ id: `${kind}-${actor}`, kind, actor });
 		}
 	}
 	return facts;
@@ -192,6 +192,17 @@ export function parseFact(id) {
 const withKnowers = (list, knowers) => [...new Set([...(list ?? []), ...knowers])];
 
 /**
+ * A copy of an organization's intel fields to change, with every part of `known` there.
+ * @param {object} org
+ * @returns {{goals: object[], sites: object[], known: object}}
+ */
+function cloneIntel(org) {
+	const known = { ...emptyKnown(), ...structuredClone(org.known ?? {}) };
+	known.ratings = { ...emptyKnown().ratings, ...known.ratings };
+	return { goals: structuredClone(org.goals ?? []), sites: structuredClone(org.sites ?? []), known };
+}
+
+/**
  * What an organization stores once the knowers have learned some facts. A
  * Site found out is found where it is too ("location and nature", p380).
  * @param {object} org The organization's stored data: goals, sites and known.
@@ -200,21 +211,13 @@ const withKnowers = (list, knowers) => [...new Set([...(list ?? []), ...knowers]
  * @returns {{goals: object[], sites: object[], known: object}} The three fields to write whole.
  */
 export function revealFacts(org, knowers, ids) {
-	const goals = structuredClone(org.goals ?? []);
-	const sites = structuredClone(org.sites ?? []);
-	const known = { ...emptyKnown(), ...structuredClone(org.known ?? {}) };
-	known.ratings = { ...emptyKnown().ratings, ...known.ratings };
+	const { goals, sites, known } = cloneIntel(org);
 	for (const fact of ids.map(parseFact).filter(Boolean)) {
 		switch (fact.kind) {
 			case "goal":
 				if (goals[fact.index]) goals[fact.index].known = withKnowers(goals[fact.index].known, knowers);
 				break;
 			case "site":
-				if (sites[fact.index]) {
-					sites[fact.index].known = withKnowers(sites[fact.index].known, knowers);
-					sites[fact.index].located = withKnowers(sites[fact.index].located, knowers);
-				}
-				break;
 			case "location":
 				if (sites[fact.index]) {
 					sites[fact.index].known = withKnowers(sites[fact.index].known, knowers);
@@ -249,10 +252,7 @@ export function revealFacts(org, knowers, ids) {
  * @returns {{goals: object[], sites: object[], known: object}}
  */
 export function forgetFact(org, id) {
-	const goals = structuredClone(org.goals ?? []);
-	const sites = structuredClone(org.sites ?? []);
-	const known = { ...emptyKnown(), ...structuredClone(org.known ?? {}) };
-	known.ratings = { ...emptyKnown().ratings, ...known.ratings };
+	const { goals, sites, known } = cloneIntel(org);
 	const fact = parseFact(id);
 	if (!fact) return { goals, sites, known };
 	if (fact.kind === "goal" && goals[fact.index]) goals[fact.index].known = [];
@@ -275,7 +275,7 @@ export function forgetFact(org, id) {
 export function relocateChoices(org, knowers) {
 	const { sites } = activeParts(org);
 	const indexes = sites.map((_, index) => index);
-	const found = indexes.filter((index) => knows(sites[index].located, knowers));
+	const found = indexes.filter((index) => overlaps(sites[index].located, knowers));
 	return [...found, ...indexes.filter((index) => !found.includes(index))];
 }
 
@@ -339,13 +339,6 @@ export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "acces
 
 /** Every effect: a back door stays until the GC clears it, as a system purge would (p376). */
 export const EFFECT_KINDS = Object.freeze(["backDoor", ...MISSION_EFFECTS]);
-
-/**
- * @param {string[]|undefined} a
- * @param {string[]|undefined} b
- * @returns {boolean} Whether the two lists of UUIDs share one.
- */
-export const overlaps = (a, b) => (a ?? []).some((id) => (b ?? []).includes(id));
 
 /**
  * Free Time's Bluff check for coming back late (p379): DC 20 + 4 × the organization's Goals Rating.
@@ -413,7 +406,7 @@ export function hackCarryOvers(setup, { predator, prey, system }) {
 		effects.push({ kind: "backDoor", by: predator, system, lead: setup.backDoor });
 	}
 	const silhouettes = Math.max(0, Math.trunc(setup?.silhouettes ?? 0));
-	if (silhouettes && prey.length && predator.length) effects.push({ kind: "silhouette", by: prey, against: predator, count: silhouettes, lasts: "mission" });
+	if (silhouettes && prey.length && predator.length) effects.push({ kind: "silhouette", by: prey, against: predator, count: silhouettes });
 	return effects;
 }
 
@@ -489,4 +482,4 @@ export function carriedSilhouettes(effects, prey, predator) {
  * @param {object[]} effects
  * @returns {object[]}
  */
-export const missionOver = (effects) => (effects ?? []).filter((entry) => !MISSION_EFFECTS.includes(entry.kind) && entry.lasts !== "mission");
+export const missionOver = (effects) => (effects ?? []).filter((entry) => !MISSION_EFFECTS.includes(entry.kind));

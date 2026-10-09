@@ -113,22 +113,3 @@ export function featStateFields() {
 	};
 }
 
-/**
- * The marks in force: those set in the period that's still current (module/actions/feat-rules.js).
- * @param {{key: string, per: string, until: string}[]} marks
- * @param {Record<string, string>} now The current epoch of each period.
- * @returns {string[]}
- */
-export function marksInForce(marks, now) {
-	return (marks ?? []).filter((mark) => mark.until !== "" && now[mark.per] === mark.until).map((mark) => mark.key);
-}
-
-/**
- * The values of the marks in force, by key, for formulas (@markValue.<key>).
- * @param {{key: string, per: string, until: string, value: number}[]} marks
- * @param {Record<string, string>} now
- * @returns {Record<string, number>}
- */
-export function markValues(marks, now) {
-	return Object.fromEntries((marks ?? []).filter((mark) => mark.until !== "" && now[mark.per] === mark.until).map((mark) => [mark.key, mark.value ?? 0]));
-}

@@ -27,8 +27,9 @@ export async function loadClassAbilities() {
 	const pack = game.packs.get(packId("classes"));
 	if (!pack) return;
 	const loaded = new Map();
-	for (const cls of await pack.getDocuments()) {
-		for (const ability of cls.system.abilities ?? []) {
+	// The index carries the abilities' data without building every class.
+	for (const cls of await pack.getIndex({ fields: ["system.abilities"] })) {
+		for (const ability of cls.system?.abilities ?? []) {
 			const key = abilityKey(ability.name);
 			if (!key || loaded.has(key)) continue;
 			loaded.set(key, { name: ability.name, grants: ability.grants ?? [], rules: ability.rules ?? [], options: ability.options ?? [] });

@@ -1,4 +1,5 @@
 import { rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
+import { enterStance, leaveStance, useFeatAction } from "../actions/feat-rules.js";
 import { HEALTH_TRACKS } from "../data-models/fields.js";
 import { templatePath } from "../system-id.js";
 
@@ -103,8 +104,31 @@ export const actorSheetActions = {
 
 	async rollKnowledge() {
 		await rollKnowledgeCheck(this.actor);
+	},
+
+	/** Enter a feat's stance, or leave it if the character is in it (p178). */
+	async featStance(_event, target) {
+		const ref = target.dataset.ref;
+		if (this.actor.system.stance === ref) await leaveStance(this.actor);
+		else await enterStance(this.actor, ref);
+	},
+
+	/** Take a feat's or class ability's action. */
+	async featAction(_event, target) {
+		await useFeatAction(this.actor, target.dataset.ref);
 	}
 };
+
+/**
+ * Form data with the Interests, typed on one line separated by commas, as a list. For a sheet's _processFormData.
+ * @param {object} data The expanded form data, changed in place.
+ * @returns {object} The same data.
+ */
+export function interestsFormData(data) {
+	const interests = data.system?.interests;
+	if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
+	return data;
+}
 
 /**
  * Form data with typed current vitality and wounds turned into damage
@@ -126,16 +150,16 @@ export function healthFormData(actor, data) {
 /**
  * Form data with list rows, which come back keyed by index, merged into the
  * stored lists so the lists are written whole. For a sheet's _processFormData.
- * @param {Actor} actor
+ * @param {Actor|Item} doc
  * @param {object} data The expanded form data, changed in place.
  * @param {string[]} paths The lists under `system`.
  * @returns {object} The same data.
  */
-export function listFormData(actor, data, paths) {
+export function listFormData(doc, data, paths) {
 	for (const path of paths) {
 		const changes = data.system?.[path];
 		if (!changes || Array.isArray(changes)) continue;
-		const list = foundry.utils.deepClone(actor.system._source[path]);
+		const list = foundry.utils.deepClone(doc.system._source[path]);
 		for (const [index, change] of Object.entries(changes)) if (list[index]) Object.assign(list[index], change);
 		data.system[path] = list;
 	}

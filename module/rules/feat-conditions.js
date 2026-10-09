@@ -5,7 +5,7 @@
  * when the context says, and undefined when it can't tell: the roll dialog
  * then offers the rule as a box for the player to tick, labelled with the
  * rule's own text. Map-reading circumstances (odds, terrain, light) are asked
- * this way until the system reads the map.
+ * this way when the GC turns off reading that part of the map, or there's no token.
  */
 
 /** @param {unknown} value @returns {unknown[]} */
@@ -136,7 +136,7 @@ export const CONDITION_READERS = Object.freeze({
 	dramatic: (expected, context) => flag(expected, context.dramatic),
 	surprise: (expected, context) => flag(expected, context.surprise),
 	combat: (expected, context) => flag(expected, context.combat),
-	// Read from the map once the system does (M22); asked until then.
+	// Read from the map where the GC lets the system (module/actions/map-reading.js); asked otherwise.
 	odds: (expected, context) => (context.odds === undefined ? undefined : context.odds >= Number(expected)),
 	terrain: (expected, context) => oneOf(expected, context.terrain),
 	light: (expected, context) => oneOf(expected, context.light),

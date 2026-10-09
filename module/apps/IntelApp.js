@@ -11,7 +11,7 @@ import {
 } from "../actions/intel.js";
 import { t } from "../i18n.js";
 import { hackStartingLead } from "../rules/conflicts.js";
-import { knowledgeOf, overlaps } from "../rules/intel.js";
+import { MISSION_EFFECTS, knowledgeOf, overlaps } from "../rules/intel.js";
 import { INTEL_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -100,7 +100,7 @@ export class IntelApp extends SingletonApp {
 		const effects = store.effects.filter((effect) => mine([...(effect.by ?? []), ...(effect.against ?? [])])).map((effect) => ({
 			id: effect.id,
 			text: effectText(effect),
-			mission: effect.lasts === "mission",
+			mission: MISSION_EFFECTS.includes(effect.kind),
 			source: effect.source ?? ""
 		}));
 		return Object.assign(context, {

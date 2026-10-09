@@ -1,4 +1,4 @@
-import { enterStance, leaveStance, useFeatAction, usesLeftFor } from "../actions/feat-rules.js";
+import { usesLeftFor } from "../actions/feat-rules.js";
 import { playerAgents } from "../actions/action-dice.js";
 import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
@@ -27,7 +27,7 @@ import {
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, enrichNotes, healthFormData, listFormData } from "./actor-sheets.js";
+import { actorSheetActions, enrichNotes, healthFormData, interestsFormData, listFormData } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { membershipContext } from "./membership-context.js";
 
@@ -133,8 +133,6 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
-			featStance: NpcSheet.#onFeatStance,
-			featAction: NpcSheet.#onFeatAction,
 			question: NpcSheet.#onQuestion,
 			rollPresence: NpcSheet.#onRollPresence,
 			captivate: NpcSheet.#onCaptivate,
@@ -527,11 +525,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		const data = listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS);
 		// Interests are typed on one line, separated by commas, as an agent's are.
-		const interests = data.system?.interests;
-		if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
-		return data;
+		return interestsFormData(listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS));
 	}
 
 	/**
@@ -597,18 +592,6 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onImportStatBlock() {
 		await importStatBlock(this.actor);
-	}
-
-	/** Enter a feat's stance, or leave it (p178). */
-	static async #onFeatStance(_event, target) {
-		const ref = target.dataset.ref;
-		if (this.actor.system.stance === ref) await leaveStance(this.actor);
-		else await enterStance(this.actor, ref);
-	}
-
-	/** Take a feat's action. */
-	static async #onFeatAction(_event, target) {
-		await useFeatAction(this.actor, target.dataset.ref);
 	}
 
 	/** Question the NPC for what it knows of its masters (p461–462). */

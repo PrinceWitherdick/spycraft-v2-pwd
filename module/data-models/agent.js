@@ -1,4 +1,5 @@
 import { epochs } from "../actions/feat-rules.js";
+import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
@@ -13,7 +14,7 @@ import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import {
-	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, markValues, marksInForce, htmlField, injuriesField, signedField, textField
+	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField
 } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
@@ -303,8 +304,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				rules: item.system.rules,
 				choice: item.system.choice,
 				pick: item.system.pick,
-				// A feat whose option or pick hasn't been made yet does only what needs neither.
-				unchosen: (item.system.options.length > 0 && !item.system.choice) || (Boolean(item.system.pickKind) && !item.system.pick)
+				unchosen: item.system.unchosen
 			})),
 			proficiencies: [...this.proficiencies],
 			proficiencyFortes: [...this.proficiencyFortes],

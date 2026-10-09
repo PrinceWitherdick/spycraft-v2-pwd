@@ -327,17 +327,6 @@ async function rollD20(take) {
 }
 
 /**
- * The light's modifier on a Vision-tagged check, as a modifier line (Table 5.14).
- * @param {Actor} actor
- * @param {string[]} tags
- * @returns {object[]}
- */
-function visionLight(actor, tags) {
-	const value = tags.includes("VIS") ? lightCheck(actor) : 0;
-	return value ? [{ label: "feat", name: t("spycraft.mapReading.light"), value }] : [];
-}
-
-/**
  * @param {Actor} actor
  * @returns {Record<string, string[]>} Focuses in every focus skill, for synergy limited to some.
  */
@@ -373,13 +362,12 @@ const gearOptions = () => [
  * @param {Actor} actor
  * @param {object|null} row
  * @param {string} [gearChoice="auto"] The dialog's gear choice.
+ * @param {string[]} [dropped=[]] Gear the feats free the check from (Bandage's First Aid Kit, p174): rollRules' `dropGear`.
  * @returns {{gear: {fails: boolean, name: string}, choices: {kit: number, capBonus: number, armor: number}}}
  */
-function gearChoices(actor, row, gearChoice = "auto") {
+function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
 	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
 	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
-	// A feat may free a check from its gear (Bandage, p174).
-	const dropped = row?.gear ? rollRules(actor, "skill", { ...rollerContext(actor), skill: row.skill, check: row.key }, { scope: "check" }).effects.dropGear ?? [] : [];
 	const gear = checkGearEffect({ row: row && dropped.includes(row.gear) ? { ...row, gear: null } : row, kits: actor.system.loadout?.kits ?? {}, choice });
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
@@ -387,7 +375,9 @@ function gearChoices(actor, row, gearChoice = "auto") {
 }
 
 /**
- * What the agent's conditions, and those of whoever the check is aimed at, do to a check (p342–344).
+ * What the agent's conditions, and those of whoever the check is aimed at, do to a check (p342–344), with the
+ * circumstances around them: being underwater (p351), and the light on a Vision-tagged check as the map shows it
+ * (Table 5.14, module/actions/map-reading.js).
  * @param {Actor} actor
  * @param {object|null} row
  * @param {string} attribute
@@ -400,7 +390,8 @@ function conditionChoices(actor, row, attribute, aimedAt = null) {
 	});
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
-	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier + underwater, capPenalty: effect.cap, skillRule: effect.rule } };
+	const light = row?.tags?.includes("VIS") ? lightCheck(actor) : 0;
+	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier + underwater + light, capPenalty: effect.cap, skillRule: effect.rule } };
 }
 
 /**
@@ -440,13 +431,12 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
 			mode: checkMode(row),
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
-			...gearChoices(actor, tagged).choices,
+			...gearChoices(actor, tagged, "auto", featRules.effects.dropGear).choices,
 			...conditionChoices(actor, tagged, attribute).choices,
 			...qualityChoices(actor, tagged),
-			// Light on Vision-tagged checks, as the map shows it (Table 5.14, module/actions/map-reading.js).
-		featModifiers: [...featRules.modifiers, ...visionLight(actor, tagged?.tags ?? [])],
+			featModifiers: featRules.modifiers,
 			threatIncrease: featRules.threat,
-			errorIncrease: featRules.error + (featRules.effects.errorShift ?? 0)
+			errorIncrease: featRules.error
 		}
 	});
 }
@@ -650,7 +640,9 @@ export async function rollSkillCheck(actor, skill, {
 	const mode = forceMode ?? checkMode(row, form.mode);
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
-	const { gear, choices: gearModifiers } = gearChoices(actor, tagged, form.gearGrade);
+	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [] },
+		{ ticked: tickedRules(form, featToggles), scope: "check" });
+	const { gear, choices: gearModifiers } = gearChoices(actor, tagged, form.gearGrade, featRules.effects.dropGear);
 	if (gear.fails) {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
@@ -666,8 +658,6 @@ export async function rollSkillCheck(actor, skill, {
 		return null;
 	}
 	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
-	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [] },
-		{ ticked: tickedRules(form, featToggles), scope: "check" });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
 	const picked = actor.type === "agent" && Boolean(row) && actor.system.cakewalkChecks?.has(`${skill}.${row.key}`);
@@ -718,7 +708,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error + (featRules.effects.errorShift ?? 0),
+			+ featRules.error,
 		campaign: fromCampaign.choices,
 		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
 		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })

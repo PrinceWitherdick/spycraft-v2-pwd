@@ -9,7 +9,7 @@ import { CHALLENGES, ERROR_RISES, challengeDelta, pressureStress, subplotChallen
 import { subplotProgress } from "../rules/subplots.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard } from "./cards.js";
-import { cardState, watchLinkedChecks } from "./check-card.js";
+import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
 
 /**
  * Complex Tasks (p101–102) as a chat card: the GC posts one for a character,
@@ -33,11 +33,7 @@ const taskState = (message) => flagState(message, FLAG);
  * @param {ChatMessage} message The task card.
  * @returns {ChatMessage[]}
  */
-function taskCards(message) {
-	const messages = game.messages.contents;
-	const start = messages.findIndex((entry) => entry.id === message.id);
-	return messages.slice(start + 1).filter((entry) => cardState(entry)?.[FLAG]?.message === message.id);
-}
+const taskCards = (message) => cardsLinkedTo(message.id, FLAG).reverse();
 
 /**
  * A check card's result, as module/rules/complex-tasks.js reads it.

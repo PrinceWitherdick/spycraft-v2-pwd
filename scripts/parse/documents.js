@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { abilityKey } from "../../module/rules/classes.js";
+import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../../module/rules/feat-rules.js";
 import { SYSTEM_PATH } from "../../module/system-id.js";
 import { slugify } from "./text.js";
 
@@ -95,7 +96,7 @@ export function itemDocument({ pack, name, idKey = name, type, img, folder = nul
 }
 
 /** The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js). */
-const WRITTEN_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "pickKind", "repeatable", "rulesVersion"]);
+const WRITTEN_RULE_FIELDS = Object.freeze([...new Set([...FEAT_RULE_FIELDS, ...ABILITY_RULE_FIELDS])]);
 
 /**
  * The hand-written rule data an existing entry carries, to keep through a re-parse.

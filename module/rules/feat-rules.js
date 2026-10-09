@@ -38,7 +38,6 @@
  * (resolveValue). Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { ATTRIBUTES, SKILLS } from "../config.js";
 import { CONDITION_KEYS, matchWhen } from "./feat-conditions.js";
 import { MODIFIER_TYPES } from "./modifiers.js";
 import { abilityKey, readAbility } from "./classes.js";
@@ -87,6 +86,12 @@ export const DERIVED_TARGETS = Object.freeze([
 	// Damage resistance to cold, heat and falling (the Terrain trainings, p208–209).
 	"coldResistance", "heatResistance", "fallingResistance"
 ]);
+
+/** The hand-written rule data of a class's ability (module/data-models/items.js). */
+export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots"]);
+
+/** The hand-written rule data of a feat. */
+export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
 
 /** Where a rule's `uses` are counted: module/rules/feat-uses.js. */
 export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session", "mission", "conflict"]);
@@ -154,10 +159,7 @@ export const EFFECTS = Object.freeze({
 	runScale: { scope: "actor", merge: "product" },
 	runFooting: { scope: "actor", merge: "any" },
 	standUpFooting: { scope: "actor", merge: "any" },
-	// Checks (module/actions/check.js).
-	errorShift: { scope: "check", merge: "sum" },
-	dropTags: { scope: "check", merge: "set" },
-	// Gear a check no longer needs (Bandage's First Aid Kit).
+	// Checks (module/actions/check.js): gear a check no longer needs (Bandage's First Aid Kit).
 	dropGear: { scope: "check", merge: "set" },
 	// The character (module/rules/agent.js, the action code).
 	classSkill: { scope: "actor", merge: "set" },
@@ -823,7 +825,3 @@ export function ruleProblems(rule, { options = [] } = {}) {
 	if (typeof rule.value === "string" && !/^[\d\s@a-zA-Z.+\-*/(),{}]+$/.test(rule.value)) problems.push(`odd formula ${rule.value}`);
 	return problems;
 }
-
-/** Skill and attribute keys, for the tests that check a rule's `when`. */
-export const RULE_SKILLS = Object.freeze(Object.keys(SKILLS));
-export const RULE_ATTRIBUTES = ATTRIBUTES;

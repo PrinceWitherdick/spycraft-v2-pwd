@@ -940,6 +940,18 @@ function advantageChanges(conflict, winnerSide, counts) {
 }
 
 /**
+ * What every effect a side wins carries: who holds it, the conflict it came from, and the names to show.
+ * @param {object} conflict
+ * @param {string} sideKey
+ * @returns {{by: string[], source: string, labels: {by: string, organization: string}}}
+ */
+function effectBase(conflict, sideKey) {
+	const side = conflict.sides[sideKey];
+	const other = conflict.sides[otherSide(sideKey)];
+	return { by: knowersOf(side), source: conflict.name, labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label } };
+}
+
+/**
  * What an Advantage leaves behind for the rest of the mission (p379): an
  * infiltrator's hours at an unwatched terminal, or unobserved.
  * @param {object} conflict
@@ -948,12 +960,7 @@ function advantageChanges(conflict, winnerSide, counts) {
  * @returns {object[]}
  */
 function lastingEffects(conflict, winnerSide, counts) {
-	const side = conflict.sides[winnerSide];
-	const other = conflict.sides[otherSide(winnerSide)];
-	const base = {
-		by: knowersOf(side), source: conflict.name, lasts: "mission",
-		labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label }
-	};
+	const base = effectBase(conflict, winnerSide);
 	const effects = [];
 	if (counts.accessPoint) effects.push({ kind: "accessPoint", hours: advantageNumbers(conflict.type, "accessPoint", counts.accessPoint).hours, ...base });
 	if (counts.freeTime) {
@@ -1721,14 +1728,7 @@ const HANDLERS = {
 						if (status === "fail") conflict.lead += 1;
 						lines.push({ text: t(`spycraft.conflict.conspiracy.${status}`, { name }) });
 						// The turned characters stay neutral and out of the organization's fights for the mission (p379).
-						const side = conflict.sides[prompt.side];
-						const other = conflict.sides[otherSide(prompt.side)];
-						if (status === "pass") {
-							effects.push({
-								kind: "conspiracy", targets: prompt.targets ?? 1, by: knowersOf(side), source: conflict.name, lasts: "mission",
-								labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label }
-							});
-						}
+						if (status === "pass") effects.push({ kind: "conspiracy", targets: prompt.targets ?? 1, ...effectBase(conflict, prompt.side) });
 						break;
 					}
 					case "profile":

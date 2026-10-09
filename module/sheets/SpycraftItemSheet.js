@@ -32,6 +32,7 @@ import { strategyCardContext } from "../apps/strategy-card.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { qualityTags } from "./quality-tags.js";
+import { listFormData } from "./actor-sheets.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -360,13 +361,15 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		// On an agent, an ability with options asks for one each time it was gained.
 		const classLevel = this.item.parent?.system.classes?.find((entry) => entry.id === this.item.id)?.level ?? 0;
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
+		// Each ability's latest table entry so far, for the picks its parentheses allow.
+		const latestText = new Map(abilityLevels(system.rows.slice(0, classLevel)).map((entry) => [entry.key, entry.text]));
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const key = abilityKey(ability.name);
 			const levels = levelsOf.get(key) ?? [];
 			const options = (ability.options ?? []).map((option) => ({ value: option.key, label: option.label || option.key }));
 			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
 			// One pick each time it was gained, or as many as its latest table entry says (Versatility's skills, p41).
-			const latest = abilityLevels(system.rows.slice(0, classLevel)).find((entry) => entry.key === key)?.text ?? "";
+			const latest = latestText.get(key) ?? "";
 			const slots = !options.length ? 0 : ability.slots === "cell" ? cellCount(latest) : levels.filter((level) => level <= classLevel).length;
 			return {
 				...ability,
@@ -390,12 +393,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	 * @param {object} data The form's data, changed in place.
 	 */
 	#classFormData(data) {
-		const stored = this.item.system._source.abilities;
-		const edited = data.system?.abilities;
-		if (edited && !Array.isArray(edited)) {
-			data.system.abilities = stored.map((ability, index) => ({ ...ability, ...(edited[index] ?? {}) }));
-		}
+		listFormData(this.item, data, ["abilities"]);
 		if (data.abilityPicks) {
+			const stored = this.item.system._source.abilities;
 			data.system ??= {};
 			data.system.picks = Object.entries(data.abilityPicks).flatMap(([index, slots]) => {
 				const ability = abilityKey(stored[Number(index)]?.name ?? "");

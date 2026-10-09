@@ -18,7 +18,7 @@ import {
 	sourceRules,
 	trickGroup
 } from "../../module/rules/feat-rules.js";
-import { spendUses, usesLeft } from "../../module/rules/feat-uses.js";
+import { markValues, marksInForce, spendUses, usesLeft } from "../../module/rules/feat-uses.js";
 
 describe("formulas", () => {
 	const context = { numeral: 2, classLevel: 7, careerLevel: 9, startingDice: 3, mod: { dex: 3 }, base: { fortitude: 5 }, cell: { uses: 2 } };
@@ -197,6 +197,13 @@ describe("uses", () => {
 		expect(usesLeft(rule, records, { session: "4" })).toBe(1);
 		records = spendUses(records, rule, { session: "5" });
 		expect(records).toEqual([{ ref: "feat:x/0", per: "session", epoch: "5", used: 1 }]);
+	});
+
+	it("keep marks in force only in the period they were set for", () => {
+		const marks = [{ key: "rage", per: "combat", until: "c1", value: 2 }, { key: "old", per: "scene", until: "3", value: 1 }, { key: "unset", per: "round", until: "" }];
+		const now = { combat: "c1", scene: "4", round: "" };
+		expect(marksInForce(marks, now)).toEqual(["rage"]);
+		expect(markValues(marks, now)).toEqual({ rage: 2 });
 	});
 });
 

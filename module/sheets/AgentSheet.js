@@ -1,4 +1,4 @@
-import { enterStance, leaveStance, useFeatAction, usesLeftFor } from "../actions/feat-rules.js";
+import { usesLeftFor } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
@@ -26,7 +26,7 @@ import { MAX_RAISE } from "../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData } from "./actor-sheets.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -120,8 +120,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
 			openFeat: AgentSheet.#onOpenFeat,
-			featStance: AgentSheet.#onFeatStance,
-			featAction: AgentSheet.#onFeatAction,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
 			callContact: AgentSheet.#onCallContact,
@@ -814,7 +812,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			...feat,
 			reminders,
 			buttons,
-			unchosen: (feat.system.options.length > 0 && !feat.system.choice) || (Boolean(feat.system.pickKind) && !feat.system.pick),
+			unchosen: feat.system.unchosen,
 			treeLabel: featTreeLabel(feat.system.tree),
 			...featStatus(this.actor.system.featChecks[feat.id]),
 			open: this.#openDetails.get(`feat.${feat.id}`) ?? false,
@@ -1138,10 +1136,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		const data = healthFormData(this.actor, super._processFormData(event, form, formData));
-		const interests = data.system?.interests;
-		if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
-		return data;
+		return interestsFormData(healthFormData(this.actor, super._processFormData(event, form, formData)));
 	}
 
 	/**
@@ -1220,18 +1215,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/** A feat's name: in edit mode it opens the feat, otherwise it shows the feat in chat. */
-	/** Enter a feat's stance, or leave it if the agent is in it (p178). */
-	static async #onFeatStance(_event, target) {
-		const ref = target.dataset.ref;
-		if (this.actor.system.stance === ref) await leaveStance(this.actor);
-		else await enterStance(this.actor, ref);
-	}
-
-	/** Take a feat's or class ability's action. */
-	static async #onFeatAction(_event, target) {
-		await useFeatAction(this.actor, target.dataset.ref);
-	}
-
 	static async #onOpenFeat(_event, target) {
 		const feat = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
 		if (!feat) return;

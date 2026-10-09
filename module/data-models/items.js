@@ -222,4 +222,9 @@ export class FeatModel extends DescribedModel {
 		this.requirements = parsePrerequisites(this.prerequisites);
 		this.chain = featChain(this.parent?.name);
 	}
+
+	/** Whether the feat's option or pick is still to be made; until then it does only what needs neither. */
+	get unchosen() {
+		return (this.options.length > 0 && !this.choice) || (Boolean(this.pickKind) && !this.pick);
+	}
 }

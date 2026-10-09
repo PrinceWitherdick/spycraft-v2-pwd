@@ -1,16 +1,16 @@
 import { signed, t } from "../i18n.js";
-import { armedWith, rollModifiers, ruleEffects, ruleNotes } from "../rules/feat-rules.js";
-import { spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
+import { armedWith, hitSaves, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { markInForce, marksInForce, spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
 import { SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { hitSaves, reactionTriggered } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { addStatus, gainConditionOn } from "./conditions.js";
-import { registerSaveConsequence } from "./damage.js";
+import { registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
+import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../rules/feat-rules.js";
 import { mapContext } from "./map-reading.js";
 
 /**
@@ -129,16 +129,6 @@ export async function refundRuleUses(actor, spent) {
 }
 
 /**
- * The reminders an actor's rules bring to a roll, as card lines.
- * @param {Actor} actor
- * @param {string} scope
- * @param {object} context
- * @returns {string[]}
- */
-export const ruleReminders = (actor, scope, context) => ruleNotes(actorRules(actor), scope, context)
-	.map((note) => `${note.name}: ${note.text}`);
-
-/**
  * What a character's rules do to one roll: its modifiers, what they add to
  * the threat and error ranges and the result cap, the effects in its scope
  * if asked for, and every rule it had to ask about.
@@ -177,7 +167,7 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
  */
 export function targetContext(actor) {
 	if (!actor) return undefined;
-	return { special: actor.type === "agent" || Boolean(actor.system?.special), statuses: [...(actor.statuses ?? [])] };
+	return { special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])] };
 }
 
 /**
@@ -232,9 +222,6 @@ export function registerFeatRules() {
 	registerSaveConsequence("featCondition", resolveFeatCondition);
 }
 
-/** The fields of a feat's data the compendium keeps, which owned copies take again when it changes. */
-const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
-
 /**
  * The update that brings an owned feat or class up to its compendium entry's
  * rules, or null if it's current: a feat takes the entry's grants and rules,
@@ -253,7 +240,7 @@ export function rulesUpdate(item, source) {
 	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
 	const abilities = item.system.toObject().abilities.map((ability) => {
 		const match = byKey.get(abilityKey(ability.name));
-		return match ? { ...ability, grants: match.grants ?? [], rules: match.rules ?? [], options: match.options ?? [] } : ability;
+		return match ? { ...ability, ...Object.fromEntries(ABILITY_RULE_FIELDS.map((key) => [key, foundry.utils.deepClone(match[key])])) } : ability;
 	});
 	return { "system.abilities": abilities, "system.rulesVersion": theirs };
 }
@@ -265,26 +252,31 @@ export function rulesUpdate(item, source) {
  */
 export async function syncRules() {
 	if (!game.user.isGM || game.user !== game.users.activeGM) return;
-	const sources = new Map();
+	// The compendium's versions from its index, so only the entries a copy lags behind are loaded.
+	const entries = new Map();
 	for (const name of ["feats", "classes"]) {
 		const pack = game.packs.get(packId(name));
 		if (!pack) continue;
-		for (const doc of await pack.getDocuments()) sources.set(doc.uuid, doc.toObject());
+		for (const entry of await pack.getIndex({ fields: ["system.rulesVersion"] })) entries.set(entry.uuid, { pack, entry });
 	}
-	let changed = 0;
-	for (const actor of game.actors) {
-		const updates = [];
-		for (const item of actor.items) {
-			if (!["feat", "class"].includes(item.type)) continue;
-			const source = sources.get(item._stats?.compendiumSource ?? "");
-			const update = source ? rulesUpdate(item, source) : null;
-			if (update) updates.push({ _id: item.id, ...update });
-		}
-		if (updates.length) {
-			await actor.updateEmbeddedDocuments("Item", updates);
-			changed += updates.length;
-		}
+	const behind = (item) => ["feat", "class"].includes(item.type)
+		&& (entries.get(item._stats?.compendiumSource ?? "")?.entry.system?.rulesVersion ?? 0) > (item.system.rulesVersion ?? 0);
+	const items = game.actors.contents.flatMap((actor) => actor.items.filter(behind));
+	if (!items.length) return;
+	const wanted = new Map();
+	for (const item of items) {
+		const { pack, entry } = entries.get(item._stats.compendiumSource);
+		wanted.set(pack, (wanted.get(pack) ?? new Set()).add(entry._id));
 	}
+	const sources = new Map();
+	for (const [pack, ids] of wanted) for (const doc of await pack.getDocuments({ _id__in: [...ids] })) sources.set(doc.uuid, doc.toObject());
+	const updates = new Map();
+	for (const item of items) {
+		const update = rulesUpdate(item, sources.get(item._stats.compendiumSource) ?? {});
+		if (update) updates.set(item.parent, [...(updates.get(item.parent) ?? []), { _id: item.id, ...update }]);
+	}
+	await Promise.all([...updates].map(([actor, changes]) => actor.updateEmbeddedDocuments("Item", changes)));
+	const changed = [...updates.values()].reduce((sum, changes) => sum + changes.length, 0);
 	if (changed) console.info(`${SYSTEM_ID} | brought ${changed} feats and classes up to the compendium's rules`);
 }
 
@@ -351,10 +343,7 @@ async function onStatusGained(effect, userId) {
  * @param {Actor|null} actor
  * @returns {string[]}
  */
-export function activeMarks(actor) {
-	const now = epochs();
-	return (actor?.system?.marks ?? []).filter((mark) => now[mark.per] === mark.until && mark.until !== "").map((mark) => mark.key);
-}
+export const activeMarks = (actor) => marksInForce(actor?.system?.marks, epochs());
 
 /**
  * Take a feat's or class ability's action (module/rules/feat-rules.js): spend
@@ -404,7 +393,7 @@ export async function useFeatAction(actor, ref) {
 		const wanted = rule.duration === "scene" || rule.duration === "combat" || rule.duration === "session" ? rule.duration : "round";
 		// Outside a fight, what lasts a combat or a round lasts the scene.
 		const per = now[wanted] ? wanted : "scene";
-		const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.mark && now[mark.per] === mark.until);
+		const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.mark && markInForce(mark, now));
 		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value }] });
 	}
 	await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
