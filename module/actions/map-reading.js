@@ -228,7 +228,8 @@ export function isCornered(actor) {
 
 /**
  * Stop a player ending a move in a square someone able already holds (p328), unless their Closed Stance lets them
- * share an opponent's (p186). The GC moves freely.
+ * share an opponent's (p186). The GC moves freely. Tokens the GC has hidden don't count, and one the player can't
+ * see isn't named.
  * @param {TokenDocument} doc
  * @param {object} movement The pending TokenMovementOperation.
  * @returns {boolean|void}
@@ -239,11 +240,13 @@ function onPreMoveToken(doc, movement) {
 	if (!end) return;
 	const mine = new Set(tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`));
 	const stance = currentStance(doc.actor)?.key;
-	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !harmless(other.actor)
+	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !other.hidden && !harmless(other.actor)
 		&& tokenSquares(other).some(({ x, y }) => mine.has(`${x},${y}`))
 		&& !(stance === "closedStance" && other.disposition !== doc.disposition));
 	if (!blocker) return;
-	ui.notifications.warn(t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name }));
+	const seen = blocker.object?.visible ?? false;
+	ui.notifications.warn(seen ? t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name })
+		: t("spycraft.mapReading.occupiedUnseen", { name: doc.name }));
 	return false;
 }
 

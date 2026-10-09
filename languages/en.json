@@ -6286,6 +6286,7 @@
     },
     "mapReading": {
       "occupied": "{name} can't end a move in {other}'s square.",
+      "occupiedUnseen": "{name} can't end a move there: someone already holds that square.",
       "terrain": "Terrain",
       "terrainHint": "The terrain here, for Terrain feats and the like (p208–209).",
       "settings": {
