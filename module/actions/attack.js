@@ -914,6 +914,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			mode,
 			volleys,
 			kind,
+			// An improvised weapon's damage boosts may double (Ferocious, p67).
+			improvised: Boolean(form.improvised),
 			gatling: has("GAT"),
 			shots: assembled.shots,
 			ammo: fired ? { left: fired.loaded, capacity: ammo.capacity } : null,
@@ -1278,7 +1280,9 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		strength: damage.strength,
 		muscle: damage.muscle,
 		drMultiplier: damage.drMultiplier ?? 1,
-		perDie: state.perDie ?? 1,
+		// A damage roll's boosts double by their own rules (Ferocious, Shoot First), not the attack check's (p65, p67, p71).
+		perDie: doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
+			|| (attack.improvised && doublesDice(attacker?.system.doubledDice, { damage: attack.kind })) ? 2 : 1,
 		// A feat's or trick's saves on a hit (module/actions/feat-rules.js).
 		onHit: (damage.onHit ?? []).filter((rule) => rule.on !== "threat" || threatened(state)),
 		// An unarmed hit touches the target, which passes contagious diseases (p337).

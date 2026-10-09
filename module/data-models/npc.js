@@ -1,5 +1,6 @@
 import { epochs } from "../actions/feat-rules.js";
 import { armedWith } from "../rules/feat-rules.js";
+import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "../rules/disposition.js";
@@ -251,6 +252,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			equipment: { ...this.equipmentCounts, ammo: this.equipment.ammo },
 			grants: origins.flatMap((item) => item.system.grants),
 			feats: items.filter((item) => item.type === "feat").length,
+			// Class ability qualities with their written data, once the classes compendium is read (p448).
+			classAbilities: this.qualities.filter((entry) => entry.key === "classAbility" && entry.choice)
+				.map((entry) => ({ choice: entry.choice, definition: classAbilityDefinition(entry.choice) })),
 			featItems: items.filter((item) => item.type === "feat").map((item) => ({
 				id: item.id, name: item.name, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
 			})),

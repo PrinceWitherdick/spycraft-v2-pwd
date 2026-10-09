@@ -146,41 +146,117 @@
 		"abilities": [
 			{
 				"name": "Perfect Cover",
-				"description": "<p>Choose 1 of your cover identities and, as a free action, spend and roll 1 action die; the result is added to that identity's Power Rating (maximum Power Rating 10) until the scene ends.</p>"
+				"description": "<p>Choose 1 of your cover identities and, as a free action, spend and roll 1 action die; the result is added to that identity's Power Rating (maximum Power Rating 10) until the scene ends.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Spend and roll 1 action die: a cover identity's Power Rating rises by the result for the scene (at most 10)."
+					}
+				]
 			},
 			{
 				"name": "Plausible Deniability",
-				"description": "<p>You gain 1 extra skill point per level, which must be spent on ranks in Bureaucracy. In addition, every attempt to research you or your activities (including Analysis, Investigation and Knowledge checks) has its error range increased by 2 at Level 1, by 3 at Level 5 and by 4 at Level 9.</p>"
+				"description": "<p>You gain 1 extra skill point per level, which must be spent on ranks in Bureaucracy. In addition, every attempt to research you or your activities (including Analysis, Investigation and Knowledge checks) has its error range increased by 2 at Level 1, by 3 at Level 5 and by 4 at Level 9.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "1 extra skill point a level, for Bureaucracy. Research into you adds 2, 3 or 4 to its error range, by stage."
+					}
+				]
 			},
 			{
 				"name": "Permanent Record",
-				"description": "<p>At Level 2, whenever one of your Advantages or other options lowers a cover identity's Power Rating, it drops by an additional amount equal to your Wisdom modifier (minimum 1). At Level 7, each dossier you request or otherwise obtain gains +1 Power Rating.</p>"
+				"description": "<p>At Level 2, whenever one of your Advantages or other options lowers a cover identity's Power Rating, it drops by an additional amount equal to your Wisdom modifier (minimum 1). At Level 7, each dossier you request or otherwise obtain gains +1 Power Rating.</p>",
+				"rules": [
+					{
+						"id": "cover",
+						"kind": "note",
+						"text": "Your options that lower a cover identity's Power Rating lower it by your Wis modifier more (at least 1)."
+					},
+					{
+						"id": "dossier",
+						"kind": "note",
+						"text": "Dossiers you obtain gain +1 Power Rating.",
+						"minLevel": 7
+					}
+				]
 			},
 			{
 				"name": "Usual Suspects",
-				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>"
+				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Taking a cover identity gives every teammate a linked one a Power Rating lower; from Level 7, they hold it as with Flawless Identity."
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>At Levels 4 and 8, you gain 1 extra Covert or Tradecraft feat.</p>"
+				"description": "<p>At Levels 4 and 8, you gain 1 extra Covert or Tradecraft feat.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Covert or Tradecraft feat."
+					}
+				]
 			},
 			{
 				"name": "Terminally Harmless",
-				"description": "<p>From Level 4, at the start of each combat and before Initiative is rolled, you may make a Blend/Stealth check; every opponent opposes it with a Sense Motive (Wis) check that has the Vision tag. An opponent who fails can't choose you as the target of an attack action until a number of rounds equal to your class level pass, or until you ready a weapon, take an attack action or make an Intimidate check in that combat, whichever happens first.</p>"
+				"description": "<p>From Level 4, at the start of each combat and before Initiative is rolled, you may make a Blend/Stealth check; every opponent opposes it with a Sense Motive (Wis) check that has the Vision tag. An opponent who fails can't choose you as the target of an attack action until a number of rounds equal to your class level pass, or until you ready a weapon, take an attack action or make an Intimidate check in that combat, whichever happens first.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "At each combat's start, Blend/Stealth against opponents' Sense Motive (Vision): those who fail can't attack you for rounds equal to your class level, or until you threaten."
+					}
+				]
 			},
 			{
 				"name": "Circumstantial Evidence",
-				"description": "<p>From Level 6, a cover identity you are using also grants you the benefit of a legal immunity Resource pick, at a Power Rating matching the cover identity's.</p>"
+				"description": "<p>From Level 6, a cover identity you are using also grants you the benefit of a legal immunity Resource pick, at a Power Rating matching the cover identity's.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Your cover identity also works as a legal immunity Resource of its Power Rating."
+					}
+				]
 			},
 			{
 				"name": "Filed in Triplicate",
-				"description": "<p>From Level 8, every Bureaucracy check you make is rolled twice, and you keep whichever result you like better.</p>"
+				"description": "<p>From Level 8, every Bureaucracy check you make is rolled twice, and you keep whichever result you like better.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Roll Bureaucracy checks twice and keep either."
+					}
+				]
 			},
 			{
 				"name": "Shadow Cabinet",
-				"description": "<p>From Level 10, exposure penalties against you are halved (rounded up). In addition, once each session, you can lower 1 teammate's exposure penalty by 1 Reputation or $50,000 Net Worth, though it can't drop below 1 Reputation or $50,000 Net Worth.</p>"
+				"description": "<p>From Level 10, exposure penalties against you are halved (rounded up). In addition, once each session, you can lower 1 teammate's exposure penalty by 1 Reputation or $50,000 Net Worth, though it can't drop below 1 Reputation or $50,000 Net Worth.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Exposure penalties against you are halved; once a session, lower a teammate's by 1 Reputation or $50,000 (not below that)."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

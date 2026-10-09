@@ -140,49 +140,168 @@
 		"abilities": [
 			{
 				"name": "Adrenaline Junkie",
-				"description": "<p>Losing wound points to falling damage, explosive damage or an opponent's attack earns you 1 bonus action die, which disappears if unspent when the current scene ends. You get no more than 1 die per attack or instance of falling or explosive damage, however many wound points it costs, and no more bonus dice per session from this ability than your starting action dice.</p>"
+				"description": "<p>Losing wound points to falling damage, explosive damage or an opponent's attack earns you 1 bonus action die, which disappears if unspent when the current scene ends. You get no more than 1 die per attack or instance of falling or explosive damage, however many wound points it costs, and no more bonus dice per session from this ability than your starting action dice.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Losing wounds to a fall, an explosion or an attack gives 1 action die for the scene (at most your starting action dice a session)."
+					}
+				]
 			},
 			{
 				"name": "Life on the Edge",
-				"description": "<p>From Level 1, add the number of Chance feats you have to your maximum wound points, and your class level to your maximum vitality points.</p>"
+				"description": "<p>From Level 1, add the number of Chance feats you have to your maximum wound points, and your class level to your maximum vitality points.</p>",
+				"rules": [
+					{
+						"id": "wounds",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "wounds",
+						"value": "@featCount.chance"
+					},
+					{
+						"id": "vitality",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "vitality",
+						"value": "@classLevel"
+					}
+				]
 			},
 			{
 				"name": "No Fear",
-				"description": "<p>From Level 2, your stress damage thresholds are calculated as if your Wisdom were higher by your class level. From Level 7, once per session, you may gain damage resistance against stress damage (equal to your class level) that lasts Wisdom modifier + 1 rounds (minimum 1 round).</p>"
+				"description": "<p>From Level 2, your stress damage thresholds are calculated as if your Wisdom were higher by your class level. From Level 7, once per session, you may gain damage resistance against stress damage (equal to your class level) that lasts Wisdom modifier + 1 rounds (minimum 1 round).</p>",
+				"rules": [
+					{
+						"id": "threshold",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "stressThreshold",
+						"value": "@classLevel"
+					},
+					{
+						"id": "noFear",
+						"kind": "action",
+						"key": "noFear",
+						"text": "Resist stress equal to your class level for Wis modifier + 1 rounds",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"minStage": 2
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You pick up 1 extra Chance or Chase feat at Level 3 and another at Level 7.</p>"
+				"description": "<p>You pick up 1 extra Chance or Chase feat at Level 3 and another at Level 7.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Chance or Chase feat."
+					}
+				]
 			},
 			{
 				"name": "Fall Guy",
-				"description": "<p>At Level 4, falling and collision damage you suffer decreases by 2 points per die (minimum 1 point per die).</p>"
+				"description": "<p>At Level 4, falling and collision damage you suffer decreases by 2 points per die (minimum 1 point per die).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Falling and collision damage is 2 less per die (at least 1)."
+					}
+				]
 			},
 			{
 				"name": "Trust Me…",
-				"description": "<p>At Level 4, when you take part in a team Acrobatics, Athletics or Drive check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>"
+				"description": "<p>At Level 4, when you take part in a team Acrobatics, Athletics or Drive check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In a team Acrobatics, Athletics or Drive check, your own bonus may stand in."
+					}
+				]
 			},
 			{
 				"name": "Insane Stunt",
-				"description": "<p>From Level 5, once per session while on foot or at the wheel of a personal vehicle, you may automatically succeed at a Maneuver check whose DC is no more than your class level + 20. Alternatively, under the same conditions (on foot or driving a personal vehicle) in a chase Conflict, you may pick the \"That's Impossible!\" Strategy. From Level 9, you get 2 uses per session.</p>"
+				"description": "<p>From Level 5, once per session while on foot or at the wheel of a personal vehicle, you may automatically succeed at a Maneuver check whose DC is no more than your class level + 20. Alternatively, under the same conditions (on foot or driving a personal vehicle) in a chase Conflict, you may pick the \"That's Impossible!\" Strategy. From Level 9, you get 2 uses per session.</p>",
+				"rules": [
+					{
+						"id": "insaneStunt",
+						"kind": "action",
+						"key": "insaneStunt",
+						"text": "Succeed at a Maneuver check up to DC class level + 20 on foot or a personal vehicle, or choose That's Impossible!",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "It's All Relative",
-				"description": "<p>At Level 6, you may spend 3 full actions getting familiar with a vehicle's controls. For the rest of the mission, any penalties you suffer when driving that vehicle for lacking the appropriate skill focus are halved (rounded down).</p>"
+				"description": "<p>At Level 6, you may spend 3 full actions getting familiar with a vehicle's controls. For the rest of the mission, any penalties you suffer when driving that vehicle for lacking the appropriate skill focus are halved (rounded down).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "3 full actions with a vehicle's controls halve its missing-focus penalties for the mission."
+					}
+				]
 			},
 			{
 				"name": "…I Know What I'm Doing",
-				"description": "<p>From Level 8, once per scene, a Strength- or Dexterity-based skill check whose DC exceeds your career level by more than 20 grants you 1 bonus d10 action die, which must be spent to boost that check.</p>"
+				"description": "<p>From Level 8, once per scene, a Strength- or Dexterity-based skill check whose DC exceeds your career level by more than 20 grants you 1 bonus d10 action die, which must be spent to boost that check.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Once a scene, a Str- or Dex-based check with a DC over career level + 20 gives a d10 action die to boost it."
+					}
+				]
 			},
 			{
 				"name": "School of Hard Knocks",
-				"description": "<p>From Level 8, you gain 1 bonus action die each time an opponent activates one of your errors as a critical failure.</p>"
+				"description": "<p>From Level 8, you gain 1 bonus action die each time an opponent activates one of your errors as a critical failure.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "1 action die each time an opponent activates your error."
+					}
+				]
 			},
 			{
 				"name": "Cheat Death",
-				"description": "<p>At Level 10, once per session, when you fail a check or saving throw that would cause the mission to fail or result in your death, you instead count as having beaten its DC by 1. This only turns that one check or save into a success; you may still need further checks or saves to survive.</p>"
+				"description": "<p>At Level 10, once per session, when you fail a check or saving throw that would cause the mission to fail or result in your death, you instead count as having beaten its DC by 1. This only turns that one check or save into a success; you may still need further checks or saves to survive.</p>",
+				"rules": [
+					{
+						"id": "cheatDeath",
+						"kind": "action",
+						"key": "cheatDeath",
+						"text": "A failed check or save that would fail the mission or kill you succeeds by 1",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

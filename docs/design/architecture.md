@@ -1671,6 +1671,7 @@ Bonus Feat. The code tables are gone:
 - `bonusFeats` and `temporaryFeats` ("@gained": once per table entry) feed the feat allowance through
   `classFeatCounts`, worked out from the sources before the allowance needs them; `doubledDice` ({attack},
   {attributes}, {checks}) feeds `doubledDiceOf`, which gives `doublesDice` the shape it always read.
+  `tests/rules/class-abilities.test.js` checks that the data counts what the tables counted.
 - A class's core ability counts only from the first base and the first expert class taken (`ruleSources`
   leaves the others' out).
 - An ability's rule or grant may start at a later stage (`minStage`, Uncanny Dodge III) or class level
@@ -1683,6 +1684,19 @@ Bonus Feat. The code tables are gone:
 - `evasion` ("@numeral"): an explosion's damage is nothing on a successful Reflex save, half on a failed one at
   the second stage, unless flat-footed (`applyArea`).
 - `autoNatural20` and `attackNatural20`: a box with its use, which makes the d20 a natural 20.
+
+**Expert class abilities and NPCs (M20).** The 18 expert classes' abilities are written too, so every class
+ability carries data and the pack tests check them all. What M20 added:
+- Feats an ability hands out at its levels are `feat` grants with `minLevel` (Glib Explanation's skill masteries,
+  Secret Weapon's gear feats, Expert Sharpshooter); like a Specialty's, they add to the allowance and waive
+  prerequisites.
+- `doubledDice` may name damage kinds (Ferocious: unarmed and improvised) or `firstRound` (Shoot First: every
+  roll in a combat's surprise or first round, `firstRound()`). A damage card's boosts now double by the attacker's
+  own damage rule, not because the attack check's did.
+- NPCs: the class ability quality (p448) names an ability; `module/actions/class-abilities.js` reads every
+  class's written abilities from the compendium when the world is ready, and `npcAbilities` turns the qualities
+  into rule sources at the stage they name, with the NPC's Threat Level as the class level. NPCs prepared
+  before the compendium was read are worked out again.
 
 ## Complex Tasks (M12)
 

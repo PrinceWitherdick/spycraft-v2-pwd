@@ -143,37 +143,221 @@
 		"abilities": [
 			{
 				"name": "Eagle Eye",
-				"description": "<p>Once per scene, you may spend and roll 1 action die. For the rest of the scene, the range increment of each 2-handed firearm or hurled weapon you use increases by the result × 10.</p>"
+				"description": "<p>Once per scene, you may spend and roll 1 action die. For the rest of the scene, the range increment of each 2-handed firearm or hurled weapon you use increases by the result × 10.</p>",
+				"rules": [
+					{
+						"id": "eagleEye",
+						"kind": "action",
+						"key": "eagleEye",
+						"text": "Roll an action die: 2-handed firearms' and hurled weapons' range increments grow by 10 × it for the scene",
+						"time": "free",
+						"uses": {
+							"per": "scene",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "Expert Sharpshooter",
-				"description": "<p>You collect the Sharpshooter feats as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.c23fa17a4f5b072e]{Sharpshooter Basics} at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.5fb352c1d261acea]{Sharpshooter Mastery} at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.2efd317775b1cd4e]{Sharpshooter Supremacy} at Level 9.</p>"
+				"description": "<p>You collect the Sharpshooter feats as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.c23fa17a4f5b072e]{Sharpshooter Basics} at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.5fb352c1d261acea]{Sharpshooter Mastery} at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.2efd317775b1cd4e]{Sharpshooter Supremacy} at Level 9.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Sharpshooter Basics"
+					},
+					{
+						"type": "feat",
+						"text": "Sharpshooter Mastery",
+						"minLevel": 5
+					},
+					{
+						"type": "feat",
+						"text": "Sharpshooter Supremacy",
+						"minLevel": 9
+					}
+				]
 			},
 			{
 				"name": "Surprise Shot",
-				"description": "<p>Against a flat-footed opponent, your ranged attacks with 2-handed firearms and hurled weapons get a wider threat range: +1 from Level 2, rising to +2 from Level 7.</p>"
+				"description": "<p>Against a flat-footed opponent, your ranged attacks with 2-handed firearms and hurled weapons get a wider threat range: +1 from Level 2, rising to +2 from Level 7.</p>",
+				"rules": [
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": "@cell.bonus",
+						"when": {
+							"weapon": {
+								"ranged": true,
+								"hands": 2
+							},
+							"targetStatus": "flatFooted"
+						}
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You pick up 1 extra Covert or Terrain feat at Level 3 and another at Level 7.</p>"
+				"description": "<p>You pick up 1 extra Covert or Terrain feat at Level 3 and another at Level 7.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Covert or Terrain feat."
+					}
+				]
 			},
 			{
 				"name": "Ranged Sneak Attack",
-				"description": "<p>From Level 4, each successful attack you make while bracing a 2-handed firearm or hurled weapon may add 1 die of sneak attack damage. With those weapons, your sneak attack damage also reaches targets as many range increments away as your class level, even past CQB range. From Level 8, braced attacks add 2 more sneak attack dice (3 dice in total).</p>"
+				"description": "<p>From Level 4, each successful attack you make while bracing a 2-handed firearm or hurled weapon may add 1 die of sneak attack damage. With those weapons, your sneak attack damage also reaches targets as many range increments away as your class level, even past CQB range. From Level 8, braced attacks add 2 more sneak attack dice (3 dice in total).</p>",
+				"rules": [
+					{
+						"id": "dice",
+						"kind": "effect",
+						"key": "sneakDice",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"ranged": true,
+								"hands": 2
+							},
+							"braced": true
+						}
+					},
+					{
+						"id": "more",
+						"kind": "effect",
+						"key": "sneakDice",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"ranged": true,
+								"hands": 2
+							},
+							"braced": true
+						},
+						"minLevel": 8
+					},
+					{
+						"id": "range",
+						"kind": "note",
+						"text": "With those weapons, sneak attack reaches as many range increments as your class level."
+					}
+				]
 			},
 			{
 				"name": "Perfect Killer",
-				"description": "<p>At Levels 4, 6 and 8, choose 1 of the following abilities. Each may be chosen only once.</p><ul><li><strong>Nest:</strong> While you have at least 1/2 cover, you may use your Tactics skill bonus for any Sneak check made to avoid being spotted.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty caused by low ambient light, except for the \"None\" light level.</li><li><strong>One Shot:</strong> With 2-handed firearms and hurled weapons, your ranged attack error range is 2 lower (minimum 0).</li><li><strong>Sprint:</strong> You gain +10 ft. of Speed.</li><li><strong>Tunnel Vision:</strong> Ranged attacks you make with a 2-handed firearm or hurled weapon ignore the fatigued condition, as well as any attribute and stress damage you have.</li></ul>"
+				"description": "<p>At Levels 4, 6 and 8, choose 1 of the following abilities. Each may be chosen only once.</p><ul><li><strong>Nest:</strong> While you have at least 1/2 cover, you may use your Tactics skill bonus for any Sneak check made to avoid being spotted.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty caused by low ambient light, except for the \"None\" light level.</li><li><strong>One Shot:</strong> With 2-handed firearms and hurled weapons, your ranged attack error range is 2 lower (minimum 0).</li><li><strong>Sprint:</strong> You gain +10 ft. of Speed.</li><li><strong>Tunnel Vision:</strong> Ranged attacks you make with a 2-handed firearm or hurled weapon ignore the fatigued condition, as well as any attribute and stress damage you have.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "nest",
+						"kind": "note",
+						"text": "Nest: with ½ cover or better, use Tactics for Sneak checks to stay unseen.",
+						"option": "nest"
+					},
+					{
+						"id": "lowLightVision",
+						"kind": "note",
+						"text": "Low-Light Vision: you ignore low light's vision penalties except at None.",
+						"option": "lowLightVision"
+					},
+					{
+						"id": "oneShot",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"weapon": {
+								"ranged": true,
+								"hands": 2
+							}
+						},
+						"option": "oneShot"
+					},
+					{
+						"id": "sprint",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "speed",
+						"value": 10,
+						"option": "sprint"
+					},
+					{
+						"id": "tunnelVision",
+						"kind": "note",
+						"text": "Tunnel Vision: ranged attacks with 2-handed firearms and hurled weapons ignore fatigue, attribute and stress damage.",
+						"option": "tunnelVision"
+					}
+				],
+				"options": [
+					{
+						"key": "nest",
+						"label": "Nest"
+					},
+					{
+						"key": "lowLightVision",
+						"label": "Low-Light Vision"
+					},
+					{
+						"key": "oneShot",
+						"label": "One Shot"
+					},
+					{
+						"key": "sprint",
+						"label": "Sprint"
+					},
+					{
+						"key": "tunnelVision",
+						"label": "Tunnel Vision"
+					}
+				]
 			},
 			{
 				"name": "Magic Touch",
-				"description": "<p>From Level 5, treat your base attack bonus as 1 higher both for qualifying for Ranged Combat feats and for ranged attacks with 2-handed firearms or hurled weapons. From Level 9, it counts as 2 higher for those ranged attacks.</p>"
+				"description": "<p>From Level 5, treat your base attack bonus as 1 higher both for qualifying for Ranged Combat feats and for ranged attacks with 2-handed firearms or hurled weapons. From Level 9, it counts as 2 higher for those ranged attacks.</p>",
+				"rules": [
+					{
+						"id": "attack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@numeral",
+						"when": {
+							"weapon": {
+								"ranged": true,
+								"hands": 2
+							}
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Your base attack bonus counts 1 higher for Ranged Combat feats' prerequisites."
+					}
+				]
 			},
 			{
 				"name": "Million Dollar Skill",
-				"description": "<p>At Level 10, once per round, when you attack a vulnerable opponent with a 2-handed firearm or hurled weapon, you may roll twice and keep the result you prefer.</p>"
+				"description": "<p>At Level 10, once per round, when you attack a vulnerable opponent with a 2-handed firearm or hurled weapon, you may roll twice and keep the result you prefer.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Once a round, against a vulnerable opponent, roll a 2-handed firearm's or hurled weapon's attack twice and keep either."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

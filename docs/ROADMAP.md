@@ -325,6 +325,13 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - Succeeding anyway up to class level + 20, Evasion against explosions, automatic natural 20s, sneak attack dice,
   Fortunes of War's DR, Armor Use, Master Key, Rugged, Brilliant and Perceptive.
 
+## M20: Expert class abilities (built; smoke-tested in Foundry)
+- The 18 expert classes' abilities written as data: every one of the 272 class abilities now carries its rules,
+  and the pack tests check them all.
+- Abilities that grant feats at their levels; Ferocious and Shoot First's doubled dice; damage boosts doubled by
+  their own rule; the expert classes' temporary feats counted.
+- NPCs' class ability quality applies the ability's written rules.
+
 ## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
 - Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
 - Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits

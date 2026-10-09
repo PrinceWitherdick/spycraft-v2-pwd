@@ -146,41 +146,140 @@
 		"abilities": [
 			{
 				"name": "Calculating",
-				"description": "<p>When you boost a check, saving throw or damage roll with 1 or more action dice, you may swap the result of the lowest single die for your Intelligence modifier. The swap happens before that die's result is otherwise modified.</p>"
+				"description": "<p>When you boost a check, saving throw or damage roll with 1 or more action dice, you may swap the result of the lowest single die for your Intelligence modifier. The swap happens before that die's result is otherwise modified.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "When you boost, you may swap the lowest die's result for your Int modifier."
+					}
+				]
 			},
 			{
 				"name": "Mental Leap",
-				"description": "<p>From Level 1, once each session, you may boost your Dexterity, Intelligence or Wisdom score by your starting action dice for 10 rounds (you may end it sooner as a free action during your Initiative Count). However it ends, you are then exhausted for twice as many rounds as the boost lasted. You gain a second use per session at Level 5 and a third at Level 9.</p>"
+				"description": "<p>From Level 1, once each session, you may boost your Dexterity, Intelligence or Wisdom score by your starting action dice for 10 rounds (you may end it sooner as a free action during your Initiative Count). However it ends, you are then exhausted for twice as many rounds as the boost lasted. You gain a second use per session at Level 5 and a third at Level 9.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Raise Dex, Int or Wis by your starting action dice for 10 rounds; then exhausted for twice as long."
+					},
+					{
+						"id": "mentalLeap",
+						"kind": "action",
+						"key": "mentalLeap",
+						"text": "Raise Dex, Int or Wis for 10 rounds",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Cunning Plan",
-				"description": "<p>From Level 2, as a free action once per scene, pick any 1 of your checks and lower its error range by your Intelligence modifier (minimum 0). From Level 7, you get 2 uses per scene.</p>"
+				"description": "<p>From Level 2, as a free action once per scene, pick any 1 of your checks and lower its error range by your Intelligence modifier (minimum 0). From Level 7, you get 2 uses per scene.</p>",
+				"rules": [
+					{
+						"id": "cunningPlan",
+						"kind": "action",
+						"key": "cunningPlan",
+						"text": "Lower a check's error range by your Int modifier",
+						"time": "free",
+						"uses": {
+							"per": "scene",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Renaissance Man",
-				"description": "<p>From Level 3, you may take on 1 temporary Basic Skill feat as a free action once per mission; it lasts until the mission ends. From Level 7, you get 2 uses per mission.</p>"
+				"description": "<p>From Level 3, you may take on 1 temporary Basic Skill feat as a free action once per mission; it lasts until the mission ends. From Level 7, you get 2 uses per mission.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "temporaryFeats",
+						"value": "@cell.uses"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A temporary Basic Skill feat in the Intel Phase, for the mission."
+					}
+				]
 			},
 			{
 				"name": "All According to Plan",
-				"description": "<p>From Level 4, you may make a skill check with Intelligence as its key attribute instead of its normal one. You can do this as many times per session as your starting action dice.</p>"
+				"description": "<p>From Level 4, you may make a skill check with Intelligence as its key attribute instead of its normal one. You can do this as many times per session as your starting action dice.</p>",
+				"rules": [
+					{
+						"id": "allAccordingToPlan",
+						"kind": "action",
+						"key": "allAccordingToPlan",
+						"text": "Make a skill check with Int as its key attribute",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Cross-Class Ability",
-				"description": "<p>At Levels 4 and 8, you gain 1 cross-class ability, chosen as described in the Pointman class.</p>"
+				"description": "<p>At Levels 4 and 8, you gain 1 cross-class ability, chosen as described in the Pointman class.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Pick a base class ability as the Pointman does (p41); add its effects by hand."
+					}
+				]
 			},
 			{
 				"name": "Evolved Mind",
-				"description": "<p>At Level 6, you gain 12 additional skill points, and all skills count as Schemer class skills for you.</p>"
+				"description": "<p>At Level 6, you gain 12 additional skill points, and all skills count as Schemer class skills for you.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "12 extra skill points (enter them as misc ranks), and every skill is a class skill."
+					}
+				]
 			},
 			{
 				"name": "Master Plan",
-				"description": "<p>From Level 8, as a free action once per mission, you may take bonus d4 action dice, as many as your Intelligence modifier. Dice still unspent when the current scene ends are lost.</p>"
+				"description": "<p>From Level 8, as a free action once per mission, you may take bonus d4 action dice, as many as your Intelligence modifier. Dice still unspent when the current scene ends are lost.</p>",
+				"rules": [
+					{
+						"id": "masterPlan",
+						"kind": "action",
+						"key": "masterPlan",
+						"text": "Take d4 action dice equal to your Int modifier for the scene",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "Hyperconscious",
-				"description": "<p>At Level 10, you gain 24 additional skill points. Also, when you take 10 with an Intelligence-based skill, the time required isn't doubled.</p>"
+				"description": "<p>At Level 10, you gain 24 additional skill points. Also, when you take 10 with an Intelligence-based skill, the time required isn't doubled.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "24 extra skill points (enter them as misc ranks); taking 10 with Int-based skills doesn't double the time."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

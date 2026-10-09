@@ -146,41 +146,140 @@
 		"abilities": [
 			{
 				"name": "CSI",
-				"description": "<p>This ability grants the Examiner skill mastery feats in turn: @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Examiner) at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Examiner) at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Examiner) at Level 9.</p>"
+				"description": "<p>This ability grants the Examiner skill mastery feats in turn: @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Examiner) at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Examiner) at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Examiner) at Level 9.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Advanced Skill Mastery",
+						"minLevel": 1
+					},
+					{
+						"type": "feat",
+						"text": "Grand Skill Mastery",
+						"minLevel": 5
+					},
+					{
+						"type": "feat",
+						"text": "Perfect Skill Mastery",
+						"minLevel": 9
+					}
+				],
+				"rules": [
+					{
+						"id": "choice",
+						"kind": "note",
+						"text": "Choose Examiner for each of these feats."
+					}
+				]
 			},
 			{
 				"name": "Keen",
-				"description": "<p>All of your Notice checks are active checks.</p>"
+				"description": "<p>All of your Notice checks are active checks.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "All your Notice checks are active checks."
+					}
+				]
 			},
 			{
 				"name": "Priority Request",
-				"description": "<p>At Level 2, when you request items from the Electronic or Resources gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Tradecraft or Vehicle gear tables.</p>"
+				"description": "<p>At Level 2, when you request items from the Electronic or Resources gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Tradecraft or Vehicle gear tables.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Request checks for Electronic and Resources gear add your class level again; from Level 7, Tradecraft and Vehicle gear too."
+					}
+				]
 			},
 			{
 				"name": "All the Right Questions",
-				"description": "<p>When making an Analysis, Investigation or Search check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 3, +1 error range cuts the time to 1/2 standard. At Level 7, you may instead take +2 error range to cut it to 1/4 standard.</p>"
+				"description": "<p>When making an Analysis, Investigation or Search check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 3, +1 error range cuts the time to 1/2 standard. At Level 7, you may instead take +2 error range to cut it to 1/4 standard.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Analysis, Investigation and Search checks may take more error range for less time: +1 for 1/2, +2 for 1/4, by stage."
+					}
+				]
 			},
 			{
 				"name": "Bright Idea",
-				"description": "<p>At Level 4, twice per session, when you make an Intelligence- or Wisdom-based skill check, you may roll twice and keep the result you prefer. At Level 8, you gain 2 more uses per session (4 in total).</p>"
+				"description": "<p>At Level 4, twice per session, when you make an Intelligence- or Wisdom-based skill check, you may roll twice and keep the result you prefer. At Level 8, you gain 2 more uses per session (4 in total).</p>",
+				"rules": [
+					{
+						"id": "brightIdea",
+						"kind": "action",
+						"key": "brightIdea",
+						"text": "Roll an Int- or Wis-based skill check twice and keep either",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Plan of Action",
-				"description": "<p>From Level 4, you may put a plan into action as a free action once per session. For the rest of the scene, activating an error suffered by you or a teammate requires 1 extra action die.</p>"
+				"description": "<p>From Level 4, you may put a plan into action as a free action once per session. For the rest of the scene, activating an error suffered by you or a teammate requires 1 extra action die.</p>",
+				"rules": [
+					{
+						"id": "planOfAction",
+						"kind": "action",
+						"key": "planOfAction",
+						"text": "For the scene, activating your team's errors costs 1 more die",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "All the Right Answers",
-				"description": "<p>From Level 6, a Complex Task keyed to Analysis, Investigation or Search starts with fewer Challenges for you: subtract your Wisdom modifier (minimum 1).</p>"
+				"description": "<p>From Level 6, a Complex Task keyed to Analysis, Investigation or Search starts with fewer Challenges for you: subtract your Wisdom modifier (minimum 1).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Complex Tasks keyed to Analysis, Investigation or Search start with your Wis modifier fewer Challenges (at least 1)."
+					}
+				]
 			},
 			{
 				"name": "Eye for Detail",
-				"description": "<p>At Level 8, whenever you make a Search check, you may roll twice and keep the result you prefer.</p>"
+				"description": "<p>At Level 8, whenever you make a Search check, you may roll twice and keep the result you prefer.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Roll Search checks twice and keep either."
+					}
+				]
 			},
 			{
 				"name": "Sum Up",
-				"description": "<p>At Level 10, once per mission, you may spend 1 hour to hold an extra Intel Phase. During it you may swap any or all of the gear choices you've made this mission; this only replaces gear you already have and never adds more. Abilities that apply during the Intel Phase work in this one too, even if you already used them in the mission's normal Intel Phase. This Intel Phase also counts as the start of a new session, which resets many abilities and all action dice.</p>"
+				"description": "<p>At Level 10, once per mission, you may spend 1 hour to hold an extra Intel Phase. During it you may swap any or all of the gear choices you've made this mission; this only replaces gear you already have and never adds more. Abilities that apply during the Intel Phase work in this one too, even if you already used them in the mission's normal Intel Phase. This Intel Phase also counts as the start of a new session, which resets many abilities and all action dice.</p>",
+				"rules": [
+					{
+						"id": "sumUp",
+						"kind": "action",
+						"key": "sumUp",
+						"text": "Hold an extra Intel Phase (1 hour): swap gear, and it starts a new session",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

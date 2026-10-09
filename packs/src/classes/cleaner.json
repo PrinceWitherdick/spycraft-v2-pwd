@@ -143,45 +143,157 @@
 		"abilities": [
 			{
 				"name": "Face in the Crowd",
-				"description": "<p>Notice and Search checks made to find you, or to uncover evidence that you were present, have their error range increased by half your class level (rounded up).</p>"
+				"description": "<p>Notice and Search checks made to find you, or to uncover evidence that you were present, have their error range increased by half your class level (rounded up).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Notice and Search checks to find you or your traces add half your class level (rounded up) to their error range."
+					}
+				]
 			},
 			{
 				"name": "Glib Explanation",
-				"description": "<p>Level 1 grants the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Hustler) feat and extends your @UUID[Compendium.spycraft-v2-pwd.feats.Item.59c7f732c89da3ab]{Hustler} feat to Intimidate checks. Level 5 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Hustler), and Level 9 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Hustler).</p>"
+				"description": "<p>Level 1 grants the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Hustler) feat and extends your @UUID[Compendium.spycraft-v2-pwd.feats.Item.59c7f732c89da3ab]{Hustler} feat to Intimidate checks. Level 5 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Hustler), and Level 9 adds @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Hustler).</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Advanced Skill Mastery",
+						"minLevel": 1
+					},
+					{
+						"type": "feat",
+						"text": "Grand Skill Mastery",
+						"minLevel": 5
+					},
+					{
+						"type": "feat",
+						"text": "Perfect Skill Mastery",
+						"minLevel": 9
+					}
+				],
+				"rules": [
+					{
+						"id": "choice",
+						"kind": "note",
+						"text": "Choose Hustler for each of these feats."
+					},
+					{
+						"id": "intimidate",
+						"kind": "note",
+						"text": "Your Hustler feat also covers Intimidate checks."
+					},
+					{
+						"id": "intimidateInsight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "intimidate"
+						}
+					}
+				]
 			},
 			{
 				"name": "Priority Request",
-				"description": "<p>At Level 2, when you request items from the Vehicle or Weapon gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Gadget or Tradecraft gear tables.</p>"
+				"description": "<p>At Level 2, when you request items from the Vehicle or Weapon gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Gadget or Tradecraft gear tables.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Request checks for Vehicle and Weapon gear add your class level again; from Level 7, Gadget and Tradecraft gear too."
+					}
+				]
 			},
 			{
 				"name": "Status Quo",
-				"description": "<p>At Level 3, once per mission, you may try to talk witnesses into dismissing what they saw. Target 1 special NPC, or a number of standard NPCs up to your career level; you must be speaking with them directly (in person, by phone or similar). Make a Manipulate (Int) check against a DC equal to the highest Wisdom score among the targets. The check has the Bribe, Crowd, Disposition and Language tags. On a success, the targets treat the event as ordinary and don't react to it for a number of days equal to your result minus the DC. On a critical success, they ignore the event completely, even when shown overwhelming evidence.</p><p>You gain 1 additional use per mission at each of Levels 5, 7 and 9.</p>"
+				"description": "<p>At Level 3, once per mission, you may try to talk witnesses into dismissing what they saw. Target 1 special NPC, or a number of standard NPCs up to your career level; you must be speaking with them directly (in person, by phone or similar). Make a Manipulate (Int) check against a DC equal to the highest Wisdom score among the targets. The check has the Bribe, Crowd, Disposition and Language tags. On a success, the targets treat the event as ordinary and don't react to it for a number of days equal to your result minus the DC. On a critical success, they ignore the event completely, even when shown overwhelming evidence.</p><p>You gain 1 additional use per mission at each of Levels 5, 7 and 9.</p>",
+				"rules": [
+					{
+						"id": "statusQuo",
+						"kind": "action",
+						"key": "statusQuo",
+						"text": "Talk witnesses into dismissing what they saw (Manipulate (Int) against their best Wis)",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Success: they shrug it off for days equal to your margin; a critical: they ignore it entirely."
+					}
+				]
 			},
 			{
 				"name": "Red Herrings",
-				"description": "<p>At Level 4, you may spend 1 full round tampering with a 5-ft. square. Skill checks made to examine that area or find physical clues in it have their DC increased by 15, and you may spend action dice to activate critical failures on those checks even when you aren't there.</p>"
+				"description": "<p>At Level 4, you may spend 1 full round tampering with a 5-ft. square. Skill checks made to examine that area or find physical clues in it have their DC increased by 15, and you may spend action dice to activate critical failures on those checks even when you aren't there.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A full round tampering with a 5-ft. square raises checks to examine it by 15, and you may activate their errors from afar."
+					}
+				]
 			},
 			{
 				"name": "Executioner",
-				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.3f05463fcd4d5d19]{Executioner} feat.</p>"
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.3f05463fcd4d5d19]{Executioner} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Executioner"
+					}
+				]
 			},
 			{
 				"name": "Cleaning Crew",
-				"description": "<p>At Level 6, you and each teammate within 30 ft. of you gain a synergy bonus with Blend checks equal to half your class level (rounded down).</p>"
+				"description": "<p>At Level 6, you and each teammate within 30 ft. of you gain a synergy bonus with Blend checks equal to half your class level (rounded down).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "You and teammates within 30 ft. gain synergy with Blend equal to half your class level."
+					}
+				]
 			},
 			{
 				"name": "Must Complete the Mission",
-				"description": "<p>At Level 8, an injury that would normally leave you stunned leaves you nauseated instead. You also stay conscious at 0 or fewer wound points, though you still lose wound points while unstabilized and die at –10 wound points as normal.</p>"
+				"description": "<p>At Level 8, an injury that would normally leave you stunned leaves you nauseated instead. You also stay conscious at 0 or fewer wound points, though you still lose wound points while unstabilized and die at –10 wound points as normal.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Injuries that would stun you nauseate you instead, and you stay conscious at 0 wounds or less (dying at −10 as usual)."
+					}
+				]
 			},
 			{
 				"name": "Merciless",
-				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.951a15371c291cc9]{Merciless} feat.</p>"
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.951a15371c291cc9]{Merciless} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Merciless"
+					}
+				]
 			},
 			{
 				"name": "Fatal Attack",
-				"description": "<p>At Level 10, when attacking a vulnerable opponent you may spend 1 action die to make a fatal Standard Attack. If the target loses at least 1 vitality or wound point after damage reduction, they must immediately make a Fortitude save (DC 10 + the damage dealt) or be reduced to –9 wound points.</p>"
+				"description": "<p>At Level 10, when attacking a vulnerable opponent you may spend 1 action die to make a fatal Standard Attack. If the target loses at least 1 vitality or wound point after damage reduction, they must immediately make a Fortitude save (DC 10 + the damage dealt) or be reduced to –9 wound points.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Against a vulnerable opponent, spend 1 action die on a Standard Attack: if it costs them vitality or wounds, a Fortitude save (DC 10 + the damage) or they drop to −9 wounds."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

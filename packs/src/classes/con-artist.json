@@ -143,45 +143,166 @@
 		"abilities": [
 			{
 				"name": "Short Con",
-				"description": "<p>When you make an Impress, Intimidate or Manipulate check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 1, +1 error range cuts the time to 1/2 standard. At Level 5, you may instead take +2 error range to cut it to 1/4 standard. At Level 9, you may instead take +3 error range to cut it to 1/10 standard.</p>"
+				"description": "<p>When you make an Impress, Intimidate or Manipulate check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 1, +1 error range cuts the time to 1/2 standard. At Level 5, you may instead take +2 error range to cut it to 1/4 standard. At Level 9, you may instead take +3 error range to cut it to 1/10 standard.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Impress, Intimidate and Manipulate checks may take more error range for less time: +1 for 1/2, +2 for 1/4, +3 for 1/10, by stage."
+					}
+				]
 			},
 			{
 				"name": "Two-Faced",
-				"description": "<p>All of your Bluff checks are active checks.</p>"
+				"description": "<p>All of your Bluff checks are active checks.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "All your Bluff checks are active checks."
+					}
+				]
 			},
 			{
 				"name": "A Sucker Born Every Minute",
-				"description": "<p>From Level 2, once you target a person with the @UUID[Compendium.spycraft-v2-pwd.feats.Item.ca92a4bcc109fb1d]{Mark} feat, your Bluff and Manipulate checks against them have a 1 lower error range until the mission ends. From Level 7, those checks against that person also get a 1 higher threat range for the rest of the mission.</p>"
+				"description": "<p>From Level 2, once you target a person with the @UUID[Compendium.spycraft-v2-pwd.feats.Item.ca92a4bcc109fb1d]{Mark} feat, your Bluff and Manipulate checks against them have a 1 lower error range until the mission ends. From Level 7, those checks against that person also get a 1 higher threat range for the rest of the mission.</p>",
+				"rules": [
+					{
+						"id": "error",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -1,
+						"when": {
+							"skill": [
+								"bluff",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "Against someone you've Marked"
+					},
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"skill": [
+								"bluff",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "Against someone you've Marked",
+						"minStage": 2
+					}
+				]
 			},
 			{
 				"name": "No Hard Feelings",
-				"description": "<p>At Level 3, whenever a character's disposition toward you worsens, the shift is 1 grade smaller. At Level 7, no worsening of a character's disposition toward you is permanent: every negative disposition shift is undone at the end of each mission.</p>"
+				"description": "<p>At Level 3, whenever a character's disposition toward you worsens, the shift is 1 grade smaller. At Level 7, no worsening of a character's disposition toward you is permanent: every negative disposition shift is undone at the end of each mission.</p>",
+				"rules": [
+					{
+						"id": "smaller",
+						"kind": "note",
+						"text": "Worsening dispositions toward you shift 1 grade less."
+					},
+					{
+						"id": "undone",
+						"kind": "note",
+						"text": "No worsening is permanent: each is undone at the mission's end.",
+						"minLevel": 7
+					}
+				]
 			},
 			{
 				"name": "Cool Customer",
-				"description": "<p>From Level 4, once per session, when a scene begins you may put the mellow campaign quality into effect for that scene. If mellow already applies, stress damage is instead cut to 1/4 standard (rounded down, minimum 1).</p><p>From Level 8, the scene where you use this ability is also treated as a standard scene, and nothing can convert it into a dramatic scene.</p>"
+				"description": "<p>From Level 4, once per session, when a scene begins you may put the mellow campaign quality into effect for that scene. If mellow already applies, stress damage is instead cut to 1/4 standard (rounded down, minimum 1).</p><p>From Level 8, the scene where you use this ability is also treated as a standard scene, and nothing can convert it into a dramatic scene.</p>",
+				"rules": [
+					{
+						"id": "coolCustomer",
+						"kind": "action",
+						"key": "coolCustomer",
+						"text": "Make this scene mellow (stress at 1/4 if it already is); from Level 8, it's a standard scene",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "Shill",
-				"description": "<p>From Level 4, when a cooperative Charisma-based skill check you take part in succeeds (whether you are a helper or the leader), activating a critical success with it costs 1 fewer action die (minimum 0). Uses per session: equal to your starting action dice.</p>"
+				"description": "<p>From Level 4, when a cooperative Charisma-based skill check you take part in succeeds (whether you are a helper or the leader), activating a critical success with it costs 1 fewer action die (minimum 0). Uses per session: equal to your starting action dice.</p>",
+				"rules": [
+					{
+						"id": "shill",
+						"kind": "action",
+						"key": "shill",
+						"text": "A cooperative Cha-based success's critical costs 1 die less",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Bait and Switch",
-				"description": "<p>From Level 5, you gain 1 bonus d4 action die each time an opponent's Investigation or Sense Motive check against you succeeds; the die disappears if you haven't spent it by the end of the scene.</p><p>From Level 9, that opponent also takes a –2 insight penalty with every attack and skill check against you for the rest of the scene.</p>"
+				"description": "<p>From Level 5, you gain 1 bonus d4 action die each time an opponent's Investigation or Sense Motive check against you succeeds; the die disappears if you haven't spent it by the end of the scene.</p><p>From Level 9, that opponent also takes a –2 insight penalty with every attack and skill check against you for the rest of the scene.</p>",
+				"rules": [
+					{
+						"id": "die",
+						"kind": "note",
+						"text": "An opponent's successful Investigation or Sense Motive against you gives you a d4 action die for the scene."
+					},
+					{
+						"id": "penalty",
+						"kind": "note",
+						"text": "That opponent also takes −2 insight on attacks and checks against you for the scene.",
+						"minLevel": 9
+					}
+				]
 			},
 			{
 				"name": "Shortest Way to the Heart",
-				"description": "<p>At Level 6, during a seduction, before Strategies are chosen in each Conflict round, you may force your opponent to choose a different Strategy from the one they chose last round, unless they have no other Strategy available. When you do this, you must also choose a different Strategy from your own choice last round.</p>"
+				"description": "<p>At Level 6, during a seduction, before Strategies are chosen in each Conflict round, you may force your opponent to choose a different Strategy from the one they chose last round, unless they have no other Strategy available. When you do this, you must also choose a different Strategy from your own choice last round.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In a seduction, make your opponent pick a different Strategy from last round (and pick a different one yourself)."
+					}
+				]
 			},
 			{
 				"name": "Long Con",
-				"description": "<p>From Level 8, whenever a Complex Task or Dramatic Conflict calls on you for a Charisma-based skill check, you may declare the result to be the check's DC + 1 (such a result is never an error or a threat). Against a target you have already seduced, you also reduce the starting Lead or the number of Challenges by your Wisdom bonus (minimum 1). In each Task or Conflict, the number of uses you get equals your Charisma modifier (minimum 1).</p>"
+				"description": "<p>From Level 8, whenever a Complex Task or Dramatic Conflict calls on you for a Charisma-based skill check, you may declare the result to be the check's DC + 1 (such a result is never an error or a threat). Against a target you have already seduced, you also reduce the starting Lead or the number of Challenges by your Wisdom bonus (minimum 1). In each Task or Conflict, the number of uses you get equals your Charisma modifier (minimum 1).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In a Complex Task or Conflict, a Cha-based check may be declared DC + 1 (no error or threat), as many times as your Cha modifier; a seduced target's Lead or Challenges drop by your Wis bonus."
+					}
+				]
 			},
 			{
 				"name": "100 Moves Ahead",
-				"description": "<p>At Level 10, whenever an opponent targets you with an Investigation or Sense Motive check, their threat range decreases by 2 and the check becomes passive. If the check fails, you decide what it reveals about you and your activities, if anything, and none of it has to be true. This works even when you don't know you're being targeted.</p>"
+				"description": "<p>At Level 10, whenever an opponent targets you with an Investigation or Sense Motive check, their threat range decreases by 2 and the check becomes passive. If the check fails, you decide what it reveals about you and your activities, if anything, and none of it has to be true. This works even when you don't know you're being targeted.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Investigation and Sense Motive against you threaten on 2 less and are passive; if they fail, you decide what they learn."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

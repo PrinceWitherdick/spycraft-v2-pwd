@@ -146,45 +146,169 @@
 		"abilities": [
 			{
 				"name": "Statesman",
-				"description": "<p>Starting at Level 1, your @UUID[Compendium.spycraft-v2-pwd.feats.Item.1e449a037f7c2ed6]{Diplomat} feat covers Profession checks as well. You also collect the Skill Mastery feats for Diplomat as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Diplomat) at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Diplomat) at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Diplomat) at Level 9.</p>"
+				"description": "<p>Starting at Level 1, your @UUID[Compendium.spycraft-v2-pwd.feats.Item.1e449a037f7c2ed6]{Diplomat} feat covers Profession checks as well. You also collect the Skill Mastery feats for Diplomat as you advance: @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Diplomat) at Level 1, @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Diplomat) at Level 5 and @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Diplomat) at Level 9.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Advanced Skill Mastery",
+						"minLevel": 1
+					},
+					{
+						"type": "feat",
+						"text": "Grand Skill Mastery",
+						"minLevel": 5
+					},
+					{
+						"type": "feat",
+						"text": "Perfect Skill Mastery",
+						"minLevel": 9
+					}
+				],
+				"rules": [
+					{
+						"id": "choice",
+						"kind": "note",
+						"text": "Choose Diplomat for each of these feats."
+					},
+					{
+						"id": "profession",
+						"kind": "note",
+						"text": "Your Diplomat feat also covers Profession checks."
+					},
+					{
+						"id": "professionInsight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "profession"
+						}
+					}
+				]
 			},
 			{
 				"name": "Halls of Power",
-				"description": "<p>Each action die you spend to attempt a Request check is also rolled, and the roll is added to that check's result.</p>"
+				"description": "<p>Each action die you spend to attempt a Request check is also rolled, and the roll is added to that check's result.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Action dice you spend on a Request check are also rolled and added to it."
+					}
+				]
 			},
 			{
 				"name": "Political Favors",
-				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.1b4a22405c9fff83]{Political Favors} feat.</p>"
+				"description": "<p>At Level 2, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.1b4a22405c9fff83]{Political Favors} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Political Favors"
+					}
+				]
 			},
 			{
 				"name": "War Chest",
-				"description": "<p>Starting at Level 3, you can tap deep financial backing during the Intel Phase: spend and roll action dice (no more than your Charisma modifier) and receive cash equal to $500 × the total. From Level 7, whenever you do this, every teammate also receives that same sum.</p>"
+				"description": "<p>Starting at Level 3, you can tap deep financial backing during the Intel Phase: spend and roll action dice (no more than your Charisma modifier) and receive cash equal to $500 × the total. From Level 7, whenever you do this, every teammate also receives that same sum.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In the Intel Phase, spend and roll up to your Cha modifier in action dice for $500 × the total (each teammate too from Level 7)."
+					}
+				]
 			},
 			{
 				"name": "Behind Closed Doors",
-				"description": "<p>From Level 4, on an opposed Charisma-based skill check you may widen both your error range and your threat range by 3; a success on that check completes 2 Challenges rather than 1. In a Dramatic Conflict, you may likewise add 3 to your error range on a Charisma-based skill check, and a success then earns 1 extra Advantage.</p>"
+				"description": "<p>From Level 4, on an opposed Charisma-based skill check you may widen both your error range and your threat range by 3; a success on that check completes 2 Challenges rather than 1. In a Dramatic Conflict, you may likewise add 3 to your error range on a Charisma-based skill check, and a success then earns 1 extra Advantage.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "On an opposed Cha-based check, take +3 error and threat range: a success counts 2 Challenges, or 1 more Advantage in a Conflict."
+					}
+				]
 			},
 			{
 				"name": "No Hard Feelings",
-				"description": "<p>At Level 4, whenever a character's disposition toward you worsens, the shift is reduced by 1 grade. At Level 8, no character's disposition toward you can worsen permanently: every negative disposition shift toward you is reversed at the end of each mission.</p>"
+				"description": "<p>At Level 4, whenever a character's disposition toward you worsens, the shift is reduced by 1 grade. At Level 8, no character's disposition toward you can worsen permanently: every negative disposition shift toward you is reversed at the end of each mission.</p>",
+				"rules": [
+					{
+						"id": "smaller",
+						"kind": "note",
+						"text": "Worsening dispositions toward you shift 1 grade less."
+					},
+					{
+						"id": "undone",
+						"kind": "note",
+						"text": "No worsening is permanent: each is undone at the mission's end.",
+						"minLevel": 8
+					}
+				]
 			},
 			{
 				"name": "Security Detail",
-				"description": "<p>From Level 6, the Intel Phase provides you with Tier II bodyguards, numbering your Charisma modifier + 2. They're Supportive toward you and Friendly toward your teammates. Unless told otherwise they keep within 30 ft. of you, rush to your defense at the first hint of danger and use any force needed to keep you safe.</p><p>Should you dismiss the detail, or should every member be killed or captured, a Request check brings in a replacement (DC 15, +10 for each replacement already summoned this mission). If it succeeds, an identical group arrives 2d6 hours later.</p>"
+				"description": "<p>From Level 6, the Intel Phase provides you with Tier II bodyguards, numbering your Charisma modifier + 2. They're Supportive toward you and Friendly toward your teammates. Unless told otherwise they keep within 30 ft. of you, rush to your defense at the first hint of danger and use any force needed to keep you safe.</p><p>Should you dismiss the detail, or should every member be killed or captured, a Request check brings in a replacement (DC 15, +10 for each replacement already summoned this mission). If it succeeds, an identical group arrives 2d6 hours later.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Tier II bodyguards (Cha modifier + 2) each Intel Phase, Supportive, within 30 ft.; a Request check (DC 15, +10 each time) replaces them."
+					}
+				]
 			},
 			{
 				"name": "Political Immunity",
-				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.22abafcdeb17dd6b]{Political Immunity} feat.</p>"
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.22abafcdeb17dd6b]{Political Immunity} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Political Immunity"
+					}
+				]
 			},
 			{
 				"name": "Diplomatic Solution",
-				"description": "<p>From Level 8, once per scene, you may pick out standard NPCs (up to your career level × your Charisma modifier) and spend a full action on an Impress check against the group, with a DC of 10 + the best Will save among them. If it succeeds, twice your margin of success in targets immediately cease all hostility toward you, your teammates and each other. For minutes equal to your class level they start nothing new against those characters, provided you keep talking calmly and nobody threatens them or acts hostile toward them (drawing or raising a weapon counts).</p><p>Calming every opponent in a combat ends that combat, though a fresh one can start after the effect lapses. Attacking a calmed target, whether you or a teammate does it, gives your team a standard surprise round, but you lose any chance of using this ability on that target again.</p><p>You can use this ability as many times per session as your starting action dice.</p>"
+				"description": "<p>From Level 8, once per scene, you may pick out standard NPCs (up to your career level × your Charisma modifier) and spend a full action on an Impress check against the group, with a DC of 10 + the best Will save among them. If it succeeds, twice your margin of success in targets immediately cease all hostility toward you, your teammates and each other. For minutes equal to your class level they start nothing new against those characters, provided you keep talking calmly and nobody threatens them or acts hostile toward them (drawing or raising a weapon counts).</p><p>Calming every opponent in a combat ends that combat, though a fresh one can start after the effect lapses. Attacking a calmed target, whether you or a teammate does it, gives your team a standard surprise round, but you lose any chance of using this ability on that target again.</p><p>You can use this ability as many times per session as your starting action dice.</p>",
+				"rules": [
+					{
+						"id": "diplomaticSolution",
+						"kind": "action",
+						"key": "diplomaticSolution",
+						"text": "Calm a group of standard NPCs with an Impress check (DC 10 + their best Will)",
+						"time": "full",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Executive Decision",
-				"description": "<p>From Level 10, one of your Resource gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Resource mission gear picks.</p><p>Also, once per mission, any 1 Request check that your Faction or freelance network could fulfill succeeds automatically. It costs no action dice and ignores mission Caliber.</p>"
+				"description": "<p>From Level 10, one of your Resource gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Resource mission gear picks.</p><p>Also, once per mission, any 1 Request check that your Faction or freelance network could fulfill succeeds automatically. It costs no action dice and ignores mission Caliber.</p>",
+				"rules": [
+					{
+						"id": "executiveDecision",
+						"kind": "action",
+						"key": "executiveDecision",
+						"text": "A Request check your network could fill succeeds, no dice, any Caliber",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						}
+					},
+					{
+						"id": "pick",
+						"kind": "note",
+						"text": "1 Resource pick as if the Caliber were 1 higher; at Caliber V, extra upgrades."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

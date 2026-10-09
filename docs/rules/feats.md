@@ -146,3 +146,10 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Fight On, Networks and Crash Course choose anew each time they're gained: a feat counts toward the
   allowance, and 2 proficiencies or 2 Drive focuses go to their pools.
 - One in a Million's skill check and attack share one use a session; its Fortitude save is left to the table.
+- An ability that grants a skill mastery "(Hustler)" grants the plain feat; choosing the Basic Skill feat is the
+  player's, as for any mastery. Glib Explanation's and Statesman's extension of the Basic Skill feat to another
+  skill is a +2 insight bonus with it.
+- The expert classes' temporary feats (SWAT, Art of War, Outrider, Any Time, Any Place, Renaissance Man) count
+  toward the temporary feat allowance as Smooth Operator and Black Hat do.
+- An NPC's class ability works at the stage its quality names (Evasion II), and its Threat Level stands in for
+  the class level in formulas (All Over the World's class level + 20).

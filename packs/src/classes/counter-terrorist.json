@@ -143,49 +143,181 @@
 		"abilities": [
 			{
 				"name": "Crowd Control",
-				"description": "<p>From Level 1, you may spend a full action shouting orders at non-combatant standard NPCs who can see or hear you, up to 10 × your Charisma score of them. The orders must be clear and brief, must not involve any attack actions, and must be something that can be done in 1 round; the whole crowd gets a single set of orders (you can't split it into groups with different orders). When all of this holds, the NPCs follow the orders during the next round. If 2 or more characters use this ability on the same NPCs with conflicting orders, all of those uses are spent and cancel each other out.</p><p>Uses per session: equal to your starting action dice.</p>"
+				"description": "<p>From Level 1, you may spend a full action shouting orders at non-combatant standard NPCs who can see or hear you, up to 10 × your Charisma score of them. The orders must be clear and brief, must not involve any attack actions, and must be something that can be done in 1 round; the whole crowd gets a single set of orders (you can't split it into groups with different orders). When all of this holds, the NPCs follow the orders during the next round. If 2 or more characters use this ability on the same NPCs with conflicting orders, all of those uses are spent and cancel each other out.</p><p>Uses per session: equal to your starting action dice.</p>",
+				"rules": [
+					{
+						"id": "crowdControl",
+						"kind": "action",
+						"key": "crowdControl",
+						"text": "Shout orders a non-combatant crowd follows next round (a full action)",
+						"time": "full",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Shoot First",
-				"description": "<p>During the surprise round or the first standard round of any combat, whenever you spend 1 action die to boost an attack check, skill check, damage roll or save, you roll 2 dice instead of 1 and add both results (e.g. 1d6 becomes 2d6).</p>"
+				"description": "<p>During the surprise round or the first standard round of any combat, whenever you spend 1 action die to boost an attack check, skill check, damage roll or save, you roll 2 dice instead of 1 and add both results (e.g. 1d6 becomes 2d6).</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"firstRound": true
+						}
+					}
+				]
 			},
 			{
 				"name": "Precision Takedown",
-				"description": "<p>At Level 2, against your attacks, each opponent with less than total personal or scenery cover counts as having 1 grade less cover (e.g. 3/4 cover counts as 1/2). At Level 7, the reduction becomes 2 grades (e.g. 3/4 cover counts as 1/4).</p>"
+				"description": "<p>At Level 2, against your attacks, each opponent with less than total personal or scenery cover counts as having 1 grade less cover (e.g. 3/4 cover counts as 1/2). At Level 7, the reduction becomes 2 grades (e.g. 3/4 cover counts as 1/4).</p>",
+				"rules": [
+					{
+						"id": "cover",
+						"kind": "effect",
+						"key": "coverStep",
+						"value": "@numeral"
+					}
+				]
 			},
 			{
 				"name": "CQB Mastery",
-				"description": "<p>At Level 3, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.b932eae059970b7c]{CQB Mastery} feat.</p>"
+				"description": "<p>At Level 3, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.b932eae059970b7c]{CQB Mastery} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "CQB Mastery"
+					}
+				]
 			},
 			{
 				"name": "Armor Use",
-				"description": "<p>At Level 4, while wearing armor you gain +1 Defense and your armor check penalty decreases by 1 (minimum 0). You also receive 1 piece of Caliber I armor free as part of your mission gear during each mission's Intel Phase.</p><p>At Level 8, the Defense bonus rises to +2 and the free armor may be of Caliber I or II.</p>"
+				"description": "<p>At Level 4, while wearing armor you gain +1 Defense and your armor check penalty decreases by 1 (minimum 0). You also receive 1 piece of Caliber I armor free as part of your mission gear during each mission's Intel Phase.</p><p>At Level 8, the Defense bonus rises to +2 and the free armor may be of Caliber I or II.</p>",
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@numeral",
+						"when": {
+							"armor": [
+								"P",
+								"M",
+								"F"
+							]
+						}
+					},
+					{
+						"id": "acp",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "armorAcp",
+						"value": 1,
+						"when": {
+							"armor": [
+								"P",
+								"M",
+								"F"
+							]
+						}
+					},
+					{
+						"id": "gear",
+						"kind": "note",
+						"text": "A free piece of armor in each Intel Phase, of a Caliber up to the stage."
+					}
+				]
 			},
 			{
 				"name": "Safe Attack",
-				"description": "<p>At Level 4, an opponent must spend 2 extra action dice to make one of your attacks hit anyone other than your intended target. Also, when you attack someone who is using a human shield for cover, the Defense bonus from the human shield is halved (rounded down).</p>"
+				"description": "<p>At Level 4, an opponent must spend 2 extra action dice to make one of your attacks hit anyone other than your intended target. Also, when you attack someone who is using a human shield for cover, the Defense bonus from the human shield is halved (rounded down).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Opponents pay 2 more action dice to make your attack hit someone else; a human shield's Defense bonus is halved against you."
+					}
+				]
 			},
 			{
 				"name": "SWAT",
-				"description": "<p>From Level 5, once per mission, you pick 1 temporary covert feat during the Intel Phase; it lasts until the mission ends. From Level 9, you pick 2 such feats instead.</p>"
+				"description": "<p>From Level 5, once per mission, you pick 1 temporary covert feat during the Intel Phase; it lasts until the mission ends. From Level 9, you pick 2 such feats instead.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "temporaryFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A temporary Covert feat in the Intel Phase, for the mission."
+					}
+				]
 			},
 			{
 				"name": "Hostile Negotiator",
-				"description": "<p>From Level 6, your Intimidate skill bonus can replace your normal skill bonus on Manipulate or Networking checks, as long as the target's disposition toward you is Neutral or worse.</p>"
+				"description": "<p>From Level 6, your Intimidate skill bonus can replace your normal skill bonus on Manipulate or Networking checks, as long as the target's disposition toward you is Neutral or worse.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Against a Neutral or worse target, your Intimidate bonus may stand in for Manipulate or Networking."
+					}
+				]
 			},
 			{
 				"name": "CQB Supremacy",
-				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.250b0eda64aeb1c3]{CQB Supremacy} feat.</p>"
+				"description": "<p>At Level 7, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.250b0eda64aeb1c3]{CQB Supremacy} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "CQB Supremacy"
+					}
+				]
 			},
 			{
 				"name": "Tactical Commander",
-				"description": "<p>From Level 8, once in each combat, you can lead a Joint Action with as many teammates as you like, and no Tactics check is needed.</p>"
+				"description": "<p>From Level 8, once in each combat, you can lead a Joint Action with as many teammates as you like, and no Tactics check is needed.</p>",
+				"rules": [
+					{
+						"id": "tacticalCommander",
+						"kind": "action",
+						"key": "tacticalCommander",
+						"text": "Lead a Joint Action with any number of teammates, no Tactics check",
+						"time": "free",
+						"uses": {
+							"per": "combat",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "First Strike",
-				"description": "<p>At Level 10, once per combat, at the start of any round in which you could normally act, you may take your 1 full action or 2 half actions before any other character acts and before anything else happens that round. Roll twice and keep the result you prefer for each attack and skill check you make during these actions. None of these checks can end an opponent's flat-footed condition or trigger a Ready action. You can't act again for the rest of that round.</p><p>If several characters use this ability in the same round, they act from highest to lowest Initiative Count, breaking ties by Initiative bonus and then Dexterity.</p>"
+				"description": "<p>At Level 10, once per combat, at the start of any round in which you could normally act, you may take your 1 full action or 2 half actions before any other character acts and before anything else happens that round. Roll twice and keep the result you prefer for each attack and skill check you make during these actions. None of these checks can end an opponent's flat-footed condition or trigger a Ready action. You can't act again for the rest of that round.</p><p>If several characters use this ability in the same round, they act from highest to lowest Initiative Count, breaking ties by Initiative bonus and then Dexterity.</p>",
+				"rules": [
+					{
+						"id": "firstStrike",
+						"kind": "action",
+						"key": "firstStrike",
+						"text": "Act first this round, rolling attacks and checks twice",
+						"time": "free",
+						"uses": {
+							"per": "combat",
+							"max": 1
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

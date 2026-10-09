@@ -143,37 +143,143 @@
 		"abilities": [
 			{
 				"name": "Protect the Package",
-				"description": "<p>From Level 1, once per session, you may name 1 other character or animal, or 1 item of Medium size or smaller, as your cargo. While a character or animal cargo is within 15 ft. of you, its Initiative Count and Reflex save (measured before cover and other effects) can't be lower than yours; whichever is lower rises to match yours. From Level 5, any cover identity you receive comes with a matching one for your cargo (or false shipping papers) that has the same game effect; the cargo loses it if your own cover identity is blown or you name a new cargo. From Level 9, your cargo's Defense (before cover and other effects) also rises to match yours while it's within 15 ft. of you.</p>"
+				"description": "<p>From Level 1, once per session, you may name 1 other character or animal, or 1 item of Medium size or smaller, as your cargo. While a character or animal cargo is within 15 ft. of you, its Initiative Count and Reflex save (measured before cover and other effects) can't be lower than yours; whichever is lower rises to match yours. From Level 5, any cover identity you receive comes with a matching one for your cargo (or false shipping papers) that has the same game effect; the cargo loses it if your own cover identity is blown or you name a new cargo. From Level 9, your cargo's Defense (before cover and other effects) also rises to match yours while it's within 15 ft. of you.</p>",
+				"rules": [
+					{
+						"id": "protectThePackage",
+						"kind": "action",
+						"key": "protectThePackage",
+						"text": "Name your cargo: within 15 ft., its Initiative and Reflex match yours if lower",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					},
+					{
+						"id": "cover",
+						"kind": "note",
+						"text": "Your cover identities come with matching ones for it.",
+						"minLevel": 5
+					},
+					{
+						"id": "defense",
+						"kind": "note",
+						"text": "Its Defense matches yours too.",
+						"minLevel": 9
+					}
+				]
 			},
 			{
 				"name": "Watchful",
-				"description": "<p>When you boost your Defense by spending 1 action die, roll that die too; you may add the roll to your Initiative Count.</p>"
+				"description": "<p>When you boost your Defense by spending 1 action die, roll that die too; you may add the roll to your Initiative Count.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "When a die boosts your Defense, roll it too: you may add it to your Initiative Count."
+					}
+				]
 			},
 			{
 				"name": "Take the Hit",
-				"description": "<p>From Level 2, if a melee or unarmed attack hits an adjacent character, animal, or item of Medium size or smaller, you may attempt a Reflex save (DC 1/2 the attack check result, rounded up); success means you trade places with the target and take the hit yourself. From Level 7, you can also do this against ranged attacks, but the save DC is the full attack check result.</p>"
+				"description": "<p>From Level 2, if a melee or unarmed attack hits an adjacent character, animal, or item of Medium size or smaller, you may attempt a Reflex save (DC 1/2 the attack check result, rounded up); success means you trade places with the target and take the hit yourself. From Level 7, you can also do this against ranged attacks, but the save DC is the full attack check result.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A Reflex save (DC half the attack result) lets you swap places with an adjacent target of a melee or unarmed hit; at the second stage, ranged too (DC the full result)."
+					}
+				]
 			},
 			{
 				"name": "You Better Think Again",
-				"description": "<p>From Level 3, you add 1/2 your class level (rounded up) to Resolve checks in a Stand Off while your cargo is within 15 ft. of you. From Level 7, if someone attacks your cargo while it's within 15 ft. of you, you may respond with a Stand Off action against the attacker as a free action at no action die cost; this cancels the attack.</p>"
+				"description": "<p>From Level 3, you add 1/2 your class level (rounded up) to Resolve checks in a Stand Off while your cargo is within 15 ft. of you. From Level 7, if someone attacks your cargo while it's within 15 ft. of you, you may respond with a Stand Off action against the attacker as a free action at no action die cost; this cancels the attack.</p>",
+				"rules": [
+					{
+						"id": "standOff",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": "ceil(@classLevel / 2)",
+						"when": {
+							"skill": "resolve",
+							"ask": true
+						},
+						"text": "A Stand Off with your cargo within 15 ft."
+					},
+					{
+						"id": "free",
+						"kind": "note",
+						"text": "An attack on your cargo may be answered with a free Stand Off, no die, which cancels it.",
+						"minLevel": 7
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>You pick up 1 extra Basic Combat or Chase feat at Level 4 and another at Level 8.</p>"
+				"description": "<p>You pick up 1 extra Basic Combat or Chase feat at Level 4 and another at Level 8.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Combat or Chase feat."
+					}
+				]
 			},
 			{
 				"name": "The Getaway",
-				"description": "<p>From Level 4, once per session, when you're the Prey in a chase Conflict, the \"That's Impossible!\" Strategy is open to you, and winning a Conflict round with it earns 2 additional Advantages. From Level 8, you get 2 uses per session, and a win with that Strategy earns 3 additional Advantages in total.</p>"
+				"description": "<p>From Level 4, once per session, when you're the Prey in a chase Conflict, the \"That's Impossible!\" Strategy is open to you, and winning a Conflict round with it earns 2 additional Advantages. From Level 8, you get 2 uses per session, and a win with that Strategy earns 3 additional Advantages in total.</p>",
+				"rules": [
+					{
+						"id": "getaway",
+						"kind": "action",
+						"key": "getaway",
+						"text": "As a chase's Prey, That's Impossible! is open to you, its wins earning 2 more Advantages (3 at Level 8)",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			},
 			{
 				"name": "Evasion",
-				"description": "<p>At Level 6, when you aren't flat-footed and an attack or event (such as an explosion or grenade attack) allows a Reflex save to reduce its damage, a successful save means you suffer no damage at all.</p>"
+				"description": "<p>At Level 6, when you aren't flat-footed and an attack or event (such as an explosion or grenade attack) allows a Reflex save to reduce its damage, a successful save means you suffer no damage at all.</p>",
+				"rules": [
+					{
+						"id": "evasion",
+						"kind": "effect",
+						"key": "evasion",
+						"value": 1
+					}
+				]
 			},
 			{
 				"name": "The Switcheroo",
-				"description": "<p>At Level 10, once per session, if your cargo is stolen, kidnapped, destroyed, killed or otherwise taken from you or eliminated without your consent, you may reveal that you had already swapped it for a convincing decoy (a forgery, duplicate, mannequin or disguised NPC, as appropriate). A successful Analysis (Wis) check (DC 15) exposes the decoy, but no sooner than 1 minute after you use this ability. Afterward, you must spend 1 hour retrieving the real cargo from where you hid it.</p>"
+				"description": "<p>At Level 10, once per session, if your cargo is stolen, kidnapped, destroyed, killed or otherwise taken from you or eliminated without your consent, you may reveal that you had already swapped it for a convincing decoy (a forgery, duplicate, mannequin or disguised NPC, as appropriate). A successful Analysis (Wis) check (DC 15) exposes the decoy, but no sooner than 1 minute after you use this ability. Afterward, you must spend 1 hour retrieving the real cargo from where you hid it.</p>",
+				"rules": [
+					{
+						"id": "switcheroo",
+						"kind": "action",
+						"key": "switcheroo",
+						"text": "Reveal your lost cargo was a decoy",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

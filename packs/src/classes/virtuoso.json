@@ -143,37 +143,678 @@
 		"abilities": [
 			{
 				"name": "Field of Expertise",
-				"description": "<p>At Level 1, choose 1 skill in which you have at least 6 ranks as your key skill; it is always a class skill for you. For a focus skill, pick 1 focus when you gain this ability, and key skill effects apply to that focus only. Every class level, starting with Level 1, also grants 1 extra skill point that must buy ranks in your key skill.</p><p>You also gain the virtual Basic Skill feat Field of Expertise. It grants a +2 insight bonus on all checks with your key skill and with 1 related Profession focus of your choice, and lets you set your threat range with your key skill to 19–20.</p><p>At Level 3, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Field of Expertise). At Level 5, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Field of Expertise). At Level 7, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.492ecd8ed96cfdd8]{False Start} (Field of Expertise). At Level 9, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Field of Expertise).</p>"
+				"description": "<p>At Level 1, choose 1 skill in which you have at least 6 ranks as your key skill; it is always a class skill for you. For a focus skill, pick 1 focus when you gain this ability, and key skill effects apply to that focus only. Every class level, starting with Level 1, also grants 1 extra skill point that must buy ranks in your key skill.</p><p>You also gain the virtual Basic Skill feat Field of Expertise. It grants a +2 insight bonus on all checks with your key skill and with 1 related Profession focus of your choice, and lets you set your threat range with your key skill to 19–20.</p><p>At Level 3, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.bab21d9a11a5ec40]{Advanced Skill Mastery} (Field of Expertise). At Level 5, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.d0cca23bddd3657a]{Grand Skill Mastery} (Field of Expertise). At Level 7, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.492ecd8ed96cfdd8]{False Start} (Field of Expertise). At Level 9, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.98bd404dd967810d]{Perfect Skill Mastery} (Field of Expertise).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Choose a key skill with 6+ ranks: a class skill, 1 extra skill point a level for it, and the virtual feat Field of Expertise (+2 insight with it and a Profession focus, threat 19–20)."
+					},
+					{
+						"id": "masteries",
+						"kind": "note",
+						"text": "Advanced Skill Mastery at Level 3, Grand at 5, False Start at 7 and Perfect at 9, all for Field of Expertise."
+					}
+				]
 			},
 			{
 				"name": "Meticulous",
-				"description": "<p>Checks with your key skill have an error range 2 lower (minimum 0). Once per scene you may also spend 1 action die to reroll a key skill check, even one that came up as an error. Field of Expertise sets your key skill.</p>"
+				"description": "<p>Checks with your key skill have an error range 2 lower (minimum 0). Once per scene you may also spend 1 action die to reroll a key skill check, even one that came up as an error. Field of Expertise sets your key skill.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Your key skill's checks have 2 less error range; once a scene, spend 1 action die to re-roll one, errors included."
+					}
+				]
 			},
 			{
 				"name": "Versatility",
-				"description": "<p>At Level 2, choose 2 cross-class skills; they become class skills for you. At Level 7, choose 2 more.</p>"
+				"description": "<p>At Level 2, choose 2 cross-class skills; they become class skills for you. At Level 7, choose 2 more.</p>",
+				"grants": [
+					{
+						"type": "classSkill",
+						"key": "acrobatics",
+						"option": "acrobatics"
+					},
+					{
+						"type": "classSkill",
+						"key": "analysis",
+						"option": "analysis"
+					},
+					{
+						"type": "classSkill",
+						"key": "athletics",
+						"option": "athletics"
+					},
+					{
+						"type": "classSkill",
+						"key": "blend",
+						"option": "blend"
+					},
+					{
+						"type": "classSkill",
+						"key": "bluff",
+						"option": "bluff"
+					},
+					{
+						"type": "classSkill",
+						"key": "bureaucracy",
+						"option": "bureaucracy"
+					},
+					{
+						"type": "classSkill",
+						"key": "computers",
+						"option": "computers"
+					},
+					{
+						"type": "classSkill",
+						"key": "cultures",
+						"option": "cultures"
+					},
+					{
+						"type": "classSkill",
+						"key": "drive",
+						"option": "drive"
+					},
+					{
+						"type": "classSkill",
+						"key": "electronics",
+						"option": "electronics"
+					},
+					{
+						"type": "classSkill",
+						"key": "falsify",
+						"option": "falsify"
+					},
+					{
+						"type": "classSkill",
+						"key": "impress",
+						"option": "impress"
+					},
+					{
+						"type": "classSkill",
+						"key": "intimidate",
+						"option": "intimidate"
+					},
+					{
+						"type": "classSkill",
+						"key": "investigation",
+						"option": "investigation"
+					},
+					{
+						"type": "classSkill",
+						"key": "manipulate",
+						"option": "manipulate"
+					},
+					{
+						"type": "classSkill",
+						"key": "mechanics",
+						"option": "mechanics"
+					},
+					{
+						"type": "classSkill",
+						"key": "medicine",
+						"option": "medicine"
+					},
+					{
+						"type": "classSkill",
+						"key": "networking",
+						"option": "networking"
+					},
+					{
+						"type": "classSkill",
+						"key": "notice",
+						"option": "notice"
+					},
+					{
+						"type": "classSkill",
+						"key": "profession",
+						"option": "profession"
+					},
+					{
+						"type": "classSkill",
+						"key": "resolve",
+						"option": "resolve"
+					},
+					{
+						"type": "classSkill",
+						"key": "science",
+						"option": "science"
+					},
+					{
+						"type": "classSkill",
+						"key": "search",
+						"option": "search"
+					},
+					{
+						"type": "classSkill",
+						"key": "security",
+						"option": "security"
+					},
+					{
+						"type": "classSkill",
+						"key": "senseMotive",
+						"option": "senseMotive"
+					},
+					{
+						"type": "classSkill",
+						"key": "sleightOfHand",
+						"option": "sleightOfHand"
+					},
+					{
+						"type": "classSkill",
+						"key": "sneak",
+						"option": "sneak"
+					},
+					{
+						"type": "classSkill",
+						"key": "streetwise",
+						"option": "streetwise"
+					},
+					{
+						"type": "classSkill",
+						"key": "survival",
+						"option": "survival"
+					},
+					{
+						"type": "classSkill",
+						"key": "tactics",
+						"option": "tactics"
+					}
+				],
+				"rules": [],
+				"options": [
+					{
+						"key": "acrobatics",
+						"label": "Acrobatics"
+					},
+					{
+						"key": "analysis",
+						"label": "Analysis"
+					},
+					{
+						"key": "athletics",
+						"label": "Athletics"
+					},
+					{
+						"key": "blend",
+						"label": "Blend"
+					},
+					{
+						"key": "bluff",
+						"label": "Bluff"
+					},
+					{
+						"key": "bureaucracy",
+						"label": "Bureaucracy"
+					},
+					{
+						"key": "computers",
+						"label": "Computers"
+					},
+					{
+						"key": "cultures",
+						"label": "Cultures"
+					},
+					{
+						"key": "drive",
+						"label": "Drive"
+					},
+					{
+						"key": "electronics",
+						"label": "Electronics"
+					},
+					{
+						"key": "falsify",
+						"label": "Falsify"
+					},
+					{
+						"key": "impress",
+						"label": "Impress"
+					},
+					{
+						"key": "intimidate",
+						"label": "Intimidate"
+					},
+					{
+						"key": "investigation",
+						"label": "Investigation"
+					},
+					{
+						"key": "manipulate",
+						"label": "Manipulate"
+					},
+					{
+						"key": "mechanics",
+						"label": "Mechanics"
+					},
+					{
+						"key": "medicine",
+						"label": "Medicine"
+					},
+					{
+						"key": "networking",
+						"label": "Networking"
+					},
+					{
+						"key": "notice",
+						"label": "Notice"
+					},
+					{
+						"key": "profession",
+						"label": "Profession"
+					},
+					{
+						"key": "resolve",
+						"label": "Resolve"
+					},
+					{
+						"key": "science",
+						"label": "Science"
+					},
+					{
+						"key": "search",
+						"label": "Search"
+					},
+					{
+						"key": "security",
+						"label": "Security"
+					},
+					{
+						"key": "senseMotive",
+						"label": "Sense Motive"
+					},
+					{
+						"key": "sleightOfHand",
+						"label": "Sleight of Hand"
+					},
+					{
+						"key": "sneak",
+						"label": "Sneak"
+					},
+					{
+						"key": "streetwise",
+						"label": "Streetwise"
+					},
+					{
+						"key": "survival",
+						"label": "Survival"
+					},
+					{
+						"key": "tactics",
+						"label": "Tactics"
+					}
+				],
+				"slots": "cell"
 			},
 			{
 				"name": "Brain Trust",
-				"description": "<p>At Level 4, when you succeed at a directed check with a skill covered by your Field of Expertise feat, the characters you direct may use your bonus on their next check instead of gaining the usual +2 synergy bonus. Also, when you take part in a team check with a skill covered by your Field of Expertise feat, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>"
+				"description": "<p>At Level 4, when you succeed at a directed check with a skill covered by your Field of Expertise feat, the characters you direct may use your bonus on their next check instead of gaining the usual +2 synergy bonus. Also, when you take part in a team check with a skill covered by your Field of Expertise feat, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Characters you direct with your key skill may use your bonus; in team checks with it, your bonus may stand in."
+					}
+				]
 			},
 			{
 				"name": "Professional Courtesy",
-				"description": "<p>From Level 4, NPCs who have 8 or more ranks in your key skill automatically start 1 disposition grade better toward you. From Level 8, those with 10 or more ranks in it shift 1 grade further in your favor (2 grades in total).</p>"
+				"description": "<p>From Level 4, NPCs who have 8 or more ranks in your key skill automatically start 1 disposition grade better toward you. From Level 8, those with 10 or more ranks in it shift 1 grade further in your favor (2 grades in total).</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "NPCs with 8+ ranks in your key skill start a grade friendlier (2 with 10+ ranks at the second stage)."
+					}
+				]
 			},
 			{
 				"name": "Ph.D.",
-				"description": "<p>At Level 6, choose 1 Virtuoso class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this maximum further, though it still rises with your career level. Knowledge checks that touch on each Ph.D. skill also gain a synergy bonus of 1/2 your ranks in that skill (rounded down).</p>"
+				"description": "<p>At Level 6, choose 1 Virtuoso class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this maximum further, though it still rises with your career level. Knowledge checks that touch on each Ph.D. skill also gain a synergy bonus of 1/2 your ranks in that skill (rounded down).</p>",
+				"grants": [
+					{
+						"type": "maxRank",
+						"key": "acrobatics",
+						"value": 5,
+						"option": "acrobatics"
+					},
+					{
+						"type": "maxRank",
+						"key": "analysis",
+						"value": 5,
+						"option": "analysis"
+					},
+					{
+						"type": "maxRank",
+						"key": "athletics",
+						"value": 5,
+						"option": "athletics"
+					},
+					{
+						"type": "maxRank",
+						"key": "blend",
+						"value": 5,
+						"option": "blend"
+					},
+					{
+						"type": "maxRank",
+						"key": "bluff",
+						"value": 5,
+						"option": "bluff"
+					},
+					{
+						"type": "maxRank",
+						"key": "bureaucracy",
+						"value": 5,
+						"option": "bureaucracy"
+					},
+					{
+						"type": "maxRank",
+						"key": "computers",
+						"value": 5,
+						"option": "computers"
+					},
+					{
+						"type": "maxRank",
+						"key": "cultures",
+						"value": 5,
+						"option": "cultures"
+					},
+					{
+						"type": "maxRank",
+						"key": "drive",
+						"value": 5,
+						"option": "drive"
+					},
+					{
+						"type": "maxRank",
+						"key": "electronics",
+						"value": 5,
+						"option": "electronics"
+					},
+					{
+						"type": "maxRank",
+						"key": "falsify",
+						"value": 5,
+						"option": "falsify"
+					},
+					{
+						"type": "maxRank",
+						"key": "impress",
+						"value": 5,
+						"option": "impress"
+					},
+					{
+						"type": "maxRank",
+						"key": "intimidate",
+						"value": 5,
+						"option": "intimidate"
+					},
+					{
+						"type": "maxRank",
+						"key": "investigation",
+						"value": 5,
+						"option": "investigation"
+					},
+					{
+						"type": "maxRank",
+						"key": "manipulate",
+						"value": 5,
+						"option": "manipulate"
+					},
+					{
+						"type": "maxRank",
+						"key": "mechanics",
+						"value": 5,
+						"option": "mechanics"
+					},
+					{
+						"type": "maxRank",
+						"key": "medicine",
+						"value": 5,
+						"option": "medicine"
+					},
+					{
+						"type": "maxRank",
+						"key": "networking",
+						"value": 5,
+						"option": "networking"
+					},
+					{
+						"type": "maxRank",
+						"key": "notice",
+						"value": 5,
+						"option": "notice"
+					},
+					{
+						"type": "maxRank",
+						"key": "profession",
+						"value": 5,
+						"option": "profession"
+					},
+					{
+						"type": "maxRank",
+						"key": "resolve",
+						"value": 5,
+						"option": "resolve"
+					},
+					{
+						"type": "maxRank",
+						"key": "science",
+						"value": 5,
+						"option": "science"
+					},
+					{
+						"type": "maxRank",
+						"key": "search",
+						"value": 5,
+						"option": "search"
+					},
+					{
+						"type": "maxRank",
+						"key": "security",
+						"value": 5,
+						"option": "security"
+					},
+					{
+						"type": "maxRank",
+						"key": "senseMotive",
+						"value": 5,
+						"option": "senseMotive"
+					},
+					{
+						"type": "maxRank",
+						"key": "sleightOfHand",
+						"value": 5,
+						"option": "sleightOfHand"
+					},
+					{
+						"type": "maxRank",
+						"key": "sneak",
+						"value": 5,
+						"option": "sneak"
+					},
+					{
+						"type": "maxRank",
+						"key": "streetwise",
+						"value": 5,
+						"option": "streetwise"
+					},
+					{
+						"type": "maxRank",
+						"key": "survival",
+						"value": 5,
+						"option": "survival"
+					},
+					{
+						"type": "maxRank",
+						"key": "tactics",
+						"value": 5,
+						"option": "tactics"
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "note",
+						"text": "Knowledge checks about it gain synergy equal to half your ranks in it."
+					}
+				],
+				"options": [
+					{
+						"key": "acrobatics",
+						"label": "Acrobatics"
+					},
+					{
+						"key": "analysis",
+						"label": "Analysis"
+					},
+					{
+						"key": "athletics",
+						"label": "Athletics"
+					},
+					{
+						"key": "blend",
+						"label": "Blend"
+					},
+					{
+						"key": "bluff",
+						"label": "Bluff"
+					},
+					{
+						"key": "bureaucracy",
+						"label": "Bureaucracy"
+					},
+					{
+						"key": "computers",
+						"label": "Computers"
+					},
+					{
+						"key": "cultures",
+						"label": "Cultures"
+					},
+					{
+						"key": "drive",
+						"label": "Drive"
+					},
+					{
+						"key": "electronics",
+						"label": "Electronics"
+					},
+					{
+						"key": "falsify",
+						"label": "Falsify"
+					},
+					{
+						"key": "impress",
+						"label": "Impress"
+					},
+					{
+						"key": "intimidate",
+						"label": "Intimidate"
+					},
+					{
+						"key": "investigation",
+						"label": "Investigation"
+					},
+					{
+						"key": "manipulate",
+						"label": "Manipulate"
+					},
+					{
+						"key": "mechanics",
+						"label": "Mechanics"
+					},
+					{
+						"key": "medicine",
+						"label": "Medicine"
+					},
+					{
+						"key": "networking",
+						"label": "Networking"
+					},
+					{
+						"key": "notice",
+						"label": "Notice"
+					},
+					{
+						"key": "profession",
+						"label": "Profession"
+					},
+					{
+						"key": "resolve",
+						"label": "Resolve"
+					},
+					{
+						"key": "science",
+						"label": "Science"
+					},
+					{
+						"key": "search",
+						"label": "Search"
+					},
+					{
+						"key": "security",
+						"label": "Security"
+					},
+					{
+						"key": "senseMotive",
+						"label": "Sense Motive"
+					},
+					{
+						"key": "sleightOfHand",
+						"label": "Sleight of Hand"
+					},
+					{
+						"key": "sneak",
+						"label": "Sneak"
+					},
+					{
+						"key": "streetwise",
+						"label": "Streetwise"
+					},
+					{
+						"key": "survival",
+						"label": "Survival"
+					},
+					{
+						"key": "tactics",
+						"label": "Tactics"
+					}
+				]
 			},
 			{
 				"name": "Bamboozle",
-				"description": "<p>From Level 8, when you spend 1 or more free actions, or any number of other actions, talking about a subject related to your field of expertise, you gain a synergy bonus on Bluff checks of half your key skill rank (rounded down). As a full action, you may also lecture at length on your field: willing listeners who fail a Will save (DC equal to your Profession skill bonus) are fixated for as many rounds as your Intelligence bonus.</p>"
+				"description": "<p>From Level 8, when you spend 1 or more free actions, or any number of other actions, talking about a subject related to your field of expertise, you gain a synergy bonus on Bluff checks of half your key skill rank (rounded down). As a full action, you may also lecture at length on your field: willing listeners who fail a Will save (DC equal to your Profession skill bonus) are fixated for as many rounds as your Intelligence bonus.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Talking about your field gives Bluff synergy equal to half your key skill's ranks; a full-action lecture fixates listeners who fail a Will save."
+					}
+				]
 			},
 			{
 				"name": "Breakthrough",
-				"description": "<p>From Level 10, once per scene, on any Knowledge check or any Intelligence- or Wisdom-based skill check, you may swap in your total key skill bonus for your total bonus with the skill in use.</p>"
+				"description": "<p>From Level 10, once per scene, on any Knowledge check or any Intelligence- or Wisdom-based skill check, you may swap in your total key skill bonus for your total bonus with the skill in use.</p>",
+				"rules": [
+					{
+						"id": "breakthrough",
+						"kind": "action",
+						"key": "breakthrough",
+						"text": "Use your key skill's total bonus for a Knowledge or Int- or Wis-based check",
+						"time": "free",
+						"uses": {
+							"per": "scene",
+							"max": "@cell.uses"
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -143,45 +143,141 @@
 		"abilities": [
 			{
 				"name": "Nimble",
-				"description": "<p>By spending 1 action die, once per round, you may perform a Feint action or a half-action Acrobatics check as a free action.</p>"
+				"description": "<p>By spending 1 action die, once per round, you may perform a Feint action or a half-action Acrobatics check as a free action.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Once a round, spend 1 action die to Feint, or make a half-action Acrobatics check, as a free action."
+					}
+				]
 			},
 			{
 				"name": "Secret Weapon",
-				"description": "<p>At Level 1, choose 1 type of melee or hurled weapon (such as a particular knife or grenade) as your secret weapon. You gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.73913f078d1594d9]{Favored Gear} feat for that weapon type. At Level 5, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.b4201880a15a8168]{Signature Gear} for it. At Level 9, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.3b894f36170b4981]{Trademark Gear} for it.</p>"
+				"description": "<p>At Level 1, choose 1 type of melee or hurled weapon (such as a particular knife or grenade) as your secret weapon. You gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.73913f078d1594d9]{Favored Gear} feat for that weapon type. At Level 5, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.b4201880a15a8168]{Signature Gear} for it. At Level 9, you gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.3b894f36170b4981]{Trademark Gear} for it.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Favored Gear"
+					},
+					{
+						"type": "feat",
+						"text": "Signature Gear",
+						"minLevel": 5
+					},
+					{
+						"type": "feat",
+						"text": "Trademark Gear",
+						"minLevel": 9
+					}
+				],
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "For one type of melee or hurled weapon you choose."
+					}
+				]
 			},
 			{
 				"name": "Wuxia",
-				"description": "<p>At Level 2, your height no longer limits your horizontal and vertical Acrobatics/Jump check results, and the distance you cover with a Jump check increases by 50%. At Level 7, Jump distance increases by a further 50% (100% in total), and you count as weighing only 1 lb. when determining whether a surface or object can support you.</p>"
+				"description": "<p>At Level 2, your height no longer limits your horizontal and vertical Acrobatics/Jump check results, and the distance you cover with a Jump check increases by 50%. At Level 7, Jump distance increases by a further 50% (100% in total), and you count as weighing only 1 lb. when determining whether a surface or object can support you.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Your height doesn't limit Jump results and Jumps go 50% farther (100% and you weigh 1 lb. for footing at the second stage)."
+					}
+				]
 			},
 			{
 				"name": "Cutting Edge",
-				"description": "<p>From Level 3, one of your Gadget gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Gadget mission gear picks.</p>"
+				"description": "<p>From Level 3, one of your Gadget gear picks is chosen as though the mission's Caliber were 1 higher. At Caliber V you instead receive extra upgrades, as many as your starting action dice, to spread among your Gadget mission gear picks.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "1 Gadget pick as if the Caliber were 1 higher; at Caliber V, extra upgrades."
+					}
+				]
 			},
 			{
 				"name": "Cyclone",
-				"description": "<p>From Level 4, provided you aren't bound or held and are wielding one of your signature weapons, a full action lets you spin into a cyclone attack. The attack is centered on your own square, deals the weapon's normal damage and has a blast increment of 1 square; neither you nor your teammates are affected. You're flat-footed afterward. From Level 8, the attack gains the takedown quality and deals maximum damage in its first and second blast increments, with damage dropping off as normal farther out.</p>"
+				"description": "<p>From Level 4, provided you aren't bound or held and are wielding one of your signature weapons, a full action lets you spin into a cyclone attack. The attack is centered on your own square, deals the weapon's normal damage and has a blast increment of 1 square; neither you nor your teammates are affected. You're flat-footed afterward. From Level 8, the attack gains the takedown quality and deals maximum damage in its first and second blast increments, with damage dropping off as normal farther out.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A full action with your secret weapon: its damage in a 1-square blast around you (sparing teammates), then you're flat-footed; at the second stage, takedown and maximum damage in the first 2 increments."
+					}
+				]
 			},
 			{
 				"name": "Wolf Pack Mastery",
-				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat.</p>"
+				"description": "<p>At Level 4, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.a4497eaa0627f9e4]{Wolf Pack Mastery} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Wolf Pack Mastery"
+					}
+				]
 			},
 			{
 				"name": "Armor Grace",
-				"description": "<p>From Level 6, any partial armor you wear adds your starting action dice to its Defense modifier.</p>"
+				"description": "<p>From Level 6, any partial armor you wear adds your starting action dice to its Defense modifier.</p>",
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "armorDefense",
+						"value": "@startingDice",
+						"when": {
+							"armor": "P"
+						}
+					}
+				]
 			},
 			{
 				"name": "Outrider",
-				"description": "<p>Starting at Level 7, you may pick up 1 temporary Chase feat during the Intel Phase, once per mission; it lasts through the rest of that mission.</p>"
+				"description": "<p>Starting at Level 7, you may pick up 1 temporary Chase feat during the Intel Phase, once per mission; it lasts through the rest of that mission.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "temporaryFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A temporary Chase feat in the Intel Phase, for the mission."
+					}
+				]
 			},
 			{
 				"name": "Wolf Pack Supremacy",
-				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bba0976665f7c9b7]{Wolf Pack Supremacy} feat.</p>"
+				"description": "<p>At Level 8, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bba0976665f7c9b7]{Wolf Pack Supremacy} feat.</p>",
+				"grants": [
+					{
+						"type": "feat",
+						"text": "Wolf Pack Supremacy"
+					}
+				]
 			},
 			{
 				"name": "Fleeting Shadow",
-				"description": "<p>From Level 10, if your attacker has been flat-footed at some point during the current round, add your base Reflex save to your Defense against that attack.</p>"
+				"description": "<p>From Level 10, if your attacker has been flat-footed at some point during the current round, add your base Reflex save to your Defense against that attack.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Against an attacker who's been flat-footed this round, add your base Reflex save to your Defense."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -140,45 +140,163 @@
 		"abilities": [
 			{
 				"name": "Alpha Strike",
-				"description": "<p>From Level 1, you may use a half action to take an Autofire or Strafe action, once each round.</p>"
+				"description": "<p>From Level 1, you may use a half action to take an Autofire or Strafe action, once each round.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Once a round, Autofire or Strafe costs a half action."
+					}
+				]
 			},
 			{
 				"name": "Hot-Blooded",
-				"description": "<p>At the start of each combat, you gain 1 bonus action die in a standard scene or 2 in a dramatic scene. At that moment only, you may pass 1 of these dice to a teammate taking part in the same combat. No character can receive more than 1 die from this ability per combat, however many characters on the team have it. Dice from this ability are lost if they aren't used by the end of the combat.</p>"
+				"description": "<p>At the start of each combat, you gain 1 bonus action die in a standard scene or 2 in a dramatic scene. At that moment only, you may pass 1 of these dice to a teammate taking part in the same combat. No character can receive more than 1 die from this ability per combat, however many characters on the team have it. Dice from this ability are lost if they aren't used by the end of the combat.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Each combat starts with 1 bonus action die (2 in a dramatic scene); you may pass 1 to a teammate then."
+					}
+				]
 			},
 			{
 				"name": "Dead to Rights",
-				"description": "<p>From Level 2, whenever a tactical weapon of yours deals damage, you may add 1d4 damage that goes straight to 1 target's wounds (if the attack damages several opponents, you pick the one who takes it). You can do this no more than once per attack; your uses per combat are equal to your starting action dice. From Level 7, the extra damage is 2d4.</p>"
+				"description": "<p>From Level 2, whenever a tactical weapon of yours deals damage, you may add 1d4 damage that goes straight to 1 target's wounds (if the attack damages several opponents, you pick the one who takes it). You can do this no more than once per attack; your uses per combat are equal to your starting action dice. From Level 7, the extra damage is 2d4.</p>",
+				"rules": [
+					{
+						"id": "deadToRights",
+						"kind": "action",
+						"key": "deadToRights",
+						"text": "Add the stage in d4 straight to one target's wounds with a tactical weapon's damage",
+						"time": "free",
+						"uses": {
+							"per": "combat",
+							"max": "@startingDice"
+						}
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>At Levels 3 and 7, you gain 1 extra Basic Combat or Ranged Combat feat.</p>"
+				"description": "<p>At Levels 3 and 7, you gain 1 extra Basic Combat or Ranged Combat feat.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Basic Combat or Ranged Combat feat."
+					}
+				]
 			},
 			{
 				"name": "Cool-Headed",
-				"description": "<p>From Level 4, your Constitution modifier serves as damage resistance against both stress and subdual damage.</p>"
+				"description": "<p>From Level 4, your Constitution modifier serves as damage resistance against both stress and subdual damage.</p>",
+				"rules": [
+					{
+						"id": "stress",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "stressResistance",
+						"value": "max(0, @mod.con)"
+					},
+					{
+						"id": "subdual",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "subdualResistance",
+						"value": "max(0, @mod.con)"
+					}
+				]
 			},
 			{
 				"name": "Fire Team",
-				"description": "<p>At Level 4, at the start of each combat, you and each teammate taking part in it gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f]{Autofire Basics} feat as a temporary feat until the combat ends. At Level 8, you and those teammates also gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.54f981a736b627cc]{Autofire Mastery} feat the same way.</p>"
+				"description": "<p>At Level 4, at the start of each combat, you and each teammate taking part in it gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f]{Autofire Basics} feat as a temporary feat until the combat ends. At Level 8, you and those teammates also gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.54f981a736b627cc]{Autofire Mastery} feat the same way.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Each combat, you and every teammate in it hold Autofire Basics (and Autofire Mastery at Level 8) as temporary feats."
+					}
+				]
 			},
 			{
 				"name": "Heavily Armed",
-				"description": "<p>From Level 5, 1 of your Weapon gear picks may be chosen as though the mission were 1 Caliber higher. If the mission is already Caliber V, you instead get a number of extra upgrades equal to your starting action dice, to spread across any of your Weapon mission gear picks. From Level 9, 1 more Weapon gear pick benefits.</p>"
+				"description": "<p>From Level 5, 1 of your Weapon gear picks may be chosen as though the mission were 1 Caliber higher. If the mission is already Caliber V, you instead get a number of extra upgrades equal to your starting action dice, to spread across any of your Weapon mission gear picks. From Level 9, 1 more Weapon gear pick benefits.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Weapon picks as if the Caliber were 1 higher (1 pick, 2 at Level 9); at Caliber V, extra upgrades."
+					}
+				]
 			},
 			{
 				"name": "\"Put Your Backs Into It!\"",
-				"description": "<p>From Level 6, a failed Athletics/Power Lift or Athletics/Forced March check that isn't an error still succeeds, provided its DC is no more than your class level + 20. In addition, when an adjacent teammate attempts either check, you may attempt the same check alongside them, and if you beat their result they may use yours instead.</p>"
+				"description": "<p>From Level 6, a failed Athletics/Power Lift or Athletics/Forced March check that isn't an error still succeeds, provided its DC is no more than your class level + 20. In addition, when an adjacent teammate attempts either check, you may attempt the same check alongside them, and if you beat their result they may use yours instead.</p>",
+				"rules": [
+					{
+						"id": "succeed",
+						"kind": "effect",
+						"key": "autoSucceed",
+						"value": "@classLevel",
+						"when": {
+							"skill": [
+								"athletics"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+					}
+				]
 			},
 			{
 				"name": "Overkill",
-				"description": "<p>At Level 8, activating a critical hit with a tactical or indirect weapon costs you 1 fewer action die (minimum 0).</p>"
+				"description": "<p>At Level 8, activating a critical hit with a tactical or indirect weapon costs you 1 fewer action die (minimum 0).</p>",
+				"rules": [
+					{
+						"id": "critical",
+						"kind": "effect",
+						"key": "critCost",
+						"value": -1,
+						"when": {
+							"weapon": {
+								"proficiency": [
+									"tactical",
+									"indirectFire"
+								]
+							}
+						}
+					}
+				]
 			},
 			{
 				"name": "Battle Cry",
-				"description": "<p>From Level 10, you may use a free action once per session to let loose a battle cry. Until the combat ends, every opponent attempting an attack against you must first make a Will save, with a DC equal to your readied weapon's maximum damage (bonuses not from the weapon don't count). If the save fails, the attack deals subdual rather than lethal damage; if it succeeds, the attack resolves normally.</p>"
+				"description": "<p>From Level 10, you may use a free action once per session to let loose a battle cry. Until the combat ends, every opponent attempting an attack against you must first make a Will save, with a DC equal to your readied weapon's maximum damage (bonuses not from the weapon don't count). If the save fails, the attack deals subdual rather than lethal damage; if it succeeds, the attack resolves normally.</p>",
+				"rules": [
+					{
+						"id": "battleCry",
+						"kind": "action",
+						"key": "battleCry",
+						"text": "Opponents must make a Will save (DC your weapon's maximum damage) or their attacks on you deal subdual",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

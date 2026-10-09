@@ -140,41 +140,286 @@
 		"abilities": [
 			{
 				"name": "Ferocious",
-				"description": "<p>Whenever you spend 1 action die to boost a damage roll with an unarmed attack or an improvised weapon, you roll 2 dice instead of 1 and add both results (e.g. 1d6 becomes 2d6).</p>"
+				"description": "<p>Whenever you spend 1 action die to boost a damage roll with an unarmed attack or an improvised weapon, you roll 2 dice instead of 1 and add both results (e.g. 1d6 becomes 2d6).</p>",
+				"rules": [
+					{
+						"id": "doubled",
+						"kind": "effect",
+						"key": "doubledDice",
+						"value": {
+							"damage": [
+								"unarmed",
+								"improvised"
+							]
+						}
+					}
+				]
 			},
 			{
 				"name": "Whatever's Handy",
-				"description": "<p>While using an improvised weapon, you gain +1 to damage and +1 to Defense. The bonus rises to +2 at Level 5 and +3 at Level 9.</p>"
+				"description": "<p>While using an improvised weapon, you gain +1 to damage and +1 to Defense. The bonus rises to +2 at Level 5 and +3 at Level 9.</p>",
+				"rules": [
+					{
+						"id": "damage",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@cell.bonus",
+						"when": {
+							"weapon": {
+								"improvised": true
+							}
+						}
+					},
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@cell.bonus",
+						"when": {
+							"ask": true
+						},
+						"text": "Using an improvised weapon"
+					},
+					{
+						"id": "defenseNote",
+						"kind": "note",
+						"text": "Your Defense bonus applies while you use an improvised weapon."
+					}
+				]
 			},
 			{
 				"name": "Cheap Shot",
-				"description": "<p>At Level 2, when you score a threat with an unarmed or melee attack and don't activate it as a critical hit, the attack deals maximum damage, as though every damage die rolled its highest face. Bonus dice added to the attack (such as action dice or sneak attack damage) are still rolled normally.</p><p>At Level 7, when you score a threat with an unarmed or improvised weapon attack and don't activate it as a critical hit, the target also becomes flat-footed after the attack.</p>"
+				"description": "<p>At Level 2, when you score a threat with an unarmed or melee attack and don't activate it as a critical hit, the attack deals maximum damage, as though every damage die rolled its highest face. Bonus dice added to the attack (such as action dice or sneak attack damage) are still rolled normally.</p><p>At Level 7, when you score a threat with an unarmed or improvised weapon attack and don't activate it as a critical hit, the target also becomes flat-footed after the attack.</p>",
+				"rules": [
+					{
+						"id": "max",
+						"kind": "note",
+						"text": "An unarmed or melee threat you don't activate deals maximum damage from the weapon's dice."
+					},
+					{
+						"id": "flatFooted",
+						"kind": "note",
+						"text": "An unarmed or improvised threat you don't activate also leaves the target flat-footed.",
+						"minStage": 2
+					}
+				]
 			},
 			{
 				"name": "Ploy",
-				"description": "<p>At Levels 3, 5, 7 and 9, choose 1 of the options below. Each option can be chosen only once.</p><ul><li><strong>Backhand:</strong> You may have an unarmed attack deal subdual damage; if you do, you gain a +4 morale bonus with Intimidate checks against that opponent for 1 minute.</li><li><strong>Beat Down:</strong> Each successful unarmed or melee attack you make also deals 1 point of stress damage to the target, on top of its other damage.</li><li><strong>Provoke:</strong> Skill checks you make as part of a Taunt or Trick action gain a +4 synergy bonus.</li><li><strong>Quake Strike:</strong> As a full action, you make 1 Trip action against every adjacent opponent. Your single roll is resisted by each opponent individually, and you end up sprawled automatically if any opponent scores a critical success or you suffer a critical failure.</li><li><strong>Smack Down:</strong> A Standard Unarmed Attack you make with no tricks applied gains the takedown quality.</li><li><strong>Stare Down:</strong> When you knock an opponent unconscious or kill them, you may take a Threaten action as a free action against another opponent within CQB Range, even if you haven't injured that opponent yet.</li><li><strong>Still Standing:</strong> You gain +8 with Fortitude saves to stay on your feet after being hit by an attack with the takedown quality, and +4 with skill checks to resist Bull Rush and Trip actions.</li><li><strong>Strut:</strong> Once you land a threat or critical hit with an unarmed or melee attack, your next half action may be spent showing off, which earns 1 bonus action die (without the usual XP bonus). The die disappears if it is still unspent when the combat ends.</li></ul>"
+				"description": "<p>At Levels 3, 5, 7 and 9, choose 1 of the options below. Each option can be chosen only once.</p><ul><li><strong>Backhand:</strong> You may have an unarmed attack deal subdual damage; if you do, you gain a +4 morale bonus with Intimidate checks against that opponent for 1 minute.</li><li><strong>Beat Down:</strong> Each successful unarmed or melee attack you make also deals 1 point of stress damage to the target, on top of its other damage.</li><li><strong>Provoke:</strong> Skill checks you make as part of a Taunt or Trick action gain a +4 synergy bonus.</li><li><strong>Quake Strike:</strong> As a full action, you make 1 Trip action against every adjacent opponent. Your single roll is resisted by each opponent individually, and you end up sprawled automatically if any opponent scores a critical success or you suffer a critical failure.</li><li><strong>Smack Down:</strong> A Standard Unarmed Attack you make with no tricks applied gains the takedown quality.</li><li><strong>Stare Down:</strong> When you knock an opponent unconscious or kill them, you may take a Threaten action as a free action against another opponent within CQB Range, even if you haven't injured that opponent yet.</li><li><strong>Still Standing:</strong> You gain +8 with Fortitude saves to stay on your feet after being hit by an attack with the takedown quality, and +4 with skill checks to resist Bull Rush and Trip actions.</li><li><strong>Strut:</strong> Once you land a threat or critical hit with an unarmed or melee attack, your next half action may be spent showing off, which earns 1 bonus action die (without the usual XP bonus). The die disappears if it is still unspent when the combat ends.</li></ul>",
+				"grants": [],
+				"rules": [
+					{
+						"id": "backhand",
+						"kind": "note",
+						"text": "Backhand: an unarmed attack may deal subdual for +4 morale on Intimidate against that opponent for 1 minute.",
+						"option": "backhand"
+					},
+					{
+						"id": "beatDown",
+						"kind": "effect",
+						"key": "followUpDamage",
+						"value": {
+							"formula": "1",
+							"types": [
+								"stress"
+							]
+						},
+						"when": {
+							"weapon": {
+								"melee": true
+							}
+						},
+						"option": "beatDown"
+					},
+					{
+						"id": "provoke",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 4,
+						"when": {
+							"action": [
+								"taunt",
+								"trick"
+							]
+						},
+						"option": "provoke"
+					},
+					{
+						"id": "quakeStrike",
+						"kind": "note",
+						"text": "Quake Strike: a full action Trips every adjacent opponent with one roll; any critical success or your critical failure sprawls you.",
+						"option": "quakeStrike"
+					},
+					{
+						"id": "smackDown",
+						"kind": "effect",
+						"key": "addQualities",
+						"value": [
+							"TKD"
+						],
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"trick": "none",
+							"action": "standardAttack"
+						},
+						"option": "smackDown"
+					},
+					{
+						"id": "stareDown",
+						"kind": "note",
+						"text": "Stare Down: knocking out or killing an opponent lets you Threaten another within CQB Range as a free action.",
+						"option": "stareDown"
+					},
+					{
+						"id": "stillStanding",
+						"kind": "modifier",
+						"roll": "save",
+						"value": 8,
+						"when": {
+							"save": "fortitude",
+							"ask": true
+						},
+						"text": "Staying on your feet against takedown",
+						"option": "stillStanding"
+					},
+					{
+						"id": "stillStanding2",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 4,
+						"when": {
+							"action": [
+								"bullRush",
+								"trip"
+							],
+							"ask": true
+						},
+						"text": "Resisting a Bull Rush or Trip",
+						"option": "stillStanding"
+					},
+					{
+						"id": "strut",
+						"kind": "note",
+						"text": "Strut: after an unarmed or melee threat or critical, a half action showing off earns 1 action die (gone when the combat ends).",
+						"option": "strut"
+					}
+				],
+				"options": [
+					{
+						"key": "backhand",
+						"label": "Backhand"
+					},
+					{
+						"key": "beatDown",
+						"label": "Beat Down"
+					},
+					{
+						"key": "provoke",
+						"label": "Provoke"
+					},
+					{
+						"key": "quakeStrike",
+						"label": "Quake Strike"
+					},
+					{
+						"key": "smackDown",
+						"label": "Smack Down"
+					},
+					{
+						"key": "stareDown",
+						"label": "Stare Down"
+					},
+					{
+						"key": "stillStanding",
+						"label": "Still Standing"
+					},
+					{
+						"key": "strut",
+						"label": "Strut"
+					}
+				]
 			},
 			{
 				"name": "Bonus Feat",
-				"description": "<p>At Levels 4 and 8, you gain 1 extra Melee Combat or Unarmed Combat feat.</p>"
+				"description": "<p>At Levels 4 and 8, you gain 1 extra Melee Combat or Unarmed Combat feat.</p>",
+				"rules": [
+					{
+						"id": "feats",
+						"kind": "effect",
+						"key": "bonusFeats",
+						"value": "@gained"
+					},
+					{
+						"id": "trees",
+						"kind": "note",
+						"text": "Each is a Melee Combat or Unarmed Combat feat."
+					}
+				]
 			},
 			{
 				"name": "Shrug It Off",
-				"description": "<p>At Level 4, add your class level to your Constitution score when working out your subdual damage thresholds.</p>"
+				"description": "<p>At Level 4, add your class level to your Constitution score when working out your subdual damage thresholds.</p>",
+				"rules": [
+					{
+						"id": "threshold",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "subdualThreshold",
+						"value": "@classLevel"
+					}
+				]
 			},
 			{
 				"name": "Buff",
-				"description": "<p>At Level 6, your Strength and Constitution scores each increase by 1.</p>"
+				"description": "<p>At Level 6, your Strength and Constitution scores each increase by 1.</p>",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "str",
+						"value": 1
+					},
+					{
+						"type": "attribute",
+						"key": "con",
+						"value": 1
+					}
+				]
 			},
 			{
 				"name": "Fight Club",
-				"description": "<p>At Level 8, once per combat as a free action, pick 1 Melee Combat or Unarmed Combat feat you have. Each of your teammates may take that feat as a temporary feat until the end of the combat.</p>"
+				"description": "<p>At Level 8, once per combat as a free action, pick 1 Melee Combat or Unarmed Combat feat you have. Each of your teammates may take that feat as a temporary feat until the end of the combat.</p>",
+				"rules": [
+					{
+						"id": "fightClub",
+						"kind": "action",
+						"key": "fightClub",
+						"text": "Lend a Melee or Unarmed Combat feat to every teammate for the combat",
+						"time": "free",
+						"uses": {
+							"per": "combat",
+							"max": 1
+						}
+					}
+				]
 			},
 			{
 				"name": "Juggernaut",
-				"description": "<p>At Level 10, whenever you take lethal damage, you may turn up to half of the damage that gets past your damage reduction (rounded down) into subdual damage instead.</p>"
+				"description": "<p>At Level 10, whenever you take lethal damage, you may turn up to half of the damage that gets past your damage reduction (rounded down) into subdual damage instead.</p>",
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Up to half the lethal damage past your DR (rounded down) may become subdual instead."
+					}
+				]
 			}
-		]
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

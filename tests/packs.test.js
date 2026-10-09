@@ -483,6 +483,8 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 		const empty = (data) => !(data.grants?.length || data.rules?.length);
 		const missing = [
 			...items("feats").filter((doc) => empty(doc.system)).map((doc) => doc.name),
+			...items("classes")
+				.flatMap((doc) => doc.system.abilities.filter(empty).map((ability) => `${doc.name}/${ability.name}`))
 		];
 		expect(missing).toEqual([]);
 	});
