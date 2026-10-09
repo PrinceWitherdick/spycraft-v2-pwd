@@ -1093,8 +1093,6 @@ function damageFor(actor, {
 	// A feat may deal its own damage in place of the weapon's standard damage, such as Style Over Caliber's (p185).
 	if (weapon && effects.baseDamage) spec = { ...spec, formula: effects.baseDamage };
 	let formula = effects.shot ? shotDamage(spec.formula, increments) : spec.formula;
-	// A trick that changes each die, such as Double Jab's 2 less (p186).
-	if (effects.damagePerDie) formula = perDieDamage(formula, effects.damagePerDie);
 	let types = spec.types;
 	// Unarmed attacks, and knuckles that add their damage to them (p331, p303).
 	if (!weapon || has("NKL")) {
@@ -1105,6 +1103,8 @@ function damageFor(actor, {
 		types = weapon && spec.types.some((type) => type !== "lethal") ? spec.types : [unarmed.type];
 		if (!weapon) spec = { ...spec, types };
 	}
+	// A trick that changes each die, such as Double Jab's 2 less (p186), whether the dice are the weapon's or the fist's.
+	if (effects.damagePerDie) formula = perDieDamage(formula, effects.damagePerDie);
 	// Non-lethal rounds deal subdual, low-explosive ones explosive, rock salt by distance (p323).
 	const salt = effects.rockSalt ? rockSalt(feet > 0 ? feet : null) : null;
 	if (effects.types) types = [...effects.types];
