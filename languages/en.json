@@ -6302,6 +6302,34 @@
       "occupiedUnseen": "{name} can't end a move there: someone already holds that square.",
       "terrain": "Terrain",
       "terrainHint": "The terrain here, for Terrain feats and the like (p208–209).",
+      "surface": "Surface",
+      "surfaceHint": "Ground that slows movement (Table 5.3, p327). A move pays its cost for each square entered and takes −2 Initiative.",
+      "surfaces": {
+        "wire": "Barbed, concertina or razor wire (15 ft.)",
+        "cluttered": "Cluttered (10 ft.)",
+        "ice": "Ice (5 ft.)",
+        "ladder": "Ladder (5 ft. per 5 ft. up)",
+        "mudKnee": "Mud, knee-deep (15 ft.)",
+        "mudWaist": "Mud, waist-deep (30 ft.)",
+        "snowShallow": "Snow, 2 ft. or less (5 ft.)",
+        "snowDeep": "Snow, over 2 ft. (10 ft.)",
+        "stairs": "Stairs (5 ft.)",
+        "stepLow": "Step, 3 ft. or less (5 ft.)",
+        "stepMid": "Step, 3 to 5 ft. (10 ft.)",
+        "stepHigh": "Step, over 5 ft. (climb)",
+        "waterKnee": "Water, knee-deep (5 ft.)",
+        "waterWaist": "Water, waist-deep (10 ft.)",
+        "windowSmall": "Window, 3 × 3 ft. or smaller (10 ft.)",
+        "windowLarge": "Window, larger than 3 × 3 ft. (5 ft.)"
+      },
+      "surfaceEffects": {
+        "wire": "{name} crossed {surface}: Reflex save (DC 15) or take 1d6 lethal damage.",
+        "balance": "{name} crossed {surface}: an Acrobatics/Balance check is needed.",
+        "climb": "{name} met {surface}: getting up it takes an Athletics/Climb check.",
+        "tumble": "{name} went through {surface}: an Acrobatics/Tumble check (DC 15, free action) cuts its cost to 5 ft. A closed window deals 1d2 lethal damage unless the same check succeeds.",
+        "diagonal": "{name} used {surface}: going up counts as diagonal movement."
+      },
+      "slowedLabel": "Special surface",
       "settings": {
         "cover": {
           "name": "Map reading: cover from walls",
@@ -6318,6 +6346,10 @@
         "terrain": {
           "name": "Map reading: terrain",
           "hint": "Rolls read the terrain a Region or the scene names, for Terrain feats (p208–209)."
+        },
+        "surfaces": {
+          "name": "Map reading: special surfaces",
+          "hint": "Moves through a Region marked with a special surface use its Speed and take −2 Initiative, and the mover and GC are told of any check it calls for (Tables 5.2 and 5.3, p326–327). Square grids only."
         },
         "light": {
           "name": "Map reading: light",

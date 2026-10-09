@@ -915,7 +915,7 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 
 **Reading the map (M22):** `module/actions/map-reading.js`, with the pure parts in `module/rules/map-reading.js`.
 Each part is a world setting (`mapReadingCover`, `mapReadingBlastWalls`, `mapReadingBlastMoves`, `mapReadingTerrain`,
-`mapReadingLight`, `mapReadingOccupancy`, `mapReadingOdds`, `mapReadingFleeing`), on by default,
+`mapReadingSurfaces`, `mapReadingLight`, `mapReadingOccupancy`, `mapReadingOdds`, `mapReadingFleeing`), on by default,
 and each only starts things off: the dialogs stay editable.
 - *Cover* (p347): the attack dialog's cover starts at what walls give, corner to corner: from the attacker's corner
   that sees most, 1 to 4 hidden target corners are ¼, ½, ¾ and total cover (`wallCover`, `coverFromCorners`).
@@ -932,6 +932,15 @@ and each only starts things off: the dialogs stay editable.
   munition, whose bomblets fall anywhere in its radius.
 - *Terrain* (p208–209): a Region's or the scene's sheet has a Terrain select (a flag); rolls read the first Region
   there that names one, else the scene's, for the `terrain` condition.
+- *Special surfaces* (Table 5.3, p327): a Region's sheet has a Surface select (a flag, `SURFACES` in
+  `module/rules/movement.js`). On a square grid, a token's move walks the squares it enters (`moveSurfaces`, the
+  costliest surface under its whole footprint for one larger than a square), and each one on a surface costs that surface's Speed per 5 ft. (`surfaceCost`). The extra feet go into `travelled`, so
+  they count toward a Standard Move, a Run's reach and a stance's limit, and a 5-ft. step into mud is a Standard Move.
+  Each move a surface slows costs Table 5.2's −2 (p326), filed under the `surfaces` source, up to one for each
+  movement action the round takes (`terrainPenalties`, the combatant's `slowedMoves`), counted again on every move, as
+  a later move on plain ground may add the movement action an earlier slowed one needs. Stepping onto wire, ice,
+  knee-deep water, a step over 5 ft., a small window, a ladder or stairs posts a note to the mover and the GC with the
+  save or check the surface calls for; going on across it doesn't post another.
 - *Light* (Table 5.14, p353): the scene's darkness and the light sources reaching a point set the ambient light;
   Vision-tagged checks take its modifier, and a target's Defense its bonus, which low-light vision ignores but in
   pitch black. The `light` condition reads it too.
@@ -950,7 +959,9 @@ and each only starts things off: the dialogs stay editable.
   below a character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
   and their freedom from vision penalties is the player's to apply.
 - **Combat rounds:**
-  - Terrain's −2 is recorded by hand; the terrain itself is read for feats (M22).
+  - Terrain's −2 comes from the special surfaces Regions name (see "Special surfaces" above). A surface's cost is
+    per square entered, whether straight or diagonal, and climbing a ladder or stairs as diagonal movement, and
+    the checks surfaces call for, are the GC's. Ground with no Region still takes the −2 by hand.
   - Whether a terrified character can flee is read from conditions that hold them in place, and from the map
     when the GC lets it (M22).
   - Fixated knows its source only when a captivating NPC brought it; otherwise it blinds the

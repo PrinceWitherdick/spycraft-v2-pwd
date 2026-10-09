@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { RUN_SPEEDS, adjacencyStop, harmless, movementAction, touching, walkedSquares } from "../../module/rules/movement.js";
+import {
+	RUN_SPEEDS,
+	SURFACES,
+	adjacencyStop,
+	harmless,
+	movementAction,
+	movementActions,
+	surfaceCost,
+	terrainPenalties,
+	touching,
+	walkedSquares
+} from "../../module/rules/movement.js";
 
 describe("movement actions (p327–328, p361–363)", () => {
 	it.each([
@@ -63,5 +74,50 @@ describe("harmless (p328)", () => {
 		expect(harmless({ statuses: new Set(["flatFooted"]) })).toBe(true);
 		expect(harmless({ statuses: new Set(["prone"]) })).toBe(false);
 		expect(harmless({})).toBe(false);
+	});
+});
+
+describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
+	it("prints Table 5.3's Speed per 5 ft.", () => {
+		expect(Object.fromEntries(Object.entries(SURFACES).map(([key, { cost }]) => [key, cost]))).toEqual({
+			wire: 15, cluttered: 10, ice: 5, ladder: 5, mudKnee: 15, mudWaist: 30, snowShallow: 5, snowDeep: 10,
+			stairs: 5, stepLow: 5, stepMid: 10, stepHigh: null, waterKnee: 5, waterWaist: 10, windowSmall: 10, windowLarge: 5
+		});
+	});
+
+	it("charges each square entered its surface's Speed past the 5 ft. walked", () => {
+		expect(surfaceCost([null, "cluttered", "cluttered"])).toEqual({ extra: 10, slowed: true, effects: [] });
+		expect(surfaceCost(["mudWaist"]).extra).toBe(25);
+		expect(surfaceCost(["mudKnee"], { step: 10 }).extra).toBe(20);
+		expect(surfaceCost([null, null])).toEqual({ extra: 0, slowed: false, effects: [] });
+	});
+
+	it("doesn't slow on 5-ft. surfaces, but names what they call for once each", () => {
+		expect(surfaceCost(["ice", "ice", "waterKnee", "snowShallow"])).toEqual({ extra: 0, slowed: false, effects: ["ice", "waterKnee"] });
+		expect(surfaceCost(["wire", "stepHigh"])).toEqual({ extra: 10, slowed: true, effects: ["wire", "stepHigh"] });
+	});
+
+	it("names what a surface calls for only as the move steps onto it", () => {
+		expect(surfaceCost(["stairs", "stairs"], { from: "stairs" }).effects).toEqual([]);
+		expect(surfaceCost(["stairs"], { from: null }).effects).toEqual(["stairs"]);
+		expect(surfaceCost([null, "wire"], { from: "wire" }).effects).toEqual(["wire"]);
+		expect(surfaceCost(["wire"], { from: "wire" })).toEqual({ extra: 10, slowed: true, effects: [] });
+	});
+
+	it("turns a 5-ft. step into mud into a Standard Move", () => {
+		const { extra } = surfaceCost(["mudKnee"]);
+		expect(movementAction({ feet: 5 + extra, speed: 30 }).action).toBe("standardMove");
+	});
+
+	it("counts the movement actions a round takes", () => {
+		expect(["none", "step", "standardMove", "twoMoves", "run", "withdraw"].map(movementActions)).toEqual([0, 0, 1, 2, 1, 1]);
+	});
+
+	it("takes −2 for each slowed move, up to the movement actions taken", () => {
+		expect(terrainPenalties(1, "standardMove")).toBe(1);
+		expect(terrainPenalties(3, "standardMove")).toBe(1);
+		expect(terrainPenalties(2, "twoMoves")).toBe(2);
+		expect(terrainPenalties(2, "run")).toBe(1);
+		expect(terrainPenalties(0, "run")).toBe(0);
 	});
 });

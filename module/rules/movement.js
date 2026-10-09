@@ -93,3 +93,87 @@ export function adjacencyStop({ path, opponents, withdrawing = false }) {
 	}
 	return { stop: null, pinned };
 }
+
+/**
+ * Table 5.3: Special Surface Speeds (p327). `cost` is the Speed each 5 ft.
+ * across the surface uses, null where the character must climb instead.
+ * `effect` names what else the surface calls for: a Reflex save against razor
+ * wire, an Acrobatics/Balance check, an Athletics/Climb check, an
+ * Acrobatics/Tumble check through a small window, or a climb up a ladder or
+ * stairs that counts as diagonal movement.
+ */
+export const SURFACES = Object.freeze({
+	wire: Object.freeze({ cost: 15, effect: "wire" }),
+	cluttered: Object.freeze({ cost: 10 }),
+	ice: Object.freeze({ cost: 5, effect: "balance" }),
+	ladder: Object.freeze({ cost: 5, effect: "diagonal" }),
+	mudKnee: Object.freeze({ cost: 15 }),
+	mudWaist: Object.freeze({ cost: 30 }),
+	snowShallow: Object.freeze({ cost: 5 }),
+	snowDeep: Object.freeze({ cost: 10 }),
+	stairs: Object.freeze({ cost: 5, effect: "diagonal" }),
+	stepLow: Object.freeze({ cost: 5 }),
+	stepMid: Object.freeze({ cost: 10 }),
+	stepHigh: Object.freeze({ cost: null, effect: "climb" }),
+	waterKnee: Object.freeze({ cost: 5, effect: "balance" }),
+	waterWaist: Object.freeze({ cost: 10 }),
+	windowSmall: Object.freeze({ cost: 10, effect: "tumble" }),
+	windowLarge: Object.freeze({ cost: 5 })
+});
+
+/** The feet Table 5.3 counts its costs in. */
+const SURFACE_FOOT = 5;
+
+/**
+ * What the special surfaces a move enters cost it (Table 5.3, p327): the
+ * Speed used past the distance walked, whether that slowed it (Table 5.2's
+ * −2, p326), and what else they call for. Each square entered costs its
+ * surface's Speed for every 5 ft. of it; a surface a character must climb
+ * adds nothing here, the climb being the GC's. What a surface calls for
+ * comes as a character steps onto it, not with each square they go on across
+ * it, so a climb taken a square at a time is named once.
+ * @param {(string|null)[]} entered The surface of each square the move enters, in order; null for plain ground.
+ * @param {object} [options]
+ * @param {number} [options.step=5] One square, in feet.
+ * @param {string|null} [options.from=null] The surface of the square the move starts in.
+ * @returns {{extra: number, slowed: boolean, effects: string[]}} `effects` lists each surface stepped onto with an
+ *   effect once.
+ */
+export function surfaceCost(entered, { step = SURFACE_FOOT, from = null } = {}) {
+	let extra = 0;
+	const effects = [];
+	let previous = from;
+	for (const key of entered ?? []) {
+		const surface = SURFACES[key];
+		const onto = key !== previous;
+		previous = key;
+		if (!surface) continue;
+		if (surface.cost) extra += Math.max(0, (surface.cost / SURFACE_FOOT - 1) * step);
+		if (surface.effect && onto && !effects.includes(key)) effects.push(key);
+	}
+	return { extra, slowed: extra > 0, effects };
+}
+
+/**
+ * How many movement actions a round's movement takes (p327–328, p361–363):
+ * one Standard Move, two, or the one full action of a Run or Withdraw.
+ * @param {string} action A movementAction action.
+ * @returns {number}
+ */
+export function movementActions(action) {
+	if (action === "standardMove" || action === "run" || action === "withdraw" || action === "over") return 1;
+	return action === "twoMoves" ? 2 : 0;
+}
+
+/**
+ * How many of Table 5.2's −2 for moving slowed by terrain a round's movement
+ * has earned (p326–327): one for each move a surface slowed, as each modifier
+ * may come more than once a round, but no more than the movement actions it
+ * took, as one action dragged across the map in pieces is still one move.
+ * @param {number} slowedMoves Token moves this round that a surface slowed.
+ * @param {string} action The round's movementAction action.
+ * @returns {number}
+ */
+export function terrainPenalties(slowedMoves, action) {
+	return Math.max(0, Math.min(slowedMoves, movementActions(action)));
+}

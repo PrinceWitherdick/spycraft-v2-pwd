@@ -63,6 +63,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			moveFrom: pointField(),
 			moveTo: pointField(),
 			lastMove: new fields.SchemaField({ kind: moveKindField(), from: pointField(), to: pointField() }),
+			// Token moves this round that a special surface slowed, for Table 5.2's −2 each (p326–327).
+			slowedMoves: countField(),
 			// The round a Ready action was taken in. Untriggered, it lasts to the start of the next round's turn (p361).
 			readyRound: roundField(),
 			// The target an Aim action is trained on, while it stays within 5 ft. of where it was (p356).

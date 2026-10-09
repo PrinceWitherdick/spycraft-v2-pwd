@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { blastMovement } from "../rules/areas.js";
-import { harmless } from "../rules/movement.js";
+import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
 import { TERRAINS } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -13,7 +13,7 @@ import { actorToken } from "./scene.js";
 /**
  * Reading the map (M22): cover from walls, blasts that walls stop, how
  * characters moved before a blast, the terrain a Region or scene names, the
- * ambient light (Table 5.14), a side's
+ * special surfaces Regions name (Table 5.3), the ambient light (Table 5.14), a side's
  * numerical advantage, squares taken by others, and whether a terrified
  * character has anywhere to flee. Each is a world setting the GC may turn
  * off, and each only starts the dialogs off: the player or GC may change
@@ -21,7 +21,7 @@ import { actorToken } from "./scene.js";
  */
 
 /** The parts of the map the system reads, each with its world setting. */
-export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "light", "occupancy", "odds", "fleeing"]);
+export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing"]);
 
 /** @param {string} feature @returns {string} */
 const settingKey = (feature) => `mapReading${feature[0].toUpperCase()}${feature.slice(1)}`;
@@ -133,23 +133,78 @@ export function shieldedFrom(origin, token) {
 }
 
 /**
+ * A flag of the first Region at a point that sets it.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @param {string} key The flag, under the system's scope.
+ * @returns {string} "" when no Region there sets it.
+ */
+function regionFlagAt(scene, point, key) {
+	for (const region of scene?.regions ?? []) {
+		const value = region.getFlag(SYSTEM_ID, key);
+		if (!value) continue;
+		try {
+			const inside = region.testPoint ? region.testPoint({ ...point, elevation: 0 }) : region.object?.testPoint?.(point, 0);
+			if (inside) return value;
+		} catch {
+			// A Region that can't say counts as elsewhere.
+		}
+	}
+	return "";
+}
+
+/**
  * The terrain at a point: the first Region there that names one, else the scene's own (p208–209).
  * @param {Scene} scene
  * @param {{x: number, y: number}} point
  * @returns {string} A TERRAINS key or "urban"; "" when none is set.
  */
 export function terrainAtPoint(scene, point) {
-	for (const region of scene?.regions ?? []) {
-		const terrain = region.getFlag(SYSTEM_ID, "terrain");
-		if (!terrain) continue;
-		try {
-			const inside = region.testPoint ? region.testPoint({ ...point, elevation: 0 }) : region.object?.testPoint?.(point, 0);
-			if (inside) return terrain;
-		} catch {
-			// A Region that can't say counts as elsewhere.
-		}
+	return regionFlagAt(scene, point, "terrain") || (scene?.getFlag(SYSTEM_ID, "terrain") ?? "");
+}
+
+/**
+ * The special surface at a point: the first Region there that names one (Table 5.3, p327).
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @returns {string} A SURFACES key; "" for plain ground.
+ */
+export function surfaceAtPoint(scene, point) {
+	const surface = regionFlagAt(scene, point, "surface");
+	return surface in SURFACES ? surface : "";
+}
+
+/**
+ * The costliest special surface under a token's footprint with its top-left corner in a square: one a character
+ * must climb before any other (Table 5.3, p327).
+ * @param {TokenDocument} token
+ * @param {{x: number, y: number}} square
+ * @returns {string|null} A SURFACES key, or null for plain ground.
+ */
+function footprintSurface(token, square) {
+	const scene = token.parent;
+	const size = scene.grid.size;
+	const cost = (key) => SURFACES[key].cost ?? Infinity;
+	let found = null;
+	for (const { x, y } of tokenSquares(token, { x: square.x * size, y: square.y * size })) {
+		const key = surfaceAtPoint(scene, { x: (x + 0.5) * size, y: (y + 0.5) * size });
+		if (key && (!found || cost(key) > cost(found))) found = key;
 	}
-	return scene?.getFlag(SYSTEM_ID, "terrain") ?? "";
+	return found;
+}
+
+/**
+ * What the special surfaces cost a token's move (Table 5.3, p327), from the squares its footprint enters on the way.
+ * Square grids only.
+ * @param {TokenDocument} token
+ * @param {{x: number, y: number}[]|null} path The squares its top-left corner walks through, the starting one first.
+ * @returns {ReturnType<typeof surfaceCost>|null} Null when the map isn't read.
+ */
+export function moveSurfaces(token, path) {
+	const scene = token?.parent;
+	if (!readsMap("surfaces") || !scene?.grid || scene.grid.type !== CONST.GRID_TYPES.SQUARE || !(path?.length >= 2)) return null;
+	const [from, ...entered] = path.map((square) => footprintSurface(token, square));
+	return surfaceCost(entered, { step: scene.grid.distance, from });
 }
 
 /**
@@ -295,23 +350,45 @@ function onPreMoveToken(doc, movement) {
 }
 
 /**
- * A terrain select for a Region's or scene's sheet, so Terrain feats and the map read it (p208–209).
+ * Add a select for one of the system's flags to a Region's or scene's sheet, after its last field.
  * @param {Scene|RegionDocument} target The scene or Region being configured.
  * @param {HTMLElement} html
+ * @param {object} field
+ * @param {string} field.key     The flag; its select is marked spycraft-<key>-field.
+ * @param {string[]} field.keys  Its choices; "" for none comes first.
+ * @param {(key: string) => string} field.label The label of each choice.
  */
-function addTerrainField(target, html) {
-	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(".spycraft-terrain-field")) return;
+function addFlagSelect(target, html, { key, keys, label }) {
+	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.spycraft-${key}-field`)) return;
 	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
 	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
 	if (!anchor) return;
-	const current = target.getFlag(SYSTEM_ID, "terrain") ?? "";
-	const options = ["", ...TERRAINS, "urban"].map((key) => `<option value="${key}"${key === current ? " selected" : ""}>${key ? t(`spycraft.npc.terrains.${key}`) : "—"}</option>`).join("");
+	const current = target.getFlag(SYSTEM_ID, key) ?? "";
+	const options = ["", ...keys].map((choice) => `<option value="${choice}"${choice === current ? " selected" : ""}>${choice ? label(choice) : "—"}</option>`).join("");
 	const group = document.createElement("div");
-	group.className = "form-group spycraft-terrain-field";
-	group.innerHTML = `<label>${t("spycraft.mapReading.terrain")}</label><div class="form-fields"><select name="flags.${SYSTEM_ID}.terrain">${options}</select></div>`
-		+ `<p class="hint">${t("spycraft.mapReading.terrainHint")}</p>`;
+	group.className = `form-group spycraft-${key}-field`;
+	group.innerHTML = `<label>${t(`spycraft.mapReading.${key}`)}</label><div class="form-fields"><select name="flags.${SYSTEM_ID}.${key}">${options}</select></div>`
+		+ `<p class="hint">${t(`spycraft.mapReading.${key}Hint`)}</p>`;
 	anchor.after(group);
 }
+
+/**
+ * A terrain select for a Region's or scene's sheet, so Terrain feats and the map read it (p208–209).
+ * @param {Scene|RegionDocument} target
+ * @param {HTMLElement} html
+ */
+const addTerrainField = (target, html) => addFlagSelect(target, html, {
+	key: "terrain", keys: [...TERRAINS, "urban"], label: (key) => t(`spycraft.npc.terrains.${key}`)
+});
+
+/**
+ * A special surface select for a Region's sheet, for the Speed moves across it use (Table 5.3, p327).
+ * @param {RegionDocument} region
+ * @param {HTMLElement} html
+ */
+const addSurfaceField = (region, html) => addFlagSelect(region, html, {
+	key: "surface", keys: Object.keys(SURFACES), label: (key) => t(`spycraft.mapReading.surfaces.${key}`)
+});
 
 /** Called during init. */
 export function registerMapReading() {
@@ -326,6 +403,9 @@ export function registerMapReading() {
 		});
 	}
 	Hooks.on("preMoveToken", onPreMoveToken);
-	Hooks.on("renderRegionConfig", (app, html) => addTerrainField(app.document, html));
+	Hooks.on("renderRegionConfig", (app, html) => {
+		addTerrainField(app.document, html);
+		addSurfaceField(app.document, html);
+	});
 	Hooks.on("renderSceneConfig", (app, html) => addTerrainField(app.document, html));
 }

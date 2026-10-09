@@ -1,14 +1,14 @@
 /**
  * Reading the map (M22): cover from walls, walls that stop a blast, terrain, light, numerical advantage and a
  * terrified character with nowhere to flee, each behind its world setting. Then an explosion's saves started from
- * the walls and each character's last move.
+ * the walls and each character's last move, and special surfaces that slow a move (Tables 5.2–5.3).
  */
 import { addStatus } from "../../module/actions/conditions.js";
 import { tokenCenter } from "../../module/actions/area.js";
 import { blastCover, blastMoves, isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, stage, waitFor } from "./harness.js";
-import { fight, setSetting, tokenOf } from "./helpers.js";
+import { fight, loc, newMessage, setSetting, tokenOf } from "./helpers.js";
 
 /** A wall that blocks movement, sight, light and sound, from one point to another (in pixels). */
 const wall = (c) => ({
@@ -102,5 +102,26 @@ describe("reading the map", () => {
 		} finally {
 			await setSetting("mapReadingBlastMoves", true);
 		}
+	});
+
+	it("a special surface uses more Speed, costs −2 Initiative and names the check it calls for (p326–327)", async () => {
+		const { combatant, token } = await agentInFight();
+		await canvas.scene.createEmbeddedDocuments("Region", [
+			{ name: "Mud", shapes: [{ type: "rectangle", x: 300, y: 200, width: 300, height: 100 }], flags: { [SYSTEM_ID]: { surface: "mudKnee" } } },
+			{ name: "Ice", shapes: [{ type: "rectangle", x: 700, y: 200, width: 100, height: 100 }], flags: { [SYSTEM_ID]: { surface: "ice" } } }
+		]);
+		stage("through the mud");
+		// Four squares east: three of knee-deep mud at 15 ft. each, then one plain.
+		await token.move([{ x: 600, y: 200 }]);
+		await waitFor(() => combatant.system.travelled === 50, { message: `50 ft. of Speed used (${combatant.system.travelled})` });
+		expect(combatant.system.slowedMoves).toBe(1);
+		const slowed = () => combatant.system.pendingEntries.filter((entry) => entry.event === "terrain");
+		expect(slowed().map((entry) => entry.value)).toEqual([-2]);
+		stage("onto the ice");
+		const count = game.messages.size;
+		await token.move([{ x: 700, y: 200 }]);
+		await newMessage(count, (message) => message.content.includes(loc("spycraft.mapReading.surfaces.ice")), "the ice's Balance check");
+		expect(combatant.system.slowedMoves, "ice costs no more Speed").toBe(1);
+		expect(slowed()).toHaveLength(1);
 	});
 });
