@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "Career Level 12, Misfortune",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "dodge",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "hit",
+				"attack": false,
+				"uses": {
+					"per": "session",
+					"max": "@featCount.chance"
+				},
+				"text": "Peculiar Dodge: spend and roll 1 action die (no explosion) before any threat is activated; odd turns the hit into a miss"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

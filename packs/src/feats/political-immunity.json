@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Bureaucracy 18, Political Favors",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "politicalImmunity",
+				"kind": "action",
+				"key": "politicalImmunity",
+				"text": "A legal immunity Resource (Power Rating 6), no Request check",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

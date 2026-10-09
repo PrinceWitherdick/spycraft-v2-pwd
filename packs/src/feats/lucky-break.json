@@ -9,7 +9,23 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "break",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "hitBy",
+				"by": 1,
+				"attack": false,
+				"uses": {
+					"per": "scene",
+					"max": 1
+				},
+				"text": "Lucky Break: this attack, which hit by 1 or less, misses instead"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

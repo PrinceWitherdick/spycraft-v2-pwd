@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p197",
 		"tree": "covert",
 		"prerequisites": "Sneak 9, Ghost Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Hiding while moving faster than your Speed costs −4, not −8; a distracted observer takes −4 more to spot you; hidden with ¾ scenery cover, you're invisible to that opponent."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

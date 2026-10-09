@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Career Level 3, Charmer",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "dr",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": "max(0, @mod.cha)",
+				"when": {
+					"status": [
+						"totalDefense",
+						"fightDefensively"
+					]
+				}
+			},
+			{
+				"id": "cha",
+				"kind": "note",
+				"text": "Under Total Defense or Fighting Defensively, you also resist Charisma damage equal to your Cha modifier."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

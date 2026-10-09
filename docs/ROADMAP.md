@@ -302,6 +302,13 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   full action or land only on a threat; Guard Stance's cut to attackers' threat ranges.
 - Grapple tricks among the grapple benefits.
 
+## M17: Style, Chance, Covert and Gear feats (built; smoke-tested in Foundry)
+- 95 feats written as data, spot-checked in `tests/rules/feats/`.
+- Sneak attack dice from feats, prefilled in the attack dialog and meeting prerequisites; Deadly Precision.
+- Action dice that step up, explode on their two highest faces, come back on a lone natural 1, or roll twice.
+- The Mark feats' prerequisite boost; Lifestyle, Possessions and Spending Cash grants; per-mission and
+  per-session actions; reactions that only post (Lucky Break, Peculiar Dodge, Misfortune).
+
 ## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
 - Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
 - Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits

@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "covert",
 		"prerequisites": "Tactics 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "sneakAttack",
+				"value": 1
+			},
+			{
+				"id": "crossCheck",
+				"kind": "note",
+				"text": "A Tactics/Ambush check you lead or help with gains the CrossCheck tag."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -9,7 +9,39 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Career Level 12, Signature Gear",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "check",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "morale",
+				"value": 2,
+				"when": {
+					"ask": true
+				},
+				"text": "Using your Trademark Gear item"
+			},
+			{
+				"id": "attack",
+				"kind": "modifier",
+				"roll": "damage",
+				"type": "morale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"name": "@pick"
+					}
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Name one of your Signature Gear items: morale bonuses don't add up, so this +2 stands in for its +1. Each action die boosting its rolls rolls twice (tick the doubled dice box)."
+			}
+		],
+		"pickKind": "text",
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

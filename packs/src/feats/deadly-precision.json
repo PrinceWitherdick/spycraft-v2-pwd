@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p196",
 		"tree": "covert",
 		"prerequisites": "Career Level 9, Sneak Attack 2",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "perDie",
+				"kind": "effect",
+				"key": "sneakPerDie",
+				"value": 1
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

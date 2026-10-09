@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p198",
 		"tree": "covert",
 		"prerequisites": "Blend 12, Traceless",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Public records say you're dead. Only a threat or critical on a suitable Analysis or Investigation check finds proof otherwise, and such checks about you add your Covert feats to their error range."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

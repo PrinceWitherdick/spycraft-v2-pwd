@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Pack Rat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "gear",
+				"kind": "note",
+				"text": "At home, Gear checks gain a bonus equal to your Gear feats."
+			},
+			{
+				"id": "free",
+				"kind": "action",
+				"key": "personalStash",
+				"text": "A Gear check at home with no Reserve Common Item",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

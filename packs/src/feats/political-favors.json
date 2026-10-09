@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Bureaucracy 12, Political Clout",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "politicalFavors",
+				"kind": "action",
+				"key": "politicalFavors",
+				"text": "An extradition Resource (Power Rating 6), no Request check",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

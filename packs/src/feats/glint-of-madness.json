@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p205",
 		"tree": "style",
 		"prerequisites": "Intimidate 4",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may Threaten an opponent you haven't hurt. When your attack drops an opponent to 0 wounds or less, Threaten as a free action. Each successful Threaten deals extra stress equal to your Cha modifier (if positive)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

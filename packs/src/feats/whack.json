@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p198",
 		"tree": "covert",
 		"prerequisites": "Bludgeon, Sneak Attack 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A subdual hit on a flat-footed opponent keeps them flat-footed. Subdual sneak attack damage deals 1 more per die."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -9,7 +9,37 @@
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Career Level 3, Hard Core",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "drMelee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 2
+			},
+			{
+				"id": "drRanged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 2
+			},
+			{
+				"id": "penalty",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -4,
+				"when": {
+					"skill": [
+						"blend",
+						"networking"
+					]
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p200",
 		"tree": "gear",
 		"prerequisites": "Extra Gear (Security)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Your locks, sensors and traps gain +2 Power Rating; traps you install deal 1 more per damage die."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

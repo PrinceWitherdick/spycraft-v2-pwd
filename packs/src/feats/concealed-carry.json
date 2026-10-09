@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "covert",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "When you're frisked, items stashed on you count as 2 Size categories smaller."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

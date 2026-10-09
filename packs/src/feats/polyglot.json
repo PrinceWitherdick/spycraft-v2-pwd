@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Cultures 4",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "focus",
+				"key": "cultures",
+				"value": 2
+			}
+		],
+		"rules": [
+			{
+				"id": "synergy",
+				"kind": "note",
+				"text": "Cultures gives a synergy bonus to your Impress and Networking checks, whatever the target's region."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p205",
 		"tree": "style",
 		"prerequisites": "Sense Motive 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "read",
+				"kind": "action",
+				"key": "markRead",
+				"text": "Learn a character's bonus with 3 skills you name",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": "@featCount.style"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

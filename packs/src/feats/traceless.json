@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p198",
 		"tree": "covert",
 		"prerequisites": "Blend 6, Faceless",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Blend gives a synergy bonus to your Falsify checks. Checks to detect you or your passage are harder by your Covert feats; at DC 20+ only Tracking Basics can follow you. Analysis Complex Tasks about you need 2 more Challenges."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

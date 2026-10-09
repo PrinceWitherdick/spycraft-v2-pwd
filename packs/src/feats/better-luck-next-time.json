@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "All or Nothing",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "refund",
+				"kind": "effect",
+				"key": "refundOnOne",
+				"value": true
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

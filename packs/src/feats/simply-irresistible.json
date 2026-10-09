@@ -9,7 +9,61 @@
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Cha 15, Impress 9, The Look",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cha",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "cha",
+				"value": 1
+			},
+			{
+				"id": "social",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 6,
+				"when": {
+					"skill": [
+						"impress",
+						"networking"
+					]
+				}
+			},
+			{
+				"id": "unseen",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -4,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"falsify.disguise"
+					]
+				}
+			},
+			{
+				"id": "unseenError",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": 1,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"falsify.disguise"
+					]
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Impress and Networking checks take half the time (at least 1 round). Blend checks as the Prey take −4 too, and opponents pay 1 die less to activate your errors with the penalized checks."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

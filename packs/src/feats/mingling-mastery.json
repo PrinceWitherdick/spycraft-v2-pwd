@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p197",
 		"tree": "covert",
 		"prerequisites": "Blend 9, Mingling Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Balancing, moving and speaking cost half as much on Blend/Stealth; Stealth loses the Disposition tag; in a crowd of 500+, success makes you invisible."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

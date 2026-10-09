@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p196",
 		"tree": "covert",
 		"prerequisites": "Acrobatics 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "@featCount.covert",
+				"when": {
+					"status": "totalDefense"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Crossing a precarious surface at full Speed or more takes 1 Acrobatics/Balance check. Falls count 20 ft. shorter."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

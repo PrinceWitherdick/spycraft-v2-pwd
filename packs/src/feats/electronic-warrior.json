@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Extra Gear (Electronics)",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Your Possessions and mission gear gain +2 Signal Rating; electronic ones +25% range increment."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

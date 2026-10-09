@@ -9,7 +9,62 @@
 		"source": "Spycraft 2.0 Rulebook p205",
 		"tree": "style",
 		"prerequisites": "Cha 13, Impress 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cha",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "cha",
+				"value": 1
+			},
+			{
+				"id": "social",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 2,
+				"when": {
+					"skill": [
+						"impress",
+						"networking"
+					],
+					"withoutFeat": [
+						"The Look",
+						"Simply Irresistible"
+					]
+				}
+			},
+			{
+				"id": "unseen",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -1,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"falsify.disguise"
+					],
+					"withoutFeat": [
+						"The Look",
+						"Simply Irresistible"
+					]
+				}
+			},
+			{
+				"id": "manhunt",
+				"kind": "note",
+				"when": {
+					"withoutFeat": [
+						"The Look",
+						"Simply Irresistible"
+					]
+				},
+				"text": "Blend checks as the Prey in a manhunt take −1 too."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Clean and Polished",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Your Possessions gain +4 Damage save. When one you touch takes damage, a Reflex save (DC the damage) lets you take half instead, reduced by your DR unless it's armor you wear."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

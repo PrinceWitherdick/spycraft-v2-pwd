@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p197",
 		"tree": "covert",
 		"prerequisites": "Sneak 15, Ghost Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may Hide with nowhere to hide, at no penalty for moving faster than your Speed; hidden with ½ scenery cover, you're invisible to that opponent."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

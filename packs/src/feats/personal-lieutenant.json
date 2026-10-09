@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Career Level 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A lieutenant: a special character at half your career level, 32-point attributes, built normally but with no Wealth, mission gear, core abilities, contacts, Interests or Subplots, and 1 action die. It gains a level for every 2 you gain. Losing it costs Reputation or Net Worth; it's replaced next mission."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

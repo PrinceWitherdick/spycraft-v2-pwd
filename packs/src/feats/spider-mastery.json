@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p198",
 		"tree": "covert",
 		"prerequisites": "Athletics 6, Spider Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You climb up at half Speed and down at full Speed, may catch yourself falling along a surface of DC 40 or less, and each die of falling damage deals 1 less (at least 1)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

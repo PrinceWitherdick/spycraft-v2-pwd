@@ -9,7 +9,46 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "1 extra gear pick in the chosen category every Intel Phase."
+			}
+		],
+		"options": [
+			{
+				"key": "electronics",
+				"label": "Electronics"
+			},
+			{
+				"key": "gadgets",
+				"label": "Gadgets"
+			},
+			{
+				"key": "resources",
+				"label": "Resources"
+			},
+			{
+				"key": "security",
+				"label": "Security"
+			},
+			{
+				"key": "tradecraft",
+				"label": "Tradecraft"
+			},
+			{
+				"key": "vehicles",
+				"label": "Vehicles"
+			},
+			{
+				"key": "weapons",
+				"label": "Weapons"
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

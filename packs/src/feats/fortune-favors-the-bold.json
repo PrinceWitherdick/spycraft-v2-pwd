@@ -9,7 +9,23 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "Career Level 3, Fortunate",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "die",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "actionDieStep",
+				"value": 1
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"limit": true,
+				"text": "This counts for every die gained, the session's too. A die past d12 becomes 2 d6 action dice instead."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

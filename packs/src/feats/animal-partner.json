@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "style",
 		"prerequisites": "Survival 4",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "An animal partner: XP reward up to 35 + 5 per Style and Terrain feat, a special character at Threat Level = your career level − 2 with 2 trained qualities and its vitality grade a step higher; Wolf Pack Mastery if Medium or larger, evasion I if Small or smaller. It uses your action dice. Losing it costs Reputation or Net Worth; it's replaced next mission."
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

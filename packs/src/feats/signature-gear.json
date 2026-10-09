@@ -9,7 +9,40 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Career Level 6, Favored Gear",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "check",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "morale",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"text": "Using your Signature Gear item"
+			},
+			{
+				"id": "attack",
+				"kind": "modifier",
+				"roll": "damage",
+				"type": "morale",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"name": "@pick"
+					}
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Name one of your Favored Gear items below. A critical failure can't destroy it."
+			}
+		],
+		"pickKind": "text",
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

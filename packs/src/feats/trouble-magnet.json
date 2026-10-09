@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p193",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may pursue 1 more Subplot at a time, and must always have at least 1 in play."
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

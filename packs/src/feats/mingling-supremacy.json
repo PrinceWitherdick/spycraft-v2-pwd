@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p197",
 		"tree": "covert",
 		"prerequisites": "Blend 15, Mingling Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Balancing, moving and speaking cost nothing on Blend/Stealth; team and sparse or barren terrain penalties are halved; in a crowd of 50+, success makes you invisible."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

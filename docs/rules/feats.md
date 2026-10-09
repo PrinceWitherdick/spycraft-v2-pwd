@@ -110,3 +110,13 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   (which are contests, not attacks) stay reminders on the card or the sheet.
 - Stances that limit movement stop a player's token at their limit in combat: Side and Stalking 20 ft., Power
   10 ft., Striking 5 ft., Rooted not at all.
+- Gorgeous, The Look and Simply Irresistible: each greater feat's synergies and penalties replace the lesser
+  ones'; the Charisma increases are attribute rises, not "modifiers", and add up.
+- Trademark Gear's "another +1 morale (+2 in total)" is a +2 morale bonus with the named item, since morale
+  bonuses don't add up; its damage applies by the weapon's name, its skill checks are asked about.
+- The Dice are Hot's "no result cap" raises the Gambling cap by 100.
+- Fortune Favors the Bold steps the agent's action die up (a d12 stays a d12; the 2 d6 are left to the table).
+- Contacts feats leave the contact to the Dossier: the contact item records it was gained from a feat and is
+  favored by it, which halves the summon time and narrows the error range.
+- Feats that work through other characters' rolls (Black Cat, Jinx, Misfortune, Peculiar Dodge, Lucky Break)
+  count their uses from the sheet or the card and post what happens; the dice and penalties are the table's.

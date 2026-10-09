@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p196",
 		"tree": "covert",
 		"prerequisites": "Sneak Attack 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A Cheap Shot against a vulnerable opponent adds another −1 to each affected check, or −5 ft. Speed."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

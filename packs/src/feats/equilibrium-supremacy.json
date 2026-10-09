@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p196",
 		"tree": "covert",
 		"prerequisites": "Acrobatics 12, Equilibrium Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "ceil(@featCount.covert / 2)",
+				"when": {
+					"status": "fightDefensively"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Opponents don't hinder your movement: pass by or through them, even stop in their square; one with no ally beside him is then flanked."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

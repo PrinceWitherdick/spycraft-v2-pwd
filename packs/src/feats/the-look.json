@@ -9,7 +9,69 @@
 		"source": "Spycraft 2.0 Rulebook p205",
 		"tree": "style",
 		"prerequisites": "Impress 6, Gorgeous",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "appearance",
+				"kind": "note",
+				"text": "Your Lifestyle appearance modifier is 1 higher."
+			},
+			{
+				"id": "social",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 4,
+				"when": {
+					"skill": [
+						"impress",
+						"networking"
+					],
+					"withoutFeat": [
+						"Simply Irresistible"
+					]
+				}
+			},
+			{
+				"id": "unseen",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -2,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"falsify.disguise"
+					],
+					"withoutFeat": [
+						"Simply Irresistible"
+					]
+				}
+			},
+			{
+				"id": "unseenError",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": 1,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"falsify.disguise"
+					],
+					"withoutFeat": "Simply Irresistible"
+				}
+			},
+			{
+				"id": "manhunt",
+				"kind": "note",
+				"when": {
+					"withoutFeat": "Simply Irresistible"
+				},
+				"text": "Blend checks as the Prey in a manhunt take −2 too."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

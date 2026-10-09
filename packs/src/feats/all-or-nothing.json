@@ -9,7 +9,67 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "threat",
+				"value": 5,
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
+				}
+			},
+			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": 5,
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
+				}
+			},
+			{
+				"id": "attackThreat",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "threat",
+				"value": 5,
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
+				}
+			},
+			{
+				"id": "attackError",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": 5,
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "An error on that roll may be activated as a critical failure or miss even when the result would succeed."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

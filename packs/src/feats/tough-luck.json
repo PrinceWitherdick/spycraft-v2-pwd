@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p193",
 		"tree": "chance",
 		"prerequisites": "Career Level 9, Jinx",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Opponents under your Black Cat pay 1 more action die to activate each threat."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

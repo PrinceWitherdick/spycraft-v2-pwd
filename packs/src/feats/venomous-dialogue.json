@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Cha 15, Manipulate 18, Undermine",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "taunt",
+				"kind": "action",
+				"key": "venomousDialogue",
+				"text": "Crush a Taunted target: no attacks until attacked or the scene ends",
+				"time": "free",
+				"uses": {
+					"per": "scene",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

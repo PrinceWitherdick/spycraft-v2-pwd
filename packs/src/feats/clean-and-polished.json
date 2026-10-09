@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Opponents pay 1 more action die to activate an error involving one of your Possessions (until it's 24 hours away from you)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

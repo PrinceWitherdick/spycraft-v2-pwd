@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "curse",
+				"kind": "action",
+				"key": "blackCat",
+				"text": "Curse opponents you see (up to your Chance feats): +2 error range for the scene",
+				"time": "free",
+				"uses": {
+					"per": "scene",
+					"max": 1
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A character bears only 1 Black Cat at a time."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

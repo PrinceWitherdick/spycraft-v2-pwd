@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "covert",
 		"prerequisites": "Sneak Attack 1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "convert",
+				"kind": "effect",
+				"key": "freeConvert",
+				"value": true
+			},
+			{
+				"id": "sneak",
+				"kind": "note",
+				"text": "Converting lethal to subdual may convert your sneak attack damage too."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

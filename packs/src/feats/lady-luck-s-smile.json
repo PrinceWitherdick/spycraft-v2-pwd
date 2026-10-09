@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "Career Level 9, Fortune Favors the Bold",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "explode",
+				"kind": "effect",
+				"key": "explodeWide",
+				"value": true
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

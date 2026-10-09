@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Networking 3, Actor",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "contact",
+				"kind": "note",
+				"text": "Add an associate-grade contact with a entertainment or media theme on the Dossier, gained from this feat and favored by it: its Networking/Contact checks take half the time and 2 less error range. With the GC's approval, later entertainment or media contacts from Networking start at associate grade."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

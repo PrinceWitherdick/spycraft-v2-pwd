@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "Career Level 3, Black Cat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "jinx",
+				"kind": "action",
+				"key": "jinx",
+				"text": "Activate an opponent's error for 1 die less",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": "@featCount.chance"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

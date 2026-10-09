@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p196",
 		"tree": "covert",
 		"prerequisites": "Acrobatics 6, Equilibrium Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "trip",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": "@featCount.covert",
+				"when": {
+					"action": "trip",
+					"ask": true
+				},
+				"text": "You're resisting the Trip"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "On narrow or uneven surfaces, Acrobatics/Balance ignores the Vision tag, with DC −5 and error range −1. Tumbling doesn't slow you."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "covert",
 		"prerequisites": "Tactics 18, Ambush Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "sneakAttack",
+				"value": 1
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A 1-hour ambush may be readied in 1 minute at +2 error range. Activating a Tactics/Ambush threat costs 1 die less."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

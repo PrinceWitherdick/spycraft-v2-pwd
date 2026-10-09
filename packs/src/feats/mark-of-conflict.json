@@ -9,7 +9,35 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "Career Level 1 only",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "damage",
+				"kind": "modifier",
+				"roll": "damage",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
+			},
+			{
+				"id": "prerequisites",
+				"kind": "effect",
+				"key": "prereqBoost",
+				"value": {
+					"tree": "rangedCombat",
+					"value": 3
+				}
+			},
+			{
+				"id": "disposition",
+				"kind": "note",
+				"text": "Characters with 2 or more Ranged Combat feats start 2 disposition grades worse toward you."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

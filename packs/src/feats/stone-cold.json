@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Intimidate 4",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "will",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 1,
+				"when": {
+					"save": "will",
+					"combat": true
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You always count as armed for Intimidate. Each opponent your attacks drop to 0 wounds or less gives +1 with Intimidate for the rest of the combat (up to +4)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

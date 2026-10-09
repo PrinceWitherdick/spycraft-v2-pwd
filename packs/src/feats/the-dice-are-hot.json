@@ -9,7 +9,36 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "lifestyle",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "cap",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 100,
+				"when": {
+					"check": "streetwise.gambling"
+				}
+			},
+			{
+				"id": "synergy",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "@actionDice",
+				"when": {
+					"check": "streetwise.gambling"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

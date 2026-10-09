@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p207",
 		"tree": "style",
 		"prerequisites": "Cha 13, Manipulate 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Manipulate gives a synergy bonus to your Bluff and Impress checks. Winning a seduction Conflict deals 1 temporary Wis damage (not below 6). With no shared language, your Impress/Persuasion cap drops by only 5. Sense Motive checks against you add your Cha modifier to their error range."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

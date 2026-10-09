@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p200",
 		"tree": "gear",
 		"prerequisites": "Silver Spoon",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cash",
+				"kind": "action",
+				"key": "wellFunded",
+				"text": "Produce $200 × your Wealth at home",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				}
+			},
+			{
+				"id": "bribe",
+				"kind": "note",
+				"text": "You may take 10 on Bureaucracy/Bribe even with an error range wider than 1."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

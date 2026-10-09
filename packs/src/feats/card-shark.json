@@ -9,7 +9,24 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "style",
 		"prerequisites": "Streetwise 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "synergy",
+				"kind": "note",
+				"text": "Streetwise gives a synergy bonus to your Profession checks. Knowledge checks about gambling, gamblers and gaming venues are active checks for you."
+			},
+			{
+				"id": "boost",
+				"kind": "effect",
+				"key": "doubleBoost",
+				"value": true,
+				"when": {
+					"check": "streetwise.gambling"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

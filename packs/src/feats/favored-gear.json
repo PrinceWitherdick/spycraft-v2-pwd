@@ -9,7 +9,17 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"limit": true,
+				"text": "1 extra Possession of Caliber up to ⅓ your career level. Each session, above the mission Caliber costs dice (or the item); below it gives dice usable only with that item."
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

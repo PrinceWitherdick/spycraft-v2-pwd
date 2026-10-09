@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "covert",
 		"prerequisites": "Tactics 9, Ambush Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "threat",
+				"value": 1,
+				"when": {
+					"check": "tactics.ambush"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Sense Motive gives a synergy bonus to your Tactics/Ambush checks. A 1-minute ambush may be rushed into 1 round at +2 error range."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

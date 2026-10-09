@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p198",
 		"tree": "covert",
 		"prerequisites": "Athletics 12, Spider Mastery",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You climb up at full Speed and down at twice it; damage doesn't force another Climb check; a climbing kit gives DC −5 and error −1. If combat starts while you climb, opponents' surprise checks take your Covert feats as a morale penalty."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

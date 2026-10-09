@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p197",
 		"tree": "covert",
 		"prerequisites": "Sneak 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A Hide/Sneak check may carry you up to twice your Speed, with no penalty up to your full Speed. Acrobatics gives synergy against security sensors, Sense Motive against living opponents."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

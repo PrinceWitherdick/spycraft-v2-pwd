@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p192",
 		"tree": "chance",
 		"prerequisites": "Career Level 6, Lucky Break",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "misfortune",
+				"kind": "reaction",
+				"trigger": "threat",
+				"attack": false,
+				"uses": {
+					"per": "session",
+					"max": "@featCount.chance"
+				},
+				"text": "Misfortune: leave the threat unactivated and pay 1 action die; the target discards 1 (the GC, for an NPC)"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p206",
 		"tree": "style",
 		"prerequisites": "Bureaucracy 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "politicalClout",
+				"kind": "action",
+				"key": "politicalClout",
+				"text": "An invitation Security pick, no Request check or dice",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

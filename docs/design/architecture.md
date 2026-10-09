@@ -1639,6 +1639,20 @@ what has been written so far: each entry in them needs at least one grant or rul
   (`benefitNeedsMet`), and `useGrappleTrick` applies their statuses, damage (unarmed or the weapon's, `times`
   over, in their own types) and save, posting their `summary` for the rest.
 
+**Style, Chance, Covert and Gear (M17).** What these trees added:
+- Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
+  against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite
+  (short of N it stays unknown, since class abilities may make up the rest); `sneakPerDie` adds to each die.
+- Action dice: `actionDieStep` steps the agent's die as a campaign quality does; `explodeWide` makes it explode on
+  its two highest faces (`x>=` in `actionDiceFormula`, mode "wide"), unless the campaign stops explosions;
+  `refundOnOne` gives back a lone boosting die that shows a 1 on a skill check or save (`boost`); `doubleBoost`
+  rolls each boosting die twice on a check.
+- `prereqBoost` ({tree, value}) reads a tree's prerequisites with that much more base attack bonus and career
+  level (`featChecks`).
+- Formula context: `@appearance` (the Lifestyle appearance modifier) and `@actionDice` (the dice held).
+- A reaction may fire on a hit by `by` or less (`hitBy`); with `attack: false` it only spends its use and posts.
+- A roll spends a use pool once however many of its rules apply (All or Nothing's threat and error).
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

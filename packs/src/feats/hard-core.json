@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p205",
 		"tree": "style",
 		"prerequisites": "Cha 13",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "With an Aloof, Unfriendly or Hostile target, a 1-minute Impress/Influence check takes a full action, and a 10-minute one takes 1 minute."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

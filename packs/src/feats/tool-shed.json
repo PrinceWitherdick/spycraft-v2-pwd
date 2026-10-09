@@ -9,7 +9,22 @@
 		"source": "Spycraft 2.0 Rulebook p199",
 		"tree": "gear",
 		"prerequisites": "Home Sweet Home",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "kit",
+				"kind": "action",
+				"key": "toolShed",
+				"text": "Turn up a Grade III kit at home (1 hour); gone when the mission ends",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				}
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "351438c732036254",

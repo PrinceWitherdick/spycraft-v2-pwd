@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "style",
 		"prerequisites": "Impress 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": "max(0, @appearance)",
+				"when": {
+					"ask": true
+				},
+				"text": "Dressed to your Lifestyle, not in obvious armor"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p191",
 		"tree": "chance",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "die",
+				"kind": "action",
+				"key": "fortunate",
+				"text": "Take an extra d4 action die (the GC gets one too); gone at scene's end",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": "@featCount.chance"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",
