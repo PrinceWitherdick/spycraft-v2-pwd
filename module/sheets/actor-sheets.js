@@ -66,6 +66,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-request-note": "dialogs/request-note.hbs",
 	// Feats' and class abilities' rules a roll dialog asks about (module/actions/feat-rules.js).
 	"spycraft-feat-toggles": "dialogs/feat-toggles.hbs",
+	// Their stance and action buttons, on a feat's or class ability's row.
+	"spycraft-rule-buttons": "actor/rule-buttons.hbs",
 	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.
 	"spycraft-strategy-card": "apps/conflict/strategy-card.hbs",
 	"spycraft-strategy-back": "apps/conflict/card-back.hbs",

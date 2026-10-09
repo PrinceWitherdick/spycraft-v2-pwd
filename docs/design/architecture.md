@@ -1567,7 +1567,9 @@ ability with options was gained.
   about a skill) is true when that skill gives the synergy and asked otherwise.
 - `feat-uses.js`: uses stamped with the period they were spent in (session, mission, scene, combat, round,
   conflict). A record from an earlier period counts as nothing, so nothing is cleared when a period ends.
-  `missionCount` and `sceneCount` are world settings `newMission` and `endScene` raise.
+  `missionCount` and `sceneCount` are world settings `newMission` and `endScene` raise. Marks (a rage) are
+  stamped the same way (`marksInForce`); as a period ends (`PERIOD_HOOK`, a new round, a combat's end) the
+  characters holding one are worked out again, so what a spent mark raised drops.
 
 **Derivation.** `deriveAgent` gathers the sources (its feats, and each class's abilities up to its level),
 adds their grants to the origin's before anything else is worked out, then works out the rules' formulas

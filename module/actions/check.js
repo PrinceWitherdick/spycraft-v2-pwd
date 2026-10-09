@@ -405,6 +405,42 @@ export function underwaterOf(actor) {
 }
 
 /**
+ * The rules of a check made with no dialog: only those that certainly apply, since nobody is asked.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {object|null} row
+ * @param {string} attribute
+ * @param {object} [options] As for defaultCheck.
+ * @returns {ReturnType<typeof rollRules>}
+ */
+function quickRules(actor, skill, row, attribute, { tags = [], action = "" } = {}) {
+	const tagged = row ?? (tags.length ? { tags } : null);
+	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action }, { scope: "check" });
+}
+
+/**
+ * What a check's rules put on its card: the result it succeeds up to anyway (All Over the World and its kin,
+ * p33), the natural roll it counts a lower one as (Practice Makes Perfect, p202), and whether its boosts roll 2
+ * dice a die (p65): a core ability such as astute or dexterous (module/rules/classes.js), a rule, or the box.
+ * @param {Actor} actor
+ * @param {object} featRules As rollRules gives them.
+ * @param {object} check
+ * @param {string} check.attribute
+ * @param {string} check.skill
+ * @param {string|null} [check.check]
+ * @param {boolean} [check.doubled=false] The dialog's box.
+ * @returns {{autoSucceed?: number, naturalFloor?: number, perDie: number}}
+ */
+function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
+	const { autoSucceed, naturalFloor, doubleBoost } = featRules.effects;
+	return {
+		...(autoSucceed ? { autoSucceed: autoSucceed + 20 } : {}),
+		...(naturalFloor ? { naturalFloor } : {}),
+		perDie: doubled || doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
+	};
+}
+
+/**
  * A check put together with the usual choices and no dialog: the focus if the
  * character has one, the best listed synergy, their own gear and armor, their
  * conditions and an NPC's qualities. Group checks pick a team's roller by it
@@ -415,13 +451,15 @@ export function underwaterOf(actor) {
  * @param {string} attribute
  * @param {object} [options]
  * @param {string[]} [options.tags] Tags an untyped check carries, such as a stand off's Vision (p362).
+ * @param {string} [options.action]
+ * @param {object} [options.featRules] The check's rules, as quickRules gives them.
  * @returns {object} As assembleCheck.
  */
-export function defaultCheck(actor, skill, row, attribute, { tags = [], action = "" } = {}) {
+export function defaultCheck(actor, skill, row, attribute, { tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }) } = {}) {
 	const data = actor.system.skills[skill];
 	const tagged = row ?? (tags.length ? { tags } : null);
-	// Only rules that certainly apply, since nobody is asked.
-	const featRules = rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action }, { scope: "check" });
+	const gear = gearChoices(actor, tagged, "auto", featRules.effects.dropGear).choices;
+	const quality = qualityChoices(actor, tagged);
 	return assembleCheck({
 		skill: { ...data, focusSkill: SKILLS[skill].focus },
 		attributeMod: actor.system.attributes[attribute]?.mod ?? 0,
@@ -431,12 +469,14 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
 			mode: checkMode(row),
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
-			...gearChoices(actor, tagged, "auto", featRules.effects.dropGear).choices,
+			...gear,
 			...conditionChoices(actor, tagged, attribute).choices,
-			...qualityChoices(actor, tagged),
+			...quality,
+			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
+			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
 			featModifiers: featRules.modifiers,
 			threatIncrease: featRules.threat,
-			errorIncrease: featRules.error
+			errorIncrease: (quality.errorIncrease ?? 0) + featRules.error
 		}
 	});
 }
@@ -465,9 +505,11 @@ export async function rollQuickCheck(actor, { skill, check = null, attribute, ta
 	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags }).blocked) {
 		return warn("spycraft.check.conditionBlocked", { name: actor.name });
 	}
-	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action });
+	const featRules = quickRules(actor, skill, row, attribute, { tags, action });
+	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action, featRules });
 	const applied = modifiers.filter((modifier) => modifier.value);
-	const roll = await new Roll("1d20").evaluate();
+	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
+	const { natural, roll } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
@@ -478,10 +520,10 @@ export async function rollQuickCheck(actor, { skill, check = null, attribute, ta
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
 		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
 		hailMaryCost: 0,
-		natural: roll.total,
+		natural,
 		take: 0,
 		dc,
-		perDie: doublesDice(actor.system.doubledDice, { attribute, skill, firstRound: firstRound() }) ? 2 : 1,
+		...ruleCardFields(actor, featRules, { attribute, skill, check }),
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		reason,
 		...extra
@@ -780,13 +822,7 @@ export async function rollSkillCheck(actor, skill, {
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
-		// An ability that doubles action dice rolls 2 per die spent, never more (p65): a core ability such as astute
-		// or dexterous (module/rules/classes.js), or the box for any other.
-		// Practice Makes Perfect counts a low natural roll as 10 (p202).
-		// All Over the World and its kin succeed anyway up to their class levels + 20 (p33).
-		...(featRules.effects.autoSucceed ? { autoSucceed: featRules.effects.autoSucceed + 20 } : {}),
-		...(featRules.effects.naturalFloor ? { naturalFloor: featRules.effects.naturalFloor } : {}),
-		perDie: form.doubled || featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check: row?.key ?? null, firstRound: firstRound() }) ? 2 : 1,
+		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null, doubled: Boolean(form.doubled) }),
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
 		...requestLink(request),

@@ -1,4 +1,4 @@
-import { usesLeftFor } from "../actions/feat-rules.js";
+import { ruleButtons } from "../actions/feat-rules.js";
 import { playerAgents } from "../actions/action-dice.js";
 import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
@@ -289,7 +289,6 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const traits = new Set(system.traits ?? []);
 		const owner = actor.isOwner;
 		const button = (action, label, icon, extra = {}) => ({ action, label, icon, disabled: !owner, ...extra });
-		const usesLeft = usesLeftFor(actor);
 		const name = (key) => qualityLabel(key);
 		const combat = combatantOf(actor)?.combat;
 		const buttons = [
@@ -307,11 +306,9 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				? [button("promote", t("spycraft.npc.play.promote"), "fa-solid fa-arrow-up", { hint: t("spycraft.npc.play.promoteHint") })] : []),
 			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") }),
 			// Its feats' stances and actions (module/actions/feat-rules.js).
-			...(system.rules ?? []).filter((rule) => rule.kind === "stance").map((rule) => button("featStance", rule.text, "fa-solid fa-person-rays", {
-				ref: rule.ref, hint: `${rule.name}${system.stance === rule.ref ? ` · ${t("spycraft.featRules.inStance", { stance: rule.text })}` : ""}`
-			})),
-			...(system.rules ?? []).filter((rule) => rule.kind === "action").map((rule) => button("featAction", rule.text, "fa-solid fa-bolt", {
-				ref: rule.ref, hint: rule.name, disabled: !owner || (rule.uses ? usesLeft(rule) <= 0 : false)
+			...ruleButtons(actor, system.rules ?? []).map((entry) => button(entry.action, entry.label, entry.icon, {
+				ref: entry.ref, hint: entry.active ? `${entry.hint} · ${t("spycraft.featRules.inStance", { stance: entry.label })}` : entry.hint,
+				disabled: !owner || Boolean(entry.disabled)
 			}))
 		];
 		const party = playerAgents();

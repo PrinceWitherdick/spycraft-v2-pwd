@@ -1,5 +1,6 @@
 import { abilityKey } from "../rules/classes.js";
 import { packId } from "../system-id.js";
+import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
  * Class abilities' written data by ability key, read from the classes
@@ -36,7 +37,5 @@ export async function loadClassAbilities() {
 		}
 	}
 	definitions = loaded;
-	const holds = (actor) => actor?.type === "npc" && (actor.system.qualities ?? []).some((entry) => entry.key === "classAbility");
-	for (const actor of game.actors) if (holds(actor)) actor.reset();
-	for (const token of canvas?.tokens?.placeables ?? []) if (!token.document.actorLink && holds(token.actor)) token.actor.reset();
+	rederiveActors(actorsInPlay({ type: "npc" }).filter((actor) => (actor.system.qualities ?? []).some((entry) => entry.key === "classAbility")));
 }

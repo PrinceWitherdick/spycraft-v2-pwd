@@ -1,4 +1,4 @@
-import { usesLeftFor } from "../actions/feat-rules.js";
+import { ruleButtons } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
@@ -263,6 +263,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					},
 					levels: ability.levels.join(", "),
 					legacy: shared[ability.key] ? t("spycraft.agent.legacyStage", { stage: shared[ability.key].stage }) : "",
+					// Its stances and actions, as a feat's (Battle Cry, p37).
+					buttons: ruleButtons(actor, (system.rules ?? []).filter((rule) => rule.ref.startsWith(`ability:${cls.id}:${ability.key}/`))),
 					// The book's text shows in place of a description, so only enrich one that shows.
 					description: !layout && description && await this.#enrich(item, description, `${cls.id}.${ability.key}`)
 				};
@@ -798,16 +800,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const own = (this.actor.system.rules ?? []).filter((rule) => rule.ref.startsWith(`feat:${feat.id}/`));
 		const reminders = own.filter((rule) => rule.kind === "note").map((rule) => rule.text);
 		// Its stances and actions, as buttons (module/actions/feat-rules.js).
-		const left = usesLeftFor(this.actor);
-		const buttons = [
-			...own.filter((rule) => rule.kind === "stance").map((rule) => ({
-				action: "featStance", ref: rule.ref, label: rule.text, active: this.actor.system.stance === rule.ref, icon: "fa-solid fa-person-rays"
-			})),
-			...own.filter((rule) => rule.kind === "action").map((rule) => ({
-				action: "featAction", ref: rule.ref, label: rule.text, icon: "fa-solid fa-bolt",
-				uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
-			}))
-		];
+		const buttons = ruleButtons(this.actor, own);
 		return {
 			...feat,
 			reminders,

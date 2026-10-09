@@ -25,11 +25,7 @@
 			<details data-keep-open="feat.{{id}}"{{#if open}} open{{/if}}>
 				<summary class="spycraft-feat__row">{{> spycraft-feat-row}}</summary>
 				<div class="spycraft-ability__text">{{{description}}}</div>
-				{{#if buttons.length}}
-				<p class="spycraft-feat-buttons">
-					{{#each buttons}}<button type="button" data-action="{{action}}" data-ref="{{ref}}" class="{{#if active}}spycraft-active{{/if}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}{{#if uses}} <span class="spycraft-muted">{{uses}}</span>{{/if}}</button>{{/each}}
-				</p>
-				{{/if}}
+				{{> spycraft-rule-buttons}}
 				{{#if reminders.length}}
 				<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
 					{{#each reminders}}<li>{{this}}</li>{{/each}}

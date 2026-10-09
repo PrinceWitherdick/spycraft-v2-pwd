@@ -77,6 +77,9 @@ export const BOOK_TEXT_HOOK = `${SYSTEM_ID}.bookText`;
 /** Hook fired on every client when the world's copy of the rulebook changes (module/rulebook/). */
 export const RULEBOOK_HOOK = `${SYSTEM_ID}.rulebook`;
 
+/** Hook fired on every client when a session, mission or scene ends, so what lasted it runs out (module/actions/feat-rules.js epochs). */
+export const PERIOD_HOOK = `${SYSTEM_ID}.period`;
+
 /** Called during init. */
 export function registerSettings() {
 	const { BooleanField, NumberField } = foundry.data.fields;
@@ -150,9 +153,9 @@ export function registerSettings() {
 		}
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
-	game.settings.register(SYSTEM_ID, SETTINGS.session, { scope: "world", config: false, type: Number, default: 1 });
-	game.settings.register(SYSTEM_ID, SETTINGS.missionCount, { scope: "world", config: false, type: Number, default: 1 });
-	game.settings.register(SYSTEM_ID, SETTINGS.sceneCount, { scope: "world", config: false, type: Number, default: 1 });
+	for (const key of [SETTINGS.session, SETTINGS.missionCount, SETTINGS.sceneCount]) {
+		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type: Number, default: 1, onChange: () => Hooks.callAll(PERIOD_HOOK) });
+	}
 	game.settings.register(SYSTEM_ID, SETTINGS.bookText, {
 		scope: "world",
 		config: false,

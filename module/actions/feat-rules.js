@@ -1,7 +1,7 @@
 import { signed, t } from "../i18n.js";
 import { armedWith, hitSaves, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
-import { SETTINGS, getSetting, safeSetting } from "../settings.js";
+import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -12,6 +12,7 @@ import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
 import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../rules/feat-rules.js";
 import { mapContext } from "./map-reading.js";
+import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -220,6 +221,17 @@ export function registerFeatRules() {
 	Hooks.on("createActiveEffect", (effect, _options, userId) => onStatusGained(effect, userId));
 	registerCardControls(reactionControls);
 	registerSaveConsequence("featCondition", resolveFeatCondition);
+	// A mark runs out with its period, so the characters holding one are worked out again as a period ends.
+	Hooks.on(PERIOD_HOOK, rederiveMarked);
+	Hooks.on("updateCombat", (_combat, changed) => {
+		if ("round" in changed || "started" in changed) rederiveMarked();
+	});
+	Hooks.on("deleteCombat", rederiveMarked);
+}
+
+/** Work out again the characters holding marks (a rage's raised attributes), on this client. */
+function rederiveMarked() {
+	rederiveActors(actorsInPlay().filter((actor) => (actor.system?.marks?.length ?? 0) > 0));
 }
 
 /**
@@ -306,6 +318,26 @@ export async function enterStance(actor, ref) {
 	const { takeAction } = await import("./combat-actions.js");
 	await takeAction(actor, "half");
 	await postNote(actor, t("spycraft.featRules.enteredStance", { name: actor.name, stance: stance.text }));
+}
+
+/**
+ * The buttons a sheet shows for some of a character's rules: a stance's, to take or leave it, and an action's,
+ * with its uses left (p178).
+ * @param {Actor} actor
+ * @param {object[]} rules
+ * @returns {{action: string, ref: string, label: string, hint: string, icon: string, active?: boolean, uses?: string, disabled?: boolean}[]}
+ */
+export function ruleButtons(actor, rules) {
+	const left = usesLeftFor(actor);
+	return [
+		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
+			action: "featStance", ref: rule.ref, label: rule.text, hint: rule.name, icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
+		})),
+		...rules.filter((rule) => rule.kind === "action").map((rule) => ({
+			action: "featAction", ref: rule.ref, label: rule.text, hint: rule.name, icon: "fa-solid fa-bolt",
+			uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
+		}))
+	];
 }
 
 /**
