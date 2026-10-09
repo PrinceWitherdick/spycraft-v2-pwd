@@ -886,12 +886,38 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
 - An indirect fire attack targets a square (p302), so it meets Defense 15 whoever stands there,
   and the target's cover doesn't count.
 
+**Areas, items and vehicles (M21):**
+- *Ricochet* (p348): a deviating shot that a wall stops asks the obstacle's Damage save; at +10 or better a
+  successful save sends it on in a direction from the Deviation Diagram for half the distance left
+  (`ricochet` in `module/actions/area.js`, `RICOCHET_SAVE`, `ricochetDistance`).
+- *Contagion spread* (p337): a running contagion remembers its delivery (a gas cloud's is inhalation, a weapon's
+  or syringe's contact). `spreadsBy` says a contagious one carried through the air spreads by air, any other by
+  touch. Each hazard round counts the rounds each breathing character stays within 100 ft. of an airborne
+  carrier, and the tenth in a row exposes them (`airborneSpread`). A grapple's hold and an unarmed hit pass the
+  touch ones each way (`spreadByTouch`).
+- *Damaged items* (p226, p335, p339): every gear item keeps `failedSaves` and so its `condition` (intact,
+  broken, destroyed by Size). Fire and acid damage cards offer the GC "Items' saves": tick the target's items,
+  each rolls its Damage save against the damage (a critical doubles failures). Acid on an armored character
+  rolls a d6 for armor or clothes; on the clothes, or on armor that fails its save, the worn armor's DR
+  doesn't count (`ignoreArmorDr`, the HitTarget's `combat.armorDr`).
+- *Vehicles* (p291–293): `occupants` (besides the driver), `cargoAboard` and `draftAnimals`. Dropping an actor on
+  the sheet makes it the driver, then an occupant. Table 4.72's cargo, occupant, gear and animal results are
+  rolled again when there's none aboard (unknown counts as present), and a passed-on occupant hit names a
+  random occupant of the right kind as its target.
+- *Self-guided weapons* (p302, Table 4.78): `selfGuidance` reads GPS, IR (infrared), radar or sonar from the
+  guided quality. The attack dialog's lock-on check fires nothing and rolls no damage, against 15 for GPS or the
+  target's Defense standing in for its signature; a shot without a successful lock on that target takes −20
+  (`findLock`, the shot's `lockFrom`). GPS takes no range penalties and its misses deviate 100 times as far.
+  Nothing smaller than Large can be targeted.
+- *Adjusted fire* (p302): an indirect attack card offers "Adjust fire" to the selected forward observer, a
+  Tactics (Int) check against 15; each success adds +1 morale to the attacker's next indirect attacks on that
+  target, up to their Wis modifier (`adjustFireBonus`, the attacker's `adjustFire` flag).
+
 **Known simplifications:**
-- A blast's cover and each target's movement come from the GC's saves dialog, not the map. A
-  ricochet off a hard obstacle is left to the GC, who can move the Region and count again. A body
-  smothering a blast is the selected token, offered in the blast's dialog (p345). Items carried by a
-  burning character or hit by acid, acid hitting armor or clothes, fire 10 ft. below a character,
-  and contagions spreading from person to person are also the GC's.
+- A blast's cover and each target's movement come from the GC's saves dialog, not the map. A body
+  smothering a blast is the selected token, offered in the blast's dialog (p345). Fire 10 ft. below a
+  character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
+  and their freedom from vision penalties is the player's to apply.
 - **Combat rounds:**
   - Terrain's −2 is recorded by hand.
   - Whether a frightened or terrified character can flee is read from conditions that hold them
@@ -902,8 +928,6 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
     everyone.
   - A Joint Action's "any order" is the order the tracker gives.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
-- A self-guided weapon's lock-on check (p302) and a forward observer's adjust fire, which is the
-  dialog's morale bonus, are the player's to enter.
 - Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report
   Manipulate Gear and Move. Multiple grapplers each make their own grapple; cooperative grapple checks
   are made by hand.
@@ -913,9 +937,8 @@ Deal damage (a hand-rolled damage card for falls, fires and blasts).
   moves freely.
 - A standard NPC hit by cold or heat makes its Damage save and takes no attribute damage, since it
   makes no subdual save.
-- The system can't see cargo, occupants, vehicle gear or draft animals, so a Table 4.72 result
-  that needs one is kept unless the GC rerolls it. Damage to cargo and gear is reported, not
-  applied. A blast's extra occupants are named on the card for the GC to pick.
+- Damage to cargo and vehicle gear is reported, not applied. A blast's extra occupants are named on the card for
+  the GC to pick.
 
 **Combat rules that don't read the map (M15):**
 - `module/rules/movement.js`: `movementAction` (a step is free, Speed a half action, 2 × Speed a full

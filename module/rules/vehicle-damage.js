@@ -166,16 +166,19 @@ export function harmedVehicle(printed, harm) {
 
 /**
  * Whether a result can be applied to a vehicle as it is now; one that can't
- * is rolled again (p291). Only what the vehicle's numbers show is checked:
- * cargo, occupants, gear and draft animals the system can't see are left to
- * the GM, who may reroll from the card.
+ * is rolled again (p291): cargo needs cargo aboard, an occupant someone
+ * aboard, gear some fitted, and an animal one pulling it. What isn't known
+ * (an older vehicle's undefined counts) is taken to be there.
  * @param {string} result
- * @param {VehicleState & {cargo?: string}} vehicle
+ * @param {VehicleState & {cargo?: string, cargoAboard?: string, occupants?: number, gear?: number, draftAnimals?: number|null}} vehicle
  * @returns {boolean}
  */
 export function canApplyVehicleDamage(result, vehicle) {
 	switch (result) {
-		case "cargo": return plain(vehicle.cargo ?? "") !== "";
+		case "cargo": return plain(vehicle.cargo ?? "") !== "" && (vehicle.cargoAboard === undefined || plain(vehicle.cargoAboard) !== "");
+		case "occupant": return vehicle.occupants === undefined || vehicle.occupants > 0;
+		case "gear": return vehicle.gear === undefined || vehicle.gear > 0;
+		case "animal": return vehicle.draftAnimals == null || vehicle.draftAnimals > 0;
 		case "controls":
 		case "traction": return (vehicle.turning ?? 0) > 0;
 		case "engine": return (vehicle.acceleration ?? 0) > 0 || (vehicle.cruise ?? 0) > 0 || (vehicle.top ?? 0) > 0;

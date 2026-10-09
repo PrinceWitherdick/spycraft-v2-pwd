@@ -22,6 +22,7 @@ import { chooseOption } from "./check.js";
 import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { actorToken } from "./scene.js";
+import { spreadByTouch } from "./hazards.js";
 
 /**
  * Grapples (p359–360). The attack dialog's Grapple action posts a contest
@@ -304,6 +305,8 @@ async function resolveGrapple(message, state, summary) {
 		await addStatuses(target, outcome.target);
 		if (outcome.holds) {
 			const held = takeHold(grappleOf(grappler), grappleOf(target), { holder: grappler.uuid, held: target.uuid });
+			// A hold is touch, which passes contagious diseases each way (p337).
+			lines.push(...(await spreadByTouch(grappler, target)));
 			await saveRecord(grappler, held.holder);
 			await saveRecord(target, held.held);
 			lines.push(t("spycraft.grapple.holds", { name: first.name, target: second.name }));

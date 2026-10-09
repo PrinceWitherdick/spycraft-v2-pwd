@@ -20,6 +20,7 @@ import {
 } from "../rules/gear-codes.js";
 import { WEAPON_CATEGORIES, fireModes, upgradeLocations } from "../rules/weapons.js";
 import { countField, htmlField, textField } from "./fields.js";
+import { itemCondition } from "../rules/damage.js";
 
 const fields = foundry.data.fields;
 
@@ -103,7 +104,9 @@ function gearSchema() {
 			mode: new fields.StringField({ required: true, blank: true, initial: "", choices: PICK_MODES })
 		}),
 		// On an agent: whether it counts toward the weight carried (p219).
-		carried: new fields.BooleanField({ required: true, initial: true })
+		carried: new fields.BooleanField({ required: true, initial: true }),
+		// Damage saves the item has failed, as fire, acid and other harm make it save (p226, p335, p339).
+		failedSaves: countField()
 	};
 }
 
@@ -119,6 +122,11 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	/** The gear category an item of this type belongs to, if it has one. */
 	get defaultCategory() {
 		return defaultPickCategory(this.parent?.type, this.category);
+	}
+
+	/** Intact, broken or destroyed, from the Damage saves it has failed and its Size (p226). */
+	get condition() {
+		return this.failedSaves ? itemCondition(this.failedSaves, this.sizeCategory || "M") : "intact";
 	}
 
 	/** The category this item's pick counts against (p213). */

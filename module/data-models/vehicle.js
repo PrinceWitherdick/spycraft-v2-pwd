@@ -22,6 +22,11 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			...vehicleStatFields(),
 			// The driving actor, by UUID, whose Dex adds to Defense while the vehicle moves (p289).
 			driver: textField(),
+			// Everyone else aboard, by UUID, and what it carries and what pulls it: Table 4.72's results that need
+			// them are rolled again without them (p291). Unknown draft animals (null) count as there.
+			occupants: new fields.ArrayField(textField()),
+			cargoAboard: textField(),
+			draftAnimals: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0 }),
 			moving: new fields.BooleanField({ initial: false }),
 			// Failed Damage saves, which break and then destroy it by Size (p226).
 			failedSaves: countField(),

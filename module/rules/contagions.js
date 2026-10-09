@@ -283,3 +283,21 @@ export function contagionFromName(text) {
 	}
 	return null;
 }
+
+/**
+ * How far and how long a contagious disease carried through the air reaches
+ * (p337): anyone who stays within 100 ft. of the carrier for 10 rounds.
+ */
+export const SPREAD = Object.freeze({ feet: 100, rounds: 10 });
+
+/**
+ * How a character's running contagion passes to others (p337): a contagious
+ * disease delivered by inhalation through the air, any other by touch. Its
+ * delivery is how it reached them (a gas cloud's is inhalation).
+ * @param {{contagion: string, delivery?: string}} record A running contagion.
+ * @returns {"air"|"touch"|null} Null when it doesn't spread.
+ */
+export function spreadsBy(record) {
+	if (!CONTAGIONS[record?.contagion]?.contagious) return null;
+	return record.delivery === "inhalation" ? "air" : "touch";
+}

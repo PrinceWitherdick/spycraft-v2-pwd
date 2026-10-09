@@ -51,6 +51,21 @@ export function registerCardAction(action, control) {
 }
 
 /**
+ * Providers of more buttons on a card, each given the message and its state, returning
+ * {action, icon, label, run} entries (a feat's reaction to an attack, module/actions/feat-rules.js).
+ * @type {Set<(message: ChatMessage, state: object) => object[]>}
+ */
+const CONTROL_PROVIDERS = new Set();
+
+/**
+ * Add a provider of card buttons.
+ * @param {(message: ChatMessage, state: object) => object[]} provider
+ */
+export function registerCardControls(provider) {
+	CONTROL_PROVIDERS.add(provider);
+}
+
+/**
  * Dice set aside for some checks only, such as a manhunt's Chase dice (p387), by name. Each offers its
  * own boost button wherever the roller may boost and `available` finds dice for the card.
  * @type {Map<string, {available: (state: object) => number, label: (state: object, count: number) => string,
@@ -573,6 +588,11 @@ function activateCheckCard(message, html) {
 	if (!actor) return;
 	const controls = controlsFor(state, actor, message.isContentVisible);
 	if (controls.length) appendControls(html, controls, "checkAction", (button) => onAction(message, button));
+	const extra = [...CONTROL_PROVIDERS].flatMap((provider) => provider(message, state) ?? []);
+	if (extra.length) {
+		appendControls(html, extra.map(({ action, icon, label }) => ({ action, icon, label })), "cardExtra",
+			(button) => extra.find((entry) => entry.action === button.dataset.cardExtra)?.run());
+	}
 }
 
 /** Called during init. */

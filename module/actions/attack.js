@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { cardState, commitCheckChange, postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { cardState, commitCheckChange, postCheckCard, recordCheckChange, registerCardAction, registerCardControls } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -50,7 +50,14 @@ import {
 	threatCost,
 	totalCover,
 	unarmedDamage,
-	vehicleDefense
+	vehicleDefense,
+	// Self-guided weapons and adjusted fire (p302).
+	ADJUST_FIRE_DC,
+	LOCK_ON_PENALTY,
+	SELF_GUIDANCE,
+	SELF_GUIDED_MIN_SIZE,
+	adjustFireBonus,
+	selfGuidance
 } from "../rules/combat.js";
 import { doublesDice } from "../rules/classes.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
@@ -58,7 +65,8 @@ import { parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-co
 import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../rules/initiative.js";
 import { ALL_THUMBS_ERROR, COMMAND_ERROR, visionRangePenalty } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
-import { attackBasics } from "../rules/weapons.js";
+import { WEAPON_CATEGORIES, attackBasics } from "../rules/weapons.js";
+import { SIZE_ORDER } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendRollerDice } from "./action-dice.js";
 import { animateAttack, animateHits } from "./animations.js";
@@ -213,6 +221,60 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
 }
 
 /**
+ * The lock-on check a self-guided shot may use (p302): the latest successful one by this attacker, with this weapon,
+ * on this target, that no shot has used yet.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {Actor} target
+ * @returns {string|null} The lock-on card's id.
+ */
+function findLock(actor, weapon, target) {
+	const recent = game.messages.contents.slice(-100).reverse();
+	for (const message of recent) {
+		const state = cardState(message);
+		if (state?.actor !== actor.uuid || !state.attack) continue;
+		if (state.attack.lockFrom) return null;
+		const lock = state.attack.lockOn;
+		if (lock?.weapon === weapon.id && lock.target === target.uuid && cardOutcome(state).success === true) return message.id;
+	}
+	return null;
+}
+
+/**
+ * The adjustments a forward observer has made to this attacker's indirect fire on a target (p302).
+ * @param {Actor} actor
+ * @param {Actor|null|undefined} target
+ * @returns {number}
+ */
+function adjustmentsOn(actor, target) {
+	const adjusted = actor.getFlag(SYSTEM_ID, "adjustFire");
+	return target && adjusted?.target === target.uuid ? adjusted.count ?? 0 : 0;
+}
+
+/**
+ * A forward observer adjusts the fire an indirect attack card shows (p302): the selected character's Tactics (Int)
+ * check against DC 15, and on a success the attacker's next indirect attack on the same target gains another +1
+ * morale (up to their Wis modifier).
+ * @param {ChatMessage} message
+ */
+async function adjustFire(message) {
+	const state = cardState(message);
+	const attacker = fromUuidSync(state?.actor ?? "");
+	const target = state?.attack?.target?.uuid ?? "";
+	const observer = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== attacker)?.actor ?? null;
+	if (!attacker || !target) return warn("spycraft.damage.noTargets");
+	if (!observer) return warn("spycraft.attack.adjustNoObserver");
+	const count = game.messages.size;
+	await rollQuickCheck(observer, { skill: "tactics", attribute: "int", dc: ADJUST_FIRE_DC, reason: t("spycraft.attack.adjustFire") });
+	const card = game.messages.contents.slice(count).find((entry) => cardState(entry)?.actor === observer.uuid);
+	if (!card || cardOutcome(cardState(card)).success !== true) return;
+	const adjusted = attacker.getFlag(SYSTEM_ID, "adjustFire");
+	const next = adjusted?.target === target ? (adjusted.count ?? 0) + 1 : 1;
+	if (attacker.isOwner) await attacker.setFlag(SYSTEM_ID, "adjustFire", { target, count: next });
+	await postNote(attacker, t("spycraft.attack.adjusted", { name: observer.name, count: next }));
+}
+
+/**
  * An agent's or NPC's weapons, and unarmed, as the dialog lists them.
  * @param {Actor} actor
  * @returns {Item[]}
@@ -356,6 +418,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn("spycraft.standOff.noInterrupt", { name: target.token.name });
 		if (!game.user.isGM) return null;
 	}
+	// A self-guided weapon must lock on first and can't take on anything smaller than Large (p302).
+	const guidance = weapon ? selfGuidance(qualityList) : null;
+	if (guidance && target && SIZE_ORDER.indexOf(target.actor.system.sizeCategory || target.actor.system.size || "M") < SIZE_ORDER.indexOf(SELF_GUIDED_MIN_SIZE)) {
+		warn("spycraft.attack.selfGuidedTooSmall", { name: target.token.name });
+		if (!game.user.isGM) return null;
+	}
+	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	const from = actorToken(actor)?.object;
 	const distance = distanceBetween(from, target?.token);
 	// Reach quality adds its feet (p304).
@@ -418,6 +487,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		untrained: !sighted.trained,
 		// Out of sight, the attack is made with Indirect (p302); the hint says whether that's trained.
 		indirect: indirectCapable,
+		// A self-guided weapon's lock-on check, and whether it's locked on already (p302).
+		selfGuided: Boolean(guidance),
+		lockedOn: Boolean(lock),
+		// Adjusted fire's morale on this target so far (p302).
+		adjusted: indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0,
 		indirectOnly,
 		indirectUntrained: Boolean(outOfSight && !outOfSight.trained),
 		ammoLine: ammo ? t("spycraft.attack.ammoLoaded", { loaded: ammo.loaded, capacity: ammo.capacity, code: ammo.code }) : "",
@@ -463,6 +537,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const basics = indirect ? outOfSight : sighted;
 	if (!basics.allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
 	const observer = forwardObserver(indirect ? num(form.observer) : 0);
+	// A lock-on check fires nothing; a shot without a lock takes −20 (p302).
+	const lockCheck = Boolean(guidance && form.lockOn && target);
+	const guide = guidance ? SELF_GUIDANCE[guidance] : null;
 	if (!observer.allowed) return warn("spycraft.attack.observerFailed");
 	const action = actions.includes(form.action) ? form.action : "standardAttack";
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
@@ -555,7 +632,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		options: {
 			npc: actor.type !== "agent",
 			// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
-			range: action === "strafe" ? 0 : visionRange(reachRange.penalty),
+			range: action === "strafe" || guide?.noRange ? 0 : visionRange(reachRange.penalty),
 			recoil: kind === "firearm"
 				? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: Boolean(form.brace), twoHands, strafe: action === "strafe" })
 				: 0,
@@ -581,7 +658,6 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			size: combatOf(actor).sizeModifier,
 			discretionary: num(form.discretionary),
 			gear: num(form.gear),
-			morale: num(form.morale),
 			unnamed: num(form.unnamed),
 			// Subtle costs every attack 1; violent widens every threat range by 2 (p410). Black and white adds 2 against the other nature (p408).
 			campaign: campaign.attack + (action === "strafe" ? 0 : natureModifier(actor, target?.actor)),
@@ -593,10 +669,16 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			quality: npcEffects.bonus,
 			ammo: ammoModifiers,
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
-			guidance: guided && !delay ? guidanceModifier(guided) : 0
+			guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (guidance && !lockCheck && !lock ? LOCK_ON_PENALTY : 0),
+			// Adjusted fire's morale with an indirect attack at the same target (p302).
+			morale: num(form.morale) + (indirect ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0),
+			// A forte with the weapon's proficiency: +1 with every attack using it (p30).
+			forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
 		}
 	});
 
+	// A lock-on check uses no shots (p302).
+	if (lockCheck) assembled.shots = 0;
 	const fired = ammo ? fireShots(ammo.loaded, assembled.shots) : null;
 	if (fired && !fired.enough) return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: assembled.shots });
 
@@ -736,6 +818,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			finalFrom,
 			band,
 			damage: { ...damage, injuryCost: critical.injuryCost ?? 0 },
+			// A lock-on check, or the lock a shot used; an indirect attack, which an observer may adjust (p302).
+			...(lockCheck ? { lockOn: { weapon: weapon.id, target: target.actor.uuid } } : {}),
+			...(lock && !lockCheck ? { lockFrom: lock } : {}),
+			...(guide?.deviation ? { deviationScale: guide.deviation } : {}),
+			...(indirect ? { indirect: true } : {}),
 			reminders: profile.reminders,
 			fluid,
 			damageMessage: null
@@ -1038,6 +1125,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		muscle: damage.muscle,
 		drMultiplier: damage.drMultiplier ?? 1,
 		perDie: state.perDie ?? 1,
+		// An unarmed hit touches the target, which passes contagious diseases (p337).
+		touch: attack.kind === "unarmed",
 		source,
 		applied: []
 	};
@@ -1228,6 +1317,9 @@ export function registerAttacks() {
 		label: () => t("spycraft.attack.rollDamage"),
 		run: rollDamage
 	});
+	// A forward observer adjusts an indirect attack's fire (p302).
+	registerCardControls((message, state) => (state?.attack?.indirect && message.isContentVisible
+		? [{ action: "adjustFire", icon: "fa-solid fa-crosshairs", label: t("spycraft.attack.adjustFire"), run: () => adjustFire(message) }] : []));
 	registerCardAction("triumphWitnesses", {
 		icon: "fa-solid fa-trophy",
 		label: () => t("spycraft.attack.triumphWitnesses"),

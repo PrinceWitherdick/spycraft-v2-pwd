@@ -187,3 +187,17 @@ describe("planVehicleDamage", () => {
 		expect(plan.harm).toMatchObject({ tires: 1, turning: 2 });
 	});
 });
+
+describe("results that need someone or something aboard (p291)", () => {
+	it("rerolls an occupant, cargo, gear or animal result with none aboard", () => {
+		const empty = { cargo: "500 lb.", cargoAboard: "", occupants: 0, gear: 0, draftAnimals: 0 };
+		for (const result of ["occupant", "cargo", "gear", "animal"]) expect(canApplyVehicleDamage(result, empty), result).toBe(false);
+		const full = { cargo: "500 lb.", cargoAboard: "crates", occupants: 2, gear: 1, draftAnimals: 2 };
+		for (const result of ["occupant", "cargo", "gear", "animal"]) expect(canApplyVehicleDamage(result, full), result).toBe(true);
+	});
+
+	it("takes what it doesn't know to be there", () => {
+		const unknown = { cargo: "500 lb." };
+		for (const result of ["occupant", "cargo", "gear", "animal"]) expect(canApplyVehicleDamage(result, unknown), result).toBe(true);
+	});
+});

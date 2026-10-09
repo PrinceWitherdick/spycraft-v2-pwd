@@ -248,3 +248,11 @@ describe("planStandardHit", () => {
 		expect(plan.lines).toHaveLength(1);
 	});
 });
+
+describe("acid past the armor (p335)", () => {
+	it("takes the worn armor's DR off, keeping the rest", () => {
+		const combat = { ...combatProfile({ dr: { melee: 5, ranged: 4 } }), armorDr: { melee: 3, ranged: 3 } };
+		expect(drAgainstHit(combat, { against: "ranged" })).toBe(4);
+		expect(drAgainstHit(combat, { against: "ranged", ignoreArmorDr: true })).toBe(1);
+	});
+});

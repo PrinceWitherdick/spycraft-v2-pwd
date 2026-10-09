@@ -49,6 +49,8 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {number} [injuryCost=0]       Bulletproof's or gritty's change to a critical injury's price (p408–409).
  * @property {"wounds"|"injury"} [critical="wounds"] What a critical does to a special character when it may do either (p331).
  * @property {boolean} [calledShot=false]  A Called Shot ignores DR from armor and gear (p357).
+ * @property {boolean} [ignoreArmorDr=false] The worn armor's own DR doesn't count, as acid on clothes or on armor
+ *                                        that failed its save (p335).
  * @property {boolean} [blast=false]
  * @property {string[]} [qualities=[]]    Weapon quality codes; TKD and BLD matter here (p303–304).
  * @property {number} [keen=0]
@@ -188,7 +190,9 @@ export function resistanceTo(resistances, type) {
  */
 export function drAgainstHit(combat, hit) {
 	if (hit.ignoreDr) return 0;
-	const armor = hit.calledShot ? 0 : armorDrAgainst(combat.dr, hit.against ?? "ranged");
+	const against = hit.against ?? "ranged";
+	const worn = hit.ignoreArmorDr && combat.armorDr ? armorDrAgainst(combat.armorDr, against) : 0;
+	const armor = hit.calledShot ? 0 : Math.max(0, armorDrAgainst(combat.dr, against) - worn);
 	// Hollow-point and frangible rounds double the DR of whatever they hit (p322–323).
 	return (armor + Math.max(0, combat.naturalDr ?? 0)) * Math.max(1, hit.drMultiplier ?? 1);
 }

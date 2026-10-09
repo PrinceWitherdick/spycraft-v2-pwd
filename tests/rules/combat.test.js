@@ -47,7 +47,10 @@ import {
 	attackDefense,
 	dispositionSide,
 	opposedSides,
-	sightDefense
+	sightDefense,
+	SELF_GUIDANCE,
+	adjustFireBonus,
+	selfGuidance
 } from "../../module/rules/combat.js";
 
 const trained = { trained: true, penalty: 0 };
@@ -574,5 +577,22 @@ describe("fixated on its source (p343)", () => {
 		const fixated = { active: ["fixated"], targetDefense: 0, smoke: 0 };
 		expect(sightDefense(fixated, { active: [] })).toBe(8);
 		expect(sightDefense(fixated, { active: [] }, { onFocus: true })).toBe(0);
+	});
+});
+
+describe("self-guided weapons and adjusted fire (p302)", () => {
+	it("reads a weapon's guidance from its guided quality", () => {
+		expect(selfGuidance([{ code: "GUI", param: "GPS" }])).toBe("gps");
+		expect(selfGuidance([{ code: "GUI", param: "infrared" }])).toBe("infrared");
+		expect(selfGuidance([{ code: "GUI", param: "IR" }])).toBe("infrared");
+		expect(selfGuidance([{ code: "GUI", param: "wire" }])).toBeNull();
+		expect(selfGuidance([{ code: "GUI", param: "laser" }])).toBeNull();
+		expect(SELF_GUIDANCE.gps).toMatchObject({ defense: 15, noRange: true, deviation: 100 });
+	});
+
+	it("adds +1 morale an adjustment, up to the attacker's Wis modifier", () => {
+		expect(adjustFireBonus(3, 2)).toBe(2);
+		expect(adjustFireBonus(1, 2)).toBe(1);
+		expect(adjustFireBonus(2, -1)).toBe(0);
 	});
 });

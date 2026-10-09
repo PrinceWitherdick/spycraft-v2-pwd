@@ -5,6 +5,7 @@ import { askActiveGm } from "../queries.js";
 import {
 	CLUSTER,
 	INCENDIARY,
+	RICOCHET_SAVE,
 	areaKind,
 	blastDamage,
 	blastFeet,
@@ -20,12 +21,14 @@ import {
 	deviationDie,
 	explosiveSaves,
 	groundZero,
+	ricochetDistance,
 	smothered,
 	splashDamage
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { CONTAGIONS } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
+import { damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
@@ -740,27 +743,41 @@ async function deviateMiss(message, { hit = false } = {}) {
 	const rolls = [];
 	let deviation = null;
 	let point = aimed;
+	let amount;
 	if (area.kind !== "cone" && !hit) {
 		const origin = from ? tokenCenter(from) : aimed;
 		const weapon = actor.items.get(attack.weapon.id);
 		const increment = parseRange(weapon?.system.range).increment;
 		const feet = Math.hypot(aimed.x - origin.x, aimed.y - origin.y) / scene.grid.size * scene.grid.distance;
 		const increments = rangePenalty(feet, increment).increments;
-		const distance = await new Roll(deviationDie(increments, area.category)).evaluate();
-		const direction = await new Roll("1d8").evaluate();
-		rolls.push(distance, direction);
+		const rollDeviation = async () => {
+			const distance = await new Roll(deviationDie(increments, area.category)).evaluate();
+			const direction = await new Roll("1d8").evaluate();
+			rolls.push(distance, direction);
+			return { distance: distance.total, direction: direction.total };
+		};
+		let rolled = await rollDeviation();
 		const angle = (Math.atan2(aimed.y - origin.y, aimed.x - origin.x) * 180) / Math.PI;
 		const start = toSquares(scene, aimed);
-		const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: distance.total, direction: direction.total });
+		// A GPS-guided miss goes 100 times as far (p302).
+		const scale = attack.deviationScale ?? 1;
+		const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: rolled.distance * scale, direction: rolled.direction });
 		const size = scene.grid.size;
-		let landing = { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size };
-		landing = stopAtWalls(aimed, landing);
+		const intended = { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size };
+		let landing = stopAtWalls(aimed, intended);
+		// A shot that hits an obstacle may ricochet off it (p348).
+		if (landing.x !== intended.x || landing.y !== intended.y) {
+			amount = await areaAmount(attack, rolls);
+			if (amount === null) return;
+			const travelled = Math.hypot(landing.x - aimed.x, landing.y - aimed.y) / size;
+			landing = await ricochet({ scene, from: aimed, at: landing, remaining: rolled.distance * scale - travelled, damage: amount, rolls }) ?? landing;
+		}
 		const rect = scene.dimensions?.sceneRect;
 		if (rect) landing = { x: Math.clamp(landing.x, rect.x, rect.x + rect.width - 1), y: Math.clamp(landing.y, rect.y, rect.y + rect.height - 1) };
 		point = landing;
-		deviation = { distance: distance.total, direction: direction.total };
+		deviation = rolled;
 	}
-	const amount = await areaAmount(attack, rolls);
+	amount ??= await areaAmount(attack, rolls);
 	if (amount === null) return;
 	await placeArea({
 		actor, area, damage: attack.damage, amount, name: attack.weapon.name, point, fixed: true, source: message.id,
@@ -783,6 +800,40 @@ async function areaAmount(attack, rolls) {
 	const roll = await new Roll(formula).evaluate();
 	rolls.push(roll);
 	return Math.max(0, roll.total);
+}
+
+/**
+ * A deviating shot that hits an obstacle (p348): if the obstacle's Damage save is +10 or better and it makes
+ * the save against the shot's damage, the shot ricochets in a direction the Deviation Diagram gives, for half
+ * the distance it had left (rounded down). The user says the obstacle's bonus, since the map doesn't know it.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {{x: number, y: number}} input.from Where the shot was travelling from.
+ * @param {{x: number, y: number}} input.at Where it hit the obstacle.
+ * @param {number} input.remaining Squares it had left.
+ * @param {number} input.damage
+ * @param {Roll[]} input.rolls
+ * @returns {Promise<{x: number, y: number}|null>} Where it lands after the ricochet, or null if it doesn't.
+ */
+async function ricochet({ scene, from, at, remaining, damage, rolls }) {
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title: t("spycraft.area.ricochetTitle") },
+		content: `<p>${t("spycraft.area.ricochetHint")}</p><div class="form-group"><label>${t("spycraft.area.ricochetSave")}</label>`
+			+ "<div class=\"form-fields\"><input type=\"number\" name=\"bonus\" step=\"1\" placeholder=\"—\"></div></div>",
+		rejectClose: false
+	});
+	const bonus = form?.bonus === "" || form?.bonus == null ? null : Number(form.bonus);
+	if (!Number.isFinite(bonus) || bonus < RICOCHET_SAVE) return null;
+	const save = await new Roll(`1d20 + ${bonus}`).evaluate();
+	rolls.push(save);
+	if (save.total < damageSaveDc(damage)) return null;
+	const direction = await new Roll("1d8").evaluate();
+	rolls.push(direction);
+	const angle = (Math.atan2(at.y - from.y, at.x - from.x) * 180) / Math.PI;
+	const start = toSquares(scene, at);
+	const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: ricochetDistance(remaining), direction: direction.total });
+	const size = scene.grid.size;
+	return stopAtWalls(at, { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size });
 }
 
 /**
@@ -924,7 +975,7 @@ async function exposeFromDamage(message) {
 	if (!form || !CONTAGIONS[form.contagion]) return;
 	const lines = [];
 	for (const actor of actors) {
-		const line = await exposeTo(actor, form.contagion, state.weapon);
+		const line = await exposeTo(actor, form.contagion, state.weapon, "contact");
 		if (line) lines.push(line);
 	}
 	if (lines.length) await postCard(null, await renderCard("round-summary", { title: t("spycraft.area.contagionTitle"), lines }), { mode: "gm" });

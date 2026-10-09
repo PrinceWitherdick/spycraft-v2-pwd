@@ -62,7 +62,8 @@ function hitTarget(actor) {
 	const system = actor.system;
 	return {
 		statuses: [...actor.statuses],
-		combat: system.combat,
+		// The worn armor's own DR, which acid may get past (p335).
+		combat: { ...system.combat, armorDr: system.loadout?.protection?.dr ?? null },
 		scores: Object.fromEntries(Object.entries(system.attributes).map(([key, attribute]) => [key, attribute.value])),
 		saves: Object.fromEntries(Object.entries(system.saves ?? {}).map(([key, save]) => [key, save.total])),
 		construct: Boolean(system.construct),

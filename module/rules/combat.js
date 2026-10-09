@@ -972,6 +972,52 @@ export function forwardObserver(result) {
 /** The guidance systems a terminal-guided weapon's GUI quality names (p302); the others are self-guided. */
 export const TERMINAL_GUIDANCE = Object.freeze(["laser", "television", "wire"]);
 
+/**
+ * Self-guided weapons by guidance (Table 4.78, p302): the signature Defense their lock-on check meets. GPS
+ * meets a square's 15 and takes no range penalties, but its misses deviate 100 times as far and it can't hit a
+ * moving target; infrared, radar and sonar meet the target's own signature (here its Defense) and take no vision
+ * penalties.
+ */
+export const SELF_GUIDANCE = Object.freeze({
+	gps: { defense: 15, noRange: true, deviation: 100, stillOnly: true },
+	infrared: { signature: "thermal" },
+	radar: { signature: "radar" },
+	sonar: { signature: "sonar" }
+});
+
+/** A self-guided shot fired without a lock takes this (p302). */
+export const LOCK_ON_PENALTY = -20;
+
+/** Self-guided weapons can't attack anything smaller than Large (p302). */
+export const SELF_GUIDED_MIN_SIZE = "L";
+
+/**
+ * A weapon's self-guidance (p302): its guided quality names GPS, infrared, radar or sonar.
+ * @param {{code: string, param?: string}[]} qualities
+ * @returns {string|null} A SELF_GUIDANCE key.
+ */
+export function selfGuidance(qualities) {
+	const guidance = String(qualities.find((quality) => quality.code === "GUI")?.param ?? "").toLowerCase();
+	if (/\bgps\b|global positioning/.test(guidance)) return "gps";
+	// The weapon tables write infrared as "IR".
+	if (/\bir\b|infrared/.test(guidance)) return "infrared";
+	return ["radar", "sonar"].find((kind) => guidance.includes(kind)) ?? null;
+}
+
+/** A forward observer adjusts fire with a Tactics check against this DC (p302). */
+export const ADJUST_FIRE_DC = 15;
+
+/**
+ * Adjusted fire's morale bonus (p302): +1 for each successful adjustment on the same square, up to the attacker's
+ * Wis modifier (none if it isn't positive).
+ * @param {number} adjustments
+ * @param {number} wisMod
+ * @returns {number}
+ */
+export function adjustFireBonus(adjustments, wisMod) {
+	return Math.max(0, Math.min(Math.trunc(adjustments) || 0, wisMod));
+}
+
 /** A terminal-guided attack not aimed through its whole flight takes this (p302). */
 export const GUIDANCE_PENALTY = -20;
 

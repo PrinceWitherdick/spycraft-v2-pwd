@@ -26,7 +26,7 @@ import {
 	suffocation
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds } from "../rules/contagions.js";
+import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
 import { shotAmount } from "../rules/hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenSquares } from "./area.js";
@@ -362,7 +362,7 @@ async function scarSave(actor, type) {
  * @param {string} [reason=""]
  * @returns {Promise<string>} A line for the report, or "".
  */
-export async function exposeTo(actor, id, reason = "") {
+export async function exposeTo(actor, id, reason = "", delivery = "") {
 	const entry = contagion(id);
 	if (!entry || !actor.system.saves || actor.system.construct) return "";
 	const hazards = hazardsOf(actor);
@@ -372,12 +372,74 @@ export async function exposeTo(actor, id, reason = "") {
 	} else {
 		const onset = await new Roll(entry.primary.onset.formula).evaluate();
 		hazards.contagions.push({
-			id: foundry.utils.randomID(), contagion: id, doses: 1, stage: "primary", saves: 0, pending: null, reason,
+			// How it reached them, which decides how it spreads if it's contagious (p337).
+			id: foundry.utils.randomID(), contagion: id, doses: 1, stage: "primary", saves: 0, pending: null, reason, delivery,
 			due: game.time.worldTime + toSeconds(onset.total, entry.primary.onset.unit)
 		});
 	}
 	await saveHazards(actor, hazards);
 	return t("spycraft.area.exposedTo", { name: actor.name, contagion: contagionName(id) });
+}
+
+/**
+ * Pass contagious diseases between two characters who touch, as in a grapple
+ * or an unarmed hit (p337), each way. Only the ones spread by touch pass.
+ * @param {Actor|null} a
+ * @param {Actor|null} b
+ * @returns {Promise<string[]>} Lines for a card.
+ */
+export async function spreadByTouch(a, b) {
+	const lines = [];
+	for (const [from, to] of [[a, b], [b, a]]) {
+		if (!from || !to || from === to || !to.isOwner) continue;
+		for (const record of hazardsOf(from).contagions.filter((entry) => spreadsBy(entry) === "touch")) {
+			if (hazardsOf(to).contagions.some((entry) => entry.contagion === record.contagion)) continue;
+			const line = await exposeTo(to, record.contagion, t("spycraft.area.caughtFrom", { name: from.name }), record.delivery ?? "");
+			if (line) lines.push(line);
+		}
+	}
+	return lines;
+}
+
+/**
+ * A round of contagious diseases carried through the air (p337): each
+ * character who breathes within 100 ft. of a carrier counts a round, and one
+ * who reaches 10 in a row is exposed. Moving away starts the count again.
+ * @param {Scene} scene
+ * @returns {Promise<string[]>}
+ */
+async function airborneSpread(scene) {
+	const lines = [];
+	const tokens = hurtableTokens(scene).filter((token) => token.actor && targetKind(token.actor) !== "item");
+	const size = scene.grid.size;
+	const reach = (SPREAD.feet / scene.grid.distance) * size;
+	const center = (token) => ({ x: token.x + (token.width * size) / 2, y: token.y + (token.height * size) / 2 });
+	for (const carrier of tokens) {
+		const hazards = hazardsOf(carrier.actor);
+		const airborne = hazards.contagions.filter((record) => spreadsBy(record) === "air");
+		if (!airborne.length || !carrier.actor.isOwner) continue;
+		const from = center(carrier);
+		const near = tokens.filter((other) => other.actor !== carrier.actor && breathing(other.actor)
+			&& Math.hypot(center(other).x - from.x, center(other).y - from.y) <= reach);
+		for (const record of airborne) {
+			const counts = {};
+			for (const other of near) {
+				if (hazardsOf(other.actor).contagions.some((entry) => entry.contagion === record.contagion)) continue;
+				const key = keyOf(other.actor.uuid);
+				const rounds = (record.near?.[key] ?? 0) + 1;
+				if (rounds < SPREAD.rounds) {
+					counts[key] = rounds;
+					continue;
+				}
+				const line = other.actor.isOwner
+					? await exposeTo(other.actor, record.contagion, t("spycraft.area.caughtFrom", { name: carrier.name }), "inhalation") : "";
+				if (line) lines.push(line);
+			}
+			record.near = counts;
+		}
+		await saveHazards(carrier.actor, hazards);
+	}
+	return lines;
 }
 
 /**
@@ -570,7 +632,7 @@ async function breatheGas(region, { first = false, atCount = () => false } = {})
 		if (!breathing(actor)) continue;
 		if (gas.contagion && !gas.exposed.includes(actor.uuid)) {
 			gas.exposed.push(actor.uuid);
-			const line = await exposeTo(actor, gas.contagion, gas.name);
+			const line = await exposeTo(actor, gas.contagion, gas.name, "inhalation");
 			if (line) lines.push(line);
 		}
 		// A combatant saves against the smoke as their Initiative Count starts instead (hazardsAtCount).
@@ -854,6 +916,8 @@ export async function advanceHazards(scene, combat = null) {
 		if (result.tend) tend.push(token.actor.uuid);
 	}
 	for (const region of regionsOf(scene, "gas")) lines.push(...(await breatheGas(region, { atCount })));
+	// Contagious diseases carried through the air reach those who stay near (p337).
+	lines.push(...(await airborneSpread(scene)));
 	const title = t("spycraft.area.roundTitle");
 	const any = lines.length || fires.length || tend.length;
 	if (any) await postHazardCard(title, lines.length ? lines : [t("spycraft.area.quiet")], { scene: scene.id, fires: regionsOf(scene, "fire").map((region) => region.uuid), actors: tend }, rolls);

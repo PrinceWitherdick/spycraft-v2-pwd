@@ -67,12 +67,20 @@
 		<div class="form-fields"><input id="spycraft-attack-distance" type="number" name="distance" value="{{distance}}" min="0" step="5"></div>
 	</div>
 
+	{{#if selfGuided}}
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.attack.selfGuidedLegend"}}</legend>
+		<label data-tooltip="{{localize 'spycraft.attack.lockOnHint'}}"><input type="checkbox" name="lockOn" {{#unless lockedOn}}checked{{/unless}}> {{localize "spycraft.attack.lockOn"}}</label>
+		<p class="hint">{{#if lockedOn}}{{localize "spycraft.attack.lockedOn"}}{{else}}{{localize "spycraft.attack.notLocked"}}{{/if}}</p>
+	</fieldset>
+	{{/if}}
 	{{#if indirect}}
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.attack.indirectLegend"}}</legend>
 		<label data-tooltip="{{localize 'spycraft.attack.indirectHint'}}"><input type="checkbox" name="indirect" {{#if indirectOnly}}checked disabled{{/if}}> {{localize "spycraft.attack.indirect"}}</label>
 		<label data-tooltip="{{localize 'spycraft.attack.observerHint'}}">{{localize "spycraft.attack.observer"}} <input type="number" name="observer" value="0" min="0" step="1"></label>
 		{{#if indirectUntrained}}<p class="hint">{{localize "spycraft.attack.indirectUntrained"}}</p>{{/if}}
+		{{#if adjusted}}<p class="hint">{{localize "spycraft.attack.adjustedBonus" bonus=adjusted}}</p>{{/if}}
 	</fieldset>
 	{{/if}}
 

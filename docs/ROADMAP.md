@@ -273,5 +273,12 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - Bull Rush, Feint, Taunt, Threaten, Tire and Trip as opposed-check contests from the Fluid Initiative
   window; a proficiency forte's +1 with attacks (p30).
 
+## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
+- Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
+- Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits
+  armor or clothes and may get past the armor's DR.
+- Vehicles know who and what is aboard, for Table 4.72's results and the occupant they hit.
+- Self-guided weapons lock on before they fire; a forward observer's adjusted fire is kept.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

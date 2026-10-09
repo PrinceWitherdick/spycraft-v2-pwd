@@ -2261,7 +2261,15 @@
       "qualityTooltip": "{name}: {hint}",
       "stockpileAmmo": "Came loaded with",
       "stockpileAmmoHint": "What the stockpile it came with is, when it isn't standard rounds: link an ammunition item, which may hold no stockpiles of its own (p322).",
-      "standardAmmo": "Standard rounds"
+      "standardAmmo": "Standard rounds",
+      "failedSaves": "Failed Damage saves",
+      "failedSavesHint": "Damage saves this item has failed: Medium and smaller items break at the first and are destroyed at the second (p226).",
+      "conditions": {
+        "intact": "Intact",
+        "broken": "Broken",
+        "destroyed": "Destroyed"
+      },
+      "armor": "armor"
     },
     "loadout": {
       "mission": "Mission gear",
@@ -2549,6 +2557,15 @@
       "coupSave": "A Fortitude save (DC 10 + the damage) or the target dies",
       "coupNeedsHelpless": "A Coup de Grace needs a helpless target within reach.",
       "underwaterKind": "Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).",
+      "selfGuidedLegend": "Self-guided",
+      "lockOn": "Lock-on check (fires nothing)",
+      "lockOnHint": "A self-guided weapon first locks on with an attack check against the signature Defense (GPS: 15); a shot without a lock takes −20 (p302).",
+      "lockedOn": "Locked on to this target: the shot takes no penalty.",
+      "notLocked": "Not locked on: a shot now takes −20.",
+      "selfGuidedTooSmall": "{name} is too small for a self-guided weapon (Large or bigger only).",
+      "adjustFire": "Adjust fire",
+      "adjustNoObserver": "Select the forward observer's token first.",
+      "adjusted": "{name} adjusts the fire: +{count} morale on the next indirect attack at this target (up to the attacker's Wis modifier).",
       "adjustedBonus": "Adjusted fire: +{bonus} morale at this target."
     },
     "contest": {
@@ -3075,7 +3092,17 @@
       "coverHeld": "{amount} damage stopped ({result} against DC {dc}).",
       "coverMissed": "Hit the cover",
       "coverTotal": "Through total cover",
-      "asCover": "Shielding {name}"
+      "asCover": "Shielding {name}",
+      "acidClothes": "The acid hits {name}'s clothes (d6: {roll}): the armor's DR doesn't count.",
+      "acidArmorHolds": "The acid hits {name}'s {armor} (d6: {roll}), which saves ({result} against DC {dc}).",
+      "acidArmorFails": "The acid hits {name}'s {armor} (d6: {roll}), which fails its save ({result} against DC {dc}): its DR doesn't count.",
+      "itemSaves": "Items' saves",
+      "itemSavesTitle": "{name}'s items save",
+      "itemSavesHint": "Tick the items the fire or acid reaches, with their Damage save bonuses.",
+      "itemSavesRoll": "Roll the saves",
+      "itemHolds": "{name} saves ({result} against DC {dc}).",
+      "itemFails": "{name} fails ({result} against DC {dc}): {condition}.",
+      "noItems": "{name} carries nothing that can save."
     },
     "area": {
       "kinds": {
@@ -3284,6 +3311,9 @@
       "smothering": "Smothering {name}",
       "suffocates": "{name} fails to hold their breath any longer and is suffocating.",
       "drowning": "{name} still can't breathe, and starts to die.",
+      "ricochetTitle": "The shot hits an obstacle",
+      "ricochetHint": "An obstacle with a Damage save of +10 or better may make the shot ricochet (p348). Leave it blank if it can't.",
+      "ricochetSave": "Obstacle's Damage save",
       "caughtFrom": "Caught from {name}"
     },
     "injuries": {
@@ -3813,7 +3843,15 @@
       "onFire": "On fire",
       "onFireHint": "A fuel hit on a burning vehicle sets off its fuel (Table 4.73). A fire attack counts too.",
       "repair": "Repair",
-      "repairHint": "Clear its vehicle damage, once a repair check as if it were broken succeeds."
+      "repairHint": "Clear its vehicle damage, once a repair check as if it were broken succeeds.",
+      "occupants": "Aboard",
+      "noOccupants": "nobody else",
+      "occupantsHint": "Drop an actor on the sheet: the first is the driver, the rest ride along. A critical's occupant result hits one of them; cargo and gear results need cargo aboard and gear fitted (p291–293).",
+      "removeOccupant": "Remove from the vehicle",
+      "gone": "(gone)",
+      "cargoAboard": "Cargo aboard",
+      "draftAnimals": "Draft animals",
+      "draftAnimalsHint": "How many animals pull it; blank if it doesn't matter (p291)."
     },
     "vehicleDamage": {
       "title": "{name}: vehicle damage",

@@ -10,7 +10,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 /**
  * A vehicle on the map (p289): the pick table's columns, the actor driving
- * it (drop one on the sheet), whether it's moving, the Damage saves it has
+ * it and those aboard (drop them on the sheet), its cargo, whether it's moving, the Damage saves it has
  * failed, and what vehicle damage results have done to it (p292–293).
  */
 export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
@@ -21,6 +21,7 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		form: { submitOnChange: true },
 		actions: {
 			clearDriver: VehicleSheet.#onClearDriver,
+			removeOccupant: VehicleSheet.#onRemoveOccupant,
 			repair: VehicleSheet.#onRepair
 		}
 	};
@@ -44,6 +45,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				return { key, label: t(`spycraft.gearColumns.${key}`), value: system[key], number: typeof column !== "string" && column.number };
 			}),
 			driver: driver?.name ?? "",
+			// Everyone else aboard (p291).
+			occupants: system.occupants.map((uuid) => ({ uuid, name: fromUuidSync(uuid)?.name ?? t("spycraft.vehicle.gone") })),
 			driverDex: driver?.system.attributes?.dex?.mod ?? null,
 			state: t(`spycraft.damage.item.${system.state}`),
 			// What Table 4.72's results have done, and the numbers they leave (p292–293).
@@ -60,13 +63,19 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/**
-	 * Dropping an actor on the sheet makes it the driver.
+	 * Dropping an actor on the sheet makes it the driver, or once there is one, an occupant.
 	 * @override
 	 */
 	async _onDropActor(event, actor) {
-		if (!this.isEditable || actor.uuid === this.actor.uuid) return null;
-		await this.actor.update({ "system.driver": actor.uuid });
+		const system = this.actor.system;
+		if (!this.isEditable || actor.uuid === this.actor.uuid || system.driver === actor.uuid || system.occupants.includes(actor.uuid)) return null;
+		if (!system.driver) await this.actor.update({ "system.driver": actor.uuid });
+		else await this.actor.update({ "system.occupants": [...system.occupants, actor.uuid] });
 		return actor;
+	}
+
+	static async #onRemoveOccupant(_event, target) {
+		await this.actor.update({ "system.occupants": this.actor.system.occupants.filter((uuid) => uuid !== target.dataset.uuid) });
 	}
 
 	static async #onClearDriver() {

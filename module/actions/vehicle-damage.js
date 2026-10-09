@@ -28,15 +28,40 @@ const FLAG = "vehicleDamage";
 
 /**
  * A vehicle's numbers now, as its data model worked them out, with its cargo column.
- * @param {object} system A vehicle actor's system data.
+ * @param {object} system
+ * @param {Actor|null} [actor] The vehicle, for the gear fitted to it. A vehicle actor's system data.
  * @returns {import("../rules/vehicle-damage.js").VehicleState & {cargo: string}}
  */
-function vehicleNow(system) {
+function vehicleNow(system, actor = null) {
 	return {
 		acceleration: system.acceleration, turning: system.turning, cruise: system.cruise, top: system.top,
 		fuelHours: system.fuelHours, liftError: system.liftError, immobilized: system.immobilized,
-		rotorsShattered: system.rotorsShattered, cargo: system.cargo
+		rotorsShattered: system.rotorsShattered, cargo: system.cargo,
+		// Who and what is aboard, for the results that need them (p291).
+		cargoAboard: system.cargoAboard ?? "", occupants: aboard(system).length, draftAnimals: system.draftAnimals ?? null,
+		gear: actor ? actor.items.filter((item) => ["weapon", "gear", "gadget"].includes(item.type)).length : undefined
 	};
+}
+
+/**
+ * The actors aboard a vehicle: its driver and its occupants, those that still exist.
+ * @param {object} system
+ * @returns {Actor[]}
+ */
+function aboard(system) {
+	return [system.driver, ...(system.occupants ?? [])].filter(Boolean).map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+}
+
+/**
+ * Someone aboard of the kind a passed-on hit is for (special or standard, or anyone), at random.
+ * @param {object} system
+ * @param {string} who "special", "standard" or "".
+ * @returns {Actor|null}
+ */
+function randomOccupant(system, who) {
+	const kind = (actor) => (actor.type === "agent" || actor.system.special ? "special" : "standard");
+	const pool = aboard(system).filter((actor) => !who || kind(actor) === who);
+	return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
 /**
@@ -90,7 +115,7 @@ async function applyResult(actor, state) {
 		rolls.push(result);
 		return result.total;
 	};
-	const now = vehicleNow(system);
+	const now = vehicleNow(system, actor);
 	const picked = state.chosen
 		? { result: state.chosen, roll: null, rolls: [], applies: true }
 		: await rollVehicleDamage(system.vehicleType, (result) => canApplyVehicleDamage(result, now), () => roll("1d20"), state.excluded);
@@ -116,7 +141,12 @@ async function applyResult(actor, state) {
 		const amounts = entry.standard === undefined ? [["", entry.amount]] : [["special", entry.amount], ["standard", entry.standard]];
 		for (const [who, amount] of amounts) {
 			const label = t(`spycraft.vehicleDamage.card.${entry.target}.${who || "all"}`, { name: actor.name, count: entry.count });
-			const message = await postDamageCard(null, damageState({ label, amount, types: state.types, ap: state.ap }));
+			// A random occupant of the right kind takes it, when the vehicle knows who's aboard (p293).
+			const victim = entry.target === "occupant" ? randomOccupant(system, who) : null;
+			const message = await postDamageCard(null, {
+				...damageState({ label, amount, types: state.types, ap: state.ap }),
+				...(victim ? { target: victim.uuid, targetName: victim.name } : {})
+			});
 			state.followUps.push(message.id);
 		}
 	}

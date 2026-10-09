@@ -1,12 +1,12 @@
 import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
-import { afterHit } from "../actions/hazards.js";
+import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
 import { injuryPrice } from "../rules/combat.js";
-import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage } from "../rules/damage.js";
+import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -147,10 +147,80 @@ async function applyTo(message, actors, options) {
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
 	await Promise.all(hit.map(async (actor) => {
 		const dealt = hitFrom(message, state, { ...options, half: Boolean(options?.half) || savedHalf(message, actor) });
-		await afterHit(actor, dealt, await applyDamage(actor, dealt));
+		// Acid hits the armor or the clothes (p335).
+		if (state.types.includes("acid") && (await acidOnArmor(actor, dealt.amounts.reduce((sum, amount) => sum + amount, 0)))) dealt.ignoreArmorDr = true;
+		const landed = await applyDamage(actor, dealt);
+		await afterHit(actor, dealt, landed);
+		// An unarmed hit passes contagious diseases each way (p337).
+		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));
 	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
 	await saveState(message, state);
+}
+
+/** The d6 results on which acid hits armor of each type rather than the clothes (p335). */
+const ACID_ARMOR = Object.freeze({ P: 2, M: 3, F: 4 });
+
+/**
+ * Acid on an armored character (p335): a d6 says whether it hits the armor (1–2 partial, 1–3 moderate, 1–4
+ * full) or the clothes. On the clothes, or on armor that fails its Damage save against it, the armor's DR doesn't
+ * count. Posts what happened.
+ * @param {Actor} actor
+ * @param {number} damage
+ * @returns {Promise<boolean>} Whether the armor's DR is lost.
+ */
+async function acidOnArmor(actor, damage) {
+	const type = actor.system.loadout?.protection?.armorType;
+	if (!ACID_ARMOR[type]) return false;
+	const die = await new Roll("1d6").evaluate();
+	if (die.total > ACID_ARMOR[type]) {
+		await postNote(actor, t("spycraft.damage.acidClothes", { name: actor.name, roll: die.total }));
+		return true;
+	}
+	const armor = actor.items.find((item) => item.type === "armor" && item.system.worn && item.system.armorType === type);
+	const save = await new Roll(`1d20 + ${armor?.system.save ?? 0}`).evaluate();
+	const failures = itemFailedSaves({ dc: damageSaveDc(damage), result: save.total });
+	if (failures && armor?.isOwner) await armor.update({ "system.failedSaves": (armor.system.failedSaves ?? 0) + failures });
+	await postNote(actor, t(failures ? "spycraft.damage.acidArmorFails" : "spycraft.damage.acidArmorHolds", {
+		name: actor.name, armor: armor?.name ?? t("spycraft.gear.armor"), roll: die.total, result: save.total, dc: damageSaveDc(damage)
+	}));
+	return failures > 0;
+}
+
+/**
+ * The items a fire or acid hit makes save (p335, p339): the GC ticks which of the target's carried items, with
+ * their Damage save bonuses, and each that fails gains its failures (a critical doubles them). GM only.
+ * @param {ChatMessage} message
+ */
+async function itemSaves(message) {
+	const state = damageState(message);
+	const target = state?.target ? fromUuidSync(state.target) : canvas.tokens?.controlled[0]?.actor ?? null;
+	if (!target) return warn("spycraft.damage.noTargets");
+	const items = target.items.filter((item) => "failedSaves" in item.system && item.system.carried !== false && item.system.condition !== "destroyed");
+	if (!items.length) return warn("spycraft.damage.noItems", { name: target.name });
+	const escape = foundry.utils.escapeHTML;
+	const rows = items.map((item) => `<div class="form-group"><label class="checkbox"><input type="checkbox" name="pick-${item.id}"> ${escape(item.name)}</label>`
+		+ `<div class="form-fields"><input type="number" name="save-${item.id}" value="${Number(item.system.save) || 0}" step="1"></div></div>`).join("");
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), icon: "fa-solid fa-box-open" },
+		content: `<p class="hint">${t("spycraft.damage.itemSavesHint")}</p>${rows}`,
+		ok: { label: t("spycraft.damage.itemSavesRoll"), icon: "fa-solid fa-dice-d20" },
+		rejectClose: false
+	});
+	if (!form) return;
+	const damage = state.hits.reduce((sum, hit) => sum + hit.total, 0);
+	const dc = damageSaveDc(damage);
+	const lines = [];
+	for (const item of items.filter((entry) => form[`pick-${entry.id}`])) {
+		const save = await new Roll(`1d20 + ${Math.trunc(Number(form[`save-${item.id}`])) || 0}`).evaluate();
+		const failures = itemFailedSaves({ dc, result: save.total, critical: (state.criticalDice ?? 0) > 0 });
+		if (failures) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + failures });
+		const condition = item.system.condition;
+		lines.push(t(failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", {
+			name: item.name, result: save.total, dc, condition: t(`spycraft.gear.conditions.${condition}`)
+		}));
+	}
+	if (lines.length) await postCard(null, await renderCard("round-summary", { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), lines }), { mode: "gm" });
 }
 
 /**
@@ -246,6 +316,8 @@ async function onAction(message, button) {
 		}
 		case "cover":
 			return applyThroughCover(message);
+		case "itemSaves":
+			return itemSaves(message);
 		case "selected":
 			return applyTo(message, canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? []);
 		case "half":
@@ -288,6 +360,10 @@ function controlsFor(state, message) {
 		if (targetKind(target) === "special" && vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0)) {
 			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
 		}
+	}
+	// Fire and acid make the target's items save (p335, p339).
+	if (game.user.isGM && state.types.some((type) => type === "fire" || type === "acid")) {
+		controls.push({ action: "itemSaves", icon: "fa-solid fa-box-open", label: t("spycraft.damage.itemSaves") });
 	}
 	if (game.user.isGM) {
 		controls.push({ action: "selected", icon: "fa-solid fa-users-viewfinder", label: t("spycraft.damage.applySelected") });

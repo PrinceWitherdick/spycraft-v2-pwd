@@ -194,6 +194,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			includes: system.includes.join(", "),
 			owned: Boolean(actor),
 			wearable: isWearable(item),
+			// Broken or destroyed by failed Damage saves (p226).
+			condition: system.condition && system.condition !== "intact" ? t(`spycraft.gear.conditions.${system.condition}`) : "",
 			stockpiles: item.type === "ammunition",
 			ammo: actor ? this.#ammoContext() : null,
 			sourceOptions: pickSourceOptions(),

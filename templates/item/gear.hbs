@@ -109,6 +109,11 @@
 		{{/if}}
 		{{/if}}
 		<label class="spycraft-checkbox"><input type="checkbox" name="system.carried" {{checked system.carried}}> {{localize "spycraft.gear.carried"}}</label>
+		<label data-tooltip="{{localize 'spycraft.gear.failedSavesHint'}}">
+			<span>{{localize "spycraft.gear.failedSaves"}}</span>
+			<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
+		</label>
+		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
 	</div>
 	{{/if}}

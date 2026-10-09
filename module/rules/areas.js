@@ -289,6 +289,9 @@ export function deviate(target, { attackAngle, distance, direction }) {
 	return { x: target.x + step.dx * squares, y: target.y + step.dy * squares };
 }
 
+/** The Damage save an obstacle needs for a shot to ricochet off it (p348). */
+export const RICOCHET_SAVE = 10;
+
 /**
  * A ricochet's remaining distance: half, rounded down (p348).
  * @param {number} remaining

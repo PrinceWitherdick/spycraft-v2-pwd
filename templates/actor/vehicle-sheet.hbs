@@ -24,6 +24,17 @@
 			<span class="spycraft-muted">{{localize "spycraft.vehicle.noDriver"}}</span>
 			{{/if}}
 		</p>
+		<p>
+			{{localize "spycraft.vehicle.occupants"}}:
+			{{#each occupants}}
+			<span class="spycraft-chip">{{name}} <button type="button" class="spycraft-icon-button" data-action="removeOccupant" data-uuid="{{uuid}}" aria-label="{{localize 'spycraft.vehicle.removeOccupant'}}"><i class="fa-solid fa-xmark" inert></i></button></span>
+			{{else}}
+			<span class="spycraft-muted">{{localize "spycraft.vehicle.noOccupants"}}</span>
+			{{/each}}
+		</p>
+		<p class="spycraft-hint">{{localize "spycraft.vehicle.occupantsHint"}}</p>
+		<label>{{localize "spycraft.vehicle.cargoAboard"}} <input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" autocomplete="off"></label>
+		<label data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}} <input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1"></label>
 		<label><input type="checkbox" name="system.moving" {{checked system.moving}}> {{localize "spycraft.vehicle.moving"}}</label>
 		<p class="spycraft-hint">{{localize "spycraft.vehicle.defenseHint"}}</p>
 	</section>

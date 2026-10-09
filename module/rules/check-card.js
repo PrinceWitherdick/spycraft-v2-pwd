@@ -190,7 +190,7 @@ export function coverHitOf(state, outcome = cardOutcome(state)) {
  * @param {ReturnType<typeof cardOutcome>} outcome
  * @returns {boolean}
  */
-const damageDue = (state, outcome) => Boolean(state?.attack) && (outcome.success === true || coverHitOf(state, outcome));
+const damageDue = (state, outcome) => Boolean(state?.attack) && !state.attack.lockOn && (outcome.success === true || coverHitOf(state, outcome));
 
 /** A 1-minute Medicine/First Aid check against this stops bleeding (p342). */
 export const FIRST_AID_BLEEDING_DC = 20;
