@@ -1,5 +1,5 @@
 import { playerAgents } from "../actions/action-dice.js";
-import { rollJoinCombat, setDisposition } from "../actions/disposition.js";
+import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { combatantOf } from "../actions/initiative.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
@@ -132,6 +132,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
+			question: NpcSheet.#onQuestion,
 			rollPresence: NpcSheet.#onRollPresence,
 			captivate: NpcSheet.#onCaptivate,
 			command: NpcSheet.#onCommand,
@@ -254,6 +255,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			// Black and white's nature (p408), and whether the GC made it immune to bribes (p123).
 			nature: campaignRecordContext(this.actor).nature,
 			honorable: system.honorable,
+			interests: [...(system.interests ?? [])].join(", "),
 			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
 			rows: playerAgents().map((agent) => {
 				const key = system.dispositionToward(agent.id);
@@ -514,7 +516,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * @override
 	 */
 	_processFormData(event, form, formData) {
-		return listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS);
+		const data = listFormData(this.actor, healthFormData(this.actor, super._processFormData(event, form, formData)), ENTRY_LISTS);
+		// Interests are typed on one line, separated by commas, as an agent's are.
+		const interests = data.system?.interests;
+		if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
+		return data;
 	}
 
 	/**
@@ -580,6 +586,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onImportStatBlock() {
 		await importStatBlock(this.actor);
+	}
+
+	/** Question the NPC for what it knows of its masters (p461–462). */
+	static async #onQuestion() {
+		await questionNpc(this.actor);
 	}
 
 	static async #onJoinCombat() {

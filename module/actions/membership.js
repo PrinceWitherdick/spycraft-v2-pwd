@@ -82,8 +82,10 @@ export function cardGoalUse(state, use) {
 		use,
 		skill: plain ? state?.skill ?? null : null,
 		check: plain ? state?.check ?? null : null,
-		// A group check's sides, or a Dramatic Conflict's round (p93, p365).
-		opposed: plain && (state?.group?.role === "side" || Boolean(state?.conflict && !state.conflict.prompt))
+		// A group check's sides, a Dramatic Conflict's round, a contest (grapple, stand off), or a check marked
+		// opposed in its dialog (p93, p365).
+		opposed: plain && (state?.group?.role === "side" || Boolean(state?.conflict && !state.conflict.prompt)
+			|| Boolean(state?.contest) || Boolean(state?.opposed))
 	};
 }
 

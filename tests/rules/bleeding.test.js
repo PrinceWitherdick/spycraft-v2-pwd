@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLEED, MOVEMENT_STATUSES, afterMovementAction, bleedDamage, exerted, squaresMoved } from "../../module/rules/bleeding.js";
+import { BLEED, MOVEMENT_STATUSES, afterMovementAction, bleedDamage, exerted, ranThisMove, squaresMoved } from "../../module/rules/bleeding.js";
 
 describe("bleeding (p342)", () => {
 	it("costs 1 subdual after a still round", () => {
@@ -34,5 +34,17 @@ describe("squaresMoved", () => {
 		expect(squaresMoved({ distance: 7, gridDistance: 5 })).toBe(2);
 		expect(squaresMoved({ distance: 0, gridDistance: 5 })).toBe(0);
 		expect(squaresMoved({})).toBe(0);
+	});
+});
+
+describe("ranThisMove (p361)", () => {
+	it.each([
+		[{ travelled: 0, feet: 60, speed: 30 }, false],
+		[{ travelled: 30, feet: 35, speed: 30 }, true],
+		[{ travelled: 0, feet: 65, speed: 30 }, true],
+		[{ travelled: 50, feet: 5, speed: 30 }, false],
+		[{ travelled: 0, feet: 100, speed: 0 }, false]
+	])("%o is a Run: %s", (move, expected) => {
+		expect(ranThisMove(move)).toBe(expected);
 	});
 });

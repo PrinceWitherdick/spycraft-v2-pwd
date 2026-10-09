@@ -70,6 +70,9 @@
 				<strong>{{value}}</strong>
 				<button type="button" data-action="adjustAgent" data-change="1" aria-label="{{localize 'spycraft.dice.add'}}"><i class="fa-solid fa-plus" inert></i></button>
 				<button type="button" data-action="award" data-tooltip="{{localize 'spycraft.dice.awardHint' awarded=awarded}}"><i class="fa-solid fa-gift" inert></i> {{localize "spycraft.dice.award"}}</button>
+				{{#if @root.exemplary}}
+				<button type="button" data-action="exemplary" data-tooltip="{{localize 'spycraft.dice.exemplaryHint'}}" aria-label="{{localize 'spycraft.dice.exemplary'}}"><i class="fa-solid fa-scale-balanced" inert></i></button>
+				{{/if}}
 			</li>
 			{{/each}}
 		</ul>

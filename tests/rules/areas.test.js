@@ -226,6 +226,9 @@ describe("gas", () => {
 		expect(smokeDc(3)).toBe(18);
 		expect(breathSaveDc({ rounds: 20, con: 10, previous: 0 })).toBeNull();
 		expect(breathSaveDc({ rounds: 21, con: 10, previous: 2 })).toBe(12);
+		// A diver holds 15 × Con minutes, 10 rounds each (p449).
+		expect(breathSaveDc({ rounds: 1500, con: 10, previous: 0, minutes: 150 })).toBeNull();
+		expect(breathSaveDc({ rounds: 1501, con: 10, previous: 0, minutes: 150 })).toBe(10);
 	});
 });
 

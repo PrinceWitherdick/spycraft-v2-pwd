@@ -1062,15 +1062,35 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
 
 **Known simplifications:**
 - Qualities with no rule the system can follow stay reminders on the Combat tab: aquatic, burrow,
-  class ability, diving, extended training, flight's turning and subdual, low-light vision (the
-  system has no dawn or dusk penalties), open doors, squad item and weapon, steadfast (snitching
-  isn't automated), and synchronized and uncoordinated (Joint Actions aren't automated). Mount isn't
-  a command: it's the rider box. Fast healing's reminder stays too, but Rest doubles its healing.
+  class ability, extended training, flight's turning and subdual, low-light vision (the system has
+  no dawn or dusk penalties) and open doors. Mount isn't a command: it's the rider box. Fast
+  healing's reminder stays too, but Rest doubles its healing.
+- An NPC group has no team check of its own: the GC rolls the group's bonus. So synchronized and
+  uncoordinated change only Joint Actions (5 per teammate, or none), and their team-check rule is a
+  reminder. Uncoordinated's ban on cooperative and directed checks has nothing to stop either:
+  the Group Check window lists agents only.
 - Captivating's full action checks CQB Range between the tokens; that the target can see or hear
   the NPC is the GC's call.
 - A 'full' special NPC ignores prerequisites it can't meet as an NPC (Reputation, Net Worth,
   Subplots, p454), but no feat or class in the packs asks for those, so the agent sheet has
   nothing to waive.
+
+**Leftovers pass (M11):**
+- Squad item and squad weapon: each rank makes one Caliber V gear pick or weapon free in the
+  group's equipment XP (`squadEquipment`, p452–453), since the quality paid for it.
+- Diving: holding breath lasts the derived `senses.breath` minutes, 10 rounds each, before the
+  first save (`breathSaveDc`'s `minutes`, p449).
+- Snitching (p461–462): "Question for intel" on the Disposition tab, for the GC. The GC enters
+  the agents' result, the NPC rolls Competence or Sense Motive (its Wis bonus), and the card lists
+  Table 7.15's knowledge for the grade `snitchKnowledge` gives, in our own words. A steadfast NPC
+  gives nothing (p453). A mastermind's "always knows something" and the GC's dice to make an NPC
+  know nothing are the GC's.
+- Synchronized and uncoordinated: `jointAction` refuses an uncoordinated leader and gives a
+  synchronized one DC 5 per teammate (`jointActionDc`, p453).
+- NPCs have Interests, typed on the Disposition tab. An agent's check aimed at a targeted NPC
+  offers "shared with its target" only when they share one (`sharedInterests`, matched without
+  regard to case), and only a Disposition-tagged check takes it, no more than they share
+  (`sharedClaim`, p55).
 
 ## Dramatic Conflicts (M7)
 
@@ -1276,8 +1296,19 @@ book's text.
   characters, so a different hacker starts clean.
 
 **Known simplifications:**
-- Information Advantages (Revelation, Intelligence, Reconnaissance, Transfer) change nothing on the
-  sheets, since nothing records what a side knows.
+- A revealed profile is text in the log. A revealed NPC stat block also opens the NPC's sheet to
+  the players whose characters know it (see below).
+
+**Leftovers pass (M11):**
+- Back Door and Silhouette (p375): the picker asks how many of them wipe out the opponent's instead
+  (`wipes`, at most `hackWipes`). A Back Door wipe takes one of the Prey's silhouettes; a
+  Silhouette wipe takes this hack's back door first, then one an earlier hack left. When the hack
+  ends, `hackSettled` drops the carried silhouettes the hack's own count replaces and a wiped
+  earlier back door, then the hack's carry-overs are added (`settleEffects`).
+- A known stat block (`stats`) opens the NPC's sheet: `shareStatBlocks` gives LIMITED ownership
+  to each player one of whose knowers learned it, so the sheet opens without sharing the token's
+  sight. The NPC remembers who it was opened for and their level before (`statBlockAccess`), and
+  forgetting the fact takes it back. The Intel window has "Open the sheet".
 
 ## Game Control (M8)
 
@@ -1423,13 +1454,17 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   becomes immune.
 
 **Known simplifications:**
-- Black and white's action die for an exemplary act, and whether an action is meant to harm or
-  hinder, are the GC's call: the +2 goes on every attack and targeted check against the other
-  nature, and the GC awards the die from the panel.
-- Gunmen's Aim and Brace kept while moving, and interrupting a Stand Off under gladiators, have
-  nothing to hold on to: Aim and Brace are the attacker's own boxes, and interrupting is an attack.
 - Complex Tasks aren't tracked, so speed-frame and thriller's Challenge change is noted on the
   card for the GC to count.
+- Whether an action is meant to harm or hinder is the GC's call under black and white: the +2 goes
+  on every attack and targeted check against the other nature. Which act is exemplary is the GC's
+  too; the GC dice panel's "Exemplary act" button gives the die (`grantExemplaryDie`). It isn't an
+  award, so it earns no XP and the GC gains nothing (p408 says only that the character gains it).
+- Gunmen (p409): Aim and Brace last through any move short of a Run, by the character or the
+  target (`ranThisMove`: more than 2 × Speed this round). The target leaving line of sight is the
+  GC's call.
+- Gladiators (p409): an attack on someone in a Stand Off by anyone outside it is refused for
+  players (`interruptsStandOff`); the GC is warned and may make it.
 
 ## Subplots, contacts and Interests
 
@@ -1496,8 +1531,8 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
   threats aren't activated.
 
 **Known simplifications:**
-- Which checks a shared Interest helps (those improving the NPC's disposition) and whether an
-  Interest relates are the GC's call, as the book says.
+- Whether an Interest relates is the GC's call, as the book says. A shared one helps only
+  Disposition-tagged checks at a targeted NPC that has it (see NPCs, M11).
 
 ## Organizations (M9)
 
@@ -1579,9 +1614,9 @@ agent can be prepared before its organization is loaded.
   (after a spin-off or a critical failure) needs the GC to unlock them to take raises back.
 
 **Known simplifications:**
-- A check only counts as opposed for Megalomania's goal dice when it's a group check's side or a
-  conflict's round. An opposed check rolled on its own can't be told apart, so the GC spends those
-  dice there with the override.
+- A check counts as opposed for Megalomania's goal dice when it's a group check's side, a
+  conflict's round, a contest (grapple, stand off) or ticked "Opposed check" in its dialog. The
+  box shows only to a roller holding goal dice.
 
 ## Compendium data (M3, M4, M6)
 

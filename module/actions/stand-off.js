@@ -383,6 +383,18 @@ async function onActorUpdated(actor) {
 	}
 }
 
+/**
+ * Under gladiators nobody may interrupt a Stand Off (p409): whether an attack
+ * on a target would, because the target is in one the attacker isn't in.
+ * @param {Actor} attacker
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+export function interruptsStandOff(attacker, target) {
+	if (!target || !activeCampaign().noStandOffJoin) return false;
+	return contestsOf(target.uuid, "standOff").some((message) => !everyone(contestState(message)).some((member) => member.uuid === attacker.uuid));
+}
+
 /** Called during init. */
 export function registerStandOffs() {
 	CONFIG.queries[OFFER_QUERY] = answerOffer;

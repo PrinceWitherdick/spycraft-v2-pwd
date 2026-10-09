@@ -1091,6 +1091,20 @@ export function advantageNumbers(type, key, count) {
 }
 
 /**
+ * How many of the opponent's a hack's Back Door or Silhouette Advantage
+ * could wipe out (p375): Back Door wipes the Prey's silhouettes, and
+ * Silhouette the Predator's back doors, this hack's and an earlier one's.
+ * @param {object} setup The hack's setup.
+ * @param {"backDoor"|"silhouette"} key
+ * @returns {number}
+ */
+export function hackWipes(setup, key) {
+	if (key === "backDoor") return Math.max(0, Math.trunc(setup?.silhouettes ?? 0));
+	if (key === "silhouette") return (Number.isFinite(setup?.backDoor) ? 1 : 0) + (Number.isFinite(setup?.priorBackDoor) ? 1 : 0);
+	return 0;
+}
+
+/**
  * Apply the Advantages the winner chose (p365–390) to a conflict. Returns
  * the new conflict, and what the Foundry side still has to do: roll stress,
  * hand out bonus dice, and put up the checks a Crisis, Trace, Probe,
@@ -1105,10 +1119,12 @@ export function advantageNumbers(type, key, count) {
  * @param {number} [input.smashInstead=0] Extra Lead from a chase's Lead Advantage taken off the
  *   opponent's Smash instead (p369).
  * @param {number} [input.leadShift=0] What the campaign adds to a Lead Advantage (speed-frame, thriller; p410).
+ * @param {number} [input.wipes=0] How many Back Door or Silhouette Advantages wipe out one of the opponent's
+ *   silhouettes or back doors instead (p375); see hackWipes.
  *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
  * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
  */
-export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0 }) {
+export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0 }) {
 	const next = structuredClone(conflict);
 	const setup = next.setup ?? (next.setup = {});
 	const loser = otherRole(winner);
@@ -1162,8 +1178,24 @@ export function applyAdvantages(conflict, { winner, choices, spendSmash = false,
 		if (blown) notes.push("coverBlown");
 	}
 	if (count("fade")) next.sides[winnerSide].covers = fadeCovers(next.sides[winnerSide].covers ?? [], count("fade"));
-	if (count("silhouette")) setup.silhouettes = (setup.silhouettes ?? 0) + count("silhouette");
-	if (count("backDoor")) setup.backDoor = next.lead;
+	// Each Back Door or Silhouette either wipes out one of the opponent's, or adds the winner's own (p375).
+	if (count("backDoor")) {
+		const wiped = Math.min(Math.max(0, Math.trunc(wipes) || 0), count("backDoor"), hackWipes(setup, "backDoor"));
+		setup.silhouettes = (setup.silhouettes ?? 0) - wiped;
+		if (count("backDoor") > wiped) setup.backDoor = next.lead;
+	}
+	if (count("silhouette")) {
+		const wiped = Math.min(Math.max(0, Math.trunc(wipes) || 0), count("silhouette"), hackWipes(setup, "silhouette"));
+		// This hack's back door goes first, then one left by an earlier hack.
+		for (let index = 0; index < wiped; index++) {
+			if (Number.isFinite(setup.backDoor)) setup.backDoor = null;
+			else {
+				setup.priorBackDoor = null;
+				setup.priorBackDoorWiped = true;
+			}
+		}
+		setup.silhouettes = (setup.silhouettes ?? 0) + count("silhouette") - wiped;
+	}
 	if (count("elude")) next.sides[winnerSide].elude = Math.max(next.sides[winnerSide].elude ?? 0, count("elude") + 1);
 	if (count("outcry")) setup.publicity = (setup.publicity ?? 0) + advantageNumbers(next.type, "outcry", count("outcry")).amount;
 	if (count("publicSupport")) {

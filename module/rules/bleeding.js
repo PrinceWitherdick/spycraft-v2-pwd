@@ -64,3 +64,16 @@ export function squaresMoved({ spaces, distance = 0, gridDistance = 5 } = {}) {
 	if (!(distance > 0)) return 0;
 	return Math.ceil(distance / (gridDistance > 0 ? gridDistance : 5));
 }
+
+/**
+ * Whether a move takes a character's movement this round past twice their
+ * Speed, which only a Run allows (p361): two Standard Moves cover 2 × Speed.
+ * @param {object} move
+ * @param {number} move.travelled Feet already moved this round, before this move.
+ * @param {number} move.feet This move's feet.
+ * @param {number} move.speed The character's Speed in feet.
+ * @returns {boolean}
+ */
+export function ranThisMove({ travelled = 0, feet = 0, speed = 0 } = {}) {
+	return speed > 0 && travelled + feet > speed * 2;
+}

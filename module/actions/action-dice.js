@@ -260,6 +260,18 @@ export async function awardDie(actor) {
 	]);
 }
 
+/**
+ * Black and white's die for an exemplary act in keeping with the agent's
+ * nature (p408): the agent gains a die, but it isn't an award, so it earns
+ * no XP and gives the GC nothing. GM only.
+ * @param {Actor} actor
+ */
+export async function grantExemplaryDie(actor) {
+	if (!game.user.isGM) return;
+	await actor.update({ "system.actionDice.value": actor.system.actionDice.value + 1 });
+	await postNote(actor, t("spycraft.dice.exemplaryGranted", { name: actor.name }), { mode: "public" });
+}
+
 /** Each action die spent on healing restores 2 wound points instead of its roll in vitality (p335). */
 export const WOUNDS_PER_DIE = 2;
 

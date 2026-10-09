@@ -365,15 +365,18 @@ export function smokeDc(previous) {
 
 /**
  * Holding one's breath (p351): 2 × Con rounds free, then a Fortitude save at
- * DC 10 + 1 per earlier save each round.
+ * DC 10 + 1 per earlier save each round. A diving animal holds it for
+ * 15 × Con minutes instead (p449), 10 rounds to the minute.
  * @param {object} input
  * @param {number} input.rounds   Rounds held so far, this one included.
  * @param {number} input.con
  * @param {number} input.previous Saves made so far.
+ * @param {number} [input.minutes=0] A diver's minutes of held breath; 0 for none.
  * @returns {number|null} The save's DC, or null while no save is needed.
  */
-export function breathSaveDc({ rounds, con, previous }) {
-	return rounds > 2 * Math.max(0, con) ? 10 + Math.max(0, Math.trunc(previous)) : null;
+export function breathSaveDc({ rounds, con, previous, minutes = 0 }) {
+	const free = minutes > 0 ? minutes * ROUNDS_PER_MINUTE : 2 * Math.max(0, con);
+	return rounds > free ? 10 + Math.max(0, Math.trunc(previous)) : null;
 }
 
 /* -------------------------------------------- */

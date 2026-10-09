@@ -1,4 +1,4 @@
-import { postNote } from "../chat/cards.js";
+import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
 	DEFAULT_DISPOSITION,
@@ -10,6 +10,7 @@ import {
 	joinsCombat,
 	newMissionDisposition,
 	shiftDisposition,
+	snitchKnowledge,
 	strongestDisposition
 } from "../rules/disposition.js";
 import { playerAgents } from "./action-dice.js";
@@ -141,4 +142,45 @@ export async function rollJoinCombat(npc) {
 		target: DISPOSITIONS[grade].combat.join,
 		roll: result
 	}), { rolls: [roll], mode: "gm" });
+}
+
+/**
+ * Question an NPC for what it knows of its masters (p461–462): the GC enters
+ * the agents' Impress/Persuasion or Intimidate/Coercion result, the NPC rolls
+ * its Competence or Sense Motive bonus against it, and the margin gives a
+ * grade of Table 7.15's knowledge, no higher than the NPC's Competence grade,
+ * and no higher than III unless it's a villain. A steadfast NPC never talks
+ * (p453). GM only; the card is whispered.
+ * @param {Actor} npc
+ */
+export async function questionNpc(npc) {
+	if (!game.user.isGM || npc?.type !== "npc") return;
+	if (npc.system.qualities.some((entry) => entry.key === "steadfast")) {
+		await postNote(npc, t("spycraft.snitch.steadfast", { name: npc.name }), { mode: "gm" });
+		return;
+	}
+	const competence = npc.system.stats?.competence ?? 0;
+	const senseMotive = npc.system.skills?.senseMotive?.bonuses?.wis ?? competence;
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title: t("spycraft.snitch.title", { name: npc.name }), icon: "fa-solid fa-comment-dots" },
+		classes: ["spycraft", "spycraft-dialog"],
+		content: `<p class="hint">${t("spycraft.snitch.hint")}</p>
+			<div class="form-group"><label>${t("spycraft.snitch.result")}</label><div class="form-fields"><input type="number" name="result" step="1" autofocus></div></div>
+			<div class="form-group"><label>${t("spycraft.snitch.against")}</label><div class="form-fields"><select name="against">
+				<option value="competence">${t("spycraft.snitch.competence", { bonus: competence })}</option>
+				<option value="senseMotive">${t("spycraft.snitch.senseMotive", { bonus: senseMotive })}</option>
+			</select></div></div>`,
+		ok: { label: t("spycraft.snitch.roll"), icon: "fa-solid fa-dice-d20" }
+	});
+	if (!form || !Number.isFinite(Number(form.result)) || form.result === "") return;
+	const bonus = form.against === "senseMotive" ? senseMotive : competence;
+	const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+	const margin = Number(form.result) - roll.total;
+	const grade = snitchKnowledge({ margin, competence: npc.system.grades?.competence ?? 0, villain: Boolean(npc.system.villain) });
+	// Each grade of knowledge brings every lower grade's too (Table 7.15).
+	const lines = Array.from({ length: grade }, (_, index) => t(`spycraft.snitch.knowledge.${index + 1}`));
+	const text = grade
+		? t("spycraft.snitch.talks", { name: npc.name, roll: roll.total, margin, grade })
+		: t("spycraft.snitch.silent", { name: npc.name, roll: roll.total });
+	await postCard(npc, await renderCard("snitch-card", { text, lines }), { rolls: [roll], mode: "gm" });
 }

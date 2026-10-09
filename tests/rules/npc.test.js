@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveNpc, equipmentXp, npcXp, startingEquipment } from "../../module/rules/npc.js";
+import { deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
 
 // p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
 const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
@@ -249,5 +249,21 @@ describe("deriveNpc", () => {
 		for (const key of stored) expect(Object.keys(npc), key).not.toContain(key);
 		for (const attribute of Object.values(npc.attributes)) expect(Object.keys(attribute)).not.toContain("base");
 		expect(Object.keys(npc.vitality)).not.toContain("damage");
+	});
+});
+
+describe("squad weapons and items (p452–453)", () => {
+	it("are Caliber V pieces the quality already paid for", () => {
+		expect(squadEquipment([{ key: "squadWeapon", rank: 2 }, { key: "squadItem" }, { key: "tough" }])).toEqual({ weapon: 2, gear: 1 });
+		const equipment = { weapon: [1, 0, 0, 0, 2], gear: [1, 0, 0, 0, 1], vehicle: [1], ammo: 0 };
+		expect(equipmentXp(equipment, "standard", true, { weapon: 2, gear: 1 }).total).toBe(0);
+		expect(equipmentXp(equipment, "standard", true, { weapon: 1 }).total).toBe(1 + 4 + 1 + 4);
+	});
+
+	it("only count for an NPC group's reward", () => {
+		const input = { ...GUARD, group: true, qualities: [{ key: "squadWeapon" }], equipment: { weapon: [1, 0, 0, 0, 1], gear: [1], vehicle: [1] } };
+		const withSquad = npcXp(input);
+		const without = npcXp({ ...input, qualities: [] });
+		expect(withSquad.gear.total).toBe(without.gear.total - 5);
 	});
 });

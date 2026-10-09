@@ -205,9 +205,10 @@ Points that are easy to miss:
   hit must get through the cover first. The cover makes a Damage save against the damage; a
   character used as cover saves with their Con score. Only damage that penetrates reaches the target.
   A character smothering a blast takes the dice's maximum, and the blast spreads with their Con less.
-- **Special rules (p345+):** attacks of opportunity, blast (with blast increments), damage
-  conversion, deviation, gas spread, size, suffocation, underwater, vision and hearing, and
-  terminal situations.
+- **Special rules (p345+):** blast (with blast increments), damage conversion, deviation, gas
+  spread, size, suffocation, underwater, vision and hearing, and terminal situations.
+- **No attacks of opportunity (p345).** Awkward actions and skill uses leave the character
+  flat-footed or vulnerable instead, open to attack until they recover.
 - **Grapple:** Athletics against Athletics. The target is *held*, and both sides become
   *vulnerable*.
 - **Vehicle combat:**

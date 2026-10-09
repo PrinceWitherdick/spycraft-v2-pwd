@@ -23,7 +23,8 @@ import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, 
 import { dispositionFor, targetedNpc } from "./disposition.js";
 import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
-import { organizationById, organizationOptions } from "./membership.js";
+import { sharedInterests } from "../rules/interests.js";
+import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -537,6 +538,8 @@ export async function rollSkillCheck(actor, skill, {
 	const npc = actor.type === "agent" ? targetedNpc() : null;
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460).
 	const aimedAt = game.user.targets.first()?.actor ?? null;
+	// Interests the agent shares with a targeted NPC may help win it over (p55).
+	const shared = npc && !npc.system.dispositionImmune ? sharedInterests(actor.system.interests, npc.system.interests) : [];
 	const personalLevel = takesPersonalShifts(aimedAt) && aimedAt !== actor ? personalShiftToward(aimedAt.system, actor.id) : 0;
 	const target = npc && !npc.system.dispositionImmune
 		? { name: npc.name, grade: t(`spycraft.disposition.grades.${npc.system.dispositionToward(actor.id)}`) }
@@ -587,7 +590,9 @@ export async function rollSkillCheck(actor, skill, {
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
 		untrained: data.ranks === 0 || config.focus,
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
-		interests: interestDialog(actor)
+		interests: interestDialog(actor, { shared }),
+		// An opposed check rolled on its own, for goal dice that serve opposed checks (megalomania, p391).
+		opposedBox: !group && !conflict && heldGoalDice(actor).length > 0,
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
 	if (!form || requestClosed(request)) return null;
 
@@ -635,7 +640,7 @@ export async function rollSkillCheck(actor, skill, {
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
 	else if (image && dc !== null) dc += image.dc;
-	const interests = interestPlan(actor, form);
+	const interests = interestPlan(actor, form, { shared: shared.length, tags: tagged?.tags ?? [] });
 	const choices = {
 		mode,
 		// An empty choice may come back as "" or null.
@@ -743,6 +748,7 @@ export async function rollSkillCheck(actor, skill, {
 		// A standard NPC's threats stay threats unless it's a prodigy (p450, p454).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		...(group ? { group } : {}),
+		...(form.opposed ? { opposed: true } : {}),
 		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {}),
 		...(image?.dc ? { imageDc: image.dc } : {}),
 		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {})

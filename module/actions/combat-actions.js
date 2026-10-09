@@ -5,6 +5,7 @@ import { askActiveGm } from "../queries.js";
 import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ACTIONS, dispositionSide, strafeHits } from "../rules/combat.js";
+import { ranThisMove } from "../rules/bleeding.js";
 import { expandConditions, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
@@ -23,6 +24,7 @@ import {
 import { stackModifiers } from "../rules/modifiers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
+import { activeCampaign } from "./campaign.js";
 import { chooseMany, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
@@ -428,10 +430,13 @@ export async function jointAction(combatant, members) {
 	const actor = combatant.actor;
 	const limit = jointActionLimit(actor?.system.attributes?.cha?.mod ?? 0);
 	if (!members.length) return warn("spycraft.combat.jointNone");
+	// An uncoordinated NPC group can't attempt one; a synchronized one has an easier DC (p453).
+	const traits = new Set(actor?.system.traits ?? []);
+	if (traits.has("uncoordinated")) return warn("spycraft.combat.jointUncoordinated", { name: actor.name });
 	if (members.length > limit) return warn("spycraft.combat.jointTooMany", { count: limit });
 	if (!(await beginAction(combatant, "jointAction"))) return;
 	await rollQuickCheck(actor, {
-		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: jointActionDc(members.length),
+		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: jointActionDc(members.length, { synchronized: traits.has("synchronized") }),
 		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
 		extra: {
 			jointAction: {
@@ -690,7 +695,9 @@ async function watchCards(message, created) {
 /**
  * Moving ends Brace (p356), and a target that moves more than 5 ft. in all
  * since it was aimed at loses the Aim trained on it, however many steps it
- * takes. GM's client, which may change anyone's combatant.
+ * takes. Under gunmen both last through any move short of a Run, by the
+ * character or by the target (p409); the target leaving line of sight is the
+ * GC's call. GM's client, which may change anyone's combatant.
  * @param {TokenDocument} token
  * @param {object} movement
  * @param {object} operation
@@ -699,15 +706,21 @@ async function onMoveToken(token, movement, operation) {
 	if (!game.user.isActiveGM || !characterMoved(movement, operation)) return;
 	const actor = token.actor;
 	if (!actor) return;
-	if (actor.statuses.has("braced")) await removeStatuses(actor, ["braced"]);
 	const feet = Math.max(0, Math.round(movement.passed?.distance ?? 0));
+	const gunmen = activeCampaign().aimWhileMoving;
+	// The mover's own combatant hasn't counted this move yet: its owner adds it after this hook.
+	const own = combatantOf(actor);
+	const ran = ranThisMove({ travelled: own?.combat?.started ? own.system.travelled : 0, feet, speed: actor.system.speed ?? 0 });
+	if (actor.statuses.has("braced") && (!gunmen || ran)) await removeStatuses(actor, ["braced"]);
 	if (!feet) return;
+	if (gunmen && ran && own?.system.aimTarget) await own.update({ "system.aimTarget": "", "system.aimMoved": 0 }, { turnEvents: false });
 	const allowed = token.parent?.grid?.distance ?? 5;
 	for (const combat of game.combats) {
 		const updates = combat.combatants.filter((combatant) => combatant.system.aimTarget === actor.uuid)
 			.map((combatant) => {
 				const moved = combatant.system.aimMoved + feet;
-				return moved > allowed
+				const lost = gunmen ? ran : moved > allowed;
+				return lost
 					? { _id: combatant.id, "system.aimTarget": "", "system.aimMoved": 0 }
 					: { _id: combatant.id, "system.aimMoved": moved };
 			});

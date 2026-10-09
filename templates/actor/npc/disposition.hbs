@@ -48,6 +48,13 @@
 			{{#each disposition.personal}}<li>{{name}} <strong>{{level}}</strong></li>{{/each}}
 		</ul>
 		{{/if}}
+		{{#if @root.isGM}}
+		<button type="button" data-action="question" data-tooltip="{{localize 'spycraft.snitch.buttonHint'}}"><i class="fa-solid fa-comment-dots" inert></i> {{localize "spycraft.snitch.button"}}</button>
+		{{/if}}
+		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.interests.npcHint'}}">
+			{{localize "spycraft.agent.interests"}}
+			<input type="text" name="system.interests" value="{{disposition.interests}}" autocomplete="off">
+		</label>
 		<div class="spycraft-disposition__campaign">
 			{{#if disposition.nature}}
 			<label data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">

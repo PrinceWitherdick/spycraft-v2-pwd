@@ -139,6 +139,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Black and white's nature (p408), and whether the GC has made it immune to bribes (p123).
 			nature: natureField(),
 			honorable: new fields.BooleanField({ initial: false }),
+			// What it cares about: an agent who shares one may win it over more easily (p55).
+			interests: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// The organization it belongs to (p391), whose turning points help its boosts (p392).
 			organization: membershipField(),
 			notes: htmlField(),

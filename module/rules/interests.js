@@ -42,3 +42,30 @@ export function applyInterests({ count, used, limit }) {
  * @returns {number} Interest bonuses left this session.
  */
 export const interestsLeft = (used, limit) => Math.max(0, limit - used);
+
+/**
+ * The Interests two characters share, matched without regard to case or
+ * spacing (p55): an agent's check to win over an NPC gains from these.
+ * @param {Iterable<string>} own
+ * @param {Iterable<string>} theirs
+ * @returns {string[]} The roller's own wording of each shared one.
+ */
+export function sharedInterests(own, theirs) {
+	const key = (entry) => String(entry).trim().toLowerCase().replace(/\s+/g, " ");
+	const other = new Set([...(theirs ?? [])].map(key));
+	return [...(own ?? [])].filter((entry) => other.has(key(entry)));
+}
+
+/**
+ * How many Interests a check to win over an NPC may claim for the check itself
+ * (p55): only on Disposition-tagged checks, and no more than the two share.
+ * @param {object} input
+ * @param {number} input.count  Claimed.
+ * @param {number} input.shared Interests the roller and the NPC share.
+ * @param {string[]} [input.tags] The check's tags.
+ * @returns {number}
+ */
+export function sharedClaim({ count, shared, tags = [] }) {
+	if (!tags.includes("DSP")) return 0;
+	return Math.max(0, Math.min(Math.trunc(count) || 0, shared));
+}

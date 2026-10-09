@@ -489,7 +489,11 @@
       "dialogHint": "Interests: {interests}. The GC must agree they relate. {left} of {limit} Interest bonuses left this session; no check gains more than +2.",
       "limited": "Only {count} Interest bonus(es) could apply: at most +2 a check, and no more a session than your starting action dice.",
       "sessionLine": "{left} of {limit} Interest bonuses left this session. An hour or more indulging an Interest heals stress at ×{rate}.",
-      "hint": "A related Interest gives +1 with a Knowledge check, +1 with each action die boosting a skill check, or +1 with checks to win over an NPC who shares it (p55)."
+      "hint": "A related Interest gives +1 with a Knowledge check, +1 with each action die boosting a skill check, or +1 with checks to win over an NPC who shares it (p55).",
+      "sharedHint": "The targeted NPC shares: {interests}.",
+      "notShared": "Only Interests the targeted NPC shares can help the check itself.",
+      "notDisposition": "Shared Interests only help checks that win an NPC over (Disposition checks).",
+      "npcHint": "What this NPC cares about, separated by commas. An agent who shares one gains +1 with Disposition checks to win it over (p55)."
     },
     "subplot": {
       "kind": "Kind",
@@ -1237,6 +1241,8 @@
       },
       "multitasking": "Multi-tasking",
       "multitaskingHint": "−5 synergy (1 less per 5 Resolve ranks, never better than −2), error range +3, and a threat costs 1 more die.",
+      "opposed": "Opposed check",
+      "opposedHint": "Tick this when the check is opposed by someone else's, so goal dice that serve opposed checks may be spent on it.",
       "hailMary": "Hail Mary",
       "diceLeft": "{value} d{die} left",
       "hailMaryUntrained": "1 die: no untrained error penalty",
@@ -1457,6 +1463,9 @@
       "award": "Award",
       "awardHint": "Give this agent a die. The GC gains one too. Awarded this serial: {awarded}.",
       "awarded": "{name} is awarded an action die.",
+      "exemplary": "Exemplary act",
+      "exemplaryHint": "Black and white: give this agent a die for an exemplary act in keeping with their nature. It isn't an award, so it earns no XP and the GC gains nothing.",
+      "exemplaryGranted": "{name} gains an action die for an exemplary act.",
       "startSession": "Start session",
       "startSessionConfirm": "Refill the action dice of {names} to their Career Level's count, and set the GC's dice to 1 per agent plus 2 per point of Caliber? Unspent dice are lost.",
       "sessionStarted": "Session started: {count} agents refilled; the GC has {gc} dice.",
@@ -2576,6 +2585,7 @@
       "struck": "{name} is struck: a special character drops to −1 wounds, a standard one dies.",
       "join": "{name} joins {side}'s side",
       "joined": "{name} joins the stand off on {side}'s side.",
+      "noInterrupt": "Gladiators: no one may interrupt the stand off {name} is in.",
       "startRound": "Start the round's Resolve check",
       "hurt": "{name} takes damage: the stand off ends and everyone is back in the fight.",
       "over": "The stand off is over; {name}'s side is left standing."
@@ -2807,6 +2817,7 @@
       "jointHint": "A full action and a Tactics (Int) check, DC 10 per teammate: next round you all act on your count, in any order.",
       "jointUpTo": "up to {count}",
       "jointRoll": "Plan it",
+      "jointUncoordinated": "{name} is uncoordinated and can't attempt a Joint Action.",
       "jointNone": "Choose the teammates to bring in.",
       "jointTooMany": "A Joint Action can take only {count} teammates along.",
       "jointReason": "Joint Action with {names}",
@@ -3955,6 +3966,10 @@
       "roomTo": "Room Advantage: leave the Room at",
       "roomNow": "The Maneuvering Room is now {room}.",
       "smashInstead": "Lead points taken off the opponent's Smash instead",
+      "wipe": {
+        "backDoor": "Back Doors that wipe out one of the Prey's silhouettes instead",
+        "silhouette": "Silhouettes that wipe out one of the Predator's back doors instead"
+      },
       "impactTarget": "Impact strikes",
       "impactTitle": "Impact ({name})",
       "apply": "Apply",
@@ -5024,6 +5039,32 @@
       "revive": "Revolving door",
       "reviveConfirm": "Bring {name} back for this mission, for {price}?",
       "revived": "{name} returns from the dead ({price})."
+    },
+    "snitch": {
+      "button": "Question for intel",
+      "buttonHint": "Ask what this NPC knows of its masters and their plans (Table 7.15). The agents' check opposes its Competence or Sense Motive.",
+      "title": "Question {name}",
+      "hint": "Enter the agents' Impress/Persuasion or Intimidate/Coercion result, and what the NPC resists with.",
+      "result": "The agents' result",
+      "against": "The NPC resists with",
+      "competence": "Competence (+{bonus})",
+      "senseMotive": "Sense Motive (+{bonus})",
+      "roll": "Roll its resistance",
+      "steadfast": "{name} is steadfast and won't give anything up.",
+      "silent": "{name} rolled {roll} and gives nothing away.",
+      "talks": "{name} rolled {roll}; the agents won by {margin}, for grade {grade} knowledge. Some of it may be wrong or a red herring, as the GC decides:",
+      "knowledge": {
+        "1": "What a suspicious person seen within 10 miles in the last day looked like.",
+        "2": "Where a suspicious event or activity took place within 10 miles in the last day.",
+        "3": "The name and a sketch of the enemy organization behind those events.",
+        "4": "Where the nearest enemy site within 25 miles is, and everything about 1 of the organization's Ratings.",
+        "5": "The superior's Career Level and classes (not class levels), and everything about 2 Ratings.",
+        "6": "Where the nearest enemy henchman within 50 miles is, and everything about 3 Ratings.",
+        "7": "The superior's full statistics, and everything about 4 Ratings.",
+        "8": "Where every enemy site within 100 miles is, and the mastermind's Career Level and classes.",
+        "9": "The mastermind's full statistics, and everything about all 5 Ratings.",
+        "10": "The access codes to every enemy site within 100 miles."
+      }
     },
     "disposition": {
       "title": "Disposition",

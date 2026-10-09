@@ -143,6 +143,14 @@
 		<p class="hint">{{localize "spycraft.check.multitaskingHint"}}</p>
 	</div>
 
+	{{#if opposedBox}}
+	<div class="form-group">
+		<label for="spycraft-check-opposed">{{localize "spycraft.check.opposed"}}</label>
+		<div class="form-fields"><input id="spycraft-check-opposed" type="checkbox" name="opposed"></div>
+		<p class="hint">{{localize "spycraft.check.opposedHint"}}</p>
+	</div>
+	{{/if}}
+
 	<fieldset class="spycraft-check-dialog__hail-mary">
 		<legend>{{localize "spycraft.check.hailMary"}} <span class="spycraft-muted">{{dice}}</span></legend>
 		{{#if untrained}}

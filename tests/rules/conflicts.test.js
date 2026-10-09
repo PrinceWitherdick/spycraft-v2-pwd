@@ -25,6 +25,7 @@ import {
 	footRatings,
 	hackRound,
 	hackStartingLead,
+	hackWipes,
 	holdLead,
 	infiltrationStartingLead,
 	interrogationStartingLead,
@@ -440,6 +441,27 @@ describe("Advantages", () => {
 		expect(hack.conflict.setup.backDoor).toBe(4);
 		const alert = applyAdvantages(conflict("hacking", { setup: { silhouettes: 1 } }), { winner: "prey", choices: { silhouette: 1 } });
 		expect(alert.conflict.setup.silhouettes).toBe(2);
+	});
+
+	it("may wipe out the opponent's silhouettes or back doors instead (p375)", () => {
+		expect(hackWipes({ silhouettes: 2 }, "backDoor")).toBe(2);
+		expect(hackWipes({ backDoor: 3, priorBackDoor: 1 }, "silhouette")).toBe(2);
+		expect(hackWipes({ backDoor: null, priorBackDoor: null }, "silhouette")).toBe(0);
+
+		const wiped = applyAdvantages(conflict("hacking", { setup: { silhouettes: 2 } }), { winner: "predator", choices: { backDoor: 2 }, wipes: 1 });
+		expect(wiped.conflict.setup.silhouettes).toBe(1);
+		expect(wiped.conflict.setup.backDoor).toBe(5);
+		const allWipes = applyAdvantages(conflict("hacking", { setup: { silhouettes: 1 } }), { winner: "predator", choices: { backDoor: 2 }, wipes: 2 });
+		expect(allWipes.conflict.setup.silhouettes).toBe(0);
+		expect(allWipes.conflict.setup.backDoor).toBe(5);
+		const noInstall = applyAdvantages(conflict("hacking", { setup: { silhouettes: 1, backDoor: null } }), { winner: "predator", choices: { backDoor: 1 }, wipes: 1 });
+		expect(noInstall.conflict.setup.backDoor).toBeNull();
+
+		const shaken = applyAdvantages(conflict("hacking", { setup: { backDoor: 4, priorBackDoor: 2, silhouettes: 0 } }), { winner: "prey", choices: { silhouette: 3 }, wipes: 2 });
+		expect(shaken.conflict.setup.backDoor).toBeNull();
+		expect(shaken.conflict.setup.priorBackDoor).toBeNull();
+		expect(shaken.conflict.setup.priorBackDoorWiped).toBe(true);
+		expect(shaken.conflict.setup.silhouettes).toBe(1);
 	});
 
 	it("shred and fade cover identities (p372, p379)", () => {

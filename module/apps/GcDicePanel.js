@@ -4,6 +4,7 @@ import {
 	adjustGcDice,
 	awardDie,
 	gcDice,
+	grantExemplaryDie,
 	missionThreatLevel,
 	rollActionDice,
 	spendGcDice,
@@ -20,7 +21,7 @@ import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { activeQualityKeys } from "../actions/campaign.js";
+import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -47,6 +48,7 @@ export class GcDicePanel extends SingletonApp {
 			endMission: GcDicePanel.#onEndMission,
 			startSession: GcDicePanel.#onStartSession,
 			award: GcDicePanel.#onAward,
+			exemplary: GcDicePanel.#onExemplary,
 			adjustAgent: GcDicePanel.#onAdjustAgent,
 			rollDie: GcDicePanel.#onRollDie,
 			endScene: GcDicePanel.#onEndScene,
@@ -92,6 +94,8 @@ export class GcDicePanel extends SingletonApp {
 			threatLevelMin: range.min,
 			threatLevelMax: range.max,
 			dramatic: getSetting(SETTINGS.dramaticScene),
+			// Black and white gives a die for an exemplary act (p408).
+			exemplary: activeCampaign().natureBonus > 0,
 			// The campaign qualities in play, the season's and the mission's (p407).
 			campaign: activeQualityKeys().map(qualityName).sort((a, b) => a.localeCompare(b, game.i18n.lang)).join(", "),
 			agents: agents.map((actor) => ({
@@ -157,6 +161,12 @@ export class GcDicePanel extends SingletonApp {
 	static async #onAward(_event, target) {
 		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId);
 		if (actor) await awardDie(actor);
+	}
+
+	/** Black and white: an exemplary act in keeping with the agent's nature earns a die (p408). */
+	static async #onExemplary(_event, target) {
+		const actor = game.actors.get(target.closest("[data-actor-id]")?.dataset.actorId);
+		if (actor) await grantExemplaryDie(actor);
 	}
 
 	static async #onAdjustAgent(_event, target) {

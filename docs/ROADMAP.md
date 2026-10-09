@@ -236,5 +236,23 @@ sheet:
 - The record-sheet CSS scoped to the Classic sheet (`.spycraft-agent-classic`), which was checked
   unchanged against a snapshot of its DOM and computed styles.
 
+## M11: Leftovers pass (built)
+The smaller "Known simplifications" left after M10, now applied by the system:
+- Black and white's die for an exemplary act, from the GC dice panel.
+- Gunmen keeps Aim and Brace through any move short of a Run. Gladiators stops outsiders
+  attacking someone in a Stand Off.
+- Megalomania's goal dice also serve contests and checks ticked "Opposed check" in their dialog.
+- Back Door and Silhouette may wipe out the opponent's silhouettes or back doors instead (p375),
+  and the hack's carry-overs follow.
+- A revealed NPC stat block opens the NPC's sheet to the players who know it.
+- NPC qualities:
+  - squad item and weapon count as free Caliber V gear;
+  - diving holds breath for its minutes;
+  - steadfast stops the new "Question for intel" (Table 7.15);
+  - synchronized and uncoordinated change Joint Actions.
+- NPCs have Interests, and an agent who shares one gets the check bonus on Disposition checks.
+- `docs/rules/combat.md` no longer lists attacks of opportunity, which Spycraft 2.0 doesn't have
+  (p345).
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

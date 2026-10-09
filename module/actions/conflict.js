@@ -1559,7 +1559,7 @@ const HANDLERS = {
 
 	/** The winner's Advantages (p365–390). */
 	advantages: {
-		async run(conflict, { choices = {}, spendSmash = false, room = null, smashInstead = 0, impactTarget = "" }, user) {
+		async run(conflict, { choices = {}, spendSmash = false, room = null, smashInstead = 0, impactTarget = "", wipes = 0 }, user) {
 			if (conflict.step !== "advantages" || !conflict.outcome) return { warning: "spycraft.conflict.notNow" };
 			const winnerSide = conflict.outcome.winner;
 			if (!controlsSide(conflict, winnerSide, user)) return { warning: "spycraft.conflict.notYourSide" };
@@ -1574,7 +1574,7 @@ const HANDLERS = {
 
 			const levels = levelsOf(conflict);
 			// Speed-frame and thriller move each Lead Advantage (p410).
-			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels, room, smashInstead, leadShift: activeCampaign().leadAdvantage });
+			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage });
 			const next = result.conflict;
 			next.applied = { choices: counts, lead: result.lead };
 			next.prompts = result.prompts.map((prompt) => ({ ...prompt, id: foundry.utils.randomID(), status: "", flat: null }));

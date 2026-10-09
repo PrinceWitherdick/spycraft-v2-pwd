@@ -1,5 +1,5 @@
 import { t, warn } from "../i18n.js";
-import { INTEREST_CHECK_LIMIT, applyInterests, interestsLeft } from "../rules/interests.js";
+import { INTEREST_CHECK_LIMIT, applyInterests, interestsLeft, sharedClaim } from "../rules/interests.js";
 
 /**
  * Interests in the roll dialogs (p55): the player claims how many of their
@@ -14,16 +14,20 @@ import { INTEREST_CHECK_LIMIT, applyInterests, interestsLeft } from "../rules/in
  * @param {Actor} actor
  * @param {object} [options]
  * @param {boolean} [options.knowledge=false] A Knowledge check, where they only add to the check.
+ * @param {string[]} [options.shared=[]] Interests the targeted NPC shares; only then may they help the check (p55).
  * @returns {{countOptions: object[], useOptions: object[]|null, hint: string}|null}
  */
-export function interestDialog(actor, { knowledge = false } = {}) {
+export function interestDialog(actor, { knowledge = false, shared = [] } = {}) {
 	if (actor.type !== "agent" || !actor.system.interests?.size) return null;
 	const left = interestsLeft(actor.system.interestUses, actor.system.interestLimit);
 	const most = Math.min(INTEREST_CHECK_LIMIT, actor.system.interests.size, left);
 	return {
 		countOptions: Array.from({ length: most + 1 }, (_, count) => ({ value: count, label: String(count) })),
-		useOptions: knowledge ? null : ["boost", "shared"].map((use) => ({ value: use, label: t(`spycraft.interests.uses.${use}`) })),
-		hint: t("spycraft.interests.dialogHint", { interests: [...actor.system.interests].join(", "), left, limit: actor.system.interestLimit })
+		useOptions: knowledge ? null : ["boost", ...(shared.length ? ["shared"] : [])].map((use) => ({ value: use, label: t(`spycraft.interests.uses.${use}`) })),
+		hint: [
+			t("spycraft.interests.dialogHint", { interests: [...actor.system.interests].join(", "), left, limit: actor.system.interestLimit }),
+			...(!knowledge && shared.length ? [t("spycraft.interests.sharedHint", { interests: shared.join(", ") })] : [])
+		].join(" ")
 	};
 }
 
@@ -33,13 +37,21 @@ export function interestDialog(actor, { knowledge = false } = {}) {
  * @param {object} form The dialog's values.
  * @param {object} [options]
  * @param {boolean} [options.knowledge=false]
+ * @param {number} [options.shared=0] Interests the targeted NPC shares.
+ * @param {string[]} [options.tags] The check's tags: shared Interests help only Disposition checks.
  * @returns {{count: number, check: number, boost: number, used: number}}
  */
-export function interestPlan(actor, form, { knowledge = false } = {}) {
+export function interestPlan(actor, form, { knowledge = false, shared = 0, tags = [] } = {}) {
 	if (actor.type !== "agent") return { count: 0, check: 0, boost: 0, used: 0 };
-	const claim = applyInterests({ count: Number(form.interests) || 0, used: actor.system.interestUses, limit: actor.system.interestLimit });
-	if (claim.short) warn("spycraft.interests.limited", { count: claim.count });
 	const boosting = !knowledge && form.interestUse !== "shared";
+	let count = Number(form.interests) || 0;
+	if (!knowledge && !boosting) {
+		const allowed = sharedClaim({ count, shared, tags });
+		if (allowed < count) warn(tags.includes("DSP") ? "spycraft.interests.notShared" : "spycraft.interests.notDisposition");
+		count = allowed;
+	}
+	const claim = applyInterests({ count, used: actor.system.interestUses, limit: actor.system.interestLimit });
+	if (claim.short) warn("spycraft.interests.limited", { count: claim.count });
 	return { count: claim.count, check: boosting ? 0 : claim.bonus, boost: boosting ? claim.bonus : 0, used: claim.used };
 }
 

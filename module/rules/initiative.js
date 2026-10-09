@@ -350,13 +350,19 @@ export function jointActionLimit(chaMod) {
 	return Math.max(1, chaMod + 1);
 }
 
+/** A synchronized NPC group's Joint Action DC per teammate (p453). */
+export const SYNCHRONIZED_JOINT_DC = 5;
+
 /**
- * The Tactics check's DC for a Joint Action with some teammates (p360).
+ * The Tactics check's DC for a Joint Action with some teammates (p360): 10
+ * each, or 5 for a synchronized NPC group (p453).
  * @param {number} teammates
+ * @param {object} [options]
+ * @param {boolean} [options.synchronized=false]
  * @returns {number}
  */
-export function jointActionDc(teammates) {
-	return JOINT_ACTION_DC * Math.max(1, teammates);
+export function jointActionDc(teammates, { synchronized = false } = {}) {
+	return (synchronized ? SYNCHRONIZED_JOINT_DC : JOINT_ACTION_DC) * Math.max(1, teammates);
 }
 
 /**

@@ -631,7 +631,11 @@ async function holdBreath(actor) {
 		return [];
 	}
 	hazards.breath.rounds += 1;
-	const dc = breathSaveDc({ rounds: hazards.breath.rounds, con: actor.system.attributes?.con?.value ?? 10, previous: hazards.breath.saves });
+	const dc = breathSaveDc({
+		rounds: hazards.breath.rounds, con: actor.system.attributes?.con?.value ?? 10, previous: hazards.breath.saves,
+		// A diving animal's minutes of held breath (p449).
+		minutes: actor.system.senses?.breath ?? 0
+	});
 	const lines = [];
 	if (dc !== null) {
 		hazards.breath.saves += 1;

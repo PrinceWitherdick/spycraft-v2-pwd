@@ -48,6 +48,7 @@ import {
 	chaseDistance,
 	chaseSpeed,
 	crisisCheck,
+	hackWipes,
 	offeredAdvantages,
 	otherSide,
 	publicityLimit,
@@ -523,6 +524,12 @@ export class ConflictTracker extends SingletonApp {
 			return { key, name: levels[0].name, text: levels[0].text };
 		});
 		context.smash = conflict.type === "chase" && conflict.setup.smash?.side === winner && conflict.setup.smash.points > 0;
+		// Back Door and Silhouette may wipe out the opponent's instead (p375).
+		if (conflict.type === "hacking") {
+			const key = ["backDoor", "silhouette"].find((entry) => offered.includes(entry));
+			const wipes = key ? hackWipes(conflict.setup, key) : 0;
+			if (wipes) context.wipes = { max: wipes, label: t(`spycraft.conflict.wipe.${key}`) };
+		}
 		if (conflict.type === "chase") {
 			const loser = otherSide(winner);
 			// Room: the grade to leave the chase in, checked against the picks when applied (p369).
@@ -896,7 +903,8 @@ export class ConflictTracker extends SingletonApp {
 		const room = picker.querySelector("[name=roomGrade]")?.value || null;
 		const smashInstead = Number(picker.querySelector("[name=smashInstead]")?.value) || 0;
 		const impactTarget = picker.querySelector("[name=impactTarget]")?.value ?? "";
-		await conflictAction("advantages", { id: this.selected, choices: counts, spendSmash, room, smashInstead, impactTarget });
+		const wipes = Number(picker.querySelector("[name=wipes]")?.value) || 0;
+		await conflictAction("advantages", { id: this.selected, choices: counts, spendSmash, room, smashInstead, impactTarget, wipes });
 	}
 
 	/** The GC nudges the Lead by hand. */

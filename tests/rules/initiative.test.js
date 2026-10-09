@@ -160,6 +160,8 @@ describe("Initiative actions", () => {
 		expect(jointActionLimit(-2)).toBe(1);
 		expect(jointActionDc(1)).toBe(10);
 		expect(jointActionDc(3)).toBe(30);
+		// A synchronized NPC group: 5 per teammate (p453).
+		expect(jointActionDc(3, { synchronized: true })).toBe(15);
 	});
 
 	it("works out Anticipate against an opponent (p356)", () => {

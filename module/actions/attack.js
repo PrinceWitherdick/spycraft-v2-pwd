@@ -74,7 +74,7 @@ import { applyDamage, targetKind } from "./damage.js";
 import { grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
 import { registerContests } from "./contest.js";
-import { offerStandOff, registerStandOffs } from "./stand-off.js";
+import { interruptsStandOff, offerStandOff, registerStandOffs } from "./stand-off.js";
 import { ZONE_FLAG, feetTo, newZone, pickSquare, registerSuppression, squareOccupied } from "./suppression.js";
 import { combatantOf, firstUntrainedUse } from "./initiative.js";
 import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-actions.js";
@@ -350,6 +350,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const squareLimit = ammo ? maxSquares(ammo.loaded) : STRAFE.maxSquares;
 	const targets = currentTargets();
 	const target = targets[0] ?? null;
+	// Gladiators: no one interrupts a Stand Off (p409). The GC may still allow it.
+	if (interruptsStandOff(actor, target?.actor)) {
+		warn("spycraft.standOff.noInterrupt", { name: target.token.name });
+		if (!game.user.isGM) return null;
+	}
 	const from = actorToken(actor)?.object;
 	const distance = distanceBetween(from, target?.token);
 	// Reach quality adds its feet (p304).

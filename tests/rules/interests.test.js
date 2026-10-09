@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyInterests, interestsLeft } from "../../module/rules/interests.js";
+import { applyInterests, interestsLeft, sharedClaim, sharedInterests } from "../../module/rules/interests.js";
 
 describe("Interests in play (p55)", () => {
 	it("gives +1 per related Interest", () => {
@@ -18,5 +18,18 @@ describe("Interests in play (p55)", () => {
 
 	it("takes nothing when none are claimed", () => {
 		expect(applyInterests({ count: 0, used: 1, limit: 3 })).toEqual({ count: 0, bonus: 0, used: 1, short: false });
+	});
+});
+
+describe("shared Interests (p55)", () => {
+	it("match whatever the case or spacing", () => {
+		expect(sharedInterests(["Jazz", "Fly  fishing", "Chess"], ["fly fishing", "JAZZ"])).toEqual(["Jazz", "Fly  fishing"]);
+		expect(sharedInterests(new Set(["Opera"]), undefined)).toEqual([]);
+	});
+
+	it("help only Disposition checks, and no more than are shared", () => {
+		expect(sharedClaim({ count: 2, shared: 1, tags: ["DSP"] })).toBe(1);
+		expect(sharedClaim({ count: 2, shared: 3, tags: ["DSP", "LNG"] })).toBe(2);
+		expect(sharedClaim({ count: 2, shared: 2, tags: ["LNG"] })).toBe(0);
 	});
 });

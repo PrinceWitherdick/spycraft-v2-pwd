@@ -22,6 +22,7 @@ import {
 	SKILLED_LIMIT,
 	VILLAIN_DEFENSES,
 	activeQualities,
+	entryRank,
 	featLimit,
 	qualityEffects,
 	qualityWarnings,
@@ -90,6 +91,19 @@ export const EQUIPMENT_KINDS = Object.freeze(["weapon", "gear", "vehicle"]);
 /** XP per item beyond the starting ones, per Caliber raised, and back per starting item removed (p447). */
 export const EQUIPMENT_XP = Object.freeze({ extra: 1, raise: 1, removed: -2 });
 
+/** Where a squad weapon or item sits in the counts by Caliber: Caliber V (p452–453). */
+const SQUAD_CALIBER = 4;
+
+/**
+ * A group's squad weapons and items, 1 per application of each quality (p452–453).
+ * @param {{key: string, rank?: number}[]} qualities
+ * @returns {{weapon: number, gear: number}}
+ */
+export function squadEquipment(qualities) {
+	const ranks = (key) => (qualities ?? []).filter((entry) => entry.key === key).reduce((sum, entry) => sum + entryRank(entry), 0);
+	return { weapon: ranks("squadWeapon"), gear: ranks("squadItem") };
+}
+
 /** Stockpiles per weapon an NPC carries (p447): 1 standard, 3 special. Each 2 more cost 1 XP. */
 export const AMMO_STOCKPILES = Object.freeze({ standard: 1, special: 3, perXp: 2 });
 
@@ -117,18 +131,23 @@ export function startingEquipment(category, group = false) {
 /**
  * What an NPC's gear adds to its XP reward (p447): +1 per item beyond the
  * starting ones, +1 per Caliber above I, −2 per starting item given up, and
- * +1 per 2 extra ammunition stockpiles.
+ * +1 per 2 extra ammunition stockpiles. A group's squad weapons and items
+ * (p452–453) are Caliber V pieces its quality already paid for, so that
+ * many Caliber V ones cost nothing here.
  * @param {EquipmentInput} equipment
  * @param {"standard"|"special"|"animal"} category
  * @param {boolean} [group=false]
+ * @param {{weapon?: number, gear?: number}} [squad] Squad weapons and items, by kind.
  * @returns {{kinds: Record<string, {count: number, start: number, xp: number}>, ammo: number, total: number}}
  */
-export function equipmentXp(equipment, category, group = false) {
+export function equipmentXp(equipment, category, group = false, squad = {}) {
 	const start = startingEquipment(category, group);
 	const kinds = {};
 	let total = 0;
 	for (const kind of EQUIPMENT_KINDS) {
 		const counts = (equipment?.[kind] ?? []).map((count) => Math.max(0, Math.trunc(Number(count) || 0)));
+		const free = Math.min(Math.max(0, Math.trunc(squad[kind] ?? 0)), counts[SQUAD_CALIBER] ?? 0);
+		if (free) counts[SQUAD_CALIBER] -= free;
 		const count = counts.reduce((sum, value) => sum + value, 0);
 		const raises = counts.reduce((sum, value, index) => sum + value * index, 0);
 		const xp = EQUIPMENT_XP.extra * Math.max(0, count - start[kind])
@@ -211,7 +230,7 @@ export function countedGrades(category) {
 export function npcXp(input) {
 	const { category } = input;
 	const base = countedGrades(category).reduce((sum, key) => sum + Math.max(0, Math.trunc(input.grades?.[key] ?? 0)), 0);
-	const gear = equipmentXp(input.equipment, category, input.group);
+	const gear = equipmentXp(input.equipment, category, input.group, input.group ? squadEquipment(input.qualities) : {});
 	const defaults = defaultAttributes(category);
 	const attributes = ATTRIBUTES.reduce((sum, key) => sum + ((input.attributes?.[key] ?? defaults[key]) - defaults[key]), 0);
 	const parts = {
