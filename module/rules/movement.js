@@ -55,6 +55,25 @@ export const harmless = (actor) => HARMLESS_STATUSES.some((status) => actor?.sta
 export const touching = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
 
 /**
+ * The squares a move passes through, in order, from its waypoints: each leg
+ * walked a square at a time along the straightest line, so a single long drag
+ * still passes every square between its ends.
+ * @param {{x: number, y: number}[]} waypoints Whole-square coordinates, the starting one first.
+ * @returns {{x: number, y: number}[]}
+ */
+export function walkedSquares(waypoints) {
+	const path = waypoints?.length ? [{ x: waypoints[0].x, y: waypoints[0].y }] : [];
+	for (const to of (waypoints ?? []).slice(1)) {
+		const from = path.at(-1);
+		const dx = to.x - from.x;
+		const dy = to.y - from.y;
+		const steps = Math.max(Math.abs(dx), Math.abs(dy));
+		for (let step = 1; step <= steps; step++) path.push({ x: from.x + Math.round((dx * step) / steps), y: from.y + Math.round((dy * step) / steps) });
+	}
+	return path;
+}
+
+/**
  * Where a move must stop: the first square of the path, after the one it
  * starts from, that touches an opponent able to act (p328). A character
  * already beside one may take only the bonus 5-ft. step or a Withdraw.

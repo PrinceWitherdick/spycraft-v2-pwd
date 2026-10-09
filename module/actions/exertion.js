@@ -1,7 +1,7 @@
 import { t } from "../i18n.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
-import { adjacencyStop, harmless, movementAction } from "../rules/movement.js";
+import { adjacencyStop, harmless, movementAction, walkedSquares } from "../rules/movement.js";
 import { combatantOf } from "./initiative.js";
 import { currentStance } from "./feat-rules.js";
 
@@ -178,11 +178,17 @@ function moveLimit(token, combatant, movement, feet) {
 	if (!grid || grid.type !== CONST.GRID_TYPES.SQUARE) return null;
 	const square = (point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) });
 	const waypoints = [movement.origin ?? token, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])].filter(Boolean);
-	const path = waypoints.map(square).filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+	const path = walkedSquares(waypoints.map(square));
 	const side = token.disposition;
+	// Every square an opponent fills, for one larger than a square.
 	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
 		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !harmless(other.actor))
-		.map((other) => square(other));
+		.flatMap((other) => {
+			const corner = square(other);
+			const across = Math.max(1, Math.round(other.width));
+			const down = Math.max(1, Math.round(other.height));
+			return Array.from({ length: across * down }, (_, index) => ({ x: corner.x + (index % across), y: corner.y + Math.floor(index / across) }));
+		});
 	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing) });
 	if (pinned) return "adjacent";
 	return stop === null ? null : "mustStop";

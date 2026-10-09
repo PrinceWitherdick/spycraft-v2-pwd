@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RUN_SPEEDS, adjacencyStop, harmless, movementAction, touching } from "../../module/rules/movement.js";
+import { RUN_SPEEDS, adjacencyStop, harmless, movementAction, touching, walkedSquares } from "../../module/rules/movement.js";
 
 describe("movement actions (p327–328, p361–363)", () => {
 	it.each([
@@ -44,6 +44,17 @@ describe("adjacency (p328)", () => {
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }], opponents: [opponent] }).pinned).toBe(false);
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }], opponents: [opponent] }).pinned).toBe(true);
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }], opponents: [opponent], withdrawing: true }).pinned).toBe(false);
+	});
+
+	it("walks every square between a move's waypoints", () => {
+		expect(walkedSquares([{ x: 0, y: 0 }, { x: 3, y: 0 }])).toEqual([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }]);
+		expect(walkedSquares([{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 2 }])).toEqual([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }]);
+		expect(walkedSquares([])).toEqual([]);
+	});
+
+	it("stops a single long drag past an opponent, and pins one who starts beside them", () => {
+		expect(adjacencyStop({ path: walkedSquares([{ x: 0, y: 5 }, { x: 9, y: 5 }]), opponents: [{ x: 5, y: 6 }] }).stop).toBe(4);
+		expect(adjacencyStop({ path: walkedSquares([{ x: 4, y: 5 }, { x: 0, y: 5 }]), opponents: [opponent] }).pinned).toBe(true);
 	});
 });
 
