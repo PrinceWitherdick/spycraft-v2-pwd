@@ -29,14 +29,30 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
 export const actorRules = (actor) => actor?.system?.rules ?? [];
 
 /**
+ * The running Dramatic Conflict a character is on a side of, as its group's id
+ * when it's one of a manhunt's pairs, or "" when there's none.
+ * @param {Actor|null|undefined} actor
+ * @returns {string}
+ */
+function conflictOf(actor) {
+	if (!actor?.uuid) return "";
+	const running = Object.values(safeSetting(SETTINGS.conflicts, {}))
+		.filter((conflict) => conflict?.status === "active" && Object.values(conflict.sides ?? {})
+			.some((side) => side?.roller === actor.uuid || (side?.actors ?? []).includes(actor.uuid)))
+		.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
+	return running[0] ? running[0].group?.id ?? running[0].id : "";
+}
+
+/**
  * The current epoch of each period uses are counted in: the session's
  * number, the mission's and the scene's, the combat, its round, and the
  * conflict a roll belongs to.
  * @param {object} [options]
  * @param {string} [options.conflict] The Dramatic Conflict's id.
+ * @param {Actor} [options.actor] Whose conflict it is, when no id is given: the running one they're in.
  * @returns {Record<string, string>}
  */
-export function epochs({ conflict = "" } = {}) {
+export function epochs({ conflict = "", actor = null } = {}) {
 	// Actors are prepared before the world's combats and settings may be ready, so neither may throw here.
 	let combat;
 	try {
@@ -50,7 +66,7 @@ export function epochs({ conflict = "" } = {}) {
 		scene: String(safeSetting(SETTINGS.sceneCount, 1)),
 		combat: combat?.id ?? "",
 		round: combat ? `${combat.id}:${combat.round}` : "",
-		conflict
+		conflict: conflict || conflictOf(actor)
 	};
 }
 
@@ -61,7 +77,7 @@ export function epochs({ conflict = "" } = {}) {
  * @returns {(rule: object) => number}
  */
 export function usesLeftFor(actor, options) {
-	const now = epochs(options);
+	const now = epochs({ actor, ...options });
 	return (rule) => usesLeft(rule, actor?.system?.featUses ?? [], now);
 }
 
@@ -107,7 +123,7 @@ export function tickedRules(form, toggles) {
 export async function spendRuleUses(actor, applied, options) {
 	const limited = (applied ?? []).filter((rule, index, all) => rule.uses && all.findIndex((other) => other.uses && useKey(other) === useKey(rule)) === index);
 	if (!limited.length || !actor?.isOwner) return [];
-	const now = epochs(options);
+	const now = epochs({ actor, ...options });
 	let records = actor.system.featUses ?? [];
 	for (const rule of limited) records = spendUses(records, rule, now);
 	await actor.update({ "system.featUses": records });
