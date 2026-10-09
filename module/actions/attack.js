@@ -664,7 +664,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
 	const onHit = actorRules(actor).filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
-		.map(({ name, text, save, status }) => ({ name, text, ...(save ? { save } : {}), ...(status ? { status } : {}) }));
+		.map(({ name, text, save, status, rounds, on }) => ({
+			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {})
+		}));
 	// A Coup de Grace knocks the target out, or lands a free critical that the target must survive (p358).
 	const coup = action === "coupDeGrace" ? (COUP_DE_GRACE.modes.includes(form.coupMode) ? form.coupMode : "critical") : null;
 	if (coup === "knockout") onHit.push({ name: t("spycraft.attack.actions.coupDeGrace"), text: t("spycraft.attack.coupKnockout"), status: "unconscious" });
