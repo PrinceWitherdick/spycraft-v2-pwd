@@ -94,6 +94,7 @@ Failure effects.
   - A critical success completes 2 Challenges.
   - A critical failure undoes as many completed Challenges as the dice spent.
   - Under pressure, each Challenge first needs a Resolve (Con) check.
+  - In the system: the task card ("Complex Tasks (M12)" in `docs/design/architecture.md`).
 
 ## Modifier stacking
 

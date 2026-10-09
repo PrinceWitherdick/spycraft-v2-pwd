@@ -46,6 +46,12 @@ export class SubplotModel extends foundry.abstract.TypeDataModel {
 			// Challenges or Will saves won, and a Complex Task's length (3–7, p56–59).
 			progress: countField(),
 			challenges: countField({ max: 7 }),
+			// What each Challenge card counted toward `progress`, so a card boosted or deleted later changes it by the
+			// difference (module/chat/task-card.js).
+			challengeCards: new fields.ArrayField(new fields.SchemaField({
+				card: new fields.StringField({ required: true, blank: false }),
+				delta: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+			})),
 			// A Discredited Subplot's Reputation or Net Worth to win back (p57).
 			target: signedField(),
 			completed: new fields.BooleanField({ initial: false }),

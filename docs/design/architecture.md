@@ -1454,8 +1454,6 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   becomes immune.
 
 **Known simplifications:**
-- Complex Tasks aren't tracked, so speed-frame and thriller's Challenge change is noted on the
-  card for the GC to count.
 - Whether an action is meant to harm or hinder is the GC's call under black and white: the +2 goes
   on every attack and targeted check against the other nature. Which act is exemplary is the GC's
   too; the GC dice panel's "Exemplary act" button gives the die (`grantExemplaryDie`). It isn't an
@@ -1465,6 +1463,42 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   GC's call.
 - Gladiators (p409): an attack on someone in a Stand Off by anyone outside it is refused for
   players (`interruptsStandOff`); the GC is warned and may make it.
+- A Complex Task check rolled outside a task card still notes speed-frame's or thriller's change
+  for the GC to count; a task card counts it itself (see "Complex Tasks (M12)").
+
+## Complex Tasks (M12)
+
+**Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):
+- `taskProgress(task, results)` works a task out again from its checks in the order they were
+  rolled. A Challenge counts by `challengeDelta`: +2 for a critical success, +1 for a success, 0 for a
+  failure, minus the dice spent on a critical failure. Below 0 the task fails; at the Challenges
+  needed it's complete. A failure adds the task's `errorRise` (0–2, the GC's choice) to later
+  error ranges. Under pressure, a passed Resolve (Con) check must come before each Challenge; a
+  critical success ends them for the task and a critical failure adds 1 to later error ranges.
+  A check still waiting for a DC doesn't count yet.
+- `pressureStress`: 1d6 stress for a failed pressure check.
+- `subplotChallenge`: a Subplot's count after one of its Challenge cards changes, by the difference.
+
+**The task card** (`module/chat/task-card.js`, `templates/chat/task-card.hbs`). The GC posts one from
+the GC dice panel's "Complex Task" or `game.system.api.startComplexTask(preset)`: the character, the
+check, its DC, the Challenges (speed-frame and thriller applied, p410), the error rise and
+pressure. The card stores that in its `complexTask` flag, and the character's owner rolls the
+next check from it. Each check card names the task (`complexTask: {message, kind}`), and
+`rollSkillCheck` adds what the failures have raised to its error range. The active GC's client
+(`watchLinkedChecks`) works the progress out again whenever a card changes, so boosting a card
+or activating its error later counts, and deals each failed pressure check's stress once
+(`stressed`).
+
+**Subplots** (p56–59). Their Challenges come one a mission, so the count lives on the Subplot, not
+in the chat log. `rollSubplot` names the Subplot on the card (`complexTask: {subplot}`), and the
+active GC's client moves `system.progress` by the difference the card makes now. It remembers
+what each card counted for in `challengeCards`, so a boost or a deleted card changes it again, and
+marks the Subplot completed or failed. A count the GC typed stays as the starting point.
+
+**Readings:**
+- A failed pressure check means the Challenge isn't attempted; the next check is pressure again.
+  A critical failure is a failure too, so it costs the stress as well as raising the error range.
+- A critical success is a threat activated with dice, so a natural 20 left unactivated counts 1.
 
 ## Subplots, contacts and Interests
 

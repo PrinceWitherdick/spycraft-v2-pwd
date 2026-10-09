@@ -50,6 +50,7 @@ import { RollRequestApp } from "./module/apps/RollRequestApp.js";
 import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
+import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { registerActor } from "./module/documents/actor.js";
@@ -189,6 +190,7 @@ Hooks.once("init", () => {
 	registerCombat();
 	registerCheckCard();
 	registerGroupCard();
+	registerTaskCard();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
@@ -287,6 +289,8 @@ Hooks.once("init", () => {
 		openRollRequest: (options) => RollRequestApp.open(options),
 		openConflicts: () => ConflictTracker.open(),
 		openIntel: () => IntelApp.open(),
+		// A Complex Task's card, from a dialog that may start from some values: game.system.api.startComplexTask({ challenges: 5 }).
+		startComplexTask,
 		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").
 		openCatalog: (source) => CatalogBrowser.open({ source }),
 		startConflict,

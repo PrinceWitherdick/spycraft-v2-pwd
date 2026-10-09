@@ -254,5 +254,13 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - `docs/rules/combat.md` no longer lists attacks of opportunity, which Spycraft 2.0 doesn't have
   (p345).
 
+## M12: Complex Tasks (built; smoke-tested in Foundry)
+- A task card the GC posts from the GC dice panel: the check, DC, Challenges (with speed-frame and
+  thriller), how much a failure raises the error range, and pressure (p101–102).
+- The character rolls each Challenge, and under pressure the Resolve (Con) check before it, from
+  the card. The card counts them again whenever a check changes: 2 for a critical success, undone
+  by a critical failure's dice, failed below 0. A failed pressure check costs 1d6 stress.
+- A Subplot's Challenges move its own count, which lasts between missions.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

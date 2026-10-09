@@ -3150,6 +3150,33 @@ list doesn't push the combat numbers down the tab. */
 	margin-left: auto;
 }
 
+/* Complex Tasks (p101–102): a pip per Challenge. */
+
+.spycraft-task-card .spycraft-task-card__pips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+	margin: 0.25rem 0;
+}
+
+.spycraft-task-card .spycraft-task-card__pip {
+	width: 0.8rem;
+	height: 0.8rem;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	opacity: 0.5;
+}
+
+.spycraft-task-card .spycraft-task-card__pip--done {
+	background: currentColor;
+	opacity: 1;
+}
+
+.spycraft-task-card .spycraft-task-card__pips strong {
+	margin-left: 0.25rem;
+}
+
 /* Group checks. */
 
 .spycraft-group-card .spycraft-group-card__table,

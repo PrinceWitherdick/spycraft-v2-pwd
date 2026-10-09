@@ -99,7 +99,10 @@ export async function rollSubplot(item) {
 	const dc = subplotDc(item.system.kind, threatLevel);
 	switch (rules.progress) {
 		case "challenges":
-			return rollSkillCheck(actor, rules.check.skill, { check: rules.check.check, attribute: rules.check.attribute, dc });
+			// The card names the Subplot, whose count follows it (module/chat/task-card.js).
+			return rollSkillCheck(actor, rules.check.skill, {
+				check: rules.check.check, attribute: rules.check.attribute, dc, complexTask: { subplot: item.uuid, kind: "challenge" }
+			});
 		case "saves":
 			return rollSave(actor, "will", { dc, reason: t("spycraft.subplot.saveReason", { name: item.name }) });
 		case "climax": {

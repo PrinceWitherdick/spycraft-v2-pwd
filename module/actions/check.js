@@ -502,10 +502,13 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   Diversion with Acrobatics (p449, p358): an untyped check the animal may make, with its error range increase.
  * @param {RollRequest} [options.request] A roll the GC asked for: its check, DC, ranges, modifier and mode are
  *   fixed, and the player picks the rest.
+ * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number}} [options.complexTask] A
+ *   Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id, or the Subplot item's
+ *   UUID whose task it is, and what its failures have added to the error range.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -733,8 +736,9 @@ export async function rollSkillCheck(actor, skill, {
 		...(catchPhrase ? { catchPhrase } : {}),
 		...(aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? { target: { uuid: aimedAt.uuid, name: aimedAt.name } } : {}),
 		...(honorable ? { honorable } : {}),
-		// Speed-frame and thriller change how many Challenges a Complex Task needs (p101, p410).
-		...(row?.complex && campaign.complexChallenges ? { complexShift: campaign.complexChallenges } : {}),
+		// Speed-frame and thriller change how many Challenges a Complex Task needs (p101, p410); a task card counts them.
+		...(row?.complex && campaign.complexChallenges && !complexTask ? { complexShift: campaign.complexChallenges } : {}),
+		...(complexTask ? { complexTask: { message: complexTask.message ?? null, subplot: complexTask.subplot ?? null, kind: complexTask.kind } } : {}),
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,

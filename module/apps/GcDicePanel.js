@@ -22,6 +22,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
+import { startComplexTask } from "../chat/task-card.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -53,7 +54,8 @@ export class GcDicePanel extends SingletonApp {
 			rollDie: GcDicePanel.#onRollDie,
 			endScene: GcDicePanel.#onEndScene,
 			dealDamage: GcDicePanel.#onDealDamage,
-			ledger: () => MissionLedger.open()
+			ledger: () => MissionLedger.open(),
+			complexTask: () => startComplexTask(),
 		}
 	};
 

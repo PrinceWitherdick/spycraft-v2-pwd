@@ -1,0 +1,22 @@
+<div class="spycraft spycraft-card spycraft-task-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{who}}</span>
+			<span class="spycraft-tag">{{check}}</span>
+			{{#if dc}}<span class="spycraft-tag">{{localize "spycraft.check.dc"}} {{dc}}</span>{{/if}}
+			{{#if pressure}}<span class="spycraft-tag">{{localize "spycraft.complex.underPressure"}}</span>{{/if}}
+		</p>
+	</header>
+
+	<p class="spycraft-task-card__pips" aria-label="{{progressText}}" data-tooltip="{{progressText}}">
+		{{#each pips}}<span class="spycraft-task-card__pip{{#if this}} spycraft-task-card__pip--done{{/if}}"></span>{{/each}}
+		<strong>{{done}}/{{need}}</strong>
+	</p>
+
+	<ul class="spycraft-card__outcome">
+		{{#each lines}}
+		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{text}}</li>
+		{{/each}}
+	</ul>
+</div>
