@@ -1,0 +1,151 @@
+import {
+	describeFact,
+	forgetIntel,
+	intelStore,
+	knowerNames,
+	manualNote,
+	manualReveal,
+	memberKinds,
+	removeIntel,
+	userKnowers
+} from "../actions/intel.js";
+import { t } from "../i18n.js";
+import { hackStartingLead } from "../rules/conflicts.js";
+import { knowledgeOf, overlaps } from "../rules/intel.js";
+import { INTEL_HOOK } from "../settings.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SingletonApp } from "./SingletonApp.js";
+
+/**
+ * An effect that outlasts a conflict, in words (p375, p379).
+ * @param {object} effect
+ * @returns {string}
+ */
+function effectText(effect) {
+	const labels = effect.labels ?? {};
+	const data = { ...labels, by: labels.by ?? "", hours: effect.hours, dc: effect.dc, count: effect.count, targets: effect.targets, lead: effect.lead };
+	if (effect.kind === "backDoor") data.start = hackStartingLead(null, effect.lead);
+	return t(`spycraft.intel.effects.${effect.kind}`, data);
+}
+
+/**
+ * What the agents have found out, as the Intel window shows it: every
+ * organization's secrets they know (the GC sees everyone's, with who knows
+ * them), the log of what was learned and when, and the effects that outlast
+ * a conflict. Everyone may open it; a player reads only what their own
+ * characters and their organization know. The GC reveals facts and writes
+ * notes by hand from it, and clears what's no longer true.
+ */
+export class IntelApp extends SingletonApp {
+	static DEFAULT_OPTIONS = {
+		id: `${SYSTEM_ID}-intel`,
+		classes: ["spycraft", "spycraft-intel"],
+		tag: "section",
+		window: { title: "spycraft.intel.appTitle", icon: "fa-solid fa-user-secret", resizable: true },
+		position: { width: 620, height: 720 },
+		actions: {
+			reveal: IntelApp.#onReveal,
+			addNote: IntelApp.#onAddNote,
+			forget: IntelApp.#onForget,
+			removeLog: IntelApp.#onRemoveLog,
+			removeEffect: IntelApp.#onRemoveEffect,
+			openOrganization: IntelApp.#onOpenOrganization,
+			openSheet: IntelApp.#onOpenSheet
+		}
+	};
+
+	static PARTS = {
+		main: { template: templatePath("apps/intel.hbs"), scrollable: [""] }
+	};
+
+	/** @override */
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		const isGM = game.user.isGM;
+		const knowers = userKnowers();
+		const who = (list) => (isGM ? knowerNames(list) : "");
+		const organizations = game.actors.filter((actor) => actor.type === "organization")
+			.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang))
+			.map((organization) => {
+				const view = knowledgeOf(organization.system._source, memberKinds(organization), knowers);
+				if (view.empty) return null;
+				const fact = (id, list, extra) => {
+					const described = describeFact(organization, id, extra);
+					return described ? { id, ...described, who: who(list) } : null;
+				};
+				const facts = [
+					...view.ratings.map((entry) => fact(entry.id, entry.knowers)),
+					...view.goals.map((entry) => fact(entry.id, entry.knowers)),
+					view.history ? fact("history", view.history) : null,
+					...view.sites.map((entry) => fact(entry.id, entry.knowers ?? entry.located, { located: Boolean(entry.located) })),
+					view.hq ? fact("hq", view.hq) : null,
+					...view.characters.flatMap((entry) => ["codeName", "profile", "stats"].filter((kind) => entry[kind])
+						.map((kind) => fact(`${kind}-${entry.actor}`, entry[kind])))
+				].filter(Boolean);
+				return { uuid: organization.uuid, id: organization.id, name: organization.name, canOpen: organization.testUserPermission(game.user, "OBSERVER"), facts };
+			})
+			.filter(Boolean);
+		const store = intelStore();
+		const mine = (list) => !knowers || overlaps(list, knowers);
+		const log = store.log.filter((entry) => mine(entry.knowers)).reverse().map((entry) => ({
+			id: entry.id,
+			title: entry.title,
+			source: entry.source,
+			organization: entry.organization?.name ?? "",
+			when: new Date(entry.created).toLocaleString(game.i18n.lang),
+			lines: entry.lines ?? [],
+			text: entry.text ?? "",
+			who: isGM ? (entry.who || knowerNames(entry.knowers)) : ""
+		}));
+		const effects = store.effects.filter((effect) => mine([...(effect.by ?? []), ...(effect.against ?? [])])).map((effect) => ({
+			id: effect.id,
+			text: effectText(effect),
+			mission: effect.lasts === "mission",
+			source: effect.source ?? ""
+		}));
+		return Object.assign(context, {
+			isGM,
+			hint: t(isGM ? "spycraft.intel.gcHint" : "spycraft.intel.playerHint"),
+			organizations,
+			log,
+			effects
+		});
+	}
+
+	static async #onReveal() {
+		await manualReveal();
+	}
+
+	static async #onAddNote() {
+		await manualNote();
+	}
+
+	static async #onForget(_event, target) {
+		const organization = await fromUuid(target.closest("[data-uuid]")?.dataset.uuid);
+		if (organization && game.user.isGM) await forgetIntel(organization, target.closest("[data-fact]")?.dataset.fact);
+	}
+
+	static async #onRemoveLog(_event, target) {
+		if (game.user.isGM) await removeIntel("log", target.closest("[data-id]")?.dataset.id);
+	}
+
+	static async #onRemoveEffect(_event, target) {
+		if (game.user.isGM) await removeIntel("effects", target.closest("[data-id]")?.dataset.id);
+	}
+
+	/** A known stat block's NPC, whose sheet its knowers may open. */
+	static async #onOpenSheet(_event, target) {
+		const actor = await fromUuid(target.dataset.sheet);
+		actor?.sheet?.render(true);
+	}
+
+	static async #onOpenOrganization(_event, target) {
+		const organization = await fromUuid(target.closest("[data-uuid]")?.dataset.uuid);
+		organization?.sheet?.render(true);
+	}
+}
+
+/** Called during init: keep the window current. */
+export function registerIntelApp() {
+	Hooks.on(INTEL_HOOK, () => IntelApp.refresh());
+}

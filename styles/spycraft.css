@@ -4435,6 +4435,60 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	margin: 0.1rem 0;
 }
 
+/* ---------- Intel (module/apps/IntelApp.js) ---------- */
+
+.spycraft-intel .spycraft-intel__org + .spycraft-intel__org {
+	margin-top: 0.5rem;
+}
+
+.spycraft-intel .spycraft-intel__org-name {
+	margin: 0.25rem 0;
+	font-size: 1rem;
+}
+
+.spycraft .spycraft-intel__facts,
+.spycraft-intel .spycraft-intel__effects,
+.spycraft-intel .spycraft-intel__log {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-intel .spycraft-intel__fact,
+.spycraft-intel .spycraft-intel__effects li,
+.spycraft-intel .spycraft-intel__entry-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.5rem;
+	padding: 0.15rem 0;
+}
+
+.spycraft-intel .spycraft-intel__fact > :first-child,
+.spycraft-intel .spycraft-intel__effects li > span:first-child,
+.spycraft-intel .spycraft-intel__entry-head > span:first-child {
+	flex: 1;
+}
+
+.spycraft-intel .spycraft-intel__log > li {
+	padding: 0.35rem 0;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft .spycraft-intel__block {
+	margin: 0.2rem 0;
+	white-space: pre-wrap;
+}
+
+.spycraft-intel-card .spycraft-intel-card__facts li {
+	margin: 0.2rem 0;
+}
+
+.spycraft-dialog .spycraft-intel__textarea {
+	width: 100%;
+	min-height: 6rem;
+}
+
 /* ---------- Strategy cards (the tracker and the Strategy sheet) ---------- */
 
 .spycraft .spycraft-strategy-card {

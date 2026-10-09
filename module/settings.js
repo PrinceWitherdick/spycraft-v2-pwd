@@ -22,6 +22,8 @@ export const SETTINGS = Object.freeze({
 	conflicts: "conflicts",
 	// Strategies picked but not yet revealed: the GM's record of every side's, a player's of their own. It's per client, so no player can read another's.
 	conflictPicks: "conflictPicks",
+	// What sides learned and what outlasts a conflict: {log, effects} (module/actions/intel.js), kept by the GC.
+	intel: "intel",
 	// The season's campaign qualities and the historical year (module/actions/campaign.js).
 	campaign: "campaign",
 	// The mission ledger: objectives, complications, NPCs and rewards (module/apps/MissionLedger.js).
@@ -56,6 +58,9 @@ export const SETTINGS = Object.freeze({
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
 export const CONFLICT_HOOK = `${SYSTEM_ID}.conflicts`;
+
+/** Hook fired when the intel log, the lasting effects or what's known of an organization change (module/actions/intel.js). */
+export const INTEL_HOOK = `${SYSTEM_ID}.intel`;
 
 /** Hook fired when the campaign qualities in play change, the season's or the mission's. */
 export const CAMPAIGN_HOOK = `${SYSTEM_ID}.campaign`;
@@ -116,6 +121,13 @@ export function registerSettings() {
 		onChange: () => Hooks.callAll(CONFLICT_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.intel, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: { log: [], effects: [] },
+		onChange: () => Hooks.callAll(INTEL_HOOK)
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
 		config: false,

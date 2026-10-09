@@ -24,6 +24,9 @@ const fields = foundry.data.fields;
 /** An entry chosen from one of the organization tables. */
 const keyField = (table) => new fields.StringField({ required: true, blank: false, initial: Object.keys(table)[0], choices: Object.keys(table) });
 
+/** Who has found something out: the UUIDs of the characters and organizations that know it (module/rules/intel.js). */
+const knowersField = () => new fields.ArrayField(new fields.StringField({ required: true, blank: false }));
+
 /** A Caliber for each gear category, from II (p396). */
 const toolsField = () => new fields.SchemaField(Object.fromEntries(CATEGORY_LETTERS.map((letter) => [
 	letter,
@@ -46,7 +49,8 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 			// Table 6.18 (p391): up to the Goals Rating, each with the means the GC gives it.
 			goals: new fields.ArrayField(new fields.SchemaField({
 				key: keyField(GOALS),
-				means: textField()
+				means: textField(),
+				known: knowersField()
 			})),
 			// Table 6.19 (p393): up to the History Rating. Triumphant names its check as "skill.check".
 			turningPoints: new fields.ArrayField(new fields.SchemaField({
@@ -63,8 +67,26 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 			sites: new fields.ArrayField(new fields.SchemaField({
 				key: keyField(SITES),
 				name: textField(),
-				operational: new fields.BooleanField({ initial: true })
+				operational: new fields.BooleanField({ initial: true }),
+				// Who knows the Site exists, and who knows where it is (p380–381).
+				known: knowersField(),
+				located: knowersField()
 			})),
+			// Where the headquarters are, which Transfer finds once every Site is found (p381).
+			headquarters: textField(),
+			// What outsiders have learned of its history, Ratings, HQ and characters (p372, p379–381).
+			known: new fields.SchemaField({
+				history: knowersField(),
+				hq: knowersField(),
+				ratings: new fields.SchemaField(Object.fromEntries(RATINGS.map((key) => [key, knowersField()]))),
+				characters: new fields.ArrayField(new fields.SchemaField({
+					// An actor id.
+					actor: textField(),
+					profile: knowersField(),
+					stats: knowersField(),
+					codeName: knowersField()
+				}))
+			}),
 			// The highest Caliber members may have in each gear category (p396).
 			tools: toolsField(),
 			// Once the Tools are all distributed they're fixed (p396): the Calibers given then, which

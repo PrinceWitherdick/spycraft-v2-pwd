@@ -23,6 +23,9 @@ async function facingAgent(npcActor) {
 	stage(`a scene with ${npcActor.name}`);
 	const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
 	await sceneWithTokens([agent, npcActor]);
+	// Let the tokens finish drawing before targeting, or Foundry's target arrows have nothing to draw on.
+	await waitFor(() => [agent, npcActor].every((actor) => tokenOf(actor)?.targetArrows), { message: "the tokens drawn" });
+	await pause(250);
 	tokenOf(agent).setTarget(true, { releaseOthers: true });
 	return { agent, agentToken: tokenOf(agent), npcToken: tokenOf(npcActor), npc: tokenOf(npcActor).actor };
 }

@@ -110,6 +110,14 @@ The simplifications left for later are listed under "NPCs (M6)" in `docs/design/
   - the GC's setup in a collapsed drawer.
 - The 137 Strategy cards as a "Dramatic Conflict Strategies" compendium, foldered by conflict, with
   summaries in our own words. Import Book attaches each card's own text.
+- Intel: what each side learns, which an Intel window shows to the GC and to each player for their
+  own agents:
+  - Intelligence, Reconnaissance, Transfer, Revelation and an infiltrator's win reveal the
+    organization's goals, history, Ratings, Sites, HQ and members, picked from what's still hidden.
+  - Relocate hides a Site's place again.
+  - Slip and Extract File are written into a log.
+  - Back doors and silhouettes carry into the next hack.
+  - Access Point, Free Time and Conspiracy are listed until the mission ends.
 
 The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
 `docs/design/architecture.md`.

@@ -77,6 +77,41 @@ function lists() {
 }
 
 /**
+ * An NPC written out as a stat block (p445), as the Stat block tab shows it
+ * and the Intel window passes on when it's found out (module/actions/intel.js).
+ * @param {Actor} actor
+ * @returns {string}
+ */
+export function npcStatBlock(actor) {
+	const system = actor.system;
+	const itemNames = (type) => actor.items.filter((item) => item.type === type).map((item) => item.name);
+	const attributes = (above) => ATTRIBUTES.filter((key) => (above ? system.attributes[key].base > 10 : system.attributes[key].base < 10)
+		&& !(system.animal && key === "int" && system.attributes[key].base === 2))
+		.map((key) => `${t(`spycraft.attributesAbbr.${key}`)} ${system.attributes[key].base}`);
+	const listed = (key, names) => (names.length ? [`${qualityLabel(key).toLowerCase()} (${names.join(", ")})`] : []);
+	const qualities = [
+		...system.qualities.map((entry) => formatQuality(entry, qualityLabel(entry.key).toLowerCase())),
+		...listed("feat", itemNames("feat")),
+		...listed("inferiorAttribute", attributes(false)),
+		...listed("specialty", itemNames("specialty")),
+		...listed("superiorAttribute", attributes(true)),
+		...listed("talented", itemNames("talent"))
+	].sort((a, b) => a.localeCompare(b, game.i18n.lang));
+	return formatStatBlock({
+		name: actor.name,
+		category: system.category,
+		xp: system.xp.total,
+		grades: system.grades,
+		skilled: system.skilled,
+		equipment: system.equipmentCounts,
+		qualities
+	}, {
+		skills: lists().skillNames,
+		categories: lists().categoryNames
+	});
+}
+
+/**
  * An NPC's sheet (p443–454). The Stat block tab builds the NPC the way the
  * book does: grades, attributes, qualities, skilled skills and equipment,
  * with the bonuses each gives at the current Threat Level and the XP
@@ -420,33 +455,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	/** The NPC written out as a stat block (p445). */
 	#statBlock() {
-		const actor = this.actor;
-		const system = actor.system;
-		const itemNames = (type) => actor.items.filter((item) => item.type === type).map((item) => item.name);
-		const attributes = (above) => ATTRIBUTES.filter((key) => (above ? system.attributes[key].base > 10 : system.attributes[key].base < 10)
-			&& !(system.animal && key === "int" && system.attributes[key].base === 2))
-			.map((key) => `${t(`spycraft.attributesAbbr.${key}`)} ${system.attributes[key].base}`);
-		const listed = (key, names) => (names.length ? [`${qualityLabel(key).toLowerCase()} (${names.join(", ")})`] : []);
-		const qualities = [
-			...system.qualities.map((entry) => formatQuality(entry, qualityLabel(entry.key).toLowerCase())),
-			...listed("feat", itemNames("feat")),
-			...listed("inferiorAttribute", attributes(false)),
-			...listed("specialty", itemNames("specialty")),
-			...listed("superiorAttribute", attributes(true)),
-			...listed("talented", itemNames("talent"))
-		].sort((a, b) => a.localeCompare(b, game.i18n.lang));
-		return formatStatBlock({
-			name: actor.name,
-			category: system.category,
-			xp: system.xp.total,
-			grades: system.grades,
-			skilled: system.skilled,
-			equipment: system.equipmentCounts,
-			qualities
-		}, {
-			skills: lists().skillNames,
-			categories: lists().categoryNames
-		});
+		return npcStatBlock(this.actor);
 	}
 
 	/** The numbers the Combat tab leads with. */

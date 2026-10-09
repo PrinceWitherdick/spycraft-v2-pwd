@@ -25,6 +25,7 @@ import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
+import { startMissionIntel } from "./intel.js";
 import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
 import { actorsInPlay } from "./scene.js";
@@ -286,8 +287,9 @@ export async function newMission() {
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	await setSetting(SETTINGS.missionCaliber, caliber);
 	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
-	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454).
-	await Promise.all([startMissionDispositions(), rollLiquidations(), startMissionContacts(), startMissionNpcs()]);
+	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
+	// Access Points and Free Time (p375, p379).
+	await Promise.all([startMissionDispositions(), rollLiquidations(), startMissionContacts(), startMissionNpcs(), startMissionIntel()]);
 	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
 	await reviveFallen();
 	await clearCakewalkPicks();

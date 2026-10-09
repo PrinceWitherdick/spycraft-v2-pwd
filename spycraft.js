@@ -25,6 +25,7 @@ import * as organizationRules from "./module/rules/organizations.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { registerStatusEffects } from "./module/actions/conditions.js";
 import { registerConflicts, startConflict } from "./module/actions/conflict.js";
+import { registerIntel } from "./module/actions/intel.js";
 import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
@@ -36,6 +37,7 @@ import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
+import { IntelApp, registerIntelApp } from "./module/apps/IntelApp.js";
 import { registerPackEntries } from "./module/apps/pack-entries.js";
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
@@ -208,6 +210,9 @@ Hooks.once("init", () => {
 	registerThreatLevel();
 	registerConflicts();
 	registerConflictTracker();
+	// What sides learn in conflicts, and what outlasts them (module/actions/intel.js).
+	registerIntel();
+	registerIntelApp();
 	registerCampaign();
 	registerCampaignPlay();
 	registerBookText();
@@ -228,6 +233,7 @@ Hooks.once("init", () => {
 		registerRestorableWindow(App.name, gmWindow(App));
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
+	registerRestorableWindow(IntelApp.name, () => IntelApp.instance ?? new IntelApp());
 	registerRestorableWindow(CatalogBrowser.name, () => CatalogBrowser.instance ?? new CatalogBrowser());
 	registerRestorableWindow(BookReader.name, () => reopenableReader());
 	// An open book follows the world's file, whichever GM changes it (module/rulebook/BookReader.js).
@@ -280,6 +286,7 @@ Hooks.once("init", () => {
 		// Ask agents for a roll, optionally naming them: game.system.api.openRollRequest({ agents: [actor] }).
 		openRollRequest: (options) => RollRequestApp.open(options),
 		openConflicts: () => ConflictTracker.open(),
+		openIntel: () => IntelApp.open(),
 		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").
 		openCatalog: (source) => CatalogBrowser.open({ source }),
 		startConflict,
@@ -369,6 +376,16 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		button: true,
 		visible: true,
 		onChange: () => ConflictTracker.open()
+	};
+	// Everyone may read what their own agents have found out.
+	tools.spycraftIntel = {
+		name: "spycraftIntel",
+		title: "spycraft.intel.appTitle",
+		icon: "fa-solid fa-user-secret",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: true,
+		onChange: () => IntelApp.open()
 	};
 	// Everyone may browse the gear and feats; the NPC lists are the GC's alone (module/rules/catalog.js).
 	tools.spycraftCatalog = {

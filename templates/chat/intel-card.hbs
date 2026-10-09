@@ -1,0 +1,14 @@
+<div class="spycraft spycraft-card spycraft-intel-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-user-secret" inert></i> {{title}}</h3>
+		<p class="spycraft-card__tags">{{#if subtitle}}<span class="spycraft-tag">{{subtitle}}</span>{{/if}} {{#if who}}<span class="spycraft-muted">{{who}}</span>{{/if}}</p>
+	</header>
+	{{#if lines.length}}
+	<ul class="spycraft-intel__facts spycraft-intel-card__facts">
+		{{#each lines}}
+		<li><strong>{{label}}</strong>{{#if block}}<p class="spycraft-intel__block">{{detail}}</p>{{else}}{{#if detail}}: {{detail}}{{/if}}{{/if}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if text}}<p class="spycraft-intel__block">{{text}}</p>{{/if}}
+</div>

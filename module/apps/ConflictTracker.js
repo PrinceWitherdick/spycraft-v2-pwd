@@ -59,6 +59,7 @@ import {
 import { activeHand, callToAction, handOrder, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { CONFLICT_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
 
@@ -281,7 +282,8 @@ export class ConflictTracker extends SingletonApp {
 			lead: ConflictTracker.#onLead,
 			concede: ConflictTracker.#onConcede,
 			end: ConflictTracker.#onEnd,
-			delete: ConflictTracker.#onDelete
+			delete: ConflictTracker.#onDelete,
+			openIntel: () => IntelApp.open()
 		}
 	};
 
@@ -684,7 +686,7 @@ export class ConflictTracker extends SingletonApp {
 
 	/**
 	 * Lines about the state of play: distance, speed, fuel and Smash in a
-	 * chase; publicity in a manhunt; back doors and silhouettes in a hack.
+	 * chase; publicity in a manhunt; back doors, old and new, and silhouettes in a hack.
 	 * @param {object} conflict
 	 * @returns {string[]}
 	 */
@@ -704,7 +706,12 @@ export class ConflictTracker extends SingletonApp {
 			const limit = publicityLimit(setup.authority, setup.notoriety);
 			lines.push(t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }));
 		}
-		if (conflict.type === "hacking" && setup.backDoor != null) lines.push(t("spycraft.conflict.info.backDoor", { lead: setup.backDoor }));
+		if (conflict.type === "hacking") {
+			// What earlier hacks left: a back door to start from and the defender's silhouettes (p371, p375).
+			if (setup.priorBackDoor != null) lines.push(t("spycraft.conflict.info.priorBackDoor", { lead: setup.priorBackDoor }));
+			if (setup.silhouettes) lines.push(t("spycraft.conflict.info.silhouettes", { count: setup.silhouettes, name: conflict.sides[sideOf(conflict, "predator")].label }));
+			if (setup.backDoor != null) lines.push(t("spycraft.conflict.info.backDoor", { lead: setup.backDoor }));
+		}
 		if (conflict.paused) lines.push(t("spycraft.conflict.info.paused", { rounds: conflict.paused }));
 		return lines;
 	}

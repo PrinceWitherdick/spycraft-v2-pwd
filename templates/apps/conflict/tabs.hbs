@@ -2,5 +2,6 @@
 	{{#each tabs}}
 	<button type="button" class="{{#if active}}active{{/if}} {{#if ended}}spycraft-muted{{/if}}" data-action="select" data-id="{{id}}" {{#if active}}aria-current="page"{{/if}}>{{name}} <span class="spycraft-muted">{{type}}{{#if pair}} · {{pair}}{{/if}}</span></button>
 	{{/each}}
+	<button type="button" class="spycraft-conflict__intel" data-action="openIntel" data-tooltip="{{localize 'spycraft.intel.openHint'}}"><i class="fa-solid fa-user-secret" inert></i> {{localize "spycraft.intel.appTitle"}}</button>
 	{{#if isGM}}<button type="button" class="spycraft-conflict__new" data-action="newConflict"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.conflict.new"}}</button>{{/if}}
 </nav>

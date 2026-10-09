@@ -1,0 +1,492 @@
+import { advantageNumbers } from "./conflicts.js";
+import { RATINGS } from "./organizations.js";
+
+/**
+ * What a side learns in a Dramatic Conflict, and what outlasts one.
+ *
+ * An organization keeps, on each thing it hides, who has found it out: its
+ * goals, full history, Ratings and Sites (where they are as well as what they
+ * are), its headquarters, and its characters' profiles, stat blocks and code
+ * names (p372, p379–381). "Who" is a list of knowers: the UUIDs of the
+ * characters on the side that learned it, and its organization's.
+ *
+ * Some Advantages leave something behind the conflict: a back door in a
+ * computer and a hacker's silhouette (p375), and an infiltrator's Access
+ * Point, Free Time and Conspiracy (p379). Those are effects, kept until the
+ * GC clears them or, for those that last a mission, the next mission starts.
+ */
+
+/** The kinds of fact an organization hides. */
+export const FACT_KINDS = Object.freeze(["goal", "history", "rating", "site", "location", "hq", "profile", "stats", "codeName"]);
+
+/**
+ * The Advantages that reveal an organization's secrets, by conflict: the
+ * facts each may reveal, and whose organization they're about. The knowers
+ * are always the other side.
+ */
+export const INTEL_ADVANTAGES = Object.freeze({
+	// The Predator learns a goal, the full history, or a player or special character's profile (p379).
+	intelligence: { about: "loser", kinds: { infiltration: ["goal", "history", "profile"] } },
+	// The Predator learns an unknown Site, an unknown Rating, or a standard character's stat block (p380).
+	reconnaissance: { about: "loser", kinds: { infiltration: ["site", "rating", "stats"] } },
+	// The Predator finds where a known Site is, or the HQ once every Site is found (p381).
+	transfer: { about: "loser", kinds: { infiltration: ["location"] } },
+	// The winner gives away its own organization's secrets for bonus dice (p372, p380).
+	revelation: {
+		about: "winner",
+		kinds: {
+			brainwashing: ["history", "goal", "rating", "site"],
+			infiltration: ["history", "goal", "rating", "site", "profile", "stats"]
+		}
+	}
+});
+
+/**
+ * The Advantages whose information the GC writes down, and the number in
+ * advantageNumbers that counts it: Slip's clues and secrets (p372, p384, p388)
+ * and the files Extract File copies (p375).
+ */
+export const INTEL_NOTES = Object.freeze({ slip: "secrets", extractFile: "files" });
+
+/** What an infiltrator who wins learns (p381): every Rating and goal, the standard characters' statistics and the special ones' code names. */
+export const INFILTRATION_WIN = Object.freeze(["rating", "goal", "stats", "codeName"]);
+
+/**
+ * How many facts an information Advantage chosen `count` times reveals.
+ * @param {string} type
+ * @param {string} key
+ * @param {number} count
+ * @returns {number}
+ */
+export function intelPieces(type, key, count) {
+	if (key === "revelation") return count;
+	const numbers = advantageNumbers(type, key, count);
+	return numbers.pieces ?? numbers.sites ?? numbers[INTEL_NOTES[key]] ?? 0;
+}
+
+/**
+ * The facts an information Advantage may reveal in a conflict.
+ * @param {string} type
+ * @param {string} key
+ * @returns {string[]}
+ */
+export const intelKinds = (type, key) => INTEL_ADVANTAGES[key]?.kinds[type] ?? [];
+
+/**
+ * @param {string[]|undefined} list Knowers.
+ * @param {string[]} knowers
+ * @returns {boolean} Whether any of the knowers is on the list.
+ */
+const knows = (list, knowers) => (list ?? []).some((id) => knowers.includes(id));
+
+/** @returns {object} A blank `known` record. */
+export function emptyKnown() {
+	return { history: [], hq: [], ratings: Object.fromEntries(RATINGS.map((key) => [key, []])), characters: [] };
+}
+
+/**
+ * A character's entry in the `known` record.
+ * @param {object} known
+ * @param {string} actor
+ * @returns {object|undefined}
+ */
+const characterEntry = (known, actor) => (known?.characters ?? []).find((entry) => entry.actor === actor);
+
+/**
+ * The goals, turning points and Sites that count: only as many as the Ratings allow (p391–396).
+ * @param {object} org
+ */
+function activeParts(org) {
+	return {
+		goals: (org.goals ?? []).slice(0, org.ratings?.goals ?? 0),
+		turningPoints: (org.turningPoints ?? []).slice(0, org.ratings?.history ?? 0),
+		sites: (org.sites ?? []).slice(0, org.ratings?.sites ?? 0)
+	};
+}
+
+/**
+ * The characters a fact about the organization's people can be about.
+ * Player and special characters have profiles and code names; standard ones
+ * (and animals) have stat blocks (p379–381).
+ * @param {{id: string, kind: string}[]} members kind "agent", "special", "standard" or "animal".
+ * @param {string} kind "profile", "stats" or "codeName".
+ * @returns {string[]} Actor ids.
+ */
+function membersFor(members, kind) {
+	const fits = {
+		profile: (member) => member.kind === "agent" || member.kind === "special",
+		stats: (member) => member.kind === "standard" || member.kind === "animal",
+		codeName: (member) => member.kind === "special"
+	}[kind];
+	return members.filter(fits).map((member) => member.id);
+}
+
+/**
+ * The facts of the kinds asked for that none of the knowers has found out yet.
+ * A Site's location can only be found once it's known; when every Site has
+ * been found, the next location found is the HQ's (p381).
+ * @param {object} org The organization's data: ratings, goals, turningPoints, sites and known.
+ * @param {{id: string, kind: string}[]} members
+ * @param {string[]} knowers
+ * @param {string[]} kinds
+ * @returns {{id: string, kind: string, index?: number, rating?: string, actor?: string}[]}
+ */
+export function hiddenFacts(org, members, knowers, kinds) {
+	const want = new Set(kinds);
+	const known = org.known ?? emptyKnown();
+	const { goals, turningPoints, sites } = activeParts(org);
+	const facts = [];
+	if (want.has("goal")) {
+		goals.forEach((goal, index) => {
+			if (!knows(goal.known, knowers)) facts.push({ id: `goal-${index}`, kind: "goal", index });
+		});
+	}
+	if (want.has("history") && turningPoints.length && !knows(known.history, knowers)) facts.push({ id: "history", kind: "history" });
+	if (want.has("rating")) {
+		for (const rating of RATINGS) if (!knows(known.ratings?.[rating], knowers)) facts.push({ id: `rating-${rating}`, kind: "rating", rating });
+	}
+	if (want.has("site")) {
+		sites.forEach((site, index) => {
+			if (!knows(site.known, knowers)) facts.push({ id: `site-${index}`, kind: "site", index });
+		});
+	}
+	if (want.has("location")) {
+		const unlocated = sites.map((site, index) => ({ site, index })).filter(({ site }) => knows(site.known, knowers) && !knows(site.located, knowers));
+		for (const { index } of unlocated) facts.push({ id: `location-${index}`, kind: "location", index });
+		const allFound = sites.every((site) => knows(site.located, knowers));
+		if (!unlocated.length && allFound && !knows(known.hq, knowers)) facts.push({ id: "hq", kind: "hq" });
+	}
+	for (const kind of ["profile", "stats", "codeName"]) {
+		if (!want.has(kind)) continue;
+		for (const actor of membersFor(members, kind)) {
+			if (!knows(characterEntry(known, actor)?.[kind], knowers)) facts.push({ id: `${kind}-${actor}`, kind, actor });
+		}
+	}
+	return facts;
+}
+
+/**
+ * Parse a fact id from hiddenFacts or knowledgeOf.
+ * @param {string} id
+ * @returns {{kind: string, index?: number, rating?: string, actor?: string}|null}
+ */
+export function parseFact(id) {
+	const [kind, ...rest] = String(id).split("-");
+	const ref = rest.join("-");
+	if (!FACT_KINDS.includes(kind)) return null;
+	if (kind === "history" || kind === "hq") return { kind };
+	if (kind === "goal" || kind === "site" || kind === "location") {
+		const index = Number(ref);
+		return Number.isInteger(index) && index >= 0 ? { kind, index } : null;
+	}
+	if (kind === "rating") return RATINGS.includes(ref) ? { kind, rating: ref } : null;
+	return ref ? { kind, actor: ref } : null;
+}
+
+/**
+ * Add knowers to a list, once each.
+ * @param {string[]|undefined} list
+ * @param {string[]} knowers
+ * @returns {string[]}
+ */
+const withKnowers = (list, knowers) => [...new Set([...(list ?? []), ...knowers])];
+
+/**
+ * What an organization stores once the knowers have learned some facts. A
+ * Site found out is found where it is too ("location and nature", p380).
+ * @param {object} org The organization's stored data: goals, sites and known.
+ * @param {string[]} knowers
+ * @param {string[]} ids Fact ids.
+ * @returns {{goals: object[], sites: object[], known: object}} The three fields to write whole.
+ */
+export function revealFacts(org, knowers, ids) {
+	const goals = structuredClone(org.goals ?? []);
+	const sites = structuredClone(org.sites ?? []);
+	const known = { ...emptyKnown(), ...structuredClone(org.known ?? {}) };
+	known.ratings = { ...emptyKnown().ratings, ...known.ratings };
+	for (const fact of ids.map(parseFact).filter(Boolean)) {
+		switch (fact.kind) {
+			case "goal":
+				if (goals[fact.index]) goals[fact.index].known = withKnowers(goals[fact.index].known, knowers);
+				break;
+			case "site":
+				if (sites[fact.index]) {
+					sites[fact.index].known = withKnowers(sites[fact.index].known, knowers);
+					sites[fact.index].located = withKnowers(sites[fact.index].located, knowers);
+				}
+				break;
+			case "location":
+				if (sites[fact.index]) {
+					sites[fact.index].known = withKnowers(sites[fact.index].known, knowers);
+					sites[fact.index].located = withKnowers(sites[fact.index].located, knowers);
+				}
+				break;
+			case "history":
+			case "hq":
+				known[fact.kind] = withKnowers(known[fact.kind], knowers);
+				break;
+			case "rating":
+				known.ratings[fact.rating] = withKnowers(known.ratings[fact.rating], knowers);
+				break;
+			default: {
+				let entry = characterEntry(known, fact.actor);
+				if (!entry) {
+					entry = { actor: fact.actor, profile: [], stats: [], codeName: [] };
+					known.characters.push(entry);
+				}
+				entry[fact.kind] = withKnowers(entry[fact.kind], knowers);
+			}
+		}
+	}
+	return { goals, sites, known };
+}
+
+/**
+ * What an organization stores once the GC has wiped a fact from everyone's
+ * knowledge. Forgetting a Site forgets where it is too.
+ * @param {object} org
+ * @param {string} id
+ * @returns {{goals: object[], sites: object[], known: object}}
+ */
+export function forgetFact(org, id) {
+	const goals = structuredClone(org.goals ?? []);
+	const sites = structuredClone(org.sites ?? []);
+	const known = { ...emptyKnown(), ...structuredClone(org.known ?? {}) };
+	known.ratings = { ...emptyKnown().ratings, ...known.ratings };
+	const fact = parseFact(id);
+	if (!fact) return { goals, sites, known };
+	if (fact.kind === "goal" && goals[fact.index]) goals[fact.index].known = [];
+	if (fact.kind === "site" && sites[fact.index]) Object.assign(sites[fact.index], { known: [], located: [] });
+	if (fact.kind === "location" && sites[fact.index]) sites[fact.index].located = [];
+	if (fact.kind === "history" || fact.kind === "hq") known[fact.kind] = [];
+	if (fact.kind === "rating") known.ratings[fact.rating] = [];
+	const entry = fact.actor ? characterEntry(known, fact.actor) : null;
+	if (entry) entry[fact.kind] = [];
+	return { goals, sites, known };
+}
+
+/**
+ * The Sites a Relocate can move out of the knowers' sight (p380): those
+ * they've found, else any of them.
+ * @param {object} org
+ * @param {string[]} knowers
+ * @returns {number[]} Site indexes, found ones first.
+ */
+export function relocateChoices(org, knowers) {
+	const { sites } = activeParts(org);
+	const indexes = sites.map((_, index) => index);
+	const found = indexes.filter((index) => knows(sites[index].located, knowers));
+	return [...found, ...indexes.filter((index) => !found.includes(index))];
+}
+
+/**
+ * The Sites after a Relocate (p380): the knowers no longer know where the
+ * moved ones are, though they still know they exist.
+ * @param {object[]} sites
+ * @param {string[]} knowers
+ * @param {number[]} indexes
+ * @returns {object[]}
+ */
+export function relocateSites(sites, knowers, indexes) {
+	return structuredClone(sites ?? []).map((site, index) => (indexes.includes(index)
+		? { ...site, located: (site.located ?? []).filter((id) => !knowers.includes(id)) }
+		: site));
+}
+
+/**
+ * What's known about an organization: each fact someone knows, with who
+ * knows it. With `knowers`, only what they know, and only they are named.
+ * @param {object} org
+ * @param {{id: string, kind: string}[]} members
+ * @param {string[]|null} [knowers] Null for everyone.
+ * @returns {{ratings: object[], goals: object[], history: string[]|null, sites: object[], hq: string[]|null, characters: object[], empty: boolean}}
+ */
+export function knowledgeOf(org, members, knowers = null) {
+	const known = org.known ?? emptyKnown();
+	const { goals, turningPoints, sites } = activeParts(org);
+	const who = (list) => {
+		const ids = (list ?? []).filter((id) => !knowers || knowers.includes(id));
+		return ids.length ? ids : null;
+	};
+	const ratings = RATINGS.map((key) => ({ key, id: `rating-${key}`, knowers: who(known.ratings?.[key]) })).filter((entry) => entry.knowers);
+	const goalList = goals.map((goal, index) => ({ index, id: `goal-${index}`, knowers: who(goal.known) })).filter((entry) => entry.knowers);
+	const siteList = sites.map((site, index) => ({ index, id: `site-${index}`, knowers: who(site.known), located: who(site.located) }))
+		.filter((entry) => entry.knowers || entry.located);
+	const memberIds = new Set(members.map((member) => member.id));
+	const characters = (known.characters ?? []).filter((entry) => memberIds.has(entry.actor)).map((entry) => ({
+		actor: entry.actor,
+		profile: who(entry.profile),
+		stats: who(entry.stats),
+		codeName: who(entry.codeName)
+	})).filter((entry) => entry.profile || entry.stats || entry.codeName);
+	const history = turningPoints.length ? who(known.history) : null;
+	const hq = who(known.hq);
+	return {
+		ratings,
+		goals: goalList,
+		history,
+		sites: siteList,
+		hq,
+		characters,
+		empty: !ratings.length && !goalList.length && !history && !siteList.length && !hq && !characters.length
+	};
+}
+
+// ---------- Effects that outlast a conflict ----------
+
+/** Effects that end with the mission (p375, p379). */
+export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime"]);
+
+/** Every effect: a back door stays until the GC clears it, as a system purge would (p376). */
+export const EFFECT_KINDS = Object.freeze(["backDoor", ...MISSION_EFFECTS]);
+
+/**
+ * @param {string[]|undefined} a
+ * @param {string[]|undefined} b
+ * @returns {boolean} Whether the two lists of UUIDs share one.
+ */
+export const overlaps = (a, b) => (a ?? []).some((id) => (b ?? []).includes(id));
+
+/**
+ * Free Time's Bluff check for coming back late (p379): DC 20 + 4 × the organization's Goals Rating.
+ * @param {number} goals
+ * @returns {number}
+ */
+export const freeTimeDc = (goals) => 20 + 4 * Math.max(0, Math.trunc(Number(goals) || 0));
+
+/**
+ * Who may open each character's sheet once its stat block is known
+ * (p379–381): every player one of whose knowers learned it.
+ * @param {object[]} characters The organization's known characters ({actor, stats}).
+ * @param {Record<string, string[]>} knowersByUser Each player's knowers, by user id.
+ * @returns {Record<string, string[]>} User ids by actor id, for every character listed.
+ */
+export function statBlockReaders(characters, knowersByUser) {
+	return Object.fromEntries((characters ?? []).map((entry) => [
+		entry.actor,
+		Object.entries(knowersByUser ?? {}).filter(([, knowers]) => overlaps(entry.stats, knowers)).map(([user]) => user)
+	]));
+}
+
+/**
+ * The ownership changes that let the readers open a sheet, and take it back
+ * from those who no longer know it. Readers who could already see it are
+ * left alone; those it was opened for remember their level before.
+ * @param {Record<string, number>} ownership The actor's ownership.
+ * @param {{user: string, prior: number|null}[]} shared Who it was opened for.
+ * @param {string[]} readers
+ * @param {number} level The level that lets a player open it.
+ * @returns {{ownership: Record<string, number|null>, shared: {user: string, prior: number|null}[]}|null} Null if nothing changes;
+ *   a null level removes the user's entry.
+ */
+export function statBlockAccess(ownership, shared, readers, level) {
+	const changes = {};
+	const kept = [];
+	for (const entry of shared ?? []) {
+		if (readers.includes(entry.user)) kept.push(entry);
+		else changes[entry.user] = entry.prior;
+	}
+	const current = (user) => ownership?.[user] ?? ownership?.default ?? 0;
+	for (const user of readers) {
+		if (kept.some((entry) => entry.user === user) || current(user) >= level) continue;
+		kept.push({ user, prior: ownership?.[user] ?? null });
+		changes[user] = level;
+	}
+	return Object.keys(changes).length ? { ownership: changes, shared: kept } : null;
+}
+
+/**
+ * What a finished hack leaves behind (p375): the invader's back door in the
+ * defender's computer, which a later hack starts 1 above; and the defender's
+ * silhouettes of the invader, +1 each with hacking checks against them for
+ * the rest of the mission.
+ * @param {object} setup The hack's setup: backDoor and silhouettes.
+ * @param {object} sides
+ * @param {string[]} sides.predator The invader's characters.
+ * @param {string[]} sides.prey The defender's characters.
+ * @param {string} sides.system The defender's computer (systemKey).
+ * @returns {object[]} Effects, without ids.
+ */
+export function hackCarryOvers(setup, { predator, prey, system }) {
+	const effects = [];
+	if (Number.isFinite(setup?.backDoor) && predator.length && system) {
+		effects.push({ kind: "backDoor", by: predator, system, lead: setup.backDoor });
+	}
+	const silhouettes = Math.max(0, Math.trunc(setup?.silhouettes ?? 0));
+	if (silhouettes && prey.length && predator.length) effects.push({ kind: "silhouette", by: prey, against: predator, count: silhouettes, lasts: "mission" });
+	return effects;
+}
+
+/**
+ * The effects left once a hack ends, before what it leaves is added (p375):
+ * the defender's silhouettes of the invader give way to the hack's own count,
+ * which started from them and may have been wiped out, and an earlier back
+ * door the defender wiped out is gone.
+ * @param {object[]} effects
+ * @param {object} setup The hack's setup.
+ * @param {object} sides As for hackCarryOvers.
+ * @returns {object[]}
+ */
+export function hackSettled(effects, setup, { predator, prey, system }) {
+	return (effects ?? []).filter((entry) => {
+		if (entry.kind === "silhouette") return !(overlaps(entry.by, prey) && overlaps(entry.against, predator));
+		if (entry.kind === "backDoor" && setup?.priorBackDoorWiped) return !(entry.system === system && overlaps(entry.by, predator));
+		return true;
+	});
+}
+
+/**
+ * The effects once one more is added. A side keeps one back door in a
+ * computer, the lowest; a silhouette replaces the count the same defender
+ * had of the same invader.
+ * @param {object[]} effects
+ * @param {object} effect
+ * @returns {object[]}
+ */
+export function addEffect(effects, effect) {
+	const list = [...(effects ?? [])];
+	if (effect.kind === "backDoor") {
+		const same = list.findIndex((entry) => entry.kind === "backDoor" && entry.system === effect.system && overlaps(entry.by, effect.by));
+		if (same >= 0) {
+			if (list[same].lead <= effect.lead) return list;
+			list.splice(same, 1);
+		}
+	}
+	if (effect.kind === "silhouette") {
+		const same = list.findIndex((entry) => entry.kind === "silhouette" && overlaps(entry.by, effect.by) && overlaps(entry.against, effect.against));
+		if (same >= 0) list.splice(same, 1);
+	}
+	return [...list, effect];
+}
+
+/**
+ * The back door an invader has in a computer, from an earlier hack (p371, p375).
+ * @param {object[]} effects
+ * @param {string[]} predator The invader's characters.
+ * @param {string} system
+ * @returns {number|null} The lowest Lead one was left at, or null.
+ */
+export function priorBackDoor(effects, predator, system) {
+	const leads = (effects ?? []).filter((entry) => entry.kind === "backDoor" && entry.system === system && overlaps(entry.by, predator))
+		.map((entry) => entry.lead);
+	return leads.length ? Math.min(...leads) : null;
+}
+
+/**
+ * The silhouettes a defender has made of an invader this mission (p375).
+ * @param {object[]} effects
+ * @param {string[]} prey The defender's characters.
+ * @param {string[]} predator The invader's characters.
+ * @returns {number}
+ */
+export function carriedSilhouettes(effects, prey, predator) {
+	return (effects ?? []).filter((entry) => entry.kind === "silhouette" && overlaps(entry.by, prey) && overlaps(entry.against, predator))
+		.reduce((sum, entry) => sum + (entry.count ?? 0), 0);
+}
+
+/**
+ * The effects left when a new mission starts: those that last a mission end (p375, p379).
+ * @param {object[]} effects
+ * @returns {object[]}
+ */
+export const missionOver = (effects) => (effects ?? []).filter((entry) => !MISSION_EFFECTS.includes(entry.kind) && entry.lasts !== "mission");

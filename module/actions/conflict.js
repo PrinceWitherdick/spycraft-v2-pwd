@@ -66,6 +66,18 @@ import {
 	splintered,
 	strategyOptions
 } from "../rules/conflicts.js";
+import {
+	INFILTRATION_WIN,
+	INTEL_ADVANTAGES,
+	INTEL_NOTES,
+	carriedSilhouettes,
+	freeTimeDc,
+	hackCarryOvers,
+	hackSettled,
+	intelKinds,
+	intelPieces,
+	priorBackDoor
+} from "../rules/intel.js";
 import { RATINGS } from "../rules/organizations.js";
 import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -75,6 +87,7 @@ import { activeCampaign } from "./campaign.js";
 import { chooseOption, previewCheck, rollSkillCheck } from "./check.js";
 import { applyDamage } from "./damage.js";
 import { setDisposition } from "./disposition.js";
+import { addEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, writeIntelNote } from "./intel.js";
 import { organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { currentThreatLevel } from "./threat-level.js";
@@ -203,6 +216,32 @@ const actorOf = (uuid) => (uuid ? fromUuidSync(uuid) : null) ?? null;
  * @returns {Actor[]}
  */
 const charactersOf = (side) => (side.actors ?? []).map(actorOf).filter((actor) => actor?.system?.isCharacter);
+
+/**
+ * Who learns what a side learns: its characters and its organization (module/actions/intel.js).
+ * @param {object} side
+ * @returns {string[]}
+ */
+const knowersOf = (side) => knowersFrom(charactersOf(side), side.organization);
+
+/**
+ * The computer a hack's Prey defends, which a back door is left in (p375):
+ * its organization's, else its roller's, else one known by the side's name.
+ * @param {object} side
+ * @returns {string}
+ */
+const systemKey = (side) => side.organization || side.roller || `label:${side.label}`;
+
+/**
+ * Who a back door or a silhouette belongs to, or is of (p375): a side's
+ * characters, or for a side with none the computer it hacks from.
+ * @param {object} side
+ * @returns {string[]}
+ */
+function hackParty(side) {
+	const characters = charactersOf(side).map((actor) => actor.uuid);
+	return characters.length ? characters : [systemKey(side)];
+}
 
 /**
  * Whether a user speaks for a side: the GM always; a player who owns one of its actors.
@@ -723,7 +762,7 @@ function coverItemsOf(side) {
 
 /**
  * A change waiting for the GM.
- * @param {string} kind "cover", "disposition", "note" or "site".
+ * @param {string} kind "cover", "disposition", "note", "site", "intel", "intelNote" or "relocate".
  * @param {string} text What it does, in words.
  * @param {object} data What applying it needs.
  * @returns {object}
@@ -793,9 +832,66 @@ function noteChange(actor, key, data) {
 }
 
 /**
+ * @param {string} key An Advantage.
+ * @param {number} count
+ * @returns {string} "Intelligence ×2".
+ */
+const advantageTitle = (key, count) => `${t(`spycraft.conflict.advantages.${key}`)} ×${count}`;
+
+/**
+ * What an information Advantage reveals, waiting for the GC to pick the
+ * facts (p372, p379–381): an organization's secrets, from the side whose
+ * organization it's about to the other side. Without an organization to
+ * read, the GC writes down what was learned.
+ * @param {object} conflict
+ * @param {string} key
+ * @param {number} count
+ * @param {string} sourceSide The side whose organization gives the secrets away.
+ * @returns {object}
+ */
+function intelChange(conflict, key, count, sourceSide) {
+	const learner = otherSide(sourceSide);
+	const organization = actorOf(conflict.sides[sourceSide].organization);
+	const pieces = intelPieces(conflict.type, key, count);
+	const title = advantageTitle(key, count);
+	const who = sideName(conflict, learner);
+	const base = { advantage: key, pieces, knowers: knowersOf(conflict.sides[learner]), title, source: conflict.name, who };
+	if (organization?.type !== "organization") {
+		const about = conflict.sides[sourceSide].label;
+		return change("intelNote", t("spycraft.intel.changes.note", { title, name: who, count: pieces }), {
+			...base, hint: t("spycraft.intel.note.secrets", { name: who, count: pieces, about })
+		});
+	}
+	return change("intel", t("spycraft.intel.changes.reveal", { title, name: who, count: pieces, organization: organization.name }), {
+		...base, organization: organization.uuid, kinds: intelKinds(conflict.type, key)
+	});
+}
+
+/**
+ * What the winner of a free-form information Advantage learned, for the GC
+ * to write down: Slip's clues and secrets (p372, p384, p388) or the files
+ * Extract File copied (p375).
+ * @param {object} conflict
+ * @param {string} key
+ * @param {number} count
+ * @param {string} winnerSide
+ * @returns {object}
+ */
+function noteIntelChange(conflict, key, count, winnerSide) {
+	const numbers = advantageNumbers(conflict.type, key, count);
+	const pieces = intelPieces(conflict.type, key, count);
+	const title = advantageTitle(key, count);
+	const who = sideName(conflict, winnerSide);
+	return change("intelNote", t("spycraft.intel.changes.note", { title, name: who, count: pieces }), {
+		advantage: key, pieces, knowers: knowersOf(conflict.sides[winnerSide]), title, source: conflict.name, who,
+		hint: t(`spycraft.intel.note.${key}`, { ...numbers, count: pieces, from: conflict.sides[otherSide(winnerSide)].label })
+	});
+}
+
+/**
  * What a round's Advantages change beyond the tracker (p369–390): cover
- * identities, dispositions, memories and files noted on the characters, and
- * an infiltrated organization's Sites.
+ * identities, dispositions, memories noted on the characters, what a side
+ * learns (module/actions/intel.js), and an infiltrated organization's Sites.
  * @param {object} conflict The conflict the round was fought in.
  * @param {string} winnerSide
  * @param {Record<string, number>} counts
@@ -816,19 +912,77 @@ function advantageChanges(conflict, winnerSide, counts) {
 	if (counts.alterMemory) {
 		for (const actor of charactersOf(preySide)) entries.push(...noteChange(actor, "memory", { count: counts.alterMemory, conflict: conflict.name }));
 	}
-	if (counts.extractFile) {
-		const files = advantageNumbers(conflict.type, "extractFile", counts.extractFile).files;
-		entries.push(...noteChange(actorOf(conflict.sides[winnerSide].roller), "files", { count: files, from: conflict.sides[loserSide].label }));
+	for (const [key, { about }] of Object.entries(INTEL_ADVANTAGES)) {
+		if (counts[key] && intelKinds(conflict.type, key).length) entries.push(intelChange(conflict, key, counts[key], about === "winner" ? winnerSide : loserSide));
 	}
+	for (const key of Object.keys(INTEL_NOTES)) if (counts[key]) entries.push(noteIntelChange(conflict, key, counts[key], winnerSide));
 	const organization = actorOf(preySide.organization);
 	if (organization) {
 		if (counts.raid) entries.push(change("site", t("spycraft.conflict.changes.raid", { name: organization.name }), { organization: organization.uuid }));
 		if (counts.relocate) {
-			const sites = advantageNumbers(conflict.type, "relocate", counts.relocate).sites;
-			entries.push(...noteChange(organization, "relocate", { count: sites, from: predatorSide.label }));
+			const pieces = advantageNumbers(conflict.type, "relocate", counts.relocate).sites;
+			entries.push(change("relocate", t("spycraft.conflict.changes.relocate", { name: organization.name, count: pieces, from: predatorSide.label }), {
+				organization: organization.uuid, knowers: knowersOf(predatorSide), owners: knowersOf(preySide), pieces,
+				title: advantageTitle("relocate", counts.relocate), source: conflict.name
+			}));
 		}
 	}
 	return entries;
+}
+
+/**
+ * What an Advantage leaves behind for the rest of the mission (p379): an
+ * infiltrator's hours at an unwatched terminal, or unobserved.
+ * @param {object} conflict
+ * @param {string} winnerSide
+ * @param {Record<string, number>} counts
+ * @returns {object[]}
+ */
+function lastingEffects(conflict, winnerSide, counts) {
+	const side = conflict.sides[winnerSide];
+	const other = conflict.sides[otherSide(winnerSide)];
+	const base = {
+		by: knowersOf(side), source: conflict.name, lasts: "mission",
+		labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label }
+	};
+	const effects = [];
+	if (counts.accessPoint) effects.push({ kind: "accessPoint", hours: advantageNumbers(conflict.type, "accessPoint", counts.accessPoint).hours, ...base });
+	if (counts.freeTime) {
+		effects.push({
+			kind: "freeTime",
+			hours: advantageNumbers(conflict.type, "freeTime", counts.freeTime).hours,
+			dc: freeTimeDc(infiltratedOrganization(conflict).goals),
+			...base
+		});
+	}
+	return effects;
+}
+
+/**
+ * A hack's invader, defender and the defender's computer, as intel effects key them.
+ * @param {object} conflict
+ * @returns {{predator: string[], prey: string[], system: string}}
+ */
+function hackParties(conflict) {
+	const prey = conflict.sides[sideOf(conflict, "prey")];
+	return { predator: hackParty(conflict.sides[sideOf(conflict, "predator")]), prey: hackParty(prey), system: systemKey(prey) };
+}
+
+/**
+ * What a finished hack leaves (p375): the invader's back door in the
+ * defender's computer, and the defender's silhouettes of the invader.
+ * @param {object} conflict
+ * @returns {object[]}
+ */
+function hackEffects(conflict) {
+	if (conflict.type !== "hacking") return [];
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	const prey = conflict.sides[sideOf(conflict, "prey")];
+	return hackCarryOvers(conflict.setup, hackParties(conflict)).map((effect) => ({
+		...effect,
+		source: conflict.name,
+		labels: { by: (effect.kind === "backDoor" ? predator : prey).label, against: predator.label, system: prey.label }
+	}));
 }
 
 /**
@@ -849,6 +1003,15 @@ function endingChanges(conflict, winnerSide) {
 		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) entries.push(...noteChange(actor, "brainwashed", { conflict: conflict.name }));
 	}
 	if (conflict.type === "infiltration" && winner === "prey") entries.push(...coverChanges(conflict.sides[sideOf(conflict, "predator")], { blowAll: true }));
+	// A successful infiltrator learns every Rating and goal, the standard characters' statistics and the special ones' code names (p381).
+	const organization = conflict.type === "infiltration" && winner === "predator" ? actorOf(conflict.sides[otherSide(winnerSide)].organization) : null;
+	if (organization?.type === "organization") {
+		const who = sideName(conflict, winnerSide);
+		entries.push(change("intel", t("spycraft.intel.changes.infiltrated", { name: who, organization: organization.name }), {
+			organization: organization.uuid, knowers: knowersOf(conflict.sides[winnerSide]), kinds: INFILTRATION_WIN, all: true,
+			title: t("spycraft.intel.infiltratedTitle"), source: conflict.name, who
+		}));
+	}
 	return entries;
 }
 
@@ -906,6 +1069,21 @@ async function applyChange(entry) {
 			await organization.update({ "system.sites": sites });
 			return true;
 		}
+		// The GC picks the facts an information Advantage or an infiltrator's win reveals (module/actions/intel.js).
+		case "intel": {
+			const organization = actorOf(entry.organization);
+			if (!organization) return false;
+			return revealIntel(organization, entry.knowers ?? [], {
+				kinds: entry.kinds ?? [], pieces: entry.pieces ?? 1, all: Boolean(entry.all), title: entry.title, source: entry.source, who: entry.who
+			});
+		}
+		case "intelNote":
+			return writeIntelNote({ knowers: entry.knowers ?? [], title: entry.title, hint: entry.hint, source: entry.source, who: entry.who });
+		case "relocate": {
+			const organization = actorOf(entry.organization);
+			if (!organization) return false;
+			return relocateIntel(organization, entry.knowers ?? [], entry.pieces ?? 1, { title: entry.title, owners: entry.owners ?? [], source: entry.source });
+		}
 		default:
 			return false;
 	}
@@ -960,6 +1138,8 @@ async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
 	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines });
+	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375).
+	if (conflict.type === "hacking") await settleEffects((effects) => hackSettled(effects, conflict.setup, hackParties(conflict)), hackEffects(conflict));
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
 }
@@ -1115,10 +1295,26 @@ function buildConflict({ type, name, sides, group = null }) {
 		setup: foundry.utils.deepClone(SETUP[type] ?? {}),
 		...freshRound()
 	};
+	if (type === "hacking") carryIntoHack(conflict);
 	conflict.lead = suggestedLead(conflict).lead;
 	conflict.duration = roundLength(conflict);
 	conflict.combat = combatFor(conflict);
 	return conflict;
+}
+
+/**
+ * A new hack starts from what earlier ones left (p371, p375): the invader's
+ * back door in this computer, and the defender's silhouettes of the invader
+ * this mission. The GC can change either in the setup.
+ * @param {object} conflict
+ */
+function carryIntoHack(conflict) {
+	const { effects } = intelStore();
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	const prey = conflict.sides[sideOf(conflict, "prey")];
+	const backDoor = priorBackDoor(effects, hackParty(predator), systemKey(prey));
+	if (backDoor != null) conflict.setup.priorBackDoor = backDoor;
+	conflict.setup.silhouettes = carriedSilhouettes(effects, hackParty(prey), hackParty(predator));
 }
 
 /** What a new round starts with. */
@@ -1405,6 +1601,7 @@ const HANDLERS = {
 			// Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them.
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
+			await addEffects(lastingEffects(conflict, winnerSide, counts));
 			if (ending) await postEnding(next, ending);
 		}
 	},
@@ -1455,6 +1652,7 @@ const HANDLERS = {
 			const statuses = conflict.prompts.map((prompt) => promptStatus(conflict, prompt));
 			if (statuses.some((status) => !status)) return { warning: "spycraft.conflict.waitingForPrompts" };
 			const lines = [];
+			const effects = [];
 			let winner = null;
 			const crisis = conflict.prompts.filter((prompt) => prompt.kind === "crisis");
 			if (crisis.length) {
@@ -1487,10 +1685,20 @@ const HANDLERS = {
 						}
 						break;
 					}
-					case "conspiracy":
+					case "conspiracy": {
 						if (status === "fail") conflict.lead += 1;
 						lines.push({ text: t(`spycraft.conflict.conspiracy.${status}`, { name }) });
+						// The turned characters stay neutral and out of the organization's fights for the mission (p379).
+						const side = conflict.sides[prompt.side];
+						const other = conflict.sides[otherSide(prompt.side)];
+						if (status === "pass") {
+							effects.push({
+								kind: "conspiracy", targets: prompt.targets ?? 1, by: knowersOf(side), source: conflict.name, lasts: "mission",
+								labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label }
+							});
+						}
 						break;
+					}
 					case "profile":
 						if (status === "pass") conflict.setup.clues = (conflict.setup.clues ?? 0) + 1;
 						lines.push({ text: t(`spycraft.conflict.profile.${status === "pass" ? "pass" : "fail"}`, { name }) });
@@ -1503,6 +1711,7 @@ const HANDLERS = {
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
+			await addEffects(effects);
 			if (ending) await postEnding(conflict, ending);
 		}
 	},

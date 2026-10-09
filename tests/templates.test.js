@@ -42,6 +42,7 @@ import {
 import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
 import { STAGES } from "../module/rules/conflict-view.js";
+import { EFFECT_KINDS, FACT_KINDS, INTEL_NOTES } from "../module/rules/intel.js";
 import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
@@ -266,7 +267,11 @@ describe("localization", () => {
 		...under("conflict.pursuits", ["single", "chain", "hunters"]),
 		...under("conflict.pursuitOrder", ["chain", "hunters"]),
 		...under("conflict.help", ["pass", "fail"]),
-		...under("conflict.changes", ["cover", "coverBlown", "coverNew", "disposition", "memory", "brainwashed", "files", "relocate", "raid"]),
+		...under("conflict.changes", ["cover", "coverBlown", "coverNew", "disposition", "memory", "brainwashed", "relocate", "raid"]),
+		// What sides learn, and what outlasts a conflict (module/actions/intel.js, module/apps/IntelApp.js).
+		...under("intel.facts", [...FACT_KINDS.filter((kind) => kind !== "location"), "located", "unlocated"]),
+		...under("intel.effects", EFFECT_KINDS),
+		...under("intel.note", Object.keys(INTEL_NOTES)),
 		// The tracker's stages and calls to action (module/rules/conflict-view.js), and the Strategy cards.
 		...under("conflict.stages", STAGES),
 		...under("conflict.cta", CONFLICT_CTAS),

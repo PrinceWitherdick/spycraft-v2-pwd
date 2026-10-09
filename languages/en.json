@@ -4023,8 +4023,7 @@
         "disposition": "{name}'s disposition toward {agent}: {from} → {to}.",
         "memory": "{name} gains or loses the memory of {count} event(s) of an hour or less ({conflict}).",
         "brainwashed": "{name} remembers nothing of the brainwashing ({conflict}).",
-        "files": "{name} extracted {count} file(s) from {from}.",
-        "relocate": "{name} moved {count} Site(s) somewhere {from} doesn't know.",
+        "relocate": "{name} moves up to {count} Site(s) somewhere {from} doesn't know.",
         "raid": "{name} loses 1 Site's benefit to the raid."
       },
       "coverName": "Cover identity",
@@ -4121,6 +4120,8 @@
         "smash": "{name} has {points} Smash.",
         "publicity": "Publicity {publicity} of {limit}.",
         "backDoor": "Back door installed at Lead {lead}.",
+        "priorBackDoor": "A back door from an earlier hack, at Lead {lead}.",
+        "silhouettes": "The defender has {count} silhouette(s) of {name} from earlier this mission.",
         "paused": "Paused for {rounds} more round(s)."
       },
       "modifiers": {
@@ -4622,6 +4623,79 @@
           "predator": "The Prey's disposition toward the Predator becomes Helpful.",
           "prey": "The Prey's disposition toward the Predator becomes Adversarial and can't rise, and this Predator can't try again this mission."
         }
+      }
+    },
+    "intel": {
+      "appTitle": "Intel",
+      "openHint": "What your side has found out, and what lasts beyond a conflict.",
+      "gcHint": "Everything any side has found out and who knows it, the log of what was learned, and what outlasts a conflict. An information Advantage waits in the Dramatic Conflicts drawer until you pick what it reveals.",
+      "playerHint": "What your agents have found out, and what they've left behind them.",
+      "reveal": "Reveal…",
+      "revealHint": "Tell agents some of an organization's secrets they found out another way: Research, a contact, a Canvass Area.",
+      "addNote": "Add note",
+      "addNoteHint": "Write down something agents learned.",
+      "known": "What's known",
+      "nothingKnown": "Nothing found out yet.",
+      "effectsHeading": "Lasting effects",
+      "noEffects": "Nothing outlasts a conflict yet.",
+      "thisMission": "This mission",
+      "removeEffect": "Clear this effect",
+      "logHeading": "Intel log",
+      "noLog": "Nothing logged yet.",
+      "removeLog": "Delete this entry",
+      "forget": "Forget this for everyone",
+      "openSheet": "Open the sheet",
+      "organization": "Organization",
+      "next": "Next",
+      "knowersHint": "Who learns it? Every member of an organization reads what it knows.",
+      "noKnowers": "There are no agents or organizations to tell.",
+      "noOrganizations": "There are no organizations yet.",
+      "nothingHidden": "There's nothing of that kind about {name} left to find out.",
+      "infiltratedTitle": "Infiltration won",
+      "agentProfile": "{name}. Origin: {origin}. {attributes}. Classes: {classes}. Feats: {feats}.",
+      "relocateHint": "Pick up to {count} of {name}'s Sites to move. Those the other side has found are listed first; they lose track of where the moved ones are.",
+      "facts": {
+        "goal": "Goal: {goal}",
+        "history": "Full history",
+        "rating": "{rating} Rating",
+        "site": "Site: {site}",
+        "located": "location known",
+        "unlocated": "location unknown",
+        "hq": "Headquarters",
+        "codeName": "Code name",
+        "profile": "Profile: {name}",
+        "stats": "Stat block: {name}"
+      },
+      "pick": {
+        "title": "{title}: what's learned",
+        "hint": "{name} learns up to {count} of {organization}'s secrets. Only what they don't know yet is listed.",
+        "ok": "Reveal",
+        "tooMany": "Pick no more than {count}.",
+        "location": "Where it is: {site}",
+        "codeName": "Code name of {name}"
+      },
+      "note": {
+        "ok": "Log it",
+        "hint": "What did they learn?",
+        "secrets": "{name} learned {count} secret(s) about {about}. Write down what.",
+        "slip": "Up to {count} clue(s) or secret(s) drawn out of {from}, or one lie {from} believes as if Bluffed with a penalty of up to −{penalty}. Write down which.",
+        "extractFile": "{count} file(s) copied off {from}'s computer. Write down which."
+      },
+      "changes": {
+        "reveal": "{title}: {name} learns {count} of {organization}'s secrets.",
+        "note": "{title}: {name} learns {count} thing(s). Write down what.",
+        "infiltrated": "{name} learns all of {organization}'s Ratings and goals, its standard characters' statistics and its special characters' code names."
+      },
+      "card": {
+        "title": "Intel on {name}",
+        "noteTitle": "Intel"
+      },
+      "effects": {
+        "backDoor": "{by} has a back door into {system}'s computer at Lead {lead}: a hack there starts at Lead {start}.",
+        "silhouette": "{by} has {count} silhouette(s) of {against}: +{count} with hacking checks against them.",
+        "accessPoint": "{by} may hack {organization} with Internal Access from an unwatched terminal for up to {hours} hour(s).",
+        "freeTime": "{by} may go unwatched by {organization} for {hours} hour(s). Coming back late takes a Bluff (Cha) check against DC {dc}.",
+        "conspiracy": "{by} turned {targets} of {organization}'s standard characters or squads: neutral to both, and out of its fights."
       }
     },
     "crossroads": {
@@ -5646,6 +5720,8 @@
       "operational": "Operational",
       "addSite": "Add a Site",
       "sitesHint": "While a Site operates, members get +4 with its Request checks, and the gear arrives in half the time.",
+      "headquarters": "Headquarters",
+      "headquartersHint": "Where the headquarters are. An infiltrator's Transfer finds them once every Site has been found (p381).",
       "toolsHeading": "Tools",
       "toolsLine": "{spent} of {allowed} Caliber raises used",
       "toolsHint": "Members reach Caliber II in every category, and each point of Tools raises two categories by one Caliber. A Faction agent can't have gear above these. Once all the Tools are given out they're fixed (p396); a new point can still raise a category.",

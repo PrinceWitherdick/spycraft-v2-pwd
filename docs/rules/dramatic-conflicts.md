@@ -137,3 +137,32 @@ Next round**.
 
 See "Dramatic Conflicts (M7)" in `docs/design/architecture.md` for how the window runs a round, and
 for the readings and simplifications.
+
+## Intel: what a side learns, and what outlasts a conflict
+
+- **Organization secrets** (p372, p379–381):
+  - Intelligence reveals a goal, the full history, or a player or special character's profile.
+  - Reconnaissance reveals a Site (where it is and what it is), a Rating, or a standard character's
+    stat block.
+  - Transfer finds where a known Site is, and the HQ once every Site is found.
+  - Revelation gives away the winner's own organization's history, goals, Ratings and Sites, and in
+    an infiltration its characters too.
+  - Pieces: 1, and 1 more for every 2 picks beyond the first. Transfer adds 1 for every 3 beyond the
+    first, and Revelation gives 1 a pick.
+  - An infiltrator who wins learns every Rating and goal, the standard characters' statistics and
+    the special characters' code names (p381).
+- **Relocate** (p380) moves Sites somewhere the Predator doesn't know. They still know the Sites
+  exist.
+- **Free-form:** Slip draws out clues or secrets (p372, p384, p388), and Extract File copies files
+  (p375). The GC writes down which.
+- **Effects that outlast a conflict:**
+  - A back door: a later hack of that computer starts 1 above it (p371, p375). It lasts until purged
+    (p376).
+  - Silhouettes: +1 each with hacking checks against that invader for the rest of the mission (p375).
+  - Access Point: up to 4 hours of hacking with Internal Access (p379).
+  - Free Time: up to 3 unobserved hours. Coming back late takes a Bluff check against DC 20 + 4 ×
+    Goals (p379).
+  - Conspiracy: the characters turned stay neutral and out of the organization's fights for the
+    mission (p379).
+- The Intel window lists what each side knows, the effects and the log. See "Intel" in
+  `docs/design/architecture.md`.

@@ -1,0 +1,79 @@
+<div class="spycraft-page spycraft-intel__page">
+	<p class="spycraft-hint">{{hint}}</p>
+	{{#if isGM}}
+	<p class="spycraft-button-row">
+		<button type="button" class="spycraft-button" data-action="reveal" data-tooltip="{{localize 'spycraft.intel.revealHint'}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.intel.reveal"}}</button>
+		<button type="button" class="spycraft-button" data-action="addNote" data-tooltip="{{localize 'spycraft.intel.addNoteHint'}}"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.intel.addNote"}}</button>
+	</p>
+	{{/if}}
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.intel.known"}}</h2>
+		{{#each organizations}}
+		<article class="spycraft-intel__org" data-uuid="{{uuid}}">
+			<h3 class="spycraft-intel__org-name">{{#if canOpen}}<a data-action="openOrganization">{{name}}</a>{{else}}{{name}}{{/if}}</h3>
+			<ul class="spycraft-intel__facts">
+				{{#each facts}}
+				<li class="spycraft-intel__fact" data-fact="{{id}}">
+					{{#if block}}
+					<details>
+						<summary><strong>{{label}}</strong>{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}</summary>
+						<p class="spycraft-intel__block">{{detail}}</p>
+						{{#if sheet}}<p><button type="button" class="spycraft-button" data-action="openSheet" data-sheet="{{sheet}}"><i class="fa-solid fa-id-card" inert></i> {{localize "spycraft.intel.openSheet"}}</button></p>{{/if}}
+					</details>
+					{{else}}
+					<span><strong>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{#if who}} <span class="spycraft-muted">· {{who}}</span>{{/if}}</span>
+					{{/if}}
+					{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="forget" aria-label="{{localize 'spycraft.intel.forget'}}" data-tooltip="{{localize 'spycraft.intel.forget'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/if}}
+				</li>
+				{{/each}}
+			</ul>
+		</article>
+		{{else}}
+		<p class="spycraft-muted">{{localize "spycraft.intel.nothingKnown"}}</p>
+		{{/each}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.intel.effectsHeading"}}</h2>
+		{{#if effects.length}}
+		<ul class="spycraft-intel__effects">
+			{{#each effects}}
+			<li data-id="{{id}}">
+				<span>{{text}}{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
+				{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="removeEffect" aria-label="{{localize 'spycraft.intel.removeEffect'}}" data-tooltip="{{localize 'spycraft.intel.removeEffect'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-muted">{{localize "spycraft.intel.noEffects"}}</p>
+		{{/if}}
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.intel.logHeading"}}</h2>
+		{{#if log.length}}
+		<ol class="spycraft-intel__log">
+			{{#each log}}
+			<li data-id="{{id}}">
+				<header class="spycraft-intel__entry-head">
+					<span><strong>{{title}}</strong>{{#if organization}} · {{organization}}{{/if}}{{#if who}} · {{who}}{{/if}}</span>
+					<span class="spycraft-muted">{{#if source}}{{source}} · {{/if}}{{when}}</span>
+					{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="removeLog" aria-label="{{localize 'spycraft.intel.removeLog'}}" data-tooltip="{{localize 'spycraft.intel.removeLog'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+				</header>
+				{{#if lines.length}}
+				<ul class="spycraft-intel__facts">
+					{{#each lines}}
+					<li>{{#if block}}<details><summary><strong>{{label}}</strong></summary><p class="spycraft-intel__block">{{detail}}</p></details>{{else}}<strong>{{label}}</strong>{{#if detail}}: {{detail}}{{/if}}{{/if}}</li>
+					{{/each}}
+				</ul>
+				{{/if}}
+				{{#if text}}<p class="spycraft-intel__block">{{text}}</p>{{/if}}
+			</li>
+			{{/each}}
+		</ol>
+		{{else}}
+		<p class="spycraft-muted">{{localize "spycraft.intel.noLog"}}</p>
+		{{/if}}
+	</section>
+</div>

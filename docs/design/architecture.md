@@ -1154,12 +1154,15 @@ combat round starts, the chase starts its next round; when the (first) Predator'
 comes up, the Strategies are revealed for the opposed check, or the GC is told who hasn't picked
 (p367).
 
-**Changes to documents.** Shred, Fade and an unmasked infiltrator change cover identity items (a
-blown one keeps a `blown` flag and Power Rating 0, and a new one is made at 2); Charm, Disappoint
-and a seduction's end change NPCs' dispositions toward the other side's agents; Alter Memory,
-Extract File, Relocate and a brainwashing's end add a line to the notes; and Raid shuts one of the
-organization's Sites the GC picks. Each waits in the tracker until the GC applies it or sets it
-aside.
+**Changes to documents.** Each of these waits in the tracker until the GC applies it or sets it
+aside:
+- Shred, Fade and an unmasked infiltrator change cover identity items. A blown one keeps a `blown`
+  flag and Power Rating 0, and a new one is made at 2.
+- Charm, Disappoint and a seduction's end change NPCs' dispositions toward the other side's agents.
+- Alter Memory and a brainwashing's end add a line to the notes.
+- Raid shuts one of the organization's Sites the GC picks.
+- The information Advantages, Relocate and an infiltrator's win change what's known (see "Intel"
+  below).
 
 **Dice for one conflict.** A manhunt's Chase gives the Predator 2 dice set aside on the chase's side.
 Its linked check cards offer a boost from them, and the GC's side takes them off (p387). The GC can
@@ -1202,6 +1205,43 @@ How the stage behaves:
   by `stepAdvantage` with no server call. The window keeps the text for each count, by Advantage,
   from its last render.
 
+**Intel** (`module/rules/intel.js`, `module/actions/intel.js`, `module/apps/IntelApp.js`) tracks
+what sides learn and what outlasts a conflict.
+- **Knowers.** What a side learns is known by its characters and its organization, by UUID, so every
+  member of an Agency reads what it knows. A player reads for the actors they own and their
+  organizations; the GC reads everything.
+- **What's known lives on the organization.** Each goal has `known`, each Site `known` (it exists)
+  and `located` (where it is), and `system.known` holds the full history, the HQ, each Rating, and
+  each member's profile, stat block and code name, by actor id. The knowledge sits on the entries,
+  so it moves with them when the list changes. `headquarters` says where the HQ is.
+- **Revealing.** Intelligence, Reconnaissance, Transfer and Revelation (p372, p379–381) become an
+  `intel` change. Applying it lists only the facts of the Advantage's kinds that the knowers don't
+  know yet (`hiddenFacts`), and the GC ticks up to the pieces it gives. An infiltrator's win
+  (p381) reveals every Rating and goal, the standard members' stat blocks and the special
+  members' code names at once. With no organization on the side the secrets come from, the GC
+  writes them down instead.
+- **Free-form.** Slip (p372, p384, p388) and Extract File (p375) become an `intelNote` change, and
+  applying it asks the GC to write down what was learned.
+- **Relocate** (p380) asks which Sites moved, those the Predator found first, and takes their
+  `located` from the Predator's knowers.
+- **The record.** Every reveal and note goes in the Intel log (the `intel` world setting's `log`)
+  with what was learned. A stat block or profile is kept as text: an NPC's stat block from
+  `npcStatBlock`, or a rival agent's Origin, attributes, classes and feats. A card whispered to the
+  GC and the knowers' owners says the same.
+- **Lasting effects** sit in the setting's `effects`:
+  - A finished hack leaves the invader's back door in the defender's computer (keyed by the
+    defender's organization, else its roller, else its name) and the defender's silhouettes of the
+    invader (p375). The next hack between them starts from them (`carryIntoHack`): its
+    `priorBackDoor` and `silhouettes` are filled in, and the Lead is 1 above the back door.
+  - Access Point and Free Time (p379) record their hours, and Free Time its Bluff DC.
+  - A Conspiracy that succeeds records how many it turned.
+  - New Mission clears all but back doors, which stay until the GC clears them (a system purge,
+    p376).
+- **The window**, which anyone can open from the Token controls or the tracker's tabs, lists what's
+  known by organization, then the lasting effects, then the log, newest first. The GC also sees
+  who knows each fact, and can reveal facts and add notes by hand (Research, a contact), forget a
+  fact, and delete entries and effects.
+
 **Strategy items** (`module/data-models/strategy.js`, type `strategy`) store only `conflict` and
 `key`. `prepareDerivedData` reads the row from `STRATEGIES` as `system.rules`, so the compendium
 can't drift from the rules. A card in the tracker opens its compendium entry, and with it the
@@ -1225,6 +1265,15 @@ book's text.
 - Collision armor-piercing takes the Size change of whatever does the hitting, as the takedown on
   the same row does. When both sides drive, Impact's damage keeps the speed's armor-piercing.
 - Threats count toward Smash before the round's winner does, as they're rolled first.
+- The side that learns an organization's secrets chooses the kind and the organization's side
+  chooses which (p379–380); the GC ticks them for both.
+- Transfer finds a Site the knowers know of but haven't found. Once every Site is found, it finds
+  the HQ (p381). While some Sites are still unknown and the known ones are all found, it finds
+  nothing.
+- A Site found by Reconnaissance or Revelation is found where it is as well as what it is ("location
+  and nature", p380).
+- A side keeps one back door in a computer, the lowest. Silhouettes count against the invader's
+  characters, so a different hacker starts clean.
 
 **Known simplifications:**
 - Information Advantages (Revelation, Intelligence, Reconnaissance, Transfer) change nothing on the
