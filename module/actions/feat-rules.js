@@ -408,6 +408,19 @@ export async function useFeatAction(actor, ref) {
 		ui.notifications.warn(t("spycraft.featRules.noUses", { name: rule.text }));
 		return false;
 	}
+	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit: asked first, so closing
+	// the prompt spends nothing.
+	let value = 0;
+	if (rule.input) {
+		const max = Math.max(0, Number(rule.input.max) || 0);
+		const { askNumber } = await import("./check.js");
+		const picked = await askNumber({
+			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`, value: max, min: 0, max,
+			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
+		});
+		if (picked === null) return false;
+		value = Math.max(0, Math.min(max, Math.trunc(picked)));
+	}
 	await spendRuleUses(actor, [rule]);
 	if (rule.time && rule.time !== "free") {
 		const { takeAction } = await import("./combat-actions.js");
@@ -421,18 +434,6 @@ export async function useFeatAction(actor, ref) {
 	}
 	if (rule.status) {
 		await addStatusFor(actor, rule.status, rule.rounds);
-	}
-	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit.
-	let value = 0;
-	if (rule.input) {
-		const max = Math.max(0, Number(rule.input.max) || 0);
-		const { askNumber } = await import("./check.js");
-		const picked = await askNumber({
-			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`, value: max, min: 0, max,
-			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
-		});
-		if (picked === null) return false;
-		value = Math.max(0, Math.min(max, Math.trunc(picked)));
 	}
 	if (rule.mark) {
 		const now = epochs();
