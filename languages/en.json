@@ -1607,7 +1607,6 @@
         "calledShotPenalty": "Called Shot penalty {value} less",
         "bouncePenalty": "Bounce penalty {value} less",
         "cheapShotPenalty": "Cheap Shot penalty {value} less",
-        "cheapShotSafe": "A missed Cheap Shot doesn't leave you flat-footed",
         "burstNoError": "Burst doesn't raise the error range",
         "noIntoMeleePenalty": "No penalty for firing into melee",
         "noOutOfMeleePenalty": "No penalty for firing out of melee",

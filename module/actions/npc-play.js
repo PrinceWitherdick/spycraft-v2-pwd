@@ -2,7 +2,6 @@ import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { GC_COSTS } from "../rules/action-dice.js";
-import { cqbRange } from "../rules/campaign-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { reputationXp } from "../rules/npc.js";
 import {
@@ -16,7 +15,7 @@ import {
 } from "../rules/npc-qualities.js";
 import { playerAgents, spendGcDice } from "./action-dice.js";
 import { distanceBetween, rollAttack, standardDamage, weaponsOf } from "./attack.js";
-import { activeCampaign } from "./campaign.js";
+import { cqbRangeOf } from "./campaign.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition } from "./conditions.js";
 import { GM_TOOLKIT_TYPE } from "./gm-toolkit.js";
@@ -75,7 +74,7 @@ export async function rollPresence(npc, { quality, action = false, targets, quie
 	if (action) {
 		const target = [...game.user.targets].find((token) => token.actor === who[0]) ?? actorToken(who[0])?.object;
 		const feet = distanceBetween(actorToken(npc)?.object, target);
-		const cqb = cqbRange(activeCampaign());
+		const cqb = cqbRangeOf(npc);
 		if (feet != null && feet > cqb) {
 			warn("spycraft.npc.presence.outOfRange", { name: who[0].name, feet: cqb });
 			return 0;

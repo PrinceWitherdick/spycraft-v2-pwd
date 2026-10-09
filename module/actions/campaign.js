@@ -1,4 +1,4 @@
-import { NO_CAMPAIGN, campaignEffects, isCampaignQuality, qualitiesXp } from "../rules/campaign-qualities.js";
+import { NO_CAMPAIGN, campaignEffects, cqbRange, isCampaignQuality, qualitiesXp } from "../rules/campaign-qualities.js";
 import { normalizeMission } from "../rules/mission.js";
 import { CAMPAIGN_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
@@ -12,6 +12,14 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /** @type {import("../rules/campaign-qualities.js").CampaignEffects|null} */
 let cached = null;
+
+/**
+ * A character's CQB Range: the campaign's (gladiators bring it in to 20 ft., gunmen out to 60 ft., p409), or
+ * their own where a feat takes it further (Marksmanship Supremacy's 60 ft., p184).
+ * @param {Actor|null} actor
+ * @returns {number} In feet.
+ */
+export const cqbRangeOf = (actor) => Math.max(cqbRange(activeCampaign()), actor?.system?.featEffects?.cqbRange ?? 0);
 
 /** @returns {{qualities: string[], year: number|null}} The season's qualities and the historical year. */
 export function seasonCampaign() {

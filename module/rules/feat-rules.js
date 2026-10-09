@@ -113,7 +113,6 @@ export const EFFECTS = Object.freeze({
 	calledShotPenalty: { scope: "attack", merge: "sum" },
 	bouncePenalty: { scope: "attack", merge: "sum" },
 	cheapShotPenalty: { scope: "attack", merge: "sum" },
-	cheapShotSafe: { scope: "attack", merge: "any" },
 	burstNoError: { scope: "attack", merge: "any" },
 	noIntoMeleePenalty: { scope: "attack", merge: "any" },
 	noOutOfMeleePenalty: { scope: "attack", merge: "any" },

@@ -72,9 +72,10 @@ import { spendRollerDice } from "./action-dice.js";
 import { animateAttack, animateHits } from "./animations.js";
 import { AMMO_FLAG, ammoProfile, firedRecord, tracksAmmo } from "./ammo.js";
 import { attackArea } from "./area.js";
-import { activeCampaign } from "./campaign.js";
+import { activeCampaign, cqbRangeOf } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
-import { cqbRange, rangeBand } from "../rules/campaign-qualities.js";
+import { rangeBand } from "../rules/campaign-qualities.js";
+import { stackModifiers } from "../rules/modifiers.js";
 import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock } from "../rules/conditions.js";
@@ -185,7 +186,7 @@ export function flanking(attacker, target, { melee, reach, hidden = false }) {
 	if (!attacker || !target || !canvas.ready || canvas.grid.isGridless) return false;
 	const feet = canvas.grid.distance;
 	const near = (token) => (squaresApart(footprint(token), footprint(target)) + 1) * feet;
-	const cqb = cqbRange(activeCampaign());
+	const cqb = cqbRangeOf(attacker.actor);
 	const distance = near(attacker);
 	if (hidden && distance <= reach) return true;
 	if (melee ? distance > reach : distance > cqb) return false;
@@ -635,7 +636,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, form.finalFrom) ? form.finalFrom : null;
 	const adjacent = feet > 0 ? feet <= reach : kind === "melee" || kind === "unarmed";
 	// Melee, CQB or beyond (p329); gladiators bring CQB's edge in to 20 ft., gunmen out to 60 ft. (p409).
-	const band = rangeBand(feet, { reach, cqb: Math.max(cqbRange(activeCampaign()), actor.system.featEffects?.cqbRange ?? 0) });
+	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
 	const conditions = actor.system.conditionEffects ?? {};
 	const targetEffects = target?.actor.system.conditionEffects;
@@ -807,7 +808,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 			+ campaignDefense(actorTarget, { ranged })
 			// The target's feats and abilities (module/actions/feat-rules.js).
-			+ defenseRules(actorTarget).modifiers.reduce((sum, modifier) => sum + (Number(modifier.value) || 0), 0);
+			+ stackModifiers(defenseRules(actorTarget).modifiers.map((modifier) => ({ ...modifier, value: Number(modifier.value) || 0 }))).total;
 	};
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
@@ -1133,7 +1134,7 @@ function damageFor(actor, {
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
 	// converted between lethal and subdual. A ranged or thrown attack adds them only within CQB Range, which
 	// gladiators and gunmen move (p341, p409).
-	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: SQUARE, cqb: cqbRange(activeCampaign()) }) === "long";
+	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: SQUARE, cqb: cqbRangeOf(actor) }) === "long";
 	// Feats' sneak attack dice (Wolf Pack Mastery's against the flanked, p178) join the player's own.
 	const sneak = action === "standardAttack" && !farShot && !form.convert ? Math.max(0, Math.trunc(num(form.sneak))) + (effects.sneakDice ?? 0) : 0;
 	const apQuality = qualities.find((quality) => quality.code === "AP");

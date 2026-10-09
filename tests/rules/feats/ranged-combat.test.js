@@ -55,7 +55,7 @@ describe("Ranged Combat feats (p182–185)", () => {
 	it("Style Over Caliber asks before swapping a pistol's damage, and eases Cheap Shot (p185)", () => {
 		const rules = rulesOf(["style-over-caliber"]);
 		expect(asked(rules, "attack", { weapon: pistol }, "attack")).toContain("Deal 1d10+2 in place of the pistol's damage");
-		expect(effectsOf(rules, "attack", { weapon: pistol })).toMatchObject({ cheapShotPenalty: 2, cheapShotSafe: true });
+		expect(effectsOf(rules, "attack", { weapon: pistol })).toMatchObject({ cheapShotPenalty: 2 });
 		expect(effectsOf(rules, "attack", { weapon: rifle }).cheapShotPenalty).toBeUndefined();
 	});
 

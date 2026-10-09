@@ -4,7 +4,7 @@
  * must parse into terms that name real feats, class tables must describe
  * every ability they list, and links between entries must resolve.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GM_TOOLKIT_IMAGE } from "../module/actions/gm-toolkit.js";
@@ -17,7 +17,7 @@ import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classe
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
-import { ruleProblems } from "../module/rules/feat-rules.js";
+import { EFFECT_KEYS, ruleProblems } from "../module/rules/feat-rules.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
@@ -501,5 +501,13 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 			if (/take this feat (more than once|up to \d+ times)/i.test(text(doc)) && !doc.system.repeatable) problems.push(`${doc.name}: repeatable`);
 		}
 		expect(problems).toEqual([]);
+	});
+
+	it("use only effects the code reads, so none does nothing unseen", () => {
+		// The code, less the EFFECTS table that names every key.
+		const code = readdirSync("module", { recursive: true }).filter((file) => file.endsWith(".js"))
+			.map((file) => readFileSync(join("module", file), "utf8").replace(/export const EFFECTS = Object\.freeze\(\{[\s\S]*?\n\}\);/, ""))
+			.join("\n");
+		expect(EFFECT_KEYS.filter((key) => !new RegExp(`\\b${key}\\b`).test(code))).toEqual([]);
 	});
 });
