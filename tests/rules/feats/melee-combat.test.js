@@ -19,7 +19,7 @@ describe("Melee Combat feats (p178–182)", () => {
 
 	it("Menacing Stance adds 2 stress to every melee attack (p178)", () => {
 		const rules = rulesOf(["axe-basics"]);
-		expect(effectsOf(rules, "attack", { weapon: axe, stance: "menacingStance" }).followUpDamage).toEqual([{ formula: "2", types: ["stress"] }]);
+		expect(effectsOf(rules, "attack", { weapon: axe, stance: "menacingStance" }).followUpDamage).toEqual({ formula: "2", types: ["stress"] });
 		expect(effectsOf(rules, "attack", { weapon: axe, stance: "" }).followUpDamage).toBeUndefined();
 	});
 

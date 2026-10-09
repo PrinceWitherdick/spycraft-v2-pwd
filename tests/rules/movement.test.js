@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RUN_SPEEDS, adjacencyStop, movementAction, touching } from "../../module/rules/movement.js";
+import { RUN_SPEEDS, adjacencyStop, harmless, movementAction, touching } from "../../module/rules/movement.js";
 
 describe("movement actions (p327–328, p361–363)", () => {
 	it.each([
@@ -44,5 +44,13 @@ describe("adjacency (p328)", () => {
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }], opponents: [opponent] }).pinned).toBe(false);
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }], opponents: [opponent] }).pinned).toBe(true);
 		expect(adjacencyStop({ path: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }], opponents: [opponent], withdrawing: true }).pinned).toBe(false);
+	});
+});
+
+describe("harmless (p328)", () => {
+	it("is true for a character who can't stop anyone beside them", () => {
+		expect(harmless({ statuses: new Set(["flatFooted"]) })).toBe(true);
+		expect(harmless({ statuses: new Set(["prone"]) })).toBe(false);
+		expect(harmless({})).toBe(false);
 	});
 });

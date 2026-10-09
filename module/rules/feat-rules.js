@@ -93,9 +93,9 @@ export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session",
 
 /**
  * The keyed changes an `effect` may make, and how several add up: "sum",
- * "max" (the best), "min", "product" (multipliers) or "any" (a switch).
- * `scope` says what reads it; `pending` names the milestone whose code reads
- * it, so until then the sheet shows the rule as a reminder.
+ * "max" (the best), "min", "product" (multipliers), "any" (a switch), "set"
+ * (every value, once) or "last" (one value; the last source's wins).
+ * `scope` says what reads it.
  */
 export const EFFECTS = Object.freeze({
 	// Attacks (module/actions/attack.js), alongside the ammunition's own effects.
@@ -118,12 +118,12 @@ export const EFFECTS = Object.freeze({
 	deviationTwice: { scope: "attack", merge: "any" },
 	reduceDcBonus: { scope: "attack", merge: "sum" },
 	saveDcBonus: { scope: "attack", merge: "sum" },
-	baseDamage: { scope: "attack", merge: "set" },
+	baseDamage: { scope: "attack", merge: "last" },
 	// Qualities the weapon gains, written as a stat block does: "AP (2)", "TKD", "FIN".
 	addQualities: { scope: "attack", merge: "set" },
 	halveDodge: { scope: "attack", merge: "any" },
 	// Damage of its own with every hit, such as Menacing Stance's 2 stress: {formula, types}.
-	followUpDamage: { scope: "attack", merge: "set" },
+	followUpDamage: { scope: "attack", merge: "last" },
 	rangeAdd: { scope: "attack", merge: "sum" },
 	noImprovisedPenalty: { scope: "attack", merge: "any" },
 	freeConvert: { scope: "attack", merge: "any" },
@@ -144,7 +144,7 @@ export const EFFECTS = Object.freeze({
 	damagePerDie: { scope: "attack", merge: "sum" },
 	// Unarmed damage in place of 1d4 (Martial Arts' 1d6, p188), damage types in place of the weapon's (Atemi's subdual,
 	// p190), and a multiplier on the damage (Turning Punch's triple, p187).
-	unarmedDamage: { scope: "attack", merge: "set" },
+	unarmedDamage: { scope: "attack", merge: "last" },
 	damageTypes: { scope: "attack", merge: "set" },
 	damageScale: { scope: "attack", merge: "product" },
 	// Initiative (module/actions/initiative.js): roll twice and keep the better.
@@ -626,6 +626,7 @@ function mergeEffect(effects, key, value) {
 		case "min": effects[key] = Math.min(current ?? Infinity, Number(value) || 0); break;
 		case "any": effects[key] = Boolean(current) || Boolean(value ?? true); break;
 		case "set": effects[key] = [...new Set([...(current ?? []), ...(Array.isArray(value) ? value : [value])])]; break;
+		case "last": effects[key] = value; break;
 		default: effects[key] = (current ?? 0) + (Number(value) || 0);
 	}
 }
@@ -706,17 +707,24 @@ export function perDieDamage(formula, change) {
 export const trickGroup = (kind) => (kind === "unarmed" ? "unarmed" : kind === "melee" ? "melee" : "ranged");
 
 /**
+ * The attack actions a trick goes with.
+ * @param {object} trick
+ * @returns {string[]}
+ */
+export const trickActionsOf = (trick) => trick.actions ?? ["standardAttack"];
+
+/**
  * The tricks a character's rules offer for an attack: those of the weapon's group that go with the action.
  * @param {object[]} rules
  * @param {object} attack
  * @param {string} attack.kind
- * @param {string} [attack.action]
+ * @param {string|null} [attack.action] Null for every action.
  * @returns {object[]}
  */
 export function availableTricks(rules, { kind, action = "standardAttack" }) {
 	const group = trickGroup(kind);
 	return (rules ?? []).filter((rule) => rule.kind === "trick" && (rule.group ?? "unarmed") === group
-		&& (rule.actions ?? ["standardAttack"]).includes(action));
+		&& (action === null || trickActionsOf(rule).includes(action)));
 }
 
 /**

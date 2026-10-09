@@ -73,7 +73,7 @@ function saveRecord(actor, record) {
  * @param {Actor} actor
  * @returns {string}
  */
-const sizeOf = (actor) => actor.system.sizeCategory || actor.system.size || "M";
+export const actorSize = (actor) => actor.system.sizeCategory || actor.system.size || "M";
 
 /**
  * Start a grapple, or make a grapple check in one already going, against the
@@ -92,8 +92,8 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 	if (!target) return warn("spycraft.grapple.noTarget");
 	if (weapon && weapon.system.hands !== 1) return warn("spycraft.grapple.hands");
 	if (distance != null && distance > reach) return warn("spycraft.grapple.notAdjacent", { name: target.token.name });
-	const size = sizeOf(actor);
-	const targetSize = sizeOf(target.actor);
+	const size = actorSize(actor);
+	const targetSize = actorSize(target.actor);
 	if (!canGrapple(size, targetSize)) return warn("spycraft.grapple.tooBig", { name: target.token.name });
 	const record = grappleOf(actor);
 	const theirs = grappleOf(target.actor);

@@ -3,7 +3,8 @@
  * terrified character with nowhere to flee, each behind its world setting.
  */
 import { addStatus } from "../../module/actions/conditions.js";
-import { centerOf, isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
+import { tokenCenter } from "../../module/actions/area.js";
+import { isCornered, lightAtPoint, mapContext, shieldedFrom, wallCover } from "../../module/actions/map-reading.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import { setSetting, tokenOf } from "./helpers.js";
@@ -49,7 +50,7 @@ describe("reading the map", () => {
 		expect(read.terrain).toBe("arctic");
 		expect(read.odds).toBe(2);
 		await canvas.scene.update({ "environment.darknessLevel": 1 });
-		await waitFor(() => lightAtPoint(centerOf(tokenOf(agent))) === "none", { message: "pitch black" });
+		await waitFor(() => lightAtPoint(tokenCenter(tokenOf(agent))) === "none", { message: "pitch black" });
 		expect(mapContext(agent).light).toBe("none");
 	});
 

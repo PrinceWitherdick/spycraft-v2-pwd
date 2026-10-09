@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
-import { SIZE_ORDER } from "../rules/gear-codes.js";
+import { actorSize } from "./grapple.js";
 import { MANEUVERS, maneuverEffects, sizeAllows, sizeModifiers } from "../rules/maneuvers.js";
 import { addStatus } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
@@ -18,12 +18,6 @@ import { actorToken, currentTargets } from "./scene.js";
  */
 
 /**
- * @param {Actor} actor
- * @returns {number} The actor's Size as a step, bigger higher.
- */
-const sizeStep = (actor) => SIZE_ORDER.indexOf(actor.system.sizeCategory || actor.system.size || "M");
-
-/**
  * Start a maneuver against the user's target: check it may be made, count its
  * time, and post its contest.
  * @param {Actor} actor
@@ -35,7 +29,7 @@ export async function startManeuver(actor, key) {
 	const [target] = currentTargets();
 	if (!maneuver || !actor) return null;
 	if (!target) return warn("spycraft.maneuvers.noTarget");
-	if (maneuver.sized && !sizeAllows(sizeStep(actor), sizeStep(target.actor))) return warn("spycraft.maneuvers.tooBig", { name: target.token.name });
+	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	const theirs = combatantOf(target.actor);
 	const round = theirs?.combat?.round ?? 0;
 	if (maneuver.oncePerRound && theirs?.system.maneuvered?.[key] === round && round) {
@@ -43,7 +37,7 @@ export async function startManeuver(actor, key) {
 	}
 	const { takeAction } = await import("./combat-actions.js");
 	await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time);
-	const sizes = maneuver.sized ? sizeModifiers(sizeStep(actor), sizeStep(target.actor)) : { actor: 0, target: 0 };
+	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: actorToken(actor)?.name ?? actor.name };
 	return postContest({
 		kind: "maneuver",

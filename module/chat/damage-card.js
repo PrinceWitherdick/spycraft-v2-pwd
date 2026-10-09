@@ -69,7 +69,7 @@ function renderDamageCard(state) {
 const cardDefaults = () => ({
 	attacker: null, attackerName: "", target: null, targetName: "", weapon: "", formula: "", hits: [], types: ["lethal"],
 	ap: null, against: "ranged", criticalDice: 0, injuryCost: 0, cover: null, calledShot: false, ignoreDr: false, drMultiplier: 1, perDie: 1,
-	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, saveDcBonus: 0, reduceDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
+	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, saveDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
 });
 
 /**

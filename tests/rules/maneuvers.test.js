@@ -23,9 +23,10 @@ describe("maneuvers (p356–363)", () => {
 	});
 
 	it("give the bigger character +4 a Size category, and refuse targets 2 or more bigger", () => {
-		expect(sizeModifiers(4, 3)).toEqual({ actor: 4, target: 0 });
-		expect(sizeModifiers(3, 4)).toEqual({ actor: 0, target: 4 });
-		expect(sizeAllows(3, 4)).toBe(true);
-		expect(sizeAllows(3, 5)).toBe(false);
+		expect(sizeModifiers("M", "S")).toEqual({ actor: 4, target: 0 });
+		expect(sizeModifiers("S", "M")).toEqual({ actor: 0, target: 4 });
+		expect(sizeModifiers("M", "M")).toEqual({ actor: 0, target: 0 });
+		expect(sizeAllows("S", "M")).toBe(true);
+		expect(sizeAllows("S", "L")).toBe(false);
 	});
 });

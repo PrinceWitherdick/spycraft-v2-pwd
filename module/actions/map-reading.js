@@ -1,8 +1,12 @@
 import { t } from "../i18n.js";
-import { HARMLESS_STATUSES } from "../rules/movement.js";
+import { harmless } from "../rules/movement.js";
 import { TERRAINS } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { safeSetting } from "../settings.js";
+import { tokenCenter, tokenSquares } from "./area.js";
+import { currentStance } from "./feat-rules.js";
+import { actorToken } from "./scene.js";
 
 /**
  * Reading the map (M22): cover from walls, blasts that walls stop, the
@@ -24,13 +28,7 @@ const settingKey = (feature) => `mapReading${feature[0].toUpperCase()}${feature.
  * @param {string} feature One of MAP_FEATURES.
  * @returns {boolean}
  */
-export function readsMap(feature) {
-	try {
-		return Boolean(game.settings.get(SYSTEM_ID, settingKey(feature)));
-	} catch {
-		return false;
-	}
-}
+export const readsMap = (feature) => Boolean(safeSetting(settingKey(feature), false));
 
 /**
  * A token's document, whether given the placeable or the document.
@@ -38,17 +36,6 @@ export function readsMap(feature) {
  * @returns {TokenDocument}
  */
 const docOf = (token) => token?.document ?? token;
-
-/**
- * The centre of a token's footprint, in pixels.
- * @param {Token|TokenDocument} token
- * @returns {{x: number, y: number}}
- */
-export function centerOf(token) {
-	const doc = docOf(token);
-	const size = doc.parent?.grid?.size ?? canvas.grid.size;
-	return { x: doc.x + (doc.width * size) / 2, y: doc.y + (doc.height * size) / 2 };
-}
 
 /**
  * The four corners of a token's footprint, just inside it.
@@ -98,7 +85,7 @@ export function wallCover(from, to) {
  */
 export function shieldedFrom(origin, token) {
 	if (!readsMap("blastWalls") || !origin) return false;
-	return walled(origin, centerOf(token), "move");
+	return walled(origin, tokenCenter(token), "move");
 }
 
 /**
@@ -149,7 +136,7 @@ export function lightAtPoint(point) {
  */
 function tokenFor(actor) {
 	if (!canvas.ready || !actor) return null;
-	return actor.token?.object ?? canvas.tokens.placeables.find((token) => token.actor === actor) ?? null;
+	return actorToken(actor)?.object ?? null;
 }
 
 /**
@@ -162,7 +149,7 @@ export function mapContext(actor) {
 	const token = tokenFor(actor);
 	if (!token) return {};
 	const context = {};
-	const center = centerOf(token);
+	const center = tokenCenter(token);
 	if (readsMap("terrain")) {
 		const terrain = terrainAtPoint(canvas.scene, center);
 		if (terrain) context.terrain = terrain;
@@ -182,7 +169,7 @@ export function mapContext(actor) {
 export function lightDefense(attacker, target) {
 	if (!readsMap("light") || !target || !canvas.ready) return 0;
 	const lowLight = Boolean(attacker?.system?.traits?.includes?.("lowLightVision"));
-	return lightFor(lightAtPoint(centerOf(target)), lowLight).defense;
+	return lightFor(lightAtPoint(tokenCenter(target)), lowLight).defense;
 }
 
 /**
@@ -195,11 +182,11 @@ export function lightCheck(actor) {
 	const token = tokenFor(actor);
 	if (!token) return 0;
 	const lowLight = Boolean(actor.system?.traits?.includes?.("lowLightVision"));
-	return lightFor(lightAtPoint(centerOf(token)), lowLight).check;
+	return lightFor(lightAtPoint(tokenCenter(token)), lowLight).check;
 }
 
 /** Whether a token is able to fight: not dead, helpless, unconscious or the like. */
-const able = (token) => token.actor && !HARMLESS_STATUSES.some((status) => token.actor.statuses.has(status));
+const able = (token) => Boolean(token.actor) && !harmless(token.actor);
 
 /**
  * A token's side's numerical advantage on its scene: able allies for each able opponent (p174).
@@ -217,21 +204,6 @@ export function oddsFor(token) {
 }
 
 /**
- * The squares a token's footprint fills, as grid offsets.
- * @param {TokenDocument} doc
- * @param {{x: number, y: number}} [at] Its top-left corner, if not where it stands.
- * @returns {{i: number, j: number}[]}
- */
-function squaresOf(doc, at = doc) {
-	const size = doc.parent.grid.size;
-	const left = Math.round(at.x / size);
-	const top = Math.round(at.y / size);
-	const squares = [];
-	for (let i = 0; i < Math.max(1, Math.round(doc.width)); i++) for (let j = 0; j < Math.max(1, Math.round(doc.height)); j++) squares.push({ i: left + i, j: top + j });
-	return squares;
-}
-
-/**
  * Whether a terrified character is cornered (p344): every square around them is walled off or taken.
  * @param {Actor} actor
  * @returns {boolean}
@@ -243,14 +215,13 @@ export function isCornered(actor) {
 	const doc = token.document;
 	const size = canvas.grid.size;
 	const taken = new Set(canvas.tokens.placeables.filter((other) => other !== token && able(other))
-		.flatMap((other) => squaresOf(other.document)).map(({ i, j }) => `${i},${j}`));
-	const from = centerOf(doc);
+		.flatMap((other) => tokenSquares(other.document)).map(({ x, y }) => `${x},${y}`));
+	const from = tokenCenter(doc);
 	const open = [];
 	for (const [di, dj] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
 		const at = { x: doc.x + di * size * doc.width, y: doc.y + dj * size * doc.height };
-		const squares = squaresOf(doc, at);
-		const center = { x: at.x + (doc.width * size) / 2, y: at.y + (doc.height * size) / 2 };
-		open.push(!squares.some(({ i, j }) => taken.has(`${i},${j}`)) && !walled(from, center, "move"));
+		const squares = tokenSquares(doc, at);
+		open.push(!squares.some(({ x, y }) => taken.has(`${x},${y}`)) && !walled(from, tokenCenter(doc, at), "move"));
 	}
 	return cornered(open);
 }
@@ -266,10 +237,10 @@ function onPreMoveToken(doc, movement) {
 	if (game.user.isGM || !readsMap("occupancy") || !doc.parent?.grid || doc.parent.grid.type !== CONST.GRID_TYPES.SQUARE) return;
 	const end = movement.destination ?? movement.pending?.waypoints?.at(-1);
 	if (!end) return;
-	const mine = new Set(squaresOf(doc, end).map(({ i, j }) => `${i},${j}`));
-	const stance = (doc.actor?.system.rules ?? []).find((rule) => rule.kind === "stance" && rule.ref === doc.actor.system.stance)?.key;
-	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !HARMLESS_STATUSES.some((status) => other.actor.statuses.has(status))
-		&& squaresOf(other).some(({ i, j }) => mine.has(`${i},${j}`))
+	const mine = new Set(tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`));
+	const stance = currentStance(doc.actor)?.key;
+	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !harmless(other.actor)
+		&& tokenSquares(other).some(({ x, y }) => mine.has(`${x},${y}`))
 		&& !(stance === "closedStance" && other.disposition !== doc.disposition));
 	if (!blocker) return;
 	ui.notifications.warn(t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name }));

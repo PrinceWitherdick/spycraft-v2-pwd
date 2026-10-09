@@ -77,12 +77,13 @@ export const toSquares = (scene, point) => ({ x: point.x / scene.grid.size, y: p
 /**
  * The squares a token covers, at least 1.
  * @param {TokenDocument} token
+ * @param {{x: number, y: number}} [at] Its top-left corner, if not where it stands.
  * @returns {{x: number, y: number}[]}
  */
-export function tokenSquares(token) {
+export function tokenSquares(token, at = token) {
 	const size = token.parent.grid.size;
-	const x = Math.round(token.x / size);
-	const y = Math.round(token.y / size);
+	const x = Math.round(at.x / size);
+	const y = Math.round(at.y / size);
 	const squares = [];
 	for (let i = 0; i < Math.max(1, Math.ceil(token.width)); i++) {
 		for (let j = 0; j < Math.max(1, Math.ceil(token.height)); j++) squares.push({ x: x + i, y: y + j });
@@ -92,12 +93,14 @@ export function tokenSquares(token) {
 
 /**
  * The centre of a token in pixels.
- * @param {TokenDocument} token
+ * @param {Token|TokenDocument} token
+ * @param {{x: number, y: number}} [at] Its top-left corner, if not where it stands.
  * @returns {{x: number, y: number}}
  */
-export function tokenCenter(token) {
-	const size = token.parent.grid.size;
-	return { x: token.x + (token.width * size) / 2, y: token.y + (token.height * size) / 2 };
+export function tokenCenter(token, at = token.document ?? token) {
+	const doc = token.document ?? token;
+	const size = doc.parent.grid.size;
+	return { x: at.x + (doc.width * size) / 2, y: at.y + (doc.height * size) / 2 };
 }
 
 /**

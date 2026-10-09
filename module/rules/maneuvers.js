@@ -1,3 +1,5 @@
+import { sizeSteps } from "./grapple.js";
+
 /**
  * Combat maneuvers settled by opposed checks (p356–363): Bull Rush, Feint,
  * Taunt, Threaten, Tire and Trip. Each names the acting character's check
@@ -114,20 +116,20 @@ export function maneuverEffects(key, { actorWon, critical }) {
 /**
  * The Size modifiers a sized maneuver gives each side: +4 per category to the
  * bigger (p356, p363).
- * @param {number} actorSteps   The actor's Size as a step (bigger is higher).
- * @param {number} targetSteps
+ * @param {string} actorSize The actor's Size letter.
+ * @param {string} targetSize
  * @returns {{actor: number, target: number}}
  */
-export function sizeModifiers(actorSteps, targetSteps) {
-	const difference = actorSteps - targetSteps;
+export function sizeModifiers(actorSize, targetSize) {
+	const difference = sizeSteps(targetSize, actorSize);
 	return { actor: Math.max(0, difference) * SIZE_STEP, target: Math.max(0, -difference) * SIZE_STEP };
 }
 
 /**
  * Whether a character may be the target of a sized maneuver: no more than 1
  * Size category bigger (p356, p363).
- * @param {number} actorSteps
- * @param {number} targetSteps
+ * @param {string} actorSize
+ * @param {string} targetSize
  * @returns {boolean}
  */
-export const sizeAllows = (actorSteps, targetSteps) => targetSteps - actorSteps <= 1;
+export const sizeAllows = (actorSize, targetSize) => sizeSteps(actorSize, targetSize) <= 1;

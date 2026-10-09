@@ -66,7 +66,7 @@ import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../rules/initiati
 import { ALL_THUMBS_ERROR, COMMAND_ERROR, visionRangePenalty } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
 import { WEAPON_CATEGORIES, attackBasics } from "../rules/weapons.js";
-import { SIZE_ORDER } from "../rules/grapple.js";
+import { sizeSteps } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendRollerDice } from "./action-dice.js";
 import { animateAttack, animateHits } from "./animations.js";
@@ -80,7 +80,7 @@ import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock } from "../rules/conditions.js";
 import { addStatus, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
-import { grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
+import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
 import { registerContests } from "./contest.js";
 import { interruptsStandOff, offerStandOff, registerStandOffs } from "./stand-off.js";
@@ -88,7 +88,7 @@ import { ZONE_FLAG, feetTo, newZone, pickSquare, registerSuppression, squareOccu
 import { combatantOf, firstUntrainedUse } from "./initiative.js";
 import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-actions.js";
 import { actorRules, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
-import { perDieDamage, trickGroup } from "../rules/feat-rules.js";
+import { availableTricks, perDieDamage, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
@@ -268,9 +268,7 @@ async function adjustFire(message) {
 	const observer = canvas.tokens?.controlled.find((token) => token.actor && token.actor !== attacker)?.actor ?? null;
 	if (!attacker || !target) return warn("spycraft.damage.noTargets");
 	if (!observer) return warn("spycraft.attack.adjustNoObserver");
-	const count = game.messages.size;
-	await rollQuickCheck(observer, { skill: "tactics", attribute: "int", dc: ADJUST_FIRE_DC, reason: t("spycraft.attack.adjustFire") });
-	const card = game.messages.contents.slice(count).find((entry) => cardState(entry)?.actor === observer.uuid);
+	const card = await rollQuickCheck(observer, { skill: "tactics", attribute: "int", dc: ADJUST_FIRE_DC, reason: t("spycraft.attack.adjustFire") });
 	if (!card || cardOutcome(cardState(card)).success !== true) return;
 	const adjusted = attacker.getFlag(SYSTEM_ID, "adjustFire");
 	const next = adjusted?.target === target ? (adjusted.count ?? 0) + 1 : 1;
@@ -429,11 +427,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const loaded = ammo ? ammo.loaded : Infinity;
 	// What the weapon is, for feats and abilities that change the dialog's choices before it opens.
 	const weaponContext = {
-		kind, category, sub: system?.subCategory ?? "", proficiency: WEAPON_CATEGORIES[category]?.proficiency ?? "", name: weapon?.name ?? "", hands: system?.hands ?? 0, qualities: qualityList.map((quality) => quality.code),
-		readied: Boolean(weapon) || kind === "unarmed",
-		ranged: kind !== "melee" && kind !== "unarmed", melee: kind === "melee" || kind === "unarmed", improvised: undefined
+		...weaponDescriptor({ category, subCategory: system?.subCategory, hands: system?.hands, qualityList }, weapon?.name ?? ""),
+		readied: Boolean(weapon) || kind === "unarmed", improvised: undefined
 	};
-	const earlyEffects = (action) => rollRules(actor, "attack", { ...rollerContext(actor), weapon: weaponContext, action }, { scope: "attack" }).effects;
+	const roller = rollerContext(actor);
+	const earlyEffects = (action) => rollRules(actor, "attack", { ...roller, weapon: weaponContext, action }, { scope: "attack" }).effects;
 	// Rock and Roll! makes each volley 2 shots, so the shots left reach further (p184).
 	const autofireScale = earlyEffects("autofire").shotScale ?? 1;
 	const strafeScale = earlyEffects("strafe").shotScale ?? 1;
@@ -448,7 +446,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// A self-guided weapon must lock on first and can't take on anything smaller than Large (p302).
 	const guidance = weapon ? selfGuidance(qualityList) : null;
-	if (guidance && target && SIZE_ORDER.indexOf(target.actor.system.sizeCategory || target.actor.system.size || "M") < SIZE_ORDER.indexOf(SELF_GUIDED_MIN_SIZE)) {
+	if (guidance && target && sizeSteps(SELF_GUIDED_MIN_SIZE, actorSize(target.actor)) < 0) {
 		warn("spycraft.attack.selfGuidedTooSmall", { name: target.token.name });
 		if (!game.user.isGM) return null;
 	}
@@ -471,15 +469,16 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (action === "grapple") return !weapon || system.hands === 1;
 		return true;
 	});
+	const standardEffects = earlyEffects("standardAttack");
 	const tricks = ATTACK_TRICKS.filter((trick) => {
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
-		if (trick === "burst") return (modes.includes("B") || Boolean(earlyEffects("standardAttack").burstMode)) && loaded >= shotsUsed({ trick });
-		if (trick === "bounce") return kind === "hurled" || Boolean(earlyEffects("standardAttack").bounceMode);
+		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick });
+		if (trick === "bounce") return kind === "hurled" || Boolean(standardEffects.bounceMode);
 		return true;
 	});
 	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178).
-	const featTricks = actorRules(actor).filter((rule) => rule.kind === "trick" && (rule.group ?? "unarmed") === trickGroup(kind));
-	const trickActions = [...new Set(["standardAttack", ...featTricks.flatMap((rule) => rule.actions ?? ["standardAttack"])])].join(" ");
+	const featTricks = availableTricks(actorRules(actor), { kind, action: null });
+	const trickActions = [...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
 	const strength = actor.system.attributes.str.value;
 	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
 	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
@@ -498,7 +497,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
 	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	const attackContext = {
-		...rollerContext(actor), weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
+		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
 		target: target ? { ...targetContext(target.actor), flanked: flanks } : undefined
 	};
 	const offeredRules = new Map([...rollRules(actor, "attack", attackContext, { scope: "attack" }).offered, ...rollRules(actor, "damage", attackContext).offered]
@@ -508,6 +507,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const tradeoffs = actorRules(actor).filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false)
 		.map((rule, index) => ({ index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.max, rule }));
 
+	// Adjusted fire's morale on this target so far (p302).
+	const adjustedMorale = indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0;
 	const form = await formDialog("attack", {
 		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341).
 		sneak: target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0,
@@ -540,7 +541,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		selfGuided: Boolean(guidance),
 		lockedOn: Boolean(lock),
 		// Adjusted fire's morale on this target so far (p302).
-		adjusted: indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0,
+		adjusted: adjustedMorale,
 		indirectOnly,
 		indirectUntrained: Boolean(outOfSight && !outOfSight.trained),
 		ammoLine: ammo ? t("spycraft.attack.ammoLoaded", { loaded: ammo.loaded, capacity: ammo.capacity, code: ammo.code }) : "",
@@ -597,7 +598,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
 	const limited = attackBlock(actor.system.conditionEffects, action, { cornered });
 	if (limited) return warn(`spycraft.combat.${limited}`, { name: actor.name });
-	const featTrick = featTricks.find((rule) => rule.key === form.trick && (rule.actions ?? ["standardAttack"]).includes(action)) ?? null;
+	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
 	const feet = num(form.distance);
@@ -758,7 +759,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
 			guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (guidance && !lockCheck && !lock ? LOCK_ON_PENALTY : 0),
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
-			morale: num(form.morale) + (indirect ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0),
+			morale: num(form.morale) + (indirect ? adjustedMorale : 0),
 			// A forte with the weapon's proficiency: +1 with every attack using it (p30).
 			forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
 			feats: attackRules.modifiers,
@@ -783,6 +784,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const coverStep = num(form.cover);
 	const cover = indirect ? 0 : COVER[coverStep > 0 && coverStep < 4 ? Math.max(0, coverStep - (effects.coverStep ?? 0)) : coverStep]?.defense ?? 0;
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
+	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
+	const targetRules = new Map();
+	const defenseRules = (actorTarget) => targetRules.get(actorTarget) ?? targetRules.set(actorTarget,
+		rollRules(actorTarget, "defense", { ...rollerContext(actorTarget), weapon: { ...weaponContext, ranged }, band, action, trick })).get(actorTarget);
 	/**
 	 * A target's Defense against this attack: what the attacker can and can't see, smoke between them, and an
 	 * Anticipate's dodge bonus while the target isn't vulnerable (p343–344, p353, p356).
@@ -801,9 +806,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			+ lightDefense(actor, actorToken(actorTarget))
 			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 			+ campaignDefense(actorTarget, { ranged })
-			// The target's feats and abilities that certainly apply against this attack (module/actions/feat-rules.js).
-			+ rollRules(actorTarget, "defense", { ...rollerContext(actorTarget), weapon: { ...weaponContext, ranged }, band, action, trick })
-				.modifiers.reduce((sum, modifier) => sum + (Number(modifier.value) || 0), 0);
+			// The target's feats and abilities (module/actions/feat-rules.js).
+			+ defenseRules(actorTarget).modifiers.reduce((sum, modifier) => sum + (Number(modifier.value) || 0), 0);
 	};
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
@@ -817,8 +821,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const villain = actorTarget?.system.criticalDefense ?? { threat: 0, criticalCost: 0 };
 		const vehicle = actorTarget?.type === "vehicle";
 		const heavyArmor = vehicle ? qualityValue(actorTarget.system.qualityList ?? [], "HAR") ?? 0 : 0;
-		const cut = actorTarget ? anticipatedBy(actorTarget, actor).threatCut
-			+ rollRules(actorTarget, "defense", { ...rollerContext(actorTarget), weapon: { ...weaponContext, ranged }, band, action, trick }).threat : 0;
+		const cut = actorTarget ? anticipatedBy(actorTarget, actor).threatCut + defenseRules(actorTarget).threat : 0;
 		return {
 			threat: anticipatedThreat(Math.min(BASE_THREAT, assembled.threat + villain.threat), cut),
 			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null }) + heavyArmor + villain.criticalCost),
@@ -1085,7 +1088,7 @@ function damageFor(actor, {
 	let spec = weapon ? parseDamage(profile.damage ?? system.damage) : { formula: "", types: [], ap: null, min: null };
 	// Shot loses a die per range increment after the second (p323).
 	// A feat may deal its own damage in place of the weapon's standard damage, such as Style Over Caliber's (p185).
-	if (weapon && effects.baseDamage?.length) spec = { ...spec, formula: effects.baseDamage.at(-1) };
+	if (weapon && effects.baseDamage) spec = { ...spec, formula: effects.baseDamage };
 	let formula = effects.shot ? shotDamage(spec.formula, increments) : spec.formula;
 	// A trick that changes each die, such as Double Jab's 2 less (p186).
 	if (effects.damagePerDie) formula = perDieDamage(formula, effects.damagePerDie);
@@ -1093,8 +1096,8 @@ function damageFor(actor, {
 	// Unarmed attacks, and knuckles that add their damage to them (p331, p303).
 	if (!weapon || has("NKL")) {
 		// Martial Arts and Master's Art deal more with bare hands (p188–189), and a trick may deal its own instead (Atemi, p190).
-		const trained = effects.unarmedDamage?.length && proficientUnarmed ? { formula: effects.unarmedDamage.at(-1), type: "lethal" } : unarmedDamage(proficientUnarmed);
-		const unarmed = !weapon && effects.baseDamage?.length ? { ...trained, formula: effects.baseDamage.at(-1) } : trained;
+		const trained = effects.unarmedDamage && proficientUnarmed ? { formula: effects.unarmedDamage, type: "lethal" } : unarmedDamage(proficientUnarmed);
+		const unarmed = !weapon && effects.baseDamage ? { ...trained, formula: effects.baseDamage } : trained;
 		formula = weapon && spec.formula ? `${unarmed.formula} + ${spec.formula.replace(/^\+\s*/, "")}` : unarmed.formula;
 		types = weapon && spec.types.some((type) => type !== "lethal") ? spec.types : [unarmed.type];
 		if (!weapon) spec = { ...spec, types };
@@ -1179,7 +1182,7 @@ function damageFor(actor, {
 		followUp: salt ? { formula: salt.stress, types: ["stress"] }
 			: unnerving ? { formula: unnerving, types: ["stress"] }
 				// A feat's damage of its own with each hit (Menacing Stance's stress, Punishing Stance's subdual, p178, p180).
-				: effects.followUpDamage?.length ? effects.followUpDamage.at(-1) : null,
+				: effects.followUpDamage ?? null,
 		trick
 	};
 }
@@ -1275,7 +1278,6 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		keen: damage.keen,
 		subdualDcBonus: damage.subdualDcBonus,
 		saveDcBonus: damage.saveDcBonus ?? 0,
-		reduceDcBonus: damage.reduceDcBonus ?? 0,
 		sneak: damage.sneak,
 		strength: damage.strength,
 		muscle: damage.muscle,

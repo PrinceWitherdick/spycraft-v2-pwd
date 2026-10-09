@@ -29,7 +29,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
 import { shotAmount } from "../rules/hits.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenSquares } from "./area.js";
+import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
@@ -413,14 +413,13 @@ async function airborneSpread(scene) {
 	const tokens = hurtableTokens(scene).filter((token) => token.actor && targetKind(token.actor) !== "item");
 	const size = scene.grid.size;
 	const reach = (SPREAD.feet / scene.grid.distance) * size;
-	const center = (token) => ({ x: token.x + (token.width * size) / 2, y: token.y + (token.height * size) / 2 });
 	for (const carrier of tokens) {
 		const hazards = hazardsOf(carrier.actor);
 		const airborne = hazards.contagions.filter((record) => spreadsBy(record) === "air");
 		if (!airborne.length || !carrier.actor.isOwner) continue;
-		const from = center(carrier);
+		const from = tokenCenter(carrier);
 		const near = tokens.filter((other) => other.actor !== carrier.actor && breathing(other.actor)
-			&& Math.hypot(center(other).x - from.x, center(other).y - from.y) <= reach);
+			&& Math.hypot(tokenCenter(other).x - from.x, tokenCenter(other).y - from.y) <= reach);
 		for (const record of airborne) {
 			const counts = {};
 			for (const other of near) {

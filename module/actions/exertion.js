@@ -1,7 +1,7 @@
 import { t } from "../i18n.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
-import { HARMLESS_STATUSES, adjacencyStop, movementAction } from "../rules/movement.js";
+import { adjacencyStop, harmless, movementAction } from "../rules/movement.js";
 import { combatantOf } from "./initiative.js";
 import { currentStance } from "./feat-rules.js";
 
@@ -181,7 +181,7 @@ function moveLimit(token, combatant, movement, feet) {
 	const path = waypoints.map(square).filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
 	const side = token.disposition;
 	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
-		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !HARMLESS_STATUSES.some((status) => other.actor.statuses.has(status)))
+		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !harmless(other.actor))
 		.map((other) => square(other));
 	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing) });
 	if (pinned) return "adjacent";

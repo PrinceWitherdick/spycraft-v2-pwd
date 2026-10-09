@@ -18,14 +18,14 @@ describe("Unarmed Combat feats (p185–191)", () => {
 
 	it("Martial Arts deals 1d6 at 19–20; Master's Art 2d6 at 17–20 (p188–189)", () => {
 		const martial = rulesOf(["martial-arts"], { choices: { "martial-arts": "wis" }, context: { mod: { wis: 3, str: 1 } } });
-		expect(effectsOf(martial, "attack", { weapon: fist }).unarmedDamage).toEqual(["1d6"]);
+		expect(effectsOf(martial, "attack", { weapon: fist }).unarmedDamage).toBe("1d6");
 		expect(total(martial, "attack", { weapon: fist }, "threat")).toBe(1);
 		// Wisdom takes Strength's place: +3 instead of +1.
 		expect(total(martial, "attack", { weapon: fist })).toBe(2);
 		const master = rulesOf(["martial-arts", "master-s-art"], {
 			choices: { "martial-arts": "wis", "master-s-art": "wis" }, context: { mod: { wis: 3, str: 1 } }
 		});
-		expect(effectsOf(master, "attack", { weapon: fist }).unarmedDamage).toEqual(["2d6"]);
+		expect(effectsOf(master, "attack", { weapon: fist }).unarmedDamage).toBe("2d6");
 		expect(total(master, "attack", { weapon: fist }, "threat")).toBe(3);
 		// Now on top of Strength.
 		expect(total(master, "attack", { weapon: fist })).toBe(3);
@@ -50,7 +50,7 @@ describe("Unarmed Combat feats (p185–191)", () => {
 
 	it("Atemi deals 1d6 subdual in place of unarmed damage (p190)", () => {
 		const effects = effectsOf(rulesOf(["vital-points-basics"]), "attack", { weapon: fist, trick: "atemi" });
-		expect(effects).toMatchObject({ baseDamage: ["1d6"], damageTypes: ["subdual"] });
+		expect(effects).toMatchObject({ baseDamage: "1d6", damageTypes: ["subdual"] });
 	});
 
 	it("Grapple tricks name the standing they need (p186–191)", () => {

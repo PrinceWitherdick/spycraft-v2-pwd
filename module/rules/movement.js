@@ -39,6 +39,13 @@ export function movementAction({ feet, speed, step = 5, fullArmor = false, runSc
 export const HARMLESS_STATUSES = Object.freeze(["bound", "flatFooted", "helpless", "hidden", "invisible", "stunned", "unconscious", "dead"]);
 
 /**
+ * Whether a character has a status that keeps them from stopping anyone (HARMLESS_STATUSES).
+ * @param {{statuses?: Set<string>}} actor
+ * @returns {boolean}
+ */
+export const harmless = (actor) => HARMLESS_STATUSES.some((status) => actor?.statuses?.has(status));
+
+/**
  * Whether two squares touch, edges or corners (p328), on a square grid of
  * whole-square coordinates.
  * @param {{x: number, y: number}} a
