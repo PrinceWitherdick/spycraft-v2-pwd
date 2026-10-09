@@ -1,4 +1,5 @@
 import { postCheckCard } from "../chat/check-card.js";
+import { doublesDice } from "../rules/classes.js";
 import { SAVES } from "../config.js";
 import { saveTitle, t } from "../i18n.js";
 import { PLAIN_CHECK } from "../rules/check-card.js";
@@ -6,6 +7,7 @@ import { COVER } from "../rules/combat.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, underwaterOf } from "./check.js";
+import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 
 /**
  * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
@@ -50,11 +52,14 @@ export function saveParts(actor, key) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSave(actor, key, {
-	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = []
+	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set()
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
+	// Feats' and abilities' rules: those a dialog asked about apply when ticked; otherwise only the certain ones.
+	const featRules = rollRules(actor, "save", saveContext(actor, key, { against, consequence, resists }), { ticked });
 	const stacked = stackModifiers([
 		...saveParts(actor, key),
+		...featRules.modifiers,
 		// Underwater, Reflex saves take the Athletics-based penalty (p351).
 		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
 		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
@@ -63,13 +68,17 @@ export async function rollSave(actor, key, {
 		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
 	]);
 	const roll = await new Roll("1d20").evaluate();
+	const ruleUses = await spendRuleUses(actor, featRules.applied);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		attribute: SAVES[key],
+		...(ruleUses.length ? { ruleUses } : {}),
 		natural: roll.total,
 		bonus: stacked.total,
 		modifiers: stacked.modifiers,
 		...PLAIN_CHECK,
+		// Shoot First doubles save boosts in a combat's first round (p71).
+		...(doublesDice(actor.system.doubledDice, { firstRound: firstRound() }) ? { perDie: 2 } : {}),
 		dc,
 		save: { key, reason: reason || request?.reason || "", against, consequence, applied: false },
 		// A save carries the request's reason in save.reason.
@@ -101,7 +110,9 @@ export async function flatSave(actor, key, dc, bonus = 0) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function promptSave(actor, key, { request } = {}) {
+	const featToggles = ruleToggles(actor, rollRules(actor, "save", saveContext(actor, key)).offered);
 	const form = await formDialog("save", {
+		featToggles,
 		request: requestNote(request),
 		reflex: key === "reflex",
 		coverOptions: coverOptions(),
@@ -118,6 +129,19 @@ export async function promptSave(actor, key, { request } = {}) {
 		cover: num(form.cover),
 		modifiers: { discretionary: requestDiscretionary(form, request), unnamed: num(form.unnamed) },
 		resists: form.resists ? [form.resists] : [],
-		request
+		request,
+		ticked: tickedRules(form, featToggles)
 	});
+}
+
+/**
+ * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action).
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {object} [options]
+ * @returns {object}
+ */
+function saveContext(actor, key, { against = "", consequence = null, resists = [] } = {}) {
+	const reasons = [against, consequence?.type, consequence?.condition, ...(resists ?? [])].filter(Boolean);
+	return { ...rollerContext(actor), save: key, against: reasons };
 }

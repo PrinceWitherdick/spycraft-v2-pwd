@@ -9,7 +9,46 @@
 		"source": "Spycraft 2.0 Rulebook p200",
 		"tree": "basicSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "sleightOfHand",
+				"value": 2
+			},
+			{
+				"type": "insight",
+				"key": "streetwise",
+				"value": 2
+			},
+			{
+				"type": "threat",
+				"key": "sleightOfHand",
+				"value": 1
+			},
+			{
+				"type": "threat",
+				"key": "streetwise",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "knowledge",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"topic": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				},
+				"text": "A Knowledge check about Sleight of Hand or Streetwise"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "94c3c89bfe4e2fed",

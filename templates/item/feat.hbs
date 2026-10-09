@@ -18,7 +18,29 @@
 		{{#each requirements}}<li class="spycraft-requirement spycraft-requirement--{{status}}" data-tooltip="{{tooltip}}">{{text}}</li>{{/each}}
 	</ul>
 	{{/if}}
+	{{#if featRules.length}}
+	<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">{{localize "spycraft.featRules.sheetHeading"}}</h3>
+	<ul class="spycraft-feat-rules">
+		{{#each featRules}}<li>{{this}}</li>{{/each}}
+	</ul>
+	{{/if}}
 	{{#if owned}}
+	{{#if choiceOptions.length}}
+	<div class="form-group">
+		<label for="{{rootId}}-choice">{{localize "spycraft.featRules.choice"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-choice" name="system.choice">{{selectOptions choiceOptions selected=system.choice blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</div>
+	</div>
+	{{/if}}
+	{{#if system.pickKind}}
+	<div class="form-group">
+		<label for="{{rootId}}-pick">{{pickLabel}}</label>
+		<div class="form-fields">
+			{{#if pickOptions}}<select id="{{rootId}}-pick" name="system.pick">{{selectOptions pickOptions selected=system.pick blank="—" valueAttr="value" labelAttr="label"}}</select>{{else}}<input id="{{rootId}}-pick" type="text" name="system.pick" value="{{system.pick}}" autocomplete="off">{{/if}}
+		</div>
+	</div>
+	{{/if}}
 	<div class="form-group">
 		<label for="{{rootId}}-waived">{{localize "spycraft.feat.waived"}}</label>
 		<div class="form-fields">

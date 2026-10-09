@@ -167,7 +167,7 @@ function attackContext(state, outcome) {
 	const result = resolveAttack({ ...state, bonus: outcome.bonus, defense, cover, boost: outcome.boost });
 	// A Strafe's one result against each target in its chain (p363).
 	const strafed = attack.targets?.length
-		? strafeHits(outcome.result, attack.targets, { gatling: attack.gatling }).map((entry, index) => ({
+		? strafeHits(outcome.result, attack.targets, { gatling: attack.gatling, step: attack.strafeStep ?? undefined }).map((entry, index) => ({
 			hit: entry.hit,
 			hits: entry.hits,
 			line: t(entry.hit ? "spycraft.attack.strafeHit" : "spycraft.attack.strafeMiss", { name: attack.targets[index].name, square: entry.square, dc: entry.dc })
@@ -177,7 +177,7 @@ function attackContext(state, outcome) {
 	const damage = attack.damage;
 	return {
 		action: t(`spycraft.attack.actions.${attack.action}`),
-		trick: attack.trick && attack.trick !== "none" ? t(`spycraft.attack.tricks.${attack.trick}`) : "",
+		trick: attack.trick && attack.trick !== "none" ? attack.trickName ?? t(`spycraft.attack.tricks.${attack.trick}`) : "",
 		volleys: attack.action === "autofire" ? t("spycraft.attack.volleysTag", { count: attack.volleys })
 			: attack.action === "strafe" ? t("spycraft.attack.squaresTag", { count: attack.volleys }) : "",
 		final: attack.finalFrom ? t(`spycraft.attack.finalFrom.${attack.finalFrom}`) : "",
@@ -247,7 +247,7 @@ function renderCheckCard(state) {
 	const modifiers = cardModifiers(state).modifiers.map((modifier) => ({
 		label: modifier.skill
 			? t("spycraft.check.modifiers.synergyFrom", { skill: t(`spycraft.skills.${modifier.skill}`) })
-			: t(`spycraft.check.modifiers.${modifier.label}`),
+			: modifier.name ?? t(`spycraft.check.modifiers.${modifier.label}`),
 		value: signed(modifier.value),
 		type: modifier.type ? t(`spycraft.check.types.${modifier.type}`) : "",
 		applied: modifier.applied
@@ -461,6 +461,11 @@ export async function boost(message, actor, reserve = null) {
 				count: 1, die, bonus: bonus + boostBonus(actor, state) + (state?.interestBoost ?? 0), dramatic, explode, perDie: state?.perDie ?? 1
 			});
 			await showDice(roll, message);
+			if (!goal && !reserve && !state?.attack && roll.dice[0]?.results[0]?.result === 1
+				&& (actor.system.rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "refundOnOne")) {
+				await refundRollerDice(actor, 1);
+				ui.notifications.info(t("spycraft.featRules.dieBack", { name: actor.name }));
+			}
 			return { type: "boost", total: roll.total };
 		}
 	});

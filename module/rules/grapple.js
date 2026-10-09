@@ -182,7 +182,18 @@ export const GRAPPLE_BENEFITS = Object.freeze({
  * @returns {string[]}
  */
 export function availableBenefits(standing) {
-	const met = {
+	const met = benefitNeedsMet(standing);
+	return Object.entries(GRAPPLE_BENEFITS).filter(([, { needs }]) => !needs || met[needs]).map(([key]) => key);
+}
+
+/**
+ * Which of GRAPPLE_BENEFITS' `needs` a winner's standing meets; feats' grapple
+ * tricks name the same needs (module/rules/feat-rules.js).
+ * @param {GrappleStanding} standing
+ * @returns {Record<string, boolean>}
+ */
+export function benefitNeedsMet(standing) {
+	return {
 		selfPinned: standing.selfPinned,
 		selfHeld: standing.selfHeld || standing.selfPinned,
 		opponentHeld: standing.opponentHeld || standing.opponentPinned,
@@ -191,7 +202,6 @@ export function availableBenefits(standing) {
 		holding: standing.holding,
 		allHeld: standing.allHeld ?? (standing.opponentHeld || standing.opponentPinned)
 	};
-	return Object.entries(GRAPPLE_BENEFITS).filter(([, { needs }]) => !needs || met[needs]).map(([key]) => key);
 }
 
 /**

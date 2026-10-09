@@ -6379,3 +6379,42 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	max-height: 20rem;
 	overflow-y: auto;
 }
+
+/* Feats' and class abilities' rules (module/rules/feat-rules.js): the sheet's list and the roll dialog's boxes. */
+
+.spycraft .spycraft-feat-rules {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+	font-size: 0.85rem;
+}
+
+.spycraft .spycraft-feat-toggles {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spycraft .spycraft-feat-toggles__entry {
+	display: flex;
+	align-items: baseline;
+	gap: 0.35rem;
+	flex-wrap: wrap;
+}
+
+.spycraft .spycraft-ability__pick {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+}
+
+.spycraft .spycraft-feat-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0.25rem 0;
+}
+
+.spycraft .spycraft-feat-buttons button.spycraft-active {
+	outline: 2px solid var(--color-border-highlight, currentColor);
+}

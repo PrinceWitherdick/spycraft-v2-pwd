@@ -16,6 +16,8 @@ import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
+import { derivedModifiers, heldFeats, readCell, sourceGrants, sourceRules } from "./feat-rules.js";
+import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
 	NPC_QUALITIES,
@@ -282,6 +284,7 @@ export function npcXp(input) {
  * @property {{skill: string, grade: number, focus?: string}[]} [skilled]
  * @property {EquipmentInput} [equipment]
  * @property {object[]} [grants]              The Talent's and Specialty's grants.
+ * @property {object[]} [featItems]           Its feats' data (id, name, grants, rules, choice, pick), as rule sources.
  * @property {number} [feats=0]
  * @property {boolean} [specialty=false]
  * @property {boolean} [talent=false]
@@ -298,6 +301,25 @@ export function npcXp(input) {
  * @property {number} [failedSaves=0]         A construct's failed Damage saves, as an item's (p449, p226).
  */
 
+/**
+ * An NPC's class ability qualities as rule sources (p448), from the abilities'
+ * written data: the stage the quality names ("Evasion II"), and its Threat
+ * Level standing in for the class level. One without data does nothing.
+ * @param {{choice: string, definition: {name: string, grants?: object[], rules?: object[]}|null}[]} abilities
+ * @param {number} threatLevel
+ * @returns {import("./feat-rules.js").RuleSource[]}
+ */
+export function npcAbilities(abilities, threatLevel) {
+	return abilities.filter((entry) => entry.definition).map(({ choice, definition }) => ({
+		ref: `ability:npc:${abilityKey(choice)}`,
+		name: definition.name,
+		source: "ability",
+		grants: definition.grants ?? [],
+		rules: definition.rules ?? [],
+		options: [],
+		context: { numeral: readAbility(choice).numeral || 1, classLevel: threatLevel, gained: 1, cell: readCell(choice), optionCount: {} }
+	}));
+}
 /**
  * Everything an NPC's sheet and rolls use (p443–454).
  *
@@ -347,8 +369,15 @@ export function deriveNpc(input) {
 	const scores = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes?.[key] ?? defaults[key]]));
 	// Superior and inferior attributes, a Talent and a Specialty are qualities the alternate form lacks.
 	const formScores = disguised ? defaults : scores;
-	const grants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
+	// Feats bring grants and rules as an agent's do (module/rules/feat-rules.js); an alternate form has none.
+	const sources = disguised ? [] : [...heldFeats(input.featItems ?? []), ...npcAbilities(input.classAbilities ?? [], threatLevel)];
+	const featGrants = sourceGrants(sources, { careerLevel: threatLevel });
+	const grants = totalGrants(disguised ? [] : [...(input.grants ?? []), ...featGrants], threatLevel, { scores: formScores });
+	const originGrants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
 	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
+	// Its feats' changes to attribute scores while their circumstances hold (a rage).
+	const raised = derivedModifiers(sourceRules(sources, { careerLevel: threatLevel }), { statuses, marks: input.marks ?? [] });
+	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const lastingLoss = permanentLoss(input.attributeDamage);
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
 		const talent = grants.attributes[key] ?? 0;
@@ -356,14 +385,26 @@ export function deriveNpc(input) {
 		return [key, { value, mod: attributeModifier(value), talent, conditions: temporary[key] }];
 	}));
 	const mod = (key) => attributes[key].mod;
-	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0);
 	const size = sizeModifier(effects.size);
+	// Its feats' rules, their formulas worked out with its numbers; and what they add to derived numbers.
+	const rules = sourceRules(sources, {
+		careerLevel: threatLevel,
+		markValue: input.markValues ?? {},
+		mod: Object.fromEntries(ATTRIBUTES.map((key) => [key, mod(key)])),
+		score: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
+		bab: stats.attack,
+		bdb: stats.defense,
+		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }
+	});
+	const derivedBy = derivedModifiers(rules, { armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [] });
+	const fromRules = (key) => derivedBy[key] ?? 0;
+	const insight = (target) => (grants.insight[target] ?? 0) + (grants.bonus[target] ?? 0) + fromRules(target);
 
 	// Health (p454): a special NPC's table values, or a Damage save for everyone else.
-	const woundShift = (attributes.con.value - NPC_ATTRIBUTE) + grants.wounds;
+	const woundShift = (attributes.con.value - NPC_ATTRIBUTE) + grants.wounds + fromRules("wounds");
 	// A promoted NPC reads its v/wp at the grade its stat block gives the Damage save (p445).
 	const health = special ? gradeHealth(grade(promoted ? "damageSave" : "vitality"), threatLevel) : { vitality: 0, wounds: 0 };
-	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality) : 0;
+	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality + fromRules("vitality")) : 0;
 	const woundsMax = special ? Math.max(1, health.wounds + woundShift) : 0;
 	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
 
@@ -417,7 +458,11 @@ export function deriveNpc(input) {
 	if (animal && effects.trained) checkBonuses.morale = (checkBonuses.morale ?? 0) + effects.trained;
 
 	const resistanceMap = { ...effects.resistances };
-	const speed = Math.max(0, effects.speed + grants.speed);
+	for (const [key, type] of [["stressResistance", "stress"], ["subdualResistance", "subdual"],
+		["coldResistance", "cold"], ["heatResistance", "heat"], ["fallingResistance", "falling"]]) {
+		if (fromRules(key) && resistanceMap[type] !== "all") resistanceMap[type] = (resistanceMap[type] ?? 0) + fromRules(key);
+	}
+	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed"));
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,
@@ -448,10 +493,13 @@ export function deriveNpc(input) {
 		stats,
 		attributes,
 		size: effects.size,
-		defense: defenseParts({ classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense, conditions, size }),
+		defense: defenseParts({ classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size }),
 		attackBonus: { melee: stats.attack + mod("str") + size, ranged: stats.attack + mod("dex") + size },
 		// The damage reduction quality is the NPC's own toughness, not armor (p449); NPCs wear no armor items.
-		combat: combatProfile({ baseAttack: stats.attack, sizeModifier: size, naturalDr: effects.dr, resistances: resistanceMap }),
+		combat: combatProfile({
+			baseAttack: stats.attack, sizeModifier: size, naturalDr: effects.dr, resistances: resistanceMap,
+			dr: { melee: fromRules("drMelee"), ranged: fromRules("drRanged") }
+		}),
 		initiative: initiativeParts({ base: stats.initiative, dexMod: mod("dex"), insight: insight("initiative"), conditions }),
 		saves,
 		// Conditions that hurt saves hurt the Damage save too.
@@ -497,7 +545,11 @@ export function deriveNpc(input) {
 		flightSpeed: effects.flightSpeed,
 		...buildUpTracks({ stress: input.stress, subdual: input.subdual, wis: attributes.wis.value, con: attributes.con.value }),
 		conditionEffects: conditions,
-		origin: { feats: grants.feats, notes: grants.notes },
+		// Sneak attack dice from feats, which the attack dialog starts from (p341).
+		sneakAttack: derivedBy.sneakAttack ?? 0,
+		origin: { feats: originGrants.feats, notes: originGrants.notes },
+		// Its feats' rules, for the rolls (module/actions/feat-rules.js).
+		rules,
 		xp,
 		warnings: npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) })
 	};

@@ -58,8 +58,16 @@ export class ClassModel extends DescribedModel {
 			// theirs by name, ignoring numerals, uses and notes (abilityKey).
 			abilities: new fields.ArrayField(new fields.SchemaField({
 				name: textField(),
-				description: htmlField()
-			}))
+				description: htmlField(),
+				// What the ability does, as data (module/rules/feat-rules.js).
+				grants: grantsField(),
+				rules: rulesField(),
+				options: optionsField(),
+			})),
+			// On an agent: the option chosen each time an ability with options was gained, by ability key.
+			picks: new fields.ArrayField(new fields.SchemaField({ ability: textField(), option: textField() })),
+			// Raised whenever the abilities' data changes, so owned copies take the compendium's again (syncRules).
+			rulesVersion: countField()
 		};
 	}
 
@@ -110,8 +118,25 @@ function grantsField() {
 		value: signedField(1),
 		// Career Levels at which the bonus rises by 1, e.g. "4/8/12/16/20", or "each".
 		levels: textField(),
-		text: textField()
+		text: textField(),
+		// A feat's or class ability's: a formula for the value (module/rules/feat-rules.js resolveValue), and the
+		// option it belongs to, "" for always.
+		formula: textField(),
+		option: textField()
 	}));
+}
+
+/**
+ * A feat's or class ability's rules (module/rules/feat-rules.js): modifiers, effects and notes, each a
+ * plain object the pack tests check (ruleProblems).
+ */
+function rulesField() {
+	return new fields.ArrayField(new fields.ObjectField());
+}
+
+/** The options a feat or class ability offers, such as Armor Basics' armor types: a key and a label. */
+function optionsField() {
+	return new fields.ArrayField(new fields.SchemaField({ key: textField(), label: textField() }));
 }
 
 /**
@@ -162,7 +187,20 @@ export class FeatModel extends DescribedModel {
 			waived: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: the tree the feat choice it fills is limited to, such as a Specialty's "any Style feat";
 			// "" for a free choice. Some campaign qualities open other trees to such choices (p408–410).
-			choiceTree: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...FEAT_TREES] })
+			choiceTree: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...FEAT_TREES] }),
+			// What the feat does, as data (module/rules/feat-rules.js): grants as an origin's, and rules.
+			grants: grantsField(),
+			rules: rulesField(),
+			// Choices the feat offers ("Pick 1 armor type"), and what kind of thing it names, such as a proficiency.
+			options: optionsField(),
+			pickKind: textField(),
+			// May be taken more than once ("Special: You may take this feat…").
+			repeatable: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: the option chosen, and the thing it names.
+			choice: textField(),
+			pick: textField(),
+			// Raised whenever the feat's data changes, so owned copies take the compendium's again (syncRules).
+			rulesVersion: countField()
 		};
 	}
 

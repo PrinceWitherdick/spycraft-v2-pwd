@@ -15,7 +15,6 @@
 	</div>
 
 	{{!-- Fields marked data-show-action / data-show-trick appear only for those choices (attack.js toggleAttackFields). --}}
-	<div class="form-group" data-show-action="standardAttack">
 	<div class="form-group" data-show-action="coupDeGrace">
 		<label for="spycraft-attack-coup">{{localize "spycraft.attack.coupMode"}}</label>
 		<div class="form-fields">
@@ -26,6 +25,7 @@
 		</div>
 	</div>
 
+	<div class="form-group" data-show-action="{{trickActions}}">
 		<label for="spycraft-attack-trick">{{localize "spycraft.attack.trick"}}</label>
 		<div class="form-fields">
 			<select id="spycraft-attack-trick" name="trick">{{selectOptions trickOptions selected="none" valueAttr="value" labelAttr="label"}}</select>
@@ -110,8 +110,19 @@
 		{{#if finesse}}<label data-tooltip="{{localize 'spycraft.weaponQualities.FIN.hint'}}"><input type="checkbox" name="finesse" checked> {{localize "spycraft.weaponQualities.FIN.name"}}</label>{{/if}}
 		{{#if convertible}}<label data-tooltip="{{localize 'spycraft.attack.convertHint'}}"><input type="checkbox" name="convert"> {{localize "spycraft.attack.convert"}}</label>{{/if}}
 		<label data-tooltip="{{localize 'spycraft.attack.improvisedHint'}}"><input type="checkbox" name="improvised"> {{localize "spycraft.attack.improvised"}}</label>
-		<label data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}} <input type="number" name="sneak" value="0" min="0" step="1"></label>
+		<label data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}} <input type="number" name="sneak" value="{{sneak}}" min="0" step="1"></label>
 	</fieldset>
+
+	{{> "spycraft-feat-toggles"}}
+
+	{{#if tradeoffs.length}}
+	<fieldset class="spycraft-feat-toggles">
+		<legend>{{localize "spycraft.featRules.tradeoffs"}}</legend>
+		{{#each tradeoffs}}
+		<label class="spycraft-feat-toggles__entry"><strong>{{name}}</strong>: {{text}} <input type="number" name="tradeoff-{{index}}" min="0" max="{{max}}" step="1" value="0"> <span class="spycraft-muted">(0–{{max}})</span></label>
+		{{/each}}
+	</fieldset>
+	{{/if}}
 
 	<fieldset class="spycraft-check-dialog__modifiers spycraft-attack-dialog__columns">
 		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>

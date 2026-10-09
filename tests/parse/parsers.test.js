@@ -203,6 +203,21 @@ describe("pack documents", () => {
 		expect(doc.system).toMatchObject({ description: "<p>Ours.</p>", prerequisites: "BDB +3, Armor Basics" });
 	});
 
+	it("keeps a feat's and an ability's hand-written rules", () => {
+		const rules = [{ id: "dr", kind: "modifier", roll: "derived", target: "drMelee", value: 1 }];
+		const feat = featDocument({ name: "Armor Basics", tree: "basicCombat", page: 174, prerequisites: "" }, {
+			system: { grants: [{ type: "speed", value: 5 }], rules, options: [{ key: "partial", label: "Partial" }], repeatable: true, rulesVersion: 2 }
+		});
+		expect(feat.system).toMatchObject({ rules, options: [{ key: "partial", label: "Partial" }], repeatable: true, rulesVersion: 2 });
+		const cls = {
+			name: "Invented", tier: "base", page: 32, abbreviation: "Inv", vitalityDie: 10, skillPoints: 6, proficiencies: 4,
+			classSkills: [], coreAbility: "", prerequisites: "", rows: [], abilities: [{ name: "Go Now" }]
+		};
+		const doc = classDocument(cls, { system: { rulesVersion: 3, abilities: [{ name: "Go Now", description: "<p>Kept.</p>", rules }] } });
+		expect(doc.system.abilities).toEqual([{ name: "Go Now", description: "<p>Kept.</p>", rules }]);
+		expect(doc.system.rulesVersion).toBe(3);
+	});
+
 	it("matches class ability descriptions by key, whatever the punctuation", () => {
 		const cls = {
 			name: "Invented", tier: "base", page: 32, abbreviation: "Inv", vitalityDie: 10, skillPoints: 6, proficiencies: 4,

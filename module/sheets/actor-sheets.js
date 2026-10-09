@@ -63,6 +63,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-quality-tags": "actor/quality-tags.hbs",
 	// What a GC's roll request fixes, on the check, Knowledge and save dialogs.
 	"spycraft-request-note": "dialogs/request-note.hbs",
+	// Feats' and class abilities' rules a roll dialog asks about (module/actions/feat-rules.js).
+	"spycraft-feat-toggles": "dialogs/feat-toggles.hbs",
 	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.
 	"spycraft-strategy-card": "apps/conflict/strategy-card.hbs",
 	"spycraft-strategy-back": "apps/conflict/card-back.hbs",

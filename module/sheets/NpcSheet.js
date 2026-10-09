@@ -1,3 +1,4 @@
+import { enterStance, leaveStance, useFeatAction, usesLeftFor } from "../actions/feat-rules.js";
 import { playerAgents } from "../actions/action-dice.js";
 import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
@@ -132,6 +133,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
+			featStance: NpcSheet.#onFeatStance,
+			featAction: NpcSheet.#onFeatAction,
 			question: NpcSheet.#onQuestion,
 			rollPresence: NpcSheet.#onRollPresence,
 			captivate: NpcSheet.#onCaptivate,
@@ -303,7 +306,14 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			})] : []),
 			...(game.user.isGM && system.category !== "special" && !system.promoted
 				? [button("promote", t("spycraft.npc.play.promote"), "fa-solid fa-arrow-up", { hint: t("spycraft.npc.play.promoteHint") })] : []),
-			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") })
+			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") }),
+			// Its feats' stances and actions (module/actions/feat-rules.js).
+			...(system.rules ?? []).filter((rule) => rule.kind === "stance").map((rule) => button("featStance", rule.text, "fa-solid fa-person-rays", {
+				ref: rule.ref, hint: `${rule.name}${system.stance === rule.ref ? ` · ${t("spycraft.featRules.inStance", { stance: rule.text })}` : ""}`
+			})),
+			...(system.rules ?? []).filter((rule) => rule.kind === "action").map((rule) => button("featAction", rule.text, "fa-solid fa-bolt", {
+				ref: rule.ref, hint: rule.name, disabled: !owner || (rule.uses ? usesLeftFor(actor)(rule) <= 0 : false)
+			}))
 		];
 		const party = playerAgents();
 		const agents = [{ value: "", label: t("spycraft.npc.play.nobody") }, ...party.map((agent) => ({ value: agent.id, label: agent.name }))];
@@ -586,6 +596,18 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onImportStatBlock() {
 		await importStatBlock(this.actor);
+	}
+
+	/** Enter a feat's stance, or leave it (p178). */
+	static async #onFeatStance(_event, target) {
+		const ref = target.dataset.ref;
+		if (this.actor.system.stance === ref) await leaveStance(this.actor);
+		else await enterStance(this.actor, ref);
+	}
+
+	/** Take a feat's action. */
+	static async #onFeatAction(_event, target) {
+		await useFeatAction(this.actor, target.dataset.ref);
 	}
 
 	/** Question the NPC for what it knows of its masters (p461–462). */

@@ -60,3 +60,43 @@ export function describeGrant(grant, careerLevel) {
 	if (config.limit && grant.text) text = t("spycraft.grants.limited", { text, limit: grant.text });
 	return rises ? `${text} (${rises})` : text;
 }
+
+/**
+ * A feat's or class ability's rule in words (module/rules/feat-rules.js):
+ * its own text when it has one, else what it changes and when.
+ * @param {object} rule
+ * @returns {string}
+ */
+export function describeRule(rule) {
+	const when = Object.entries(rule.when ?? {}).map(([key, value]) => `${t(`spycraft.featRules.when.${key}`)}: ${whenValue(value)}`).join("; ");
+	let text;
+	switch (rule.kind) {
+		case "modifier": {
+			const amount = typeof rule.value === "number" ? signed(rule.value) : String(rule.value ?? "");
+			const what = rule.roll === "derived" ? t(`spycraft.featRules.derived.${rule.target}`) : t(`spycraft.featRules.rolls.${rule.roll}`);
+			const field = rule.field && rule.field !== "bonus" ? ` (${t(`spycraft.featRules.fields.${rule.field}`)})` : "";
+			const type = rule.type ? ` ${t(`spycraft.check.types.${rule.type}`)}` : "";
+			text = `${what}${field} ${amount}${type}`;
+			break;
+		}
+		case "effect":
+			text = t(`spycraft.featRules.effects.${rule.key}`, { value: rule.value ?? "" });
+			break;
+		default:
+			text = rule.text ?? "";
+	}
+	if (rule.kind !== "note" && rule.text) text = `${rule.text} (${text})`;
+	const uses = rule.uses ? t("spycraft.featRules.usesPer", { max: rule.uses.max, per: t(`spycraft.featRules.per.${rule.uses.per}`) }) : "";
+	return [text, when && `[${when}]`, uses].filter(Boolean).join(" ");
+}
+
+/**
+ * A condition's value in words: lists joined, objects as key=value pairs.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function whenValue(value) {
+	if (Array.isArray(value)) return value.join(", ");
+	if (value && typeof value === "object") return Object.entries(value).map(([key, entry]) => `${key}=${whenValue(entry)}`).join(", ");
+	return String(value);
+}

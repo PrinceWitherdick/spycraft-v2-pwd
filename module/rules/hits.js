@@ -55,6 +55,8 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {string[]} [qualities=[]]    Weapon quality codes; TKD and BLD matter here (p303–304).
  * @property {number} [keen=0]
  * @property {number} [subdualDcBonus=0]   Pummel raises the knockout save's DC by the attacker's Str modifier (p360).
+ * @property {number} [saveDcBonus=0]      A feat raises the DC of every Damage and Fortitude save the hit calls for
+ *                                        (This… is my Boom Stick!, p185).
  * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
  * @property {boolean} [toWounds=false]
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
@@ -554,6 +556,7 @@ export async function planSpecialHit(target, hit, dice) {
 	const exposure = exposureInjuries(target.exposure, exposed);
 	if (exposure.changed) plan.update.exposure = exposure.exposure;
 	plan.saves.push(...exposure.saves);
+	if (hit.saveDcBonus) plan.saves = plan.saves.map((save) => (save.key === "fortitude" ? { ...save, dc: save.dc + hit.saveDcBonus } : save));
 	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
 }
 
@@ -632,7 +635,7 @@ export async function planStandardHit(target, hit, { roll }) {
 		// and drops by AP (hit.muscle and hit.strength come from the attack), a critical doubles the failures, and
 		// the failures break it and then destroy it by Size. Tough still shrugs some off (p453).
 		if (target.construct) {
-			const dc = damageSaveDc(added);
+			const dc = damageSaveDc(added) + (hit.saveDcBonus ?? 0);
 			const bonus = itemSaveBonus({ bonus: target.damageSave ?? 0, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
 			const result = await roll(`1d20 + ${bonus}`);
 			const failures = itemFailedSaves({ dc, result, blast, critical: criticalDice > 0 });
@@ -646,7 +649,7 @@ export async function planStandardHit(target, hit, { roll }) {
 			return;
 		}
 		sceneDamage += added;
-		const dc = damageSaveDc(sceneDamage);
+		const dc = damageSaveDc(sceneDamage) + (hit.saveDcBonus ?? 0);
 		const result = await roll(`1d20 + ${target.damageSave ?? 0}`);
 		const saved = standardDamageOutcome({ failures: failedSaves({ dc, result, blast }), criticalDice, tough: target.tough ?? 0, toughUsed, type });
 		toughUsed = saved.toughUsed;
@@ -662,8 +665,9 @@ export async function planStandardHit(target, hit, { roll }) {
 	 * Roll a save now, and do what failing it does.
 	 * @param {SaveRequest} request
 	 */
-	const settle = async (request) => {
+	const settle = async (raw) => {
 		if (outcome) return;
+		const request = raw.key === "fortitude" && hit.saveDcBonus ? { ...raw, dc: raw.dc + hit.saveDcBonus } : raw;
 		const result = await roll(`1d20 + ${target.saves?.[request.key] ?? 0}`);
 		const failed = result < request.dc;
 		plan.lines.push(message(failed ? "spycraft.damage.saveFailed" : "spycraft.damage.saveSaved", {

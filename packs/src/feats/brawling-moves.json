@@ -9,7 +9,55 @@
 		"source": "Spycraft 2.0 Rulebook p187",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "bodySlam",
+				"kind": "trick",
+				"key": "bodySlam",
+				"text": "Body Slam",
+				"group": "unarmed",
+				"actions": [
+					"trip"
+				]
+			},
+			{
+				"id": "bodySlamNote",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"trick": "bodySlam"
+				},
+				"text": "Body Slam: if the Trip succeeds, you may become sprawled to deal the target twice your standard unarmed damage as extra subdual damage."
+			},
+			{
+				"id": "fakeOut",
+				"kind": "note",
+				"text": "Fake Out: after a successful Feint, your Defense against that target's attacks rises by 2 for 1 full round."
+			},
+			{
+				"id": "haymaker",
+				"kind": "trick",
+				"key": "haymaker",
+				"text": "Haymaker",
+				"group": "unarmed"
+			},
+			{
+				"id": "haymakerSave",
+				"kind": "onHit",
+				"when": {
+					"trick": "haymaker"
+				},
+				"save": {
+					"key": "fortitude",
+					"dc": "10 + @damage",
+					"condition": "nauseated",
+					"rounds": "1"
+				},
+				"text": "Haymaker: a Fortitude save (DC 10 + the damage) or nauseated for 1 round"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

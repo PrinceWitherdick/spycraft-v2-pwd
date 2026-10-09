@@ -286,6 +286,8 @@ export async function newMission() {
 	if (!form) return null;
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
 	await setSetting(SETTINGS.missionCaliber, caliber);
+	// A new mission: what feats and abilities allow once a mission may happen again.
+	await setSetting(SETTINGS.missionCount, (getSetting(SETTINGS.missionCount) ?? 1) + 1);
 	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
 	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
 	// Access Points and Free Time (p375, p379).

@@ -9,7 +9,23 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "bonus",
+				"key": "reflex",
+				"value": 3
+			}
+		],
+		"rules": [
+			{
+				"id": "twice",
+				"kind": "effect",
+				"key": "initiativeTwice",
+				"value": true
+			}
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -137,6 +137,8 @@ export const ACTIONS = Object.freeze({
 	withdraw: { group: "movement", time: "full", shots: 0, error: 0 },
 	bounce: { group: "trick", time: "free", shots: 0, modes: ["S"], error: 1, per: "surface", tags: ["PRF"] },
 	burst: { group: "trick", time: "free", shots: 2, modes: ["B"], error: 1 },
+	// Autofire Basics' Two-Shot Burst (p182): a Burst of 1 extra shot that lands at most 2 hits.
+	twoShotBurst: { group: "trick", time: "free", shots: 1, modes: ["S", "B"], error: 1 },
 	calledShot: { group: "trick", time: "free", shots: 0, modes: ["S"], error: 0 },
 	cheapShot: { group: "trick", time: "free", shots: 0, error: 1 },
 	fightDefensively: { group: "trick", time: "free", shots: 0, error: 0 },
@@ -175,7 +177,9 @@ export const CQB_RANGE = 30;
 /** What a final attack comes from: Cover Fire's costs 1 action die, Suppressive Fire's −4 (p358, p363). */
 export const FINAL_ATTACK = Object.freeze({
 	coverFire: { dice: 1, penalty: 0 },
-	suppressiveFire: { dice: 0, penalty: -4 }
+	suppressiveFire: { dice: 0, penalty: -4 },
+	// A feat's or class ability's reaction, which says what the attack carries (module/rules/feat-rules.js).
+	feat: { dice: 0, penalty: 0 }
 });
 
 /** Strafe: at least 9 shots, 3 a square (ACTIONS.strafe), at most 10 squares, each target +2 Defense more than the last (p362–363). */
@@ -373,7 +377,10 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `calledShot` ({armor: "", "P", "M" or "F", helmet}), `surfaces` (Bounce);
  * - `flanking`, `target` (what the target's conditions give attackers), `conditions` (the attacker's own penalties);
  * - `size`, `discretionary`, `gear`, `morale`, `unnamed`, `threatIncrease`, `errorIncrease`;
- * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410).
+ * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410);
+ * - `feats`, feats' and class abilities' modifiers, and `effects`, their effects on the attack
+ *   (module/rules/feat-rules.js EFFECTS): aimBonus, flankBonus, noIntoMeleePenalty, noOutOfMeleePenalty,
+ *   calledShotPenalty, cheapShotPenalty, bouncePenalty (each taken off the penalty, never past 0) and burstNoError.
  * @param {AttackInput} input
  */
 export function assembleAttack({
@@ -386,6 +393,11 @@ export function assembleAttack({
 	const calledShot = trick === "calledShot" ? options.calledShot ?? {} : null;
 	const surfaces = trick === "bounce" ? Math.max(0, options.surfaces ?? 0) : 0;
 	const autofire = action === "autofire";
+	const feat = options.effects ?? {};
+	// A feat's cut to a penalty brings it toward 0, never past it.
+	const eased = (penalty, cut) => (penalty < 0 ? Math.min(0, penalty + Math.max(0, cut ?? 0)) : penalty);
+	const intoMelee = ranged && options.intoMelee && !feat.noIntoMeleePenalty;
+	const outOfMelee = ranged && options.outOfMelee && !feat.noOutOfMeleePenalty;
 
 	const stacked = stackModifiers([
 		{ label: options.npc ? "attack" : "bab", value: base },
@@ -393,25 +405,28 @@ export function assembleAttack({
 		{ label: "untrained", value: basics.trained ? 0 : basics.penalty },
 		{ label: "range", value: ranged ? options.range ?? 0 : 0 },
 		{ label: "recoil", value: kind === "firearm" ? options.recoil ?? 0 : 0 },
-		{ label: "intoMelee", value: ranged && options.intoMelee ? MELEE_FIRE.penalty : 0 },
-		{ label: "outOfMelee", value: ranged && options.outOfMelee ? MELEE_FIRE.penalty : 0 },
-		{ label: "oneHand", value: options.oneHand ? ONE_HAND_PENALTY : 0 },
+		{ label: "intoMelee", value: intoMelee ? MELEE_FIRE.penalty : 0 },
+		{ label: "outOfMelee", value: outOfMelee ? MELEE_FIRE.penalty : 0 },
+		{ label: "oneHand", value: options.oneHand ? eased(ONE_HAND_PENALTY, feat.oneHandPenalty) : 0 },
 		{ label: "thrown", value: options.thrown ? THROWN_MELEE_PENALTY[options.thrown] ?? 0 : 0 },
 		{ label: "inaccurate", value: has("INA") ? -Math.abs(qualityValue(qualities, "INA") ?? 0) : 0 },
 		{ label: "massive", value: has("MAS") && (options.strength ?? 10) <= MASSIVE_STRENGTH ? MASSIVE_PENALTY : 0 },
-		{ label: "reach", value: has("RCH") && options.reachAdjacent ? REACH_ADJACENT_PENALTY : 0 },
-		{ label: "improvised", type: "gear", value: options.improvised ? IMPROVISED.attack : 0 },
+		{ label: "reach", value: has("RCH") && options.reachAdjacent && !feat.noReachPenalty ? REACH_ADJACENT_PENALTY : 0 },
+		{ label: "improvised", type: "gear", value: options.improvised && !feat.noImprovisedPenalty ? IMPROVISED.attack : 0 },
 		// Aim and Brace are unnamed and stack; Aim helps Standard Attacks, Brace those and Autofire (p356).
-		{ label: "aim", value: options.aim && action === "standardAttack" ? 1 : 0 },
+		{ label: "aim", value: options.aim && action === "standardAttack" ? 1 + (feat.aimBonus ?? 0) : 0 },
 		{ label: "brace", value: options.brace && (action === "standardAttack" || autofire) ? 1 : 0 },
-		{ label: "flanking", value: options.flanking ? (ranged ? 1 : 2) : 0 },
+		{ label: "flanking", value: options.flanking ? (ranged ? 1 : 2) + (feat.flankBonus ?? 0) : 0 },
 		{ label: "target", value: options.target ?? 0 },
 		{ label: "conditions", value: options.conditions ?? 0 },
-		{ label: "calledShot", value: calledShot ? (CALLED_SHOT_PENALTY[calledShot.armor ?? ""] ?? 0) + (calledShot.helmet ? CALLED_SHOT_HELMET : 0) : 0 },
-		{ label: "cheapShot", value: trick === "cheapShot" ? CHEAP_SHOT.attack : 0 },
-		{ label: "convert", value: options.convert ? CONVERT_PENALTY : 0 },
+		{
+			label: "calledShot",
+			value: calledShot ? eased((CALLED_SHOT_PENALTY[calledShot.armor ?? ""] ?? 0) + (calledShot.helmet ? CALLED_SHOT_HELMET : 0), feat.calledShotPenalty) : 0
+		},
+		{ label: "cheapShot", value: trick === "cheapShot" ? eased(CHEAP_SHOT.attack, feat.cheapShotPenalty) : 0 },
+		{ label: "convert", value: options.convert && !feat.freeConvert ? CONVERT_PENALTY : 0 },
 		{ label: "volleys", value: autofire ? AUTOFIRE.penalty * volleys : 0 },
-		{ label: "bounce", value: BOUNCE_PENALTY * surfaces },
+		{ label: "bounce", value: eased(BOUNCE_PENALTY * surfaces, feat.bouncePenalty) },
 		{ label: "size", type: "size", value: options.size ?? 0 },
 		{ label: "discretionary", type: "discretionary", value: options.discretionary ?? 0 },
 		{ label: "gear", type: "gear", value: options.gear ?? 0 },
@@ -427,16 +442,20 @@ export function assembleAttack({
 		{ label: "guidance", value: options.guidance ?? 0 },
 		// A forte with the weapon's proficiency (p30).
 		{ label: "forte", value: options.forte ?? 0 },
+		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js).
+		...(options.feats ?? [])
 	]);
 
 	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
-	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? (ACTIONS[trick]?.error ?? 0) * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
+	// Autofire Mastery: the Burst trick no longer widens the error range (p182).
+	const trickError = (trick === "burst" || trick === "twoShotBurst") && feat.burstNoError ? 0 : (ACTIONS[trick]?.error ?? 0);
+	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
 	const proficiencyAction = (ACTIONS[action]?.tags ?? []).includes("PRF") || (ACTIONS[trick]?.tags ?? []).includes("PRF");
 	const error = Math.max(0, (errorRange ?? BASE_ERROR)
 		+ actionError
 		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction ? UNTRAINED_ERROR : 0))
-		+ (ranged && options.intoMelee ? MELEE_FIRE.error : 0)
-		+ (ranged && options.outOfMelee ? MELEE_FIRE.error : 0)
+		+ (intoMelee ? MELEE_FIRE.error : 0)
+		+ (outOfMelee ? MELEE_FIRE.error : 0)
 		+ (options.improvised ? IMPROVISED.error : 0)
 		+ (options.errorIncrease ?? 0));
 	// Accurized and superior accuracy widen the threat range for trained, aimed (and braced) attacks (p303–304).
@@ -467,7 +486,7 @@ export function shotsUsed({ action = "standardAttack", trick = "none", volleys =
 	if (action === "autofire") return volleys * (gatling ? AUTOFIRE.gatlingShots : AUTOFIRE.shots);
 	if (action === "strafe") return volleys * ACTIONS.strafe.shots;
 	const base = ACTIONS[action]?.shots ?? 0;
-	return base + (trick === "burst" ? ACTIONS.burst.shots : 0);
+	return base + (trick === "burst" || trick === "twoShotBurst" ? ACTIONS[trick].shots : 0);
 }
 
 /**
@@ -511,9 +530,10 @@ export function maxSquares(shots) {
  * @param {boolean} [options.gatling=false]
  * @returns {{square: number, dc: number, hit: boolean, hits: number}[]} In the same order.
  */
-export function strafeHits(result, targets, { gatling = false } = {}) {
+export function strafeHits(result, targets, { gatling = false, step = STRAFE.defenseStep } = {}) {
 	return targets.map(({ square, defense, cover = 0, range = 0 }) => {
-		const dc = defense + cover + STRAFE.defenseStep * Math.max(1, square) - Math.min(0, range);
+		// Autofire Supremacy makes each square's step +1 (p182).
+		const dc = defense + cover + step * Math.max(1, square) - Math.min(0, range);
 		const hit = result >= dc;
 		return { square, dc, hit, hits: hit ? 1 + (gatling ? Math.floor((result - dc) / AUTOFIRE.gatlingSpreadStep) : 0) : 0 };
 	});
@@ -542,14 +562,16 @@ export function coverFireDc(attackBonus) {
  * @param {string|null} [input.finalFrom] What a final attack comes from.
  * @returns {number}
  */
-export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null }) {
+export function hitsFor({ margin, action = "standardAttack", trick = "none", volleys = 1, gatling = false, finalFrom = null, autofireStep = null }) {
 	if (margin < 0) return 0;
 	if (action === "autofire") {
-		const step = gatling ? AUTOFIRE.gatlingStep : AUTOFIRE.step;
+		// Autofire Supremacy lands 1 more hit per 3 points instead (p182).
+		const step = gatling ? AUTOFIRE.gatlingStep : autofireStep ?? AUTOFIRE.step;
 		return Math.min(Math.max(1, volleys), 1 + Math.floor(margin / step));
 	}
 	if (action === "finalAttack" && finalFrom === "suppressiveFire" && gatling) return 1 + Math.floor(margin / AUTOFIRE.gatlingSpreadStep);
 	if (trick === "burst") return margin >= 10 ? 3 : margin >= 5 ? 2 : 1;
+	if (trick === "twoShotBurst") return margin >= 5 ? 2 : 1;
 	return 1;
 }
 
@@ -804,13 +826,15 @@ export function criticalMissOptions(kind, dice, error, cost = 1) {
  * @param {number} [options.extraDodge=0]
  * @returns {number}
  */
-export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false, extraDodge = 0 } = {}) {
+export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0 } = {}) {
 	const extra = Math.max(0, extraDodge);
 	const dodge = Math.max(0, defense.dodge ?? 0) + extra;
 	const size = Math.max(0, defense.size ?? 0);
-	// Halving a bonus rounds it down, so this much of it goes.
-	const halved = (bonus) => (halveDodgeSize ? bonus - Math.floor(bonus / 2) : 0);
-	return defense.total + extra - (ignoreDodge ? dodge : halved(dodge)) - halved(size);
+	// Halving a bonus rounds it down, so this much of it goes. A feat may halve the dodge or the Size bonus alone
+	// (Shifting Stance, Sharpshooter Basics, p184, p188); a halved dodge rounds up for them, as they say.
+	const halved = (bonus, halve, up = false) => (halve ? bonus - (up ? Math.ceil(bonus / 2) : Math.floor(bonus / 2)) : 0);
+	const dodgeLost = ignoreDodge ? dodge : Math.max(halved(dodge, halveDodgeSize), halved(dodge, halveDodge, true));
+	return defense.total + extra - dodgeLost - halved(size, halveDodgeSize || halveSize);
 }
 
 /**

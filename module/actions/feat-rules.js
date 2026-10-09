@@ -1,0 +1,494 @@
+import { signed, t } from "../i18n.js";
+import { armedWith, rollModifiers, ruleEffects, ruleNotes } from "../rules/feat-rules.js";
+import { spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
+import { SETTINGS, getSetting, safeSetting } from "../settings.js";
+import { postNote } from "../chat/cards.js";
+import { registerCardControls } from "../chat/check-card.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { hitSaves, reactionTriggered } from "../rules/feat-rules.js";
+import { matchWhen } from "../rules/feat-conditions.js";
+import { addStatus, gainConditionOn } from "./conditions.js";
+import { registerSaveConsequence } from "./damage.js";
+import { SYSTEM_ID, packId } from "../system-id.js";
+import { abilityKey } from "../rules/classes.js";
+import { mapContext } from "./map-reading.js";
+
+/**
+ * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
+ * the rules an actor holds, the period each use is counted in, the boxes a
+ * roll dialog offers for the rules it can't decide, and spending uses.
+ */
+
+/**
+ * The rules an agent's or NPC's feats and class abilities bring, worked out
+ * with the actor (deriveAgent, deriveNpc).
+ * @param {Actor|null} actor
+ * @returns {object[]}
+ */
+export const actorRules = (actor) => actor?.system?.rules ?? [];
+
+/**
+ * The current epoch of each period uses are counted in: the session's
+ * number, the mission's and the scene's, the combat, its round, and the
+ * conflict a roll belongs to.
+ * @param {object} [options]
+ * @param {string} [options.conflict] The Dramatic Conflict's id.
+ * @returns {Record<string, string>}
+ */
+export function epochs({ conflict = "" } = {}) {
+	// Actors are prepared before the world's combats and settings may be ready, so neither may throw here.
+	let combat;
+	try {
+		combat = game.combat?.started ? game.combat : null;
+	} catch {
+		combat = null;
+	}
+	return {
+		session: String(safeSetting(SETTINGS.session, 1)),
+		mission: String(safeSetting(SETTINGS.missionCount, 1)),
+		scene: String(safeSetting(SETTINGS.sceneCount, 1)),
+		combat: combat?.id ?? "",
+		round: combat ? `${combat.id}:${combat.round}` : "",
+		conflict
+	};
+}
+
+/**
+ * How many uses an actor has left of a rule this period.
+ * @param {Actor} actor
+ * @param {object} [options] As for epochs.
+ * @returns {(rule: object) => number}
+ */
+export const usesLeftFor = (actor, options) => (rule) => usesLeft(rule, actor?.system?.featUses ?? [], epochs(options));
+
+/**
+ * The boxes a roll dialog shows for the rules it can't decide alone.
+ * @param {Actor} actor
+ * @param {{ref: string, name: string, text: string, value?: unknown, rule: object}[]} offered
+ * @returns {object[]}
+ */
+export function ruleToggles(actor, offered) {
+	const left = usesLeftFor(actor);
+	return offered.map((entry, index) => ({
+		index,
+		ref: entry.ref,
+		name: entry.name,
+		text: entry.text !== entry.name ? entry.text : "",
+		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
+		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : ""
+	}));
+}
+
+/**
+ * The refs of the boxes ticked in a dialog.
+ * @param {object} form The dialog's values.
+ * @param {object[]} toggles As ruleToggles gave them.
+ * @returns {Set<string>}
+ */
+export function tickedRules(form, toggles) {
+	// A dialog's values come flat ("featRules.0") or expanded ({featRules: {0: …}}).
+	const nested = form?.featRules ?? {};
+	const isTicked = (index) => form?.[`featRules.${index}`] === true || nested[index] === true;
+	return new Set(toggles.filter((toggle) => isTicked(toggle.index)).map((toggle) => toggle.ref));
+}
+
+/**
+ * Spend a use of each rule applied that has uses. Returns what was spent, for
+ * the card to give back if it's deleted.
+ * @param {Actor} actor
+ * @param {object[]} applied
+ * @param {object} [options] As for epochs.
+ * @returns {Promise<{ref: string, per: string, epoch: string}[]>}
+ */
+export async function spendRuleUses(actor, applied, options) {
+	const limited = (applied ?? []).filter((rule, index, all) => rule.uses && all.findIndex((other) => other.uses && useKey(other) === useKey(rule)) === index);
+	if (!limited.length || !actor?.isOwner) return [];
+	const now = epochs(options);
+	let records = actor.system.featUses ?? [];
+	for (const rule of limited) records = spendUses(records, rule, now);
+	await actor.update({ "system.featUses": records });
+	return limited.map((rule) => ({ ref: useKey(rule), per: rule.uses.per, epoch: now[rule.uses.per] }));
+}
+
+/**
+ * Give back uses a deleted card spent, if their period hasn't ended.
+ * @param {Actor} actor
+ * @param {{ref: string, per: string, epoch: string}[]} spent
+ */
+export async function refundRuleUses(actor, spent) {
+	if (!spent?.length || !actor?.isOwner) return;
+	let records = actor.system.featUses ?? [];
+	for (const entry of spent) {
+		records = records.map((record) => (record.ref === entry.ref && record.per === entry.per && record.epoch === entry.epoch
+			? { ...record, used: Math.max(0, record.used - 1) } : record)).filter((record) => record.used > 0);
+	}
+	await actor.update({ "system.featUses": records });
+}
+
+/**
+ * The reminders an actor's rules bring to a roll, as card lines.
+ * @param {Actor} actor
+ * @param {string} scope
+ * @param {object} context
+ * @returns {string[]}
+ */
+export const ruleReminders = (actor, scope, context) => ruleNotes(actorRules(actor), scope, context)
+	.map((note) => `${note.name}: ${note.text}`);
+
+/**
+ * What a character's rules do to one roll: its modifiers, what they add to
+ * the threat and error ranges and the result cap, the effects in its scope
+ * if asked for, and every rule it had to ask about.
+ * @param {Actor} actor
+ * @param {string} roll One of MODIFIER_ROLLS.
+ * @param {object} context What the roll knows (module/rules/feat-conditions.js).
+ * @param {object} [options]
+ * @param {Set<string>} [options.ticked] The boxes ticked.
+ * @param {string|null} [options.scope] The effects' scope to gather ("attack", "check"), or null for none.
+ * @param {object} [options.base] Effects to start from.
+ * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
+ */
+export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {} } = {}) {
+	const rules = actorRules(actor);
+	const options = { ticked, usesLeft: usesLeftFor(actor) };
+	const parts = Object.fromEntries(["bonus", "threat", "error", "cap"].map((field) => [field, rollModifiers(rules, roll, context, { ...options, field })]));
+	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
+	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };
+	const offered = new Map();
+	for (const entry of [...Object.values(parts).flatMap((part) => part.offered), ...effects.offered]) offered.set(entry.ref, entry);
+	return {
+		modifiers: parts.bonus.modifiers,
+		threat: sum("threat"),
+		error: sum("error"),
+		cap: sum("cap"),
+		effects: effects.effects,
+		offered: [...offered.values()],
+		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied]
+	};
+}
+
+/**
+ * A target as a rule's conditions read it: special or standard, and its statuses.
+ * @param {Actor|null} actor
+ * @returns {object|undefined}
+ */
+export function targetContext(actor) {
+	if (!actor) return undefined;
+	return { special: actor.type === "agent" || Boolean(actor.system?.special), statuses: [...(actor.statuses ?? [])] };
+}
+
+/**
+ * Whether a combat under way is in its surprise or first round.
+ * @returns {boolean}
+ */
+export const firstRound = () => Boolean(game.combat?.started && game.combat.round <= 1);
+
+/**
+ * What every roll's rules may read about the roller and the moment.
+ * @param {Actor} actor
+ * @returns {object}
+ */
+export function rollerContext(actor) {
+	return {
+		statuses: [...(actor?.statuses ?? [])],
+		stance: currentStance(actor)?.key ?? "",
+		marks: activeMarks(actor),
+		feats: actor?.items?.filter((item) => item.type === "feat").map((item) => item.name) ?? [],
+		armor: actor?.system?.combat?.armorType || "none",
+		armed: armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? []),
+		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
+		...mapContext(actor),
+		combat: Boolean(game.combat?.started),
+		dramatic: Boolean(getSetting(SETTINGS.dramaticScene))
+	};
+}
+
+/**
+ * Give back the uses a deleted card spent, on the client of whoever deleted it.
+ * @param {ChatMessage} message
+ * @param {object} _options
+ * @param {string} userId
+ */
+async function onCardDeleted(message, _options, userId) {
+	if (userId !== game.user.id) return;
+	const state = message.flags?.[SYSTEM_ID]?.check;
+	if (!state?.ruleUses?.length) return;
+	const actor = fromUuidSync(state.actor ?? "");
+	if (actor) await refundRuleUses(actor, state.ruleUses);
+}
+
+/** Called during init. */
+export function registerFeatRules() {
+	Hooks.on("deleteChatMessage", onCardDeleted);
+	// Flat-footed or helpless drops a character back to their normal stance (p178).
+	Hooks.on("createActiveEffect", (effect, _options, userId) => onStatusGained(effect, userId));
+	registerCardControls(reactionControls);
+	registerSaveConsequence("featCondition", resolveFeatCondition);
+}
+
+/** The fields of a feat's data the compendium keeps, which owned copies take again when it changes. */
+const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
+
+/**
+ * The update that brings an owned feat or class up to its compendium entry's
+ * rules, or null if it's current: a feat takes the entry's grants and rules,
+ * a class each ability's, matched by key. The choices made on the copy
+ * (a feat's option and pick, a class's picks) stay.
+ * @param {Item} item
+ * @param {object} source The compendium entry's data.
+ * @returns {object|null}
+ */
+export function rulesUpdate(item, source) {
+	const theirs = source.system?.rulesVersion ?? 0;
+	if (!theirs || theirs <= (item.system.rulesVersion ?? 0)) return null;
+	if (item.type === "feat") {
+		return Object.fromEntries(FEAT_RULE_FIELDS.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
+	}
+	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
+	const abilities = item.system.toObject().abilities.map((ability) => {
+		const match = byKey.get(abilityKey(ability.name));
+		return match ? { ...ability, grants: match.grants ?? [], rules: match.rules ?? [], options: match.options ?? [] } : ability;
+	});
+	return { "system.abilities": abilities, "system.rulesVersion": theirs };
+}
+
+/**
+ * Bring every world actor's feats and classes up to the compendium's rules,
+ * once the world is ready. Owned copies are taken from the compendium, so
+ * they'd otherwise keep the data they had when they were dropped. GM only.
+ */
+export async function syncRules() {
+	if (!game.user.isGM || game.user !== game.users.activeGM) return;
+	const sources = new Map();
+	for (const name of ["feats", "classes"]) {
+		const pack = game.packs.get(packId(name));
+		if (!pack) continue;
+		for (const doc of await pack.getDocuments()) sources.set(doc.uuid, doc.toObject());
+	}
+	let changed = 0;
+	for (const actor of game.actors) {
+		const updates = [];
+		for (const item of actor.items) {
+			if (!["feat", "class"].includes(item.type)) continue;
+			const source = sources.get(item._stats?.compendiumSource ?? "");
+			const update = source ? rulesUpdate(item, source) : null;
+			if (update) updates.push({ _id: item.id, ...update });
+		}
+		if (updates.length) {
+			await actor.updateEmbeddedDocuments("Item", updates);
+			changed += updates.length;
+		}
+	}
+	if (changed) console.info(`${SYSTEM_ID} | brought ${changed} feats and classes up to the compendium's rules`);
+}
+
+/* -------------------------------------------- */
+/*  Stances (p178)                               */
+/* -------------------------------------------- */
+
+/**
+ * The stance rule a character is in, if any.
+ * @param {Actor|null} actor
+ * @returns {object|null}
+ */
+export function currentStance(actor) {
+	const ref = actor?.system?.stance;
+	return ref ? actorRules(actor).find((rule) => rule.kind === "stance" && rule.ref === ref) ?? null : null;
+}
+
+/**
+ * Enter a feat's stance, leaving any other (p178): a half action in combat.
+ * @param {Actor} actor
+ * @param {string} ref The stance rule's ref.
+ */
+export async function enterStance(actor, ref) {
+	const stance = actorRules(actor).find((rule) => rule.kind === "stance" && rule.ref === ref);
+	if (!stance || !actor.isOwner) return;
+	await actor.update({ "system.stance": ref });
+	const { takeAction } = await import("./combat-actions.js");
+	await takeAction(actor, "half");
+	await postNote(actor, t("spycraft.featRules.enteredStance", { name: actor.name, stance: stance.text }));
+}
+
+/**
+ * Drop back to the normal stance.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {boolean} [options.quiet=false]
+ */
+export async function leaveStance(actor, { quiet = false } = {}) {
+	const stance = currentStance(actor);
+	if (!actor?.isOwner || !actor.system.stance) return;
+	await actor.update({ "system.stance": "" });
+	if (!quiet && stance) await postNote(actor, t("spycraft.featRules.leftStance", { name: actor.name, stance: stance.text }));
+}
+
+/**
+ * Some statuses end a stance: flat-footed and helpless (p178). Runs on the
+ * client of whoever added the status.
+ * @param {ActiveEffect} effect
+ * @param {string} userId
+ */
+async function onStatusGained(effect, userId) {
+	const actor = effect.parent;
+	if (userId !== game.user.id || !(actor instanceof Actor) || !actor.system?.stance) return;
+	const ending = currentStance(actor)?.endsOn ?? ["flatFooted", "helpless"];
+	if ([...(effect.statuses ?? [])].some((id) => ending.includes(id))) await leaveStance(actor);
+}
+
+/* -------------------------------------------- */
+/*  Actions and marks                            */
+/* -------------------------------------------- */
+
+/**
+ * The marks a character holds now: those set in the period that's still current.
+ * @param {Actor|null} actor
+ * @returns {string[]}
+ */
+export function activeMarks(actor) {
+	const now = epochs();
+	return (actor?.system?.marks ?? []).filter((mark) => now[mark.per] === mark.until && mark.until !== "").map((mark) => mark.key);
+}
+
+/**
+ * Take a feat's or class ability's action (module/rules/feat-rules.js): spend
+ * its use and its time, then set its status for its rounds, or its mark for
+ * the period, and post what it does.
+ * @param {Actor} actor
+ * @param {string} ref The action rule's ref.
+ * @returns {Promise<boolean>}
+ */
+export async function useFeatAction(actor, ref) {
+	const rule = actorRules(actor).find((entry) => entry.kind === "action" && entry.ref === ref);
+	if (!rule || !actor.isOwner) return false;
+	if (rule.uses && usesLeftFor(actor)(rule) <= 0) {
+		ui.notifications.warn(t("spycraft.featRules.noUses", { name: rule.text }));
+		return false;
+	}
+	await spendRuleUses(actor, [rule]);
+	if (rule.time && rule.time !== "free") {
+		const { takeAction } = await import("./combat-actions.js");
+		await takeAction(actor, rule.time);
+	}
+	// An extra half action this round, such as Surge of Speed's (p177).
+	if (rule.extraHalf) {
+		const { combatantOf } = await import("./initiative.js");
+		const combatant = combatantOf(actor);
+		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
+	}
+	if (rule.status) {
+		const rounds = rule.rounds ? (await new Roll(String(rule.rounds)).evaluate()).total : undefined;
+		await addStatus(actor, rule.status, rounds ? { rounds } : {});
+	}
+	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit.
+	let value = 0;
+	if (rule.input) {
+		const max = Math.max(0, Number(rule.input.max) || 0);
+		const form = await foundry.applications.api.DialogV2.input({
+			window: { title: rule.text, icon: "fa-solid fa-bolt" },
+			content: `<div class="form-group"><label>${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})</label><div class="form-fields"><input type="number" name="value" min="0" max="${max}" step="1" value="${max}" autofocus></div></div>`,
+			ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" },
+			rejectClose: false
+		});
+		if (!form) return false;
+		value = Math.max(0, Math.min(max, Math.trunc(Number(form.value)) || 0));
+	}
+	if (rule.mark) {
+		const now = epochs();
+		const wanted = rule.duration === "scene" || rule.duration === "combat" || rule.duration === "session" ? rule.duration : "round";
+		// Outside a fight, what lasts a combat or a round lasts the scene.
+		const per = now[wanted] ? wanted : "scene";
+		const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.mark && now[mark.per] === mark.until);
+		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value }] });
+	}
+	await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	return true;
+}
+
+/* -------------------------------------------- */
+/*  Hits and reactions                            */
+/* -------------------------------------------- */
+
+/**
+ * The saves a hit forces (onHit rules), put to the target once its damage is
+ * known: each a save card whose Apply button gives the condition.
+ * @param {Actor} target
+ * @param {object[]} onHit The attack's onHit rules, as its card keeps them.
+ * @param {number} damage What the hit dealt.
+ */
+export async function forceHitSaves(target, onHit, damage) {
+	if (!onHit?.length || !(damage > 0)) return;
+	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
+	for (const entry of onHit.filter((rule) => rule.status)) {
+		const rounds = entry.rounds ? (await new Roll(String(entry.rounds)).evaluate()).total : 0;
+		await addStatus(target, entry.status, rounds ? { rounds } : {});
+	}
+	const { rollSave } = await import("./save.js");
+	for (const entry of hitSaves(onHit, damage)) {
+		await rollSave(target, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
+	}
+}
+
+/**
+ * A failed save against a feat's hit: the condition it names, for its rounds if any.
+ * @param {Actor} actor
+ * @param {{condition: string, rounds?: string, name?: string}} consequence
+ * @param {{lines: string[]}} context
+ */
+async function resolveFeatCondition(actor, consequence, { lines }) {
+	if (!consequence.condition) return;
+	const rounds = consequence.rounds ? (await new Roll(String(consequence.rounds)).evaluate()).total : undefined;
+	if (rounds) await addStatus(actor, consequence.condition, { rounds });
+	else await gainConditionOn(actor, consequence.condition);
+	lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${consequence.condition}`) }));
+}
+
+/**
+ * The reaction buttons an attack card offers: the attacker's (a final attack
+ * after a hit, a kill…) and the target's (Combat Instincts after a miss),
+ * each until it's used.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {{action: string, icon: string, label: string, run: () => Promise<unknown>}[]}
+ */
+function reactionControls(message, state) {
+	if (!state?.attack || !message.isContentVisible) return [];
+	const outcome = cardOutcome(state);
+	const used = new Set(state.attack.reactionsUsed ?? []);
+	const controls = [];
+	const offer = (actor, side) => {
+		if (!actor?.isOwner) return;
+		for (const rule of actorRules(actor).filter((entry) => entry.kind === "reaction" && (entry.side ?? "attacker") === side)) {
+			if (used.has(rule.ref) || !reactionTriggered(rule, outcome, state.dc)) continue;
+			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).
+			const context = { ...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band };
+			if (matchWhen(rule.when, context) === false) continue;
+			if (rule.uses && usesLeftFor(actor)(rule) <= 0) continue;
+			controls.push({
+				action: `reaction-${controls.length}`,
+				icon: "fa-solid fa-reply",
+				label: t("spycraft.featRules.react", { name: rule.name, text: rule.text }),
+				run: () => react(message, actor, rule)
+			});
+		}
+	};
+	offer(fromUuidSync(state.actor ?? ""), "attacker");
+	offer(fromUuidSync(state.attack.target?.uuid ?? ""), "target");
+	return controls;
+}
+
+/**
+ * Answer an attack card with a reaction: mark it used on the card, spend its
+ * use, and open the attack dialog for the final attack it gives.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @param {object} rule
+ */
+async function react(message, actor, rule) {
+	const { recordCheckChange } = await import("../chat/check-card.js");
+	await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
+	await spendRuleUses(actor, [rule]);
+	if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	const { rollAttack } = await import("./attack.js");
+	return rollAttack(actor, { preset: { action: "finalAttack", finalFrom: "feat" } });
+}

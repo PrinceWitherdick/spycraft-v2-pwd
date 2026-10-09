@@ -708,6 +708,16 @@ async function failJointAction(state) {
 }
 
 /**
+ * A feat's attack that leaves its maker flat-footed on a miss (All-Out Attack, Bullseye, p178, p182). Active GM.
+ * @param {object} state
+ */
+async function missFlatFooted(state) {
+	if (cardOutcome(state).success !== false) return;
+	const actor = fromUuidSync(state.actor ?? "");
+	if (actor && !actor.statuses.has("flatFooted")) await addStatus(actor, "flatFooted");
+}
+
+/**
  * Keep what check cards set up in step with them, on the active GM's
  * client, which may change anyone's combatant.
  * @param {ChatMessage} message
@@ -719,6 +729,7 @@ async function watchCards(message, created) {
 	if (!state) return;
 	try {
 		if (state.attack) await syncAttack(message, state, created);
+		if (state.missFlatFooted && created !== undefined) await missFlatFooted(state);
 		if (state.jointAction) await syncJointAction(state);
 		if (state.anticipate?.combat) await syncAnticipate(state);
 		if (!state.save && !state.initiative && !state.knowledge) await failJointAction(state);

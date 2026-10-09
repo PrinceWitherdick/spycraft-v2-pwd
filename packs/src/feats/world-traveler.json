@@ -9,7 +9,46 @@
 		"source": "Spycraft 2.0 Rulebook p201",
 		"tree": "basicSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "blend",
+				"value": 2
+			},
+			{
+				"type": "insight",
+				"key": "cultures",
+				"value": 2
+			},
+			{
+				"type": "threat",
+				"key": "blend",
+				"value": 1
+			},
+			{
+				"type": "threat",
+				"key": "cultures",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "knowledge",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"topic": [
+						"blend",
+						"cultures"
+					]
+				},
+				"text": "A Knowledge check about Blend or Cultures"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "94c3c89bfe4e2fed",

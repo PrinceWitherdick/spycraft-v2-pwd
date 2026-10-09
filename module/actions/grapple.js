@@ -6,6 +6,7 @@ import {
 	availableBenefits,
 	benefitCount,
 	benefitEffect,
+	benefitNeedsMet,
 	canGrapple,
 	grappleModifiers,
 	grappleRecord,
@@ -19,6 +20,8 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
+import { actorRules } from "./feat-rules.js";
+import { hitSaves } from "../rules/feat-rules.js";
 import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { actorToken } from "./scene.js";
@@ -175,12 +178,18 @@ async function release(a, b) {
  * Ask which benefit the winner takes.
  * @param {string[]} options
  * @param {{name: string, count: number, of: number}} labels
+ * @param {object[]} [tricks] Grapple trick rules the winner may use instead.
  * @returns {Promise<string|null>}
  */
-async function askBenefit(options, { name, count, of }) {
+async function askBenefit(options, { name, count, of }, tricks = []) {
 	const choice = await chooseOption({
 		title: t("spycraft.grapple.chooseBenefit", { name, count, of }),
-		options: [{ value: "", label: t("spycraft.grapple.noBenefit") }, ...options.map((key) => ({ value: key, label: t(`spycraft.grapple.benefits.${key}`) }))],
+		options: [
+			{ value: "", label: t("spycraft.grapple.noBenefit") },
+			...options.map((key) => ({ value: key, label: t(`spycraft.grapple.benefits.${key}`) })),
+			// Feats' grapple tricks the winner's standing allows (p178).
+			...tricks.map((rule) => ({ value: `trick:${rule.ref}`, label: `${rule.text} (${rule.name})` }))
+		],
 		hint: t("spycraft.grapple.benefitHint")
 	});
 	return choice || null;
@@ -203,15 +212,23 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 	const lines = [];
 	for (let index = 1; index <= count; index++) {
 		const record = grappleOf(winner);
-		const options = availableBenefits({
+		const standing = {
 			selfHeld: hasCondition(winner, "held"),
 			selfPinned: winner.statuses.has("pinned"),
 			opponentHeld: hasCondition(loser, "held"),
 			opponentPinned: loser.statuses.has("pinned"),
 			holding: record.holding.includes(loser.uuid)
-		});
-		const key = await askBenefit(options, { name: winnerName, count: index, of: count });
+		};
+		const options = availableBenefits(standing);
+		const met = benefitNeedsMet(standing);
+		const tricks = actorRules(winner).filter((rule) => rule.kind === "trick" && rule.group === "grapple" && (!rule.needs || met[rule.needs]));
+		const key = await askBenefit(options, { name: winnerName, count: index, of: count }, tricks);
 		if (!key) continue;
+		if (key.startsWith("trick:")) {
+			const rule = tricks.find((entry) => `trick:${entry.ref}` === key);
+			if (rule) lines.push(...(await useGrappleTrick(rule, { winner, loser, winnerName, loserName, weapon, source })));
+			continue;
+		}
 		const effect = benefitEffect(key, { strMod: winner.system.attributes.str.mod });
 		await addStatuses(winner, effect.self.add);
 		await removeStatuses(winner, effect.self.remove);
@@ -231,14 +248,61 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		if (convert && ["injure", "useWeapon"].includes(key) && types.length === 1 && DAMAGE_KINDS[types[0]]?.convert) {
 			types = [types[0] === "subdual" ? "lethal" : "subdual"];
 		}
-		const roll = await new Roll(damage.formula).evaluate();
-		await postDamageCard(winner, {
-			attacker: winner.uuid, attackerName: winnerName, target: loser.uuid, targetName: loserName,
-			weapon: `${t(`spycraft.grapple.benefits.${key}`)} (${damage.label})`,
-			formula: damage.formula, hits: [{ total: Math.max(1, roll.total), boosted: false }], types, against: damage.against ?? "melee",
-			ap: damage.ap ?? null, qualities: damage.qualities ?? [], keen: damage.keen ?? 0, drMultiplier: damage.drMultiplier ?? 1,
-			strength: winner.system.attributes.str.value, muscle: damage.muscle ?? true, source
-		}, [roll]);
+		await postBenefitDamage({ winner, loser, winnerName, loserName, source }, { ...damage, types }, t(`spycraft.grapple.benefits.${key}`));
+	}
+	return lines;
+}
+
+/**
+ * Roll a benefit's or grapple trick's damage and post its card.
+ * @param {{winner: Actor, loser: Actor, winnerName: string, loserName: string, source: string}} sides
+ * @param {{formula: string, types: string[], label: string}} damage As benefitDamage gives it.
+ * @param {string} title
+ * @returns {Promise<number>} The damage rolled.
+ */
+async function postBenefitDamage({ winner, loser, winnerName, loserName, source }, damage, title) {
+	const roll = await new Roll(damage.formula).evaluate();
+	const total = Math.max(1, roll.total);
+	await postDamageCard(winner, {
+		attacker: winner.uuid, attackerName: winnerName, target: loser.uuid, targetName: loserName,
+		weapon: `${title} (${damage.label})`,
+		formula: damage.formula, hits: [{ total, boosted: false }], types: damage.types, against: damage.against ?? "melee",
+		ap: damage.ap ?? null, qualities: damage.qualities ?? [], keen: damage.keen ?? 0, drMultiplier: damage.drMultiplier ?? 1,
+		strength: winner.system.attributes.str.value, muscle: damage.muscle ?? true, source
+	}, [roll]);
+	return total;
+}
+
+/**
+ * Use a feat's grapple trick in place of a benefit (p178): its statuses, its
+ * damage (unarmed or the weapon's, so many times over, in its own types), and
+ * the save it forces, with what it leaves to the table as a line.
+ * @param {object} rule The trick's rule (module/rules/feat-rules.js).
+ * @param {{winner: Actor, loser: Actor, winnerName: string, loserName: string, weapon: Item|null, source: string}} input
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, weapon, source }) {
+	const lines = [t("spycraft.grapple.trickUsed", { name: winnerName, trick: rule.text, target: loserName })];
+	if (rule.summary) lines.push(rule.summary);
+	await addStatuses(winner, rule.self?.add ?? []);
+	await removeStatuses(winner, rule.self?.remove ?? []);
+	await addStatuses(loser, rule.opponent?.add ?? []);
+	await removeStatuses(loser, rule.opponent?.remove ?? []);
+	if (rule.releases) await release(winner, loser);
+	let dealt = 0;
+	if (rule.damage) {
+		const damage = benefitDamage({ damage: rule.damage.from ?? "unarmed" }, winner, loser, weapon);
+		if (damage) {
+			const times = Number(rule.damage.times) || 1;
+			const formula = times > 1 ? `(${damage.formula}) * ${times}` : damage.formula;
+			dealt = await postBenefitDamage({ winner, loser, winnerName, loserName, source }, {
+				...damage, formula, types: rule.damage.types?.length ? [...rule.damage.types] : damage.types
+			}, rule.text);
+		}
+	}
+	if (rule.save) {
+		const { rollSave } = await import("./save.js");
+		for (const entry of hitSaves([rule], dealt)) await rollSave(loser, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
 	}
 	return lines;
 }
@@ -369,6 +433,8 @@ export function registerGrapples() {
 			skill: GRAPPLE.skill,
 			attribute: GRAPPLE.attribute,
 			tags: [...GRAPPLE.tags],
+			// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
+			action: "grapple",
 			reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 		}),
 		resolve: resolveGrapple

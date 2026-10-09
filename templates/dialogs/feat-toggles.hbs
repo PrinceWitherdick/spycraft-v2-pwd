@@ -1,0 +1,14 @@
+{{!-- Feats' and class abilities' rules the system can't decide alone (module/actions/feat-rules.js): a box each,
+	ticked when it applies. `featToggles` is the list; each box's name carries its index. --}}
+{{#if featToggles.length}}
+<fieldset class="spycraft-feat-toggles">
+	<legend>{{localize "spycraft.featRules.toggles"}}</legend>
+	{{#each featToggles}}
+	<label class="spycraft-feat-toggles__entry" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
+		<input type="checkbox" name="featRules.{{index}}" {{checked checked}}>
+		<strong>{{name}}</strong>{{#if text}}: {{text}}{{/if}}{{#if value}} <span class="spycraft-muted">({{value}})</span>{{/if}}
+		{{#if left}}<span class="spycraft-tag">{{left}}</span>{{/if}}
+	</label>
+	{{/each}}
+</fieldset>
+{{/if}}

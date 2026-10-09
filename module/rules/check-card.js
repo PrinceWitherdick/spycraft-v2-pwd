@@ -113,7 +113,10 @@ export function cardOutcome(state) {
 	const { bonus } = cardModifiers(state);
 	const resolved = resolveCheck({ ...state, bonus, boost });
 	// Saves and Initiative checks never threaten or err (p325, p349).
-	const outcome = state.noCriticals ? { ...resolved, threat: false, error: false, triumph: false } : resolved;
+	const plain = state.noCriticals ? { ...resolved, threat: false, error: false, triumph: false } : resolved;
+	// All Over the World and its kin: a failure without an error succeeds when the DC is low enough (p33).
+	const rescued = Boolean(state.autoSucceed) && plain.success === false && !plain.error && state.dc != null && state.dc <= state.autoSucceed;
+	const outcome = rescued ? { ...plain, success: true, rescued: true } : plain;
 	// Bloodbath turns a player or special character's threat on a hit into a critical unless they pay (p408).
 	const bloodbath = Boolean(state.attack && state.autoCritical && outcome.threat && outcome.success === true && !state.noCritical);
 	const autoCritical = bloodbath && !state.criticalDeclined;
@@ -210,7 +213,7 @@ export function stopsBleeding(state, outcome) {
  * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
-export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase"]);
+export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction"]);
 
 /**
  * Whether a save's result is still to be applied: a failure, or a success
@@ -350,6 +353,12 @@ export function changeCard(state, change) {
 		case "contact":
 			if (!state.contact || state.contact.settled || outcome.success === null) return null;
 			return { ...state, contact: { ...state.contact, settled: true } };
+		// A feat's or ability's reaction to this attack, used once (module/actions/feat-rules.js).
+		case "featReaction": {
+			const used = state.attack?.reactionsUsed ?? [];
+			if (!state.attack || !change.ref || used.includes(change.ref)) return null;
+			return { ...state, attack: { ...state.attack, reactionsUsed: [...used, change.ref] } };
+		}
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;

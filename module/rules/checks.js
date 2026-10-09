@@ -326,7 +326,9 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		...(choices.campaignModifiers ?? []).filter((modifier) => modifier.value).map((modifier) => ({ label: "campaign", ...modifier })),
 		{ label: "organization", value: choices.organization ?? 0 },
 		// An Interest shared with the NPC the check would win over (p55).
-		{ label: "interest", value: choices.interest ?? 0 }
+		{ label: "interest", value: choices.interest ?? 0 },
+		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js).
+		...(choices.featModifiers ?? [])
 	].map(halve));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;
@@ -385,7 +387,9 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
 		{ label: "discretionary", type: "discretionary", value: choices.discretionary ?? 0 },
 		{ label: "unnamed", value: choices.unnamed ?? 0 },
 		// Interests related to the topic, +1 each (p55).
-		{ label: "interest", value: choices.interest ?? 0 }
+		{ label: "interest", value: choices.interest ?? 0 },
+		// Feats' and class abilities' modifiers (module/rules/feat-rules.js).
+		...(choices.featModifiers ?? [])
 	]);
 	const { threat, error } = checkRanges({ threatIncrease: choices.threatIncrease ?? 0, errorIncrease: choices.errorIncrease ?? 0 });
 	return {
@@ -441,8 +445,9 @@ export function assembleKnowledgeCheck({ careerLevel, intMod, insight = 0, syner
  * @param {CheckInput} input
  * @returns {CheckOutcome}
  */
-export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false, triumphAt = TRIUMPH_RESULT }) {
-	const raw = natural + bonus;
+export function resolveCheck({ natural, bonus, cap, threat, error, dc = null, boost = 0, take = 0, noCap = false, triumphAt = TRIUMPH_RESULT, naturalFloor = 0 }) {
+	// A feat may count a low roll as higher, but never an error, and it never makes a threat (Practice Makes Perfect, p202).
+	const raw = (naturalFloor && !take && natural > error ? Math.max(natural, naturalFloor) : natural) + bonus;
 	const threatRolled = !take && natural >= threat;
 	const capApplies = cap != null && !noCap && !threatRolled;
 	const capped = capApplies && raw > cap;

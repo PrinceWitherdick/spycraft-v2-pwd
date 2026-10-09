@@ -1542,6 +1542,80 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
 - A Complex Task check rolled outside a task card still notes speed-frame's or thriller's change
   for the GC to count; a task card counts it itself (see "Complex Tasks (M12)").
 
+## Feats and class abilities as data (M13)
+
+**What an entry holds.** A feat (`FeatModel`) and each class ability (`ClassModel.abilities[]`) carry:
+- `grants`: an origin's grants (`grantsField`), with a `formula` for the value and the `option` they belong to;
+- `rules`: plain objects, each a `modifier`, `effect` or `note` (module/rules/feat-rules.js);
+- `options` ("Pick 1 armor type"), and for a feat `pickKind` (what its pick names: a skill, a proficiency…)
+  and `repeatable`;
+- `rulesVersion`, raised whenever the data changes.
+An owned feat stores its `choice` and `pick`; an owned class its `picks` ({ability, option}), one per time an
+ability with options was gained.
+
+**Rules** (pure):
+- `feat-rules.js`:
+  - `resolveValue`: formulas such as `@numeral`, `@classLevel`, `@base.fortitude`, `@mod.dex`, `@cell.uses`
+    and dice like `{@numeral}d6`, worked out by a small arithmetic parser (no code runs).
+  - `heldFeats`, `heldAbilities` (each held ability with its legacy stage and its table cell's uses and bonus),
+    `sourceGrants`, `sourceRules`: what a character holds, its options chosen and its picks in place of `@pick`.
+  - `splitRules`, `rollModifiers`, `ruleEffects`, `ruleNotes`, `derivedModifiers`: what applies to a roll,
+    what has to be asked, and what changes derived numbers.
+  - `ruleProblems`: what the pack tests check.
+- `feat-conditions.js`: `matchWhen` reads a rule's `when` from what a roll knows. A reader answers true, false or
+  undefined (can't tell), and an undefined rule becomes a box in the roll dialog. `topic` (a Knowledge check
+  about a skill) is true when that skill gives the synergy and asked otherwise.
+- `feat-uses.js`: uses stamped with the period they were spent in (session, mission, scene, combat, round,
+  conflict). A record from an earlier period counts as nothing, so nothing is cleared when a period ends.
+  `missionCount` and `sceneCount` are world settings `newMission` and `endScene` raise.
+
+**Derivation.** `deriveAgent` gathers the sources (its feats, and each class's abilities up to its level),
+adds their grants to the origin's before anything else is worked out, then works out the rules' formulas
+with the agent's numbers. `derived` modifiers (only those whose circumstances certainly hold) change vitality,
+wounds, Speed, Defense, saves, Initiative, Knowledge, action dice, DR, armor's penalties (toward 0, never past),
+stress and subdual resistance and the threshold scores. The rules are kept as `system.rules`. `deriveNpc` does
+the same for an NPC's feats. The origin panel still lists only the origin's own grants.
+
+**Rolls** (`module/actions/feat-rules.js` `rollRules`): the skill check, Knowledge check, save and attack
+dialogs show a box (`templates/dialogs/feat-toggles.hbs`) for each rule they can't decide, and after the dialog
+the rules are worked out again with what the player chose (the check, the action, the trick, the range).
+Modifiers go on the card under the feat's name; `threat`, `error` and `cap` modifiers move the ranges and the
+cap; attack effects join the ammunition's (`assembleAttack` and `damageFor` read `aimBonus`, `flankBonus`,
+the melee-fire switches, trick penalties, `burstNoError`, `sneakDice` and `baseDamage`). Initiative and a
+target's Defense take only what certainly applies. A rule with uses is always asked; its use is spent as the
+card posts and given back if the card is deleted (`ruleUses` on the card).
+
+**Owned copies.** `syncRules` runs on the GC's client when the world is ready: an owned feat or class whose
+compendium entry has a higher `rulesVersion` takes the entry's grants and rules, keeping its choices. The parse
+stage keeps the written fields (`writtenRules`).
+
+**Sheets.** A feat's sheet lists what it does (`describeGrant`, `describeRule`), and on an agent asks for its
+option and pick; a class's sheet does the same for each ability. The agent sheet marks feats still waiting for
+a choice (`spycraft.warnings.featChoice`) and lists each feat's notes under it.
+
+**Stances, tricks, hits, reactions and actions (M14).** Five more rule kinds:
+- `stance` (p178): `system.stance` holds the stance rule's ref, so a character is in one at a time. The feats
+  panel and the NPC's Combat tab enter and leave it (`enterStance`, a half action in combat); gaining flat-footed
+  or helpless drops it. Its effects are the feat's other rules with `when: {stance}`, which `rollerContext` reads.
+- `trick` (p178): the attack dialog's trick list adds the feat tricks of the weapon's group (`trickGroup`), shown
+  for every action one goes with (a Kick, a Trip). Its effects are rules with `when: {trick}`; `attacks` posts
+  that many cards (Double Jab); `damagePerDie` changes each die, never below 1 (`perDieDamage`).
+- `onHit`: the attack card carries the matching ones to its damage card, and applying the damage puts each save
+  to the target at its DC (`hitSaves`, "10 + @damage"); the save card's Apply gives the condition for its
+  rounds (`featCondition`).
+- `reaction`: attack cards offer the attacker's or the target's (`side`) reactions whose `trigger` the outcome
+  sets off (`reactionTriggered`: hit, miss, missBy, threat, critical), once each (`featReaction`). Pressing one
+  spends its use and opens the attack dialog for a final attack (`finalFrom: "feat"`).
+- `action`: a button that spends its use and its time, then sets a status for its rounds and/or a mark for its
+  period (`system.marks`). Outside a fight, what lasts a combat or a round lasts the scene. Derived modifiers
+  may target attribute scores while a status or mark holds (a berserker's rage), worked out before anything
+  reads the scores.
+`registerCardControls` lets any module add buttons to a check card.
+
+**Pack tests.** Every grant and rule must pass `ruleProblems`. `AUTOMATED_TREES` and `AUTOMATED_CLASSES` list
+what has been written so far: each entry in them needs at least one grant or rule, and a feat whose text says
+"per session", "Pick 1" or "take this feat more than once" needs uses, options or `repeatable`.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

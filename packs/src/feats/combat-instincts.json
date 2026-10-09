@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p174",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "instinct",
+				"kind": "reaction",
+				"trigger": "missBy",
+				"by": 5,
+				"side": "target",
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"when": {
+					"notStatus": "flatFooted"
+				},
+				"text": "Strike back with a free final attack at the adjacent attacker who missed you by 5 or more"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

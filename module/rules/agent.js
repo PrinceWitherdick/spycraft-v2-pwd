@@ -10,6 +10,7 @@
 import { ATTRIBUTES, SKILLS } from "../config.js";
 import {
 	LEVEL_ZERO_VITALITY,
+	abilityKey,
 	abilityLevels,
 	classFeats,
 	classLevels,
@@ -39,6 +40,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
+import { derivedModifiers, heldAbilities, heldFeats, sourceGrants, sourceRules } from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -166,9 +168,18 @@ export function deriveAgent(input) {
 
 	// Attributes: bought score, then the Talent, age, then Career Level increases (p17–19, p62–63).
 	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
-	// The origin's grants at each Career Level; the last are the agent's now.
-	const levelGrants = advancement.map((entry, index) => totalGrants(input.grants, index + 1, { scores: bought }));
-	const grants = levelGrants.at(-1) ?? totalGrants(input.grants, careerLevel, { scores: bought });
+	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js).
+	const sources = ruleSources(input, advancement);
+	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
+	const raised = derivedModifiers(sourceRules(sources, { careerLevel }), { statuses: input.conditions ?? [], marks: input.marks ?? [] });
+	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
+	const featGrants = sourceGrants(sources, { careerLevel, startingDice: actionDice(careerLevel).count });
+	const allGrants = [...(input.grants ?? []), ...featGrants];
+	// The origin's grants, with the feats' and abilities', at each Career Level; the last are the agent's now.
+	const levelGrants = advancement.map((entry, index) => totalGrants(allGrants, index + 1, { scores: bought }));
+	const grants = levelGrants.at(-1) ?? totalGrants(allGrants, careerLevel, { scores: bought });
+	// The origin's own, which its panel lists.
+	const originGrants = totalGrants(input.grants ?? [], careerLevel, { scores: bought });
 	// Age is part of who the agent is from the start, so its modifiers count from Level 1 as the Talent's do.
 	const aging = agingModifiers(input.age);
 	const increaseAt = advancement.map((entry, index) =>
@@ -438,6 +449,42 @@ export function deriveAgent(input) {
 	}
 	const nextXp = XP_BY_LEVEL[careerLevel + 1] == null ? null : Math.floor(XP_BY_LEVEL[careerLevel + 1] * campaign.xpScale);
 
+	// Feats' and abilities' rules, their formulas worked out with the agent's numbers, and what they add to the
+	// derived numbers whatever the roll (Toughness's vitality, Armor Basics with its armor type).
+	const featOnly = totalGrants(featGrants, careerLevel, { scores: bought });
+	const rules = sourceRules(sources, {
+		careerLevel,
+		markValue: input.markValues ?? {},
+		startingDice: diceCount,
+		mod: Object.fromEntries(ATTRIBUTES.map((key) => [key, mod(key)])),
+		score: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
+		ranks: held,
+		bab: totals.bab,
+		bdb: totals.defense,
+		// A save's base bonus: the classes', and what feats add to it (Great Fortitude, p176).
+		base: Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)])),
+		featCount: (input.feats ?? []).reduce((counts, feat) => ({ ...counts, [feat.tree]: (counts[feat.tree] ?? 0) + 1 }), {}),
+		// The Lifestyle appearance modifier (Bloodstain Resistant, p203) and the action dice held (The Dice are Hot, p191).
+		appearance: lifestyle.appearance,
+		actionDice: input.actionDiceHeld ?? 0
+	});
+	const derivedBy = derivedModifiers(rules, {
+		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: (input.feats ?? []).map((feat) => feat.name),
+		armed: input.armed ?? []
+	});
+	const fromRules = (key) => derivedBy[key] ?? 0;
+	// Armor's own numbers: a feat brings its penalties toward 0, never past it.
+	const towardZero = (value, change) => (value < 0 ? Math.min(0, value + change) : value);
+	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
+	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
+	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
+	const resistances = { ...protection.resistances };
+	for (const [key, type] of [["stressResistance", "stress"], ["subdualResistance", "subdual"],
+		["coldResistance", "cold"], ["heatResistance", "heat"], ["fallingResistance", "falling"]]) {
+		if (fromRules(key) && resistances[type] !== "all") resistances[type] = (resistances[type] ?? 0) + fromRules(key);
+	}
+	const ruleInsight = (target) => insight(target) + fromRules(target);
+
 	// Prerequisites (p66, p173), against the agent as it stands now: a feat or
 	// class whose prerequisites lapse keeps working only once they're met again.
 	const facts = {
@@ -452,16 +499,24 @@ export function deriveAgent(input) {
 		}])),
 		proficiencies: input.proficiencies ?? [],
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
-		feats: owned.map(({ name, tree }) => ({ name, tree }))
+		feats: owned.map(({ name, tree }) => ({ name, tree })),
+		sneakAttack: fromRules("sneakAttack")
 	};
+	// The Mark feats read a tree's prerequisites 3 levels and base attack bonus higher (p192).
+	const prereqBoost = (tree) => rules.filter((rule) => rule.kind === "effect" && rule.key === "prereqBoost" && rule.value?.tree === tree)
+		.reduce((sum, rule) => sum + (Number(rule.value.value) || 0), 0);
 	const featChecks = Object.fromEntries(owned.map((feat, index) => {
-		const others = { ...facts, feats: facts.feats.filter((_, other) => other !== index) };
+		const boost = prereqBoost(feat.tree);
+		const others = { ...facts, bab: facts.bab + boost, careerLevel: facts.careerLevel + boost, feats: facts.feats.filter((_, other) => other !== index) };
 		const result = checkPrerequisites(feat.requirements, others);
 		// A feat choice limited to a tree takes that tree's feats, or those of a tree a quality opens (p408–410).
 		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
 		return [feat.id, { ...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? "") }];
 	}));
 	const unmetFeats = Object.values(featChecks).filter((check) => !check.met && !check.waived).length;
+	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
+	const unchosen = owned.filter((feat) => feat.unchosen).length;
+	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
 	if (unmetFeats) warnings.push(warning("spycraft.warnings.featPrerequisites", { count: unmetFeats }));
 	const outsideTree = Object.values(featChecks).filter((check) => check.outsideTree).length;
 	if (outsideTree) warnings.push(warning("spycraft.warnings.featOutsideTree", { count: outsideTree }));
@@ -486,33 +541,42 @@ export function deriveAgent(input) {
 		// Size modifies attack checks and Defense (Table 5.13, p351).
 		attack: { melee: totals.bab + mod("str") + sizeMod, unarmed: totals.bab + mod("str") + sizeMod, ranged: totals.bab + mod("dex") + sizeMod },
 		combat: combatProfile({
-			baseAttack: totals.bab, sizeModifier: sizeMod, dr: protection.dr, resistances: protection.resistances,
-			armorType: protection.armorType, helmet: protection.helmet
+			baseAttack: totals.bab, sizeModifier: sizeMod,
+			dr: { melee: protection.dr.melee + fromRules("drMelee"), ranged: protection.dr.ranged + fromRules("drRanged") },
+			resistances, armorType: protection.armorType, helmet: protection.helmet
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
-		saves: saveParts({ base: totals, mod, insight, conditions, armor: { reflex: protection.acp } }),
+		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
-			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense, armor: protection.defense, conditions, size: sizeMod
+			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod
 		}),
-		armorCheckPenalty: protection.acp,
+		armorCheckPenalty: armorAcp,
 		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
 		visionPenalty: protection.vision,
-		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: insight("initiative"), conditions }),
-		knowledge: careerLevel + mod("int") + insight("knowledge"),
-		knowledgeInsight: insight("knowledge"),
+		initiative: initiativeParts({ base: totals.initiative, dexMod: mod("dex"), insight: ruleInsight("initiative"), conditions }),
+		knowledge: careerLevel + mod("int") + ruleInsight("knowledge"),
+		knowledgeInsight: ruleInsight("knowledge"),
 		request: careerLevel + mod("cha"),
 		gearCheck: careerLevel + mod("wis"),
-		vitality: { max: vitalityMax },
-		wounds: { max: attributes.con.value + grants.wounds },
-		...buildUpTracks({ stress: input.stress, subdual: input.subdual, wis: attributes.wis.value, con: attributes.con.value }),
+		vitality: { max: vitalityMax + fromRules("vitality") },
+		wounds: { max: attributes.con.value + grants.wounds + fromRules("wounds") },
+		// Iron Will counts Wis and Con 3 higher for the thresholds (p176).
+		...buildUpTracks({
+			stress: input.stress, subdual: input.subdual,
+			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
+		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
-		speed: protection.speed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + protection.speed)),
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed"))),
 		conditionEffects: conditions,
+		// Sneak attack dice from feats, which the attack dialog starts from (p341).
+		sneakAttack: fromRules("sneakAttack"),
 		actionDice: {
-			count: diceCount,
-			die: stepDie(dice.die, campaign.dieSteps),
+			count: diceCount + fromRules("actionDice"),
+			// Fortune Favors the Bold steps the die up as a campaign quality does (p191).
+			die: stepDie(dice.die, campaign.dieSteps + fromRules("actionDieStep")),
 			insight: insight("actionDice"),
-			explode: campaign.explode
+			// Lady Luck's Smile: the two highest faces explode, unless the campaign stops dice exploding (p192, p408).
+			explode: campaign.explode === "max" && rules.some((rule) => rule.kind === "effect" && rule.key === "explodeWide") ? "wide" : campaign.explode
 		},
 		crossroadsXp: crossroads.xp,
 		surprise: insight("surprise"),
@@ -542,7 +606,9 @@ export function deriveAgent(input) {
 			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary },
 			subplots: subplotLimit(careerLevel) + campaign.subplots
 		},
-		origin: { feats: grants.feats, notes: grants.notes, contacts: grants.contacts },
+		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
+		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring.
+		rules,
 		featChecks,
 		// What the agent brings to a prerequisite (module/rules/prerequisites.js), for feats not yet taken.
 		prerequisiteFacts: facts,
@@ -558,4 +624,34 @@ export function deriveAgent(input) {
 		},
 		warnings
 	};
+}
+
+/**
+ * The feats and class abilities an agent holds, as rule sources
+ * (module/rules/feat-rules.js): each class's abilities up to its level, with
+ * their legacy stage (p31) and the options picked.
+ * @param {object} input deriveAgent's.
+ * @param {object[]} advancement
+ * @returns {import("./feat-rules.js").RuleSource[]}
+ */
+function ruleSources(input, advancement) {
+	const byClass = classLevels(advancement);
+	// A class's core ability counts only from the first base class and the first expert class taken (p30).
+	const cores = coreAbilityClasses(advancement, (id) => input.classes?.[id]?.tier);
+	const classes = Object.entries(input.classes ?? {}).map(([id, cls]) => {
+		const level = byClass.get(id) ?? 0;
+		const core = abilityKey(cls.coreAbility ?? "");
+		const abilities = abilityLevels((cls.table ?? []).slice(0, level)).filter((ability) => cores.has(id) || !core || ability.key !== core);
+		return { id, name: cls.name, level, table: cls.table ?? [], abilities };
+	});
+	const legacy = legacyAbilities(classes.map(({ name, level, table }) => ({ name, level, table })));
+	return [
+		...heldFeats(input.feats ?? []),
+		...heldAbilities({
+			classes,
+			sources: Object.fromEntries(Object.entries(input.classes ?? {}).map(([id, cls]) => [id, cls.abilities ?? []])),
+			legacy,
+			picks: Object.fromEntries(Object.entries(input.classes ?? {}).map(([id, cls]) => [id, cls.picks ?? []]))
+		})
+	];
 }

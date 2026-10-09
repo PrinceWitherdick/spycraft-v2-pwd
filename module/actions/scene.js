@@ -1,5 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { removeStatuses } from "./conditions.js";
 import { endSceneContacts } from "./contacts.js";
 import { endSceneDispositionUpdate } from "./disposition.js";
@@ -63,6 +64,8 @@ export function rederiveActors(actors) {
  */
 export async function endScene() {
 	if (!game.user.isGM) return;
+	// A new scene: what feats and abilities allow once a scene may happen again.
+	await setSetting(SETTINGS.sceneCount, (getSetting(SETTINGS.sceneCount) ?? 1) + 1);
 	let npcs = 0;
 	let injuries = 0;
 	const worldUpdates = [];

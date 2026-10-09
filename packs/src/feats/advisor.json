@@ -9,7 +9,46 @@
 		"source": "Spycraft 2.0 Rulebook p200",
 		"tree": "basicSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "resolve",
+				"value": 2
+			},
+			{
+				"type": "insight",
+				"key": "profession",
+				"value": 2
+			},
+			{
+				"type": "threat",
+				"key": "resolve",
+				"value": 1
+			},
+			{
+				"type": "threat",
+				"key": "profession",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "knowledge",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"topic": [
+						"resolve",
+						"profession"
+					]
+				},
+				"text": "A Knowledge check about Resolve or Profession"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "94c3c89bfe4e2fed",

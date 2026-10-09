@@ -51,6 +51,7 @@ import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
+import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
@@ -193,6 +194,7 @@ Hooks.once("init", () => {
 	registerCheckCard();
 	registerGroupCard();
 	registerTaskCard();
+	registerFeatRules();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
@@ -327,6 +329,8 @@ Hooks.once("ready", async () => {
 });
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());
+// Owned feats and classes take the compendium's rules when they've changed (module/actions/feat-rules.js).
+Hooks.once("ready", () => syncRules());
 // Agents from before their tokens were linked by default get linked once (module/actions/link-agents.js).
 Hooks.once("ready", () => linkAgentTokens());
 // This browser's agent sheet style, then the sheets open when the page last unloaded, so agents reopen in that style.

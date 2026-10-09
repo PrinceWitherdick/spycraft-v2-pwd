@@ -1,3 +1,5 @@
+import { epochs } from "../actions/feat-rules.js";
+import { armedWith } from "../rules/feat-rules.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
@@ -11,7 +13,7 @@ import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import {
-	HEALTH_TRACKS, attributeDamageField, countField, exposureField, healthUpdate, htmlField, injuriesField, signedField, textField
+	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, markValues, marksInForce, htmlField, injuriesField, signedField, textField
 } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
@@ -120,6 +122,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			interests: tagsField(),
 			// Interest bonuses taken this session, up to the starting action dice (p55); a new session clears it.
 			interestUses: countField(),
+			// Feats' and class abilities' uses this round, scene, session… (module/rules/feat-uses.js).
+			featUses: featUsesField(),
+			...featStateFields(),
 			// The description step (p14, p62–63): all free text, since none of it feeds a rule.
 			details: new fields.SchemaField(Object.fromEntries(AGENT_DETAILS.map((key) => [key, textField()]))),
 			// Subplots (p55–61) from before they were items (module/data-models/dossier.js). The GM's client moves
@@ -272,7 +277,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				classSkills: [...item.system.classSkills],
 				requirements: item.system.requirements,
 				table: item.system.rows,
-				coreAbility: item.system.coreAbility
+				coreAbility: item.system.coreAbility,
+				abilities: item.system.abilities,
+				picks: item.system.picks
 			}])),
 			grants: items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) => item.system.grants),
 			skills: Object.fromEntries(Object.entries(this.skills).map(([key, skill]) => [key, {
@@ -289,7 +296,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				tree: item.system.tree,
 				requirements: item.system.requirements,
 				waived: item.system.waived,
-				choiceTree: item.system.choiceTree ?? ""
+				choiceTree: item.system.choiceTree ?? "",
+				grants: item.system.grants,
+				rules: item.system.rules,
+				choice: item.system.choice,
+				pick: item.system.pick,
+				// A feat whose option or pick hasn't been made yet does only what needs neither.
+				unchosen: (item.system.options.length > 0 && !item.system.choice) || (Boolean(item.system.pickKind) && !item.system.pick)
 			})),
 			proficiencies: [...this.proficiencies],
 			proficiencyFortes: [...this.proficiencyFortes],
@@ -313,6 +326,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			cakewalkChecks: this.cakewalkChecks.size,
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
+			// Feats' marks in force, such as a rage's (module/actions/feat-rules.js).
+			marks: marksInForce(this.marks, epochs()),
+			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
+			armed: armedWith(ofType("weapon")),
+			actionDiceHeld: this.actionDice.value,
+			markValues: markValues(this.marks, epochs()),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

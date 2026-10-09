@@ -2,6 +2,7 @@
 <img src="{{img}}" alt="">
 <a class="spycraft-item__name" data-action="openFeat">{{name}}</a>
 <span class="spycraft-muted">{{treeLabel}}</span>
+{{#if unchosen}}<span class="spycraft-warning-text" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
 {{#if @root.editable}}
 <a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
@@ -24,6 +25,16 @@
 			<details data-keep-open="feat.{{id}}"{{#if open}} open{{/if}}>
 				<summary class="spycraft-feat__row">{{> spycraft-feat-row}}</summary>
 				<div class="spycraft-ability__text">{{{description}}}</div>
+				{{#if buttons.length}}
+				<p class="spycraft-feat-buttons">
+					{{#each buttons}}<button type="button" data-action="{{action}}" data-ref="{{ref}}" class="{{#if active}}spycraft-active{{/if}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}{{#if uses}} <span class="spycraft-muted">{{uses}}</span>{{/if}}</button>{{/each}}
+				</p>
+				{{/if}}
+				{{#if reminders.length}}
+				<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
+					{{#each reminders}}<li>{{this}}</li>{{/each}}
+				</ul>
+				{{/if}}
 			</details>
 			{{else}}
 			<div class="spycraft-feat__row">{{> spycraft-feat-row}}</div>

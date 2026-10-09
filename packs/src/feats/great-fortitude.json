@@ -9,7 +9,19 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "wounds",
+				"value": 3
+			},
+			{
+				"type": "bonus",
+				"key": "fortitude",
+				"value": 3
+			}
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

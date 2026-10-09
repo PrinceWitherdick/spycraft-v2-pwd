@@ -1,3 +1,5 @@
+import { epochs } from "../actions/feat-rules.js";
+import { armedWith } from "../rules/feat-rules.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "../rules/disposition.js";
@@ -5,7 +7,7 @@ import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES,
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
-import { attributeDamageField, countField, exposureField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
+import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, markValues, marksInForce, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 
@@ -141,6 +143,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			honorable: new fields.BooleanField({ initial: false }),
 			// What it cares about: an agent who shares one may win it over more easily (p55).
 			interests: new fields.SetField(new fields.StringField({ required: true, blank: false })),
+			// Its feats' and class abilities' uses this round, scene, session… (module/rules/feat-uses.js).
+			featUses: featUsesField(),
+			...featStateFields(),
 			// The organization it belongs to (p391), whose turning points help its boosts (p392).
 			organization: membershipField(),
 			notes: htmlField(),
@@ -246,6 +251,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			equipment: { ...this.equipmentCounts, ammo: this.equipment.ammo },
 			grants: origins.flatMap((item) => item.system.grants),
 			feats: items.filter((item) => item.type === "feat").length,
+			featItems: items.filter((item) => item.type === "feat").map((item) => ({
+				id: item.id, name: item.name, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
+			})),
 			specialty: origins.some((item) => item.type === "specialty"),
 			talent: origins.some((item) => item.type === "talent"),
 			xpAdjustment: this.xpAdjustment,
@@ -253,6 +261,11 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			wounds: this.wounds,
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
+			// Its feats' marks in force, such as a rage's (module/actions/feat-rules.js).
+			marks: marksInForce(this.marks, epochs()),
+			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
+			armed: armedWith(items.filter((item) => item.type === "weapon")),
+			markValues: markValues(this.marks, epochs()),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

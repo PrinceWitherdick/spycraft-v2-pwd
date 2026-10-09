@@ -472,3 +472,67 @@ describe("deriveAgent: conditions and injuries (p333–344)", () => {
 		expect(result.subdualLevel).toBe(0);
 	});
 });
+
+describe("deriveAgent: feats as data (module/rules/feat-rules.js)", () => {
+	const feat = (id, name, data = {}) => ({ id, name, tree: "", requirements: [], waived: true, choiceTree: "", grants: [], rules: [], ...data });
+	const actor = feat("f-actor", "Actor", {
+		grants: [
+			{ type: "insight", key: "bluff", value: 2 }, { type: "insight", key: "impress", value: 2 },
+			{ type: "threat", key: "bluff", value: 1 }, { type: "threat", key: "impress", value: 1 }
+		],
+		rules: [{ id: "knowledge", kind: "modifier", roll: "knowledge", type: "insight", value: 2, when: { topic: ["bluff", "impress"] }, text: "A Knowledge check about Bluff or Impress" }]
+	});
+	const greatFortitude = feat("f-gf", "Great Fortitude", { grants: [{ type: "wounds", value: 3 }, { type: "bonus", key: "fortitude", value: 3 }] });
+	const toughness = feat("f-tough", "Toughness", { rules: [{ id: "vitality", kind: "modifier", roll: "derived", target: "vitality", value: "@base.fortitude" }] });
+	const ironWill = feat("f-iw", "Iron Will", {
+		grants: [{ type: "bonus", key: "will", value: 3 }],
+		rules: [{ id: "stress", kind: "modifier", roll: "derived", target: "stressThreshold", value: 3 }]
+	});
+
+	it("adds a feat's grants as an origin's: Actor's insight and threat range (p200)", () => {
+		const result = agent({ feats: [actor] });
+		expect(result.skills.bluff).toMatchObject({ insight: 2, threatIncrease: 1, threatRange: "19–20" });
+		expect(result.origin.feats).toEqual([]);
+		expect(result.rules.map((rule) => rule.ref)).toEqual(["feat:f-actor/knowledge"]);
+	});
+
+	it("adds Great Fortitude's wounds and Fortitude, and Toughness's vitality from the base Fortitude (p176, p178)", () => {
+		const plain = agent();
+		const result = agent({ feats: [greatFortitude, toughness] });
+		expect(result.wounds.max).toBe(plain.wounds.max + 3);
+		expect(result.saves.fortitude.total).toBe(plain.saves.fortitude.total + 3);
+		// Fort 3 from Operator 3, and 3 from Great Fortitude.
+		expect(result.vitality.max).toBe(plain.vitality.max + 6);
+	});
+
+	it("raises the stress thresholds under Iron Will (p176)", () => {
+		expect(agent({ feats: [ironWill] }).stressThreshold).toBe(agent().stressThreshold + 3);
+	});
+
+	it("works with the armor its option names (Armor Basics, p174)", () => {
+		const vest = {
+			id: "vest", type: "armor", caliber: 1, category: "S", source: "possession", weight: 5, quantity: 1, carried: true,
+			worn: true, slot: "armor", armorType: "M", dr: { melee: 4, ranged: 1 }, resistances: [], defense: -4, acp: -3, speed: -10
+		};
+		const rules = [
+			{ id: "moderateDr", option: "moderate", kind: "modifier", roll: "derived", target: "drRanged", value: 1, when: { armor: "M" } },
+			{ id: "partialDr", option: "partial", kind: "modifier", roll: "derived", target: "drMelee", value: 1, when: { armor: "P" } }
+		];
+		const moderate = agent({ inventory: [vest], feats: [feat("f-ab", "Armor Basics", { rules, choice: "moderate" })] });
+		expect(moderate.combat.dr).toEqual({ melee: 4, ranged: 2 });
+		const partial = agent({ inventory: [vest], feats: [feat("f-ab", "Armor Basics", { rules, choice: "partial" })] });
+		expect(partial.combat.dr).toEqual({ melee: 4, ranged: 1 });
+		expect(agent({ feats: [feat("f-ab", "Armor Basics", { rules, unchosen: true })] }).warnings.map((warning) => warning.key))
+			.toContain("spycraft.warnings.featChoice");
+	});
+
+	it("brings a class ability's rules at its stage (p31)", () => {
+		const classes = {
+			...CLASSES,
+			operator: { ...CLASSES.operator, abilities: [{ name: "Opening Move", rules: [{ id: "bonus", kind: "modifier", roll: "derived", target: "speed", value: "@classLevel * 5" }] }] }
+		};
+		const result = agent({ classes });
+		expect(result.rules.map((rule) => rule.ref)).toEqual(["ability:operator:opening move/bonus"]);
+		expect(result.speed).toBe(agent().speed + 15);
+	});
+});

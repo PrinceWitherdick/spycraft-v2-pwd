@@ -1,3 +1,4 @@
+import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
@@ -68,7 +69,7 @@ function renderDamageCard(state) {
 const cardDefaults = () => ({
 	attacker: null, attackerName: "", target: null, targetName: "", weapon: "", formula: "", hits: [], types: ["lethal"],
 	ap: null, against: "ranged", criticalDice: 0, injuryCost: 0, cover: null, calledShot: false, ignoreDr: false, drMultiplier: 1, perDie: 1,
-	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
+	blast: false, qualities: [], keen: 0, subdualDcBonus: 0, saveDcBonus: 0, reduceDcBonus: 0, sneak: false, muscle: false, source: "", applied: []
 });
 
 /**
@@ -120,6 +121,7 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		qualities: state.qualities,
 		keen: state.keen,
 		subdualDcBonus: state.subdualDcBonus,
+		saveDcBonus: state.saveDcBonus ?? 0,
 		sneak: state.sneak,
 		strength: state.strength,
 		muscle: state.muscle,
@@ -151,6 +153,8 @@ async function applyTo(message, actors, options) {
 		if (state.types.includes("acid") && (await acidOnArmor(actor, dealt.amounts.reduce((sum, amount) => sum + amount, 0)))) dealt.ignoreArmorDr = true;
 		const landed = await applyDamage(actor, dealt);
 		await afterHit(actor, dealt, landed);
+		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js).
+		if (landed && state.onHit?.length) await forceHitSaves(actor, state.onHit, dealt.amounts.reduce((sum, amount) => sum + amount, 0));
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));

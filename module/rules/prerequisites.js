@@ -128,6 +128,7 @@ export function featMatches(wanted, owned) {
  * @property {Record<string, {ranks: number, focuses?: string[]}>} skills
  * @property {Iterable<string>} proficiencies
  * @property {number} lifestyle
+ * @property {number} [sneakAttack]                    Sneak attack dice the feats give.
  * @property {{name: string, tree: string}[]} feats       Feats that count, without the one being checked.
  */
 
@@ -145,6 +146,8 @@ function checkTerm(term, facts) {
 		// A feat for Career Level 1 only was legal if taken then; later, the sheet can't know when it was.
 		case "careerLevel": return term.only ? ((facts.careerLevel ?? 0) <= term.value ? true : null) : (facts.careerLevel ?? 0) >= term.value;
 		case "lifestyle": return (facts.lifestyle ?? 0) >= term.value;
+		// Sneak attack dice from feats; short of the number, class abilities may make it up, so it's unknown.
+		case "sneakAttack": return (facts.sneakAttack ?? 0) >= term.value ? true : null;
 		case "proficiency": return new Set(facts.proficiencies ?? []).has(term.key);
 		case "skill": {
 			const skill = facts.skills?.[term.key];

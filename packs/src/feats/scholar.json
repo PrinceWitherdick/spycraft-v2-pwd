@@ -9,7 +9,46 @@
 		"source": "Spycraft 2.0 Rulebook p201",
 		"tree": "basicSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "bureaucracy",
+				"value": 2
+			},
+			{
+				"type": "insight",
+				"key": "science",
+				"value": 2
+			},
+			{
+				"type": "threat",
+				"key": "bureaucracy",
+				"value": 1
+			},
+			{
+				"type": "threat",
+				"key": "science",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "knowledge",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"topic": [
+						"bureaucracy",
+						"science"
+					]
+				},
+				"text": "A Knowledge check about Bureaucracy or Science"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "94c3c89bfe4e2fed",

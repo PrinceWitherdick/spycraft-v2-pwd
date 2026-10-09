@@ -32,6 +32,9 @@ export const SETTINGS = Object.freeze({
 	missionLog: "missionLog",
 	// Counts sessions started, for what's allowed once a session (catch phrase, a Triumph's shift; p99, p408).
 	session: "session",
+	// Count missions and scenes started, for feats and abilities used so many times each (module/rules/feat-uses.js).
+	missionCount: "missionCount",
+	sceneCount: "sceneCount",
 	// Where the book text the importer read was saved (module/importer/).
 	bookText: "bookText",
 	// Where the record sheet's logo the importer drew was saved, for the agent sheet's header (module/importer/).
@@ -148,6 +151,8 @@ export function registerSettings() {
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.session, { scope: "world", config: false, type: Number, default: 1 });
+	game.settings.register(SYSTEM_ID, SETTINGS.missionCount, { scope: "world", config: false, type: Number, default: 1 });
+	game.settings.register(SYSTEM_ID, SETTINGS.sceneCount, { scope: "world", config: false, type: Number, default: 1 });
 	game.settings.register(SYSTEM_ID, SETTINGS.bookText, {
 		scope: "world",
 		config: false,

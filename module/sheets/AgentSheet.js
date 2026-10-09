@@ -1,3 +1,4 @@
+import { enterStance, leaveStance, useFeatAction, usesLeftFor } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
@@ -119,6 +120,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			rollVitality: AgentSheet.#onRollVitality,
 			createItem: AgentSheet.#onCreateItem,
 			openFeat: AgentSheet.#onOpenFeat,
+			featStance: AgentSheet.#onFeatStance,
+			featAction: AgentSheet.#onFeatAction,
 			requestCheck: AgentSheet.#onRequestCheck,
 			gearCheck: AgentSheet.#onGearCheck,
 			callContact: AgentSheet.#onCallContact,
@@ -793,8 +796,26 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** A feat row: its tree, whether its prerequisites are met (p173), and its description shown beneath it. */
 	async #featContext(feat) {
 		const description = feat.system.description;
+		// What the feat leaves to the player and GC: its notes (module/rules/feat-rules.js).
+		const reminders = (this.actor.system.rules ?? []).filter((rule) => rule.kind === "note" && rule.ref.startsWith(`feat:${feat.id}/`))
+			.map((rule) => rule.text);
+		// Its stances and actions, as buttons (module/actions/feat-rules.js).
+		const own = (this.actor.system.rules ?? []).filter((rule) => rule.ref.startsWith(`feat:${feat.id}/`));
+		const left = usesLeftFor(this.actor);
+		const buttons = [
+			...own.filter((rule) => rule.kind === "stance").map((rule) => ({
+				action: "featStance", ref: rule.ref, label: rule.text, active: this.actor.system.stance === rule.ref, icon: "fa-solid fa-person-rays"
+			})),
+			...own.filter((rule) => rule.kind === "action").map((rule) => ({
+				action: "featAction", ref: rule.ref, label: rule.text, icon: "fa-solid fa-bolt",
+				uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
+			}))
+		];
 		return {
 			...feat,
+			reminders,
+			buttons,
+			unchosen: (feat.system.options.length > 0 && !feat.system.choice) || (Boolean(feat.system.pickKind) && !feat.system.pick),
 			treeLabel: featTreeLabel(feat.system.tree),
 			...featStatus(this.actor.system.featChecks[feat.id]),
 			open: this.#openDetails.get(`feat.${feat.id}`) ?? false,
@@ -1200,6 +1221,18 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	/** A feat's name: in edit mode it opens the feat, otherwise it shows the feat in chat. */
+	/** Enter a feat's stance, or leave it if the agent is in it (p178). */
+	static async #onFeatStance(_event, target) {
+		const ref = target.dataset.ref;
+		if (this.actor.system.stance === ref) await leaveStance(this.actor);
+		else await enterStance(this.actor, ref);
+	}
+
+	/** Take a feat's or class ability's action. */
+	static async #onFeatAction(_event, target) {
+		await useFeatAction(this.actor, target.dataset.ref);
+	}
+
 	static async #onOpenFeat(_event, target) {
 		const feat = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
 		if (!feat) return;

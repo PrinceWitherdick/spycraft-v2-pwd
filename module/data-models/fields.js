@@ -78,3 +78,57 @@ export function attributeDamageField() {
 export function exposureField() {
 	return new fields.SchemaField(Object.fromEntries(EXPOSURE_TYPES.map((type) => [type, countField()])));
 }
+
+/**
+ * Uses of feats and class abilities that come so many to a period, each
+ * stamped with the period it was used in (module/rules/feat-uses.js).
+ * @returns {foundry.data.fields.ArrayField}
+ */
+export function featUsesField() {
+	return new fields.ArrayField(new fields.SchemaField({
+		ref: new fields.StringField({ required: true, blank: false }),
+		per: new fields.StringField({ required: true, blank: false }),
+		epoch: new fields.StringField({ required: true, blank: true, initial: "" }),
+		used: new fields.NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 })
+	}));
+}
+
+/**
+ * A feat's stance the character is in (its rule's ref, "" for none) and the
+ * marks feats' actions have set, each with the period it lasts and the
+ * epoch it started in (module/actions/feat-rules.js).
+ * @returns {object} Fields to spread into a schema.
+ */
+export function featStateFields() {
+	return {
+		stance: new fields.StringField({ required: true, blank: true, initial: "" }),
+		marks: new fields.ArrayField(new fields.SchemaField({
+			key: new fields.StringField({ required: true, blank: false }),
+			ref: new fields.StringField({ required: true, blank: true, initial: "" }),
+			per: new fields.StringField({ required: true, blank: false, initial: "round" }),
+			until: new fields.StringField({ required: true, blank: true, initial: "" }),
+			// An amount the player chose, such as Combat Expertise's trade (@markValue.<key> in formulas).
+			value: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+		}))
+	};
+}
+
+/**
+ * The marks in force: those set in the period that's still current (module/actions/feat-rules.js).
+ * @param {{key: string, per: string, until: string}[]} marks
+ * @param {Record<string, string>} now The current epoch of each period.
+ * @returns {string[]}
+ */
+export function marksInForce(marks, now) {
+	return (marks ?? []).filter((mark) => mark.until !== "" && now[mark.per] === mark.until).map((mark) => mark.key);
+}
+
+/**
+ * The values of the marks in force, by key, for formulas (@markValue.<key>).
+ * @param {{key: string, per: string, until: string, value: number}[]} marks
+ * @param {Record<string, string>} now
+ * @returns {Record<string, number>}
+ */
+export function markValues(marks, now) {
+	return Object.fromEntries((marks ?? []).filter((mark) => mark.until !== "" && now[mark.per] === mark.until).map((mark) => [mark.key, mark.value ?? 0]));
+}

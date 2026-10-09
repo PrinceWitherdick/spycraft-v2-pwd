@@ -19,6 +19,16 @@
 		<textarea name="system.abilities.{{index}}.description" rows="5" aria-label="{{localize 'spycraft.item.description'}}">{{description}}</textarea>
 		{{/if}}
 		<div class="spycraft-ability__text">{{{enriched}}}</div>
+		{{#if ruleLines.length}}
+		<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.sheetHint'}}">
+			{{#each ruleLines}}<li>{{this}}</li>{{/each}}
+		</ul>
+		{{/if}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{localize "spycraft.featRules.choice"}}
+			<select name="abilityPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
 	</details>
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.class.noAbilities"}}</p>

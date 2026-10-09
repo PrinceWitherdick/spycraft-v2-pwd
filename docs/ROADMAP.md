@@ -262,6 +262,24 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   by a critical failure's dice, failed below 0. A failed pressure check costs 1d6 stress.
 - A Subplot's Challenges move its own count, which lasts between missions.
 
+## M13: Feats and class abilities as data (built; smoke-tested in Foundry)
+- Feats and class abilities carry grants and rules: modifiers to rolls and derived numbers, effects on
+  attacks and checks, notes, options and picks, and uses per round, scene, combat, session, mission or
+  conflict. Values may be formulas of the ability's stage, the class level and the character's numbers.
+- The agent and NPC derivations apply them, and the skill check, Knowledge, save, Initiative and attack
+  rolls do. A rule the system can't decide is a box in the roll dialog; a use is spent with the card.
+- Owned feats and classes take the compendium's rules again when they change. The parse stage keeps them.
+- Written so far: the whole Basic Skill tree, and Great Fortitude, Iron Will, Lightning Reflexes,
+  Toughness and Armor Basics.
+
+## M14: Stances, tricks, hits, reactions and actions (built; smoke-tested in Foundry)
+- Feats' stances, one at a time, entered from the sheet and dropped by flat-footed or helpless (p178).
+- Feats' tricks in the attack dialog for their weapon group and actions, with several attacks a trick.
+- Saves a hit forces at 10 + the damage, put to the target when the damage is applied.
+- Reactions offered on the attack card that sets them off, the attacker's or the target's.
+- Actions from the sheet that spend their use and time and set a status or mark, which may raise attributes.
+- Written so far: Boxing Basics, Brawling Moves, Combat Instincts and Berserker Basics.
+
 ## M15: Combat rules that don't read the map (built; smoke-tested in Foundry)
 - Token moves are charged as movement actions; a Run leaves the runner flat-footed; Withdraw;
   standing up leaves a character flat-footed; players stop beside opponents who can act (p327–328,

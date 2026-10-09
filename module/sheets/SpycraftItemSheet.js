@@ -7,6 +7,7 @@ import {
 	GEAR_TYPES,
 	GRANT_TYPES,
 	ORIGIN_TYPES,
+	PROFICIENCIES,
 	SKILLS,
 	UPGRADE_TARGETS,
 	VEHICLE_TYPES,
@@ -25,7 +26,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
-import { describeGrant, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
+import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { strategyCardContext } from "../apps/strategy-card.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
@@ -327,8 +328,27 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			owned: Boolean(this.item.parent),
 			// Trees campaign qualities open to every feat choice (p408–410).
 			openTrees: activeCampaign().featTrees.map((tree) => t(`spycraft.featTrees.${tree}`)).join(", "),
-			requirements: terms.map(({ text, status }) => ({ text, status, tooltip: t(`spycraft.feat.status.${status}`) }))
+			requirements: terms.map(({ text, status }) => ({ text, status, tooltip: t(`spycraft.feat.status.${status}`) })),
+			// What the feat does as data (module/rules/feat-rules.js), and on an agent, its choice and what it names.
+			featRules: [
+				...system.grants.map((grant) => describeGrant(grant, this.item.parent?.system.careerLevel ?? 1)),
+				...system.rules.map(describeRule)
+			],
+			choiceOptions: system.options.map((option) => ({ value: option.key, label: option.label || option.key })),
+			pickOptions: this.#pickOptions(system.pickKind),
+			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : ""
 		};
+	}
+
+	/**
+	 * What a feat's pick may name, as choices for a select; null for free text.
+	 * @param {string} kind
+	 * @returns {{value: string, label: string}[]|null}
+	 */
+	#pickOptions(kind) {
+		if (kind === "skill") return Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }));
+		if (kind === "proficiency") return PROFICIENCIES.map((key) => ({ value: key, label: t(`spycraft.proficiencies.${key}`) }));
+		return null;
 	}
 
 	/** Each ability's description, with the class levels whose table entries name it. */
@@ -337,18 +357,36 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const levelsOf = new Map(abilityLevels(system.rows).map(({ key, levels }) => [key, levels]));
 		const core = abilityKey(system.coreAbility);
 		const { enrichHTML } = foundry.applications.ux.TextEditor.implementation;
+		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const key = abilityKey(ability.name);
 			const levels = levelsOf.get(key) ?? [];
 			return {
 				...ability,
 				index,
+				ruleLines: [
+					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
+					...(ability.rules ?? []).map(describeRule)
+				],
 				levels: levels.join(", "),
 				unused: !levels.length && key !== core,
 				open: !ability.description,
 				enriched: await enrichHTML(ability.description, { secrets: this.item.isOwner, relativeTo: this.item })
 			};
 		}));
+	}
+
+	/**
+	 * A class's form: each ability's name and description go over what it already holds, so its rules stay;
+	 * and the options picked for its abilities, by ability and slot, become `picks`.
+	 * @param {object} data The form's data, changed in place.
+	 */
+	#classFormData(data) {
+		const stored = this.item.system._source.abilities;
+		const edited = data.system?.abilities;
+		if (edited && !Array.isArray(edited)) {
+			data.system.abilities = stored.map((ability, index) => ({ ...ability, ...(edited[index] ?? {}) }));
+		}
 	}
 
 	/** The class's details and its table, padded out to the tier's number of levels. */
@@ -385,6 +423,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	 */
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
+		if (this.item.type === "class") this.#classFormData(data);
 		const rows = data.system?.table;
 		if (this.item.type !== "class" || !rows) return data;
 		const table = foundry.utils.deepClone(this.item.system._source.table);

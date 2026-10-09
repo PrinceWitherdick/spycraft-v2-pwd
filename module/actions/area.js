@@ -32,7 +32,7 @@ import { damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { coverOptions, formDialog, num } from "./check.js";
+import { chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
@@ -570,7 +570,8 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 		qualities: damage.qualities ?? [],
 		// A cluster's bomblets are fragmentation grenades with their own 10-ft. increment (p322, p254).
 		increment: area.kind === "cluster" ? CLUSTER.increment : increment,
-		dcBonus: options.dcBonus,
+		// Bombard makes the Reflex save against its blasts 2 harder (p182).
+		dcBonus: options.dcBonus + (damage?.reduceDcBonus ?? 0),
 		attackBonus,
 		deviation,
 		fire: area.fire,
@@ -661,7 +662,11 @@ async function applyArea(message) {
 		if (entry.applied || !entry.amount) continue;
 		const actor = fromUuidSync(entry.actor);
 		if (!actor) continue;
-		let half = entry.reflex ? saveSuccess(entry.reflex) === true : false;
+		const saved = entry.reflex ? saveSuccess(entry.reflex) === true : false;
+		// Evasion, unless flat-footed: half on a failed save at its second stage (p39).
+		const evasion = actor.statuses?.has("flatFooted") ? 0
+			: Math.max(0, ...(actor.system.rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "evasion").map((rule) => Number(rule.value) || 0));
+		let half = saved || (Boolean(entry.reflex) && evasion >= 2);
 		if (half && state.kind === "cluster" && clusterLeap((await new Roll("1d20").evaluate()).total)) {
 			half = false;
 			entry.leapt = true;
@@ -670,11 +675,13 @@ async function applyArea(message) {
 			amounts: [entry.amount], types: state.types, ap: state.ap, against: "ranged", blast: true, half,
 			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`
 		};
-		const landed = await applyDamage(actor, hit);
+		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
+		entry.evaded = saved && evasion >= 1 && !entry.leapt;
+		const landed = entry.evaded ? null : await applyDamage(actor, hit);
 		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
 			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin) });
 		}
-		await afterHit(actor, hit, landed);
+		if (!entry.evaded) await afterHit(actor, hit, landed);
 		entry.applied = true;
 	}
 	state.applied = true;
@@ -761,6 +768,13 @@ async function deviateMiss(message, { hit = false } = {}) {
 			return { distance: distance.total, direction: direction.total };
 		};
 		let rolled = await rollDeviation();
+		// Bombard and Guided Weapon Basics roll deviation twice, and the attacker keeps either (p182–183).
+		if (attack.damage.deviationTwice) {
+			const other = await rollDeviation();
+			const label = (entry) => t("spycraft.area.deviationChoice", { squares: entry.distance, direction: entry.direction });
+			const picked = await chooseOption({ title: t("spycraft.area.deviationTwice"), options: [rolled, other].map((entry, index) => ({ value: String(index), label: label(entry) })) });
+			if (picked === "1") rolled = other;
+		}
 		const angle = (Math.atan2(aimed.y - origin.y, aimed.x - origin.x) * 180) / Math.PI;
 		const start = toSquares(scene, aimed);
 		// A GPS-guided miss goes 100 times as far (p302).

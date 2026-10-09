@@ -73,3 +73,13 @@ For each of these, the feat's own entry is followed over the tree's summary side
     checked.
   - A feat granted by name has its prerequisites waived (p173). The owned feat's "Prerequisites
     waived" box records this.
+
+## Automation readings
+
+What the system reads into a feat when it writes it as data (module/rules/feat-rules.js):
+- "Skill checks and Knowledge checks with Bluff" (the Basic Skill feats, p200–201): the insight bonus and threat
+  range go on every Bluff check; on a Knowledge check, the bonus applies when Bluff gives the synergy and is
+  otherwise asked about, since a topic can belong to a skill the character has no synergy from.
+- Toughness adds the base Fortitude bonus, which counts Great Fortitude's +3 (both raise the "base" bonus).
+- Armor Basics brings armor's penalties toward 0, never past it. Its Defense, check and Speed penalties are the
+  armor's together with the load's, since the sheet keeps only the worse of each (p220).

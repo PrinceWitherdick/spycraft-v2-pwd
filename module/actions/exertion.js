@@ -148,6 +148,7 @@ function moveFor(token, combatant, feet) {
 	return movementAction({
 		feet, speed: actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
+		runScale: actor.system.rules?.filter((rule) => rule.kind === "effect" && rule.key === "runScale").reduce((scale, rule) => scale * (Number(rule.value) || 1), 1) ?? 1
 	});
 }
 
@@ -169,6 +170,9 @@ const runnerKeepsFooting = (actor) => (actor.system.rules ?? []).some((rule) => 
  */
 function moveLimit(token, combatant, movement, feet) {
 	if (moveFor(token, combatant, combatant.system.travelled + feet).action === "over") return "tooFar";
+	// A stance may hold its holder to so many feet a round (Side Stance's 20 ft., p180).
+	const stance = (token.actor.system.rules ?? []).find((rule) => rule.kind === "stance" && rule.ref === token.actor.system.stance);
+	if (stance?.speedMax !== undefined && combatant.system.travelled + feet > Number(stance.speedMax)) return "stance";
 	const grid = token.parent?.grid;
 	if (!grid || grid.type !== CONST.GRID_TYPES.SQUARE) return null;
 	const square = (point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) });

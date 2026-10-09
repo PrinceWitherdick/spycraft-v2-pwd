@@ -373,6 +373,8 @@ export const DOUBLED_DICE_ABILITIES = Object.freeze({
  * @property {boolean} attack       Attack checks.
  * @property {string[]} attributes  Skill checks with these key attributes.
  * @property {string[]} checks      Skill checks by key, or "skill.check" for one skill's.
+ * @property {string[]} [damage]    Damage rolls with these attack kinds, or "improvised" (Ferocious, p67).
+ * @property {boolean} [firstRound] Every roll in a combat's surprise or first round (Shoot First, p71).
  */
 
 /**
@@ -406,10 +408,14 @@ export function doubledDice(abilities) {
  * @param {string} [roll.attribute]
  * @param {string} [roll.skill]
  * @param {string|null} [roll.check]
+ * @param {string|null} [roll.damage] A damage roll's attack kind, or "improvised".
+ * @param {boolean} [roll.firstRound=false] Rolled in a combat's surprise or first round.
  * @returns {boolean}
  */
-export function doublesDice(doubled, { attack = false, attribute, skill, check } = {}) {
+export function doublesDice(doubled, { attack = false, attribute, skill, check, damage = null, firstRound = false } = {}) {
 	if (!doubled) return false;
+	if (firstRound && doubled.firstRound) return true;
+	if (damage) return (doubled.damage ?? []).includes(damage);
 	if (attack) return doubled.attack;
 	if (attribute && doubled.attributes.includes(attribute)) return true;
 	return Boolean(check) && (doubled.checks.includes(check) || doubled.checks.includes(`${skill}.${check}`));

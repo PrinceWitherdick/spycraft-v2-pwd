@@ -23,6 +23,8 @@ import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, 
 import { dispositionFor, targetedNpc } from "./disposition.js";
 import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
+import { rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
+import { lightCheck } from "./map-reading.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 
@@ -325,6 +327,17 @@ async function rollD20(take) {
 }
 
 /**
+ * The light's modifier on a Vision-tagged check, as a modifier line (Table 5.14).
+ * @param {Actor} actor
+ * @param {string[]} tags
+ * @returns {object[]}
+ */
+function visionLight(actor, tags) {
+	const value = tags.includes("VIS") ? lightCheck(actor) : 0;
+	return value ? [{ label: "feat", name: t("spycraft.mapReading.light"), value }] : [];
+}
+
+/**
  * @param {Actor} actor
  * @returns {Record<string, string[]>} Focuses in every focus skill, for synergy limited to some.
  */
@@ -365,7 +378,9 @@ const gearOptions = () => [
 function gearChoices(actor, row, gearChoice = "auto") {
 	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
 	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
-	const gear = checkGearEffect({ row, kits: actor.system.loadout?.kits ?? {}, choice });
+	// A feat may free a check from its gear (Bandage, p174).
+	const dropped = row?.gear ? rollRules(actor, "skill", { ...rollerContext(actor), skill: row.skill, check: row.key }, { scope: "check" }).effects.dropGear ?? [] : [];
+	const gear = checkGearEffect({ row: row && dropped.includes(row.gear) ? { ...row, gear: null } : row, kits: actor.system.loadout?.kits ?? {}, choice });
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
 	return { gear, choices: { kit: gear.gear, capBonus: gear.cap, armor } };
@@ -411,9 +426,11 @@ export function underwaterOf(actor) {
  * @param {string[]} [options.tags] Tags an untyped check carries, such as a stand off's Vision (p362).
  * @returns {object} As assembleCheck.
  */
-export function defaultCheck(actor, skill, row, attribute, { tags = [] } = {}) {
+export function defaultCheck(actor, skill, row, attribute, { tags = [], action = "" } = {}) {
 	const data = actor.system.skills[skill];
 	const tagged = row ?? (tags.length ? { tags } : null);
+	// Only rules that certainly apply, since nobody is asked.
+	const featRules = rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action }, { scope: "check" });
 	return assembleCheck({
 		skill: { ...data, focusSkill: SKILLS[skill].focus },
 		attributeMod: actor.system.attributes[attribute]?.mod ?? 0,
@@ -425,7 +442,11 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [] } = {}) {
 			synergy: autoSynergy(actor, row),
 			...gearChoices(actor, tagged).choices,
 			...conditionChoices(actor, tagged, attribute).choices,
-			...qualityChoices(actor, tagged)
+			...qualityChoices(actor, tagged),
+			// Light on Vision-tagged checks, as the map shows it (Table 5.14, module/actions/map-reading.js).
+		featModifiers: [...featRules.modifiers, ...visionLight(actor, tagged?.tags ?? [])],
+			threatIncrease: featRules.threat,
+			errorIncrease: featRules.error + (featRules.effects.errorShift ?? 0)
 		}
 	});
 }
@@ -447,14 +468,14 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [] } = {}) {
  * @param {object} [input.extra] Merged into the card's state.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollQuickCheck(actor, { skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {} }) {
+export async function rollQuickCheck(actor, { skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "" }) {
 	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
 	// A paralyzed character makes no Str or Dex checks, nor a bound one any with the Grasp or Hands-On tags (p342–344).
 	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags }).blocked) {
 		return warn("spycraft.check.conditionBlocked", { name: actor.name });
 	}
-	const assembled = defaultCheck(actor, skill, row, attribute, { tags });
+	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action });
 	const applied = modifiers.filter((modifier) => modifier.value);
 	const roll = await new Roll("1d20").evaluate();
 	return postCheckCard(actor, {
@@ -470,7 +491,7 @@ export async function rollQuickCheck(actor, { skill, check = null, attribute, ta
 		natural: roll.total,
 		take: 0,
 		dc,
-		perDie: doublesDice(actor.system.doubledDice, { attribute, skill }) ? 2 : 1,
+		perDie: doublesDice(actor.system.doubledDice, { attribute, skill, firstRound: firstRound() }) ? 2 : 1,
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		reason,
 		...extra
@@ -561,6 +582,13 @@ export async function rollSkillCheck(actor, skill, {
 		: personalLevel ? { name: aimedAt.name, grade: t("spycraft.disposition.personalLevel", { level: signed(personalLevel) }) } : null;
 	const campaign = activeCampaign();
 	const dcShift = campaignDcShift(campaign, { medicine: skill === "medicine" });
+	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
+	const ruleContext = {
+		...rollerContext(actor), skill, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
+		ranks: actor.system.skills?.[skill]?.ranks,
+		conflict: conflict ? { type: conflict.type, role: conflict.role } : undefined
+	};
+	const featToggles = ruleToggles(actor, rollRules(actor, "skill", ruleContext, { scope: "check" }).offered);
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
 	const imageTarget = checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)) ? {
 		organizationOptions: organizationOptions({ none: "spycraft.organization.noTarget" }),
@@ -608,6 +636,7 @@ export async function rollSkillCheck(actor, skill, {
 		interests: interestDialog(actor, { shared }),
 		// An opposed check rolled on its own, for goal dice that serve opposed checks (megalomania, p391).
 		opposedBox: !group && !conflict && heldGoalDice(actor).length > 0,
+		featToggles
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
 	if (!form || requestClosed(request)) return null;
 
@@ -637,6 +666,8 @@ export async function rollSkillCheck(actor, skill, {
 		return null;
 	}
 	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
+	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [] },
+		{ ticked: tickedRules(form, featToggles), scope: "check" });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
 	const picked = actor.type === "agent" && Boolean(row) && actor.system.cakewalkChecks?.has(`${skill}.${row.key}`);
@@ -676,16 +707,18 @@ export async function rollSkillCheck(actor, skill, {
 		...conditions.choices,
 		...quality,
 		// A trained animal's rider raises its Morale result cap (p447).
-		capBonus: gearModifiers.capBonus + quality.qualityCap,
+		capBonus: gearModifiers.capBonus + quality.qualityCap + featRules.cap,
+		featModifiers: featRules.modifiers,
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,
-		threatIncrease: (disposition?.threat ?? 0) + (request?.threat ?? 0),
+		threatIncrease: (disposition?.threat ?? 0) + (request?.threat ?? 0) + featRules.threat,
 		organization: organization?.modifier ?? 0,
 		interest: interests.check,
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
-			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0),
+			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
+			+ featRules.error + (featRules.effects.errorShift ?? 0),
 		campaign: fromCampaign.choices,
 		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
 		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })
@@ -722,8 +755,11 @@ export async function rollSkillCheck(actor, skill, {
 	if (hailMaryCost === false) return null;
 	const interestBoost = await takeInterests(actor, interests, assembled.boostable);
 
-	const { natural, roll } = await rollD20(take);
+	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
+	const { natural, roll } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take);
 	const catchPhrase = catchPhraseOffer(actor);
+	// A feat's or ability's use is spent as its card posts, and given back if the card is deleted.
+	const ruleUses = await spendRuleUses(actor, featRules.applied);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
@@ -756,7 +792,11 @@ export async function rollSkillCheck(actor, skill, {
 		errorLimit: fromCampaign.errorLimit,
 		// An ability that doubles action dice rolls 2 per die spent, never more (p65): a core ability such as astute
 		// or dexterous (module/rules/classes.js), or the box for any other.
-		perDie: form.doubled || doublesDice(actor.system.doubledDice, { attribute, skill, check: row?.key ?? null }) ? 2 : 1,
+		// Practice Makes Perfect counts a low natural roll as 10 (p202).
+		// All Over the World and its kin succeed anyway up to their class levels + 20 (p33).
+		...(featRules.effects.autoSucceed ? { autoSucceed: featRules.effects.autoSucceed + 20 } : {}),
+		...(featRules.effects.naturalFloor ? { naturalFloor: featRules.effects.naturalFloor } : {}),
+		perDie: form.doubled || featRules.effects.doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check: row?.key ?? null, firstRound: firstRound() }) ? 2 : 1,
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
 		...requestLink(request),
@@ -765,6 +805,7 @@ export async function rollSkillCheck(actor, skill, {
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		...(group ? { group } : {}),
 		...(form.opposed ? { opposed: true } : {}),
+		...(ruleUses.length ? { ruleUses } : {}),
 		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {}),
 		...(image?.dc ? { imageDc: image.dc } : {}),
 		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {})
@@ -780,7 +821,11 @@ export async function rollSkillCheck(actor, skill, {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollKnowledgeCheck(actor, { request } = {}) {
+	// Feats' and abilities' rules: a Knowledge check "with" a skill is one that skill gives synergy to.
+	const ruleContext = { ...rollerContext(actor), knowledge: true };
+	const featToggles = ruleToggles(actor, rollRules(actor, "knowledge", ruleContext).offered);
 	const form = await formDialog("knowledge", {
+		featToggles,
 		request: requestNote(request),
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		modifierFields: modifierFields(["discretionary", "unnamed"]),
@@ -789,6 +834,7 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 	if (!form || requestClosed(request)) return null;
 
 	const synergy = form.synergy || null;
+	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" }, { ticked: tickedRules(form, featToggles) });
 	const interests = interestPlan(actor, form, { knowledge: true });
 	await takeInterests(actor, interests);
 	const assembled = assembleKnowledgeCheck({
@@ -801,14 +847,17 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 			discretionary: requestDiscretionary(form, request),
 			unnamed: num(form.unnamed),
 			interest: interests.check,
-			threatIncrease: request?.threat ?? 0,
-			errorIncrease: request?.error ?? 0
+			featModifiers: featRules.modifiers,
+			threatIncrease: (request?.threat ?? 0) + featRules.threat,
+			errorIncrease: (request?.error ?? 0) + featRules.error
 		}
 	});
 	const { natural, roll } = await rollD20(0);
+	const ruleUses = await spendRuleUses(actor, featRules.applied);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		knowledge: true,
+		...(ruleUses.length ? { ruleUses } : {}),
 		attribute: "int",
 		...assembled,
 		natural,

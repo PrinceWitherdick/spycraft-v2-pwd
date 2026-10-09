@@ -9,7 +9,61 @@
 		"source": "Spycraft 2.0 Rulebook p185",
 		"tree": "unarmedCombat",
 		"prerequisites": "BAB +1",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "rage",
+				"kind": "action",
+				"key": "rage",
+				"text": "Fly into a berserker rage",
+				"time": "full",
+				"status": "enraged",
+				"rounds": "2d4+2",
+				"mark": "berserk",
+				"duration": "combat",
+				"uses": {
+					"per": "session",
+					"max": "@startingDice",
+					"pool": "berserkerRage"
+				},
+				"when": {
+					"withoutFeat": [
+						"Berserker Mastery",
+						"Berserker Supremacy"
+					]
+				}
+			},
+			{
+				"id": "str",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "str",
+				"value": 3,
+				"when": {
+					"status": "enraged",
+					"mark": "berserk",
+					"withoutFeat": "Berserker Mastery"
+				}
+			},
+			{
+				"id": "con",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "con",
+				"value": 3,
+				"when": {
+					"status": "enraged",
+					"mark": "berserk",
+					"withoutFeat": "Berserker Mastery"
+				}
+			},
+			{
+				"id": "end",
+				"kind": "note",
+				"text": "You may end the rage early with a half action. When it ends, you're exhausted for as many minutes as the rage lasted rounds."
+			}
+		],
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -94,6 +94,18 @@ export function itemDocument({ pack, name, idKey = name, type, img, folder = nul
 	return { _id, _key: `!items!${_id}`, name, type, img, system, effects: [], folder, sort, ownership: { default: 0 }, flags: {} };
 }
 
+/** The hand-written parts of a feat's or ability's data (module/rules/feat-rules.js). */
+const WRITTEN_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "pickKind", "repeatable", "rulesVersion"]);
+
+/**
+ * The hand-written rule data an existing entry carries, to keep through a re-parse.
+ * @param {object|undefined} system
+ * @returns {object}
+ */
+export function writtenRules(system) {
+	return Object.fromEntries(WRITTEN_RULE_FIELDS.filter((key) => system?.[key] !== undefined).map((key) => [key, system[key]]));
+}
+
 /**
  * @param {object} feat A parsed feat: name, tree, page and prerequisites in shorthand.
  * @param {object|null} existing The entry already in packs/src, if any.
@@ -114,7 +126,9 @@ export function featDocument(feat, existing, { folder = null, sort = 0 } = {}) {
 			source: sourceFor(feat.page),
 			tree: feat.tree,
 			prerequisites: feat.prerequisites,
-			waived: false
+			waived: false,
+			// What the feat does, as data, is written by hand (module/rules/feat-rules.js); a re-parse keeps it.
+			...writtenRules(existing?.system)
 		}
 	});
 }
@@ -128,7 +142,11 @@ export function featDocument(feat, existing, { folder = null, sort = 0 } = {}) {
  */
 export function classDocument(cls, existing, { folder = null, sort = 0 } = {}) {
 	const written = new Map((existing?.system?.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
-	const abilities = cls.abilities.map(({ name }) => ({ name, description: written.get(abilityKey(name))?.description ?? "" }));
+	// An ability's description and its rules are written by hand; a re-parse keeps both.
+	const abilities = cls.abilities.map(({ name }) => {
+		const own = written.get(abilityKey(name));
+		return { name, description: own?.description ?? "", ...writtenRules(own) };
+	});
 	// Keep anything an author added that the table doesn't name.
 	const named = new Set(abilities.map(({ name }) => abilityKey(name)));
 	for (const [key, ability] of written) if (!named.has(key)) abilities.push(ability);
@@ -153,7 +171,8 @@ export function classDocument(cls, existing, { folder = null, sort = 0 } = {}) {
 			coreAbility: cls.coreAbility,
 			prerequisites: cls.prerequisites,
 			table: cls.rows.map(({ level: _level, ...row }) => row),
-			abilities
+			abilities,
+			...(existing?.system?.rulesVersion ? { rulesVersion: existing.system.rulesVersion } : {})
 		}
 	});
 }

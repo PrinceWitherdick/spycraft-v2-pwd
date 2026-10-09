@@ -17,6 +17,7 @@ import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classe
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
+import { ruleProblems } from "../module/rules/feat-rules.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
@@ -436,5 +437,45 @@ describe("Dramatic Conflict Strategies", () => {
 		const setUps = strategies().filter((doc) => doc.system.key === "setUp");
 		expect(setUps.length).toBe(STRATEGIES.filter((row) => row.key === "setUp").length);
 		expect(new Set(setUps.map((doc) => doc.system.conflict)).size).toBe(setUps.length);
+	});
+});
+
+/**
+ * What's wrong with a feat's or ability's grants and rules.
+ * @param {string} name
+ * @param {object} data {grants, rules, options}
+ * @returns {string[]}
+ */
+function ruleDataProblems(name, data) {
+	const problems = [];
+	const options = (data.options ?? []).map((option) => option.key);
+	for (const grant of data.grants ?? []) {
+		const config = GRANT_TYPES[grant.type];
+		if (!config) problems.push(`${name}: grant type ${grant.type}`);
+		else {
+			if (config.keys && grant.key !== "@pick" && !grantKeys(grant.type).includes(grant.key)) problems.push(`${name}: ${grant.type} key ${grant.key}`);
+			if (config.text && !grant.text) problems.push(`${name}: ${grant.type} needs text`);
+		}
+		if (grant.option && !options.includes(grant.option)) problems.push(`${name}: grant option ${grant.option}`);
+	}
+	const ids = new Set();
+	for (const rule of data.rules ?? []) {
+		problems.push(...ruleProblems(rule, { options }).map((problem) => `${name}: ${problem}`));
+		if (rule.id !== undefined) {
+			if (ids.has(rule.id)) problems.push(`${name}: duplicate rule id ${rule.id}`);
+			ids.add(rule.id);
+		}
+		for (const skill of [rule.when?.skill ?? []].flat()) if (!(skill in SKILLS)) problems.push(`${name}: unknown skill ${skill}`);
+	}
+	return problems;
+}
+
+describe("feats and class abilities as data (module/rules/feat-rules.js)", () => {
+	it("hold only valid grants and rules", () => {
+		const problems = [
+			...items("feats").flatMap((doc) => ruleDataProblems(doc.name, doc.system)),
+			...items("classes").flatMap((doc) => doc.system.abilities.flatMap((ability) => ruleDataProblems(`${doc.name}/${ability.name}`, ability)))
+		];
+		expect(problems).toEqual([]);
 	});
 });

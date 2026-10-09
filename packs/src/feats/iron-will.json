@@ -9,7 +9,31 @@
 		"source": "Spycraft 2.0 Rulebook p176",
 		"tree": "basicCombat",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "bonus",
+				"key": "will",
+				"value": 3
+			}
+		],
+		"rules": [
+			{
+				"id": "stress",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "stressThreshold",
+				"value": 3
+			},
+			{
+				"id": "subdual",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "subdualThreshold",
+				"value": 3
+			}
+		],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",
