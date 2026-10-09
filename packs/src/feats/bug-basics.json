@@ -9,7 +9,30 @@
 		"source": "Spycraft 2.0 Rulebook p210",
 		"tree": "tradecraft",
 		"prerequisites": "Sleight of Hand 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "stash",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"check": [
+						"stashItemPerson",
+						"stashItemScenery"
+					],
+					"ask": true
+				},
+				"text": "You're hiding a bug"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A bug Possession (Caliber up to ⅓ your career level). Requested bugs come doubled, and bugs you plant have twice the range increment."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

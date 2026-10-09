@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Career Level 3, Baby It",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Vehicles you operate gain +2 Damage save, and collision damage to them is 1 less per die (at least 1)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

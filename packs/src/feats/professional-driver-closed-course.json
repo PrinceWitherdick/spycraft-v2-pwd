@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "chase",
 		"prerequisites": "Impress 6, Driving Instincts, 2 Chase feats",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Impress gives synergy to your Maneuver checks; Acrobatics or Drive gives synergy to Impress when the target sees you and your vehicle."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

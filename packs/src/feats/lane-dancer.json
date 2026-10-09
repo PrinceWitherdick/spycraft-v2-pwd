@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Drive focus (ground), Daredevil",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "room",
+				"kind": "note",
+				"text": "At the controls of a ground or personal ground vehicle, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

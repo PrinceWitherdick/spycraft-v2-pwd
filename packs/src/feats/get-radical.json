@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Stunt Maneuver checks: DC −5, error range −1. Vehicle jumps go 50% farther; your vehicle takes half falling damage."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

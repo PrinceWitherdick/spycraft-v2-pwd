@@ -9,7 +9,44 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "focus",
+				"key": "any",
+				"value": 2,
+				"option": "focuses"
+			},
+			{
+				"type": "focus",
+				"key": "any",
+				"value": 1,
+				"option": "both"
+			}
+		],
+		"rules": [
+			{
+				"id": "fortes",
+				"kind": "note",
+				"text": "Fortes from this feat are added on the skills panel, in focuses you hold."
+			}
+		],
+		"options": [
+			{
+				"key": "focuses",
+				"label": "2 focuses"
+			},
+			{
+				"key": "fortes",
+				"label": "2 fortes"
+			},
+			{
+				"key": "both",
+				"label": "1 focus and 1 forte"
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

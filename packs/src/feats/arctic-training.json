@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Survival 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "arctic"
+				},
+				"text": "You're in arctic terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In arctic terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to keeping your footing on natural surfaces; overland speed there counts your Speed 10 ft. higher."
+			},
+			{
+				"id": "cold",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "coldResistance",
+				"value": 5
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

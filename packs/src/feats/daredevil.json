@@ -9,7 +9,24 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Career Level 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "ratings",
+				"kind": "effect",
+				"key": "strategyRatings",
+				"value": 2,
+				"when": {
+					"conflict": "chase"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may also choose the Stunt Strategy."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

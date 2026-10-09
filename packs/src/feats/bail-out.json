@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p193",
 		"tree": "chase",
 		"prerequisites": "Acrobatics 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A successful Reflex save against crash damage leaves 1 per die; a failed one takes 1 off each die (at least 1). As the Prey you may try Long Gone any time, crashing as the round ends."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

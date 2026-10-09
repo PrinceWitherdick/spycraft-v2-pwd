@@ -9,7 +9,29 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 1 only",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2
+			},
+			{
+				"id": "threat",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"field": "threat",
+				"value": 1
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Knowledge checks may be active checks; take 10 in 1 round or 20 in 1 minute."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "crisis",
+				"kind": "action",
+				"key": "offensiveDriving",
+				"text": "Ignore a Crisis without a check or save",
+				"time": "free",
+				"uses": {
+					"per": "conflict",
+					"max": 1
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Maneuver penalties from your Predator Strategies are halved."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

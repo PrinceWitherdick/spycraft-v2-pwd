@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 3, Lifestyle 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "house",
+				"kind": "action",
+				"key": "safeHouse",
+				"text": "A safe house nearby (home at your Lifestyle − 2) as the scene begins",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": "@featCount.tradecraft"
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

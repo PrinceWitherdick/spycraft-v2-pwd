@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Int 15",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Coding without a computer counts as one of Power Rating = your Int modifier; with one, its Power Rating is 1 higher (at most 10)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

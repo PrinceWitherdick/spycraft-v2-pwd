@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Notice 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Visual range penalties for dawn, dusk and night are halved; ambushes at night give opponents −2 to determine surprise; smell range 3 ft. × Wis; within 10 ft. you're never blinded for targeting unless deafened."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

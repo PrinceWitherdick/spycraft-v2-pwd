@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Bluff 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "blend",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 3,
+				"when": {
+					"skill": "blend",
+					"conflict": "manhunt",
+					"role": "prey"
+				},
+				"text": "You're the Prey in a manhunt"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "As a manhunt's Prey, Falsify gives synergy to all your checks and your synergy maximum is 5 + your Terrain feats; as a chase's Prey, Bluff gives synergy to Maneuver checks."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

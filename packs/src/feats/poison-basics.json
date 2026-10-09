@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Science (Pharmacology) 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "save",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 2,
+				"when": {
+					"against": "poison"
+				},
+				"text": "Resisting a poison"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "An injector Possession (Caliber up to ⅓ your career level); requested poisons come with 1 more dose; you can't poison yourself making or preparing one."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Search 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cap",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 5,
+				"when": {
+					"skill": [
+						"investigation",
+						"notice",
+						"search",
+						"sneak",
+						"streetwise",
+						"survival"
+					],
+					"ask": true
+				},
+				"text": "You're on your home turf"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "On your home turf, critical successes with those skills cost 1 die less, and cover up to ¾ is ¼ better."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

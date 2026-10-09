@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "chase",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "free",
+				"kind": "action",
+				"key": "oneHandWheel",
+				"text": "A Maneuver check as a free action",
+				"time": "free",
+				"uses": {
+					"per": "scene",
+					"max": "@featCount.chase"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Driving one-handed costs no Maneuver penalty."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

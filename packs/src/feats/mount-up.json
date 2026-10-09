@@ -9,7 +9,20 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Survival 3, Daredevil",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "room",
+				"kind": "note",
+				"text": "Mounted, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Your mount uses your Defense and Reflex save bonuses when they're better."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

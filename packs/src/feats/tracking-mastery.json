@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Survival 9, Tracking Basics",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may take 20 on Survival/Tracking with any error range; following a trail, +5 insight to determine surprise; Complex Analysis/Forensics Tasks need 1 fewer Challenge."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

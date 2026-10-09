@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Networking 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "bluff",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": "bluff",
+					"ask": true
+				},
+				"text": "Posing under a cover identity"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A cover identity Possession (Caliber up to ⅓ your career level); requested covers have Power Rating 1 higher (at most 10)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

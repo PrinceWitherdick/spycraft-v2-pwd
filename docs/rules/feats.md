@@ -120,3 +120,17 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   favored by it, which halves the summon time and narrows the error range.
 - Feats that work through other characters' rolls (Black Cat, Jinx, Misfortune, Peculiar Dodge, Lucky Break)
   count their uses from the sheet or the card and post what happens; the dice and penalties are the table's.
+- Advanced, Grand and Perfect Skill Mastery, Mark of a Professional and Practice Makes Perfect each ask which
+  Basic Skill feat they cover, rather than which earlier feat in the chain: the player picks the same one again.
+  The masteries' insight bonuses replace the lesser ones (insight bonuses don't add up) and their threat ranges add.
+- Practice Makes Perfect's "natural roll under 10 counts as 10" changes the result only: a 10 that wasn't rolled
+  never makes a threat.
+- Unfair Advantage's +1 to an insight bonus is a box on the check, since a check doesn't know which bonuses
+  among its own are insight.
+- Breaking Points' and Hold Out's "pick any Strategy" opens every Strategy of the role in brainwashing and
+  interrogation; their Lead moves 1 in the holder's favor (Predator lower, Prey higher), as Jackrabbit Start's
+  and Relentless Pursuit's move it 2 in chases and manhunts.
+- Dash's 5 × Speed Run is a quarter more than the usual 4 × (so 3¾ × in full armor).
+- Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) stays a
+  reminder: a chase has one room for both sides.
+- Terrain trainings ask whether the character is in their terrain until the map can say (M22).

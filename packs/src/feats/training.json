@@ -9,7 +9,16 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "advancedSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "5 skill points, each buying a full rank even in a cross-class skill (enter them as misc ranks)."
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

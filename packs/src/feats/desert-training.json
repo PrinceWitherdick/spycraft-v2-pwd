@@ -9,7 +9,34 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Survival 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "desert"
+				},
+				"text": "You're in desert terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In desert terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. You need half the water; overland speed in desert or plains counts your Speed 10 ft. higher."
+			},
+			{
+				"id": "heat",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "heatResistance",
+				"value": 5
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

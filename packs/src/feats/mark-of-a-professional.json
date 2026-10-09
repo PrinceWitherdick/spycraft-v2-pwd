@@ -9,7 +9,288 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 9, False Start",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "actorError",
+				"option": "actor",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					]
+				}
+			},
+			{
+				"id": "advisorError",
+				"option": "advisor",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"resolve",
+						"profession"
+					]
+				}
+			},
+			{
+				"id": "burglarError",
+				"option": "burglar",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"acrobatics",
+						"sneak"
+					]
+				}
+			},
+			{
+				"id": "diplomatError",
+				"option": "diplomat",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"networking",
+						"senseMotive"
+					]
+				}
+			},
+			{
+				"id": "examinerError",
+				"option": "examiner",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"analysis",
+						"medicine"
+					]
+				}
+			},
+			{
+				"id": "fenceError",
+				"option": "fence",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				}
+			},
+			{
+				"id": "hustlerError",
+				"option": "hustler",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"falsify",
+						"manipulate"
+					]
+				}
+			},
+			{
+				"id": "observerError",
+				"option": "observer",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					]
+				}
+			},
+			{
+				"id": "officerError",
+				"option": "officer",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"intimidate",
+						"tactics"
+					]
+				}
+			},
+			{
+				"id": "private-eyeError",
+				"option": "private-eye",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"investigation",
+						"security"
+					]
+				}
+			},
+			{
+				"id": "scholarError",
+				"option": "scholar",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"bureaucracy",
+						"science"
+					]
+				}
+			},
+			{
+				"id": "speed-demonError",
+				"option": "speed-demon",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"mechanics",
+						"drive"
+					]
+				}
+			},
+			{
+				"id": "survivalistError",
+				"option": "survivalist",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"athletics",
+						"survival"
+					]
+				}
+			},
+			{
+				"id": "techieError",
+				"option": "techie",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"computers",
+						"electronics"
+					]
+				}
+			},
+			{
+				"id": "world-travelerError",
+				"option": "world-traveler",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"skill": [
+						"blend",
+						"cultures"
+					]
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Choose the Basic Skill feat your False Start covers. Unopposed checks with its skills take half the time (at least 1 round)."
+			}
+		],
+		"options": [
+			{
+				"key": "actor",
+				"label": "Actor"
+			},
+			{
+				"key": "advisor",
+				"label": "Advisor"
+			},
+			{
+				"key": "burglar",
+				"label": "Burglar"
+			},
+			{
+				"key": "diplomat",
+				"label": "Diplomat"
+			},
+			{
+				"key": "examiner",
+				"label": "Examiner"
+			},
+			{
+				"key": "fence",
+				"label": "Fence"
+			},
+			{
+				"key": "hustler",
+				"label": "Hustler"
+			},
+			{
+				"key": "observer",
+				"label": "Observer"
+			},
+			{
+				"key": "officer",
+				"label": "Officer"
+			},
+			{
+				"key": "private-eye",
+				"label": "Private Eye"
+			},
+			{
+				"key": "scholar",
+				"label": "Scholar"
+			},
+			{
+				"key": "speed-demon",
+				"label": "Speed Demon"
+			},
+			{
+				"key": "survivalist",
+				"label": "Survivalist"
+			},
+			{
+				"key": "techie",
+				"label": "Techie"
+			},
+			{
+				"key": "world-traveler",
+				"label": "World Traveler"
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

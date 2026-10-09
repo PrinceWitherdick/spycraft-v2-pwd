@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p210",
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 1 only",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Raise your 2 lowest attributes by 1 each (you choose among ties) in the point buy."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

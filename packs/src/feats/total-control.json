@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 18, Office Gossip",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In the Intel Phase, one teammate may raise the mission Caliber by 1, discarding 2 action dice each session of the mission. You may request Caliber V gear."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

@@ -9,7 +9,30 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Science (Engineering) 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "catch",
+				"kind": "modifier",
+				"roll": "save",
+				"type": "insight",
+				"value": 4,
+				"when": {
+					"save": [
+						"reflex",
+						"fortitude"
+					],
+					"ask": true
+				},
+				"text": "Avoiding catching fire, or against smoke inhalation"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Extreme heat's Fortitude saves come half as often; fire's stress and smoke's visual range penalties are halved."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

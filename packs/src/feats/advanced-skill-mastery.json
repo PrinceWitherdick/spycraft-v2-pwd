@@ -9,7 +9,656 @@
 		"source": "Spycraft 2.0 Rulebook p201",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 6, 1 Basic Skill feat",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "bluff",
+				"value": 3,
+				"option": "actor"
+			},
+			{
+				"type": "threat",
+				"key": "bluff",
+				"value": 1,
+				"option": "actor"
+			},
+			{
+				"type": "insight",
+				"key": "impress",
+				"value": 3,
+				"option": "actor"
+			},
+			{
+				"type": "threat",
+				"key": "impress",
+				"value": 1,
+				"option": "actor"
+			},
+			{
+				"type": "insight",
+				"key": "resolve",
+				"value": 3,
+				"option": "advisor"
+			},
+			{
+				"type": "threat",
+				"key": "resolve",
+				"value": 1,
+				"option": "advisor"
+			},
+			{
+				"type": "insight",
+				"key": "profession",
+				"value": 3,
+				"option": "advisor"
+			},
+			{
+				"type": "threat",
+				"key": "profession",
+				"value": 1,
+				"option": "advisor"
+			},
+			{
+				"type": "insight",
+				"key": "acrobatics",
+				"value": 3,
+				"option": "burglar"
+			},
+			{
+				"type": "threat",
+				"key": "acrobatics",
+				"value": 1,
+				"option": "burglar"
+			},
+			{
+				"type": "insight",
+				"key": "sneak",
+				"value": 3,
+				"option": "burglar"
+			},
+			{
+				"type": "threat",
+				"key": "sneak",
+				"value": 1,
+				"option": "burglar"
+			},
+			{
+				"type": "insight",
+				"key": "networking",
+				"value": 3,
+				"option": "diplomat"
+			},
+			{
+				"type": "threat",
+				"key": "networking",
+				"value": 1,
+				"option": "diplomat"
+			},
+			{
+				"type": "insight",
+				"key": "senseMotive",
+				"value": 3,
+				"option": "diplomat"
+			},
+			{
+				"type": "threat",
+				"key": "senseMotive",
+				"value": 1,
+				"option": "diplomat"
+			},
+			{
+				"type": "insight",
+				"key": "analysis",
+				"value": 3,
+				"option": "examiner"
+			},
+			{
+				"type": "threat",
+				"key": "analysis",
+				"value": 1,
+				"option": "examiner"
+			},
+			{
+				"type": "insight",
+				"key": "medicine",
+				"value": 3,
+				"option": "examiner"
+			},
+			{
+				"type": "threat",
+				"key": "medicine",
+				"value": 1,
+				"option": "examiner"
+			},
+			{
+				"type": "insight",
+				"key": "sleightOfHand",
+				"value": 3,
+				"option": "fence"
+			},
+			{
+				"type": "threat",
+				"key": "sleightOfHand",
+				"value": 1,
+				"option": "fence"
+			},
+			{
+				"type": "insight",
+				"key": "streetwise",
+				"value": 3,
+				"option": "fence"
+			},
+			{
+				"type": "threat",
+				"key": "streetwise",
+				"value": 1,
+				"option": "fence"
+			},
+			{
+				"type": "insight",
+				"key": "falsify",
+				"value": 3,
+				"option": "hustler"
+			},
+			{
+				"type": "threat",
+				"key": "falsify",
+				"value": 1,
+				"option": "hustler"
+			},
+			{
+				"type": "insight",
+				"key": "manipulate",
+				"value": 3,
+				"option": "hustler"
+			},
+			{
+				"type": "threat",
+				"key": "manipulate",
+				"value": 1,
+				"option": "hustler"
+			},
+			{
+				"type": "insight",
+				"key": "notice",
+				"value": 3,
+				"option": "observer"
+			},
+			{
+				"type": "threat",
+				"key": "notice",
+				"value": 1,
+				"option": "observer"
+			},
+			{
+				"type": "insight",
+				"key": "search",
+				"value": 3,
+				"option": "observer"
+			},
+			{
+				"type": "threat",
+				"key": "search",
+				"value": 1,
+				"option": "observer"
+			},
+			{
+				"type": "insight",
+				"key": "intimidate",
+				"value": 3,
+				"option": "officer"
+			},
+			{
+				"type": "threat",
+				"key": "intimidate",
+				"value": 1,
+				"option": "officer"
+			},
+			{
+				"type": "insight",
+				"key": "tactics",
+				"value": 3,
+				"option": "officer"
+			},
+			{
+				"type": "threat",
+				"key": "tactics",
+				"value": 1,
+				"option": "officer"
+			},
+			{
+				"type": "insight",
+				"key": "investigation",
+				"value": 3,
+				"option": "private-eye"
+			},
+			{
+				"type": "threat",
+				"key": "investigation",
+				"value": 1,
+				"option": "private-eye"
+			},
+			{
+				"type": "insight",
+				"key": "security",
+				"value": 3,
+				"option": "private-eye"
+			},
+			{
+				"type": "threat",
+				"key": "security",
+				"value": 1,
+				"option": "private-eye"
+			},
+			{
+				"type": "insight",
+				"key": "bureaucracy",
+				"value": 3,
+				"option": "scholar"
+			},
+			{
+				"type": "threat",
+				"key": "bureaucracy",
+				"value": 1,
+				"option": "scholar"
+			},
+			{
+				"type": "insight",
+				"key": "science",
+				"value": 3,
+				"option": "scholar"
+			},
+			{
+				"type": "threat",
+				"key": "science",
+				"value": 1,
+				"option": "scholar"
+			},
+			{
+				"type": "insight",
+				"key": "mechanics",
+				"value": 3,
+				"option": "speed-demon"
+			},
+			{
+				"type": "threat",
+				"key": "mechanics",
+				"value": 1,
+				"option": "speed-demon"
+			},
+			{
+				"type": "insight",
+				"key": "drive",
+				"value": 3,
+				"option": "speed-demon"
+			},
+			{
+				"type": "threat",
+				"key": "drive",
+				"value": 1,
+				"option": "speed-demon"
+			},
+			{
+				"type": "insight",
+				"key": "athletics",
+				"value": 3,
+				"option": "survivalist"
+			},
+			{
+				"type": "threat",
+				"key": "athletics",
+				"value": 1,
+				"option": "survivalist"
+			},
+			{
+				"type": "insight",
+				"key": "survival",
+				"value": 3,
+				"option": "survivalist"
+			},
+			{
+				"type": "threat",
+				"key": "survival",
+				"value": 1,
+				"option": "survivalist"
+			},
+			{
+				"type": "insight",
+				"key": "computers",
+				"value": 3,
+				"option": "techie"
+			},
+			{
+				"type": "threat",
+				"key": "computers",
+				"value": 1,
+				"option": "techie"
+			},
+			{
+				"type": "insight",
+				"key": "electronics",
+				"value": 3,
+				"option": "techie"
+			},
+			{
+				"type": "threat",
+				"key": "electronics",
+				"value": 1,
+				"option": "techie"
+			},
+			{
+				"type": "insight",
+				"key": "blend",
+				"value": 3,
+				"option": "world-traveler"
+			},
+			{
+				"type": "threat",
+				"key": "blend",
+				"value": 1,
+				"option": "world-traveler"
+			},
+			{
+				"type": "insight",
+				"key": "cultures",
+				"value": 3,
+				"option": "world-traveler"
+			},
+			{
+				"type": "threat",
+				"key": "cultures",
+				"value": 1,
+				"option": "world-traveler"
+			}
+		],
+		"rules": [
+			{
+				"id": "actorKnowledge",
+				"option": "actor",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"bluff",
+						"impress"
+					]
+				}
+			},
+			{
+				"id": "advisorKnowledge",
+				"option": "advisor",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"resolve",
+						"profession"
+					]
+				}
+			},
+			{
+				"id": "burglarKnowledge",
+				"option": "burglar",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"acrobatics",
+						"sneak"
+					]
+				}
+			},
+			{
+				"id": "diplomatKnowledge",
+				"option": "diplomat",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"networking",
+						"senseMotive"
+					]
+				}
+			},
+			{
+				"id": "examinerKnowledge",
+				"option": "examiner",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"analysis",
+						"medicine"
+					]
+				}
+			},
+			{
+				"id": "fenceKnowledge",
+				"option": "fence",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				}
+			},
+			{
+				"id": "hustlerKnowledge",
+				"option": "hustler",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"falsify",
+						"manipulate"
+					]
+				}
+			},
+			{
+				"id": "observerKnowledge",
+				"option": "observer",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"notice",
+						"search"
+					]
+				}
+			},
+			{
+				"id": "officerKnowledge",
+				"option": "officer",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"intimidate",
+						"tactics"
+					]
+				}
+			},
+			{
+				"id": "private-eyeKnowledge",
+				"option": "private-eye",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"investigation",
+						"security"
+					]
+				}
+			},
+			{
+				"id": "scholarKnowledge",
+				"option": "scholar",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"bureaucracy",
+						"science"
+					]
+				}
+			},
+			{
+				"id": "speed-demonKnowledge",
+				"option": "speed-demon",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"mechanics",
+						"drive"
+					]
+				}
+			},
+			{
+				"id": "survivalistKnowledge",
+				"option": "survivalist",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"athletics",
+						"survival"
+					]
+				}
+			},
+			{
+				"id": "techieKnowledge",
+				"option": "techie",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"computers",
+						"electronics"
+					]
+				}
+			},
+			{
+				"id": "world-travelerKnowledge",
+				"option": "world-traveler",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 3,
+				"when": {
+					"topic": [
+						"blend",
+						"cultures"
+					]
+				}
+			},
+			{
+				"id": "reroll",
+				"kind": "action",
+				"key": "skillReroll",
+				"text": "Re-roll a failed check with these skills (not a critical failure)",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				}
+			}
+		],
+		"options": [
+			{
+				"key": "actor",
+				"label": "Actor"
+			},
+			{
+				"key": "advisor",
+				"label": "Advisor"
+			},
+			{
+				"key": "burglar",
+				"label": "Burglar"
+			},
+			{
+				"key": "diplomat",
+				"label": "Diplomat"
+			},
+			{
+				"key": "examiner",
+				"label": "Examiner"
+			},
+			{
+				"key": "fence",
+				"label": "Fence"
+			},
+			{
+				"key": "hustler",
+				"label": "Hustler"
+			},
+			{
+				"key": "observer",
+				"label": "Observer"
+			},
+			{
+				"key": "officer",
+				"label": "Officer"
+			},
+			{
+				"key": "private-eye",
+				"label": "Private Eye"
+			},
+			{
+				"key": "scholar",
+				"label": "Scholar"
+			},
+			{
+				"key": "speed-demon",
+				"label": "Speed Demon"
+			},
+			{
+				"key": "survivalist",
+				"label": "Survivalist"
+			},
+			{
+				"key": "techie",
+				"label": "Techie"
+			},
+			{
+				"key": "world-traveler",
+				"label": "World Traveler"
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

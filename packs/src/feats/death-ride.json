@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Career Level 9, Con 15, Demolition Derby",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "At the controls of a vehicle or on a mount: DR equal to your Chase feats, and dropping to 0 wounds or less doesn't take you down until it stops or is destroyed, unless your wounds reach −Con."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

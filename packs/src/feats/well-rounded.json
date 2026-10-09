@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "advancedSkill",
 		"prerequisites": "Training",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cap",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 5,
+				"when": {
+					"ranks": 0
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Boosting a check with action dice raises its cap by 10 (at most 60). Ranks 1–3 cost 1 point each, even cross-class."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

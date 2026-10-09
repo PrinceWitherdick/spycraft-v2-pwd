@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Networking 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "On your home turf, Networking may oppose Investigation, Notice, Sneak, Streetwise or Survival checks aimed at you, and Request checks gain your Terrain feats."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

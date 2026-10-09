@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "Defensive Driving",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "lead",
+				"kind": "effect",
+				"key": "leadShift",
+				"value": {
+					"types": [
+						"chase",
+						"manhunt"
+					],
+					"role": "prey",
+					"value": 2
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Every chase and manhunt Strategy also offers you the Lead Advantage."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

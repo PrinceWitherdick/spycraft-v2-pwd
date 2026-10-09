@@ -9,7 +9,33 @@
 		"source": "Spycraft 2.0 Rulebook p210",
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 6",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "insight",
+				"key": "fortitude",
+				"value": 1
+			},
+			{
+				"type": "insight",
+				"key": "reflex",
+				"value": 1
+			},
+			{
+				"type": "insight",
+				"key": "will",
+				"value": 1
+			}
+		],
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"limit": true,
+				"text": "At each mission's end, +1 Reputation or +$50,000 Net Worth."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

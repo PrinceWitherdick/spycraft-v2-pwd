@@ -9,7 +9,17 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "chase",
 		"prerequisites": "Dash",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "speed",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "speed",
+				"value": 10
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

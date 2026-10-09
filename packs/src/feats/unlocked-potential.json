@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 1 only",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "classSkill",
+				"key": "@pick"
+			},
+			{
+				"type": "maxRank",
+				"key": "@pick",
+				"value": 3
+			}
+		],
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Nothing else raises this skill's maximum. Each level, raise it to its maximum before spending points elsewhere."
+			}
+		],
+		"pickKind": "skill",
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

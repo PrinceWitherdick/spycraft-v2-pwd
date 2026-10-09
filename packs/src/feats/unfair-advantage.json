@@ -9,7 +9,20 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 6, 1 Basic Skill feat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"text": "An insight bonus applies to this check"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Survival 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "forest"
+				},
+				"text": "You're in forest terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In forest terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to Security/Installation for traps there; overland speed counts your Speed 10 ft. higher; clubs and spears are Common Items there."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

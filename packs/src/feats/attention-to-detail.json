@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "You may take 20 with an error range up to 1–2, and taking 20 ignores your result cap. Your secret checks gain the Cross-Check tag."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

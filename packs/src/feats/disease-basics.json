@@ -9,7 +9,25 @@
 		"source": "Spycraft 2.0 Rulebook p210",
 		"tree": "tradecraft",
 		"prerequisites": "Science (Genetics) 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "save",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 2,
+				"when": {
+					"against": "disease"
+				},
+				"text": "Resisting a disease"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A disease sample Possession (by career level), and you can't infect yourself making or preparing one."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

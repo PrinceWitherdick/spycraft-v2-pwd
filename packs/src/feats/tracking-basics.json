@@ -9,7 +9,15 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Survival 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Taking 10 on Survival/Tracking doesn't double the time; Analysis gives synergy to Tracking; a success also tells you whether the target was hurt and what conditions it had."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

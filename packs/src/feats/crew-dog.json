@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p193",
 		"tree": "chase",
 		"prerequisites": "Tactics 3, Daredevil",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "die",
+				"kind": "action",
+				"key": "crewDog",
+				"text": "An extra d6 action die for this vehicle (crew of 3+)",
+				"time": "free",
+				"uses": {
+					"per": "scene",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

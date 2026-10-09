@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Streetwise 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "urban"
+				},
+				"text": "You're in urban terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In urban terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Streetwise gives synergy to Survival checks to track someone in a city of 10,000 or more."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

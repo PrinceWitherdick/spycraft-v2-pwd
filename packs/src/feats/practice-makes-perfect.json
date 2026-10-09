@@ -9,7 +9,272 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 15, Mark of a Professional",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "actorFloor",
+				"option": "actor",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					]
+				}
+			},
+			{
+				"id": "advisorFloor",
+				"option": "advisor",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"resolve",
+						"profession"
+					]
+				}
+			},
+			{
+				"id": "burglarFloor",
+				"option": "burglar",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"acrobatics",
+						"sneak"
+					]
+				}
+			},
+			{
+				"id": "diplomatFloor",
+				"option": "diplomat",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"networking",
+						"senseMotive"
+					]
+				}
+			},
+			{
+				"id": "examinerFloor",
+				"option": "examiner",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"analysis",
+						"medicine"
+					]
+				}
+			},
+			{
+				"id": "fenceFloor",
+				"option": "fence",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				}
+			},
+			{
+				"id": "hustlerFloor",
+				"option": "hustler",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"falsify",
+						"manipulate"
+					]
+				}
+			},
+			{
+				"id": "observerFloor",
+				"option": "observer",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					]
+				}
+			},
+			{
+				"id": "officerFloor",
+				"option": "officer",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"intimidate",
+						"tactics"
+					]
+				}
+			},
+			{
+				"id": "private-eyeFloor",
+				"option": "private-eye",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"investigation",
+						"security"
+					]
+				}
+			},
+			{
+				"id": "scholarFloor",
+				"option": "scholar",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"bureaucracy",
+						"science"
+					]
+				}
+			},
+			{
+				"id": "speed-demonFloor",
+				"option": "speed-demon",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"mechanics",
+						"drive"
+					]
+				}
+			},
+			{
+				"id": "survivalistFloor",
+				"option": "survivalist",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"athletics",
+						"survival"
+					]
+				}
+			},
+			{
+				"id": "techieFloor",
+				"option": "techie",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"computers",
+						"electronics"
+					]
+				}
+			},
+			{
+				"id": "world-travelerFloor",
+				"option": "world-traveler",
+				"kind": "effect",
+				"key": "naturalFloor",
+				"value": 10,
+				"when": {
+					"skill": [
+						"blend",
+						"cultures"
+					]
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Choose the Basic Skill feat your Mark of a Professional covers. Opponents pay 1 die more to activate your errors with its skills."
+			}
+		],
+		"options": [
+			{
+				"key": "actor",
+				"label": "Actor"
+			},
+			{
+				"key": "advisor",
+				"label": "Advisor"
+			},
+			{
+				"key": "burglar",
+				"label": "Burglar"
+			},
+			{
+				"key": "diplomat",
+				"label": "Diplomat"
+			},
+			{
+				"key": "examiner",
+				"label": "Examiner"
+			},
+			{
+				"key": "fence",
+				"label": "Fence"
+			},
+			{
+				"key": "hustler",
+				"label": "Hustler"
+			},
+			{
+				"key": "observer",
+				"label": "Observer"
+			},
+			{
+				"key": "officer",
+				"label": "Officer"
+			},
+			{
+				"key": "private-eye",
+				"label": "Private Eye"
+			},
+			{
+				"key": "scholar",
+				"label": "Scholar"
+			},
+			{
+				"key": "speed-demon",
+				"label": "Speed Demon"
+			},
+			{
+				"key": "survivalist",
+				"label": "Survivalist"
+			},
+			{
+				"key": "techie",
+				"label": "Techie"
+			},
+			{
+				"key": "world-traveler",
+				"label": "World Traveler"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

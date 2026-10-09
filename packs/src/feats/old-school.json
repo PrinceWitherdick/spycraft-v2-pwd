@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p211",
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 6",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "cha",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"when": {
+					"attribute": "cha",
+					"ask": true
+				},
+				"text": "The target shares a class ability or 3 feats with you, at the mission's Threat Level or below"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

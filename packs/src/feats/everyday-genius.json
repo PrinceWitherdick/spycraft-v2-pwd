@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 15, Unfair Advantage",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "borrow",
+				"kind": "action",
+				"key": "everydayGenius",
+				"text": "Gain a Basic Skill feat you lack until the session ends",
+				"time": "full",
+				"uses": {
+					"per": "mission",
+					"max": "@featCount.advancedSkill"
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Add the feat from the compendium; it's temporary and leaves at the session's end."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

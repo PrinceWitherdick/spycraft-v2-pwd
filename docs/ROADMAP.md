@@ -309,6 +309,13 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - The Mark feats' prerequisite boost; Lifestyle, Possessions and Spending Cash grants; per-mission and
   per-session actions; reactions that only post (Lucky Break, Peculiar Dodge, Misfortune).
 
+## M18: Advanced Skill, Tradecraft, Chase and Terrain feats (built; smoke-tested in Foundry)
+- 72 feats written as data; every one of the 314 feats now carries its rules, and the pack tests check them all.
+- The skill masteries and their kin choose a Basic Skill feat and act on its 2 skills.
+- Feats that move a Dramatic Conflict's starting Lead, open every Strategy of a role, or raise chase ratings.
+- A natural-roll floor (Practice Makes Perfect), checks that read the skill's ranks, cold, heat and falling
+  resistance.
+
 ## M21: Areas, items and vehicles (built; smoke-tested in Foundry)
 - Ricochet off a hard obstacle; contagious diseases spreading through the air and by touch.
 - Items that fail Damage saves break and are destroyed; fire and acid make the target's items save; acid hits

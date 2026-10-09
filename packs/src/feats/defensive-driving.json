@@ -9,7 +9,26 @@
 		"source": "Spycraft 2.0 Rulebook p194",
 		"tree": "chase",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "crisis",
+				"kind": "action",
+				"key": "defensiveDriving",
+				"text": "Give an opponent a Crisis Advantage's effects",
+				"time": "free",
+				"uses": {
+					"per": "conflict",
+					"max": 1
+				}
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Maneuver penalties from your Prey Strategies are halved."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

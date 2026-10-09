@@ -9,7 +9,21 @@
 		"source": "Spycraft 2.0 Rulebook p193",
 		"tree": "chase",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "ignore",
+				"kind": "action",
+				"key": "babyIt",
+				"text": "Your vehicle ignores a critical hit's effects for the scene",
+				"time": "free",
+				"uses": {
+					"per": "scene",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

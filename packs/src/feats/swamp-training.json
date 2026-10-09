@@ -9,7 +9,38 @@
 		"source": "Spycraft 2.0 Rulebook p209",
 		"tree": "terrain",
 		"prerequisites": "Survival 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "swamp"
+				},
+				"text": "You're in swamp terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In swamp terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to hearing-based Notice; overland speed there counts your Speed 10 ft. higher."
+			},
+			{
+				"id": "poison",
+				"kind": "modifier",
+				"roll": "save",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"against": "poison"
+				},
+				"text": "Resisting a poison"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

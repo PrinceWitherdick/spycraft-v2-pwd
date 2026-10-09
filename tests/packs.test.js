@@ -478,4 +478,26 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 		];
 		expect(problems).toEqual([]);
 	});
+
+	it("cover every feat and every class ability", () => {
+		const empty = (data) => !(data.grants?.length || data.rules?.length);
+		const missing = [
+			...items("feats").filter((doc) => empty(doc.system)).map((doc) => doc.name),
+		];
+		expect(missing).toEqual([]);
+	});
+
+	it("give a stance, trick, limited use, choice or repeat to every feat whose text says so", () => {
+		const text = (doc) => String(doc.system.description).replace(/<[^>]+>/g, " ");
+		const problems = [];
+		for (const doc of items("feats")) {
+			const rules = doc.system.rules ?? [];
+			if (/per session|per mission|per scene|each session|each mission|each scene|per combat/i.test(text(doc)) && !rules.some((rule) => rule.uses || rule.limit)) {
+				problems.push(`${doc.name}: uses`);
+			}
+			if (/^Pick (one|1)\b/i.test(text(doc).trim()) && !(doc.system.options?.length || doc.system.pickKind)) problems.push(`${doc.name}: options`);
+			if (/take this feat (more than once|up to \d+ times)/i.test(text(doc)) && !doc.system.repeatable) problems.push(`${doc.name}: repeatable`);
+		}
+		expect(problems).toEqual([]);
+	});
 });

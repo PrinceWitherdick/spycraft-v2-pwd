@@ -9,7 +9,20 @@
 		"source": "Spycraft 2.0 Rulebook p195",
 		"tree": "chase",
 		"prerequisites": "Drive focus (water), Daredevil",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "room",
+				"kind": "note",
+				"text": "At the controls of a water vehicle, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+			},
+			{
+				"id": "breath",
+				"kind": "note",
+				"text": "Holding your breath, your Con counts higher by your Chase feats."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -1653,6 +1653,19 @@ what has been written so far: each entry in them needs at least one grant or rul
 - A reaction may fire on a hit by `by` or less (`hitBy`); with `attack: false` it only spends its use and posts.
 - A roll spends a use pool once however many of its rules apply (All or Nothing's threat and error).
 
+**Advanced Skill, Tradecraft, Chase and Terrain (M18).** Every feat is now written; the pack tests check all
+314 (each needs a grant or rule, and the text cross-checks apply to all). What these trees added:
+- The skill masteries, False Start's line and Talented take a Basic Skill feat as their option; the entries are
+  generated per Basic Skill feat with grants or rules on its 2 skills (insight, threat, class skill, result cap,
+  error range).
+- `naturalFloor`: a natural roll below it counts as it, never an error and never a threat (`resolveCheck`).
+- `ranks` reads the ranks the character holds in the check's skill.
+- Conflicts (`module/actions/conflict.js`): `leadShift` moves `suggestedLead` for the holder's role in the
+  conflict types it names; `anyStrategy` opens every Strategy of a role (`sideStrategies`); `strategyRatings`
+  raises a side's Acceleration and Turning for Strategy requirements (`sideFacts`).
+- Derived `coldResistance`, `heatResistance` and `fallingResistance` join the resistances.
+- `terrain` still asks (M22 reads the map).
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

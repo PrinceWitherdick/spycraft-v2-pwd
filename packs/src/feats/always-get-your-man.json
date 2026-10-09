@@ -9,7 +9,28 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Investigation 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "investigation",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 3,
+				"when": {
+					"skill": "investigation",
+					"conflict": "manhunt",
+					"role": "predator"
+				},
+				"text": "You're the Predator in a manhunt"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "As a manhunt's Predator your synergy maximum is 5 + your Terrain feats; as a chase's Predator, Investigation gives synergy to Maneuver checks."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

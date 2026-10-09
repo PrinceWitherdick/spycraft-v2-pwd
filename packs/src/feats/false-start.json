@@ -9,7 +9,78 @@
 		"source": "Spycraft 2.0 Rulebook p202",
 		"tree": "advancedSkill",
 		"prerequisites": "Career Level 3, 1 Basic Skill feat",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "A failed unopposed check longer than 1 round with the chosen feat's skills may be abandoned and restarted at the next step of its time, using half its materials. Taking 20 with them takes 15 × the time."
+			}
+		],
+		"options": [
+			{
+				"key": "actor",
+				"label": "Actor"
+			},
+			{
+				"key": "advisor",
+				"label": "Advisor"
+			},
+			{
+				"key": "burglar",
+				"label": "Burglar"
+			},
+			{
+				"key": "diplomat",
+				"label": "Diplomat"
+			},
+			{
+				"key": "examiner",
+				"label": "Examiner"
+			},
+			{
+				"key": "fence",
+				"label": "Fence"
+			},
+			{
+				"key": "hustler",
+				"label": "Hustler"
+			},
+			{
+				"key": "observer",
+				"label": "Observer"
+			},
+			{
+				"key": "officer",
+				"label": "Officer"
+			},
+			{
+				"key": "private-eye",
+				"label": "Private Eye"
+			},
+			{
+				"key": "scholar",
+				"label": "Scholar"
+			},
+			{
+				"key": "speed-demon",
+				"label": "Speed Demon"
+			},
+			{
+				"key": "survivalist",
+				"label": "Survivalist"
+			},
+			{
+				"key": "techie",
+				"label": "Techie"
+			},
+			{
+				"key": "world-traveler",
+				"label": "World Traveler"
+			}
+		],
+		"repeatable": true,
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

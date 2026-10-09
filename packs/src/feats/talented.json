@@ -9,7 +9,409 @@
 		"source": "Spycraft 2.0 Rulebook p203",
 		"tree": "advancedSkill",
 		"prerequisites": "",
-		"waived": false
+		"waived": false,
+		"grants": [
+			{
+				"type": "classSkill",
+				"key": "bluff",
+				"option": "actor"
+			},
+			{
+				"type": "resultCap",
+				"key": "bluff",
+				"value": 5,
+				"option": "actor"
+			},
+			{
+				"type": "classSkill",
+				"key": "impress",
+				"option": "actor"
+			},
+			{
+				"type": "resultCap",
+				"key": "impress",
+				"value": 5,
+				"option": "actor"
+			},
+			{
+				"type": "classSkill",
+				"key": "resolve",
+				"option": "advisor"
+			},
+			{
+				"type": "resultCap",
+				"key": "resolve",
+				"value": 5,
+				"option": "advisor"
+			},
+			{
+				"type": "classSkill",
+				"key": "profession",
+				"option": "advisor"
+			},
+			{
+				"type": "resultCap",
+				"key": "profession",
+				"value": 5,
+				"option": "advisor"
+			},
+			{
+				"type": "classSkill",
+				"key": "acrobatics",
+				"option": "burglar"
+			},
+			{
+				"type": "resultCap",
+				"key": "acrobatics",
+				"value": 5,
+				"option": "burglar"
+			},
+			{
+				"type": "classSkill",
+				"key": "sneak",
+				"option": "burglar"
+			},
+			{
+				"type": "resultCap",
+				"key": "sneak",
+				"value": 5,
+				"option": "burglar"
+			},
+			{
+				"type": "classSkill",
+				"key": "networking",
+				"option": "diplomat"
+			},
+			{
+				"type": "resultCap",
+				"key": "networking",
+				"value": 5,
+				"option": "diplomat"
+			},
+			{
+				"type": "classSkill",
+				"key": "senseMotive",
+				"option": "diplomat"
+			},
+			{
+				"type": "resultCap",
+				"key": "senseMotive",
+				"value": 5,
+				"option": "diplomat"
+			},
+			{
+				"type": "classSkill",
+				"key": "analysis",
+				"option": "examiner"
+			},
+			{
+				"type": "resultCap",
+				"key": "analysis",
+				"value": 5,
+				"option": "examiner"
+			},
+			{
+				"type": "classSkill",
+				"key": "medicine",
+				"option": "examiner"
+			},
+			{
+				"type": "resultCap",
+				"key": "medicine",
+				"value": 5,
+				"option": "examiner"
+			},
+			{
+				"type": "classSkill",
+				"key": "sleightOfHand",
+				"option": "fence"
+			},
+			{
+				"type": "resultCap",
+				"key": "sleightOfHand",
+				"value": 5,
+				"option": "fence"
+			},
+			{
+				"type": "classSkill",
+				"key": "streetwise",
+				"option": "fence"
+			},
+			{
+				"type": "resultCap",
+				"key": "streetwise",
+				"value": 5,
+				"option": "fence"
+			},
+			{
+				"type": "classSkill",
+				"key": "falsify",
+				"option": "hustler"
+			},
+			{
+				"type": "resultCap",
+				"key": "falsify",
+				"value": 5,
+				"option": "hustler"
+			},
+			{
+				"type": "classSkill",
+				"key": "manipulate",
+				"option": "hustler"
+			},
+			{
+				"type": "resultCap",
+				"key": "manipulate",
+				"value": 5,
+				"option": "hustler"
+			},
+			{
+				"type": "classSkill",
+				"key": "notice",
+				"option": "observer"
+			},
+			{
+				"type": "resultCap",
+				"key": "notice",
+				"value": 5,
+				"option": "observer"
+			},
+			{
+				"type": "classSkill",
+				"key": "search",
+				"option": "observer"
+			},
+			{
+				"type": "resultCap",
+				"key": "search",
+				"value": 5,
+				"option": "observer"
+			},
+			{
+				"type": "classSkill",
+				"key": "intimidate",
+				"option": "officer"
+			},
+			{
+				"type": "resultCap",
+				"key": "intimidate",
+				"value": 5,
+				"option": "officer"
+			},
+			{
+				"type": "classSkill",
+				"key": "tactics",
+				"option": "officer"
+			},
+			{
+				"type": "resultCap",
+				"key": "tactics",
+				"value": 5,
+				"option": "officer"
+			},
+			{
+				"type": "classSkill",
+				"key": "investigation",
+				"option": "private-eye"
+			},
+			{
+				"type": "resultCap",
+				"key": "investigation",
+				"value": 5,
+				"option": "private-eye"
+			},
+			{
+				"type": "classSkill",
+				"key": "security",
+				"option": "private-eye"
+			},
+			{
+				"type": "resultCap",
+				"key": "security",
+				"value": 5,
+				"option": "private-eye"
+			},
+			{
+				"type": "classSkill",
+				"key": "bureaucracy",
+				"option": "scholar"
+			},
+			{
+				"type": "resultCap",
+				"key": "bureaucracy",
+				"value": 5,
+				"option": "scholar"
+			},
+			{
+				"type": "classSkill",
+				"key": "science",
+				"option": "scholar"
+			},
+			{
+				"type": "resultCap",
+				"key": "science",
+				"value": 5,
+				"option": "scholar"
+			},
+			{
+				"type": "classSkill",
+				"key": "mechanics",
+				"option": "speed-demon"
+			},
+			{
+				"type": "resultCap",
+				"key": "mechanics",
+				"value": 5,
+				"option": "speed-demon"
+			},
+			{
+				"type": "classSkill",
+				"key": "drive",
+				"option": "speed-demon"
+			},
+			{
+				"type": "resultCap",
+				"key": "drive",
+				"value": 5,
+				"option": "speed-demon"
+			},
+			{
+				"type": "classSkill",
+				"key": "athletics",
+				"option": "survivalist"
+			},
+			{
+				"type": "resultCap",
+				"key": "athletics",
+				"value": 5,
+				"option": "survivalist"
+			},
+			{
+				"type": "classSkill",
+				"key": "survival",
+				"option": "survivalist"
+			},
+			{
+				"type": "resultCap",
+				"key": "survival",
+				"value": 5,
+				"option": "survivalist"
+			},
+			{
+				"type": "classSkill",
+				"key": "computers",
+				"option": "techie"
+			},
+			{
+				"type": "resultCap",
+				"key": "computers",
+				"value": 5,
+				"option": "techie"
+			},
+			{
+				"type": "classSkill",
+				"key": "electronics",
+				"option": "techie"
+			},
+			{
+				"type": "resultCap",
+				"key": "electronics",
+				"value": 5,
+				"option": "techie"
+			},
+			{
+				"type": "classSkill",
+				"key": "blend",
+				"option": "world-traveler"
+			},
+			{
+				"type": "resultCap",
+				"key": "blend",
+				"value": 5,
+				"option": "world-traveler"
+			},
+			{
+				"type": "classSkill",
+				"key": "cultures",
+				"option": "world-traveler"
+			},
+			{
+				"type": "resultCap",
+				"key": "cultures",
+				"value": 5,
+				"option": "world-traveler"
+			}
+		],
+		"rules": [
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "Each rank bought in one of the feat's skills also buys one in the other, up to the maximum."
+			}
+		],
+		"options": [
+			{
+				"key": "actor",
+				"label": "Actor"
+			},
+			{
+				"key": "advisor",
+				"label": "Advisor"
+			},
+			{
+				"key": "burglar",
+				"label": "Burglar"
+			},
+			{
+				"key": "diplomat",
+				"label": "Diplomat"
+			},
+			{
+				"key": "examiner",
+				"label": "Examiner"
+			},
+			{
+				"key": "fence",
+				"label": "Fence"
+			},
+			{
+				"key": "hustler",
+				"label": "Hustler"
+			},
+			{
+				"key": "observer",
+				"label": "Observer"
+			},
+			{
+				"key": "officer",
+				"label": "Officer"
+			},
+			{
+				"key": "private-eye",
+				"label": "Private Eye"
+			},
+			{
+				"key": "scholar",
+				"label": "Scholar"
+			},
+			{
+				"key": "speed-demon",
+				"label": "Speed Demon"
+			},
+			{
+				"key": "survivalist",
+				"label": "Survivalist"
+			},
+			{
+				"key": "techie",
+				"label": "Techie"
+			},
+			{
+				"key": "world-traveler",
+				"label": "World Traveler"
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

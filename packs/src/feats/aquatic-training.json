@@ -9,7 +9,27 @@
 		"source": "Spycraft 2.0 Rulebook p208",
 		"tree": "terrain",
 		"prerequisites": "Athletics 3",
-		"waived": false
+		"waived": false,
+		"rules": [
+			{
+				"id": "insight",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": "survival",
+					"terrain": "aquatic"
+				},
+				"text": "You're in aquatic terrain"
+			},
+			{
+				"id": "note",
+				"kind": "note",
+				"text": "In aquatic terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Hold your breath extra rounds equal to your Athletics ranks; partial submersion's cover is ¼ better (up to ¾)."
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",
