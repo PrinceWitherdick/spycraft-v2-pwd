@@ -190,6 +190,10 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			categoryOptions: fixed.categoryOptions,
 			tierOptions: fixed.tierOptions,
 			hasCommander: system.qualities.some((entry) => entry.key === "commander"),
+			// The squads a commander may lead: the world's NPC groups (p449).
+			squadOptions: system.commander ? Object.fromEntries(game.actors
+				.filter((other) => other.type === "npc" && other !== actor && other.system.group && !other.system.commander)
+				.map((other) => [other.id, other.name])) : {},
 			gradeOptions: fixed.gradeOptions,
 			grades: countedGrades(system.category).map((key) => ({
 				key,

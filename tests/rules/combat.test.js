@@ -47,6 +47,7 @@ import {
 	attackDefense,
 	dispositionSide,
 	opposedSides,
+	exposedDex,
 	sightDefense,
 	SELF_GUIDANCE,
 	adjustFireBonus,
@@ -577,6 +578,12 @@ describe("fixated on its source (p343)", () => {
 		const fixated = { active: ["fixated"], targetDefense: 0, smoke: 0 };
 		expect(sightDefense(fixated, { active: [] })).toBe(8);
 		expect(sightDefense(fixated, { active: [] }, { onFocus: true })).toBe(0);
+	});
+
+	it("takes a positive Dex bonus from a fixated target's Defense against others", () => {
+		expect(exposedDex({ mod: 3 })).toBe(-3);
+		expect(exposedDex({ mod: -1 })).toBe(-0);
+		expect(exposedDex(null)).toBe(-0);
 	});
 });
 

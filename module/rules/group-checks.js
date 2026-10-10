@@ -76,6 +76,28 @@ export function npcTeamNeed(need, traits) {
 }
 
 /**
+ * A squad's commander is its leader in all things until killed (p449): a
+ * group check with the squad in it takes in its commander too, and the lead
+ * the squad was given goes to them.
+ * @param {object} input
+ * @param {string[]} input.chosen The participants' row keys.
+ * @param {Record<string, string>} input.commanders Each squad's row key to its living commander's.
+ * @param {string|null} [input.lead] The row chosen to lead, if the mode has a leader.
+ * @returns {{chosen: string[], lead: string|null, added: string[]}} `added` lists the commanders brought in.
+ */
+export function withCommanders({ chosen, commanders, lead = null }) {
+	const keys = [...chosen];
+	const added = [];
+	for (const key of chosen) {
+		const commander = commanders[key];
+		if (!commander || keys.includes(commander)) continue;
+		keys.push(commander);
+		added.push(commander);
+	}
+	return { chosen: keys, lead: lead && commanders[lead] ? commanders[lead] : lead, added };
+}
+
+/**
  * Whether an NPC group's qualities keep it from a kind of group check: an
  * uncoordinated one attempts no cooperative or directed checks (p453).
  * @param {string} mode One of GROUP_MODES.

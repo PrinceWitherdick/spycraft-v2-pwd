@@ -456,13 +456,12 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 			continue;
 		}
 		const effect = benefitEffect(key, { strMod: winner.system.attributes.str.mod });
-		const holders = grappleOf(winner).heldBy;
 		await changeStatuses(winner, loser, effect);
 		if (effect.releases) await release(winner, loser);
 		if (effect.mutes) await saveRecord(winner, { ...grappleOf(winner), muting: loser.uuid });
 		lines.push(t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName }));
 		// What the benefit does on the map (p359–360).
-		if (effect.escapes) lines.push(...(await escapeHold(winner, winnerName, { group, leader: holders[0] ?? null })));
+		if (effect.escapes) lines.push(...(await escapeHold(winner, winnerName, { group, leader: record.heldBy[0] ?? null })));
 		if (effect.moves) lines.push(...(await moveGrapple(winner, winnerName, opponents.filter((actor) => hasCondition(actor, "held")), moveReach(standing))));
 		if (effect.throws) lines.push(...(await throwOpponent(loser, loserName)));
 		if (effect.second) lines.push(...(await grappleSecond(winner, winnerName, group)));

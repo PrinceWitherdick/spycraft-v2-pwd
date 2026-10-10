@@ -44,6 +44,7 @@ import {
 	rangePenalty,
 	recoilPenalty,
 	shotsUsed,
+	exposedDex,
 	sightDefense,
 	strafeHits,
 	strengthToDamage,
@@ -79,7 +80,7 @@ import { stackModifiers } from "../rules/modifiers.js";
 import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock } from "../rules/conditions.js";
-import { addStatus, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { addStatus, effectsToward, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
@@ -643,7 +644,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
 	const conditions = actor.system.conditionEffects ?? {};
-	const targetEffects = target?.actor.system.conditionEffects;
+	// A fixated target is blinded and deafened to all but their focus, so other attackers gain +2 (p343).
+	const targetEffects = target ? effectsToward(target.actor, actor) : null;
 	const ranged = kind !== "melee" && kind !== "unarmed" || thrown > 0;
 	// The feats' and abilities' rules now the action, trick and range are known; their effects join the round's.
 	const ticked = tickedRules(form, featToggles);
@@ -803,11 +805,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	 */
 	const defenseOf = (actorTarget) => {
 		const theirs = actorTarget.system.conditionEffects ?? null;
-		const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(actorTarget, actor).dodge;
+		// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
+		const exposed = !theirs?.vulnerable && Boolean(effectsToward(actorTarget, actor)?.vulnerable);
+		const extraDodge = theirs?.vulnerable || exposed ? 0 : anticipatedBy(actorTarget, actor).dodge;
 		return defenseAgainst(actorTarget, {
-			attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
+			attacker: actor, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
 			halveSize: Boolean(effects.halveSizeDefense), extraDodge
 		})
+			+ (exposed ? exposedDex(actorTarget.system.defense) : 0)
 			+ sightDefense(conditions, theirs, { onFocus: statusFocus(actor, "fixated", "source") === actorTarget.uuid })
 			// The light the target stands in (Table 5.14, module/actions/map-reading.js).
 			+ lightDefense(actor, actorToken(actorTarget))

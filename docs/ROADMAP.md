@@ -358,7 +358,7 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   checks (p93, p453).
 - Two new world settings, `mapReadingBlastMoves` and `mapReadingSurfaces`.
 
-## M24: Grapples on the map, last map readings and NPC leftovers (in progress)
+## M24: Grapples on the map, last map readings and NPC leftovers (built; smoke-tested in Foundry)
 - Grapples on the map (p359–360):
   - Grapplers step into the target's square.
   - Escape Hold, Move and Throw move tokens to squares the GC clicks. Once no one is held, the rest
@@ -369,7 +369,15 @@ The smaller "Known simplifications" left after M10, now applied by the system:
     up to the target's Size limit.
   - Anyone may join a hold already going.
 - Holders can't move, and those in a grapple don't stop others moving beside them.
-- A new world setting, `mapReadingGrapples`.
+- Diagonals count by the 5/10 rule, special surfaces included, and a scene may name a surface for all its ground
+  (p327).
+- Fixated is blinded and deafened to all but its source, which the token HUD asks for. Hidden asks whom it hides
+  from, and stops only the others (p343–344).
+- A squad's commander is named on its sheet, joins the squad's group checks and takes the squad's lead (p449).
+- Flight: a flier that climbs, dives or turns takes 1 subdual as the round ends, and a turn sharper than 45° per 15
+  ft. is warned of. An animal without open doors can't open one (p449–450).
+- The out-of-date low-light vision note is gone: map reading's light already applies it.
+- Three new world settings: `mapReadingGrapples`, `mapReadingFlight` and `mapReadingDoors`.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

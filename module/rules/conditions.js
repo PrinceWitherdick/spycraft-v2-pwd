@@ -256,6 +256,39 @@ export function conditionModifiers(statuses) {
 	return total;
 }
 
+/** What a fixated character is to all but the source of their fixation (p343). */
+export const FIXATED_SENSES = Object.freeze(["blinded", "deafened"]);
+
+/**
+ * A fixated character's conditions toward anything but their focus (p343):
+ * blinded and deafened as well. That brings their Vision and Hearing
+ * penalties and caps, deafened's lower cap on Language checks aimed at them,
+ * attackers' +2, and being vulnerable. It leaves out the +8 Defense their
+ * targets gain, which sightDefense counts per target, and blinded's halved
+ * Speed, since they may still walk toward their focus.
+ * @param {ConditionModifiers|null} mods
+ * @returns {ConditionModifiers|null} The same mods when the character isn't fixated.
+ */
+export function unfocused(mods) {
+	if (!mods?.active?.includes("fixated")) return mods;
+	const missing = FIXATED_SENSES.filter((id) => !mods.active.includes(id));
+	if (!missing.length) return mods;
+	const borrowed = conditionModifiers(missing);
+	const add = (own, more) => {
+		const sum = { ...own };
+		for (const [key, value] of Object.entries(more)) sum[key] = (sum[key] ?? 0) + value;
+		return sum;
+	};
+	return {
+		...mods,
+		tags: add(mods.tags, borrowed.tags),
+		caps: add(mods.caps, borrowed.caps),
+		aimedCaps: add(mods.aimedCaps, borrowed.aimedCaps),
+		attackers: add(mods.attackers, borrowed.attackers),
+		vulnerable: mods.vulnerable || borrowed.vulnerable
+	};
+}
+
 /**
  * Underwater (p351): the penalty with attack checks, Reflex saves and skill checks (but Athletics/Swim) for 4 or
  * fewer Athletics ranks, or for 5 or more; melee attacks' error range +2 and half their Strength damage (rounded

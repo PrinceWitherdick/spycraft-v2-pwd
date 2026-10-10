@@ -706,3 +706,12 @@ export function naturalAttack(attack, caliber) {
 	if (!cell) return null;
 	return { damage: cell[0], errorThreat: cell[1], qualities: row.quality, action: row.action };
 }
+
+/**
+ * Whether a character can open a door (p450): anyone but an animal, and an animal trained with open doors.
+ * @param {{category?: string, traits?: string[]}} system The character's data.
+ * @returns {boolean}
+ */
+export function canOpenDoors(system) {
+	return system?.category !== "animal" || (system.traits ?? []).includes("openDoors");
+}

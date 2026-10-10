@@ -1,11 +1,12 @@
 import { t } from "../i18n.js";
 import { blastMovement } from "../rules/areas.js";
 import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
-import { TERRAINS } from "../rules/npc-qualities.js";
+import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
+import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
@@ -15,14 +16,17 @@ import { actorToken } from "./scene.js";
  * characters moved before a blast, the terrain a Region or scene names, the
  * special surfaces Regions name (Table 5.3), the ambient light (Table 5.14), a side's
  * numerical advantage, squares taken by others, whether a terrified
- * character has anywhere to flee, and where grapples put their tokens
- * (module/actions/grapple.js). Each is a world setting the GC may turn
+ * character has anywhere to flee, where grapples put their tokens
+ * (module/actions/grapple.js), how a flier flies (module/actions/exertion.js),
+ * and the doors an animal can't open. Each is a world setting the GC may turn
  * off, and each only starts the dialogs off: the player or GC may change
  * what the map says. The pure parts are in module/rules/map-reading.js.
  */
 
 /** The parts of the map the system reads, each with its world setting. */
-export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples"]);
+export const MAP_FEATURES = Object.freeze([
+	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors"
+]);
 
 /** @param {string} feature @returns {string} */
 const settingKey = (feature) => `mapReading${feature[0].toUpperCase()}${feature.slice(1)}`;
@@ -174,13 +178,14 @@ export function terrainAtPoint(scene, point) {
 }
 
 /**
- * The special surface at a point: the first Region there that names one (Table 5.3, p327).
+ * The special surface at a point: the first Region there that names one, which may name plain ground, else the
+ * scene's own (Table 5.3, p327).
  * @param {Scene} scene
  * @param {{x: number, y: number}} point
  * @returns {string} A SURFACES key; "" for plain ground.
  */
 export function surfaceAtPoint(scene, point) {
-	const surface = regionFlagAt(scene, point, "surface");
+	const surface = regionFlagAt(scene, point, "surface") || (scene?.getFlag(SYSTEM_ID, "surface") ?? "");
 	return surface in SURFACES ? surface : "";
 }
 
@@ -214,7 +219,8 @@ export function moveSurfaces(token, path) {
 	const scene = token?.parent;
 	if (!readsMap("surfaces") || !scene?.grid || scene.grid.type !== CONST.GRID_TYPES.SQUARE || !(path?.length >= 2)) return null;
 	const [from, ...entered] = path.map((square) => footprintSurface(token, square));
-	return surfaceCost(entered, { step: scene.grid.distance, from });
+	const diagonal = path.slice(1).map((square, index) => square.x !== path[index].x && square.y !== path[index].y);
+	return surfaceCost(entered, { step: scene.grid.distance, from, diagonal });
 }
 
 /**
@@ -349,13 +355,32 @@ function onPreMoveToken(doc, movement) {
 	if (!end) return;
 	const mine = new Set(tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`));
 	const stance = currentStance(doc.actor)?.key;
-	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !other.hidden && !harmless(other.actor)
+	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !other.hidden
+		&& !harmless(other.actor, { hidden: hiddenFrom(other.actor, doc.actor) })
 		&& tokenSquares(other).some(({ x, y }) => mine.has(`${x},${y}`))
 		&& !(stance === "closedStance" && other.disposition !== doc.disposition));
 	if (!blocker) return;
 	const seen = blocker.object?.visible ?? false;
 	ui.notifications.warn(seen ? t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name })
 		: t("spycraft.mapReading.occupiedUnseen", { name: doc.name }));
+	return false;
+}
+
+/**
+ * Stop a door opening while every token the user controls is an animal without open doors (p450). Closing one is
+ * always allowed, and so is opening one with no token controlled.
+ * @param {WallDocument} wall
+ * @param {object} changes
+ * @param {object} _options
+ * @param {string} userId
+ * @returns {boolean|void}
+ */
+function onPreUpdateWall(wall, changes, _options, userId) {
+	const { OPEN } = CONST.WALL_DOOR_STATES;
+	if (userId !== game.user.id || !readsMap("doors") || changes.ds !== OPEN || wall.ds === OPEN) return;
+	const controlled = canvas.ready ? canvas.tokens.controlled.filter((token) => token.actor) : [];
+	if (!controlled.length || controlled.some((token) => canOpenDoors(token.actor.system))) return;
+	ui.notifications.warn(t("spycraft.npc.cantOpenDoor", { name: controlled[0].name }));
 	return false;
 }
 
@@ -367,8 +392,9 @@ function onPreMoveToken(doc, movement) {
  * @param {string} field.key     The flag; its select is marked spycraft-<key>-field.
  * @param {string[]} field.keys  Its choices; "" for none comes first.
  * @param {(key: string) => string} field.label The label of each choice.
+ * @param {string} [field.hint]  The hint's localization key, spycraft.mapReading.<key>Hint by default.
  */
-function addFlagSelect(target, html, { key, keys, label }) {
+function addFlagSelect(target, html, { key, keys, label, hint = `spycraft.mapReading.${key}Hint` }) {
 	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.spycraft-${key}-field`)) return;
 	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
 	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
@@ -378,7 +404,7 @@ function addFlagSelect(target, html, { key, keys, label }) {
 	const group = document.createElement("div");
 	group.className = `form-group spycraft-${key}-field`;
 	group.innerHTML = `<label>${t(`spycraft.mapReading.${key}`)}</label><div class="form-fields"><select name="flags.${SYSTEM_ID}.${key}">${options}</select></div>`
-		+ `<p class="hint">${t(`spycraft.mapReading.${key}Hint`)}</p>`;
+		+ `<p class="hint">${t(hint)}</p>`;
 	anchor.after(group);
 }
 
@@ -392,12 +418,22 @@ const addTerrainField = (target, html) => addFlagSelect(target, html, {
 });
 
 /**
- * A special surface select for a Region's sheet, for the Speed moves across it use (Table 5.3, p327).
+ * A special surface select for a Region's sheet, for the Speed moves across it use (Table 5.3, p327). A Region may
+ * name plain ground, to clear the scene's surface where it lies.
  * @param {RegionDocument} region
  * @param {HTMLElement} html
  */
 const addSurfaceField = (region, html) => addFlagSelect(region, html, {
-	key: "surface", keys: Object.keys(SURFACES), label: (key) => t(`spycraft.mapReading.surfaces.${key}`)
+	key: "surface", keys: ["plain", ...Object.keys(SURFACES)], label: (key) => t(`spycraft.mapReading.surfaces.${key}`)
+});
+
+/**
+ * A special surface select for a scene's sheet: the ground everywhere a Region doesn't say otherwise.
+ * @param {Scene} scene
+ * @param {HTMLElement} html
+ */
+const addSceneSurfaceField = (scene, html) => addFlagSelect(scene, html, {
+	key: "surface", keys: Object.keys(SURFACES), label: (key) => t(`spycraft.mapReading.surfaces.${key}`), hint: "spycraft.mapReading.sceneSurfaceHint"
 });
 
 /** Called during init. */
@@ -413,9 +449,13 @@ export function registerMapReading() {
 		});
 	}
 	Hooks.on("preMoveToken", onPreMoveToken);
+	Hooks.on("preUpdateWall", onPreUpdateWall);
 	Hooks.on("renderRegionConfig", (app, html) => {
 		addTerrainField(app.document, html);
 		addSurfaceField(app.document, html);
 	});
-	Hooks.on("renderSceneConfig", (app, html) => addTerrainField(app.document, html));
+	Hooks.on("renderSceneConfig", (app, html) => {
+		addTerrainField(app.document, html);
+		addSceneSurfaceField(app.document, html);
+	});
 }

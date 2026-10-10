@@ -4,12 +4,15 @@ import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
-import { SURFACES, adjacencyStop, movementAction, stopsAdjacent, terrainPenalties, walkedSquares } from "../rules/movement.js";
+import {
+	SURFACES, adjacencyStop, flightManeuver, flightTurns, movementAction, stopsAdjacent, terrainPenalties, walkedSquares
+} from "../rules/movement.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
+import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { isGrappling } from "./grapple.js";
-import { moveSurfaces } from "./map-reading.js";
+import { moveSurfaces, readsMap } from "./map-reading.js";
 import { forcedMove } from "./token-moves.js";
 
 /**
@@ -96,6 +99,14 @@ async function onMoveToken(token, movement, operation, user) {
 	const surfaces = moveSurfaces(token, movePath(token, movement));
 	const feet = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	const update = feet ? { "system.travelled": combatant.system.travelled + feet } : {};
+	// Flight (p449): anything but straight, level flight costs 1 subdual as the round ends, and a turn sharper than 45°
+	// per 15 ft. is warned of.
+	const flight = flightPath(token, movement);
+	if (flight) {
+		const { level, straight } = flightManeuver(flight);
+		if (!(level && straight) && !combatant.system.flightManeuver) update["system.flightManeuver"] = true;
+		if (!flightTurns(flight).ok) await noteFlightTurn(token);
+	}
 	// What the round's movement amounts to now (p327–328, p361): charge the half actions it adds, and a Run leaves
 	// the runner flat-footed unless a feat says otherwise (Mobile Defense, p177).
 	const moved = moveFor(token, combatant, combatant.system.travelled + feet);
@@ -133,6 +144,32 @@ async function onMoveToken(token, movement, operation, user) {
 		if (squares) update["system.moved"] = combatant.system.moved + squares;
 	}
 	if (!foundry.utils.isEmpty(update)) await combatant.update(update);
+}
+
+/**
+ * A flier's move, in feet, when it flies (p449): a character with a flying Speed whose move flies or is off the ground.
+ * Null otherwise, or when the GC doesn't let the system read flight from the map.
+ * @param {TokenDocument} token
+ * @param {object} movement The TokenMovementOperation.
+ * @returns {{x: number, y: number, elevation: number}[]|null} The waypoints passed, the start first.
+ */
+function flightPath(token, movement) {
+	const grid = token.parent?.grid;
+	if (!grid || !(token.actor?.system?.flightSpeed > 0) || !readsMap("flight")) return null;
+	const waypoints = [movement.origin ?? token, ...(movement.passed?.waypoints ?? [])].filter(Boolean);
+	if (!waypoints.some((point) => point.action === "fly" || (point.elevation ?? 0) > 0)) return null;
+	const feet = grid.distance / grid.size;
+	return waypoints.map((point) => ({ x: point.x * feet, y: point.y * feet, elevation: point.elevation ?? 0 }));
+}
+
+/**
+ * Warn of a turn sharper than flight allows (p449), and tell the GC when a player made it. It's a warning only.
+ * @param {TokenDocument} token
+ */
+async function noteFlightTurn(token) {
+	const text = t("spycraft.npc.flightTurn", { name: token.name });
+	ui.notifications.warn(text);
+	if (!game.user.isGM) await postNote(token.actor, text, { whisper: game.users.filter((user) => user.isGM).map((user) => user.id) });
 }
 
 /**
@@ -242,7 +279,8 @@ function moveLimit(token, combatant, path, feet) {
 	const side = token.disposition;
 	// Every square an opponent fills, for one larger than a square.
 	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
-		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && stopsAdjacent(other.actor, { grappling: isGrappling(other.actor) }))
+		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL
+		&& stopsAdjacent(other.actor, { grappling: isGrappling(other.actor), hidden: hiddenFrom(other.actor, token.actor) }))
 		.flatMap((other) => {
 			const corner = square(other);
 			const across = Math.max(1, Math.round(other.width));

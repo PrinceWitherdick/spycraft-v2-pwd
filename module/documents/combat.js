@@ -10,6 +10,7 @@ import { askActiveGm } from "../queries.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
+import { FLIGHT } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
@@ -310,7 +311,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * character rolls d% against Con: at or under it they stabilize at 0
 	 * wounds, otherwise they lose a wound. A bleeding one takes 1 subdual,
 	 * or 1d4 lethal if they attacked or moved past the bonus 5-ft. step this
-	 * round (module/actions/exertion.js).
+	 * round (module/actions/exertion.js). A flier who did anything but fly
+	 * straight and level takes 1 subdual (p449).
 	 * @param {Actor} actor
 	 * @param {Combatant} combatant
 	 * @returns {Promise<string[]>} Lines for the round's summary.
@@ -325,6 +327,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const roll = await new Roll(bleed.formula).evaluate();
 			await applyDamage(actor, { amounts: [roll.total], types: [bleed.type], ignoreDr: true, silent: true, reason: t("spycraft.conditions.bleeding") });
 			lines.push(t(bleed === BLEED.exerted ? "spycraft.combat.bleedsExerted" : "spycraft.combat.bleeds", { name, amount: roll.total }));
+		}
+		// Anything but straight, level flight this round costs a flier 1 subdual (p449, module/actions/exertion.js).
+		if (combatant.system.flightManeuver && !actor.statuses.has("dead")) {
+			await applyDamage(actor, { amounts: [FLIGHT.subdual], types: ["subdual"], ignoreDr: true, silent: true, reason: t("spycraft.npc.qualityNames.flight") });
+			lines.push(t("spycraft.npc.flightSubdual", { name, amount: FLIGHT.subdual }));
 		}
 		return lines;
 	}

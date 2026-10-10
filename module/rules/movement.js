@@ -35,26 +35,31 @@ export function movementAction({ feet, speed, step = 5, fullArmor = false, runSc
 	return { action: "over", halves: 2, max };
 }
 
-/** Statuses that keep an opponent from stopping a character beside them (p328). */
-export const HARMLESS_STATUSES = Object.freeze(["bound", "flatFooted", "helpless", "hidden", "invisible", "stunned", "unconscious", "dead"]);
+/** Statuses that keep an opponent from stopping a character beside them (p328); being hidden does too (p344). */
+export const HARMLESS_STATUSES = Object.freeze(["bound", "flatFooted", "helpless", "invisible", "stunned", "unconscious", "dead"]);
 
 /**
- * Whether a character has a status that keeps them from stopping anyone (HARMLESS_STATUSES).
+ * Whether a character has a status that keeps them from stopping anyone (HARMLESS_STATUSES), or is hidden.
  * @param {{statuses?: Set<string>}} actor
+ * @param {object} [options]
+ * @param {boolean} [options.hidden] Hidden from the one asking; by default, holding the hidden status at all.
  * @returns {boolean}
  */
-export const harmless = (actor) => HARMLESS_STATUSES.some((status) => actor?.statuses?.has(status));
+export const harmless = (actor, { hidden = Boolean(actor?.statuses?.has("hidden")) } = {}) => hidden
+	|| HARMLESS_STATUSES.some((status) => actor?.statuses?.has(status));
 
 /**
  * Whether an opponent stops a character moving beside them (p328): not when a
- * status keeps them from it (harmless), nor while they're in a grapple, since
- * anyone may move through the squares around one (p359).
+ * status keeps them from it or they're hidden from the mover (harmless), nor
+ * while they're in a grapple, since anyone may move through the squares
+ * around one (p359).
  * @param {{statuses?: Set<string>}} actor
  * @param {object} [options]
  * @param {boolean} [options.grappling=false]
+ * @param {boolean} [options.hidden] Hidden from the mover; as harmless by default.
  * @returns {boolean}
  */
-export const stopsAdjacent = (actor, { grappling = false } = {}) => !harmless(actor) && !grappling;
+export const stopsAdjacent = (actor, { grappling = false, hidden } = {}) => !harmless(actor, hidden === undefined ? {} : { hidden }) && !grappling;
 
 /**
  * Whether two squares touch, edges or corners (p328), on a square grid of
@@ -142,24 +147,29 @@ const SURFACE_FOOT = 5;
  * surface's Speed for every 5 ft. of it; a surface a character must climb
  * adds nothing here, the climb being the GC's. What a surface calls for
  * comes as a character steps onto it, not with each square they go on across
- * it, so a climb taken a square at a time is named once.
+ * it, so a climb taken a square at a time is named once. A diagonal step
+ * costs its 5/10 rule share of the surface (p327): every other diagonal step
+ * of a move counts as two squares, across a surface too.
  * @param {(string|null)[]} entered The surface of each square the move enters, in order; null for plain ground.
  * @param {object} [options]
  * @param {number} [options.step=5] One square, in feet.
  * @param {string|null} [options.from=null] The surface of the square the move starts in.
+ * @param {boolean[]} [options.diagonal=[]] Whether each step into those squares is a diagonal one.
  * @returns {{extra: number, slowed: boolean, effects: string[]}} `effects` lists each surface stepped onto with an
  *   effect once.
  */
-export function surfaceCost(entered, { step = SURFACE_FOOT, from = null } = {}) {
+export function surfaceCost(entered, { step = SURFACE_FOOT, from = null, diagonal = [] } = {}) {
 	let extra = 0;
+	let diagonals = 0;
 	const effects = [];
 	let previous = from;
-	for (const key of entered ?? []) {
+	for (const [index, key] of (entered ?? []).entries()) {
+		const squares = diagonal[index] ? (++diagonals % 2 === 0 ? 2 : 1) : 1;
 		const surface = SURFACES[key];
 		const onto = key !== previous;
 		previous = key;
 		if (!surface) continue;
-		if (surface.cost) extra += Math.max(0, (surface.cost / SURFACE_FOOT - 1) * step);
+		if (surface.cost) extra += Math.max(0, (surface.cost / SURFACE_FOOT - 1) * step * squares);
 		if (surface.effect && onto && !effects.includes(key)) effects.push(key);
 	}
 	return { extra, slowed: extra > 0, effects };
@@ -187,4 +197,70 @@ export function movementActions(action) {
  */
 export function terrainPenalties(slowedMoves, action) {
 	return Math.max(0, Math.min(slowedMoves, movementActions(action)));
+}
+
+/** Flight (p449): at most 45° of turn per 15 ft. of forward flight, and 1 subdual a round of anything but straight, level flight. */
+export const FLIGHT = Object.freeze({ turn: 45, per: 15, subdual: 1 });
+
+/** Turns smaller than this, in degrees, are rounding, not a turn. */
+const NO_TURN = 1;
+
+/**
+ * The turn between two headings, in degrees from 0 to 180.
+ * @param {number} from
+ * @param {number} to
+ * @returns {number}
+ */
+const turnBetween = (from, to) => {
+	const turn = Math.abs(to - from) % 360;
+	return turn > 180 ? 360 - turn : turn;
+};
+
+/**
+ * The legs of a flight with a heading: each from one waypoint to the next across the ground, in feet.
+ * @param {{x: number, y: number}[]} points In feet.
+ * @returns {{heading: number, feet: number, at: number}[]} `at` is the waypoint the leg ends at.
+ */
+function flightLegs(points) {
+	const legs = [];
+	for (let index = 1; index < (points?.length ?? 0); index++) {
+		const dx = points[index].x - points[index - 1].x;
+		const dy = points[index].y - points[index - 1].y;
+		const feet = Math.hypot(dx, dy);
+		if (feet) legs.push({ heading: (Math.atan2(dy, dx) * 180) / Math.PI, feet, at: index });
+	}
+	return legs;
+}
+
+/**
+ * Whether a flight was straight and level (p449): no change of elevation, and no turn from one leg to the next.
+ * Anything else costs the flier 1 subdual for the round.
+ * @param {{x: number, y: number, elevation?: number}[]} points The move's waypoints, the start first, in feet.
+ * @returns {{level: boolean, straight: boolean}}
+ */
+export function flightManeuver(points) {
+	const level = (points ?? []).every((point) => (point.elevation ?? 0) === (points[0].elevation ?? 0));
+	const legs = flightLegs(points);
+	const straight = legs.every((leg, index) => index === 0 || turnBetween(legs[index - 1].heading, leg.heading) < NO_TURN);
+	return { level, straight };
+}
+
+/**
+ * Whether a flight turns no sharper than 45° per 15 ft. of forward flight (p449): each turn needs 15 ft. flown
+ * straight since the last for every 45° of it.
+ * @param {{x: number, y: number}[]} points The move's waypoints, the start first, in feet.
+ * @returns {{ok: boolean, at: number|null}} `at` is the waypoint of the first turn too sharp.
+ */
+export function flightTurns(points) {
+	const legs = flightLegs(points);
+	let flown = 0;
+	for (const [index, leg] of legs.entries()) {
+		const turn = index ? turnBetween(legs[index - 1].heading, leg.heading) : 0;
+		if (turn >= NO_TURN) {
+			if (flown + 1e-6 < FLIGHT.per * Math.ceil(turn / FLIGHT.turn - 1e-6)) return { ok: false, at: legs[index - 1].at };
+			flown = 0;
+		}
+		flown += leg.feet;
+	}
+	return { ok: true, at: null };
 }

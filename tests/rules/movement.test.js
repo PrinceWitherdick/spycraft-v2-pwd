@@ -3,6 +3,8 @@ import {
 	RUN_SPEEDS,
 	SURFACES,
 	adjacencyStop,
+	flightManeuver,
+	flightTurns,
 	harmless,
 	movementAction,
 	movementActions,
@@ -82,6 +84,15 @@ describe("harmless (p328)", () => {
 		expect(stopsAdjacent({ statuses: new Set() }, { grappling: true })).toBe(false);
 		expect(stopsAdjacent({ statuses: new Set(["stunned"]) })).toBe(false);
 	});
+
+	it("is hidden only from those it's hidden from (p344)", () => {
+		const hidden = { statuses: new Set(["hidden"]) };
+		expect(harmless(hidden)).toBe(true);
+		expect(harmless(hidden, { hidden: false })).toBe(false);
+		expect(stopsAdjacent(hidden, { hidden: false })).toBe(true);
+		expect(stopsAdjacent(hidden, { hidden: true })).toBe(false);
+		expect(stopsAdjacent(hidden)).toBe(false);
+	});
 });
 
 describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
@@ -111,6 +122,14 @@ describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
 		expect(surfaceCost(["wire"], { from: "wire" })).toEqual({ extra: 10, slowed: true, effects: [] });
 	});
 
+	it("charges a diagonal step its 5/10 rule share of the surface (p327)", () => {
+		// Two diagonal squares of knee-deep mud: the first counts 5 ft., the second 10, so 15 + 30 in all.
+		expect(surfaceCost(["mudKnee", "mudKnee"], { diagonal: [true, true] }).extra).toBe(30);
+		// A straight step between diagonals doesn't reset the count.
+		expect(surfaceCost([null, null, "cluttered"], { diagonal: [true, false, true] }).extra).toBe(10);
+		expect(surfaceCost(["cluttered", null, "cluttered"], { diagonal: [true, true, true] }).extra).toBe(10);
+	});
+
 	it("turns a 5-ft. step into mud into a Standard Move", () => {
 		const { extra } = surfaceCost(["mudKnee"]);
 		expect(movementAction({ feet: 5 + extra, speed: 30 }).action).toBe("standardMove");
@@ -126,5 +145,22 @@ describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
 		expect(terrainPenalties(2, "twoMoves")).toBe(2);
 		expect(terrainPenalties(2, "run")).toBe(1);
 		expect(terrainPenalties(0, "run")).toBe(0);
+	});
+});
+
+describe("flight (p449)", () => {
+	it("knows straight, level flight from a climb, a dive or a turn", () => {
+		expect(flightManeuver([{ x: 0, y: 0, elevation: 10 }, { x: 30, y: 0, elevation: 10 }, { x: 60, y: 0, elevation: 10 }]))
+			.toEqual({ level: true, straight: true });
+		expect(flightManeuver([{ x: 0, y: 0, elevation: 0 }, { x: 30, y: 0, elevation: 10 }]).level).toBe(false);
+		expect(flightManeuver([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 30 }]).straight).toBe(false);
+	});
+
+	it("turns at most 45° per 15 ft. flown straight", () => {
+		expect(flightTurns([{ x: 0, y: 0 }, { x: 15, y: 0 }, { x: 30, y: 15 }]).ok, "15 ft. then 45°").toBe(true);
+		expect(flightTurns([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 10 }])).toEqual({ ok: false, at: 1 });
+		expect(flightTurns([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 30 }]).ok, "30 ft. then 90°").toBe(true);
+		expect(flightTurns([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }]).ok, "20 ft. then 90°").toBe(false);
+		expect(flightTurns([{ x: 0, y: 0 }, { x: 15, y: 0 }]).ok, "no turn at all").toBe(true);
 	});
 });

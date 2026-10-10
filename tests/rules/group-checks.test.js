@@ -14,7 +14,8 @@ import {
 	participantDc,
 	summarizeCooperative,
 	summarizeDirected,
-	summarizeOpposed
+	summarizeOpposed,
+	withCommanders
 } from "../../module/rules/group-checks.js";
 import { stackModifiers } from "../../module/rules/modifiers.js";
 
@@ -201,5 +202,18 @@ describe("NPC group team checks (p93, p453)", () => {
 		expect(npcGroupBarred("directed", ["uncoordinated"])).toBe(true);
 		expect(npcGroupBarred("team", ["uncoordinated"])).toBe(false);
 		expect(npcGroupBarred("cooperative", ["synchronized"])).toBe(false);
+	});
+});
+
+describe("a squad's commander (p449)", () => {
+	it("joins the squad's check and takes the lead the squad was given", () => {
+		const result = withCommanders({ chosen: ["squad", "boss"], commanders: { squad: "sergeant" }, lead: "squad" });
+		expect(result).toEqual({ chosen: ["squad", "boss", "sergeant"], lead: "sergeant", added: ["sergeant"] });
+	});
+
+	it("adds no one twice, and leaves other leads alone", () => {
+		expect(withCommanders({ chosen: ["squad", "sergeant"], commanders: { squad: "sergeant" }, lead: "boss" }))
+			.toEqual({ chosen: ["squad", "sergeant"], lead: "boss", added: [] });
+		expect(withCommanders({ chosen: ["boss"], commanders: { squad: "sergeant" } })).toEqual({ chosen: ["boss"], lead: null, added: [] });
 	});
 });
