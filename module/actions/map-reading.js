@@ -14,14 +14,15 @@ import { actorToken } from "./scene.js";
  * Reading the map (M22): cover from walls, blasts that walls stop, how
  * characters moved before a blast, the terrain a Region or scene names, the
  * special surfaces Regions name (Table 5.3), the ambient light (Table 5.14), a side's
- * numerical advantage, squares taken by others, and whether a terrified
- * character has anywhere to flee. Each is a world setting the GC may turn
+ * numerical advantage, squares taken by others, whether a terrified
+ * character has anywhere to flee, and where grapples put their tokens
+ * (module/actions/grapple.js). Each is a world setting the GC may turn
  * off, and each only starts the dialogs off: the player or GC may change
  * what the map says. The pure parts are in module/rules/map-reading.js.
  */
 
 /** The parts of the map the system reads, each with its world setting. */
-export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing"]);
+export const MAP_FEATURES = Object.freeze(["cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples"]);
 
 /** @param {string} feature @returns {string} */
 const settingKey = (feature) => `mapReading${feature[0].toUpperCase()}${feature.slice(1)}`;
@@ -74,6 +75,15 @@ function walled(from, to, type = "sight") {
 		return false;
 	}
 }
+
+/**
+ * Whether a wall stops movement between two points on a scene. Only the scene on the canvas has walls to test.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} from
+ * @param {{x: number, y: number}} to
+ * @returns {boolean}
+ */
+export const moveWalled = (scene, from, to) => canvas.ready && canvas.scene === scene && walled(from, to, "move");
 
 /**
  * The cover walls give a target against an attacker (p347): corner to corner, as coverFromCorners counts it.

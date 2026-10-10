@@ -2768,7 +2768,9 @@
       "won": "{name} wins the check.",
       "resolve": "Resolve",
       "waiting": "Both sides have to roll first.",
-      "noSkill": "{name} has no skill to roll for this."
+      "noSkill": "{name} has no skill to roll for this.",
+      "help": "{name} helps",
+      "leaderFirst": "The side's roller has to roll before their helpers."
     },
     "grapple": {
       "title": {
@@ -2825,7 +2827,35 @@
       "dropped": "{name} drops {weapon} in the grapple's square.",
       "drawWhich": "Which weapon does {name} draw?",
       "drew": "{name} draws {weapon}.",
-      "trickUsed": "{name} uses {trick} on {target}."
+      "trickUsed": "{name} uses {trick} on {target}.",
+      "join": "{name} joins {side}'s grapple",
+      "joined": "{name} joins {side}'s side, and will help with the grapple check.",
+      "joinOrAlone": "{target} is already held",
+      "joinHelp": "Join the hold: step into the square and help with each grapple check",
+      "joinAlone": "Grapple {target} alone, in Initiative order",
+      "joinedHold": "{name} joins the hold on {target}, and is vulnerable while holding them.",
+      "joinRefused": {
+        "tooBig": "{name} can't join: {target} is more than 1 Size category bigger.",
+        "notAdjacent": "{name} can't join: {target} isn't adjacent.",
+        "notSameCount": "{name} can't join: only those acting on the same Initiative Count may start a grapple together.",
+        "holdingOne": "{name} can't join: no one in a hold of several holds a second target.",
+        "full": "{name} can't join: {target}'s Size allows no more grapplers.",
+        "notHeld": "{name} can't join: no one holds {target} now.",
+        "gone": "{name} can't join: a character in it is gone."
+      },
+      "badSquare": "That square doesn't fit the move; the grapple's tokens stay put.",
+      "pickEscape": "Click the square {name} escapes to: 5 ft. or more away, within their Speed. Escape or right-click for the nearest free one.",
+      "pickMove": "Click the square {name} moves the grapple to. Escape or right-click to leave it where it is.",
+      "pickThrow": "Click the empty square beside the grapple that {name} lands in. Escape or right-click for the first free one.",
+      "escapedTo": "{name} moves off.",
+      "exits": "No one is held now, so {names} leave the grapple's square.",
+      "waitsToExit": "{names} wait in the grapple's square until a square beside it frees up.",
+      "movedTo": "{name} moves the grapple.",
+      "thrownTo": "{name} lands in the square beside.",
+      "noSquare": "There's no empty square beside the grapple for {name} to land in.",
+      "noSecond": "{name} has no other opponent beside them to grapple.",
+      "chooseSecond": "Which opponent does {name} grapple next?",
+      "goesForSecond": "{name} goes for {target}: a new grapple check follows."
     },
     "standOff": {
       "title": "Stand off",
@@ -3096,6 +3126,7 @@
       "halvesLeft": "{count} half actions left this round",
       "cantMove": {
         "immobile": "{name} can't move.",
+        "grappling": "{name} is in a grapple: the only action besides free actions is a grapple check.",
         "crawl": "{name} is prone, and can only crawl a 5-ft. step.",
         "noRun": "{name} can't Run in this state.",
         "tooFar": "{name} can't move that far this round: a Run reaches 4 × Speed, or 3 × in full armor.",
@@ -6366,6 +6397,10 @@
         "fleeing": {
           "name": "Map reading: nowhere to flee",
           "hint": "A terrified character with every square around walled off or taken can't attack (p344)."
+        },
+        "grapples": {
+          "name": "Map reading: grapples",
+          "hint": "Grapplers step into the target's square, and Escape Hold, Move and Throw move the tokens (p359–360). Off, the GC moves them."
         }
       }
     }

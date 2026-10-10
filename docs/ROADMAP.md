@@ -358,5 +358,18 @@ The smaller "Known simplifications" left after M10, now applied by the system:
   checks (p93, p453).
 - Two new world settings, `mapReadingBlastMoves` and `mapReadingSurfaces`.
 
+## M24: Grapples on the map, last map readings and NPC leftovers (in progress)
+- Grapples on the map (p359–360):
+  - Grapplers step into the target's square.
+  - Escape Hold, Move and Throw move tokens to squares the GC clicks. Once no one is held, the rest
+    leave the grapple's square in Initiative order.
+  - Grapple Second Opponent posts the next grapple.
+- Cooperative grapples (p93, p359):
+  - Others acting on the same Initiative Count join from the card and help with their own rolls,
+    up to the target's Size limit.
+  - Anyone may join a hold already going.
+- Holders can't move, and those in a grapple don't stop others moving beside them.
+- A new world setting, `mapReadingGrapples`.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

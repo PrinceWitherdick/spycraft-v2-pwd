@@ -6,6 +6,7 @@ import {
 	harmless,
 	movementAction,
 	movementActions,
+	stopsAdjacent,
 	surfaceCost,
 	terrainPenalties,
 	touching,
@@ -74,6 +75,12 @@ describe("harmless (p328)", () => {
 		expect(harmless({ statuses: new Set(["flatFooted"]) })).toBe(true);
 		expect(harmless({ statuses: new Set(["prone"]) })).toBe(false);
 		expect(harmless({})).toBe(false);
+	});
+
+	it("lets anyone move on past those in a grapple (p359)", () => {
+		expect(stopsAdjacent({ statuses: new Set() })).toBe(true);
+		expect(stopsAdjacent({ statuses: new Set() }, { grappling: true })).toBe(false);
+		expect(stopsAdjacent({ statuses: new Set(["stunned"]) })).toBe(false);
 	});
 });
 

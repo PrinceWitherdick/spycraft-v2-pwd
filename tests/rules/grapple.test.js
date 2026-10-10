@@ -2,18 +2,27 @@ import { describe, expect, it } from "vitest";
 import {
 	GRAPPLE,
 	NO_GRAPPLE,
+	anyoneHeld,
 	availableBenefits,
 	benefitCount,
 	benefitEffect,
 	canGrapple,
 	contestWinner,
+	exitSquares,
+	freeNeighbours,
+	grappleGroup,
 	grappleModifiers,
 	grappleRecord,
+	grapplerLimit,
 	grapplingWith,
 	inGrapple,
+	joinBlock,
 	maxGrapplers,
+	moveReach,
 	releaseHold,
+	sameCount,
 	sizeSteps,
+	squareKey,
 	startOutcome,
 	takeHold,
 	withModifier
@@ -71,7 +80,7 @@ describe("the opposed Athletics check (p359–360)", () => {
 describe("starting a grapple (p359)", () => {
 	it("holds the target and leaves the grappler vulnerable", () => {
 		expect(startOutcome({ grapplerWon: true, critical: false })).toEqual({
-			grappler: ["vulnerable"], target: ["held"], holds: true, benefits: 0, pushedBack: false
+			grappler: ["vulnerable"], target: ["held"], holds: true, benefits: 0, stepsIn: true, pushedBack: false
 		});
 		expect(startOutcome({ grapplerWon: true, critical: true }).benefits).toBe(1);
 	});
@@ -79,6 +88,7 @@ describe("starting a grapple (p359)", () => {
 	it("pushes a losing grappler back flat-footed, or sprawled on a critical", () => {
 		expect(startOutcome({ grapplerWon: false, critical: false }).grappler).toEqual(["flatFooted"]);
 		expect(startOutcome({ grapplerWon: false, critical: true }).grappler).toEqual(["sprawled"]);
+		expect(startOutcome({ grapplerWon: false, critical: false }).stepsIn).toBe(false);
 	});
 
 	it("wins 1 benefit a later check, 2 with a critical", () => {
@@ -123,6 +133,90 @@ describe("grapple benefits (p359–360)", () => {
 		expect(benefitEffect("throw", { strMod: 3 }).extra).toBe(3);
 		expect(benefitEffect("mute").mutes).toBe(true);
 		expect(benefitEffect("disarm").damage).toBe("none");
+	});
+
+	it("flags the benefits that move tokens", () => {
+		expect(benefitEffect("escapeHold").escapes).toBe(true);
+		expect(benefitEffect("move").moves).toBe(true);
+		expect(benefitEffect("throw").throws).toBe(true);
+		expect(benefitEffect("grappleSecond").second).toBe(true);
+		expect(benefitEffect("pin").moves).toBeUndefined();
+	});
+
+	it("moves a 5-ft. step with every opponent held, a Standard Move with every one pinned", () => {
+		expect(moveReach({ allHeld: true, allPinned: false })).toBe("step");
+		expect(moveReach({ allHeld: true, allPinned: true })).toBe("standardMove");
+		expect(moveReach({ allHeld: false, allPinned: false })).toBe(null);
+	});
+});
+
+describe("multiple grapplers (p359)", () => {
+	it("lets the smallest grappler set how many may grapple a target", () => {
+		expect(grapplerLimit(["M", "M"], "M")).toBe(4);
+		expect(grapplerLimit(["L", "M"], "M")).toBe(2);
+		expect(grapplerLimit([], "M")).toBe(0);
+	});
+
+	it("starts a grapple together on one Initiative Count or Joint Action", () => {
+		const a = { id: "a", initiative: 15, jointLeader: "", jointRound: null };
+		expect(sameCount(a, { id: "b", initiative: 15 }, 2)).toBe(true);
+		expect(sameCount(a, { id: "b", initiative: 12 }, 2)).toBe(false);
+		expect(sameCount({ ...a, jointLeader: "a", jointRound: 2 }, { id: "b", initiative: 12, jointLeader: "a", jointRound: 2 }, 2)).toBe(true);
+		expect(sameCount(a, { id: "b", initiative: 12, jointLeader: "a", jointRound: 1 }, 2)).toBe(false);
+	});
+
+	it("says why someone can't join", () => {
+		const fine = { canGrapple: true, adjacent: true, sameCount: true, holding: 0, count: 1, limit: 4 };
+		expect(joinBlock(fine)).toBe(null);
+		expect(joinBlock({ ...fine, canGrapple: false })).toBe("tooBig");
+		expect(joinBlock({ ...fine, adjacent: false })).toBe("notAdjacent");
+		expect(joinBlock({ ...fine, sameCount: false })).toBe("notSameCount");
+		expect(joinBlock({ ...fine, holding: 1 })).toBe("holdingOne");
+		expect(joinBlock({ ...fine, count: 4 })).toBe("full");
+		expect(joinBlock({ ...fine, count: 3 })).toBe(null);
+	});
+
+	it("loses to the other side when a helper's critical failure ruins a side's check (p93)", () => {
+		const result = contestWinner([{ id: "a", result: 25, bonus: 5, ruined: true }, { id: "b", result: 10, bonus: 0 }]);
+		expect(result.winner.id).toBe("b");
+		expect(result.critical).toBe(false);
+		expect(contestWinner([{ id: "a", result: 25, bonus: 0, ruined: true }, { id: "b", result: 10, bonus: 0, ruined: true }]).winner.id).toBe("a");
+	});
+});
+
+describe("the grapple's square (p359)", () => {
+	const records = {
+		a: { holding: ["b"], heldBy: [], muting: null },
+		b: { holding: [], heldBy: ["a", "c"], muting: null },
+		c: { holding: ["b"], heldBy: [], muting: null },
+		d: { holding: [], heldBy: [], muting: null }
+	};
+	const recordOf = (id) => records[id] ?? NO_GRAPPLE;
+
+	it("finds everyone linked by holds", () => {
+		expect([...grappleGroup("a", recordOf)].sort()).toEqual(["a", "b", "c"]);
+		expect([...grappleGroup("d", recordOf)]).toEqual(["d"]);
+		expect(anyoneHeld(["a", "b"], recordOf)).toBe(true);
+		expect(anyoneHeld(["a", "c"], recordOf)).toBe(false);
+	});
+
+	it("sends those leaving to free squares in Initiative order, straight across first", () => {
+		const from = { x: 5, y: 5 };
+		const { exits, waiting } = exitSquares({
+			leaving: [{ id: "slow", initiative: 8 }, { id: "fast", initiative: 17 }],
+			from,
+			blocked: new Set([squareKey({ x: 5, y: 4 })])
+		});
+		expect(exits).toEqual([{ id: "fast", square: { x: 6, y: 5 } }, { id: "slow", square: { x: 5, y: 6 } }]);
+		expect(waiting).toEqual([]);
+	});
+
+	it("keeps those with nowhere to go waiting in the square", () => {
+		const from = { x: 0, y: 0 };
+		const blocked = new Set(freeNeighbours(from, new Set()).slice(1).map(squareKey));
+		const { exits, waiting } = exitSquares({ leaving: [{ id: "a", initiative: 10 }, { id: "b", initiative: 5 }], from, blocked });
+		expect(exits).toEqual([{ id: "a", square: { x: 0, y: -1 } }]);
+		expect(waiting).toEqual(["b"]);
 	});
 });
 

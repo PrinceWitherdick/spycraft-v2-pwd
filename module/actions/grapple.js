@@ -1,44 +1,71 @@
+import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import {
 	GRAPPLE,
+	anyoneHeld,
 	availableBenefits,
 	benefitCount,
 	benefitEffect,
 	benefitNeedsMet,
 	canGrapple,
+	exitSquares,
+	freeNeighbours,
+	grappleGroup,
 	grappleModifiers,
 	grappleRecord,
+	grapplerLimit,
 	grapplingWith,
 	inGrapple,
+	joinBlock,
+	moveReach,
 	releaseHold,
+	sameCount,
+	squareKey,
 	startOutcome,
 	takeHold,
 	withModifier
 } from "../rules/grapple.js";
+import { touching } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { tokenSquares } from "./area.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
+import { takeAction } from "./combat-actions.js";
 import { actorRules } from "./feat-rules.js";
 import { hitSaves } from "../rules/feat-rules.js";
 import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
+import { combatantOf } from "./initiative.js";
+import { readsMap } from "./map-reading.js";
 import { actorToken } from "./scene.js";
 import { spreadByTouch } from "./hazards.js";
+import { pickSquare } from "./suppression.js";
+import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
 
 /**
  * Grapples (p359–360). The attack dialog's Grapple action posts a contest
  * card (module/actions/contest.js) for the opposed Athletics (Str) checks.
- * The GM resolves it: starting a grapple holds the target or pushes the
- * grappler back; a later check wins its winner grapple benefits, which the GM
- * picks for them and the system applies (statuses, damage cards, releasing a
- * hold). Who holds whom is kept in a flag on each actor, and ends when the
- * held status goes.
+ * Others who act on the same Initiative Count may join the grappler's side
+ * from the card and help with a cooperative check, and anyone may join a hold
+ * already going. The GM resolves it: starting a grapple holds the target and
+ * steps the grapplers into its square, or pushes them back; a later check wins
+ * its winner grapple benefits, which the GM picks for them and the system
+ * applies (statuses, damage cards, releasing a hold, and the tokens' moves).
+ * Who holds whom is kept in a flag on each actor, and ends when the held
+ * status goes.
  */
 
 /** Actor flag holding a character's grapple record (module/rules/grapple.js). */
 const RECORD_FLAG = "grapple";
+
+/** GM query for a character joining a hold already going (p359). */
+const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
+
+/** Grapple checks being resolved, which end their holds themselves rather than by the held status going. */
+let resolving = 0;
 
 /**
  * @param {Actor} actor
@@ -76,9 +103,56 @@ function saveRecord(actor, record) {
 export const actorSize = (actor) => actor.system.sizeCategory || actor.system.size || "M";
 
 /**
+ * A character's name as their token shows it.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+const nameOf = (actor) => actorToken(actor)?.name ?? actor.name;
+
+/**
+ * Whether a character's check against an opponent is for a second one, or
+ * while holding 2, which costs −4 (p359).
+ * @param {import("../rules/grapple.js").GrappleRecord} record
+ * @param {string} opponent
+ * @returns {boolean}
+ */
+const secondOpponent = (record, opponent) => (record.holding.includes(opponent) ? record.holding.length >= GRAPPLE.maxHeld : record.holding.length > 0);
+
+/**
+ * One character's place on a grapple's contest card, with the modifiers on
+ * their own Athletics check against an opponent (p359–360).
+ * @param {Actor} actor
+ * @param {Actor} opponent
+ * @param {object} [options]
+ * @param {string} [options.name]
+ * @param {boolean} [options.convert=false]
+ * @returns {{uuid: string, name: string, modifiers: {label: string, value: number}[]}}
+ */
+function memberOf(actor, opponent, { name = nameOf(actor), convert = false } = {}) {
+	const record = grappleOf(actor);
+	return {
+		uuid: actor.uuid,
+		name,
+		modifiers: grappleModifiers({
+			size: actorSize(actor), opponentSize: actorSize(opponent), second: secondOpponent(record, opponent.uuid),
+			muting: record.muting === opponent.uuid, convert
+		})
+	};
+}
+
+/**
+ * The others holding a character, besides one.
+ * @param {Actor} held
+ * @param {Actor} except
+ * @returns {Actor[]}
+ */
+const otherHolders = (held, except) => grappleOf(held).heldBy.filter((uuid) => uuid !== except.uuid).map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+
+/**
  * Start a grapple, or make a grapple check in one already going, against the
  * user's target (p359): an unarmed character or one with a 1-handed weapon,
- * adjacent, and the target at most 1 Size category bigger.
+ * adjacent, and the target at most 1 Size category bigger. A target someone
+ * else holds may be joined instead.
  * @param {Actor} actor
  * @param {object} input
  * @param {{token: Token, actor: Actor}|null} input.target
@@ -86,40 +160,188 @@ export const actorSize = (actor) => actor.system.sizeCategory || actor.system.si
  * @param {boolean} [input.convert=false] Converting Injure or Use Weapon damage (p347).
  * @param {number|null} [input.distance] Feet to the target.
  * @param {number} [input.reach=5]
- * @returns {Promise<ChatMessage|null>}
+ * @returns {Promise<ChatMessage|boolean|null>} The contest card, true when the character joined a hold, or null.
  */
 export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5 }) {
 	if (!target) return warn("spycraft.grapple.noTarget");
 	if (weapon && weapon.system.hands !== 1) return warn("spycraft.grapple.hands");
 	if (distance != null && distance > reach) return warn("spycraft.grapple.notAdjacent", { name: target.token.name });
-	const size = actorSize(actor);
-	const targetSize = actorSize(target.actor);
-	if (!canGrapple(size, targetSize)) return warn("spycraft.grapple.tooBig", { name: target.token.name });
+	if (!canGrapple(actorSize(actor), actorSize(target.actor))) return warn("spycraft.grapple.tooBig", { name: target.token.name });
 	const record = grappleOf(actor);
-	const theirs = grappleOf(target.actor);
 	const ongoing = grapplingWith(record, target.actor.uuid);
-	// No one holds more than 2; going for a second, or holding 2, costs −4 (p359).
+	// Someone else holds the target: join their hold, or grapple the target alone, in Initiative order (p359).
+	if (!ongoing && grappleOf(target.actor).heldBy.length) {
+		const choice = await chooseOption({
+			title: t("spycraft.grapple.joinOrAlone", { target: target.token.name }),
+			options: [{ value: "join", label: t("spycraft.grapple.joinHelp") }, { value: "alone", label: t("spycraft.grapple.joinAlone") }]
+		});
+		if (!choice) return null;
+		if (choice === "join") return joinHold(actor, target.actor, target.token.name);
+	}
+	// No one holds more than 2 (p359).
 	if (!ongoing && record.holding.length >= GRAPPLE.maxHeld) return warn("spycraft.grapple.holdingTwo");
-	const second = ongoing ? record.holding.length >= GRAPPLE.maxHeld : record.holding.length > 0;
-	const self = { uuid: actor.uuid, name: actorToken(actor)?.name ?? actor.name };
+	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert });
+}
+
+/**
+ * Post a grapple's contest card. In a grapple already, everyone holding the
+ * one held is part of each check (p359), helping their side's roller.
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @param {object} [options]
+ * @param {string} [options.name]   The target's name.
+ * @param {Item|null} [options.weapon]
+ * @param {boolean} [options.convert=false]
+ * @returns {Promise<ChatMessage>}
+ */
+function postGrapple(actor, target, { name = nameOf(target), weapon = null, convert = false } = {}) {
+	const record = grappleOf(actor);
+	const ongoing = grapplingWith(record, target.uuid);
+	const self = memberOf(actor, target, { convert });
+	const other = memberOf(target, actor, { name });
+	const ours = [self];
+	const theirs = [other];
+	if (record.holding.includes(target.uuid)) ours.push(...otherHolders(target, actor).map((holder) => memberOf(holder, target)));
+	else if (record.heldBy.includes(target.uuid)) theirs.push(...otherHolders(actor, target).map((holder) => memberOf(holder, actor)));
 	return postContest({
 		kind: "grapple",
 		phase: ongoing ? "hold" : "start",
 		weapon: weapon?.id ?? null,
 		convert: Boolean(convert),
 		sides: [
-			{
-				key: "a", name: self.name, members: [self],
-				modifiers: grappleModifiers({ size, opponentSize: targetSize, second, muting: record.muting === target.actor.uuid, convert })
-			},
-			{
-				key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }],
-				modifiers: grappleModifiers({
-					size: targetSize, opponentSize: size, second: theirs.holding.length >= GRAPPLE.maxHeld, muting: theirs.muting === actor.uuid
-				})
-			}
+			{ key: "a", name: self.name, members: ours, modifiers: self.modifiers },
+			{ key: "b", name: other.name, members: theirs, modifiers: other.modifiers }
 		]
 	});
+}
+
+/**
+ * Whether two tokens stand beside each other or share a square. Without both tokens on one scene, the table says.
+ * @param {TokenDocument|null} a
+ * @param {TokenDocument|null} b
+ * @returns {boolean}
+ */
+function tokensAdjacent(a, b) {
+	if (!a || !b || a.parent !== b.parent || !a.parent?.grid) return true;
+	const theirs = tokenSquares(b);
+	return tokenSquares(a).some((square) => theirs.some((other) => touching(square, other) || (square.x === other.x && square.y === other.y)));
+}
+
+/**
+ * A combatant's Initiative Count and Joint Action, for sameCount.
+ * @param {Combatant} combatant
+ * @returns {{id: string, initiative: number|null, jointLeader: string, jointRound: number|null}}
+ */
+const countOf = (combatant) => ({
+	id: combatant.id, initiative: combatant.initiative, jointLeader: combatant.system.jointLeader, jointRound: combatant.system.jointRound
+});
+
+/**
+ * Why a character may not join others grappling a target (joinBlock), if they may not.
+ * @param {Actor} joiner
+ * @param {Actor} target
+ * @param {object} input
+ * @param {Actor[]} input.grapplers Those grappling the target already, or starting to.
+ * @param {Actor|null} [input.leader] Who starts the grapple, whose Initiative Count the joiner must act on.
+ * @returns {string|null}
+ */
+function joinProblem(joiner, target, { grapplers, leader = null }) {
+	const ours = leader && combatantOf(joiner);
+	const theirs = leader && combatantOf(leader);
+	const combat = ours?.combat;
+	const together = !combat?.started || theirs?.combat !== combat || sameCount(countOf(ours), countOf(theirs), combat.round);
+	return joinBlock({
+		canGrapple: canGrapple(actorSize(joiner), actorSize(target)),
+		adjacent: tokensAdjacent(actorToken(joiner), actorToken(target)),
+		sameCount: together,
+		holding: grappleOf(joiner).holding.length,
+		count: grapplers.length,
+		limit: grapplerLimit([...grapplers, joiner].map(actorSize), actorSize(target))
+	});
+}
+
+/**
+ * Join a hold already going (p359): move into the target's square with a full action, and from then on help with
+ * each of the grapple's checks.
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @param {string} name The target's name.
+ * @returns {Promise<boolean|null>} True once joined.
+ */
+async function joinHold(actor, target, name) {
+	const data = { joiner: actor.uuid, target: target.uuid };
+	const answer = game.user.isGM ? await onJoinQuery(data, { user: game.user }) : await askActiveGm(JOIN_QUERY, data);
+	if (answer === true) return true;
+	if (answer) warn(`spycraft.grapple.joinRefused.${answer}`, { name: nameOf(actor), target: name });
+	return null;
+}
+
+/**
+ * The GM's side of joining a hold: check it, take hold, and step the joiner into the target's square.
+ * @param {{joiner: string, target: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<true|string>} True once joined, else why it was refused.
+ */
+async function onJoinQuery({ joiner: joinerId, target: targetId }, { user }) {
+	const joiner = fromUuidSync(joinerId);
+	const target = fromUuidSync(targetId);
+	if (!joiner || !target || !(user.isGM || joiner.testUserPermission(user, "OWNER"))) return "gone";
+	const holders = grappleOf(target).heldBy.map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+	if (!holders.length) return "notHeld";
+	const problem = joinProblem(joiner, target, { grapplers: holders });
+	if (problem) return problem;
+	const lines = await holdTogether([joiner], target);
+	await postNote(joiner, [t("spycraft.grapple.joinedHold", { name: nameOf(joiner), target: nameOf(target) }), ...lines].join(" "));
+	return true;
+}
+
+/**
+ * Grapplers take hold of a target (p359): each holds them and is vulnerable while they do, touch passes contagious
+ * diseases each way (p337), and their tokens step into the target's square.
+ * @param {Actor[]} grapplers
+ * @param {Actor} target
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+async function holdTogether(grapplers, target) {
+	const lines = [];
+	await addStatuses(target, ["held"]);
+	for (const grappler of grapplers) {
+		await addStatuses(grappler, ["vulnerable"]);
+		const held = takeHold(grappleOf(grappler), grappleOf(target), { holder: grappler.uuid, held: target.uuid });
+		lines.push(...(await spreadByTouch(grappler, target)));
+		await saveRecord(grappler, held.holder);
+		await saveRecord(target, held.held);
+	}
+	await stepIn(grapplers, target);
+	return lines;
+}
+
+/**
+ * The scene a grapple's tokens move on, when the GC lets the system read grapples from the map: a square grid.
+ * @param {TokenDocument|null} token
+ * @returns {Scene|null}
+ */
+function grappleScene(token) {
+	const scene = token?.parent;
+	return readsMap("grapples") && scene?.grid?.type === CONST.GRID_TYPES.SQUARE ? scene : null;
+}
+
+/**
+ * Grapplers step into their target's square (p359), the square of its footprint nearest each.
+ * @param {Actor[]} grapplers
+ * @param {Actor} target
+ */
+async function stepIn(grapplers, target) {
+	const into = actorToken(target);
+	const scene = grappleScene(into);
+	if (!scene) return;
+	const squares = tokenSquares(into);
+	const moves = grapplers.map((actor) => actorToken(actor)).filter((token) => token?.parent === scene).map((token) => {
+		const from = squareOf(token);
+		const reach = (square) => Math.max(Math.abs(square.x - from.x), Math.abs(square.y - from.y));
+		return { token, square: squares.reduce((best, square) => (reach(square) < reach(best) ? square : best)) };
+	});
+	await placeTokens(scene, moves, "grapple");
 }
 
 /**
@@ -212,12 +434,16 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 	const lines = [];
 	for (let index = 1; index <= count; index++) {
 		const record = grappleOf(winner);
+		const group = grappleGroup(winner.uuid, recordOf);
+		const opponents = opponentsOf(winner, group);
 		const standing = {
 			selfHeld: hasCondition(winner, "held"),
 			selfPinned: winner.statuses.has("pinned"),
 			opponentHeld: hasCondition(loser, "held"),
 			opponentPinned: loser.statuses.has("pinned"),
-			holding: record.holding.includes(loser.uuid)
+			holding: record.holding.includes(loser.uuid),
+			allHeld: opponents.length > 0 && opponents.every((actor) => hasCondition(actor, "held")),
+			allPinned: opponents.length > 0 && opponents.every((actor) => actor.statuses.has("pinned"))
 		};
 		const options = availableBenefits(standing);
 		const met = benefitNeedsMet(standing);
@@ -230,10 +456,16 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 			continue;
 		}
 		const effect = benefitEffect(key, { strMod: winner.system.attributes.str.mod });
+		const holders = grappleOf(winner).heldBy;
 		await changeStatuses(winner, loser, effect);
 		if (effect.releases) await release(winner, loser);
 		if (effect.mutes) await saveRecord(winner, { ...grappleOf(winner), muting: loser.uuid });
 		lines.push(t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName }));
+		// What the benefit does on the map (p359–360).
+		if (effect.escapes) lines.push(...(await escapeHold(winner, winnerName, { group, leader: holders[0] ?? null })));
+		if (effect.moves) lines.push(...(await moveGrapple(winner, winnerName, opponents.filter((actor) => hasCondition(actor, "held")), moveReach(standing))));
+		if (effect.throws) lines.push(...(await throwOpponent(loser, loserName)));
+		if (effect.second) lines.push(...(await grappleSecond(winner, winnerName, group)));
 		// Disarm drops a weapon in the grapple's square; Draw Weapon puts one in hand, dropping what was held (p359).
 		if (key === "disarm") lines.push(...(await dropWeapon(loser, loserName)));
 		if (key === "drawWeapon") lines.push(...(await drawWeapon(winner, winnerName)));
@@ -351,6 +583,180 @@ async function drawWeapon(actor, name) {
 }
 
 /**
+ * A grapple record by actor UUID.
+ * @param {string} uuid
+ * @returns {import("../rules/grapple.js").GrappleRecord}
+ */
+const recordOf = (uuid) => grappleOf(fromUuidSync(uuid));
+
+/**
+ * A grapple participant's opponents in it (p359): those holding them when
+ * they're held, else those held in the grapple.
+ * @param {Actor} actor
+ * @param {Set<string>} group grappleGroup
+ * @returns {Actor[]}
+ */
+function opponentsOf(actor, group) {
+	const record = grappleOf(actor);
+	const ids = record.heldBy.length ? record.heldBy : [...group].filter((uuid) => uuid !== actor.uuid && recordOf(uuid).heldBy.length);
+	return ids.map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+}
+
+/**
+ * Let the GC click where a grapple's move ends, on their canvas. A square that doesn't fit is refused.
+ * @param {Scene} scene
+ * @param {string} prompt
+ * @param {(square: {x: number, y: number}) => boolean} fits
+ * @returns {Promise<{x: number, y: number}|null>}
+ */
+async function pickDestination(scene, prompt, fits) {
+	if (!game.user.isGM || canvas.scene !== scene) return null;
+	const picked = await pickSquare(prompt);
+	if (!picked) return null;
+	const square = { x: picked.j, y: picked.i };
+	if (fits(square)) return square;
+	warn("spycraft.grapple.badSquare");
+	return null;
+}
+
+/**
+ * Names in a list for a card line.
+ * @param {string[]} names
+ * @returns {string}
+ */
+const listNames = (names) => new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(names);
+
+/**
+ * Escape Hold (p359): every hold on the escaper ends, and they take a Standard Move of 5 ft. or more, up to their
+ * Speed, to a square the GC picks (the nearest free one if none). Once no one in the grapple is held, all but the
+ * leader of the hold leave its square in Initiative order, or wait there while every square around it is taken.
+ * @param {Actor} winner
+ * @param {string} name
+ * @param {object} input
+ * @param {Set<string>} input.group Everyone in the grapple before the escape.
+ * @param {string|null} input.leader The escaper's first holder, who stays.
+ * @returns {Promise<string[]>}
+ */
+async function escapeHold(winner, name, { group, leader }) {
+	for (const uuid of grappleOf(winner).heldBy) {
+		const holder = fromUuidSync(uuid);
+		if (holder) await release(holder, winner);
+	}
+	const token = actorToken(winner);
+	const scene = grappleScene(token);
+	if (!scene) return [];
+	const lines = [];
+	const from = squareOf(token);
+	const taken = takenSquares(scene, { except: [token] });
+	const step = scene.grid.distance;
+	const square = await pickDestination(scene, t("spycraft.grapple.pickEscape", { name }), (to) => {
+		const feet = feetBetween(scene, from, to);
+		return !taken.has(squareKey(to)) && feet >= step && feet <= Math.max(step, winner.system.speed ?? 0);
+	}) ?? freeNeighbours(from, blockedAround(scene, from, { except: [token] }))[0];
+	if (square) {
+		await placeTokens(scene, [{ token, square }], "escape");
+		lines.push(t("spycraft.grapple.escapedTo", { name }));
+	}
+	const rest = [...group].filter((uuid) => uuid !== winner.uuid);
+	if (anyoneHeld(rest, recordOf)) return lines;
+	const leaving = rest.filter((uuid) => uuid !== leader).map((uuid) => fromUuidSync(uuid)).filter(Boolean)
+		.map((actor) => ({ actor, token: actorToken(actor) }))
+		.filter(({ token: other }) => other?.parent === scene && tokenSquares(other).some((at) => squareKey(at) === squareKey(from)));
+	if (!leaving.length) return lines;
+	const { exits, waiting } = exitSquares({
+		leaving: leaving.map(({ actor }) => ({ id: actor.uuid, initiative: combatantOf(actor)?.initiative ?? null })),
+		from,
+		blocked: blockedAround(scene, from, { except: leaving.map((entry) => entry.token) })
+	});
+	const byId = new Map(leaving.map((entry) => [entry.actor.uuid, entry]));
+	await placeTokens(scene, exits.map((exit) => ({ token: byId.get(exit.id).token, square: exit.square })), "exit");
+	if (exits.length) lines.push(t("spycraft.grapple.exits", { names: listNames(exits.map((exit) => byId.get(exit.id).token.name)) }));
+	if (waiting.length) lines.push(t("spycraft.grapple.waitsToExit", { names: listNames(waiting.map((id) => byId.get(id).token.name)) }));
+	return lines;
+}
+
+/**
+ * Move (p359): the winner takes a bonus 5-ft. step, or a Standard Move when every opponent is pinned, to a square the
+ * GC picks, bringing those they hold in their square along.
+ * @param {Actor} winner
+ * @param {string} name
+ * @param {Actor[]} held The winner's opponents who are held.
+ * @param {"step"|"standardMove"|null} reach
+ * @returns {Promise<string[]>}
+ */
+async function moveGrapple(winner, name, held, reach) {
+	const token = actorToken(winner);
+	const scene = grappleScene(token);
+	if (!scene || !reach) return [];
+	const from = squareOf(token);
+	const movers = [token, ...held.map((actor) => actorToken(actor))
+		.filter((other) => other?.parent === scene && squareKey(squareOf(other)) === squareKey(from))];
+	const taken = takenSquares(scene, { except: movers });
+	const limit = reach === "step" ? scene.grid.distance : winner.system.speed ?? 0;
+	const square = await pickDestination(scene, t("spycraft.grapple.pickMove", { name }), (to) => {
+		const feet = feetBetween(scene, from, to);
+		return !taken.has(squareKey(to)) && feet > 0 && feet <= limit;
+	});
+	if (!square) return [];
+	await placeTokens(scene, movers.map((mover) => ({ token: mover, square })), "grappleMove");
+	return [t("spycraft.grapple.movedTo", { name })];
+}
+
+/**
+ * Throw (p360): the thrown character lands in an empty square beside the grapple's, the GC's pick or the first free.
+ * @param {Actor} loser
+ * @param {string} name
+ * @returns {Promise<string[]>}
+ */
+async function throwOpponent(loser, name) {
+	const token = actorToken(loser);
+	const scene = grappleScene(token);
+	if (!scene) return [];
+	const from = squareOf(token);
+	const free = freeNeighbours(from, blockedAround(scene, from, { except: [token] }));
+	if (!free.length) return [t("spycraft.grapple.noSquare", { name })];
+	const square = await pickDestination(scene, t("spycraft.grapple.pickThrow", { name }), (to) => free.some((entry) => squareKey(entry) === squareKey(to))) ?? free[0];
+	await placeTokens(scene, [{ token, square }], "throw");
+	return [t("spycraft.grapple.thrownTo", { name })];
+}
+
+/**
+ * Grapple Second Opponent (p359): the GC picks an opponent beside the winner, outside the grapple, and a new grapple
+ * against them is posted. The winner steps into their square if it takes hold.
+ * @param {Actor} winner
+ * @param {string} name
+ * @param {Set<string>} group
+ * @returns {Promise<string[]>}
+ */
+async function grappleSecond(winner, name, group) {
+	const token = actorToken(winner);
+	const candidates = (token?.parent?.tokens ?? []).filter((other) => other.actor && !group.has(other.actor.uuid) && !other.hidden
+		&& other.disposition !== token.disposition && tokensAdjacent(token, other) && canGrapple(actorSize(winner), actorSize(other.actor)));
+	if (!candidates.length) return [t("spycraft.grapple.noSecond", { name })];
+	const id = candidates.length === 1 ? candidates[0].id : await chooseOption({
+		title: t("spycraft.grapple.chooseSecond", { name }), options: candidates.map((other) => ({ value: other.id, label: other.name }))
+	});
+	const other = candidates.find((entry) => entry.id === id);
+	if (!other) return [];
+	await postGrapple(winner, other.actor, { name: other.name });
+	return [t("spycraft.grapple.goesForSecond", { name, target: other.name })];
+}
+
+/**
+ * A side's members still in it, as actors.
+ * @param {object} side
+ * @returns {Actor[]}
+ */
+const sideActors = (side) => side.members.filter((member) => !member.out).map((member) => fromUuidSync(member.uuid)).filter(Boolean);
+
+/**
+ * A side's members for a card line: one name, or all of them.
+ * @param {object} side
+ * @returns {string}
+ */
+const sideNames = (side) => listNames(side.members.filter((member) => !member.out).map((member) => member.name));
+
+/**
  * Resolve a grapple check (p359), on the GM's client.
  * @param {ChatMessage} message
  * @param {object} state
@@ -371,18 +777,15 @@ async function resolveGrapple(message, state, summary) {
 	const lines = [t("spycraft.contest.won", { name: winnerSide.name })];
 	let benefits;
 	if (state.phase === "start") {
+		// Everyone on the grappler's side starts it together (p359).
+		const grapplers = sideActors(first);
 		const outcome = startOutcome({ grapplerWon, critical: summary.critical });
-		await addStatuses(grappler, outcome.grappler);
-		await addStatuses(target, outcome.target);
 		if (outcome.holds) {
-			const held = takeHold(grappleOf(grappler), grappleOf(target), { holder: grappler.uuid, held: target.uuid });
-			// A hold is touch, which passes contagious diseases each way (p337).
-			lines.push(...(await spreadByTouch(grappler, target)));
-			await saveRecord(grappler, held.holder);
-			await saveRecord(target, held.held);
-			lines.push(t("spycraft.grapple.holds", { name: first.name, target: second.name }));
+			lines.push(...(await holdTogether(grapplers, target)));
+			lines.push(t("spycraft.grapple.holds", { name: sideNames(first), target: second.name }));
 		} else {
-			lines.push(t(summary.critical ? "spycraft.grapple.pushedSprawled" : "spycraft.grapple.pushedBack", { name: first.name }));
+			for (const actor of grapplers) await addStatuses(actor, outcome.grappler);
+			lines.push(t(summary.critical ? "spycraft.grapple.pushedSprawled" : "spycraft.grapple.pushedBack", { name: sideNames(first) }));
 		}
 		benefits = outcome.benefits;
 	} else {
@@ -411,7 +814,7 @@ async function resolveGrapple(message, state, summary) {
  * @param {ActiveEffect} effect
  */
 async function onEffectDeleted(effect) {
-	if (game.user !== game.users.activeGM) return;
+	if (game.user !== game.users.activeGM || resolving) return;
 	const actor = effect.parent;
 	if (!(actor instanceof Actor) || !(effect.statuses.has("held") || effect.statuses.has("pinned"))) return;
 	if (hasCondition(actor, "held")) return;
@@ -430,11 +833,52 @@ async function onEffectDeleted(effect) {
  */
 export const isGrappling = (actor) => inGrapple(grappleOf(actor));
 
+/**
+ * A Join button on a grapple being started, for a controlled token not in it yet (p359).
+ * @param {object} state
+ * @returns {object[]}
+ */
+function controls(state) {
+	if (state.phase !== "start") return [];
+	const joiner = canvas.ready ? canvas.tokens.controlled.find((token) => token.actor?.isOwner) : null;
+	if (!joiner || state.sides.some((side) => side.members.some((member) => member.uuid === joiner.actor.uuid))) return [];
+	return [{
+		action: "join", data: { uuid: joiner.actor.uuid, name: joiner.name }, icon: "fa-solid fa-user-plus",
+		label: t("spycraft.grapple.join", { name: joiner.name, side: state.sides[0].name })
+	}];
+}
+
+/** What the grapple card's buttons do, on the GM's client (module/actions/contest.js). */
+const ACTIONS = {
+	/**
+	 * Join the grappler's side with a full action (p359): someone adjacent to the target who acts on the grappler's
+	 * Initiative Count, while the target's Size allows another. The GC may let anyone act on it.
+	 */
+	async join(_message, state, { uuid, name }, user) {
+		const joiner = fromUuidSync(uuid);
+		const [ours, theirs] = state.sides;
+		const target = fromUuidSync(theirs.members[0]?.uuid);
+		if (!joiner || !target || state.phase !== "start" || !(user.isGM || joiner.testUserPermission(user, "OWNER"))) return null;
+		if (state.sides.some((side) => side.members.some((member) => member.uuid === uuid))) return null;
+		const label = name || nameOf(joiner);
+		const grapplers = [...sideActors(ours), ...grappleOf(target).heldBy.map((id) => fromUuidSync(id)).filter(Boolean)];
+		const problem = joinProblem(joiner, target, { grapplers, leader: user.isGM ? null : fromUuidSync(ours.members[0].uuid) });
+		if (problem) return { lines: [...(state.lines ?? []), t(`spycraft.grapple.joinRefused.${problem}`, { name: label, target: theirs.name })] };
+		await takeAction(joiner, "full");
+		const sides = state.sides.map((side) => (side === ours ? { ...side, members: [...side.members, memberOf(joiner, target, { name: label })] } : side));
+		return { sides, lines: [...(state.lines ?? []), t("spycraft.grapple.joined", { name: label, side: ours.name })] };
+	}
+};
+
 /** Called during init. */
 export function registerGrapples() {
+	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
 	registerContestKind("grapple", {
 		title: (state) => t(`spycraft.grapple.title.${state.phase}`),
 		tags: (state) => [state.convert ? t("spycraft.attack.convert") : ""].filter(Boolean),
+		cooperative: true,
+		controls,
+		actions: ACTIONS,
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => ({
 			skill: GRAPPLE.skill,
@@ -444,7 +888,14 @@ export function registerGrapples() {
 			action: "grapple",
 			reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
 		}),
-		resolve: resolveGrapple
+		resolve: async (...args) => {
+			resolving++;
+			try {
+				return await resolveGrapple(...args);
+			} finally {
+				resolving--;
+			}
+		}
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
 }

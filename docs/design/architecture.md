@@ -438,8 +438,9 @@ with it. It reopens after a reload like the other windows.
 - `combat.js`: cover, Size, range, recoil, Table 5.15's actions, `assembleAttack`, burst and
   Autofire hits, Table 5.4's critical misses and what a critical hit does to each kind of target,
   and Table 4.79's hang time.
-- `grapple.js`, `stand-off.js`, `suppression.js`: grapple checks and benefits, the stand off's
-  save, stress and cracking, and the square Suppressive Fire covers.
+- `grapple.js`, `stand-off.js`, `suppression.js`: grapple checks and benefits, multiple grapplers
+  and the squares those leaving a grapple go to, the stand off's save, stress and cracking, and
+  the square Suppressive Fire covers.
 - `npc.js`: an NPC's numbers from its grades and qualities (see "NPCs (M6)" below).
 - `bleeding.js`: what bleeding costs as a round ends (p342), and when movement counts as a move
   action rather than the bonus 5-ft. step (p328).
@@ -613,6 +614,37 @@ The actions:
   Sprawl, Throw, Use Weapon) post damage cards; the rest are reported. Who holds whom is an actor
   flag, and taking the held status off ends the hold. The dialog reminds a grappler that grapple
   checks are all they may take.
+- **Grapples on the map (M24, p359–360)**, while the `mapReadingGrapples` setting is on and the scene
+  has square grid. The system moves tokens itself (`module/actions/token-moves.js` `placeTokens`).
+  Those moves carry the `spycraftForced` option, so they're never charged as the character's
+  movement, and a drunk's stagger uses the same option.
+  - Starting a grapple steps the winners into the target's square, onto the square of its footprint
+    nearest each of them. A loser stays where they are, which counts as being pushed back.
+  - **Escape Hold** ends every hold on the escaper. The GC clicks where they move to: 5 ft. or more
+    away, within Speed. Escape or a right-click puts them in the first free square instead. Once no
+    one is held, everyone but the leader of the hold leaves the square in Initiative order
+    (`exitSquares`). Anyone left over waits for the GC to move them.
+  - **Move** takes the winner and those they hold in their square to a square the GC clicks: 5 ft.
+    away, or within Speed when every opponent is pinned (`moveReach`).
+  - **Throw** puts the thrown character in an empty adjacent square the GC clicks, or the first one free.
+  - **Grapple Second Opponent** posts a new grapple against an opponent the GC picks, from those beside
+    the winner.
+  - **Cooperative grapples.** A grapple card that's starting has a Join button for a controlled token that
+    isn't in it yet (`joinBlock`). The joiner needs:
+    - the target adjacent and at most 1 Size category bigger;
+    - the same Initiative Count as the grappler, or one Joint Action with them (the GC is exempt);
+    - no one else held already;
+    - room under the target's grappler limit, where the smallest grappler sets it (`grapplerLimit`).
+
+    Joining costs a full action. Once the side's roller has rolled, each joiner rolls Help from the card
+    against the roller's result − 10, at least 15 (the contest kind's `cooperative`). Their synergy goes
+    on the roller's card, and a helper's critical failure loses the check.
+  - **Joining a hold in progress.** Grappling a target someone else holds asks whether to join the hold
+    or grapple the target alone. Joining runs on the GC's client (`spycraft.grappleJoin`): the joiner
+    holds the target and steps in, with no check. Every later check in that grapple puts all the
+    target's holders on one side.
+  - Players can't move a token while its character holds someone. Those in a grapple don't stop
+    others moving beside them.
 - **Stand off** (p361–362, `module/rules/stand-off.js`, `module/actions/stand-off.js`). Before an
   attack check against a special character from within CQB Range (or melee), their player (or the
   GC) is asked whether to spend 1 action die and 5 Initiative on a Reflex save against 10 + the
@@ -970,9 +1002,11 @@ and each only starts things off: the dialogs stay editable.
     everyone.
   - A Joint Action's "any order" is the order the tracker gives.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
-- Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report
-  Manipulate Gear and Move. Multiple grapplers each make their own grapple; cooperative grapple checks
-  are made by hand.
+- Grapples move tokens (M24), but some of it stays with the GC:
+  - characters left waiting in a grapple's square once its neighbours fill;
+  - the defending side's helpers before a grapple starts;
+  - a participant who "helps another escape";
+  - Manipulate Gear, which is still only reported.
 - Underwater's bends, euphoria and pressure damage depend on depth and time below, which the system
   doesn't track; they're the GC's.
 - The adjacency stop and a Run's reach are checked only for players' moves on square grids; the GC

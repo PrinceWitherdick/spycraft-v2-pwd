@@ -4,11 +4,13 @@ import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
-import { SURFACES, adjacencyStop, harmless, movementAction, terrainPenalties, walkedSquares } from "../rules/movement.js";
+import { SURFACES, adjacencyStop, movementAction, stopsAdjacent, terrainPenalties, walkedSquares } from "../rules/movement.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { currentStance } from "./feat-rules.js";
+import { isGrappling } from "./grapple.js";
 import { moveSurfaces } from "./map-reading.js";
+import { forcedMove } from "./token-moves.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -24,12 +26,13 @@ const IGNORED_METHODS = Object.freeze(["undo", "paste", "config"]);
 
 /**
  * Whether a token's move is its character moving: not an undo, a paste or a position typed into the token's
- * config, nor a drunk's stagger, which doesn't count as their movement (p343).
+ * config, nor a move the system made, such as a drunk's stagger (p343) or a grapple's (p359), which doesn't count as
+ * their movement.
  * @param {object} movement The TokenMovementOperation.
  * @param {object} [operation] The update's options.
  * @returns {boolean}
  */
-export const characterMoved = (movement, operation) => !IGNORED_METHODS.includes(movement?.method) && !operation?.spycraftDrift;
+export const characterMoved = (movement, operation) => !IGNORED_METHODS.includes(movement?.method) && !forcedMove(operation);
 
 /**
  * The squares a token's move walks through, its starting one first: the waypoints it has passed and, before it's
@@ -150,20 +153,23 @@ async function noteSurfaces(token, surfaces) {
 /**
  * Stop a player moving a token their character's conditions won't let move
  * (p342–344): not at all while held, pinned, bound, buried, paralyzed,
- * sprawled or unable to act; only the bonus 5-ft. step while prone; and no
- * Run while fatigued, exhausted or entangled. The GC may move anyone.
+ * sprawled or unable to act, nor while holding someone in a grapple, whose only
+ * action is the grapple check (p359); only the bonus 5-ft. step while prone;
+ * and no Run while fatigued, exhausted or entangled. The GC may move anyone.
  * @param {TokenDocument} token
  * @param {object} movement The pending TokenMovementOperation.
+ * @param {object} [operation] The update's options.
  * @returns {boolean|void} False to stop the move.
  */
-function onPreMoveToken(token, movement) {
-	if (game.user.isGM || !characterMoved(movement)) return;
+function onPreMoveToken(token, movement, operation) {
+	if (game.user.isGM || !characterMoved(movement, operation)) return;
 	const combatant = combatantOf(token.actor);
 	if (!combatant?.combat?.started) return;
 	const path = movePath(token, movement, { pending: true });
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
-		feet, movedFeet: combatant.system.travelled, speed: token.actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5
+		feet, movedFeet: combatant.system.travelled, speed: token.actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
+		grappling: isGrappling(token.actor)
 	}) ?? moveLimit(token, combatant, path, feet);
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
@@ -217,7 +223,8 @@ const runnerKeepsFooting = (actor) => Boolean(actor.system.featEffects?.runFooti
 
 /**
  * Why a player's move goes too far: past a Run's reach (p361), or on past an opponent able to act, beside whom a
- * character must stop and may then only take the bonus step or Withdraw (p328). Square grids only.
+ * character must stop and may then only take the bonus step or Withdraw (p328). Anyone may move through the squares
+ * around a grapple (p359), so those in one stop no one. Square grids only.
  * @param {TokenDocument} token
  * @param {Combatant} combatant
  * @param {{x: number, y: number}[]|null} path The squares the move walks through (movePath), null off a square grid.
@@ -235,7 +242,7 @@ function moveLimit(token, combatant, path, feet) {
 	const side = token.disposition;
 	// Every square an opponent fills, for one larger than a square.
 	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
-		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !harmless(other.actor))
+		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && stopsAdjacent(other.actor, { grappling: isGrappling(other.actor) }))
 		.flatMap((other) => {
 			const corner = square(other);
 			const across = Math.max(1, Math.round(other.width));

@@ -334,11 +334,13 @@ export function repeatResistBonus(statuses, resists = []) {
  * @param {number} input.movedFeet  Already moved this round.
  * @param {number} input.speed      The character's Speed.
  * @param {number} [input.step=5]
- * @returns {"immobile"|"crawl"|"noRun"|null} Why the move isn't allowed, or null.
+ * @param {boolean} [input.grappling=false] In a grapple, whose only action is the grapple check (p359).
+ * @returns {"immobile"|"grappling"|"crawl"|"noRun"|null} Why the move isn't allowed, or null.
  */
-export function movementBlock(mods, { feet, movedFeet, speed, step = 5 }) {
+export function movementBlock(mods, { feet, movedFeet, speed, step = 5, grappling = false }) {
 	if (!mods || !(feet > 0)) return null;
 	if (mods.immobile) return "immobile";
+	if (grappling) return "grappling";
 	if (mods.crawl && movedFeet + feet > step) return "crawl";
 	if (mods.noRun && speed > 0 && movedFeet + feet > speed * 2) return "noRun";
 	return null;

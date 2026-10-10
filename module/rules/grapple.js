@@ -73,6 +73,54 @@ export function maxGrapplers(grappler, target) {
 }
 
 /**
+ * How many characters may grapple one target together (p359): the fewest
+ * any one of them allows, so a smaller grappler among them sets the limit.
+ * @param {string[]} sizes The grapplers' Sizes.
+ * @param {string} target
+ * @returns {number}
+ */
+export function grapplerLimit(sizes, target) {
+	return sizes.length ? Math.min(...sizes.map((size) => maxGrapplers(size, target))) : 0;
+}
+
+/**
+ * Whether two combatants act on the same Initiative Count this round (p359): the
+ * same count, or one Joint Action (p360).
+ * @param {{id: string, initiative: number|null, jointLeader?: string, jointRound?: number|null}} a
+ * @param {{id: string, initiative: number|null, jointLeader?: string, jointRound?: number|null}} b
+ * @param {number} round
+ * @returns {boolean}
+ */
+export function sameCount(a, b, round) {
+	const leader = (combatant) => (combatant.jointLeader && combatant.jointRound === round ? combatant.jointLeader : combatant.id);
+	if (leader(a) === leader(b)) return true;
+	return a.initiative != null && a.initiative === b.initiative;
+}
+
+/**
+ * Why a character may not join others grappling one target, if they may not
+ * (p359): the target must be at most 1 Size category bigger and adjacent; to
+ * start a grapple together they must act on the same Initiative Count; no one
+ * in a hold of several holds a second target; and the target's Size caps how
+ * many may grapple it.
+ * @param {object} input
+ * @param {boolean} input.canGrapple   The joiner's Size allows it (canGrapple).
+ * @param {boolean} input.adjacent     The target is within the joiner's reach.
+ * @param {boolean} [input.sameCount=true] They act on the leader's Initiative Count, when starting one together.
+ * @param {number} [input.holding=0]   Others the joiner holds already.
+ * @param {number} input.count         Those grappling the target already.
+ * @param {number} input.limit         grapplerLimit with the joiner counted.
+ * @returns {"tooBig"|"notAdjacent"|"notSameCount"|"holdingOne"|"full"|null}
+ */
+export function joinBlock({ canGrapple: allowed, adjacent, sameCount: together = true, holding = 0, count, limit }) {
+	if (!allowed) return "tooBig";
+	if (!adjacent) return "notAdjacent";
+	if (!together) return "notSameCount";
+	if (holding > 0) return "holdingOne";
+	return count + 1 > limit ? "full" : null;
+}
+
+/**
  * The modifiers on one side's opposed Athletics check (p359–360).
  * @param {object} input
  * @param {string} [input.size="M"]         This side's Size.
@@ -99,16 +147,23 @@ export function grappleModifiers({ size = "M", opponentSize = "M", second = fals
  * @property {number} [rollOff]    A d20 to break a tie the bonuses leave (p93).
  * @property {boolean} [critical]  The side activated a threat: a critical success.
  * @property {boolean} [criticalFailure] The side's error was activated.
+ * @property {boolean} [ruined]    A helper's critical failure ruined the side's check (p93).
  */
 
 /**
  * Who wins a two-sided opposed check (p93): the higher result, then the
- * higher bonus, then a d20 roll-off.
+ * higher bonus, then a d20 roll-off. A side a helper's critical failure ruined
+ * loses to one that wasn't.
  * @param {ContestSide[]} sides
  * @returns {{winner: ContestSide|null, loser: ContestSide|null, needsRollOff: boolean, critical: boolean}}
  *   `critical` when the winner scored a critical success or the loser a critical failure.
  */
 export function contestWinner(sides) {
+	const ruined = sides.filter((side) => side.ruined);
+	if (sides.length === 2 && ruined.length === 1) {
+		const winner = sides.find((side) => !side.ruined);
+		return { winner, loser: ruined[0], needsRollOff: false, critical: Boolean(winner.critical) };
+	}
 	const places = rankOpposed(sides, { breakTies: true });
 	if (places.length < 2 || places[0].length > 1) {
 		return { winner: null, loser: null, needsRollOff: sides.length > 1 && places[0]?.length > 1, critical: false };
@@ -124,12 +179,12 @@ export function contestWinner(sides) {
  * they hold them, and a critical adds a free benefit. Losing pushes the
  * grappler back flat-footed, or sprawled on a critical.
  * @param {{grapplerWon: boolean, critical: boolean}} input
- * @returns {{grappler: string[], target: string[], holds: boolean, benefits: number, pushedBack: boolean}}
- *   The statuses each side gains.
+ * @returns {{grappler: string[], target: string[], holds: boolean, benefits: number, stepsIn: boolean, pushedBack: boolean}}
+ *   The statuses each side gains; `stepsIn` when the grappler stays in the target's square.
  */
 export function startOutcome({ grapplerWon, critical }) {
-	if (grapplerWon) return { grappler: ["vulnerable"], target: ["held"], holds: true, benefits: critical ? 1 : 0, pushedBack: false };
-	return { grappler: [critical ? "sprawled" : "flatFooted"], target: [], holds: false, benefits: 0, pushedBack: true };
+	if (grapplerWon) return { grappler: ["vulnerable"], target: ["held"], holds: true, benefits: critical ? 1 : 0, stepsIn: true, pushedBack: false };
+	return { grappler: [critical ? "sprawled" : "flatFooted"], target: [], holds: false, benefits: 0, stepsIn: false, pushedBack: true };
 }
 
 /**
@@ -216,11 +271,16 @@ export function benefitNeedsMet(standing) {
  * @property {string[]} [types]     Damage types it's fixed to.
  * @property {boolean} [releases]   The hold between the two ends.
  * @property {boolean} [mutes]      The winner is muting the loser.
+ * @property {boolean} [escapes]    The winner breaks every hold on them and moves off (Escape Hold).
+ * @property {boolean} [moves]      The winner moves, bringing those held along (Move).
+ * @property {boolean} [throws]     The loser lands in an empty adjacent square (Throw).
+ * @property {boolean} [second]     The winner goes for a second opponent (Grapple Second Opponent).
  */
 
 /**
- * What a benefit does (p359–360). Those the system can't carry out (a
- * dropped weapon, gear used, a move) are reported for the table.
+ * What a benefit does (p359–360). What happens on the map (Escape Hold, Move,
+ * Throw, Grapple Second Opponent) is flagged for the caller; gear used is
+ * reported for the table.
  * @param {string} key A key of GRAPPLE_BENEFITS.
  * @param {object} [input]
  * @param {number} [input.strMod=0] The winner's Strength modifier.
@@ -233,7 +293,11 @@ export function benefitEffect(key, { strMod = 0 } = {}) {
 		case "breakPin":
 			return { ...effect, self: { add: [], remove: ["pinned"] } };
 		case "escapeHold":
-			return { ...effect, self: { add: [], remove: ["held", "pinned"] }, releases: true };
+			return { ...effect, self: { add: [], remove: ["held", "pinned"] }, releases: true, escapes: true };
+		case "grappleSecond":
+			return { ...effect, second: true };
+		case "move":
+			return { ...effect, moves: true };
 		case "injure":
 			return { ...effect, damage: "weapon" };
 		case "mute":
@@ -245,7 +309,7 @@ export function benefitEffect(key, { strMod = 0 } = {}) {
 			return { ...effect, self: { add: ["prone"], remove: [] }, opponent: { add: ["sprawled"], remove: [] }, damage: "flat", flat: "1d4", strength: strMod, types: ["subdual"] };
 		case "throw":
 			// Standard unarmed damage plus the Strength bonus again, at least +1.
-			return { ...effect, opponent: { add: ["sprawled"], remove: ["held", "pinned"] }, damage: "unarmed", extra: Math.max(1, strMod), releases: true };
+			return { ...effect, opponent: { add: ["sprawled"], remove: ["held", "pinned"] }, damage: "unarmed", extra: Math.max(1, strMod), releases: true, throws: true };
 		case "useWeapon":
 			return { ...effect, damage: "opponentWeapon" };
 		default:
@@ -335,4 +399,90 @@ export function inGrapple(record) {
  */
 export function grapplingWith(record, other) {
 	return record.holding.includes(other) || record.heldBy.includes(other);
+}
+
+/**
+ * Everyone in one grapple with a character: all linked to them by holds,
+ * however many steps away.
+ * @param {string} start
+ * @param {(id: string) => GrappleRecord} recordOf
+ * @returns {Set<string>} With `start` in it.
+ */
+export function grappleGroup(start, recordOf) {
+	const group = new Set([start]);
+	const queue = [start];
+	while (queue.length) {
+		const record = recordOf(queue.shift());
+		for (const id of [...record.holding, ...record.heldBy]) {
+			if (group.has(id)) continue;
+			group.add(id);
+			queue.push(id);
+		}
+	}
+	return group;
+}
+
+/**
+ * Whether anyone in a grapple is still held.
+ * @param {Iterable<string>} ids
+ * @param {(id: string) => GrappleRecord} recordOf
+ * @returns {boolean}
+ */
+export function anyoneHeld(ids, recordOf) {
+	return [...ids].some((id) => recordOf(id).heldBy.length > 0);
+}
+
+/**
+ * How far the Move benefit takes its winner and those they hold (p359): a
+ * Standard Move when every opponent in the grapple is pinned, else a bonus
+ * 5-ft. step when every one is held.
+ * @param {{allHeld: boolean, allPinned: boolean}} standing
+ * @returns {"standardMove"|"step"|null}
+ */
+export function moveReach({ allHeld, allPinned }) {
+	if (allPinned) return "standardMove";
+	return allHeld ? "step" : null;
+}
+
+/** The squares around one, those straight across first. */
+export const NEIGHBOURS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);
+
+/** @param {{x: number, y: number}} square @returns {string} */
+export const squareKey = ({ x, y }) => `${x},${y}`;
+
+/**
+ * The squares around one that nothing blocks.
+ * @param {{x: number, y: number}} square Whole-square coordinates.
+ * @param {Set<string>} blocked squareKey of each square taken or walled off.
+ * @returns {{x: number, y: number}[]}
+ */
+export function freeNeighbours(square, blocked) {
+	return NEIGHBOURS.map(([dx, dy]) => ({ x: square.x + dx, y: square.y + dy })).filter((next) => !blocked.has(squareKey(next)));
+}
+
+/**
+ * Where those leaving a grapple's square go once no one is held (p359): each
+ * to a free adjacent square, in Initiative order. Anyone left when the squares
+ * run out waits in the grapple's square for one to free up.
+ * @param {object} input
+ * @param {{id: string, initiative: number|null}[]} input.leaving
+ * @param {{x: number, y: number}} input.from The grapple's square.
+ * @param {Set<string>} input.blocked squareKey of each square taken or walled off.
+ * @returns {{exits: {id: string, square: {x: number, y: number}}[], waiting: string[]}}
+ */
+export function exitSquares({ leaving, from, blocked }) {
+	const taken = new Set(blocked);
+	const exits = [];
+	const waiting = [];
+	const order = [...leaving].sort((a, b) => (b.initiative ?? -Infinity) - (a.initiative ?? -Infinity));
+	for (const entry of order) {
+		const [square] = freeNeighbours(from, taken);
+		if (!square) {
+			waiting.push(entry.id);
+			continue;
+		}
+		taken.add(squareKey(square));
+		exits.push({ id: entry.id, square });
+	}
+	return { exits, waiting };
 }

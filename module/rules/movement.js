@@ -46,6 +46,17 @@ export const HARMLESS_STATUSES = Object.freeze(["bound", "flatFooted", "helpless
 export const harmless = (actor) => HARMLESS_STATUSES.some((status) => actor?.statuses?.has(status));
 
 /**
+ * Whether an opponent stops a character moving beside them (p328): not when a
+ * status keeps them from it (harmless), nor while they're in a grapple, since
+ * anyone may move through the squares around one (p359).
+ * @param {{statuses?: Set<string>}} actor
+ * @param {object} [options]
+ * @param {boolean} [options.grappling=false]
+ * @returns {boolean}
+ */
+export const stopsAdjacent = (actor, { grappling = false } = {}) => !harmless(actor) && !grappling;
+
+/**
  * Whether two squares touch, edges or corners (p328), on a square grid of
  * whole-square coordinates.
  * @param {{x: number, y: number}} a

@@ -191,6 +191,9 @@ describe("repeats and movement", () => {
 		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 30, movedFeet: 30, speed })).toBe(null);
 		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 35, movedFeet: 30, speed })).toBe("noRun");
 		expect(movementBlock(conditionModifiers([]), { feet: 120, movedFeet: 0, speed })).toBe(null);
+		// Holding someone in a grapple, the only action is the grapple check (p359).
+		expect(movementBlock(conditionModifiers([]), { feet: 5, movedFeet: 0, speed, grappling: true })).toBe("grappling");
+		expect(movementBlock(conditionModifiers(["held"]), { feet: 5, movedFeet: 0, speed, grappling: true })).toBe("immobile");
 	});
 
 	it("knows which statuses aren't conditions, for Regroup and Refresh (p361)", () => {
