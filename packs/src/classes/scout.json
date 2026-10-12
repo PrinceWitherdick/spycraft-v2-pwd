@@ -439,6 +439,7 @@
 						"kind": "action",
 						"key": "masterTracker",
 						"text": "Succeed at a Sneak/Hide check up to DC class level + 20, or choose Take Him in a manhunt",
+						"label": "Sure tracking",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -456,6 +457,7 @@
 						"kind": "action",
 						"key": "overrun",
 						"text": "Overrun, at the start of the first round, in your Terrain feats' terrain",
+						"label": "Opening Overrun",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -470,7 +472,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

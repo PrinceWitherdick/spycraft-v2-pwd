@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "markRead",
 				"text": "Learn a character's bonus with 3 skills you name",
+				"label": "Learn 3 skills",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

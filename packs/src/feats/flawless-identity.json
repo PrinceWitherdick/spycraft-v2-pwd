@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "flawlessIdentity",
 				"text": "Get into an alternate identity (1 minute, 1 action die)",
+				"label": "Assume identity",
 				"time": "free"
 			},
 			{
@@ -24,7 +25,7 @@
 				"text": "Alternate identities equal to your starting action dice, each documented as a Power Rating 6 cover with a Profession focus and 2 Interests; only brainwashing uncovers you while in character."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

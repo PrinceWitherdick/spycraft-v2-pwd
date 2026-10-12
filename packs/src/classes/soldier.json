@@ -315,6 +315,7 @@
 						"kind": "action",
 						"key": "fortunesOfWar",
 						"text": "Double your Fortunes of War DR for 1 full round",
+						"label": "Double DR",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -446,6 +447,7 @@
 						"kind": "action",
 						"key": "showdown",
 						"text": "A Stand Off with a weapon of your proficiencies, no action die",
+						"label": "Free Stand Off",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -548,7 +550,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

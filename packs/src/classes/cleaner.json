@@ -215,6 +215,7 @@
 						"kind": "action",
 						"key": "statusQuo",
 						"text": "Talk witnesses into dismissing what they saw (Manipulate (Int) against their best Wis)",
+						"label": "Talk down witnesses",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -293,7 +294,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

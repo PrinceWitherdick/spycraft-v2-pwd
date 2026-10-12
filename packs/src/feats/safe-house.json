@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "safeHouse",
 				"text": "A safe house nearby (home at your Lifestyle − 2) as the scene begins",
+				"label": "Safe house",
 				"time": "free",
 				"uses": {
 					"per": "mission",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

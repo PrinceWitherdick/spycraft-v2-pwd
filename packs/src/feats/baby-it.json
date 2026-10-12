@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "babyIt",
 				"text": "Your vehicle ignores a critical hit's effects for the scene",
+				"label": "Ignore a critical",
 				"time": "free",
 				"uses": {
 					"per": "scene",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

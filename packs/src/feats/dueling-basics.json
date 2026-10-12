@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "duelGuard",
 				"text": "+1 dodge against every attack for 1 full round",
+				"label": "+1 dodge",
 				"time": "free",
 				"mark": "duelGuard",
 				"duration": "round"
@@ -36,7 +37,7 @@
 				"text": "Instead of the +1 against everyone, pick an opponent during your count: +2 dodge against their attacks for 1 full round. Once a round, you may make a melee attack up to 5 ft. beyond your Reach; a miss leaves you flat-footed."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -1660,7 +1660,9 @@ or its abilities' `ABILITY_RULE_FIELDS`, keeping its choices. The parse stage ke
 **Sheets.** A feat's sheet lists what it does (`describeGrant`, `describeRule`), and on an agent asks for its
 option and pick; a class's sheet does the same for each ability. The agent sheet marks feats still waiting for
 a choice (`spycraft.warnings.featChoice`) and lists each feat's notes under it. A feat's and a class ability's
-stances and actions are buttons (`ruleButtons`), on the agent's rows and among an NPC's play buttons.
+stances and actions are buttons (`ruleButtons`), on the agent's rows and among an NPC's play buttons. An
+action's or stance's button reads its short `label` and shows its `text` on hover; the pack test asks for a
+label once the text runs past `LABEL_LENGTH`.
 
 **Stances, tricks, hits, reactions and actions (M14).** Five more rule kinds:
 - `stance` (p178): `system.stance` holds the stance rule's ref, so a character is in one at a time. The feats

@@ -150,6 +150,7 @@
 						"kind": "action",
 						"key": "protectThePackage",
 						"text": "Name your cargo: within 15 ft., its Initiative and Reflex match yours if lower",
+						"label": "Name your cargo",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -241,6 +242,7 @@
 						"kind": "action",
 						"key": "getaway",
 						"text": "As a chase's Prey, That's Impossible! is open to you, its wins earning 2 more Advantages (3 at Level 8)",
+						"label": "Chase getaway",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -270,6 +272,7 @@
 						"kind": "action",
 						"key": "switcheroo",
 						"text": "Reveal your lost cargo was a decoy",
+						"label": "Reveal a decoy",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -279,7 +282,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

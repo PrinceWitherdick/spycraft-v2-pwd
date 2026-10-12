@@ -607,6 +607,7 @@
 						"kind": "action",
 						"key": "brightIdea",
 						"text": "Roll an Int- or Wis-based skill check twice and keep either",
+						"label": "Roll twice",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -655,6 +656,7 @@
 						"kind": "action",
 						"key": "improvisation",
 						"text": "Cobble a Common Item from what's at hand (a full action)",
+						"label": "Cobble an item",
 						"time": "full",
 						"uses": {
 							"per": "mission",
@@ -748,6 +750,7 @@
 						"kind": "action",
 						"key": "knowItAll",
 						"text": "Gain 2 Advanced Skill feats as temporary feats until the mission ends",
+						"label": "Gain 2 skill feats",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -782,7 +785,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

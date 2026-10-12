@@ -399,6 +399,7 @@
 						"kind": "action",
 						"key": "fightClub",
 						"text": "Lend a Melee or Unarmed Combat feat to every teammate for the combat",
+						"label": "Lend combat feat",
 						"time": "free",
 						"uses": {
 							"per": "combat",
@@ -419,7 +420,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

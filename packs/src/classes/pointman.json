@@ -556,6 +556,7 @@
 						"kind": "action",
 						"key": "lead",
 						"text": "Choose who rolls a team check, or lend a focus or proficiency for the session (a half action)",
+						"label": "Lead the team",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -573,6 +574,7 @@
 						"kind": "action",
 						"key": "orders",
 						"text": "Give orders: allies furthering them gain synergy equal to the stage",
+						"label": "Give orders",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -617,6 +619,7 @@
 						"kind": "action",
 						"key": "serendipity",
 						"text": "A lucky break from the GC, or ask for one (the GC may offer 4 action dice instead)",
+						"label": "Lucky break",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -626,7 +629,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

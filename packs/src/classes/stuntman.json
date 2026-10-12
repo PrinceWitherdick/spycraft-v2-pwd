@@ -185,6 +185,7 @@
 						"kind": "action",
 						"key": "noFear",
 						"text": "Resist stress equal to your class level for Wis modifier + 1 rounds",
+						"label": "Resist stress",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -242,6 +243,7 @@
 						"kind": "action",
 						"key": "insaneStunt",
 						"text": "Succeed at a Maneuver check up to DC class level + 20 on foot or a personal vehicle, or choose That's Impossible!",
+						"label": "Sure Maneuver",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -292,6 +294,7 @@
 						"kind": "action",
 						"key": "cheatDeath",
 						"text": "A failed check or save that would fail the mission or kill you succeeds by 1",
+						"label": "Cheat death",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -301,7 +304,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

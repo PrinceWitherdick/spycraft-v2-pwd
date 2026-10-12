@@ -150,6 +150,7 @@
 						"kind": "action",
 						"key": "eagleEye",
 						"text": "Roll an action die: 2-handed firearms' and hurled weapons' range increments grow by 10 × it for the scene",
+						"label": "Extend range",
 						"time": "free",
 						"uses": {
 							"per": "scene",
@@ -357,7 +358,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

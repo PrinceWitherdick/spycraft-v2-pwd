@@ -34,7 +34,9 @@
  * Every rule may have `when` (module/rules/feat-conditions.js), `option` (a
  * feat's or ability's choice it belongs to), `uses` ({per, max}, see
  * module/rules/feat-uses.js) and `text`, a short line in our own words that
- * the roll dialog shows when it has to ask. Values may be formulas
+ * the roll dialog shows when it has to ask. An action or stance whose text is longer
+ * than LABEL_LENGTH has a `label` of a few words for its sheet button, which
+ * shows the text on hover. Values may be formulas
  * (resolveValue). Page numbers are PDF page indexes (printed page + 2).
  */
 
@@ -43,6 +45,9 @@ import { MODIFIER_TYPES } from "./modifiers.js";
 import { abilityKey, readAbility } from "./classes.js";
 import { attackKind } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
+
+/** The longest a sheet button's words may be: an action's text past this needs a `label`. */
+export const LABEL_LENGTH = 24;
 
 /** What a rule may be. */
 export const RULE_KINDS = Object.freeze(["modifier", "effect", "note", "stance", "trick", "onHit", "reaction", "action", "tradeoff"]);
@@ -837,6 +842,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "trick" && rule.group && !TRICK_GROUPS.includes(rule.group)) problems.push(`unknown trick group ${rule.group}`);
 			if (rule.kind === "trick" && rule.needs && !GRAPPLE_NEEDS.includes(rule.needs)) problems.push(`unknown grapple need ${rule.needs}`);
 			if (rule.kind === "action" && rule.duration && !DURATIONS.includes(rule.duration)) problems.push(`unknown duration ${rule.duration}`);
+			if (["action", "stance"].includes(rule.kind) && !rule.label && rule.text?.length > LABEL_LENGTH) problems.push(`a long ${rule.kind} needs a label`);
+			if (rule.label?.length > LABEL_LENGTH) problems.push("a label should be a few words");
 			break;
 		case "tradeoff":
 			if (!rule.text) problems.push("a tradeoff needs text");

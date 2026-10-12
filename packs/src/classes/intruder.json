@@ -379,6 +379,7 @@
 						"kind": "action",
 						"key": "improvisation",
 						"text": "Cobble a Common Item from what's at hand (a full action)",
+						"label": "Cobble an item",
 						"time": "full",
 						"uses": {
 							"per": "mission",
@@ -391,6 +392,7 @@
 						"kind": "action",
 						"key": "masterThief",
 						"text": "Skip an opposed check with a class skill of 4+ ranks: 1 more than theirs",
+						"label": "Win opposed check",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -475,6 +477,7 @@
 						"kind": "action",
 						"key": "wildcardGear",
 						"text": "Produce a Tiny (Small at Level 20) mission gear item you requested all along",
+						"label": "Produce gear",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -495,7 +498,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

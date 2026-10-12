@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "venomousDialogue",
 				"text": "Crush a Taunted target: no attacks until attacked or the scene ends",
+				"label": "Crush a taunted foe",
 				"time": "free",
 				"uses": {
 					"per": "scene",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

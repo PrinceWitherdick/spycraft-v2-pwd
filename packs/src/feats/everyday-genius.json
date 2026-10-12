@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "everydayGenius",
 				"text": "Gain a Basic Skill feat you lack until the session ends",
+				"label": "Borrow a skill feat",
 				"time": "full",
 				"uses": {
 					"per": "mission",
@@ -28,7 +29,7 @@
 				"text": "Add the feat from the compendium; it's temporary and leaves at the session's end."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

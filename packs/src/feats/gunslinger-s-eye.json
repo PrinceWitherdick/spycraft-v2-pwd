@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "gunslingersEye",
 				"text": "Size up a character's ranged attack, Initiative and Ranged Combat feats",
+				"label": "Size up a shooter",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -28,7 +29,7 @@
 				"text": "Not on the same character twice a mission. They may spend 1 action die per detail to keep it from you."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

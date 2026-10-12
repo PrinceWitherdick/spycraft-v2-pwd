@@ -21,6 +21,7 @@
 				"kind": "action",
 				"key": "personalStash",
 				"text": "A Gear check at home with no Reserve Common Item",
+				"label": "Gear check at home",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -28,7 +29,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

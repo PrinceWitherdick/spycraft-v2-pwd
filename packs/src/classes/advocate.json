@@ -289,6 +289,7 @@
 						"kind": "action",
 						"key": "behindTheScenes",
 						"text": "Brief your supporters (1 hour, in a city): a Request check succeeds free",
+						"label": "Free Request check",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -963,6 +964,7 @@
 						"kind": "action",
 						"key": "charm",
 						"text": "Improve a non-villain NPC's disposition 1 grade",
+						"label": "Improve disposition",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -1051,6 +1053,7 @@
 						"kind": "action",
 						"key": "crusade",
 						"text": "Skip an opposed check with a class skill: your result is 1 more than theirs",
+						"label": "Win opposed check",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -1068,6 +1071,7 @@
 						"kind": "action",
 						"key": "trueBeliever",
 						"text": "Rally others to a cause",
+						"label": "Rally a cause",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -1082,7 +1086,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

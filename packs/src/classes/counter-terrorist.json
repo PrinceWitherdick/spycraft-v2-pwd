@@ -150,6 +150,7 @@
 						"kind": "action",
 						"key": "crowdControl",
 						"text": "Shout orders a non-combatant crowd follows next round (a full action)",
+						"label": "Command a crowd",
 						"time": "full",
 						"uses": {
 							"per": "session",
@@ -291,6 +292,7 @@
 						"kind": "action",
 						"key": "tacticalCommander",
 						"text": "Lead a Joint Action with any number of teammates, no Tactics check",
+						"label": "Lead Joint Action",
 						"time": "free",
 						"uses": {
 							"per": "combat",
@@ -308,6 +310,7 @@
 						"kind": "action",
 						"key": "firstStrike",
 						"text": "Act first this round, rolling attacks and checks twice",
+						"label": "Act first",
 						"time": "free",
 						"uses": {
 							"per": "combat",
@@ -317,7 +320,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

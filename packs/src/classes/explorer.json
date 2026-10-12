@@ -380,6 +380,7 @@
 						"kind": "action",
 						"key": "notebook",
 						"text": "Check your notes: cut a Complex Task's Challenges by your starting action dice (a full action)",
+						"label": "Cut Challenges",
 						"time": "full",
 						"uses": {
 							"per": "session",
@@ -397,6 +398,7 @@
 						"kind": "action",
 						"key": "lifeline",
 						"text": "You or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled)",
+						"label": "Hold at 0",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -411,7 +413,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

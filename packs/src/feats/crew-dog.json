@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "crewDog",
 				"text": "An extra d6 action die for this vehicle (crew of 3+)",
+				"label": "Extra action die",
 				"time": "free",
 				"uses": {
 					"per": "scene",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -185,6 +185,7 @@
 						"kind": "action",
 						"key": "forage",
 						"text": "Comb an area for an hour and make a Gear check for a Common Item (a Caliber I pick or 2 items from Level 7)",
+						"label": "Forage",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -230,6 +231,7 @@
 						"kind": "action",
 						"key": "backup",
 						"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+						"label": "Call a friend",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -282,7 +284,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

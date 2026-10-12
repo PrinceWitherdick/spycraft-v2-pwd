@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "warriorsGrace",
 				"text": "A second Two-Hit Combo final attack (its penalty becomes −4)",
+				"label": "Second combo attack",
 				"time": "free",
 				"mark": "warriorsGrace",
 				"duration": "round"
@@ -39,7 +40,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

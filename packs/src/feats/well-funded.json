@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "wellFunded",
 				"text": "Produce $200 × your Wealth at home",
+				"label": "Produce cash",
 				"time": "free",
 				"uses": {
 					"per": "mission",
@@ -28,7 +29,7 @@
 				"text": "You may take 10 on Bureaucracy/Bribe even with an error range wider than 1."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

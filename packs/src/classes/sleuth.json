@@ -303,6 +303,7 @@
 						"kind": "action",
 						"key": "sources",
 						"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
+						"label": "Dossier Request",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -332,6 +333,7 @@
 						"kind": "action",
 						"key": "littleDetails",
 						"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
+						"label": "Free Smash or Disarm",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -476,6 +478,7 @@
 						"kind": "action",
 						"key": "globalSearch",
 						"text": "Find which city or 20-mile area a special character is in",
+						"label": "Locate a target",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -493,6 +496,7 @@
 						"kind": "action",
 						"key": "finalDeduction",
 						"text": "Study a special character round by round to learn their numbers",
+						"label": "Study a target",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -502,7 +506,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

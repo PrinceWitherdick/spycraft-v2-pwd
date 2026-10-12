@@ -226,6 +226,7 @@
 						"kind": "action",
 						"key": "coolCustomer",
 						"text": "Make this scene mellow (stress at 1/4 if it already is); from Level 8, it's a standard scene",
+						"label": "Mellow the scene",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -243,6 +244,7 @@
 						"kind": "action",
 						"key": "shill",
 						"text": "A cooperative Cha-based success's critical costs 1 die less",
+						"label": "Cheaper Cha critical",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -302,7 +304,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

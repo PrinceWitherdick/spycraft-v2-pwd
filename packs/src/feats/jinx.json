@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "jinx",
 				"text": "Activate an opponent's error for 1 die less",
+				"label": "Discount an error",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

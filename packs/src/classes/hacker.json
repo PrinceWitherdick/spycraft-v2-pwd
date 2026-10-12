@@ -320,6 +320,7 @@
 						"kind": "action",
 						"key": "trapDoor",
 						"text": "A cover identity or dossier of Power Rating up to half your class level",
+						"label": "Cover or dossier",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -354,6 +355,7 @@
 						"kind": "action",
 						"key": "masterCracker",
 						"text": "Break a code of DC up to your class level + 20 without a check",
+						"label": "Crack a code",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -464,6 +466,7 @@
 						"kind": "action",
 						"key": "synchronized",
 						"text": "Back up a teammate this round: +2 threat with skill checks, +5 Initiative Count",
+						"label": "Back up a teammate",
 						"time": "free"
 					},
 					{
@@ -485,7 +488,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

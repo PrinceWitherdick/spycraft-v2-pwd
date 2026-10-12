@@ -169,6 +169,7 @@
 						"kind": "action",
 						"key": "mentalLeap",
 						"text": "Raise Dex, Int or Wis for 10 rounds",
+						"label": "Raise an attribute",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -186,6 +187,7 @@
 						"kind": "action",
 						"key": "cunningPlan",
 						"text": "Lower a check's error range by your Int modifier",
+						"label": "Lower error range",
 						"time": "free",
 						"uses": {
 							"per": "scene",
@@ -220,6 +222,7 @@
 						"kind": "action",
 						"key": "allAccordingToPlan",
 						"text": "Make a skill check with Int as its key attribute",
+						"label": "Check with Int",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -259,6 +262,7 @@
 						"kind": "action",
 						"key": "masterPlan",
 						"text": "Take d4 action dice equal to your Int modifier for the scene",
+						"label": "Take action dice",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -279,7 +283,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

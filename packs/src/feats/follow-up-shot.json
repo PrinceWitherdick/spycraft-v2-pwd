@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "followUpShot",
 				"text": "A final attack with a firearm or heavy weapon as your count begins",
+				"label": "Follow-up shot",
 				"time": "free",
 				"mark": "followUpShot",
 				"duration": "round"
@@ -44,7 +45,7 @@
 				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

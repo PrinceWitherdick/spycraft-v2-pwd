@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "dartingWeapon",
 				"text": "A melee or hurled final attack as your count begins",
+				"label": "Darting attack",
 				"time": "free",
 				"mark": "dartingWeapon",
 				"duration": "round"
@@ -44,7 +45,7 @@
 				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

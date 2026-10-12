@@ -214,6 +214,7 @@
 						"kind": "action",
 						"key": "brightIdea",
 						"text": "Roll an Int- or Wis-based skill check twice and keep either",
+						"label": "Roll twice",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -231,6 +232,7 @@
 						"kind": "action",
 						"key": "planOfAction",
 						"text": "For the scene, activating your team's errors costs 1 more die",
+						"label": "Pricier team errors",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -270,6 +272,7 @@
 						"kind": "action",
 						"key": "sumUp",
 						"text": "Hold an extra Intel Phase (1 hour): swap gear, and it starts a new session",
+						"label": "Extra Intel Phase",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -279,7 +282,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

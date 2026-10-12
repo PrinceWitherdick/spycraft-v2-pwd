@@ -588,6 +588,7 @@
 				"kind": "action",
 				"key": "skillReroll",
 				"text": "Re-roll a failed check with these skills (not a critical failure)",
+				"label": "Re-roll a failure",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -658,7 +659,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

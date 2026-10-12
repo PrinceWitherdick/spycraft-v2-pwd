@@ -223,6 +223,7 @@
 						"kind": "action",
 						"key": "orders",
 						"text": "Give orders: allies furthering them gain synergy equal to the stage",
+						"label": "Give orders",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -267,6 +268,7 @@
 						"kind": "action",
 						"key": "seizeTheMoment",
 						"text": "Make this round your critical moment: the scene's kind flips, and the team gains 2 d6 action dice",
+						"label": "Critical moment",
 						"time": "free",
 						"uses": {
 							"per": "combat",
@@ -276,7 +278,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

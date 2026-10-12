@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "findImprovised",
 				"text": "Look for an improvised weapon without spending an action die",
+				"label": "Find a weapon",
 				"time": "free",
 				"uses": {
 					"per": "combat",
@@ -28,7 +29,7 @@
 				"text": "When you find an improvised weapon, you pick its type, and it lies in a square next to you."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

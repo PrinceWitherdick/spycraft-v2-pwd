@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "toolShed",
 				"text": "Turn up a Grade III kit at home (1 hour); gone when the mission ends",
+				"label": "Turn up a kit",
 				"time": "free",
 				"uses": {
 					"per": "mission",
@@ -24,7 +25,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

@@ -245,6 +245,15 @@ describe("stances, tricks, hits and reactions (p178)", () => {
 		expect(ruleProblems({ kind: "onHit", text: "Wallop", save: { key: "luck" } })).toEqual(["unknown save luck"]);
 		expect(ruleProblems({ kind: "action", text: "Rage" })).toEqual(["action needs a key"]);
 	});
+
+	it("give a long action or stance a short label for its button", () => {
+		const text = "Talk your way past a checkpoint without a check";
+		expect(ruleProblems({ kind: "action", key: "x", text })).toEqual(["a long action needs a label"]);
+		expect(ruleProblems({ kind: "stance", key: "x", text })).toEqual(["a long stance needs a label"]);
+		expect(ruleProblems({ kind: "trick", key: "x", text }), "a trick has no button").toEqual([]);
+		expect(ruleProblems({ kind: "action", key: "x", text, label: "Pass a checkpoint" })).toEqual([]);
+		expect(ruleProblems({ kind: "action", key: "x", text, label: "Talk your way past a checkpoint" })).toEqual(["a label should be a few words"]);
+	});
 });
 
 describe("damage per die (Double Jab, p186)", () => {

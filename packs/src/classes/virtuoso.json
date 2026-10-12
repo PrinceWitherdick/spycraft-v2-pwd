@@ -805,6 +805,7 @@
 						"kind": "action",
 						"key": "breakthrough",
 						"text": "Use your key skill's total bonus for a Knowledge or Int- or Wis-based check",
+						"label": "Use key skill bonus",
 						"time": "free",
 						"uses": {
 							"per": "scene",
@@ -814,7 +815,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

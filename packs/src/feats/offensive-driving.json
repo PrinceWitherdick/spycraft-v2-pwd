@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "offensiveDriving",
 				"text": "Ignore a Crisis without a check or save",
+				"label": "Ignore a Crisis",
 				"time": "free",
 				"uses": {
 					"per": "conflict",
@@ -28,7 +29,7 @@
 				"text": "Maneuver penalties from your Predator Strategies are halved."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

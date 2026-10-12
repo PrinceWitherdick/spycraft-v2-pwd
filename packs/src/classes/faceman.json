@@ -288,6 +288,7 @@
 						"kind": "action",
 						"key": "coldRead",
 						"text": "Ask the GC personal questions about a character you've just met",
+						"label": "Ask about a stranger",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -305,6 +306,7 @@
 						"kind": "action",
 						"key": "quickChange",
 						"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
+						"label": "Quick disguise or hide",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -323,6 +325,7 @@
 						"kind": "action",
 						"key": "convincing",
 						"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
+						"label": "Force disguise re-roll",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -341,6 +344,7 @@
 						"kind": "action",
 						"key": "fakeIt",
 						"text": "Pass as having a skill for 10 minutes: +20 Bluff/Deception to pretend",
+						"label": "Fake a skill",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -423,6 +427,7 @@
 						"kind": "action",
 						"key": "backup",
 						"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+						"label": "Call a friend",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -462,6 +467,7 @@
 						"kind": "action",
 						"key": "baldFacedLie",
 						"text": "An NPC accepts 1 lie as true for minutes equal to your class level",
+						"label": "Sell a lie",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -479,6 +485,7 @@
 						"kind": "action",
 						"key": "doppelganger",
 						"text": "Play a 1,000 Faces persona with its own character sheet",
+						"label": "Play a persona",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -488,7 +495,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "oneHandWheel",
 				"text": "A Maneuver check as a free action",
+				"label": "Free Maneuver",
 				"time": "free",
 				"uses": {
 					"per": "scene",
@@ -28,7 +29,7 @@
 				"text": "Driving one-handed costs no Maneuver penalty."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

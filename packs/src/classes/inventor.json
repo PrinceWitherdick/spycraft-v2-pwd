@@ -183,6 +183,7 @@
 						"kind": "action",
 						"key": "assembly",
 						"text": "Build a Medium pick from a chosen gear table out of Reserve Common Items",
+						"label": "Build from Reserve",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -238,6 +239,7 @@
 						"kind": "action",
 						"key": "wildcardGadget",
 						"text": "Produce a 1-Mechanism gadget you had all along",
+						"label": "Produce a gadget",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -286,7 +288,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

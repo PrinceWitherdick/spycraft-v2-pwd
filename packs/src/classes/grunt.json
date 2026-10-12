@@ -169,6 +169,7 @@
 						"kind": "action",
 						"key": "deadToRights",
 						"text": "Add the stage in d4 straight to one target's wounds with a tactical weapon's damage",
+						"label": "Damage to wounds",
 						"time": "free",
 						"uses": {
 							"per": "combat",
@@ -287,6 +288,7 @@
 						"kind": "action",
 						"key": "battleCry",
 						"text": "Opponents must make a Will save (DC your weapon's maximum damage) or their attacks on you deal subdual",
+						"label": "Battle cry",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -296,7 +298,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

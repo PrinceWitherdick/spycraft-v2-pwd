@@ -277,6 +277,7 @@
 						"kind": "action",
 						"key": "diplomaticSolution",
 						"text": "Calm a group of standard NPCs with an Impress check (DC 10 + their best Will)",
+						"label": "Calm a group",
 						"time": "full",
 						"uses": {
 							"per": "session",
@@ -294,6 +295,7 @@
 						"kind": "action",
 						"key": "executiveDecision",
 						"text": "A Request check your network could fill succeeds, no dice, any Caliber",
+						"label": "Free Request check",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -308,7 +310,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -338,19 +338,20 @@ export async function enterStance(actor, ref) {
 
 /**
  * The buttons a sheet shows for some of a character's rules: a stance's, to take or leave it, and an action's,
- * with its uses left (p178).
+ * with its uses left (p178). A button shows the rule's short `label` when it has one, and its full text on hover.
  * @param {Actor} actor
  * @param {object[]} rules
  * @returns {{action: string, ref: string, label: string, hint: string, icon: string, active?: boolean, uses?: string, disabled?: boolean}[]}
  */
 export function ruleButtons(actor, rules) {
 	const left = usesLeftFor(actor);
+	const words = (rule) => ({ label: rule.label || rule.text, hint: rule.label ? rule.text : rule.name });
 	return [
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
-			action: "featStance", ref: rule.ref, label: rule.text, hint: rule.name, icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
+			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
 		})),
 		...rules.filter((rule) => rule.kind === "action").map((rule) => ({
-			action: "featAction", ref: rule.ref, label: rule.text, hint: rule.name, icon: "fa-solid fa-bolt",
+			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
 		}))
 	];

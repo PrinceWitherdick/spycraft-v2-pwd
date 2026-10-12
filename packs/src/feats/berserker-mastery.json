@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "rage",
 				"text": "Fly into a berserker rage",
+				"label": "Berserker rage",
 				"time": "free",
 				"status": "enraged",
 				"rounds": "3d4+3",
@@ -60,7 +61,7 @@
 				"text": "While raging, you count as armed with a deadly weapon for Intimidate checks."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

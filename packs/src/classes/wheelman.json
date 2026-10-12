@@ -307,6 +307,7 @@
 						"kind": "action",
 						"key": "manualAdjustment",
 						"text": "Whack it: a failed Mechanics check up to DC class level + 20 succeeds (a half action)",
+						"label": "Whack it",
 						"time": "half",
 						"uses": {
 							"per": "session",
@@ -523,6 +524,7 @@
 						"kind": "action",
 						"key": "thatsImpossible",
 						"text": "Succeed at a Maneuver check up to DC class level + 20, or choose That's Impossible! in a chase",
+						"label": "Sure Maneuver",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -543,7 +545,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

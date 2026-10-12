@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "officeGossip",
 				"text": "A Request check with no action die",
+				"label": "Free Request check",
 				"time": "free",
 				"uses": {
 					"per": "mission",
@@ -28,7 +29,7 @@
 				"text": "You may take 10 on Request checks."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

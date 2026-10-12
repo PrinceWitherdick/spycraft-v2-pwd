@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "spiritAbsorb",
 				"text": "Take your base attack bonus off one source's lethal damage",
+				"label": "Shrug off damage",
 				"time": "free",
 				"uses": {
 					"per": "combat",
@@ -81,7 +82,7 @@
 				"text": "Palm Strike: a hit pushes the target 5 ft. away (1d4 subdual instead if blocked)."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

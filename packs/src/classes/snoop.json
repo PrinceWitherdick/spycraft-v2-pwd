@@ -303,6 +303,7 @@
 						"kind": "action",
 						"key": "intuition",
 						"text": "Ask the GC for a hint (1 minute); a refusal gives you action dice equal to the stage",
+						"label": "Ask for a hint",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -320,6 +321,7 @@
 						"kind": "action",
 						"key": "interceptCommunication",
 						"text": "Secretly intercept the next message to or from a known location",
+						"label": "Intercept a message",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -476,6 +478,7 @@
 						"kind": "action",
 						"key": "abort",
 						"text": "Cancel an action that errs, yours or a teammate's, before the error is activated",
+						"label": "Cancel an error",
 						"time": "free",
 						"uses": {
 							"per": "session",
@@ -493,6 +496,7 @@
 						"kind": "action",
 						"key": "bigBrother",
 						"text": "Bug an area thoroughly: everything there is recorded and relayed",
+						"label": "Bug an area",
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -518,7 +522,7 @@
 				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

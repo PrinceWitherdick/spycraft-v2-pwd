@@ -16,6 +16,7 @@
 				"kind": "action",
 				"key": "fortunate",
 				"text": "Take an extra d4 action die (the GC gets one too); gone at scene's end",
+				"label": "Extra d4 action die",
 				"time": "free",
 				"uses": {
 					"per": "session",
@@ -23,7 +24,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",
