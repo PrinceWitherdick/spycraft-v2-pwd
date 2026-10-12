@@ -2942,18 +2942,109 @@ list doesn't push the combat numbers down the tab. */
 	font-weight: bold;
 }
 
-/* Chat cards. */
+/*
+ * Chat cards, in the record sheet's look: near-white paper, ink rules, an ink
+ * banner for the title, and boxed numbers. As in mythic-bastionland-pwd and
+ * stonetop-pwd, a message that holds one of our cards takes the card's paper
+ * and ink itself, so they fill the whole box, header and all.
+ *
+ * Core draws every message on light parchment in both themes, so the paper and
+ * inks are fixed rather than read from the theme. Core's success green and
+ * error red are too bright for this paper, so the card gets darker ones. The
+ * tokens go on the card as well as the message because the card's .spycraft
+ * root sets its own, and on the message because a card's control bar sits
+ * outside the card.
+ */
+.chat-message:has(.spycraft-card),
+.chat-message .spycraft-card {
+	--spycraft-ink: #191813;
+	--spycraft-on-ink: #fcfcfa;
+	--spycraft-paper: #fcfcfa;
+	--spycraft-ink-soft: color-mix(in srgb, var(--spycraft-ink) 70%, transparent);
+	--spycraft-rule: color-mix(in srgb, var(--spycraft-ink) 35%, transparent);
+	--spycraft-good: #2e7d32;
+	--spycraft-bad: #b3261e;
+	--spycraft-warn: #8a5a00;
+}
+
+.chat-message:has(.spycraft-card) {
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	background: var(--spycraft-paper);
+	color: var(--spycraft-ink);
+}
+
+/* A whisper or a blind roll keeps core's border, the one cue that says who else can read it. */
+.chat-message.whisper:has(.spycraft-card) {
+	border-color: var(--color-whisper-border);
+}
+
+.chat-message.blind:has(.spycraft-card) {
+	border-color: var(--color-blind-border);
+}
+
+/* The sender is set like the sheet's captions, in heavy capitals, over the time in small print. */
+.chat-message:has(.spycraft-card) .message-header {
+	color: var(--spycraft-ink-soft);
+	font-family: var(--font-body, sans-serif);
+}
+
+.chat-message:has(.spycraft-card) .message-header .message-sender {
+	color: var(--spycraft-ink);
+	font-size: 0.8rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: normal;
+}
+
+.chat-message:has(.spycraft-card) .message-header .message-metadata {
+	font-size: 0.7rem;
+}
+
+/* Core clips a message's content to its padding box, which cut the title banner short of the border; it clips at
+the border instead. */
+.chat-message:has(.spycraft-card) .message-content {
+	overflow: clip;
+	overflow-clip-margin: 8px;
+}
 
 .spycraft-card {
 	display: flex;
 	flex-direction: column;
 	gap: 0.35rem;
+	font-family: var(--font-body, sans-serif);
 }
 
-.spycraft-card .spycraft-card__title {
+.spycraft-card p {
 	margin: 0;
+}
+
+/* The title is a solid ink banner, as over a block on the sheet, run out to the message's border. */
+.spycraft-card .spycraft-card__title {
+	margin: 0.15rem -8px 0;
+	padding: 0.3rem 8px;
 	border: none;
-	font-size: 1rem;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-family: var(--font-body, sans-serif);
+	font-size: 0.9rem;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-card .spycraft-card__title .spycraft-muted {
+	letter-spacing: normal;
+	text-transform: none;
+	opacity: 0.8;
+}
+
+.spycraft-card__header {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
 }
 
 .spycraft-item-card .spycraft-card__title {
@@ -2980,35 +3071,49 @@ list doesn't push the combat numbers down the tab. */
 	display: none;
 }
 
+/* Tags are outlined in ink, in the sheet's small capitals. */
 .spycraft-card .spycraft-tag {
-	padding: 0 0.35rem;
-	border: 1px solid var(--spycraft-rule);
+	padding: 0.05rem 0.35rem;
+	border: 1px solid var(--spycraft-ink);
 	border-radius: 3px;
-	font-size: 0.75rem;
+	font-size: 0.65rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
 }
 
 .spycraft-card .spycraft-card__roll {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: center;
 	gap: 0.35rem;
 	font-size: 1.1rem;
 }
 
+/* The die, boxed like a number on the sheet. */
 .spycraft-card .spycraft-card__natural {
-	padding: 0 0.35rem;
-	border: 1px solid var(--spycraft-rule);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 2rem;
+	height: 1.75rem;
+	padding: 0 0.3rem;
+	border: 1.5px solid var(--spycraft-ink);
 	border-radius: 4px;
+	background: #fff;
 	font-weight: bold;
 }
 
 .spycraft-card .spycraft-card__boost {
-	color: var(--color-level-success, #2e7d32);
+	color: var(--spycraft-good);
 }
 
 .spycraft-card .spycraft-card__result {
 	margin-left: auto;
 	font-size: 1.6rem;
+	font-weight: 800;
+	line-height: 1;
 }
 
 .spycraft-card .spycraft-card__details summary {
@@ -3044,9 +3149,11 @@ list doesn't push the combat numbers down the tab. */
 	opacity: 0.8;
 }
 
+/* The outcome sits under a rule, as the sheet's footers do. */
 .spycraft-card .spycraft-card__outcome {
 	margin: 0;
-	padding: 0;
+	padding: 0.3rem 0 0;
+	border-top: 1px solid var(--spycraft-rule);
 	list-style: none;
 }
 
@@ -3055,12 +3162,12 @@ list doesn't push the combat numbers down the tab. */
 }
 
 .spycraft-card .spycraft-outcome--good {
-	color: var(--color-level-success, #2e7d32);
+	color: var(--spycraft-good);
 	font-weight: bold;
 }
 
 .spycraft-card .spycraft-outcome--bad {
-	color: var(--spycraft-bad, #c0392b);
+	color: var(--spycraft-bad);
 	font-weight: bold;
 }
 
@@ -3071,10 +3178,33 @@ list doesn't push the combat numbers down the tab. */
 	margin-top: 0.35rem;
 }
 
-.spycraft-card-controls button {
+/* Ink-outlined buttons on the paper that fill with ink under the pointer, in either theme. */
+.chat-message .spycraft-card-controls button {
 	flex: 1 1 auto;
 	width: auto;
-	font-size: 0.85rem;
+	height: auto;
+	min-height: 1.75rem;
+	padding: 0.2rem 0.5rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 3px;
+	background: #fff;
+	color: var(--spycraft-ink);
+	font-family: var(--font-body, sans-serif);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	box-shadow: none;
+}
+
+.chat-message .spycraft-card-controls button:is(:hover, :focus-visible):not(:disabled) {
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	box-shadow: none;
+}
+
+.chat-message .spycraft-card-controls button:disabled {
+	opacity: 0.5;
 }
 
 /* The GC's action dice panel. */
@@ -3192,6 +3322,22 @@ list doesn't push the combat numbers down the tab. */
 .spycraft-request-card .spycraft-group-card__table th {
 	text-align: left;
 	font-weight: bold;
+}
+
+/* Rows ruled like the sheet's tables, with the column heads in its small capitals. */
+.spycraft-card .spycraft-group-card__table :is(thead, tbody tr) {
+	background: none;
+}
+
+.spycraft-card .spycraft-group-card__table thead th {
+	border-bottom: 1.5px solid var(--spycraft-ink);
+	font-size: 0.65rem;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.spycraft-card .spycraft-group-card__table tbody tr + tr {
+	border-top: 1px solid var(--spycraft-rule);
 }
 
 .spycraft-group-card .spycraft-group-card__result,
@@ -3830,7 +3976,13 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 }
 
 .spycraft-card .spycraft-tag--good {
-	border-color: var(--color-level-success, #2e7d32);
+	border-color: var(--spycraft-good);
+	color: var(--spycraft-good);
+}
+
+.spycraft-card .spycraft-tag--bad {
+	border-color: var(--spycraft-bad);
+	color: var(--spycraft-bad);
 }
 
 /* The combat tracker isn't inside a .spycraft window. */
