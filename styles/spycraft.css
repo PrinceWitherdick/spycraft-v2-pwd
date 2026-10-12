@@ -5189,6 +5189,11 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	width: 100%;
 }
 
+/* Room for the longest Site's name ("Satellite Network") in its select. */
+.spycraft .spycraft-organization__sites td:first-child {
+	min-width: 10.5rem;
+}
+
 .spycraft .spycraft-organization__picks {
 	margin-top: 0.5rem;
 }
@@ -5211,12 +5216,28 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	font-size: 0.8rem;
 }
 
+.spycraft .spycraft-organization__locked {
+	align-items: center;
+	font-size: 0.85rem;
+}
+
 .spycraft .spycraft-organization__portrait {
 	width: 1.5rem;
 	height: 1.5rem;
 	border: none;
 	vertical-align: middle;
 	object-fit: cover;
+}
+
+/* A member's portrait beside its name, not above it. */
+.spycraft .spycraft-table td.spycraft-organization__member {
+	text-align: left;
+}
+
+.spycraft .spycraft-organization__member > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
 }
 
 .spycraft .spycraft-membership__lines {

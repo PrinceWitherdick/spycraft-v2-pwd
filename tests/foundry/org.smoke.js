@@ -33,6 +33,8 @@ describe("org", () => {
 			expect(assets.querySelectorAll("[name^='system.sites']").length, `${name} Site fields`).toBeGreaterThan(0);
 			expect(assets.querySelectorAll("[name^='system.image']").length, `${name} Image facets`).toBe(5);
 			expect(assets.querySelectorAll("[name^='system.tools']").length, `${name} Tools`).toBe(7);
+			const notes = await openTab(sheet, "notes");
+			expect(notes.querySelector("[name='system.source']")?.value, `${name} source, on the Notes tab`).toBe(system.source);
 			await sheet.close({ animate: false });
 		}
 	}, SLOW);
@@ -46,6 +48,10 @@ describe("org", () => {
 		await click(sheet, "[data-action=addEntry][data-list=goals]");
 		await waitFor(() => organization.system.goals.length === goals + 1, { message: "the new goal" });
 		expect(new Set(organization.system.goals.map((goal) => goal.key)).size, "the new goal is one it lacked").toBe(goals + 1);
+		// A goal past the Rating is muted, and says why.
+		change(sheet.element.querySelector("input[name='system.ratings.goals']"), 1);
+		const muted = await waitFor(() => sheet.element.querySelector(".tab[data-tab=power] tr.spycraft-muted[data-index='1']"), { message: "the muted goal" });
+		expect(muted.dataset.tooltip, "the muted goal's tooltip").toContain(loc("spycraft.organization.ratings.goals"));
 		expectClean(sheet.element, "the organization sheet after edits");
 	}, SLOW);
 
@@ -96,7 +102,10 @@ describe("org", () => {
 	it("the GM grants goal dice once a session, and the member spends them", async () => {
 		const organization = await importFromPack("organizations", "Global Protectorate");
 		const agent = await makeActor("agent", { system: { organization: { id: organization.id, leader: false } } });
-		const sheet = await sheetOn(organization);
+		const sheet = await sheetOn(organization, "members");
+		// The grant sits with the members who hold the dice, not in the header.
+		expect(sheet.element.querySelector(".tab[data-tab=members] [data-action=grantGoalDice]"), "the grant on the Members tab").toBeTruthy();
+		expect(sheet.element.querySelectorAll("[data-action=grantGoalDice]").length, "one grant button").toBe(1);
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the goal dice dialog");
 			fill(element, { member: agent.id });
@@ -116,7 +125,6 @@ describe("org", () => {
 		// The GM moves one of the member's dice into its ordinary pool.
 		const pool = agent.system.actionDice.value;
 		const goal = agent.system.organization.goalDice[0].goal;
-		sheet.changeTab("members", "primary", { force: true });
 		answerDialog((_dialog, element) => {
 			expectClean(element, "the spend dialog");
 			fill(element, { use: `${goal}|release`, count: 1 });

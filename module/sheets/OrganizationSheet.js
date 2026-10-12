@@ -61,6 +61,15 @@ function lists() {
 }
 
 /**
+ * Why an entry past its Rating is muted (p391–396).
+ * @param {string} rating
+ * @returns {string}
+ */
+function inactiveHint(rating) {
+	return t("spycraft.organization.inactiveHint", { rating: t(`spycraft.organization.ratings.${rating}`) });
+}
+
+/**
  * An organization (p391–397): its five Ratings and what each unfolds into,
  * its members and subsidiaries, and the leaders' goal dice. Drop an agent
  * or NPC on the sheet to make it a member.
@@ -91,7 +100,7 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 		power: { template: templatePath("actor/organization/power.hbs"), scrollable: [""] },
 		assets: { template: templatePath("actor/organization/assets.hbs"), scrollable: [""] },
 		members: { template: templatePath("actor/organization/members.hbs"), scrollable: [""] },
-		notes: { template: templatePath("actor/notes.hbs"), scrollable: [""] }
+		notes: { template: templatePath("actor/organization/notes.hbs"), scrollable: [""] }
 	};
 
 	static TABS = {
@@ -112,20 +121,42 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
 		const system = actor.system;
-		const fixed = lists();
-		const parent = organizationById(system.parentId);
 		return Object.assign(context, {
 			actor,
 			system,
-			parentId: system.parentId,
 			isGM: game.user.isGM,
-			...fixed,
+			...lists(),
+			...this.#headerContext(system),
+			...this.#powerContext(system),
+			...this.#assetsContext(system),
+			...this.#membersContext(system),
+			enrichedNotes: await enrichNotes(actor)
+		});
+	}
+
+	/**
+	 * The identity line, totals, Ratings and warnings above the tabs.
+	 * @param {OrganizationModel} system
+	 * @returns {object}
+	 */
+	#headerContext(system) {
+		return {
 			header: {
 				marketValue: money(system.marketValue),
 				pool: system.agencyPool ? t(`spycraft.organization.pools.${system.agencyPool}`) : t("spycraft.organization.pools.none"),
 				warnings: system.warnings.map(({ key, data }) => t(key, data))
 			},
-			ratings: RATINGS.map((key) => ({ key, label: t(`spycraft.organization.ratings.${key}`), value: system.ratings[key] })),
+			ratings: RATINGS.map((key) => ({ key, label: t(`spycraft.organization.ratings.${key}`), value: system.ratings[key] }))
+		};
+	}
+
+	/**
+	 * Goals and History (p391–393).
+	 * @param {OrganizationModel} system
+	 * @returns {object}
+	 */
+	#powerContext(system) {
+		return {
 			goals: system.goals.map((goal, index) => ({
 				...goal,
 				index,
@@ -133,6 +164,7 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				inactive: index >= system.ratings.goals
 			})),
 			goalsLine: t("spycraft.organization.goalsLine", { count: system.goals.length, rating: system.ratings.goals, dice: system.goalDice }),
+			goalsInactive: inactiveHint("goals"),
 			turningPoints: system.turningPoints.map((point, index) => ({
 				...point,
 				index,
@@ -141,6 +173,18 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				inactive: index >= system.ratings.history
 			})),
 			historyLine: t("spycraft.organization.historyLine", { count: system.turningPoints.length, rating: system.ratings.history }),
+			historyInactive: inactiveHint("history")
+		};
+	}
+
+	/**
+	 * Image, Sites and Tools (p394–396).
+	 * @param {OrganizationModel} system
+	 * @returns {object}
+	 */
+	#assetsContext(system) {
+		const { caliberOptions } = lists();
+		return {
 			facets: IMAGE_FACETS.map((facet) => {
 				const level = system.image[facet];
 				return {
@@ -168,6 +212,7 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				inactive: index >= system.ratings.sites
 			})),
 			sitesLine: t("spycraft.organization.sitesLine", { count: system.sites.length, rating: system.ratings.sites }),
+			sitesInactive: inactiveHint("sites"),
 			// Distributed Tools can't go back down (p396); only Calibers from the fixed one up are offered.
 			tools: CATEGORY_LETTERS.map((letter) => {
 				const floor = system.toolsLocked ? system.toolsFixed[letter] : 0;
@@ -175,10 +220,22 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 					key: letter,
 					label: categoryLabel(letter),
 					value: system.tools[letter],
-					options: Object.fromEntries(Object.entries(fixed.caliberOptions).filter(([caliber]) => Number(caliber) >= floor))
+					options: Object.fromEntries(Object.entries(caliberOptions).filter(([caliber]) => Number(caliber) >= floor))
 				};
 			}),
-			toolsLine: t("spycraft.organization.toolsLine", { spent: system.toolsSpent, allowed: system.toolsAllowed }),
+			toolsLine: t("spycraft.organization.toolsLine", { spent: system.toolsSpent, allowed: system.toolsAllowed })
+		};
+	}
+
+	/**
+	 * The members and their goal dice, and where the organization sits among the others.
+	 * @param {OrganizationModel} system
+	 * @returns {object}
+	 */
+	#membersContext(system) {
+		const actor = this.actor;
+		return {
+			goalDiceLabel: t("spycraft.organization.grantDice", { count: system.goalDice }),
 			members: membersOf(actor).sort((a, b) => a.name.localeCompare(b.name)).map((member) => ({
 				id: member.id,
 				name: member.name,
@@ -192,11 +249,8 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 				spendable: member.isOwner && member.system.organization.goalDice.some((entry) => entry.count > 0)
 			})),
 			parentOptions: organizationOptions({ except: actor.id, none: "spycraft.organization.noParent" }),
-			parent: parent ? { id: parent.id, name: parent.name } : null,
-			subsidiaries: subsidiariesOf(actor).map((entry) => ({ id: entry.id, name: entry.name })),
-			goalDiceLabel: t("spycraft.organization.grantDice", { count: system.goalDice }),
-			enrichedNotes: await enrichNotes(actor)
-		});
+			subsidiaries: subsidiariesOf(actor).map((entry) => ({ id: entry.id, name: entry.name }))
+		};
 	}
 
 	/**

@@ -2,12 +2,19 @@
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.membersHeading"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.organization.dropMember"}}</p>
+		{{#if isGM}}
+		{{!-- Once a session the leaders grant one member goal dice (p391); the table shows who holds them. --}}
+		<p class="spycraft-button-row">
+			<button type="button" class="spycraft-button" data-action="grantGoalDice" {{#if system.goalDiceGranted}}disabled{{/if}} data-tooltip="{{localize 'spycraft.organization.grantDiceHint'}}"><i class="fa-solid fa-dice" inert></i> {{goalDiceLabel}}</button>
+			<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.organization.grantedHint'}}"><input type="checkbox" name="system.goalDiceGranted" {{checked system.goalDiceGranted}}> {{localize "spycraft.organization.granted"}}</label>
+		</p>
+		{{/if}}
 		{{#if members.length}}
 		<table class="spycraft-table spycraft-organization__list">
 			<thead>
 				<tr>
 					<th scope="col">{{localize "spycraft.sheet.name"}}</th>
-					<th scope="col"></th>
+					<th scope="col">{{localize "spycraft.organization.memberType"}}</th>
 					<th scope="col">{{localize "spycraft.organization.leader"}}</th>
 					<th scope="col">{{localize "spycraft.organization.goalDiceHeading"}}</th>
 					<th scope="col"></th>
@@ -16,7 +23,7 @@
 			<tbody>
 				{{#each members}}
 				<tr data-actor-id="{{id}}">
-					<td><a data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</a></td>
+					<td class="spycraft-organization__member"><a data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</a></td>
 					<td class="spycraft-muted">{{type}}</td>
 					<td><input type="checkbox" {{checked leader}} {{#unless editable}}disabled{{/unless}} data-action="toggleLeader" aria-label="{{localize 'spycraft.organization.leader'}}"></td>
 					<td>{{goalDice}}</td>
@@ -38,12 +45,8 @@
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.structure"}}</h2>
 		<div class="spycraft-lines">
 			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
-				<select name="system.parent">{{selectOptions parentOptions selected=parentId valueAttr="value" labelAttr="label"}}</select>
+				<select name="system.parent">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
 				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
-			</label>
-			<label class="spycraft-line spycraft-line--wide">
-				<input type="text" name="system.source" value="{{system.source}}" autocomplete="off">
-				<span class="spycraft-line__caption">{{localize "spycraft.organization.source"}}</span>
 			</label>
 		</div>
 		{{#if subsidiaries.length}}

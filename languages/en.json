@@ -6086,6 +6086,8 @@
       "dropMember": "Drop an agent or NPC here to make it a member.",
       "removeMember": "Remove from the organization",
       "noMembers": "No members yet.",
+      "memberType": "Type",
+      "inactiveHint": "Past the {rating} Rating: kept, but it gives nothing.",
       "structure": "Structure",
       "parent": "Answers to",
       "parentHint": "The organization this one is a subsidiary of. Members of a subsidiary benefit from it alone (p396).",

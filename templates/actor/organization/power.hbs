@@ -14,7 +14,7 @@
 			</thead>
 			<tbody>
 				{{#each goals}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.goalsInactive}}"{{/if}}>
 					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}">{{selectOptions @root.goalOptions selected=key}}</select></td>
 					<td>{{activity}}</td>
 					<td><input type="text" name="system.goals.{{index}}.means" value="{{means}}" aria-label="{{localize 'spycraft.organization.means'}}" autocomplete="off"></td>
@@ -46,7 +46,7 @@
 			</thead>
 			<tbody>
 				{{#each turningPoints}}
-				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted"{{/if}}>
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.historyInactive}}"{{/if}}>
 					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}">{{selectOptions @root.turningPointOptions selected=key}}</select></td>
 					<td>
 						{{#if triumphant}}
