@@ -39,16 +39,20 @@ export function expectClean(element, where) {
 }
 
 /**
- * Fail if the element runs past the bottom of the window's content with nothing between them that
- * scrolls. Foundry clips the content, so whatever hangs below can't be reached.
+ * Fail if the element runs past the bottom of the window with nothing between them that scrolls and
+ * itself ends inside the window. A scroller that grows to its content's height never scrolls, and
+ * sheets with a tab rail don't clip their content, so measure against the window itself.
  * @param {HTMLElement} element
  * @param {string} where Named in the failure.
  */
 function expectReachable(element, where) {
 	const content = element.closest(".window-content");
-	if (!content || element.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom + 1) return;
+	const bottom = element.closest(".application")?.getBoundingClientRect().bottom;
+	if (!content || bottom === undefined) return;
+	const fits = (node) => node.getBoundingClientRect().bottom <= bottom + 1;
+	if (fits(element)) return;
 	for (let node = element; node; node = node.parentElement) {
-		if (["auto", "scroll"].includes(getComputedStyle(node).overflowY)) return;
+		if (["auto", "scroll"].includes(getComputedStyle(node).overflowY) && fits(node)) return;
 		if (node === content) break;
 	}
 	expect(null, `${where} runs past the window and doesn't scroll`).toBeTruthy();
