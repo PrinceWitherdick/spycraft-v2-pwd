@@ -27,7 +27,7 @@ import {
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, enrichNotes, healthFormData, interestsFormData, listFormData } from "./actor-sheets.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, listFormData } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { membershipContext } from "./membership-context.js";
 
@@ -151,7 +151,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static PARTS = {
 		header: { template: templatePath("actor/npc/header.hbs") },
-		tabs: { template: "templates/generic/tab-navigation.hbs" },
+		tabs: { template: templatePath("actor/tab-rail.hbs") },
 		build: { template: templatePath("actor/npc/build.hbs"), scrollable: [""] },
 		combat: { template: templatePath("actor/npc/combat.hbs"), scrollable: [""] },
 		skills: { template: templatePath("actor/npc/skills.hbs"), scrollable: [""] },
@@ -664,6 +664,14 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			});
 		}
 		bindConditionSearch(this);
+	}
+
+	/**
+	 * Keep the tab rail in reach.
+	 * @override
+	 */
+	_updatePosition(position) {
+		return clampBesideRail(this, super._updatePosition(position));
 	}
 
 	/** Whether the GM held Shift while choosing a disposition. */

@@ -39,6 +39,25 @@ export function expectClean(element, where) {
 }
 
 /**
+ * Fail if the element runs past the bottom of the window's content with nothing between them that
+ * scrolls. Foundry clips the content, so whatever hangs below can't be reached.
+ * @param {HTMLElement} element
+ * @param {string} where Named in the failure.
+ */
+function expectReachable(element, where) {
+	const content = element.closest(".window-content");
+	if (!content || element.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom + 1) return;
+	for (let node = element; node; node = node.parentElement) {
+		if (["auto", "scroll"].includes(getComputedStyle(node).overflowY)) return;
+		if (node === content) break;
+	}
+	expect(null, `${where} runs past the window and doesn't scroll`).toBeTruthy();
+}
+
+// Short enough that every tab overflows, so each must scroll.
+const SHORT_WINDOW = 360;
+
+/**
  * Render a document's sheet, visit every tab, and check each one.
  * @param {foundry.abstract.Document} document
  * @returns {Promise<object>} The sheet, still open.
@@ -46,8 +65,13 @@ export function expectClean(element, where) {
 export async function checkSheet(document) {
 	const sheet = await renderSheet(document);
 	const label = `${document.documentName} ${document.type} "${document.name}"`;
+	const height = sheet.position.height;
+	sheet.setPosition({ height: SHORT_WINDOW });
 	const tabs = sheet.constructor.TABS?.primary?.tabs ?? [];
-	if (!tabs.length) expectClean(sheet.element, label);
+	if (!tabs.length) {
+		expectClean(sheet.element, label);
+		for (const child of sheet.element.querySelector(".window-content")?.children ?? []) expectReachable(child, label);
+	}
 	for (const { id } of tabs) {
 		sheet.changeTab(id, "primary", { force: true });
 		// The tab nav's links carry the same data-group and data-tab, so look only at panels.
@@ -55,7 +79,9 @@ export async function checkSheet(document) {
 			.find((element) => !element.closest("nav") && element.tagName !== "A"), { message: `${label}'s ${id} tab` });
 		expect(panel.childElementCount, `${label}'s ${id} tab is empty`).toBeGreaterThan(0);
 		expectClean(panel, `${label}'s ${id} tab`);
+		expectReachable(panel, `${label}'s ${id} tab`);
 	}
+	sheet.setPosition({ height });
 	// The header and anything outside the tabs.
 	const header = sheet.element.querySelector(".window-content > header, .window-content > .sheet-header, [data-application-part=header]");
 	if (header) expectClean(header, `${label}'s header`);

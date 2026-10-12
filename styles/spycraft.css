@@ -3760,6 +3760,67 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	align-items: center;
 }
 
+/* The NPC and organization sheets' tab rails hang off their right edge, as the agent sheet's does, so the window mustn't clip them. */
+.spycraft-npc.application,
+.spycraft-organization.application {
+	overflow: visible;
+}
+
+.spycraft-npc .window-content,
+.spycraft-organization .window-content {
+	position: relative;
+	overflow: visible;
+}
+
+/*
+ * Foundry clips a window's content, so the open tab scrolls inside it under a
+ * header and tabs that stay put, its sections spaced as on the agent sheet.
+ */
+.spycraft-npc .spycraft-tab.active,
+.spycraft-organization .spycraft-tab.active {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0.75rem 0.25rem 0.5rem 0;
+}
+
+/* The vehicle sheet's one page scrolls the same way. */
+.spycraft-vehicle .window-content > .spycraft-page {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+/* Membership, Structure and Headquarters: each caption above its field, like the sheet's other labels. */
+:is(.spycraft-npc, .spycraft-organization) .spycraft-lines {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.5rem 0.9rem;
+}
+
+:is(.spycraft-npc, .spycraft-organization) .spycraft-line {
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.1rem;
+	min-width: 0;
+}
+
+:is(.spycraft-npc, .spycraft-organization) .spycraft-line--wide {
+	grid-column: span 2;
+}
+
+:is(.spycraft-npc, .spycraft-organization) .spycraft-line > input[type="checkbox"] {
+	align-self: flex-start;
+}
+
+:is(.spycraft-npc, .spycraft-organization) .spycraft-line__caption {
+	font-size: 0.8rem;
+}
+
 .spycraft-npc .spycraft-header__stats,
 .spycraft-vehicle .spycraft-header__stats {
 	display: flex;

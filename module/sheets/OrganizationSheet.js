@@ -15,7 +15,7 @@ import {
 } from "../rules/organizations.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { enrichNotes, listFormData } from "./actor-sheets.js";
+import { clampBesideRail, enrichNotes, listFormData } from "./actor-sheets.js";
 import { categoryLabel } from "./gear-labels.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -87,7 +87,7 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
 	static PARTS = {
 		header: { template: templatePath("actor/organization/header.hbs") },
-		tabs: { template: "templates/generic/tab-navigation.hbs" },
+		tabs: { template: templatePath("actor/tab-rail.hbs") },
 		power: { template: templatePath("actor/organization/power.hbs"), scrollable: [""] },
 		assets: { template: templatePath("actor/organization/assets.hbs"), scrollable: [""] },
 		members: { template: templatePath("actor/organization/members.hbs"), scrollable: [""] },
@@ -298,5 +298,13 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 
 	static async #onUnlockTools() {
 		await unlockTools(this.actor);
+	}
+
+	/**
+	 * Keep the tab rail in reach.
+	 * @override
+	 */
+	_updatePosition(position) {
+		return clampBesideRail(this, super._updatePosition(position));
 	}
 }
