@@ -57,7 +57,7 @@ import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
-import { registerActor } from "./module/documents/actor.js";
+import { defaultTokenRotation, registerActor } from "./module/documents/actor.js";
 import { registerCombat } from "./module/documents/combat.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
 import { deriveAgent } from "./module/rules/agent.js";
@@ -319,6 +319,9 @@ Hooks.once("init", () => {
 		openRulebookSetup: () => RulebookSetup.open()
 	};
 });
+
+// Tokens don't turn to face the way they move unless the GC turns it on (module/documents/actor.js).
+Hooks.once("setup", () => defaultTokenRotation());
 
 // The GC's hotbar macros: the GC Toolkit in slot 1, Request a Roll in slot 2 and Import Book in slot 0. The
 // macros can be made together, but their slots are filled one after another, since each writes the whole hotbar.

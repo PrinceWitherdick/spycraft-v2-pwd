@@ -1,4 +1,4 @@
-import { AGENT_IMAGE } from "../../module/documents/actor.js";
+import { AGENT_IMAGE, NPC_IMAGE } from "../../module/documents/actor.js";
 import { describe, expect, it, makeActor, waitFor } from "./harness.js";
 import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
@@ -33,12 +33,25 @@ describe("documents", () => {
 		});
 	}
 
-	it("a new agent starts with the spy portrait and token; an NPC keeps core's", async () => {
+	it("a new agent starts with the spy portrait and token, an NPC with the blank face, a vehicle with core's", async () => {
 		const agent = await makeActor("agent");
 		expect(agent.img).toBe(AGENT_IMAGE);
 		expect(agent.prototypeToken.texture.src).toBe(AGENT_IMAGE);
 		const npc = await makeActor("npc");
-		expect(npc.img).toBe(CONST.DEFAULT_TOKEN);
+		expect(npc.img).toBe(NPC_IMAGE);
+		expect(npc.prototypeToken.texture.src).toBe(NPC_IMAGE);
+		const vehicle = await makeActor("vehicle");
+		expect(vehicle.img).toBe(CONST.DEFAULT_TOKEN);
+	});
+
+	it("new actors' tokens show their name on hover, and tokens don't turn to face their path", async () => {
+		for (const type of ACTOR_TYPES) {
+			const actor = await makeActor(type);
+			expect(actor.prototypeToken.displayName, type).toBe(CONST.TOKEN_DISPLAY_MODES.HOVER);
+		}
+		const owner = await makeActor("npc", { prototypeToken: { displayName: CONST.TOKEN_DISPLAY_MODES.OWNER } });
+		expect(owner.prototypeToken.displayName, "a chosen mode is kept").toBe(CONST.TOKEN_DISPLAY_MODES.OWNER);
+		expect(game.settings.settings.get("core.tokenAutoRotate").default).toBe(false);
 	});
 
 	it("the agent sheet saves a typed name", async () => {

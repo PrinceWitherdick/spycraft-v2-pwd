@@ -113,6 +113,7 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Servant of a Minor Power",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
 		"height": 1

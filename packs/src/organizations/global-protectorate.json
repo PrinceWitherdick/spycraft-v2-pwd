@@ -156,6 +156,7 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Global Protectorate",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
 		"height": 1

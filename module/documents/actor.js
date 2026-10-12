@@ -4,9 +4,15 @@ import { SYSTEM_PATH } from "../system-id.js";
 /** A new agent's portrait and token until the player picks their own: a figure in a hat, dark glasses and a raincoat. */
 export const AGENT_IMAGE = `${SYSTEM_PATH}/assets/icons/actors/agent.svg`;
 
+/** A new NPC's portrait and token until the GC picks one: a face no one can make out. */
+export const NPC_IMAGE = `${SYSTEM_PATH}/assets/icons/actors/npc.svg`;
+
+/** The default picture for each actor type that has its own. */
+const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
+
 /**
- * The system's actors. Agents start with the spy rather than the mystery man:
- * core asks for the default artwork when an actor is made without a picture,
+ * The system's actors. Agents start with the spy and NPCs with a blank face rather than the
+ * mystery man: core asks for the default artwork when an actor is made without a picture,
  * for its prototype token, and for the file picker's reset. And Create Actor
  * offers the GC Toolkit only as offersGmToolkit says.
  */
@@ -20,12 +26,37 @@ export class SpycraftActor extends foundry.documents.Actor {
 	/** @override */
 	static getDefaultArtwork(actorData) {
 		const artwork = super.getDefaultArtwork(actorData);
-		if (actorData?.type !== "agent") return artwork;
-		return { ...artwork, img: AGENT_IMAGE, texture: { ...artwork.texture, src: AGENT_IMAGE } };
+		const img = DEFAULT_IMAGES[actorData?.type];
+		if (!img) return artwork;
+		return { ...artwork, img, texture: { ...artwork.texture, src: img } };
+	}
+
+	/**
+	 * A new actor's tokens show its name on hover unless the data chose otherwise. Core's Token
+	 * Defaults setting still wins, since core lays it over the prototype token whenever it loads.
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		if (data.prototypeToken?.displayName === undefined) {
+			this.prototypeToken.updateSource({ displayName: CONST.TOKEN_DISPLAY_MODES.HOVER });
+		}
 	}
 }
 
 /** Called during init. */
 export function registerActor() {
 	CONFIG.Actor.documentClass = SpycraftActor;
+}
+
+/**
+ * Tokens keep the way they face when moved: core turns a dragged token to face its path unless
+ * Automatic Token Rotation is off, and that's on by default. A world where the GC saved the
+ * setting keeps their choice. Called at setup, after core registers its settings.
+ */
+export function defaultTokenRotation() {
+	const setting = game.settings.settings.get("core.tokenAutoRotate");
+	if (!setting) return;
+	setting.default = false;
+	if (setting.type instanceof foundry.data.fields.DataField) setting.type.initial = false;
 }
