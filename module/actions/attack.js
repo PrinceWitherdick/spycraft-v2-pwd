@@ -81,7 +81,7 @@ import { activeCampaign, cqbRangeOf } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
 import { rangeBand } from "../rules/campaign-qualities.js";
 import { stackModifiers } from "../rules/modifiers.js";
-import { chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
+import { askText, chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock } from "../rules/conditions.js";
 import { addStatus, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
@@ -1531,13 +1531,7 @@ async function rollDamage(message, state) {
 	const coverCard = coverHit ? { total: totalCover(cover) } : null;
 	let formula = attack.damage.formula;
 	if (!formula) {
-		const form = await foundry.applications.api.DialogV2.input({
-			window: { title: t("spycraft.attack.damageFormula") },
-			content: `<div class="form-group"><label>${t("spycraft.attack.damageFormula")}</label>`
-				+ `<div class="form-fields"><input type="text" name="formula" autofocus></div></div>`,
-			rejectClose: false
-		});
-		formula = form?.formula?.trim();
+		formula = await askText({ title: t("spycraft.attack.damageFormula") });
 		if (!formula || !Roll.validate(formula)) return;
 	}
 	// The critical's effect counts the dice past its price, not a henchman's or a vehicle's surcharge; a laser's

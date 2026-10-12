@@ -218,6 +218,28 @@ export async function askNumber({ title, label = title, hint = "", value = "", m
 }
 
 /**
+ * Ask for a line of text.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} [input.label]   The input's label, the title by default.
+ * @param {string} [input.icon]    The window's.
+ * @param {{label: string, icon?: string}} [input.ok]
+ * @param {string[]} [input.classes] The window's, such as a sheet's dialog classes (module/sheets/actor-sheets.js).
+ * @returns {Promise<string>} The text trimmed; empty if closed.
+ */
+export async function askText({ title, label = title, icon, ok, classes }) {
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title, ...(icon ? { icon } : {}) },
+		...(classes ? { classes } : {}),
+		content: `<div class="form-group"><label>${label}</label>`
+			+ `<div class="form-fields"><input type="text" name="text" autofocus autocomplete="off"></div></div>`,
+		...(ok ? { ok } : {}),
+		rejectClose: false
+	});
+	return String(form?.text ?? "").trim();
+}
+
+/**
  * Ask for one of several options from a drop-down.
  * @param {object} input
  * @param {string} input.title
