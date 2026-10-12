@@ -12,7 +12,8 @@ import {
 	movementBlock,
 	repeatResistBonus,
 	roundConditionFluid,
-	shakenLevel
+	shakenLevel,
+	unfocused
 } from "../../module/rules/conditions.js";
 
 describe("CONDITIONS", () => {
@@ -191,6 +192,9 @@ describe("repeats and movement", () => {
 		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 30, movedFeet: 30, speed })).toBe(null);
 		expect(movementBlock(conditionModifiers(["fatigued"]), { feet: 35, movedFeet: 30, speed })).toBe("noRun");
 		expect(movementBlock(conditionModifiers([]), { feet: 120, movedFeet: 0, speed })).toBe(null);
+		// Holding someone in a grapple, the only action is the grapple check (p359).
+		expect(movementBlock(conditionModifiers([]), { feet: 5, movedFeet: 0, speed, grappling: true })).toBe("grappling");
+		expect(movementBlock(conditionModifiers(["held"]), { feet: 5, movedFeet: 0, speed, grappling: true })).toBe("immobile");
 	});
 
 	it("knows which statuses aren't conditions, for Regroup and Refresh (p361)", () => {
@@ -253,5 +257,29 @@ describe("costsInitiative", () => {
 	it("shows dead and destroyed over the whole token", () => {
 		expect(CONDITIONS.dead.overlay).toBe(true);
 		expect(CONDITIONS.destroyed.overlay).toBe(true);
+	});
+});
+
+describe("fixated (p343)", () => {
+	it("is blinded and deafened to all but its focus, still walking at full Speed", () => {
+		const own = conditionModifiers(["fixated"]);
+		const toward = unfocused(own);
+		expect(toward.tags).toEqual({ VIS: -8, HER: -8 });
+		expect(toward.caps).toEqual({ VIS: -20, HER: -10 });
+		expect(toward.aimedCaps).toEqual({ LNG: -20 });
+		expect(toward.attackers.all).toBe(2);
+		expect(toward.vulnerable).toBe(true);
+		expect(toward.speedHalf).toBe(false);
+		// The +8 Defense their targets gain is sightDefense's to count.
+		expect(toward.targetDefense).toBe(0);
+		expect(toward.active).toEqual(own.active);
+	});
+
+	it("changes nothing for one not fixated, or already blinded and deafened", () => {
+		const plain = conditionModifiers(["prone"]);
+		expect(unfocused(plain)).toBe(plain);
+		const both = conditionModifiers(["fixated", "blinded", "deafened"]);
+		expect(unfocused(both)).toBe(both);
+		expect(unfocused(null)).toBe(null);
 	});
 });

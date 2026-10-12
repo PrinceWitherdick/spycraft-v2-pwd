@@ -1,5 +1,6 @@
+import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { CONDITIONS, expandConditions, gainCondition } from "../rules/conditions.js";
+import { CONDITIONS, expandConditions, gainCondition, unfocused } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 
 /**
@@ -196,6 +197,20 @@ export function statusFocus(actor, id, key) {
 }
 
 /**
+ * A character's conditions toward someone else (p343): a fixated character is blinded and deafened to all but their
+ * focus, and to everyone when the status names none.
+ * @param {Actor|null} actor
+ * @param {Actor|null} other The one the roll or attack concerns; null for no one in particular.
+ * @returns {import("../rules/conditions.js").ConditionModifiers|null}
+ */
+export function effectsToward(actor, other) {
+	const mods = actor?.system?.conditionEffects ?? null;
+	if (!mods?.active?.includes("fixated")) return mods;
+	const source = statusFocus(actor, "fixated", "source");
+	return source && other?.uuid === source ? mods : unfocused(mods);
+}
+
+/**
  * Whether a hidden character is hidden from someone (p344): from everyone unless the status names whom.
  * @param {Actor} hidden
  * @param {Actor} viewer
@@ -205,6 +220,42 @@ export function hiddenFrom(hidden, viewer) {
 	if (!hidden?.statuses?.has("hidden")) return false;
 	const from = statusFocus(hidden, "hidden", "from");
 	return !Array.isArray(from) || !from.length || from.includes(viewer?.uuid);
+}
+
+/** Statuses that name whom they're about: a fixated character's focus (p343), and those a hidden one hides from (p344). */
+export const FOCUSED_STATUSES = Object.freeze(["hidden", "fixated"]);
+
+/**
+ * Ask whom a hidden or fixated status is about as it's switched on, from the other tokens on the scene, starting with
+ * the user's targets: those a hidden character hides from (none ticked means everyone), or what a fixated one can't
+ * look away from (none known blinds them to everyone).
+ * @param {Actor} actor
+ * @param {string} id One of FOCUSED_STATUSES.
+ * @returns {Promise<object|null|undefined>} The status's flags, null when it names no one, undefined if closed.
+ */
+export async function askStatusFocus(actor, id) {
+	const others = (canvas.scene?.tokens ?? []).filter((token) => token.actor && token.actor !== actor);
+	if (!others.length) return null;
+	const targeted = new Set([...game.user.targets].map((token) => token.document.id));
+	const name = actor.token?.name ?? actor.name;
+	const { chooseMany, chooseOption } = await import("./check.js");
+	if (id === "hidden") {
+		const picked = await chooseMany({
+			title: t("spycraft.conditions.focus.hiddenTitle", { name }), icon: "fa-solid fa-user-secret", hint: t("spycraft.conditions.focus.hiddenHint"),
+			entries: others.map((token) => ({ id: token.id, label: token.name, checked: targeted.has(token.id) })), ok: t("spycraft.conditions.focus.ok")
+		});
+		if (!picked) return undefined;
+		const from = others.filter((token) => picked.has(token.id)).map((token) => token.actor.uuid);
+		return from.length ? { from } : null;
+	}
+	const ordered = [...others.filter((token) => targeted.has(token.id)), ...others.filter((token) => !targeted.has(token.id))];
+	const choice = await chooseOption({
+		title: t("spycraft.conditions.focus.fixatedTitle", { name }), hint: t("spycraft.conditions.focus.fixatedHint"),
+		options: [...ordered.map((token) => ({ value: token.id, label: token.name })), { value: "", label: t("spycraft.conditions.focus.unknownSource") }]
+	});
+	if (choice === null) return undefined;
+	const token = others.find((entry) => entry.id === choice);
+	return token ? { source: token.actor.uuid } : null;
 }
 
 /**

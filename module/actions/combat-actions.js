@@ -34,6 +34,7 @@ import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode } from "./ini
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
 import { squareOccupied } from "./suppression.js";
+import { FORCED_MOVE } from "./token-moves.js";
 
 /**
  * The combat round's actions in play (p325, p354–363): what a character may
@@ -853,7 +854,7 @@ export async function driftDrunks(combat) {
 		const y = token.y + step.dy * size;
 		// Every square the token would cover, so a bigger token doesn't stagger into anyone either.
 		if (token.getOccupiedGridSpaceOffsets({ x, y }).some((space) => squareOccupied(space, { except: token }))) continue;
-		await token.update({ x, y }, { spycraftDrift: true });
+		await token.update({ x, y }, { [FORCED_MOVE]: "drift" });
 	}
 }
 

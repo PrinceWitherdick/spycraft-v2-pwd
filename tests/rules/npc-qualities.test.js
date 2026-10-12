@@ -9,6 +9,7 @@ import {
 	naturalAttack,
 	qualityEffects,
 	qualityRestriction,
+	canOpenDoors,
 	qualityXp
 } from "../../module/rules/npc-qualities.js";
 
@@ -80,5 +81,14 @@ describe("Table 7.12 (p451)", () => {
 		expect(naturalAttack("gore", 1).qualities).toBe("BLD");
 		expect(naturalAttack("tail", 5).damage).toBe("2d6 subdual");
 		expect(naturalAttack("wing", 1)).toBeNull();
+	});
+});
+
+describe("open doors (p450)", () => {
+	it("lets anyone but an untrained animal open a door", () => {
+		expect(canOpenDoors({ category: "standard", traits: [] })).toBe(true);
+		expect(canOpenDoors({ category: "animal", traits: [] })).toBe(false);
+		expect(canOpenDoors({ category: "animal", traits: ["openDoors"] })).toBe(true);
+		expect(canOpenDoors({ attributes: {} })).toBe(true);
 	});
 });

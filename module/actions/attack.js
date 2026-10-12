@@ -44,6 +44,7 @@ import {
 	rangePenalty,
 	recoilPenalty,
 	shotsUsed,
+	exposedDex,
 	sightDefense,
 	strafeHits,
 	strengthToDamage,
@@ -84,7 +85,7 @@ import { stackModifiers } from "../rules/modifiers.js";
 import { askText, chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock } from "../rules/conditions.js";
-import { addStatus, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { addStatus, effectsToward, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
@@ -339,11 +340,14 @@ export function defenseRulesFor(target, { weapon, band, action, trick }) {
  */
 export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules }) {
 	const theirs = target.system.conditionEffects ?? null;
-	const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(target, attacker).dodge;
+	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
+	const exposed = !theirs?.vulnerable && Boolean(effectsToward(target, attacker)?.vulnerable);
+	const extraDodge = theirs?.vulnerable || exposed ? 0 : anticipatedBy(target, attacker).dodge;
 	return defenseAgainst(target, {
-		attacker, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
+		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
 		halveSize: Boolean(effects.halveSizeDefense), extraDodge
 	})
+		+ (exposed ? exposedDex(target.system.defense) : 0)
 		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
 		// The light the target stands in (Table 5.14, module/actions/map-reading.js).
 		+ lightDefense(attacker, actorToken(target))
@@ -635,7 +639,8 @@ export function attackOptions(actor, {
 		brace,
 		flanking: flanks,
 		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
-		target: targetAttackBonus(target?.system.conditionEffects?.attackers, { adjacent, ranged }),
+		// A fixated target is blinded and deafened to all but their focus, so other attackers gain +2 (p343).
+		target: targetAttackBonus(target ? effectsToward(target, actor)?.attackers : null, { adjacent, ranged }),
 		// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
 		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
 		conditions: attackConditionPenalty(actor.system.conditionEffects ?? {}, { ranged, attribute, kind, underwater: standing.underwater }),

@@ -17,6 +17,11 @@
 			<label data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}} <select name="system.tier" data-dtype="Number">{{selectOptions tierOptions selected=system.tier localize=true}}</select></label>
 			{{#if hasCommander}}
 			<label data-tooltip="{{localize 'spycraft.npc.commanderHint'}}"><input type="checkbox" name="system.commander" {{checked system.commander}}> {{localize "spycraft.npc.commander"}}</label>
+			{{#if system.commander}}
+			<label data-tooltip="{{localize 'spycraft.npc.squadHint'}}">{{localize "spycraft.npc.squad"}}
+				<select name="system.squad"><option value="">{{localize "spycraft.npc.ownSquad"}}</option>{{selectOptions squadOptions selected=system.squad}}</select>
+			</label>
+			{{/if}}
 			{{/if}}
 		</div>
 	</section>

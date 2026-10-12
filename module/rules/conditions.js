@@ -256,6 +256,39 @@ export function conditionModifiers(statuses) {
 	return total;
 }
 
+/** What a fixated character is to all but the source of their fixation (p343). */
+export const FIXATED_SENSES = Object.freeze(["blinded", "deafened"]);
+
+/**
+ * A fixated character's conditions toward anything but their focus (p343):
+ * blinded and deafened as well. That brings their Vision and Hearing
+ * penalties and caps, deafened's lower cap on Language checks aimed at them,
+ * attackers' +2, and being vulnerable. It leaves out the +8 Defense their
+ * targets gain, which sightDefense counts per target, and blinded's halved
+ * Speed, since they may still walk toward their focus.
+ * @param {ConditionModifiers|null} mods
+ * @returns {ConditionModifiers|null} The same mods when the character isn't fixated.
+ */
+export function unfocused(mods) {
+	if (!mods?.active?.includes("fixated")) return mods;
+	const missing = FIXATED_SENSES.filter((id) => !mods.active.includes(id));
+	if (!missing.length) return mods;
+	const borrowed = conditionModifiers(missing);
+	const add = (own, more) => {
+		const sum = { ...own };
+		for (const [key, value] of Object.entries(more)) sum[key] = (sum[key] ?? 0) + value;
+		return sum;
+	};
+	return {
+		...mods,
+		tags: add(mods.tags, borrowed.tags),
+		caps: add(mods.caps, borrowed.caps),
+		aimedCaps: add(mods.aimedCaps, borrowed.aimedCaps),
+		attackers: add(mods.attackers, borrowed.attackers),
+		vulnerable: mods.vulnerable || borrowed.vulnerable
+	};
+}
+
 /**
  * Underwater (p351): the penalty with attack checks, Reflex saves and skill checks (but Athletics/Swim) for 4 or
  * fewer Athletics ranks, or for 5 or more; melee attacks' error range +2 and half their Strength damage (rounded
@@ -334,11 +367,13 @@ export function repeatResistBonus(statuses, resists = []) {
  * @param {number} input.movedFeet  Already moved this round.
  * @param {number} input.speed      The character's Speed.
  * @param {number} [input.step=5]
- * @returns {"immobile"|"crawl"|"noRun"|null} Why the move isn't allowed, or null.
+ * @param {boolean} [input.grappling=false] In a grapple, whose only action is the grapple check (p359).
+ * @returns {"immobile"|"grappling"|"crawl"|"noRun"|null} Why the move isn't allowed, or null.
  */
-export function movementBlock(mods, { feet, movedFeet, speed, step = 5 }) {
+export function movementBlock(mods, { feet, movedFeet, speed, step = 5, grappling = false }) {
 	if (!mods || !(feet > 0)) return null;
 	if (mods.immobile) return "immobile";
+	if (grappling) return "grappling";
 	if (mods.crawl && movedFeet + feet > step) return "crawl";
 	if (mods.noRun && speed > 0 && movedFeet + feet > speed * 2) return "noRun";
 	return null;

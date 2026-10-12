@@ -50,6 +50,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			}),
 			// This member leads its squad, with the commander quality (p449).
 			commander: new fields.BooleanField({ initial: false }),
+			// The squad a commander leads, by actor id; empty when the commander is one of the squad's own tokens.
+			squad: textField(),
 			grades: new fields.SchemaField(Object.fromEntries(NPC_GRADES.map((key) => [
 				key, key === "wealth" ? gradeField({ initial: 0, min: 0 }) : gradeField()
 			]))),

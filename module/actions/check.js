@@ -25,6 +25,7 @@ import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
 import { lightCheck } from "./map-reading.js";
+import { effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 
@@ -434,8 +435,10 @@ function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
  * @returns {{noTake: boolean, blocked: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
 function conditionChoices(actor, row, attribute, aimedAt = null) {
-	const effect = checkConditions(actor.system.conditionEffects, {
-		attribute, tags: row?.tags ?? [], aimedAt: aimedAt && aimedAt !== actor ? aimedAt.system.conditionEffects ?? null : null
+	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
+	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
+	const effect = checkConditions(effectsToward(actor, other), {
+		attribute, tags: row?.tags ?? [], aimedAt: other ? effectsToward(other, actor) : null
 	});
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);

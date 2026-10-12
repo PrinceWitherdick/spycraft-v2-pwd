@@ -438,8 +438,9 @@ with it. It reopens after a reload like the other windows.
 - `combat.js`: cover, Size, range, recoil, Table 5.15's actions, `assembleAttack`, burst and
   Autofire hits, Table 5.4's critical misses and what a critical hit does to each kind of target,
   and Table 4.79's hang time.
-- `grapple.js`, `stand-off.js`, `suppression.js`: grapple checks and benefits, the stand off's
-  save, stress and cracking, and the square Suppressive Fire covers.
+- `grapple.js`, `stand-off.js`, `suppression.js`: grapple checks and benefits, multiple grapplers
+  and the squares those leaving a grapple go to, the stand off's save, stress and cracking, and
+  the square Suppressive Fire covers.
 - `npc.js`: an NPC's numbers from its grades and qualities (see "NPCs (M6)" below).
 - `bleeding.js`: what bleeding costs as a round ends (p342), and when movement counts as a move
   action rather than the bonus 5-ft. step (p328).
@@ -613,6 +614,37 @@ The actions:
   Sprawl, Throw, Use Weapon) post damage cards; the rest are reported. Who holds whom is an actor
   flag, and taking the held status off ends the hold. The dialog reminds a grappler that grapple
   checks are all they may take.
+- **Grapples on the map (M24, p359–360)**, while the `mapReadingGrapples` setting is on and the scene
+  has square grid. The system moves tokens itself (`module/actions/token-moves.js` `placeTokens`).
+  Those moves carry the `spycraftForced` option, so they're never charged as the character's
+  movement, and a drunk's stagger uses the same option.
+  - Starting a grapple steps the winners into the target's square, onto the square of its footprint
+    nearest each of them. A loser stays where they are, which counts as being pushed back.
+  - **Escape Hold** ends every hold on the escaper. The GC clicks where they move to: 5 ft. or more
+    away, within Speed. Escape or a right-click puts them in the first free square instead. Once no
+    one is held, everyone but the leader of the hold leaves the square in Initiative order
+    (`exitSquares`). Anyone left over waits for the GC to move them.
+  - **Move** takes the winner and those they hold in their square to a square the GC clicks: 5 ft.
+    away, or within Speed when every opponent is pinned (`moveReach`).
+  - **Throw** puts the thrown character in an empty adjacent square the GC clicks, or the first one free.
+  - **Grapple Second Opponent** posts a new grapple against an opponent the GC picks, from those beside
+    the winner.
+  - **Cooperative grapples.** A grapple card that's starting has a Join button for a controlled token that
+    isn't in it yet (`joinBlock`). The joiner needs:
+    - the target adjacent and at most 1 Size category bigger;
+    - the same Initiative Count as the grappler, or one Joint Action with them (the GC is exempt);
+    - no one else held already;
+    - room under the target's grappler limit, where the smallest grappler sets it (`grapplerLimit`).
+
+    Joining costs a full action. Once the side's roller has rolled, each joiner rolls Help from the card
+    against the roller's result − 10, at least 15 (the contest kind's `cooperative`). Their synergy goes
+    on the roller's card, and a helper's critical failure loses the check.
+  - **Joining a hold in progress.** Grappling a target someone else holds asks whether to join the hold
+    or grapple the target alone. Joining runs on the GC's client (`spycraft.grappleJoin`): the joiner
+    holds the target and steps in, with no check. Every later check in that grapple puts all the
+    target's holders on one side.
+  - Players can't move a token while its character holds someone. Those in a grapple don't stop
+    others moving beside them.
 - **Stand off** (p361–362, `module/rules/stand-off.js`, `module/actions/stand-off.js`). Before an
   attack check against a special character from within CQB Range (or melee), their player (or the
   GC) is asked whether to spend 1 action die and 5 Initiative on a Reflex save against 10 + the
@@ -940,8 +972,10 @@ and each only starts things off: the dialogs stay editable.
 - *Terrain* (p208–209): a Region's or the scene's sheet has a Terrain select (a flag); rolls read the first Region
   there that names one, else the scene's, for the `terrain` condition.
 - *Special surfaces* (Table 5.3, p327): a Region's sheet has a Surface select (a flag, `SURFACES` in
-  `module/rules/movement.js`). On a square grid, a token's move walks the squares it enters (`moveSurfaces`, the
-  costliest surface under its whole footprint for one larger than a square), and each one on a surface costs that surface's Speed per 5 ft. (`surfaceCost`). The extra feet go into `travelled`, so
+  `module/rules/movement.js`). A scene's sheet has one too (M24), for everywhere no Region names a surface; a Region
+  may name plain ground to clear it. On a square grid, a token's move walks the squares it enters (`moveSurfaces`, the
+  costliest surface under its whole footprint for one larger than a square), and each one on a surface costs that
+  surface's Speed per 5 ft. (`surfaceCost`), a diagonal step its 5/10 rule share. The extra feet go into `travelled`, so
   they count toward a Standard Move, a Run's reach and a stance's limit, and a 5-ft. step into mud is a Standard Move.
   Each move a surface slows costs Table 5.2's −2 (p326), filed under the `surfaces` source, up to one for each
   movement action the round takes (`terrainPenalties`, the combatant's `slowedMoves`), counted again on every move, as
@@ -997,20 +1031,34 @@ by bonus. The GC always sees everything. Targets the user can't see are left out
   below a character is the GC's. Self-guided weapons' infrared, radar and sonar signatures are the target's Defense,
   and their freedom from vision penalties is the player's to apply.
 - **Combat rounds:**
-  - Terrain's −2 comes from the special surfaces Regions name (see "Special surfaces" above). A surface's cost is
-    per square entered, whether straight or diagonal, and climbing a ladder or stairs as diagonal movement, and
-    the checks surfaces call for, are the GC's. Ground with no Region still takes the −2 by hand.
+  - **Diagonals:** the system's grid counts them by the 5/10 rule (`system.json`'s `grid.diagonals`,
+    ALTERNATING_1, p327), each token move starting the count afresh as one move action would.
+    - A world that saved its own diagonal rule keeps it.
+    - Foundry counts a step that rises in elevation as it moves a square as a diagonal, which covers going up stairs.
+      Climbing a ladder straight up isn't counted as one, and the checks surfaces call for stay the GC's.
+  - Terrain's −2 comes from the special surfaces Regions or the scene name (see "Special surfaces" above).
   - Whether a terrified character can flee is read from conditions that hold them in place, and from the map
     when the GC lets it (M22).
-  - Fixated knows its source only when a captivating NPC brought it; otherwise it blinds the
-    character to everyone. Deafened to all but the source isn't applied (only blinded is).
-  - Hidden names whom it hides from only through `hideFrom`; the token HUD's hidden hides from
-    everyone.
+  - **Fixated** (M24, p343): the character is blinded and deafened toward everyone but their source
+    (`unfocused`, `effectsToward` in `module/actions/conditions.js`).
+    - Other attackers gain +2, and the character is vulnerable to them (`exposedDex` and no dodge).
+    - Their Vision and Hearing checks take blinded's and deafened's penalties and caps unless aimed at the source,
+      and Language checks aimed at them by anyone else take −20 to the cap.
+    - Their targets other than the source gain +8 Defense (`sightDefense`).
+    - Blinded's halved Speed doesn't apply.
+    - The source comes from a captivating NPC (p448), or from the dialog the token HUD opens when fixated is
+      switched on. Without one, the character is blinded and deafened to everyone.
+  - **Hidden** (M24, p344): switching it on from the token HUD asks whom it hides from, starting with the
+    user's targets, and no one ticked means everyone (`askStatusFocus`, `SpycraftActor.toggleStatusEffect`).
+    Only those it hides from treat the character as unable to stop them moving beside them or to take their
+    square.
   - A Joint Action's "any order" is the order the tracker gives.
 - The fires the system keeps pierce armor as burning gasoline (AP 12).
-- Grapples don't move tokens (stepping in, being pushed back, escaping, Move) and report
-  Manipulate Gear and Move. Multiple grapplers each make their own grapple; cooperative grapple checks
-  are made by hand.
+- Grapples move tokens (M24), but some of it stays with the GC:
+  - characters left waiting in a grapple's square once its neighbours fill;
+  - the defending side's helpers before a grapple starts;
+  - a participant who "helps another escape";
+  - Manipulate Gear, which is still only reported.
 - Underwater's bends, euphoria and pressure damage depend on depth and time below, which the system
   doesn't track; they're the GC's.
 - The adjacency stop and a Run's reach are checked only for players' moves on square grids; the GC
@@ -1196,17 +1244,33 @@ from the formula, the difference (up to ±10) is their GC's adjustment.
   action included (p448).
 
 **Known simplifications:**
-- Qualities with no rule the system can follow stay reminders on the Combat tab: aquatic, burrow,
-  class ability, extended training, flight's turning and subdual, low-light vision (the system has
-  no dawn or dusk penalties) and open doors. Mount isn't a command: it's the rider box. Fast
-  healing's reminder stays too, but Rest doubles its healing.
-- An NPC group and its commander are linked only by the GC ticking both in the Group Check window: nothing on
-  the NPC names its squad's commander.
+- The Combat tab lists every quality an NPC has as a reminder. Burrow and extended training have no rule the system
+  can follow, and mount isn't a command: it's the rider box. These qualities are followed elsewhere:
+  - Aquatic ignores the underwater penalties and breathes there.
+  - Fast healing doubles Rest's healing.
+  - Low-light vision ignores Table 5.14's light but pitch black, through map reading.
+  - Flight and open doors are followed on the map (see "NPC qualities on the map (M24)" below).
+- Flight's heading isn't carried from one token move to the next, so a turn between two moves isn't counted.
 - Captivating's full action checks CQB Range between the tokens; that the target can see or hear
   the NPC is the GC's call.
 - A 'full' special NPC ignores prerequisites it can't meet as an NPC (Reputation, Net Worth,
   Subplots, p454), but no feat or class in the packs asks for those, so the agent sheet has
   nothing to waive.
+
+**NPC qualities on the map (M24):**
+- **A squad's commander** (p449) names the squad they lead on the Build tab (`squad`, an actor id). A commander
+  token of the squad's own NPC leads it with no name given. The Group Check window shows the squad's row "led by"
+  them (`commanderRows`). A check with the squad in it brings the commander in, and the commander takes any lead the
+  squad was given (`withCommanders`, `module/rules/group-checks.js`). A dead commander leads no one.
+- **Flight** (p449), while `mapReadingFlight` is on:
+  - A token move by an NPC with a flying Speed counts as flight when a waypoint flies or is off the ground.
+  - A climb, a dive or a turn (`flightManeuver`) marks the combatant's `flightManeuver`, and the round's end deals
+    1 subdual.
+  - A turn sharper than 45° per 15 ft. flown straight since the last (`flightTurns`) warns the mover, and whispers
+    the GC when a player made it. It's never stopped.
+- **Open doors** (p450), while `mapReadingDoors` is on: a door won't open while every token the user controls is an
+  animal without the quality (`canOpenDoors`, a `preUpdateWall` hook). The GC can release the token, or turn the
+  setting off.
 
 **Leftovers pass (M11):**
 - Squad item and squad weapon: each rank makes one Caliber V gear pick or weapon free in the

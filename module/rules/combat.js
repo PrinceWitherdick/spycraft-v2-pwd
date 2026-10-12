@@ -902,6 +902,18 @@ export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = f
 }
 
 /**
+ * The Dex bonus a character's Defense loses against an attacker they're
+ * vulnerable to, when it was worked out without that (p344); their dodge
+ * bonuses go as attackDefense's `ignoreDodge` takes them. A fixated character
+ * is vulnerable to all but their focus (p343).
+ * @param {{mod?: number}} defense As defenseParts gives it.
+ * @returns {number} At most 0.
+ */
+export function exposedDex(defense) {
+	return -Math.max(0, defense?.mod ?? 0);
+}
+
+/**
  * The side a token's disposition puts it on: friendly 1, neutral 0, and
  * hostile or secret −1, since a secret token is a hostile one the players
  * can't see as such.

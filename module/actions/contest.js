@@ -1,8 +1,9 @@
 import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
-import { cardState } from "../chat/check-card.js";
+import { cardState, checkCardUpdate } from "../chat/check-card.js";
 import { skillLabel, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { sideHelp } from "../rules/conflict-play.js";
 import { contestWinner } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollQuickCheck } from "./check.js";
@@ -28,6 +29,7 @@ const CONTEST_QUERY = `${SYSTEM_ID}.contest`;
  * @property {string} uuid
  * @property {string} name
  * @property {boolean} [out] Has left the contest, such as by surrendering.
+ * @property {{label: string, value: number}[]} [modifiers] Added to their check when they help the side's roller.
  */
 
 /**
@@ -50,6 +52,8 @@ const CONTEST_QUERY = `${SYSTEM_ID}.contest`;
  * @property {(state: object, user: User) => object[]} [controls] More buttons: `{action, label, icon, data}`.
  * @property {Record<string, (message: ChatMessage, state: object, data: object, user: User) => Promise<object|null>>} [actions]
  *   What those buttons do, on the GM's client; each returns changes to the state.
+ * @property {boolean} [cooperative] A side's other members help its roller with a cooperative check (p93), as those
+ *   grappling one target together do (p359).
  */
 
 /** @type {Map<string, ContestKind>} */
@@ -71,21 +75,38 @@ export function registerContestKind(kind, handler) {
 export const contestState = (message) => flagState(message, FLAG);
 
 /**
- * The check cards rolled for a contest's current round, the latest per side.
- * They come after the contest card, so the search walks back from the newest
- * message and stops there.
+ * The check cards rolled for a contest's current round, the latest per side,
+ * or per side and helper. They come after the contest card, so the search
+ * walks back from the newest message and stops there.
  * @param {string} contestId
  * @param {number} round
+ * @param {object} [options]
+ * @param {boolean} [options.helpers=false] Helpers' cards, keyed "side|uuid", instead of the sides' own.
  * @returns {Map<string, ChatMessage>} By side key.
  */
-function linkedCards(contestId, round) {
+function linkedCards(contestId, round, { helpers = false } = {}) {
 	const cards = new Map();
 	const messages = game.messages.contents;
 	for (let index = messages.length - 1; index >= 0 && messages[index].id !== contestId; index--) {
 		const link = cardState(messages[index])?.contest;
-		if (link?.message === contestId && (link.round ?? 1) === round && !cards.has(link.side)) cards.set(link.side, messages[index]);
+		if (link?.message !== contestId || (link.round ?? 1) !== round || Boolean(link.helper) !== helpers) continue;
+		const key = helpers ? `${link.side}|${link.helper}` : link.side;
+		if (!cards.has(key)) cards.set(key, messages[index]);
 	}
 	return cards;
+}
+
+/**
+ * The members helping a side's roller (p93): its others still in, when the kind is cooperative.
+ * @param {ContestKind} kind
+ * @param {object} state
+ * @param {ContestSide} side
+ * @returns {ContestMember[]}
+ */
+function helpersOf(kind, state, side) {
+	if (!kind?.cooperative) return [];
+	const roller = kind.roller(state, side);
+	return side.members.filter((member) => !member.out && member.uuid !== roller);
 }
 
 /**
@@ -105,7 +126,8 @@ function sidesOf(message, state) {
 			card: card?.id ?? null,
 			hidden: Boolean(data && data.mode !== "active"),
 			outcome: outcome && {
-				result: outcome.result, bonus: outcome.bonus, critical: outcome.critical, criticalFailure: outcome.criticalFailure
+				result: outcome.result, bonus: outcome.bonus, critical: outcome.critical, criticalFailure: outcome.criticalFailure,
+				baseResult: outcome.baseResult, ruined: outcome.ruined
 			}
 		};
 	});
@@ -199,6 +221,58 @@ async function rollFor(message, sideKey) {
 }
 
 /**
+ * Roll a helper's cooperative check for a side (p93): the side's check, with the helper's own modifiers, against the
+ * roller's result − 10 (at least 15), once the roller has rolled.
+ * @param {ChatMessage} message
+ * @param {string} sideKey
+ * @param {string} uuid The helper.
+ */
+async function rollHelp(message, sideKey, uuid) {
+	const state = contestState(message);
+	const kind = KINDS.get(state?.kind);
+	const side = state?.sides.find((entry) => entry.key === sideKey);
+	const member = side && helpersOf(kind, state, side).find((entry) => entry.uuid === uuid);
+	const actor = member && fromUuidSync(uuid);
+	if (!actor) return warn("spycraft.check.gone");
+	const leader = sidesOf(message, state).find((entry) => entry.key === sideKey)?.outcome;
+	if (!leader) return warn("spycraft.contest.leaderFirst");
+	const check = kind.check(state, side);
+	await rollQuickCheck(actor, {
+		...check,
+		modifiers: [...(check.modifiers ?? []), ...(member.modifiers ?? [])],
+		dc: sideHelp({ leaderResult: leader.baseResult ?? leader.result, helpers: [] }).helperDc,
+		extra: { contest: { message: message.id, side: sideKey, round: state.round ?? 1, helper: uuid } }
+	});
+}
+
+/**
+ * Pass each cooperating side's help to its roller's card (p93), if it has changed. Active GM's client.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function syncHelp(message, state) {
+	const kind = KINDS.get(state.kind);
+	if (!kind?.cooperative) return;
+	const round = state.round ?? 1;
+	const leaders = linkedCards(message.id, round);
+	const helpers = linkedCards(message.id, round, { helpers: true });
+	const updates = [];
+	for (const side of state.sides) {
+		const card = leaders.get(side.key);
+		const data = cardState(card);
+		if (!data) continue;
+		const rolled = helpersOf(kind, state, side).map((member) => cardState(helpers.get(`${side.key}|${member.uuid}`))).filter(Boolean).map(cardOutcome);
+		if (!rolled.length && !data.cooperative) continue;
+		const help = sideHelp({ leaderResult: cardOutcome(data).baseResult, helpers: rolled });
+		const current = data.cooperative;
+		if (current?.synergy === help.synergy && current?.unnamed === help.unnamed && current?.ruined === help.ruined) continue;
+		const update = await checkCardUpdate(card, { type: "cooperative", cooperative: { synergy: help.synergy, unnamed: help.unnamed, ruined: help.ruined } });
+		if (update) updates.push(update);
+	}
+	if (updates.length) await ChatMessage.implementation.updateDocuments(updates);
+}
+
+/**
  * Resolve the contest's current round, on the GM's client: break a tie that
  * bonuses couldn't with a d20 each (p93), then let the kind apply it.
  * @param {ChatMessage} message
@@ -265,8 +339,19 @@ function activateContest(message, html) {
 	const controls = [];
 	// A kind may hold the rolls back, as a stand off does until the round starts.
 	const waiting = Boolean(kind.waiting?.(state));
+	const helped = linkedCards(message.id, state.round ?? 1, { helpers: true });
 	for (const side of waiting ? [] : sides) {
-		if (side.outcome) continue;
+		// Once the side's roller has rolled, those helping them may (p93).
+		if (side.outcome) {
+			for (const member of helpersOf(kind, state, side)) {
+				if (helped.has(`${side.key}|${member.uuid}`) || !fromUuidSync(member.uuid)?.isOwner) continue;
+				controls.push({
+					action: "help", data: { side: side.key, uuid: member.uuid }, icon: "fa-solid fa-handshake-angle",
+					label: t("spycraft.contest.help", { name: member.name })
+				});
+			}
+			continue;
+		}
 		const roller = fromUuidSync(kind.roller(state, side));
 		if (!roller?.isOwner) continue;
 		controls.push({ action: "roll", data: { side: side.key }, icon: "fa-solid fa-dice-d20", label: t("spycraft.group.rollFor", { name: roller.name }) });
@@ -280,6 +365,7 @@ function activateContest(message, html) {
 		const action = button.dataset.contestAction;
 		const current = game.messages.get(message.id) ?? message;
 		if (action === "roll") return rollFor(current, button.dataset.side);
+		if (action === "help") return rollHelp(current, button.dataset.side, button.dataset.uuid);
 		if (action === "resolve") return resolve(current);
 		if (action.startsWith("kind:")) return runAction(current, action.slice(5), { ...button.dataset });
 	});
@@ -299,6 +385,7 @@ function scheduleSync(contestId) {
 		pending.delete(contestId);
 		const message = game.messages.get(contestId);
 		if (!contestState(message)) return;
+		await syncHelp(message, contestState(message));
 		const content = await renderContest(message, contestState(message));
 		if (content !== message.content) await message.update({ content });
 	}, 100));

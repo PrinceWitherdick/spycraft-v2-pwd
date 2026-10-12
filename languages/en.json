@@ -1752,8 +1752,10 @@
         "group": "group",
         "commander": "commander",
         "synchronized": "group, synchronized",
-        "uncoordinated": "group, uncoordinated"
+        "uncoordinated": "group, uncoordinated",
+        "ledBy": "led by {name}"
       },
+      "commanderAdded": "Their commander joins the squad's check, and leads it: {names}.",
       "npcRule": {
         "synchronized": "Synchronized: the group always rolls with the higher bonus.",
         "uncoordinated": "Uncoordinated: the group always rolls with the lower bonus."
@@ -2775,7 +2777,9 @@
       "won": "{name} wins the check.",
       "resolve": "Resolve",
       "waiting": "Both sides have to roll first.",
-      "noSkill": "{name} has no skill to roll for this."
+      "noSkill": "{name} has no skill to roll for this.",
+      "help": "{name} helps",
+      "leaderFirst": "The side's roller has to roll before their helpers."
     },
     "grapple": {
       "title": {
@@ -2832,7 +2836,35 @@
       "dropped": "{name} drops {weapon} in the grapple's square.",
       "drawWhich": "Which weapon does {name} draw?",
       "drew": "{name} draws {weapon}.",
-      "trickUsed": "{name} uses {trick} on {target}."
+      "trickUsed": "{name} uses {trick} on {target}.",
+      "join": "{name} joins {side}'s grapple",
+      "joined": "{name} joins {side}'s side, and will help with the grapple check.",
+      "joinOrAlone": "{target} is already held",
+      "joinHelp": "Join the hold: step into the square and help with each grapple check",
+      "joinAlone": "Grapple {target} alone, in Initiative order",
+      "joinedHold": "{name} joins the hold on {target}, and is vulnerable while holding them.",
+      "joinRefused": {
+        "tooBig": "{name} can't join: {target} is more than 1 Size category bigger.",
+        "notAdjacent": "{name} can't join: {target} isn't adjacent.",
+        "notSameCount": "{name} can't join: only those acting on the same Initiative Count may start a grapple together.",
+        "holdingOne": "{name} can't join: no one in a hold of several holds a second target.",
+        "full": "{name} can't join: {target}'s Size allows no more grapplers.",
+        "notHeld": "{name} can't join: no one holds {target} now.",
+        "gone": "{name} can't join: a character in it is gone."
+      },
+      "badSquare": "That square doesn't fit the move; the grapple's tokens stay put.",
+      "pickEscape": "Click the square {name} escapes to: 5 ft. or more away, within their Speed. Escape or right-click for the nearest free one.",
+      "pickMove": "Click the square {name} moves the grapple to. Escape or right-click to leave it where it is.",
+      "pickThrow": "Click the empty square beside the grapple that {name} lands in. Escape or right-click for the first free one.",
+      "escapedTo": "{name} moves off.",
+      "exits": "No one is held now, so {names} leave the grapple's square.",
+      "waitsToExit": "{names} wait in the grapple's square until a square beside it frees up.",
+      "movedTo": "{name} moves the grapple.",
+      "thrownTo": "{name} lands in the square beside.",
+      "noSquare": "There's no empty square beside the grapple for {name} to land in.",
+      "noSecond": "{name} has no other opponent beside them to grapple.",
+      "chooseSecond": "Which opponent does {name} grapple next?",
+      "goesForSecond": "{name} goes for {target}: a new grapple check follows."
     },
     "standOff": {
       "title": "Stand off",
@@ -3104,6 +3136,7 @@
       "halvesLeft": "{count} half actions left this round",
       "cantMove": {
         "immobile": "{name} can't move.",
+        "grappling": "{name} is in a grapple: the only action besides free actions is a grapple check.",
         "crawl": "{name} is prone, and can only crawl a 5-ft. step.",
         "noRun": "{name} can't Run in this state.",
         "tooFar": "{name} can't move that far this round: a Run reaches 4 × Speed, or 3 × in full armor.",
@@ -3150,6 +3183,14 @@
       "jointFailed": "The Joint Action falls apart: {names} lose the rest of their actions this round."
     },
     "conditions": {
+      "focus": {
+        "hiddenTitle": "Whom is {name} hidden from?",
+        "hiddenHint": "Tick those who don't know where they are (p344). Tick no one to hide them from everyone.",
+        "ok": "Hide",
+        "fixatedTitle": "What is {name} fixated on?",
+        "fixatedHint": "They're blinded and deafened to everything else (p343).",
+        "unknownSource": "Nothing on the map: blinded and deafened to everyone"
+      },
       "baffled": "Baffled",
       "bleeding": "Bleeding",
       "blinded": "Blinded",
@@ -3548,6 +3589,12 @@
       "groupHint": "A type met in numbers, such as a squad. It starts with a vehicle and may take the group qualities.",
       "commander": "Squad commander",
       "commanderHint": "This member leads the squad: its statistics use a Threat Level 2 higher.",
+      "flightSubdual": "{name} takes {amount} subdual for flying other than straight and level this round.",
+      "flightTurn": "{name} turns sharper than flight allows: 45° per 15 ft. flown straight (p449).",
+      "cantOpenDoor": "{name} can't open doors: an animal needs the open doors quality (p450).",
+      "squad": "Leads",
+      "squadHint": "The squad this commander leads, who join group checks with them and follow their lead (p449).",
+      "ownSquad": "Its own squad (a token of the squad's NPC)",
       "threatLevel": "Threat Level",
       "threatLevelHint": "Leave at 0 to follow the mission's Threat Level; any other number holds this NPC there.",
       "tier": "Tier",
@@ -3898,7 +3945,7 @@
         "carryOnCommand": "Its trainer can send it to carry an item to a place it knows well (a command on the Combat tab).",
         "classAbility": "May use one class ability once per scene. Costs the lowest class level that grants it; one entry per ability or extra use.",
         "clumsy": "Error range +2 on attacks and checks in a round it moves (applied automatically when its token moves in combat).",
-        "commander": "One minion leads the squad, built at a Threat Level 2 higher. Tick \"Squad commander\" on that token's NPC.",
+        "commander": "One minion leads the squad, built at a Threat Level 2 higher. Tick \"Squad commander\" on that token's NPC, and name the squad it leads.",
         "construct": "Immune to mental attribute damage, many conditions, stress, subdual, contagions and sneak attacks, and never makes Morale checks. A standard construct's Damage saves are an item's: it breaks, then is destroyed. A critical injury of 51+ costs 4 Str, Dex or Con for good (applied automatically). Heals only through Mechanics.",
         "damageReduction": "1 point of DR per rank, at most 8 (applied automatically).",
         "damageResistance": "1 point of resistance to the chosen damage type per rank, at most 8 in all (applied automatically).",
@@ -3913,7 +3960,7 @@
         "feat": "Drop feat items on the NPC: 2 XP each, 5 at most (10 for a henchman or foil, 15 for a mastermind). Prerequisite feats are still needed.",
         "feral": "Once per combat the GC may send it into a rage (enraged), from the Combat tab.",
         "fleet": "+10 ft. Speed per rank, to 60 ft. Name movement modes to limit it to them for 1 XP per rank; Speed then isn't raised on the sheet.",
-        "flight": "Flies at 20 ft. per rank, to 100 ft., turning at most 45° per 15 ft. Anything but level flight costs 1 subdual a round.",
+        "flight": "Flies at 20 ft. per rank, to 100 ft., turning at most 45° per 15 ft. Anything but straight, level flight costs 1 subdual a round. The map warns of sharp turns and deals the subdual.",
         "foil": "A pivotal figure of uncertain loyalty: its decision rolls take the rank (−5 to +5, applied to joining a fight), which is also its XP. May take up to 10 feats.",
         "guardOnCommand": "Its trainer can set it to guard a spot, attacking anyone else who comes within 20 ft. The GC is told when someone does.",
         "henchman": "GC die d8. Threats against it need 1 more and cost 1 more die to activate (applied automatically). Saving it from death costs 1 die less.",
@@ -3924,7 +3971,7 @@
         "improvedScent": "Smells Wis × 10 ft.; +6 on Survival/Tracking checks when it can use scent (applied automatically).",
         "improvedVision": "Sees Wis × 20 ft.; its range penalties drop by 2 unless blinded (applied automatically).",
         "inferiorAttribute": "Set the attribute below 10 on this tab: −1 XP per point, to 2 at least.",
-        "lowLightVision": "Ignores the vision penalties of dawn, dusk and night.",
+        "lowLightVision": "Ignores the penalties of faint and dim light, though not pitch black (Table 5.14). The map's light reads it.",
         "mastermind": "GC die d10. Threats against it need 2 more and cost 2 more dice to activate (applied automatically). Saving it from death costs 2 dice less.",
         "meek": "−4 on Resolve/Morale checks per grade, at most −20 (applied automatically).",
         "minion": "GC die d6. Met in squads as large as the team; squad members count as teammates.",
@@ -3932,7 +3979,7 @@
         "naturalAttack": "An attack of the chosen kind and Caliber from Table 7.12, always proficient and never disarmed. \"Make weapon\" adds it to the Combat tab.",
         "nocturnal": "−4 on attacks and skill checks by day and in bright light (applied automatically when the scene is light).",
         "nonCombatant": "Has no weapon proficiencies: its weapon attacks are untrained (applied automatically).",
-        "openDoors": "Opens any unlocked door it can work.",
+        "openDoors": "Opens any unlocked door it can work. An animal without it can't open doors while it's the token in control.",
         "prodigy": "The GC may activate its skill check threats as critical successes (applied automatically).",
         "removableQuality": "One quality comes from an item and goes if the item is lost. Name the quality and tick \"Item lost\" to switch it off; takes 1 XP off it.",
         "rescue": "Drags its unconscious trainer to safety, or rescues someone its trainer points out (a command on the Combat tab).",
@@ -6388,8 +6435,10 @@
       "terrain": "Terrain",
       "terrainHint": "The terrain here, for Terrain feats and the like (p208–209).",
       "surface": "Surface",
-      "surfaceHint": "Ground that slows movement (Table 5.3, p327). A move pays its cost for each square entered and takes −2 Initiative.",
+      "surfaceHint": "Ground that slows movement (Table 5.3, p327). A move pays its cost for each square entered and takes −2 Initiative. Plain ground overrides the scene's surface.",
+      "sceneSurfaceHint": "Ground that slows movement everywhere on the scene a Region doesn't say otherwise (Table 5.3, p327).",
       "surfaces": {
+        "plain": "Plain ground",
         "wire": "Barbed, concertina or razor wire (15 ft.)",
         "cluttered": "Cluttered (10 ft.)",
         "ice": "Ice (5 ft.)",
@@ -6451,6 +6500,18 @@
         "fleeing": {
           "name": "Map reading: nowhere to flee",
           "hint": "A terrified character with every square around walled off or taken can't attack (p344)."
+        },
+        "grapples": {
+          "name": "Map reading: grapples",
+          "hint": "Grapplers step into the target's square, and Escape Hold, Move and Throw move the tokens (p359–360). Off, the GC moves them."
+        },
+        "flight": {
+          "name": "Map reading: flight",
+          "hint": "A flier that climbs, dives or turns takes 1 subdual as the round ends, and a turn sharper than 45° per 15 ft. is warned of (p449)."
+        },
+        "doors": {
+          "name": "Map reading: doors",
+          "hint": "An animal without the open doors quality can't open a door while it's the only token controlled (p450). Release it to open the door yourself."
         }
       }
     }
