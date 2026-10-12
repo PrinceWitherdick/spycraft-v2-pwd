@@ -379,5 +379,89 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 - The out-of-date low-light vision note is gone: map reading's light already applies it.
 - Three new world settings: `mapReadingGrapples`, `mapReadingFlight` and `mapReadingDoors`.
 
+## Planned: what the system still leaves to the GC
+An audit in October 2026 checked each chapter in `docs/rules/` against the code. Checks roll and resolve
+correctly, but often what a successful check *does* is still the GC's to apply, and so are most gear and vehicle
+effects. The milestones below cover those gaps, in the suggested order. None is built yet. Check every number
+on its page before encoding it.
+
+## M25: GC action dice and dramatic scenes (planned)
+- The GC's spends that aren't built (p399):
+  - saving a special NPC from death or capture for 4 dice, worth XP as if defeated, with no return this mission;
+  - raising an NPC's Defense against a hit;
+  - healing an NPC;
+  - a d12 DC boost as a card action, once per DC.
+- Dramatic scenes (p426):
+  - opponents' Initiative doubled, up to 50, and dice to raise an opponent's Initiative Count;
+  - up to 3 dice on one DC;
+  - the dead can't return;
+  - starting one costs 4 dice.
+
+## M26: What skill checks do I — Medicine, recovery and the body (planned)
+- First Aid's healing once a scene, and Stabilize for the dying and the poisoned. Surgery shortens an injury and
+  heals attribute damage. Treatment fights disease (p143–145, p335).
+- Therapy and R&R recover stress with Table 2.34 (p145, p150).
+- Bind leaves the target bound with an Escape DC, and Escape frees them (p116–117).
+- Falling damage, its stress and sprawl, and the check that cuts it (p338).
+- Speed Push, Power Lifting, Forced March and Jump results (p108–117).
+- Concentration broken by damage (p103, p149).
+
+## M27: What skill checks do I — social checks, morale and crowds (planned)
+- Deception, Influence, Persuasion, Coercion, Domination and Slander shift Disposition for as long as the book
+  says. Harassment deals stress (p122, p134–141).
+- Morale failures (Table 2.38): Reservation, Extraction, Retreat, Rout and Surrender. Rally (Table 2.49) and
+  Crowds (Table 2.7).
+- Bribe minimums (p123). The Disposition table's Combat DC used for the recruiting check (p459).
+
+## M28: Gear rules as data (planned)
+- Weapons, armor, gear, gadgets, upgrades and vehicles carry rules, applied as feats' rules are.
+- Weapon upgrades in attacks (Table 4.60, p317–320). Item and Mechanism bonuses (p278–288).
+- The weapon qualities nothing reads yet (p303–304), such as Overheat, Slow Loading and Imprecise. The vehicle
+  qualities beyond heavy armor (p294), such as chaff and flares, reactive armor, flammable and ejection seats.
+- Written tree by tree, with pack tests, as M13–M20 were.
+
+## M29: Explosives, Disarm and drawn weapons (planned)
+- Setting a charge (p314):
+  - its check, and a disarm DC of its result + 4;
+  - building one from units;
+  - detonators and blasting caps;
+  - setting off a planted charge, mine or booby trap later.
+- Disarm as an attack action (p358).
+- Drawn and holstered weapons, so drawing, holstering and dropping cost their actions. Finding an improvised weapon
+  (Table 5.12, p349).
+
+## M30: Vehicles outside chases (planned)
+- Getting in and out, and the save to bail out. Spin-outs and forced landings. Crashes and collisions outside
+  Dramatic Conflicts (p291–293, p336).
+- Tables 4.74–4.76.
+- Chase leftovers (p367–369): Smash on attack range and Defense, and fuel spent each round.
+
+## M31: Feats that lapse, and the skill table's unused fields (planned)
+- A feat or expert class whose prerequisites are lost stops working until they're met again (p66, p173).
+- Temporary feats can't meet a permanent feat's prerequisites. Virtual feats pass their limits on (p173).
+- The skill checks table's retry limits, bribe, cross-check, crowd and project investment fields applied (p99–104).
+
+## M32: Mission tools for the GC (planned)
+- GC Events (Tables 7.2–7.3, p401–405), such as Shoddy Item, Under Review and Marked for Death.
+- Table 7.8's gear restrictions taken off the pick budget. Burned and targeted agents losing mission gear (p442).
+- Security devices in play: sensors, traps that attack, and locks (Table 7.9, p438–440).
+- Exposure infractions flagged when they happen (Table 7.7).
+- Dispositions between NPCs, and an NPC's one automatic shift a mission (p459).
+
+## M33: Electronics and the environment (planned)
+- Batteries running down and recharging (p225).
+- Signals, interference and jamming (Tables 4.64–4.65). Networked computers and the software limit (Table 4.63).
+- Sealed armor breached and re-sealed, and keeping out airborne contagions (p286).
+- Sleep loss, starvation and thirst (p351).
+- Item Complexity, Repair and Sabotage (p143, p226).
+- Resource picks (p283–284): Skill and Feat Training, and Tables 4.67–4.69.
+
+## Backlog (planned)
+- The DC tables of Chapter 2 (Tables 2.10–2.49) as pickers in the check dialog.
+- Stealth results setting hidden (Tables 2.25 and 2.43).
+- Inventions (Tables 2.40–2.41).
+- A Spending Cash ledger, with Haggle, Gambling and Black Market results.
+- Tables 5.1 and 7.1. Check Table 7.16's Product Identity status before encoding it.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
