@@ -145,6 +145,74 @@ describe("classic-sheet", () => {
 		expectClean(back, "the Back with vehicles");
 	});
 
+	it("tallies the action dice spent, and draws the attribute table plain", async () => {
+		const actor = await classicAgent(BUY);
+		await actor.update({ "system.actionDice.value": 4 });
+		const sheet = await renderSheet(actor);
+		const front = () => find(sheet, ".tab[data-tab=front]");
+		// No zebra stripes, and "Attribute name" centered over the chips.
+		const rows = front().querySelectorAll(".spycraft-attribute-table tbody tr");
+		for (const row of rows) expect(getComputedStyle(row).backgroundColor, "a plain row").toBe("rgba(0, 0, 0, 0)");
+		expect(getComputedStyle(find(front(), ".spycraft-attribute-table thead th")).textAlign).toBe("center");
+		const [score, modifier] = [...rows[0].querySelectorAll(".spycraft-attribute-table__temp .spycraft-box")].map((box) => box.getBoundingClientRect());
+		expect(Math.round(modifier.left - score.right), "4px between the temp boxes").toBe(4);
+		for (const row of rows) {
+			const cells = [...row.querySelectorAll("td.spycraft-attribute-table__temp")].map((cell) => cell.getBoundingClientRect());
+			const boxes = [...row.querySelectorAll("td.spycraft-attribute-table__temp .spycraft-box")].map((element) => element.getBoundingClientRect());
+			expect(Math.round(boxes[0].left - cells[0].left), "the band 5px left of the boxes").toBe(5);
+			expect(Math.round(cells[1].right - boxes[1].right), "the band 5px right of the boxes").toBe(5);
+			const [scoreBox, modBox] = [...row.querySelectorAll("td:not(.spycraft-attribute-table__temp) .spycraft-box")].map((element) => element.getBoundingClientRect());
+			expect(Math.round(modBox.left - scoreBox.right), "2px between the score and modifier").toBe(2);
+			expect(Math.round(cells[0].left - modBox.right), "10px from the modifier to the band").toBe(10);
+		}
+		// 2px between the rows' boxes, in and out of the band.
+		for (const selector of ["td:not(.spycraft-attribute-table__temp) .spycraft-box", "td.spycraft-attribute-table__temp .spycraft-box"]) {
+			const boxes = [...rows].map((row) => row.querySelector(selector).getBoundingClientRect());
+			for (let index = 1; index < boxes.length; index++) {
+				expect(Math.round(boxes[index].top - boxes[index - 1].bottom), `2px above row ${index + 1}'s ${selector}`).toBe(2);
+			}
+		}
+		// The captions over the score and modifier clear of each other.
+		const text = (th) => {
+			const range = document.createRange();
+			// The words themselves, not the caption's box-wide span.
+			range.selectNodeContents(document.createTreeWalker(th, NodeFilter.SHOW_TEXT).nextNode());
+			return range.getBoundingClientRect();
+		};
+		const [, attribute, tempScore, tempModifier, scoreHead, modifierHead] = [...front().querySelectorAll(".spycraft-attribute-table thead th")].map(text);
+		const captions = [scoreHead, modifierHead, tempScore, tempModifier];
+		for (let index = 1; index < captions.length; index++) {
+			expect(captions[index].left, `caption ${index + 1} clear of caption ${index}`).toBeGreaterThan(captions[index - 1].right);
+		}
+		// "Attribute" centered over the words "Score Modifier", and those each over its own box (p501).
+		const middle = ({ left, right }) => (left + right) / 2;
+		const [scoreBox, modifierBox] = [...rows[0].querySelectorAll("td:not(.spycraft-attribute-table__temp) .spycraft-box")].map((box) => box.getBoundingClientRect());
+		expect(Math.abs(middle(attribute) - (scoreHead.left + modifierHead.right) / 2), "Attribute centered over Score Modifier").toBeLessThan(1);
+		expect(Math.abs(middle(scoreHead) - middle(scoreBox)), "Score centered over its box").toBeLessThan(1.5);
+		expect(Math.abs(middle(modifierHead) - middle(modifierBox)), "Modifier centered over its box").toBeLessThan(1.5);
+		expect(Math.abs(attribute.top - tempScore.top), "Attribute on the Temp captions' first line").toBeLessThan(1.5);
+		expect(Math.abs(scoreHead.bottom - tempScore.bottom), "Score on their second line").toBeLessThan(1.5);
+		const temp = (row) => [row.querySelector("td.spycraft-attribute-table__temp"), row.querySelector("td.spycraft-attribute-table__temp .spycraft-box")]
+			.map((element) => element.getBoundingClientRect());
+		const [top, topBox] = temp(rows[0]);
+		const [bottom, bottomBox] = temp(rows[rows.length - 1]);
+		expect(Math.round(topBox.top - top.top), "the band 5px above the boxes").toBe(5);
+		expect(Math.round(bottom.bottom - bottomBox.bottom), "the band 5px below the boxes").toBe(5);
+		expect(getComputedStyle(rows[0].querySelector("td.spycraft-attribute-table__temp")).backgroundColor, "the record sheet's grey").toBe("rgb(147, 149, 152)");
+		// Typing the dice spent takes them from the pool (p501).
+		change(find(front(), "input[name='system.actionDice.spent']"), 3);
+		await waitFor(() => actor.system.actionDice.spent === 3, { message: "the dice spent" });
+		expect(actor.system.actionDice.value, "the pool").toBe(1);
+		change(find(front(), "input[name='system.actionDice.spent']"), 9);
+		await waitFor(() => actor.system.actionDice.spent === 4, { message: "no more spent than the pool held" });
+		// With the pool empty there's nothing to save, and the box goes back to what was kept.
+		change(find(front(), "input[name='system.actionDice.spent']"), 9);
+		await waitFor(() => find(front(), "input[name='system.actionDice.spent']").value === "4", { message: "the box redrawn" });
+		expect(actor.system.actionDice.value).toBe(0);
+		// Closed, so the next sheet opens where the layout test expects it.
+		await sheet.close();
+	});
+
 	it("lays out the statistics as the record sheet does, each row level across its columns", async () => {
 		const actor = await classicAgent(BUY);
 		const sheet = await renderSheet(actor);
@@ -189,16 +257,18 @@ describe("classic-sheet", () => {
 		expect(Math.max(...last), `inside the tab ${layout}`).toBeLessThan(rect(tab).right + 1);
 		// The three columns stay side by side for as long as they fit.
 		const rightmost = () => Math.max(...[...tab.querySelectorAll(".spycraft-record__top :is(button, .spycraft-box)")].map((element) => rect(element).right));
-		await sheet.setPosition({ width: 1065 });
-		await waitFor(() => rect(area("knowledge")).left > rect(area("defense")).right, { message: "the checks still beside the rest at 1065px" });
-		expect(rightmost(), "still inside the tab at 1065px").toBeLessThan(rect(tab).right + 1);
-		// And the weapons beside the saves.
+		await sheet.setPosition({ width: 995 });
+		await waitFor(() => rect(area("knowledge")).left > rect(area("defense")).right, { message: "the checks still beside the rest at 995px" });
+		expect(rightmost(), "still inside the tab at 995px").toBeLessThan(rect(tab).right + 1);
+		// And the weapons beside the saves, each tab's title on one line.
 		const weaponsBox = () => rect(find(sheet, ".tab[data-tab=front] .spycraft-weapons"));
-		expect(area("narrowSide").checkVisibility(), "the copy under the attributes hidden at 1065px").toBe(false);
-		expect(weaponsBox().left, "weapons beside the saves at 1065px").toBeGreaterThan(rect(area("side")).right);
-		expect(weaponsBox().right, "weapons inside the tab at 1065px").toBeLessThan(rect(tab).right + 1);
+		expect(area("narrowSide").checkVisibility(), "the copy under the attributes hidden at 995px").toBe(false);
+		expect(weaponsBox().left, "weapons beside the saves at 995px").toBeGreaterThan(rect(area("side")).right);
+		expect(weaponsBox().right, "weapons inside the tab at 995px").toBeLessThan(rect(tab).right + 1);
+		const [primaryTitle, secondaryTitle] = [...tab.querySelectorAll(".spycraft-weapons .spycraft-grid-table__title")].map(rect);
+		expect(Math.round(secondaryTitle.height), "Secondary Weapon on one line at 995px").toBe(Math.round(primaryTitle.height));
 		// Too narrow for three columns, the checks go under the rest.
-		await sheet.setPosition({ width: 1000 });
+		await sheet.setPosition({ width: 960 });
 		await waitFor(() => rect(area("knowledge")).top > rect(area("initiative")).bottom, { message: "the checks under the rest" });
 		expect(Math.max(...[...tab.querySelectorAll(".spycraft-record__top :is(button, .spycraft-box)")].map((element) => rect(element).right)), "still inside the tab")
 			.toBeLessThan(rect(tab).right + 1);
@@ -228,9 +298,10 @@ describe("classic-sheet", () => {
 		const scores = [...tab.querySelectorAll(".spycraft-box--score")];
 		expect(scores.length, "six attribute scores").toBe(6);
 		for (const box of scores) expect(box.offsetWidth, "a score wider than tall").toBeGreaterThan(box.offsetHeight + 4);
-		// The point buy's inputs aren't on the record sheet, and keep their own size.
+		// The point buy's inputs aren't on the record sheet, and keep their own size; the action dice row's hidden
+		// spacer only holds its column open.
 		const squares = [...tab.querySelectorAll(".spycraft-record__top .spycraft-box:not(.spycraft-box--score), .spycraft-record__body .spycraft-sums--table .spycraft-box")]
-			.filter((box) => !box.closest(".spycraft-point-buy") && box.checkVisibility());
+			.filter((box) => !box.closest(".spycraft-point-buy") && box.checkVisibility({ visibilityProperty: true }));
 		expect(squares.length, "the modifiers, health, Defense, Initiative, checks, action dice, saves and attacks").toBe(75);
 		for (const box of squares) {
 			const label = `${box.closest("[class*=spycraft-record__], .spycraft-sums--table")?.className} ${box.outerHTML.slice(0, 60)}`;

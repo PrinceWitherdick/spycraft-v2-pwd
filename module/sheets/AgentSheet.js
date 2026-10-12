@@ -194,8 +194,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				...system.attributes[key],
 				permanentModLabel: signed(system.attributes[key].permanentMod),
 				// The record sheet's Temp Score and Temp Mod, while a condition or injury changes the score (p501).
-				tempValue: system.attributes[key].conditions ? system.attributes[key].value : "—",
-				tempModLabel: system.attributes[key].conditions ? signed(system.attributes[key].mod) : "—",
+				tempValue: system.attributes[key].conditions ? system.attributes[key].value : "",
+				tempModLabel: system.attributes[key].conditions ? signed(system.attributes[key].mod) : "",
 				talentLabel: system.attributes[key].talent ? signed(system.attributes[key].talent) : "",
 				agingLabel: system.attributes[key].aging ? signed(system.attributes[key].aging) : "",
 				cost: pointBuyCost(system.attributes[key].base) ?? "—"

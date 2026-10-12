@@ -90,15 +90,19 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 	Vitality with STR and Initiative with the action dice. --}}
 	<div class="spycraft-record__top">
 		<section class="spycraft-attributes-block spycraft-record__attributes" aria-label="{{localize 'spycraft.sheet.attributes'}}">
-			{{!-- The record sheet's four columns (p501), the temporary pair shaded. --}}
+			{{!-- The record sheet's four columns (p501), the temporary pair shaded. "Attribute" heads the score and
+			modifier together, "Score" and "Modifier" under it; the other captions take both lines. --}}
 			<table class="spycraft-attribute-table">
 				<thead>
 					<tr>
-						<th scope="col">{{localize "spycraft.agent.record.attributeName"}}</th>
-						<th scope="col">{{localize "spycraft.agent.record.attributeScore"}}</th>
-						<th scope="col">{{localize "spycraft.agent.record.attributeModifier"}}</th>
-						<th scope="col" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.record.tempScore"}}</th>
-						<th scope="col" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}">{{localize "spycraft.agent.record.tempModifier"}}</th>
+						<th scope="col" rowspan="2">{{localize "spycraft.agent.record.attributeName"}}</th>
+						<th scope="colgroup" colspan="2">{{localize "spycraft.agent.record.attribute"}}</th>
+						<th scope="col" rowspan="2" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.tempScore"}}</span></th>
+						<th scope="col" rowspan="2" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.tempModifier"}}</span></th>
+					</tr>
+					<tr>
+						<th scope="col">{{localize "spycraft.agent.record.score"}}</th>
+						<th scope="col"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.modifier"}}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -127,8 +131,8 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 		<div class="spycraft-health spycraft-record__health">
 			{{#each health.[0]}}
 			<span></span>
-			<span class="spycraft-cell__caption">{{totalLabel}}</span>
-			<span class="spycraft-cell__caption">{{localize "spycraft.agent.current"}}</span>
+			<span class="spycraft-cell__caption{{#unless @first}} spycraft-health__threshold{{/unless}}">{{totalLabel}}</span>
+			<span class="spycraft-cell__caption spycraft-health__current">{{localize "spycraft.agent.current"}}</span>
 			{{/each}}
 			{{#each health}}
 			{{#each this}}
@@ -141,16 +145,22 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 		{{#each defenses}}{{> spycraft-sum}}{{/each}}
 		{{#if surprise}}<p class="spycraft-hint spycraft-record__surprise">{{localize "spycraft.agent.surprise"}} {{surprise}}</p>{{/if}}
 		{{#each checks}}{{> spycraft-sum}}{{/each}}
+		{{!-- The check bonuses' columns, the chip over their Total and "=", so the action dice's total is under Career
+		level, the die type under the attribute mod and Spent under Misc. The hidden spacers hold those columns' widths. --}}
 		<div class="spycraft-sum spycraft-record__dice">
 			<span class="spycraft-chip" data-tooltip="{{actionDice.hint}}">{{localize "spycraft.agent.actionDice"}}</span>
+			<span class="spycraft-box spycraft-record__spacer" aria-hidden="true"></span>
+			<span class="spycraft-sum__op spycraft-record__spacer" aria-hidden="true">=</span>
 			<span class="spycraft-cell">
 				<span class="spycraft-cell__caption">{{localize "spycraft.agent.total"}}</span>
 				<span class="spycraft-box spycraft-box--total">{{actionDice.start}}</span>
 			</span>
+			<span class="spycraft-sum__op spycraft-record__spacer" aria-hidden="true">+</span>
 			<span class="spycraft-cell">
 				<span class="spycraft-cell__caption">{{localize "spycraft.agent.dieType"}}</span>
 				<span class="spycraft-box"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{actionDice.die}}</span>
 			</span>
+			<span class="spycraft-sum__op spycraft-record__spacer" aria-hidden="true">+</span>
 			<label class="spycraft-cell" data-tooltip="{{actionDice.left}}">
 				<span class="spycraft-cell__caption">{{localize "spycraft.agent.spent"}}</span>
 				<input class="spycraft-box" type="number" name="system.actionDice.spent" value="{{system.actionDice.spent}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.spent'}}">
@@ -176,7 +186,6 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 						<tr>
 							<th scope="col" class="spycraft-grid-table__title">
 								{{localize "spycraft.loadout.groups.armor"}}
-								<span class="spycraft-grid-table__total" data-tooltip="{{localize 'spycraft.agent.drHint'}}">{{localize "spycraft.agent.dr"}} {{dr}}</span>
 							</th>
 							{{> spycraft-col short="spycraft.gearColumns.damageReduction" long="spycraft.agent.record.drHint"}}
 							{{> spycraft-col short="spycraft.agent.record.resist" long="spycraft.gearColumns.resistances"}}
