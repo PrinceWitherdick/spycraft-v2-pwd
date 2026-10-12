@@ -3207,6 +3207,59 @@ the border instead. */
 	opacity: 0.5;
 }
 
+/* The welcome card: each feature under a rule, its tag inked once it works, its modules ticked or crossed. */
+.spycraft-welcome-card .spycraft-welcome__feature {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding-top: 0.3rem;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-welcome-card .spycraft-welcome__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	border: none;
+	font-size: 0.85rem;
+	font-weight: 800;
+}
+
+.spycraft-welcome-card .spycraft-tag {
+	border-color: var(--spycraft-warn);
+	color: var(--spycraft-warn);
+}
+
+.spycraft-welcome-card .spycraft-tag.spycraft-tag--on {
+	border-color: var(--spycraft-ink);
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+}
+
+.spycraft-welcome-card .spycraft-welcome__modules {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-welcome-card [data-welcome-module] i {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-welcome-card [data-welcome-module].is-on i {
+	color: var(--spycraft-good);
+}
+
+.spycraft-welcome-card .spycraft-welcome__note {
+	color: var(--spycraft-ink-soft);
+	font-size: 0.75rem;
+}
+
 /* The GC's action dice panel. */
 
 .spycraft-gc-dice .spycraft-gc-dice__pool,

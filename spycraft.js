@@ -51,6 +51,7 @@ import { registerCheckCard } from "./module/chat/check-card.js";
 import { registerDamageCard } from "./module/chat/damage-card.js";
 import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
+import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
 import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
@@ -200,6 +201,8 @@ Hooks.once("init", () => {
 	registerDamageCard();
 	registerAttacks();
 	registerAnimations();
+	// The GCs are told once which free modules the system makes use of.
+	registerWelcomeCard();
 	registerAmmo();
 	registerDamage();
 	registerAreas();
@@ -316,7 +319,9 @@ Hooks.once("init", () => {
 		openBuilder: (actor) => (actor ? AgentBuilder.open(actor) : AgentBuilder.openNew()),
 		openGmToolkit,
 		openRulebook,
-		openRulebookSetup: () => RulebookSetup.open()
+		openRulebookSetup: () => RulebookSetup.open(),
+		// The welcome card again, naming the recommended modules and which are on.
+		postWelcome
 	};
 });
 

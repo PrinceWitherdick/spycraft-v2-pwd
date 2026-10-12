@@ -5890,6 +5890,26 @@
       "level5Agents": "(TEST ONLY) Level 5 Agents",
       "missing": "This copy of the system has no test scripts, so no test macros were added."
     },
+    "welcome": {
+      "title": "Welcome to {system}",
+      "intro": "The system plays fine on its own, but a few free modules make the table livelier. Install the ones you want from Foundry's setup screen under Add-on Modules, then turn them on in this world with Manage Modules and reload.",
+      "features": {
+        "dice": {
+          "name": "3D dice",
+          "text": "Checks, attacks and damage rolls tumble across the screen for everyone who can see them. Weapon animations wait for the dice to land before they play."
+        },
+        "animations": {
+          "name": "Weapon animations",
+          "text": "When an attack hits, the shot, blade, grenade or blast plays from the attacker's token to the target's, and a burst or Autofire fires round after round. Each weapon gets an animation for its kind, so there's nothing to set up. Target a token before you attack; misses don't animate. The free JB2A is enough, and the Patreon JB2A adds proper grenades."
+        }
+      },
+      "working": "Working",
+      "needs": "Needs {modules}",
+      "on": "On in this world",
+      "off": "Not on in this world",
+      "manage": "Manage Modules",
+      "note": "Nothing breaks without them: every roll and result works the same either way. Only GCs see this card."
+    },
     "organization": {
       "none": "None",
       "noTarget": "No organization",

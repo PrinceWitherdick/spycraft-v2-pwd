@@ -1,0 +1,18 @@
+<div class="spycraft spycraft-card spycraft-welcome-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-user-secret" inert></i> {{localize "spycraft.welcome.title" system=system}}</h3>
+	</header>
+	<p>{{localize "spycraft.welcome.intro"}}</p>
+	{{#each features}}
+	<section class="spycraft-welcome__feature" data-welcome-feature="{{key}}">
+		<h4 class="spycraft-welcome__heading">{{name}} <span class="spycraft-tag" data-welcome-ready></span></h4>
+		<p>{{text}}</p>
+		<ul class="spycraft-welcome__modules">
+			{{#each modules}}
+			<li data-welcome-module="{{name}}"><i class="fa-solid fa-circle" inert></i> <a href="{{url}}" target="_blank" rel="noopener">{{name}}</a></li>
+			{{/each}}
+		</ul>
+	</section>
+	{{/each}}
+	<p class="spycraft-welcome__note">{{localize "spycraft.welcome.note"}}</p>
+</div>

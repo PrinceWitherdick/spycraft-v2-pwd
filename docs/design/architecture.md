@@ -665,6 +665,13 @@ attacker's token to its target, or every Strafe target, after Dice So Nice lands
 - A-A's chat message fallback, which guesses an item from any "Item." uuid in a message's flags, is
   stopped on the system's cards, so nothing animates twice.
 
+**Welcome card** (`module/chat/welcome-card.js`, `module/rules/recommended-modules.js`). The first
+time the active GC loads a world, the GCs are whispered a card naming the free modules the system
+makes use of, by feature: 3D dice (Dice So Nice) and weapon animations (Automated Animations,
+Sequencer, socketlib and either JB2A). Which modules are on is read each time the card is drawn, so
+a feature's tag says "Working" or names what it still needs, and a GC's button opens Manage Modules.
+The `welcomePosted` setting keeps it to once; `game.system.api.postWelcome()` posts it again.
+
 **Ammunition** (`module/rules/ammo.js`, `module/actions/ammo.js`): an agent's weapons count their
 shots; NPCs' don't.
 - A weapon stores the ammo code it was picked with (`ammoChoice`), the shots in it and the reloads
