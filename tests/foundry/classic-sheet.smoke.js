@@ -8,7 +8,7 @@
 import { weaponsOf } from "../../module/actions/attack.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import { BUY, boughtAttributes, change, click, fillNext, find, openTab, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -386,6 +386,39 @@ describe("classic-sheet", () => {
 		await click(sheet, "[data-action=deleteFocus][data-focus='Smoke courier']");
 		await waitFor(() => actor.system.skills.profession.focuses.size === 0, { message: "the Profession removed" });
 		expect(actor.system.skills.profession.fortes, "its forte with it").toHaveLength(0);
+	});
+
+	it("lists only the conditions held, and adds another from a window picked with the button under them", async () => {
+		const actor = await classicAgent();
+		const sheet = await renderSheet(actor);
+		const box = () => find(sheet, ".spycraft-focus-conditions");
+		const shown = () => [...box().querySelectorAll("li[data-condition-label]:not([hidden]) [data-condition]")].map((button) => button.dataset.condition);
+		expect(box().querySelector("input[type=search]"), "no search box on the sheet").toBe(null);
+		expect(shown(), "none held, none listed").toEqual([]);
+
+		stage("pick");
+		let seen = {};
+		answerDialog((dialog, element) => {
+			seen = { classes: [...dialog.element.classList], options: element.querySelectorAll("[data-pick]").length };
+			const search = find(element, "input[type=search]");
+			search.value = "fatig";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+			seen.matches = [...element.querySelectorAll("li:not([hidden]) [data-pick]")].map((button) => button.dataset.pick);
+			find(element, "[data-pick=fatigued]").click();
+		});
+		await click(sheet, "[data-action=addCondition]");
+		await waitFor(() => actor.statuses.has("fatigued"), { message: "fatigued given" });
+		expect(seen.classes, "styled as the system's dialogs").toContain("spycraft-dialog");
+		expect(seen.options, "every condition to pick from").toBeGreaterThan(10);
+		expect(seen.matches).toEqual(["fatigued"]);
+		await waitFor(() => shown().includes("fatigued"), { message: "fatigued listed" });
+		expect(box().lastElementChild.dataset.action, "the button under the list").toBe("addCondition");
+
+		stage("remove");
+		await click(sheet, "[data-action=toggleCondition][data-condition=fatigued]");
+		await waitFor(() => !actor.statuses.has("fatigued"), { message: "fatigued taken off" });
+		await waitFor(() => shown().length === 0, { message: "the list empty again" });
+		expectClean(box(), "the conditions");
 	});
 
 	// The harness runs the suite with the hidden setting at "modern", so each test puts it back.

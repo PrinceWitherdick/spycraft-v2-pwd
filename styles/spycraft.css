@@ -3740,6 +3740,21 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	border-style: dashed;
 }
 
+/* The window that adds a condition (module/sheets/combat-context.js): none held yet, so none faded, in a list that
+scrolls under its search box. */
+.spycraft-condition-picker .spycraft-conditions {
+	max-height: 22rem;
+	overflow-y: auto;
+}
+
+.spycraft-condition-picker .spycraft-condition {
+	opacity: 1;
+}
+
+.spycraft-condition-picker .spycraft-conditions__none {
+	margin: 0.35rem 0 0;
+}
+
 .spycraft .spycraft-condition--on {
 	opacity: 1;
 	font-weight: bold;

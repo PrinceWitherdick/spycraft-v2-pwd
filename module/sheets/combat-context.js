@@ -9,6 +9,7 @@ import { signed, t } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN, expandConditions } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
+import { sheetDialogClasses } from "./actor-sheets.js";
 import { qualityTags } from "./quality-tags.js";
 
 /**
@@ -125,6 +126,25 @@ export function statusContext(actor) {
 const conditionSearches = new WeakMap();
 
 /**
+ * Show the conditions in a list whose names hold a search. With no search, only the ones held are shown, or with
+ * `all`, every one.
+ * @param {HTMLElement} list
+ * @param {string} search
+ * @param {{all?: boolean}} [options]
+ * @returns {number} How many are shown.
+ */
+function filterConditions(list, search, { all = false } = {}) {
+	const query = search.trim().toLowerCase();
+	let shown = 0;
+	for (const item of list.querySelectorAll("li[data-condition-label]")) {
+		const match = query ? item.dataset.conditionLabel.toLowerCase().includes(query) : all || "conditionHeld" in item.dataset;
+		item.hidden = !match;
+		if (match) shown++;
+	}
+	return shown;
+}
+
+/**
  * Wire the conditions search box (templates/actor/conditions.hbs); call it from a sheet's _onRender.
  * With the box empty the list shows only the conditions the actor holds; a search shows every match, held or not.
  * It only hides conditions in the list, so nothing is saved to the actor.
@@ -137,13 +157,8 @@ export function bindConditionSearch(sheet) {
 	const none = sheet.element.querySelector(".spycraft-conditions__none");
 	const empty = sheet.element.querySelector(".spycraft-conditions__empty");
 	const apply = () => {
-		const query = input.value.trim().toLowerCase();
-		let shown = 0;
-		for (const item of list.querySelectorAll("li[data-condition-label]")) {
-			const match = query ? item.dataset.conditionLabel.toLowerCase().includes(query) : "conditionHeld" in item.dataset;
-			item.hidden = !match;
-			if (match) shown++;
-		}
+		const query = input.value.trim();
+		const shown = filterConditions(list, query);
 		if (none) none.hidden = !query || shown > 0;
 		if (empty) empty.hidden = !!query || shown > 0;
 	};
@@ -158,6 +173,62 @@ export function bindConditionSearch(sheet) {
 	input.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") event.preventDefault();
 	});
+}
+
+/**
+ * Give a condition (p342–344); shaken numerals replace each other.
+ * @param {Actor} actor
+ * @param {string} id
+ */
+async function giveCondition(actor, id) {
+	if (SHAKEN.includes(id)) await removeStatuses(actor, SHAKEN);
+	await addStatus(actor, id);
+}
+
+/**
+ * Ask which condition to give: every one the actor doesn't hold through its own effect, searchable, picked with
+ * a click. One the actor holds only because another implies it can still be given in its own right.
+ * @param {ApplicationV2} sheet The actor's sheet, whose colour scheme the window takes.
+ * @returns {Promise<string|null>} The condition's id, or null if closed.
+ */
+async function pickCondition(sheet) {
+	const escape = foundry.utils.escapeHTML;
+	const label = t("spycraft.combat.searchConditions");
+	const items = statusContext(sheet.actor).conditions.filter((condition) => !condition.own).map((condition) =>
+		`<li data-condition-label="${escape(condition.label)}"><button type="button" class="spycraft-condition${condition.implied ? " spycraft-condition--implied" : ""}" data-pick="${condition.id}">`
+		+ `<span class="spycraft-condition__icon" style="mask-image: url('${condition.img}')" aria-hidden="true"></span> ${escape(condition.label)}</button></li>`).join("");
+	let picked = null;
+	await foundry.applications.api.DialogV2.wait({
+		window: { title: t("spycraft.combat.addCondition"), icon: "fa-solid fa-plus" },
+		classes: sheetDialogClasses(sheet, "spycraft-condition-picker"),
+		position: { width: 520 },
+		content: `<input type="search" class="spycraft-conditions__search" placeholder="${label}" aria-label="${label}" autocomplete="off" autofocus>`
+			+ `<ul class="spycraft-conditions">${items}</ul>`
+			+ `<p class="spycraft-hint spycraft-conditions__none" hidden>${t("spycraft.combat.noConditionsMatch")}</p>`,
+		buttons: [{ action: "cancel", label: t("Cancel"), icon: "fa-solid fa-xmark", default: true }],
+		rejectClose: false,
+		render: (_event, dialog) => {
+			const root = dialog.element;
+			const input = root.querySelector(".spycraft-conditions__search");
+			input.addEventListener("input", () => {
+				root.querySelector(".spycraft-conditions__none").hidden = filterConditions(root, input.value, { all: true }) > 0;
+			});
+			// Enter picks the only match left, rather than closing the window.
+			input.addEventListener("keydown", (event) => {
+				if (event.key !== "Enter") return;
+				event.preventDefault();
+				const shown = [...root.querySelectorAll("li[data-condition-label]:not([hidden]) [data-pick]")];
+				if (shown.length === 1) shown[0].click();
+			});
+			for (const button of root.querySelectorAll("[data-pick]")) {
+				button.addEventListener("click", () => {
+					picked = button.dataset.pick;
+					dialog.close();
+				});
+			}
+		}
+	});
+	return picked;
 }
 
 /**
@@ -194,8 +265,13 @@ export const combatActions = {
 	async toggleCondition(_event, target) {
 		const id = target.dataset.condition;
 		if (ownStatuses(this.actor).has(id)) return removeStatuses(this.actor, [id]);
-		if (SHAKEN.includes(id)) await removeStatuses(this.actor, SHAKEN);
-		await addStatus(this.actor, id);
+		await giveCondition(this.actor, id);
+	},
+
+	/** Pick a condition the actor doesn't hold from a window, and give it (templates/actor/conditions.hbs with `picker`). */
+	async addCondition() {
+		const id = await pickCondition(this);
+		if (id) await giveCondition(this.actor, id);
 	},
 
 	/** Take a healed critical injury off the list. */

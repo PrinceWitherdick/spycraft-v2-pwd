@@ -2942,6 +2942,7 @@
       "conditions": "Conditions",
       "conditionsHint": "Click to toggle. Search to add one. Faded ones come with another condition.",
       "searchConditions": "Search conditions",
+      "addCondition": "Add a condition",
       "noConditionsMatch": "No conditions match.",
       "noConditionsHeld": "No conditions.",
       "injuries": "Critical injuries",

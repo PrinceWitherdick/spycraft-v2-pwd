@@ -1,4 +1,6 @@
-<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">
+{{!-- With `picker`, the list holds only the conditions held, and the button under it picks another in a window;
+without, a search box over the list finds the rest. --}}
+{{#unless picker}}<input type="search" class="spycraft-conditions__search" data-condition-filter placeholder="{{localize 'spycraft.combat.searchConditions'}}" aria-label="{{localize 'spycraft.combat.searchConditions'}}" autocomplete="off">{{/unless}}
 <ul class="spycraft-conditions">
 	{{#each combat.conditions}}
 	<li data-condition-label="{{label}}"{{#if held}} data-condition-held{{else}} hidden{{/if}}>
@@ -8,6 +10,14 @@
 	</li>
 	{{/each}}
 </ul>
+{{#if picker}}
+{{#if @root.editable}}
+<button type="button" class="spycraft-add-row" data-action="addCondition">
+	<i class="fa-solid fa-plus" inert></i> {{localize "spycraft.combat.addCondition"}}
+</button>
+{{/if}}
+{{else}}
 <p class="spycraft-hint spycraft-conditions__none" hidden>{{localize "spycraft.combat.noConditionsMatch"}}</p>
 <p class="spycraft-hint spycraft-conditions__empty"{{#if combat.anyCondition}} hidden{{/if}}>{{localize "spycraft.combat.noConditionsHeld"}}</p>
+{{/if}}
 {{#unless noHint}}<p class="spycraft-hint">{{localize "spycraft.combat.conditionsHint"}}</p>{{/unless}}
