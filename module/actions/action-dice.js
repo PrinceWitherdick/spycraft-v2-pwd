@@ -46,12 +46,26 @@ function canSpendAgentDice(actor, count) {
  */
 export async function spendAgentDice(actor, count) {
 	if (!canSpendAgentDice(actor, count)) return false;
-	if (count > 0) await adjustAgentDice(actor, -count);
+	if (count > 0) await actor.update(payAgentDice(actor, count));
 	return true;
 }
 
 /**
- * Change an agent's pool by an amount, never below 0.
+ * The update that takes dice from an agent's pool and adds them to the dice
+ * spent this session, which the record sheet tallies (p501). A negative count
+ * hands spent dice back.
+ * @param {Actor} actor
+ * @param {number} count
+ * @returns {object}
+ */
+function payAgentDice(actor, count) {
+	const { value, spent } = actor.system.actionDice;
+	return { "system.actionDice.value": Math.max(0, value - count), "system.actionDice.spent": Math.max(0, spent + count) };
+}
+
+/**
+ * Change an agent's pool by an amount, never below 0. Neither a gain nor a GC's
+ * correction counts as spending.
  * @param {Actor} actor
  * @param {number} change
  */
@@ -128,7 +142,9 @@ export async function giveRollerDice(actor, count) {
  * @param {number} count
  */
 export async function refundRollerDice(actor, count) {
-	if (count > 0) await giveRollerDice(actor, count);
+	if (count <= 0) return;
+	if (actor?.type === "agent") await actor.update(payAgentDice(actor, -count));
+	else await adjustGcDice(count);
 }
 
 /**
@@ -223,6 +239,7 @@ export async function startSession(agents) {
 	await Actor.implementation.updateDocuments(agents.map((actor) => ({
 		_id: actor.id,
 		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count, threatLevel, teamLevels }),
+		"system.actionDice.spent": 0,
 		// Interest bonuses are counted per session (p55).
 		"system.interestUses": 0
 	})));
@@ -279,16 +296,16 @@ export const WOUNDS_PER_DIE = 2;
 export async function healWithDice(actor, count, track = "vitality") {
 	const cost = surchargedCost(actor, count);
 	if (cost === null || !canSpendAgentDice(actor, cost)) return;
-	const { value: dice, die, bonus, explode } = agentDice(actor);
+	const { die, bonus, explode } = agentDice(actor);
 	if (track === "wounds") {
 		const wounds = Math.min(actor.system.wounds.max, actor.system.wounds.value + WOUNDS_PER_DIE * count);
-		await actor.update({ "system.actionDice.value": dice - cost, ...actor.system.healthUpdate("wounds", wounds) });
+		await actor.update({ ...payAgentDice(actor, cost), ...actor.system.healthUpdate("wounds", wounds) });
 		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }));
 		return;
 	}
 	const roll = await rollActionDice({ count, die, bonus, explode });
 	await actor.update({
-		"system.actionDice.value": dice - cost,
+		...payAgentDice(actor, cost),
 		...actor.system.healthUpdate("vitality", actor.system.vitality.value + roll.total)
 	});
 	await postNote(actor, t("spycraft.dice.healed", { name: actor.name, count, total: roll.total }), { rolls: [roll] });

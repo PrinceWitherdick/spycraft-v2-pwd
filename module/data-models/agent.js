@@ -5,6 +5,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
+import { tallySpentDice } from "../rules/action-dice.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { spreadRanks } from "../rules/skills.js";
 import { contactAllowance, originContactsHeld } from "../rules/contacts.js";
@@ -87,10 +88,11 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				attribute: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...ATTRIBUTES] })
 			})),
 			xp: countField(),
-			// The dice left this session, and how many the GC has awarded this serial (25 XP each, p65).
+			// The dice left and spent this session, and how many the GC has awarded this serial (25 XP each, p65).
 			// The session's starting count and die type are derived.
 			actionDice: new fields.SchemaField({
 				value: countField(),
+				spent: countField(),
 				awarded: countField()
 			}),
 			// Vitality and wound maximums are derived, so the damage taken is stored and
@@ -237,6 +239,21 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 	async _preCreate(data, options, user) {
 		if ((await super._preCreate(data, options, user)) === false) return false;
 		if (data.prototypeToken?.actorLink === undefined) this.parent.updateSource({ "prototypeToken.actorLink": true });
+	}
+
+	/**
+	 * A spent count set on its own, as the Classic sheet's Spent box sends it,
+	 * moves dice between the pool and the tally (module/rules/action-dice.js).
+	 * Spending code sets both itself (module/actions/action-dice.js).
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const dice = changes.system?.actionDice;
+		if (dice && Number.isFinite(dice.spent) && !("value" in dice)) {
+			const { value, spent } = this._source.actionDice;
+			Object.assign(dice, tallySpentDice({ value, spent }, dice.spent));
+		}
+		return super._preUpdate(changes, options, user);
 	}
 
 	/**

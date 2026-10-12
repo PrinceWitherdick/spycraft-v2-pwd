@@ -5,7 +5,7 @@
  * the Group Check window. The d20 and action dice are fixed where a test needs a threat or an error.
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { adjustAgentDice, awardDie, missionThreatLevel, rollActionDice, spendAgentDice } from "../../module/actions/action-dice.js";
+import { adjustAgentDice, awardDie, missionThreatLevel, refundRollerDice, rollActionDice, spendAgentDice } from "../../module/actions/action-dice.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.js";
 import { rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
@@ -204,6 +204,13 @@ describe("rolls", () => {
 		expect(actor.system.actionDice.value, "never below 0").toBe(0);
 		await adjustAgentDice(actor, 4);
 		expect(actor.system.actionDice.value).toBe(4);
+		// Only dice paid for something count as spent (p501), not a GC's correction, and a refund takes them off again.
+		expect(actor.system.actionDice.spent, "the dice spent").toBe(2);
+		await refundRollerDice(actor, 1);
+		expect(actor.system.actionDice.value).toBe(5);
+		expect(actor.system.actionDice.spent, "the die refunded").toBe(1);
+		await spendAgentDice(actor, 1);
+		expect(actor.system.actionDice.spent).toBe(2);
 
 		// The sheet's header menu spends dice on vitality (p335).
 		await actor.update(actor.system.healthUpdate("vitality", 5));
@@ -222,10 +229,12 @@ describe("rolls", () => {
 		pickHeaderControl(sheet, "healWounds");
 		await waitFor(() => actor.system.wounds.value === 12, { message: "the wounds to heal" });
 		expect(actor.system.actionDice.value).toBe(1);
-		// Typing the dice left on the sheet.
+		expect(actor.system.actionDice.spent, "the dice healed with").toBe(5);
+		// Typing the dice left on the sheet, which isn't spending.
 		const input = sheet.element.querySelector("input[name='system.actionDice.value']");
 		change(input, 3);
 		await waitFor(() => actor.system.actionDice.value === 3, { message: "the typed dice to save" });
+		expect(actor.system.actionDice.spent).toBe(5);
 	});
 
 	it("explodes action dice on their maximum, and GC dice on a 1 in a dramatic scene", async () => {

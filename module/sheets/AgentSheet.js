@@ -397,6 +397,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				start: system.actionDice.count,
 				die: `d${system.actionDice.die}`,
 				insight: system.actionDice.insight ? signed(system.actionDice.insight) : "",
+				// The Spent box's tooltip keeps the pool in sight; the Modern sheet's header edits it.
+				left: t("spycraft.agent.actionDiceLeft", { count: system.actionDice.value }),
 				hint: [
 					t("spycraft.agent.actionDiceHint", { start: system.actionDice.count }),
 					system.actionDice.awarded ? t("spycraft.agent.actionDiceAwarded", { count: system.actionDice.awarded }) : ""
@@ -1123,6 +1125,17 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 */
 	_processFormData(event, form, formData) {
 		return interestsFormData(healthFormData(this.actor, super._processFormData(event, form, formData)));
+	}
+
+	/**
+	 * A spent count the pool can't cover is cut back (module/data-models/agent.js),
+	 * which may leave nothing to save and so nothing redrawn: redraw to show what was kept.
+	 * @override
+	 */
+	async _processSubmitData(event, form, submitData, options) {
+		const typed = foundry.utils.getProperty(submitData, "system.actionDice.spent");
+		await super._processSubmitData(event, form, submitData, options);
+		if (Number.isFinite(typed) && typed !== this.actor.system.actionDice.spent) this.render();
 	}
 
 	/**

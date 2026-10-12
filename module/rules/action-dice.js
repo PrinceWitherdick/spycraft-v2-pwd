@@ -100,6 +100,19 @@ export function sessionDice({ count, threatLevel, teamLevels }) {
 }
 
 /**
+ * A count of the dice spent this session typed on the record sheet (p501):
+ * raising it takes the difference from the agent's pool, and lowering it gives
+ * the dice back. No more is spent than the pool holds.
+ * @param {{value: number, spent: number}} current  The stored pool and tally.
+ * @param {number} spent  The typed count.
+ * @returns {{value: number, spent: number}} The values to store.
+ */
+export function tallySpentDice(current, spent) {
+	const paid = Math.min(spent - current.spent, current.value);
+	return { value: current.value - paid, spent: current.spent + paid };
+}
+
+/**
  * Extra dice for each agent when the mission's Threat Level is above the
  * team's average Career Level: 1 per 2 points of difference (p63).
  * @param {number} threatLevel

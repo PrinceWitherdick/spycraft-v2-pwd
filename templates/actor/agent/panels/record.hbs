@@ -151,9 +151,9 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 				<span class="spycraft-cell__caption">{{localize "spycraft.agent.dieType"}}</span>
 				<span class="spycraft-box"{{#if actionDice.insight}} data-tooltip="{{localize 'spycraft.agent.actionDiceInsight'}}: {{actionDice.insight}}"{{/if}}>{{actionDice.die}}</span>
 			</span>
-			<label class="spycraft-cell">
-				<span class="spycraft-cell__caption">{{localize "spycraft.agent.left"}}</span>
-				<input class="spycraft-box" type="number" name="system.actionDice.value" value="{{system.actionDice.value}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.left'}}">
+			<label class="spycraft-cell" data-tooltip="{{actionDice.left}}">
+				<span class="spycraft-cell__caption">{{localize "spycraft.agent.spent"}}</span>
+				<input class="spycraft-box" type="number" name="system.actionDice.spent" value="{{system.actionDice.spent}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.spent'}}">
 			</label>
 		</div>
 	</div>

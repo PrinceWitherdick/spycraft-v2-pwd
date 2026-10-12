@@ -155,7 +155,7 @@ describe("classic-sheet", () => {
 		const round = ({ left, right, top, bottom }) => [left, right, top, bottom].map(Math.round);
 		const layout = JSON.stringify(Object.fromEntries(["attributes", "health", "defense", "knowledge", "dice"]
 			.map((name) => [name, round(rect(area(name)))]).concat([["tab", round(rect(tab))]])));
-		expect(area("dice").querySelector("input[name='system.actionDice.value']")).toBeTruthy();
+		expect(area("dice").querySelector("input[name='system.actionDice.spent']")).toBeTruthy();
 		// The attributes, then health, Defense and Initiative, then the checks and action dice at the right.
 		expect(rect(area("health")).left, `beside the attributes ${layout}`).toBeGreaterThan(rect(area("attributes")).right);
 		expect(rect(area("knowledge")).left, `beside the middle column ${layout}`).toBeGreaterThan(rect(area("defense")).right);
