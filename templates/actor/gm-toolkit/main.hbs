@@ -4,46 +4,60 @@ p56). module/sheets/toolkit-agents.js --}}
 	<section class="spycraft-gm-toolkit__agents">
 		<h2 class="spycraft-heading">{{localize "spycraft.gmToolkit.agents.title"}}</h2>
 		<p class="hint">{{localize "spycraft.gmToolkit.agents.intro"}}</p>
-		<div class="spycraft-buttons">
-			<button type="button" data-action="requestRoll"><i class="fa-solid fa-bullhorn" inert></i> {{localize "spycraft.rollRequest.appTitle"}}</button>
-		</div>
 		{{#if agents.routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}
 		{{#if agents.rows.length}}
-		<table class="spycraft-table spycraft-gm-toolkit__agent-table">
-			<thead>
-				<tr>
-					<th scope="col">{{localize "spycraft.gmToolkit.agents.agent"}}</th>
-					<th scope="col">{{localize "spycraft.agent.careerLevel"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.gmToolkit.agents.subplotsHint'}}">{{localize "spycraft.gmToolkit.agents.subplots"}}</th>
-					<th scope="col">{{localize "spycraft.gmToolkit.agents.crossroads"}}</th>
-					<th scope="col"><span class="sr-only">{{localize "spycraft.rollRequest.appTitle"}}</span></th>
-				</tr>
-			</thead>
-			<tbody>
-				{{#each agents.rows}}
-				<tr data-agent-id="{{id}}">
-					<th scope="row">
-						<a class="spycraft-gm-toolkit__agent" data-action="openAgent">
-							<img src="{{img}}" alt="">
-							<span>{{name}}{{#if players}} <span class="spycraft-muted">({{players}})</span>{{/if}}</span>
-						</a>
-					</th>
-					<td>{{careerLevel}}</td>
-					<td>{{completed}}</td>
-					<td>
-						<select data-crossroads="{{id}}" aria-label="{{name}}: {{localize 'spycraft.gmToolkit.agents.crossroads'}}">
-							{{selectOptions options selected=title valueAttr="value" labelAttr="label"}}
-						</select>
-						{{#if benefits}}<div class="spycraft-muted">{{benefits}}</div>{{/if}}
-						{{#if status}}<div class="hint{{#if bad}} spycraft-hint--bad{{/if}}{{#if ready}} spycraft-gm-toolkit__ready{{/if}}">{{status}}</div>{{/if}}
-					</td>
-					<td>
-						<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
-					</td>
-				</tr>
-				{{/each}}
-			</tbody>
-		</table>
+		{{!-- A card per agent: portrait, name and players, with their level and completed Subplots beneath, their
+		      attributes as they stand, and the weapons and armor they carry; then the Title, with what it gives or what
+		      the next needs; then the bullhorn that asks them alone for a roll. --}}
+		<ul class="spycraft-gm-toolkit__agent-list">
+			{{#each agents.rows}}
+			<li class="spycraft-gm-toolkit__agent-row" data-agent-id="{{id}}">
+				<div class="spycraft-gm-toolkit__agent-info">
+					<a class="spycraft-gm-toolkit__agent" data-action="openAgent">
+						<img src="{{img}}" alt="">
+						<span class="spycraft-gm-toolkit__agent-text">
+							<span class="spycraft-gm-toolkit__agent-name">{{name}}{{#if players}} <span class="spycraft-muted">({{players}})</span>{{/if}}</span>
+							<span class="spycraft-gm-toolkit__agent-meta">
+								{{localize "spycraft.gmToolkit.agents.level" level=careerLevel}} · {{localize "spycraft.gmToolkit.agents.completed" count=completed}}
+							</span>
+						</span>
+					</a>
+					<dl class="spycraft-gm-toolkit__stats">
+						{{#each attributes}}
+						<div class="spycraft-gm-toolkit__stat{{#if changed}} is-changed{{/if}}" data-tooltip="{{label}}{{#if changed}}: {{localize 'spycraft.gmToolkit.agents.changed'}}{{/if}}">
+							<dt>{{abbr}}</dt>
+							<dd>{{value}} <span class="spycraft-muted">{{mod}}</span></dd>
+						</div>
+						{{/each}}
+					</dl>
+					<ul class="spycraft-gm-toolkit__kit">
+						<li>
+							<i class="fa-solid fa-gun" inert></i>
+							{{#if kit.primary}}
+							<span data-tooltip="{{localize 'spycraft.agent.record.primaryWeapon'}}"><span class="sr-only">{{localize "spycraft.agent.record.primaryWeapon"}}:</span> {{kit.primary}}</span>
+							{{~#if kit.secondary}}, <span data-tooltip="{{localize 'spycraft.agent.record.secondaryWeapon'}}"><span class="sr-only">{{localize "spycraft.agent.record.secondaryWeapon"}}:</span> {{kit.secondary}}</span>{{/if}}
+							{{else}}
+							<span class="spycraft-muted">{{localize "spycraft.gmToolkit.agents.noWeapons"}}</span>
+							{{/if}}
+						</li>
+						<li>
+							<i class="fa-solid fa-shield-halved" inert></i>
+							<span data-tooltip="{{localize 'spycraft.agent.armor'}}"><span class="sr-only">{{localize "spycraft.agent.armor"}}:</span>
+							{{#if kit.armor}}{{kit.armor}}{{else}}<span class="spycraft-muted">{{localize "spycraft.gmToolkit.agents.noArmor"}}</span>{{/if}}</span>
+						</li>
+					</ul>
+				</div>
+				{{!-- The Title, as a medal badge that opens its window: gold while a Title is held. A dot on it says the
+				      next Title is in reach, or that the one held hasn't been earned yet; the tooltip says which. --}}
+				<button type="button" class="spycraft-gm-toolkit__title{{#if held}} is-held{{/if}}" data-action="crossroads"
+				        aria-label="{{titleTip}}" data-tooltip="{{titleTip}}">
+					<i class="fa-solid fa-medal" inert></i>
+					{{#if badge}}<span class="spycraft-gm-toolkit__badge spycraft-gm-toolkit__badge--{{badge}}" inert><i class="fa-solid {{badgeIcon}}"></i></span>{{/if}}
+				</button>
+				<button type="button" class="spycraft-icon-button" data-action="requestRoll" data-tooltip="{{localize 'spycraft.rollRequest.askAgent' name=name}}" aria-label="{{localize 'spycraft.rollRequest.askAgent' name=name}}"><i class="fa-solid fa-bullhorn" inert></i></button>
+			</li>
+			{{/each}}
+		</ul>
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.gmToolkit.agents.none"}}</p>
 		{{/if}}

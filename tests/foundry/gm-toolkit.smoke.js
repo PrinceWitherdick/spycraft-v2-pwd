@@ -11,7 +11,7 @@ import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
 import { INDEX_PAGES } from "../../module/rules/rulebook.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { change, find, openWindow, setSetting, setting } from "./helpers.js";
+import { change, click, find, openWindow, pause, setSetting, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /**
@@ -138,26 +138,74 @@ describe("gm-toolkit", () => {
 		const agent = await makeActor("agent", { name: "Smoke crossroads agent" });
 		const sheet = await openToolkit();
 		const page = find(sheet, ".tab[data-tab=main]");
-		const select = await waitFor(() => page.querySelector(`select[data-crossroads="${agent.id}"]`), { message: "the agent's row" });
+		await waitFor(() => page.querySelector(`[data-agent-id="${agent.id}"] [data-action=crossroads]`), { message: "the agent's Title button" });
 		expectClean(find(sheet, ".spycraft-gm-toolkit__agents"), "the Agents panel");
 		const before = theGmToolkit().toObject();
+		/** Open the agent's Title window from their card, choose a Title and award it. */
+		const award = async (title) => {
+			await click(sheet, `[data-agent-id="${agent.id}"] [data-action=crossroads]`);
+			const app = await openWindow(`${SYSTEM_ID}-crossroads-${agent.id}`);
+			find(app, `input[name=title][value="${title}"]`).checked = true;
+			find(app, "button[type=submit]").click();
+			await waitFor(() => !app.rendered, { message: "the Title window closed" });
+			return app;
+		};
+
+		stage("the window explains each Title's needs");
+		await click(sheet, `[data-agent-id="${agent.id}"] [data-action=crossroads]`);
+		const app = await openWindow(`${SYSTEM_ID}-crossroads-${agent.id}`);
+		expectClean(app.element, "the Title window");
+		expect(app.element.querySelectorAll("tr[data-title]").length, "a row per Title (Table 1.16)").toBe(4);
+		// Seasoned needs Career Level 2 and 2 completed Subplots, which a new agent hasn't reached.
+		expect(find(app, "tr[data-title=seasoned]").classList.contains("is-locked"), "Seasoned locked").toBe(true);
+		expect(find(app, "tr[data-title=seasoned] .is-unmet").textContent, "the unmet level").toContain("2");
+
+		stage("the window keeps up with the agent");
+		find(app, "input[name=title][value=seasoned]").checked = true;
+		const subplotsMet = () => find(app, "tr[data-title=seasoned] .spycraft-crossroads__needs li:nth-child(2)").classList.contains("is-met");
+		expect(subplotsMet(), "no Subplots yet").toBe(false);
+		await agent.update({ "system.subplots": [{ name: "One", completed: true }, { name: "Two", completed: true }] });
+		await waitFor(subplotsMet, { message: "the Subplots met" });
+		expect(find(app, "input[name=title][value=seasoned]").checked, "the unsaved pick kept").toBe(true);
+		await agent.update({ "system.subplots": [] });
+		await app.close({ animate: false });
 
 		stage("award a Title");
-		change(select, "seasoned");
+		await award("seasoned");
 		await waitFor(() => agent.system.crossroads === "seasoned", { message: "the agent's Title" });
 		// Seasoned gives a die each session (Table 1.16), and needs Career Level 2 the agent hasn't reached.
-		const row = await waitFor(() => sheet.element.querySelector(`[data-agent-id="${agent.id}"] .spycraft-hint--bad`), { message: "the not-earned note" });
-		expect(row.textContent, "the note").toContain("2");
+		const button = await waitFor(() => sheet.element.querySelector(`[data-agent-id="${agent.id}"] [data-action=crossroads]:has(.spycraft-gm-toolkit__badge--bad)`), { message: "the not-earned badge" });
+		expect(button.dataset.tooltip, "the note").toContain("2");
 		expect(theGmToolkit().toObject().system, "nothing written to the toolkit").toEqual(before.system);
 
 		stage("take it back");
-		change(sheet.element.querySelector(`select[data-crossroads="${agent.id}"]`), "");
+		await award("");
 		await waitFor(() => agent.system.crossroads === "", { message: "the Title taken back" });
 
 		stage("the name opens the agent");
 		sheet.element.querySelector(`[data-agent-id="${agent.id}"] [data-action="openAgent"]`).click();
 		await waitFor(() => agent.sheet?.rendered, { message: "the agent's sheet" });
 		await agent.sheet.close();
+
+		stage("the window closes with its agent");
+		await click(sheet, `[data-agent-id="${agent.id}"] [data-action=crossroads]`);
+		const last = await openWindow(`${SYSTEM_ID}-crossroads-${agent.id}`);
+		await agent.delete();
+		await waitFor(() => !last.rendered, { message: "the Title window closed" });
+	});
+
+	it("redraws the Agents panel only for a change an agent's row shows", async () => {
+		const agent = await makeActor("agent", { name: "Smoke toolkit redraw agent" });
+		const sheet = await openToolkit();
+		const row = () => sheet.element.querySelector(`[data-agent-id="${agent.id}"]`);
+		await waitFor(row, { message: "the agent's row" });
+		const drawn = row();
+		await agent.update({ "system.xp": 7 });
+		await pause(200);
+		expect(row(), "XP isn't on the row").toBe(drawn);
+		await agent.update({ name: "Smoke toolkit renamed agent" });
+		await waitFor(() => row() !== drawn && row().textContent.includes("renamed"), { message: "the renamed row" });
+		await agent.delete();
 	});
 
 	it("opens on the main page, with a clean banner and Settings page", async () => {

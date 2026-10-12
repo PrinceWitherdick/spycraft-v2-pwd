@@ -1,0 +1,74 @@
+{{!-- An agent's Crossroads Title (Table 1.16, p55–56): each Title with what it needs, how far its Subplot's Threat
+      Level rises and what it gives, and the GC's choice. module/apps/CrossroadsApp.js --}}
+<div class="spycraft-crossroads__body">
+	<header class="spycraft-crossroads__agent">
+		<img src="{{actor.img}}" alt="">
+		<div>
+			<h2>{{actor.name}}</h2>
+			<span class="spycraft-muted">
+				{{localize "spycraft.gmToolkit.agents.level" level=careerLevel}} · {{localize "spycraft.gmToolkit.agents.completed" count=completed}}
+			</span>
+		</div>
+	</header>
+
+	<p class="hint">{{localize "spycraft.gmToolkit.titles.intro"}}</p>
+	{{#if routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}
+
+	<table class="spycraft-table spycraft-crossroads__table">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.gmToolkit.titles.title"}}</th>
+				<th scope="col">{{localize "spycraft.gmToolkit.titles.needs"}}</th>
+				<th scope="col" data-tooltip="{{localize 'spycraft.gmToolkit.titles.threatHint'}}">{{localize "spycraft.gmToolkit.titles.threat"}}</th>
+				<th scope="col">{{localize "spycraft.gmToolkit.titles.gives"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr class="{{#if none}}is-checked{{/if}}">
+				<th scope="row" colspan="4">
+					<label class="spycraft-crossroads__choice">
+						<input type="radio" name="title" value="" {{checked none}}>
+						{{localize "spycraft.gmToolkit.agents.noTitle"}}
+					</label>
+				</th>
+			</tr>
+			{{#each titles}}
+			<tr class="spycraft-crossroads__row is-{{status}}{{#if checked}} is-checked{{/if}}" data-title="{{key}}">
+				<th scope="row">
+					<label class="spycraft-crossroads__choice">
+						<input type="radio" name="title" value="{{key}}" {{checked checked}}>
+						<span>{{name}}</span>
+					</label>
+					<span class="spycraft-crossroads__status">{{statusLabel}}</span>
+				</th>
+				<td>
+					<ul class="spycraft-crossroads__needs">
+						<li class="{{#if levelMet}}is-met{{else}}is-unmet{{/if}}">
+							<i class="fa-solid {{#if levelMet}}fa-check{{else}}fa-xmark{{/if}}" inert></i>
+							{{localize "spycraft.gmToolkit.titles.needLevel" level=level}}
+						</li>
+						<li class="{{#if subplotsMet}}is-met{{else}}is-unmet{{/if}}">
+							<i class="fa-solid {{#if subplotsMet}}fa-check{{else}}fa-xmark{{/if}}" inert></i>
+							{{localize "spycraft.gmToolkit.titles.needSubplots" count=subplots}}
+						</li>
+						{{#if lowerName}}
+						<li class="{{#if lowerMet}}is-met{{else}}is-unmet{{/if}}">
+							<i class="fa-solid {{#if lowerMet}}fa-check{{else}}fa-xmark{{/if}}" inert></i>
+							{{localize "spycraft.gmToolkit.titles.needLower" title=lowerName}}
+						</li>
+						{{/if}}
+					</ul>
+				</td>
+				<td class="spycraft-crossroads__threat">{{threat}}</td>
+				<td>{{benefit}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+
+	<p class="hint">{{localize "spycraft.gmToolkit.titles.footnote"}}</p>
+
+	<footer class="form-footer">
+		<button type="submit"><i class="fa-solid fa-medal" inert></i> {{localize "spycraft.gmToolkit.titles.save"}}</button>
+	</footer>
+</div>

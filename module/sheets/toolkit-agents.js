@@ -1,7 +1,9 @@
+import { weaponSlots } from "../actions/attack.js";
 import { activeCampaign } from "../actions/campaign.js";
-import { t } from "../i18n.js";
+import { ATTRIBUTES } from "../config.js";
+import { signed, t } from "../i18n.js";
 import { CROSSROADS_ORDER, CROSSROADS_TITLES, crossroadsBenefits } from "../rules/mission.js";
-import { crossroadsAllowed } from "../rules/subplots.js";
+import { crossroadsStanding } from "../rules/subplots.js";
 
 /**
  * The GC Toolkit's Agents panel (module/sheets/GmToolkitSheet.js): each agent
@@ -11,12 +13,11 @@ import { crossroadsAllowed } from "../rules/subplots.js";
  */
 
 /**
- * What a Title gives, in words: "+5% XP, +1 action die".
- * @param {string} title
+ * Benefits in words: "+5% XP, +1 action dice".
+ * @param {{xp: number, dice: number}} benefits
  * @returns {string}
  */
-function benefitsLine(title) {
-	const { xp, dice } = crossroadsBenefits(title);
+export function benefitsText({ xp, dice }) {
 	return [
 		xp ? t("spycraft.gmToolkit.agents.xp", { percent: Math.round(xp * 100) }) : "",
 		dice ? t("spycraft.gmToolkit.agents.dice", { count: dice }) : ""
@@ -24,23 +25,72 @@ function benefitsLine(title) {
 }
 
 /**
- * One agent's row.
+ * An agent's attributes as they stand, conditions and all, for the row's strip
+ * of scores. One a condition or injury changes is marked, as the record sheet
+ * gives it a Temp Score (p501).
  * @param {Actor} actor
- * @param {{value: string, label: string}[]} options
  */
-function agentRow(actor, options) {
+function attributeStrip(actor) {
+	return ATTRIBUTES.map((key) => {
+		const attribute = actor.system.attributes[key];
+		return {
+			key,
+			abbr: t(`spycraft.attributesAbbr.${key}`),
+			label: t(`spycraft.attributes.${key}`),
+			value: attribute.value,
+			mod: signed(attribute.mod),
+			changed: Boolean(attribute.conditions)
+		};
+	});
+}
+
+/**
+ * What the agent carries into a fight: the weapons in their Primary and
+ * Secondary Weapon boxes (p501), and the armor they wear.
+ * @param {Actor} actor
+ */
+function kitLine(actor) {
+	const { primary, secondary } = weaponSlots(actor);
+	const armor = actor.items.filter((item) => (item.type === "armor") && item.system.worn).map((item) => item.name);
+	return {
+		primary: primary?.name ?? "",
+		secondary: secondary?.name ?? "",
+		armor: armor.join(", ")
+	};
+}
+
+/**
+ * The badge on an agent's Title button: a warning for a Title held but not
+ * earned, an arrow for the next Title in reach, or none.
+ * @param {{bad: boolean, ready: boolean}} state
+ * @returns {{badge: string, badgeIcon: string}}
+ */
+function badgeOf({ bad, ready }) {
+	if (bad) return { badge: "bad", badgeIcon: "fa-exclamation" };
+	if (ready) return { badge: "ready", badgeIcon: "fa-arrow-up" };
+	return { badge: "", badgeIcon: "" };
+}
+
+/**
+ * One agent's row. Their Title is a button that opens its window
+ * (module/apps/CrossroadsApp.js), badged when the next Title is in reach or
+ * the one held hasn't been earned yet, with the details in its tooltip.
+ * @param {Actor} actor
+ */
+export function agentRow(actor) {
 	const system = actor.system;
 	const held = system.crossroads ?? "";
 	const careerLevel = system.careerLevel ?? 0;
 	const completed = system.subplotsCompleted ?? 0;
 	const heldIndex = CROSSROADS_ORDER.indexOf(held);
-	// The Title held is checked against the one before it; a Title set by hand may not have been earned yet.
-	const heldCheck = held ? crossroadsAllowed(held, { careerLevel, completed, held: CROSSROADS_ORDER[heldIndex - 1] ?? "" }) : null;
-	const next = CROSSROADS_ORDER[heldIndex + 1];
+	const standing = crossroadsStanding({ careerLevel, completed, held });
+	// A Title set by hand may not have been earned yet.
+	const unearned = standing[heldIndex]?.status === "unearned";
+	const next = standing[heldIndex + 1]?.title;
 	const nextRow = next ? CROSSROADS_TITLES[next] : null;
-	const ready = next ? crossroadsAllowed(next, { careerLevel, completed, held }).allowed : false;
+	const ready = standing[heldIndex + 1]?.status === "ready";
 	let status = "";
-	if (heldCheck && !heldCheck.allowed) {
+	if (unearned) {
 		const row = CROSSROADS_TITLES[held];
 		status = t("spycraft.gmToolkit.agents.notEarned", { level: row.level, subplots: row.subplots });
 	} else if (nextRow) {
@@ -48,19 +98,23 @@ function agentRow(actor, options) {
 			title: t(`spycraft.crossroads.${next}`), level: nextRow.level, subplots: nextRow.subplots
 		});
 	}
+	// The badge has no text, so its tooltip names the Title, what it gives and what's next.
+	const benefits = held ? benefitsText(crossroadsBenefits(held)) : "";
+	const heading = t("spycraft.gmToolkit.agents.titleTip", {
+		title: held ? t(`spycraft.crossroads.${held}`) : t("spycraft.gmToolkit.agents.noTitle")
+	});
 	return {
 		id: actor.id,
 		name: actor.name,
 		img: actor.img,
 		careerLevel,
 		completed,
+		attributes: attributeStrip(actor),
+		kit: kitLine(actor),
 		players: game.users.filter((user) => !user.isGM && actor.testUserPermission(user, "OWNER")).map((user) => user.name).join(", "),
-		title: held,
-		options,
-		benefits: held ? benefitsLine(held) : "",
-		status,
-		bad: Boolean(heldCheck && !heldCheck.allowed),
-		ready
+		held: Boolean(held),
+		titleTip: [benefits ? `${heading} (${benefits}).` : `${heading}.`, status].filter(Boolean).join(" "),
+		...badgeOf({ bad: unearned, ready })
 	};
 }
 
@@ -70,11 +124,7 @@ function agentRow(actor, options) {
  * @returns {{rows: object[], routine: boolean}}
  */
 export function toolkitAgentsContext() {
-	const options = [
-		{ value: "", label: t("spycraft.gmToolkit.agents.noTitle") },
-		...CROSSROADS_ORDER.map((key) => ({ value: key, label: t(`spycraft.crossroads.${key}`) }))
-	];
 	const agents = (game.actors?.filter((actor) => actor.type === "agent") ?? [])
 		.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
-	return { rows: agents.map((actor) => agentRow(actor, options)), routine: Boolean(activeCampaign().noCrossroads) };
+	return { rows: agents.map((actor) => agentRow(actor)), routine: Boolean(activeCampaign().noCrossroads) };
 }

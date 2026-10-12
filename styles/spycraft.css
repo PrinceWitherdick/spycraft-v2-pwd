@@ -6163,16 +6163,15 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 }
 
 /*
- * The book, un-buttoned as on Stonetop's toolkit: a light grey glyph at the
- * banner's far end that darkens on hover. Core paints every button with a
- * fill, border and width, all of which would frame it. Dimmed while the world
- * has no copy, since it opens the setup instead.
+ * The book and the roll request, un-buttoned as on Stonetop's toolkit: light
+ * grey glyphs at the banner's far end that darken on hover. Core paints every
+ * button with a fill, border and width, all of which would frame them. The
+ * book is dimmed while the world has no copy, since it opens the setup instead.
  */
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book {
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__glyph {
 	flex: none;
 	width: auto;
 	height: auto;
-	margin-left: auto;
 	padding: 0;
 	border: none;
 	border-radius: 0;
@@ -6185,18 +6184,22 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	transition: color 0.15s;
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:is(:hover, :focus) {
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__glyph:is(:hover, :focus) {
 	background: none;
 	box-shadow: none;
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:hover {
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__glyph:hover {
 	color: var(--color-text-primary, currentColor);
 }
 
-.spycraft-gm-toolkit button.spycraft-gm-toolkit__book:focus-visible {
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__glyph:focus-visible {
 	outline: 2px solid var(--color-text-primary, currentColor);
 	outline-offset: 2px;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__book {
+	margin-left: auto;
 }
 
 .spycraft-gm-toolkit button.spycraft-gm-toolkit__book.is-unset {
@@ -6531,32 +6534,321 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	margin-right: 2rem;
 }
 
-/* The GC Toolkit's Agents panel: each agent's portrait and name, and the Title the GC awards. */
-.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-table th[scope="row"] {
-	text-align: left;
+/*
+ * The GC Toolkit's Agents panel: a card per agent, with the portrait, name, a
+ * line of level and Subplots, the attributes and the weapons and armor on the
+ * left, the Title the GC awards on the right, and the bullhorn at the far end.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: start;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.4rem 0.6rem;
+	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-radius: 4px;
+	background: var(--spycraft-faint);
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__agent {
-	display: inline-flex;
+	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.6rem;
+	min-width: 0;
 	cursor: pointer;
 }
 
 .spycraft-gm-toolkit .spycraft-gm-toolkit__agent img {
-	width: 32px;
-	height: 32px;
+	flex: none;
+	width: 40px;
+	height: 40px;
 	border: none;
+	border-radius: 3px;
 	object-fit: cover;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-table select {
-	width: 100%;
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
 
-.spycraft-gm-toolkit .spycraft-gm-toolkit__ready {
-	color: var(--color-level-success, #4caf50);
-	opacity: 1;
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name {
+	font-weight: bold;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name .spycraft-muted {
+	font-weight: normal;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-meta {
+	font-size: var(--font-size-12, 0.85em);
+	opacity: 0.75;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+/* The six attributes as small boxes: the abbreviation over the score and its modifier. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stats {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 3.6rem));
+	gap: 0.3rem;
+	margin: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat {
+	padding: 0.1rem 0.2rem;
+	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-radius: 3px;
+	text-align: center;
+	line-height: 1.2;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dt {
+	font-size: var(--font-size-11, 0.75em);
+	font-weight: bold;
+	text-transform: uppercase;
+	opacity: 0.7;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dd {
+	margin: 0;
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dd .spycraft-muted {
+	font-weight: normal;
+	font-size: var(--font-size-12, 0.85em);
+}
+
+/* A score a condition or injury has changed, as the record sheet's Temp Score would show it (p501). */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat.is-changed {
+	border-color: var(--spycraft-warn);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat.is-changed dd {
+	color: var(--spycraft-warn);
+}
+
+/* The weapons and armor, one line each with a glyph. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--font-size-13, 0.9em);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit li {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit i {
+	width: 1.1em;
+	margin-right: 0.3rem;
+	text-align: center;
+	opacity: 0.6;
+}
+
+/*
+ * The Title, as a round medal badge with no text: gold while the agent holds
+ * a Title, a dim outline while they hold none. The card's bullhorn is sized to
+ * match it.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row > button {
+	width: 2rem;
+	height: 2rem;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title {
+	position: relative;
+	min-height: 0;
+	padding: 0;
+	border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+	border-radius: 50%;
+	background: none;
+	font-size: 1rem;
+	line-height: 1;
+	color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title.is-held {
+	border-color: #8a6d1d;
+	background: radial-gradient(circle at 35% 30%, #f3d77a, #c9a227 60%, #9c7a1a);
+	color: #3b2d06;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title:hover {
+	border-color: var(--color-text-primary, currentColor);
+	color: var(--color-text-primary, currentColor);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title.is-held:hover {
+	border-color: #3b2d06;
+	color: #3b2d06;
+	filter: brightness(1.08);
+}
+
+/* The badge: green with an arrow when the next Title is in reach, red with a mark when the one held isn't earned. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge {
+	position: absolute;
+	top: -0.35rem;
+	right: -0.4rem;
+	display: grid;
+	place-items: center;
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	font-size: 0.6rem;
+	line-height: 1;
+	color: white;
+	box-shadow: 0 0 0 2px var(--color-cool-5, #1f1f1f);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge--ready {
+	background: var(--spycraft-good);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge--bad {
+	background: var(--spycraft-bad);
+}
+
+/* The Crossroads Title window (module/apps/CrossroadsApp.js). */
+.spycraft-crossroads .spycraft-crossroads__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+}
+
+.spycraft-crossroads .spycraft-crossroads__body > .hint {
+	margin: 0;
+}
+
+.spycraft-crossroads .spycraft-crossroads__agent {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.spycraft-crossroads .spycraft-crossroads__agent img {
+	width: 44px;
+	height: 44px;
+	border: none;
+	border-radius: 3px;
+	object-fit: cover;
+}
+
+.spycraft-crossroads .spycraft-crossroads__agent h2 {
+	margin: 0;
+	border: none;
+	font-size: 1.25rem;
+}
+
+.spycraft-crossroads .spycraft-crossroads__table {
+	margin: 0;
+}
+
+.spycraft-crossroads .spycraft-crossroads__table :is(th, td) {
+	vertical-align: top;
+	text-align: left;
+}
+
+.spycraft-crossroads .spycraft-crossroads__table tbody tr.is-checked {
+	background: color-mix(in srgb, var(--spycraft-good) 14%, transparent);
+}
+
+.spycraft-crossroads .spycraft-crossroads__choice {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.spycraft-crossroads .spycraft-crossroads__choice input {
+	margin: 0;
+}
+
+/* A small chip under the Title's name: held, earned, ready or locked. */
+.spycraft-crossroads .spycraft-crossroads__status {
+	display: inline-block;
+	margin: 0.2rem 0 0 1.5rem;
+	padding: 0 0.4rem;
+	border-radius: 999px;
+	font-size: var(--font-size-11, 0.75em);
+	font-weight: normal;
+	background: color-mix(in srgb, slategrey 25%, transparent);
+}
+
+.spycraft-crossroads .is-held .spycraft-crossroads__status,
+.spycraft-crossroads .is-earned .spycraft-crossroads__status,
+.spycraft-crossroads .is-ready .spycraft-crossroads__status {
+	color: white;
+	background: var(--spycraft-good);
+}
+
+.spycraft-crossroads .is-unearned .spycraft-crossroads__status {
+	color: white;
+	background: var(--spycraft-bad);
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--font-size-13, 0.9em);
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs li {
+	margin: 0;
+	white-space: nowrap;
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs i {
+	width: 1em;
+	margin-right: 0.25rem;
+	text-align: center;
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs .is-met i {
+	color: var(--spycraft-good);
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs .is-unmet {
+	opacity: 0.75;
+}
+
+.spycraft-crossroads .spycraft-crossroads__needs .is-unmet i {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-crossroads .spycraft-crossroads__threat {
+	white-space: nowrap;
 }
 
 /* The respec window (module/apps/RespecApp.js): the levels to jump between, the level's points, and its skills. */

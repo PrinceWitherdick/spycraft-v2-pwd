@@ -1,9 +1,14 @@
 {{!-- The toolkit's banner, as on Stonetop's: its name, and at the far end the grey book that opens the GM's
-      copy of the rulebook. A world with no copy yet draws the book dimmed, and it opens the setup instead. --}}
+      copy of the rulebook, then the bullhorn that asks the table for a roll. A world with no copy yet draws the book
+      dimmed, and it opens the setup instead. --}}
 <header class="spycraft-gm-toolkit__header">
 	<h1 class="spycraft-gm-toolkit__name">{{actor.name}}</h1>
-	<button type="button" class="spycraft-gm-toolkit__book{{#unless rulebook.have}} is-unset{{/unless}}" data-action="openRulebook"
+	<button type="button" class="spycraft-gm-toolkit__glyph spycraft-gm-toolkit__book{{#unless rulebook.have}} is-unset{{/unless}}" data-action="openRulebook"
 	        aria-label="{{rulebook.tooltip}}" data-tooltip="{{rulebook.tooltip}}" data-tooltip-direction="DOWN">
 		<i class="fa-solid fa-book" inert></i>
+	</button>
+	<button type="button" class="spycraft-gm-toolkit__glyph" data-action="requestRoll"
+	        aria-label="{{localize 'spycraft.rollRequest.appTitle'}}" data-tooltip="{{localize 'spycraft.rollRequest.appTitle'}}" data-tooltip-direction="DOWN">
+		<i class="fa-solid fa-bullhorn" inert></i>
 	</button>
 </header>

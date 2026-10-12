@@ -2391,16 +2391,23 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   GC's name instead. GCs also get a "GC Toolkit" button in the Actors directory header, and
   `game.system.api.openGmToolkit()`.
 - **The sheet** (`module/sheets/GmToolkitSheet.js`). It has a Stonetop-style banner: the name, and
-  at the far end a grey book glyph with no button chrome. The book opens the world's copy of the
-  rulebook. With no copy it is dimmed and opens the Rulebook PDF setup instead. The pages hang off
-  the shared tab rail: a main page and Settings.
-- **The Agents panel** (the main page, `module/sheets/toolkit-agents.js`). Each agent in the world
-  with its Career Level, Subplots completed and the Crossroads Title the GC has awarded (Table 1.16,
-  p56). The title is written to the agent's `system.crossroads`. Each row says what the title gives,
-  whether the agent has met its Career Level and Subplots, and when the next title may be taken. Under
-  Routine the panel says titles give nothing (p410). It redraws as agents or the season change. A
-  Request a Roll button asks the agents whose players are logged in for a roll, and each row's bullhorn
-  asks just that agent (see Roll requests).
+  at the far end grey glyphs with no button chrome. The book opens the world's copy of the rulebook.
+  With no copy it is dimmed and opens the Rulebook PDF setup instead. The bullhorn beside it asks the
+  agents whose players are logged in for a roll (see Roll requests). The pages hang off the shared
+  tab rail: a main page and Settings.
+- **The Agents panel** (the main page, `module/sheets/toolkit-agents.js`). A card for each agent in
+  the world: the portrait and name, a line of Career Level and Subplots completed, the six attributes
+  as conditions leave them (one a condition changes is marked), the weapons in the Primary and
+  Secondary Weapon boxes (`weaponSlots` in `module/actions/attack.js`, shared with the agent sheet)
+  and the armor worn. Under Routine the panel says titles give nothing (p410). It redraws as agents,
+  their items and effects, or the season change. Each card's bullhorn asks just that agent for a roll.
+- **Crossroads Titles** (`module/apps/CrossroadsApp.js`). Each card's Title button names the title
+  held and what it gives. A badge marks a title held but not earned, or the next one in reach, and the
+  tooltip says which. The button opens a window per agent that explains Crossroads Subplots and lists
+  every title (Table 1.16, p55–56): its Career Level, Subplots completed and lower title, each ticked
+  or crossed for the agent; its Threat Level rise; and what it gives. The GC picks one and awards it,
+  which writes the agent's `system.crossroads`. Finishing the Subplot is the GC's call, so a title
+  not yet earned can still be awarded, and it is flagged.
 - **The macro** (`module/actions/toolkit-macro.js`, `module/rules/hotbar.js`). The world is given a
   GC Toolkit macro once, and each GC gets it in hotbar slot 1 once. A macro already in slot 1 moves
   to the first empty slot, skipping slot 0, which is kept for Import Book. It runs after Import Book's
