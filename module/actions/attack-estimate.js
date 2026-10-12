@@ -1,0 +1,168 @@
+import { rangeBand } from "../rules/campaign-qualities.js";
+import {
+	SELF_GUIDANCE,
+	assembleAttack,
+	attackKind,
+	coverDefense,
+	firesOnlyIndirect,
+	hangTime,
+	hasHangTime,
+	isTerminalGuided,
+	outOfRange,
+	rangePenalty,
+	selfGuidance
+} from "../rules/combat.js";
+import { attackBlock } from "../rules/conditions.js";
+import { parseDamage } from "../rules/damage.js";
+import { weaponDescriptor } from "../rules/feat-rules.js";
+import { parseQualities } from "../rules/gear-codes.js";
+import { ammoProfile, tracksAmmo } from "./ammo.js";
+import {
+	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, inReach, sightedRange,
+	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
+} from "./attack.js";
+import { cqbRangeOf } from "./campaign.js";
+import { actionBlock } from "./combat-actions.js";
+import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
+import { isCornered } from "./map-reading.js";
+import { interruptsStandOff } from "./stand-off.js";
+
+/**
+ * What a plain Standard Attack would come to with each of an attacker's
+ * weapons against a target, for the targeting readout
+ * (module/actions/targeting.js). It reads the map and the round the way the
+ * attack dialog's defaults do (module/actions/attack.js rollAttack) and adds
+ * up the same modifiers (attackOptions); a feat that would need a box ticked in the dialog,
+ * a trick, a called shot or a GC's modifier is left out.
+ */
+
+/**
+ * An actor's carried weapons, which this system reads as readied (module/rules/feat-rules.js armedWith).
+ * @param {Actor} actor
+ * @returns {Item[]}
+ */
+const carriedWeapons = (actor) => weaponsOf(actor).filter((item) => item.system.carried !== false);
+
+/**
+ * Why the attacker can't make a Standard Attack right now, if they can't, as rollAttack checks it: no actions, the
+ * surprise round they didn't win, a Press they must take first (p325–326, p342–344), or a condition that rules
+ * the attack out, terrified counting only when cornered (p344).
+ * @param {Actor} actor
+ * @returns {{key: string, data?: object}|null}
+ */
+export function attackerBlock(actor) {
+	const block = actionBlock(actor);
+	if (block) return block;
+	const reason = attackBlock(actor.system.conditionEffects, "standardAttack", { cornered: isCornered(actor) });
+	return reason ? { key: `spycraft.combat.${reason}`, data: { name: actor.name } } : null;
+}
+
+/**
+ * A Standard Attack with one weapon, or unarmed, against a target.
+ * @param {Actor} actor
+ * @param {Item|null} weapon Null for unarmed.
+ * @param {{token: Token, actor: Actor}} target
+ * @param {object} input
+ * @param {import("./attack.js").TargetSituation} input.situation targetSituation().
+ * @param {object} input.roller rollerContext(actor).
+ * @param {import("./attack.js").AttackerStanding} input.standing attackerStanding(actor).
+ * @returns {import("../rules/targeting.js").AttackEstimate}
+ */
+function estimateAttack(actor, weapon, target, { situation, roller, standing }) {
+	const system = weapon?.system;
+	const category = system?.category ?? "unarmed";
+	const kind = attackKind(category);
+	const name = weapon?.name ?? "";
+	const base = { id: weapon?.id ?? "", name, bonus: 0, defense: null, cover: 0, modifiers: [], range: null };
+	const profile = ammoProfile(actor, weapon);
+	const qualityList = [...(system?.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	const has = (code) => qualityList.some((quality) => quality.code === code);
+	const { sighted, outOfSight } = fireBasics(actor, weapon, qualityList);
+	if (outOfSight && (!sighted.allowed || firesOnlyIndirect(category))) return { ...base, flags: ["indirectOnly"] };
+	if (!sighted.allowed) return { ...base, flags: ["trainedOnly"] };
+	const flags = [];
+	// Attacks rollAttack refuses: underwater, all but unarmed, melee and explosive ones (p351); a self-guided weapon
+	// against anything smaller than Large (p302).
+	if (barredUnderwater(standing.underwater, kind)) flags.push("underwater");
+	// Read before a feat adds qualities, as rollAttack reads it.
+	const guidance = weapon ? selfGuidance(qualityList) : null;
+	if (tooSmallToGuide(guidance, target.actor)) flags.push("tooSmall");
+	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
+	const feet = situation.distance ?? 0;
+	// A melee or unarmed attack must reach the target; Large and bigger tokens are measured edge to edge (p329).
+	const adjacent = inReach(feet, situation, { reach, melee });
+	if (melee && !adjacent) flags.push("outOfReach");
+	const ranged = !melee;
+	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
+	const braced = actor.statuses.has("braced");
+	const weaponContext = {
+		...weaponDescriptor({ category, subCategory: system?.subCategory, hands: system?.hands, qualityList }, name),
+		readied: true, ranged, improvised: false
+	};
+	const context = {
+		...roller, weapon: weaponContext, aimed: situation.aimed, braced, action: "standardAttack", trick: "none", band, indirect: false,
+		target: { ...targetContext(target.actor), flanked: flanks, adjacent }
+	};
+	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects });
+	const effects = attackRules.effects;
+	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
+	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
+
+	const strMod = actor.system.attributes.str.mod;
+	const { increment, limit } = weaponRange(system, category, { thrown: 0, strMod, effects });
+	const range = ranged && feet > 0 ? rangePenalty(feet, increment) : { penalty: 0, increments: 1 };
+	if (ranged && outOfRange(range.increments, increment, limit)) flags.push("outOfRange");
+	// A self-guided shot with no lock takes −20 (p302); a terminal-guided one adds its Aims if it lands this round.
+	const lock = guidance ? findLock(actor, weapon, target.actor) : null;
+	if (guidance && !lock) flags.push("lockOn");
+	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect: false, name }) ? hangTime(range.increments) : 0;
+	const guided = isTerminalGuided(qualityList) ? { aimed: situation.aimed, range: sightedRange(actor, range.penalty), rounds: delay } : null;
+	const assembled = assembleAttack({
+		base: standing.combat.baseAttack,
+		attributeMod: actor.system.attributes[sighted.attribute]?.mod ?? 0,
+		basics: sighted,
+		kind,
+		qualities: qualityList,
+		options: attackOptions(actor, {
+			system, category, kind, attribute: sighted.attribute, ranged, adjacent, target: target.actor, distancePenalty: range.penalty,
+			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules,
+			choices: { aim: situation.aimed, brace: braced, intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee, flanking: flanks }
+		}, standing)
+	});
+	// An agent's shots are counted (p225).
+	if (tracksAmmo(actor, weapon) && system.ammoState.loaded < assembled.shots) flags.push("empty");
+	// Laser damage ignores dodge bonuses (p340).
+	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damage).types : []);
+	const rules = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
+	return {
+		...base,
+		bonus: assembled.bonus,
+		modifiers: assembled.modifiers,
+		defense: defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser"), effects, ranged, rules }),
+		cover: coverDefense(situation.coverStep, { coverStep: effects.coverStep ?? 0 }),
+		range: ranged && increment ? range : null,
+		flags
+	};
+}
+
+/**
+ * Each target's distance, a Standard Attack against it with each carried
+ * weapon and then unarmed, and why the attacker can't attack it at all, as
+ * rollAttack refuses: no one interrupts a Stand Off under Gladiators (p409).
+ * @param {Actor} actor
+ * @param {Token} from The attacker's token.
+ * @param {{token: Token, actor: Actor}[]} targets
+ * @returns {{token: Token, distance: number|null, estimates: import("../rules/targeting.js").AttackEstimate[],
+ *   block: {key: string, data?: object}|null}[]}
+ */
+export function estimateTargets(actor, from, targets) {
+	const weapons = [...carriedWeapons(actor), null];
+	const roller = rollerContext(actor);
+	const standing = attackerStanding(actor);
+	return targets.map((target) => {
+		const situation = targetSituation(actor, target, from);
+		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing }));
+		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
+		return { token: target.token, distance: situation.distance, estimates, block };
+	});
+}

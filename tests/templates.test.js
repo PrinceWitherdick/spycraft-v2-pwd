@@ -59,6 +59,7 @@ import { CATALOG_SOURCES } from "../module/rules/catalog.js";
 import { UPGRADE_KINDS } from "../module/apps/catalog-sources.js";
 import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 import { RECOMMENDED_FEATURES } from "../module/rules/recommended-modules.js";
+import { TARGET_FLAGS } from "../module/rules/targeting.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
 const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
@@ -332,7 +333,9 @@ describe("localization", () => {
 		...under("builder.rollHeight", Object.keys(HEIGHT_WEIGHT)),
 		// The catalog browser (module/apps/CatalogBrowser.js).
 		...under("catalog.sources", CATALOG_SOURCES.map((source) => source.key)),
-		...under("catalog.upgradeKinds", UPGRADE_KINDS)
+		...under("catalog.upgradeKinds", UPGRADE_KINDS),
+		// The targeting readout's warnings (module/actions/targeting.js).
+		...under("targeting.flags", TARGET_FLAGS)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

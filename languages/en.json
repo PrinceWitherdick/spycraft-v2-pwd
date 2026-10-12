@@ -4008,6 +4008,34 @@
       "testMacros": {
         "name": "Test macros",
         "hint": "Adds GC-only test macros, which build and delete test actors, to the Macro Directory's \"For Testing Purposes\" folder. Needs a copy of the system that includes its tests folder. Turning this off removes them."
+      },
+      "targetReadout": {
+        "name": "Show Attack Estimates on Targets",
+        "hint": "When you target a token, a line runs to it from your token with the distance, and a panel beside it shows what a Standard Attack with each carried weapon (and unarmed) would need to hit: the bonus against the DC, the roll needed, the chance, and what the range, cover, melee, flanking and conditions add. It's an estimate: dialog choices, tricks and the GC's modifiers aren't in it. Only you see it, and it only affects this browser."
+      },
+      "targetReadoutDefense": {
+        "name": "Show Targets' DC in Attack Estimates",
+        "hint": "Players' attack estimates show each target's DC, the roll they'd need and their chance to hit. Turn this off to keep targets' Defense secret: players still see their bonus and what goes into it, but not the DC. The GC always sees everything."
+      }
+    },
+    "targeting": {
+      "caption": "Standard Attack from {name}",
+      "distance": "{distance} {units}",
+      "vsDc": "vs DC {dc}",
+      "cover": "cover +{cover}",
+      "odds": "needs {need}+ · {chance}%",
+      "noChance": "no roll hits · 0%",
+      "increments": "({increments} incr.)",
+      "defenseHidden": "The GC keeps the DC secret",
+      "flags": {
+        "outOfRange": "Out of range",
+        "outOfReach": "Out of reach",
+        "empty": "No shots loaded",
+        "lockOn": "No lock: −20",
+        "indirectOnly": "Indirect fire only",
+        "trainedOnly": "Trained only",
+        "underwater": "Can't be used underwater",
+        "tooSmall": "Target too small to guide onto"
       }
     },
     "time": {

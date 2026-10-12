@@ -6710,3 +6710,103 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 .spycraft .spycraft-feat-buttons button.spycraft-active {
 	outline: 2px solid var(--color-border-highlight, currentColor);
 }
+
+/* ---------- Targeting readout (module/actions/targeting.js) ---------- */
+
+/* Placed in canvas coordinates inside the HUD's measurement layer, as core's ruler labels are. */
+.spycraft-targeting {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.spycraft-targeting .spycraft-target-distance,
+.spycraft-targeting .spycraft-target-readout {
+	position: absolute;
+	top: var(--position-y);
+	left: var(--position-x);
+	transform-origin: top left;
+	/* Dark in either theme, like core's ruler labels, so it reads over any map. */
+	background: rgba(14, 14, 18, 0.92);
+	color: #e8e6e3;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.spycraft-targeting .spycraft-target-distance {
+	padding: 0.15rem 0.5rem;
+	font-weight: bold;
+	white-space: nowrap;
+	transform: scale(var(--ui-scale, 1)) translate(-50%, -50%);
+}
+
+.spycraft-targeting .spycraft-target-readout {
+	width: max-content;
+	max-width: 22rem;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	font-size: var(--font-size-12, 0.8rem);
+	transform: scale(var(--ui-scale, 1));
+}
+
+.spycraft-targeting .spycraft-target-readout__header {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__caption,
+.spycraft-targeting .spycraft-target-readout__odds {
+	opacity: 0.75;
+}
+
+.spycraft-targeting .spycraft-target-readout__block {
+	margin: 0 0 0.25rem;
+	color: #ff8a80;
+}
+
+.spycraft-targeting .spycraft-target-readout__rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__row {
+	padding-left: 0.4rem;
+	border-left: 3px solid transparent;
+}
+
+.spycraft-targeting .spycraft-target-readout__row.is-best {
+	border-left-color: #ffb74d;
+}
+
+.spycraft-targeting .spycraft-target-readout__row.is-unusable {
+	opacity: 0.55;
+}
+
+.spycraft-targeting .spycraft-target-readout__line {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__bonus {
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.spycraft-targeting .spycraft-target-readout__tags,
+.spycraft-targeting .spycraft-target-readout__flags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 0.5rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__tag.is-penalty,
+.spycraft-targeting .spycraft-target-readout__flag {
+	color: #ff8a80;
+}

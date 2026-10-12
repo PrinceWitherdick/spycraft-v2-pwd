@@ -11,6 +11,9 @@ describe("the Settings page's groups", () => {
 		expect(offersSetting("initiativeMode", true)).toBe(true);
 		expect(offersSetting("initiativeMode", false)).toBe(false);
 		expect(offersSetting("restoreOpenSheets", false)).toBe(true);
+		expect(offersSetting("targetReadout", false)).toBe(true);
+		expect(offersSetting("targetReadoutDefense", true)).toBe(true);
+		expect(offersSetting("targetReadoutDefense", false)).toBe(false);
 		// Hidden while the Modern sheet is on hold.
 		expect(offersSetting("agentSheet", false)).toBe(false);
 		expect(offersSetting("gcActionDice", true)).toBe(false);

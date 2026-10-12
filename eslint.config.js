@@ -16,6 +16,7 @@ const foundryGlobals = {
 	Handlebars: "readonly",
 	Hooks: "readonly",
 	Item: "readonly",
+	PIXI: "readonly",
 	Roll: "readonly",
 	ui: "readonly"
 };

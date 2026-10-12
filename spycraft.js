@@ -57,6 +57,7 @@ import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
+import { registerTargeting } from "./module/actions/targeting.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { defaultTokenRotation, registerActor } from "./module/documents/actor.js";
@@ -212,6 +213,7 @@ Hooks.once("init", () => {
 	registerCombatActions();
 	registerManeuvers();
 	registerMapReading();
+	registerTargeting();
 	registerFluidInitiativeApp();
 	// Before the builder, whose own item hooks read the compendiums again.
 	registerPackEntries();

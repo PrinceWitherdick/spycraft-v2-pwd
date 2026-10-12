@@ -959,6 +959,37 @@ and each only starts things off: the dialogs stay editable.
 - Not read: visual and hearing range increments (Wis × 10 and × 5 ft., p352), scent, and Table 5.14's weather and
   noise; those stay the GC's.
 
+**Targeting readout:** `module/actions/targeting.js`, the estimate in `module/actions/attack-estimate.js`, and the pure
+parts in `module/rules/targeting.js`. When a user targets tokens, their own canvas shows a line from their token (the
+first they control with an actor, else their character's) to each target. Each line carries the distance, and beside
+each target is a panel with one row per carried weapon plus unarmed. A row is a plain Standard Attack: the bonus
+against the DC (Defense + cover), the natural roll needed, the hit chance, the situational modifiers (range with its
+increments, melee fire, reach, flanking, cover, the target's and attacker's conditions, automatic feats) and warnings
+(out of range or reach, empty, no lock, and the attacks `rollAttack` refuses: the wrong kind underwater, a
+self-guided weapon at a target smaller than Large). When no natural roll reaches the DC the row says so rather than
+"needs 20+". A target in a Gladiators Stand Off the attacker isn't part of gets a note, as the attack refuses it.
+The best usable row is starred. Nothing is synced, and a client setting
+(`targetReadout`, on by default, on the GC Toolkit's Settings page) turns it off. A world setting,
+`targetReadoutDefense` (on by default, in the Settings page's GC-only Table group), keeps targets' Defense secret.
+With it off, players' rows show the bonus and its modifiers but no DC, roll needed or chance, and the best row goes
+by bonus. The GC always sees everything. Targets the user can't see are left out.
+- *Sharing with the attack:* `rollAttack` and the estimate read the same `targetSituation`/`weaponSituation`
+  (distance, aim, hiding, melee, cover from a hostage and walls, Reach, flanking), the same `inReach` (Melee Range
+  measured edge to edge, so a Large target next to the attacker is in it), the same refusals (`tooSmallToGuide`,
+  `barredUnderwater`), the same `defenseFor`, and the same `attackOptions`, which builds every `assembleAttack`
+  option that doesn't come from a dialog-only choice; `rollAttack` spreads it and adds its own. `targetSituation`
+  works flanking out once per target and kind of attack, since it scans every token.
+  `tests/foundry/targeting.smoke.js` rolls the dialog's defaults and checks the card's bonus and DC against the
+  estimate.
+- *Drawing:* the lines are `PIXI.Graphics` in a container on `canvas.controls`, made on `canvasReady` and destroyed on
+  `canvasTearDown`. The labels are HTML in `#hud #measurement`, placed with `--position-x/-y` and `--ui-scale`, as
+  core's ruler places its own, so they follow pan and zoom. `refreshToken` redraws the lines every frame of a move,
+  and the numbers are worked out again (debounced) once things settle: after a move, a target or control change, the
+  attacker's items, the effects or data of any actor with a token on the map (anyone's condition can change who's in
+  melee or flanks), walls, or the combat.
+- *Left out:* dialog choices (tricks, called shots, tradeoffs, the GC's modifiers, feats that need a box), Autofire
+  and Strafe, and thrown melee weapons (a melee weapon beyond Reach is marked out of reach).
+
 **Known simplifications:**
 - A blast's saves dialog starts from the map (see "Blast saves" above), but whether a target can move into the next
   ring ("Can't move away") is the GC's. So is whether a move counts as toward the blast, which the book leaves to the
