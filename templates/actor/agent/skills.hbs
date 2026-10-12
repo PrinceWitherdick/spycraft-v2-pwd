@@ -15,16 +15,16 @@
 				<thead>
 					<tr>
 						{{!-- The record sheet's columns (p501). --}}
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}">{{localize "spycraft.agent.classSkillShort"}}</th>
-						<th scope="col">{{localize "spycraft.agent.skill"}}</th>
-						<th scope="col">{{localize "spycraft.agent.keyAttributes"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.capHint'}}">{{localize "spycraft.agent.cap"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.skillBonus'}}">{{localize "spycraft.agent.bonus"}}</th>
-						<th scope="col">{{localize "spycraft.agent.ranks"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.attributeModShort'}}">{{localize "spycraft.agent.record.attrMod"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.miscHint'}}">{{localize "spycraft.agent.misc"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.errorRange'}}">{{localize "spycraft.agent.error"}}</th>
-						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.threatRange'}}">{{localize "spycraft.agent.threat"}}</th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.classSkillHint'}}"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.classSkill"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.skillName"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.keyAttributes"}}</span></th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.capHint'}}"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.resultCap"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.skillBonus"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.ranks"}}</span></th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.attributeModShort'}}"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.attrMod"}}</span></th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.miscHint'}}"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.miscMod"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.errorRange"}}</span></th>
+						<th scope="col"><span class="spycraft-skills__head">{{localize "spycraft.agent.record.threatRange"}}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -54,7 +54,7 @@
 			</table>
 			{{/each}}
 		</div>
-		<p class="spycraft-hint"><span class="spycraft-focus-mark" inert></span> {{localize "spycraft.agent.focusSkillHint"}}</p>
+		<p class="spycraft-hint"><span class="spycraft-focus-mark" inert></span> {{localize "spycraft.agent.record.focusSkillKey"}}</p>
 	</section>
 
 	<section class="spycraft-panel">

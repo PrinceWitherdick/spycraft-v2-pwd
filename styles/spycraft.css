@@ -1682,13 +1682,34 @@ in one when the sheet is resized too narrow for two. */
 	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
 }
 
-/* The heads wrap to two lines, as the record sheet's do. */
+/* The heads are plain ink captions on the paper, without rules, sitting on the rows below, as the record sheet's do;
+the skill names' head lines up with the names. Foundry's core styles box every table's head row in a rule. */
+.spycraft-agent-classic .spycraft-table.spycraft-skills thead {
+	border: none;
+}
+
 .spycraft-agent-classic .spycraft-table.spycraft-skills thead th {
 	padding: 0.15rem 0.1rem;
+	border: none;
+	background: none;
+	color: inherit;
+	vertical-align: bottom;
 	white-space: normal;
 	line-height: 1.1;
 	font-size: 0.6rem;
+	font-weight: normal;
 	letter-spacing: 0;
+}
+
+.spycraft-agent-classic .spycraft-table.spycraft-skills thead th:nth-child(2) {
+	text-align: left;
+}
+
+/* A two-word head ("Key attributes", "Attr mod") takes a line for each word, centered, as on the record sheet. */
+.spycraft-agent-classic .spycraft-skills__head {
+	display: inline-block;
+	width: min-content;
+	text-align: center;
 }
 
 .spycraft-agent-classic .spycraft-skills input[type="number"] {
@@ -1862,6 +1883,17 @@ conditions under the other two. */
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
+}
+
+/* Cultures, Drive, Profession and Science set heavier than their column heads, as on the record sheet (p501).
+Signika's heaviest face is 700, so a stroke round the letters thickens them past it. */
+.spycraft-agent-classic .spycraft-focus-group > .spycraft-caption {
+	-webkit-text-stroke: 0.04em currentColor;
+}
+
+/* Only the title: the focus count beside it stays light. */
+.spycraft-agent-classic .spycraft-focus-group > .spycraft-caption > .spycraft-muted {
+	-webkit-text-stroke: 0;
 }
 
 .spycraft-agent-classic .spycraft-focus-column:nth-child(3) {
