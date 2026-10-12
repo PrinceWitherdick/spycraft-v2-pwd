@@ -299,35 +299,38 @@ describe("classic-sheet", () => {
 		expect(find(sheet, ".spycraft-lines--record").classList.contains("spycraft-lines--logo")).toBe(true);
 	});
 
-	it("fills the Primary and Secondary Weapon boxes, with the rest after the armor", async () => {
+	it("fills the Primary and Secondary Weapon boxes, and leaves any others off the Front", async () => {
 		const actor = await classicAgent();
 		await giveItems(actor, "weapons", ["Beretta 92, 9mm P", "Glock 17, 9mm P", "FN Browning High-Power, 9mm P"]);
 		const sheet = await renderSheet(actor);
 		await openTab(sheet, "front");
 		const slot = (key) => find(sheet, `.spycraft-weapons--${key} tbody.spycraft-weapon`).dataset.itemId;
-		// Nothing chosen: the first two weapons in sheet order, and the third under Other Weapons.
+		// Nothing chosen: the first two weapons in sheet order, and the third nowhere on the Front.
 		const [first, second, third] = weaponsOf(actor);
+		const front = () => find(sheet, ".tab[data-tab=front]");
 		expect(slot("primary"), "first weapon is primary").toBe(first.id);
 		expect(slot("secondary"), "second weapon is secondary").toBe(second.id);
-		expect(find(sheet, `.spycraft-weapons--others [data-item-id="${third.id}"]`)).toBeTruthy();
+		expect(front().querySelector(`tbody[data-item-id="${third.id}"]`), "third weapon off the Front").toBeFalsy();
 		// Each box has the book's two ammo slots: Ammo Type, Ammo Special and Shots twice.
 		expect(find(sheet, ".spycraft-weapons--primary").querySelectorAll(".spycraft-ammo-band__head").length).toBe(6);
 		expect(find(sheet, ".spycraft-weapons--primary .spycraft-ammo__shots input[data-item-field='system.shots']")).toBeTruthy();
+		// The Size/Hands code is spelled out on hover.
+		const sizeHands = [...find(sheet, ".spycraft-weapons--primary tbody.spycraft-weapon tr").cells].find((cell) => cell.textContent === "D/1h");
+		expect(sizeHands?.dataset.tooltip, "Size/Hands tooltip").toBe("Diminutive, 1-handed");
 		// The armor box sits under both weapon boxes.
 		const armor = find(sheet, ".spycraft-armor").getBoundingClientRect();
 		expect(armor.top, "armor under the secondary weapon").toBeGreaterThan(find(sheet, ".spycraft-weapons--secondary").getBoundingClientRect().bottom - 1);
 
-		// Choosing the third weapon as primary moves the first down to secondary's place in the others.
+		// Swapping the third weapon in as primary takes the first off the Front.
 		await redraw(sheet, () => change(find(sheet, "select[name='system.gear.primaryWeapon']"), third.id));
 		expect(actor.system.gear.primaryWeapon).toBe(third.id);
 		expect(slot("primary"), "chosen primary").toBe(third.id);
 		expect(slot("secondary"), "secondary kept").toBe(second.id);
-		expect(find(sheet, `.spycraft-weapons--others [data-item-id="${first.id}"]`)).toBeTruthy();
+		expect(front().querySelector(`tbody[data-item-id="${first.id}"]`), "first weapon off the Front").toBeFalsy();
 
 		// A chosen weapon that's gone gives its box back to the next in order.
 		await third.delete();
 		await waitFor(() => sheet.element.querySelector(`.spycraft-weapons--primary tbody[data-item-id="${first.id}"]`), { message: "the first weapon back in the primary box" });
-		expect(sheet.element.querySelector(".spycraft-weapons--others"), "no others left").toBeFalsy();
 	});
 
 	it("draws the record sheet's ink banners, and its blank Subplot cells and contact blocks", async () => {

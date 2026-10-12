@@ -38,61 +38,6 @@ the block's title on the same line over the labels. Each part's own caption ("Co
 </section>
 {{/inline}}
 
-{{!-- A weapon's ammunition on a line of its own, as the record sheet has it (p501): the ammo type, what's
-loaded, the shots left (typed or fired), reloads left and a Reload button. --}}
-{{#*inline "spycraft-ammo"}}
-<div class="spycraft-ammo" data-tooltip="{{ammo.sourcesHint}}">
-	<span class="spycraft-ammo__cell">
-		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.ammoType"}}</span>
-		<span>{{ammo.code}}</span>
-	</span>
-	<span class="spycraft-ammo__cell">
-		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.ammoSpecial"}}</span>
-		<span>{{#if ammo.special}}{{ammo.special}}{{else}}—{{/if}}</span>
-	</span>
-	<span class="spycraft-ammo__cell">
-		<span class="spycraft-cell__caption">{{localize "spycraft.agent.record.shots"}}</span>
-		<span class="spycraft-ammo__shots">
-			{{> spycraft-shots}}
-		</span>
-	</span>
-	<span class="{{#if ammo.noReloads}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{ammo.reloadsLabel}}</span>
-	{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reloadHint'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button>{{/if}}
-</div>
-{{/inline}}
-
-{{!-- A weapon: the roll button and name, the attack bonus and the columns, then its ammunition. --}}
-{{#*inline "spycraft-weapon-row"}}
-<tbody class="spycraft-weapon" data-item-id="{{id}}">
-	<tr>
-		<th scope="row">
-			{{> spycraft-attack-button}}
-			<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
-		</th>
-		{{> spycraft-attack-cell}}
-		{{#each columns}}<td>{{this}}</td>{{/each}}
-		{{#if qualityCell}}<td>{{> spycraft-quality-tags}}</td>{{/if}}
-	</tr>
-	{{#if ammo}}
-	<tr class="spycraft-weapon__ammo">
-		<td colspan="{{span}}">{{> spycraft-ammo}}</td>
-	</tr>
-	{{/if}}
-</tbody>
-{{/inline}}
-
-{{!-- The record sheet's weapon column heads after the title (p501). --}}
-{{#*inline "spycraft-weapon-heads"}}
-{{> spycraft-col short="spycraft.agent.record.atk" long="spycraft.loadout.attack"}}
-{{> spycraft-col short="spycraft.gearColumns.recoil"}}
-{{> spycraft-col short="spycraft.agent.record.dmg" long="spycraft.gearColumns.damage"}}
-{{> spycraft-col short="spycraft.agent.record.errorThreat" long="spycraft.gearColumns.errorThreat"}}
-{{> spycraft-col short="spycraft.gearColumns.range"}}
-{{> spycraft-col short="spycraft.agent.record.sizeHands" long="spycraft.gearColumns.sizeHands"}}
-{{> spycraft-col short="spycraft.agent.record.weight" long="spycraft.gearColumns.weight"}}
-{{> spycraft-col short="spycraft.gearColumns.qualities"}}
-{{/inline}}
-
 {{!-- The record sheet's Primary or Secondary Weapon box (p501): the weapon's row, with a choice of which
 weapon it is when the agent has more than one, then its two ammo slots. --}}
 {{#*inline "spycraft-weapon-slot"}}
@@ -101,7 +46,14 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 		<thead>
 			<tr>
 				<th scope="col" class="spycraft-grid-table__title">{{localize label}}</th>
-				{{> spycraft-weapon-heads}}
+				{{> spycraft-col short="spycraft.agent.record.atk" long="spycraft.loadout.attack"}}
+				{{> spycraft-col short="spycraft.gearColumns.recoil"}}
+				{{> spycraft-col short="spycraft.agent.record.dmg" long="spycraft.gearColumns.damage"}}
+				{{> spycraft-col short="spycraft.agent.record.errorThreat" long="spycraft.gearColumns.errorThreat"}}
+				{{> spycraft-col short="spycraft.gearColumns.range"}}
+				{{> spycraft-col short="spycraft.agent.record.sizeHands" long="spycraft.gearColumns.sizeHands"}}
+				{{> spycraft-col short="spycraft.agent.record.weight" long="spycraft.gearColumns.weight"}}
+				{{> spycraft-col short="spycraft.gearColumns.qualities"}}
 			</tr>
 		</thead>
 		<tbody class="spycraft-weapon"{{#if weapon}} data-item-id="{{weapon.id}}"{{/if}}>
@@ -119,8 +71,8 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 					</span>
 				</th>
 				{{> spycraft-attack-cell untrained=weapon.untrained attack=weapon.attack}}
-				{{#each weapon.columns}}<td>{{this}}</td>{{/each}}
-				<td>{{> spycraft-quality-tags qualities=weapon.qualities}}</td>
+				{{#each weapon.columns}}<td{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{value}}</td>{{/each}}
+				<td class="spycraft-slot__qualities"><span>{{> spycraft-quality-tags qualities=weapon.qualities}}</span></td>
 				{{else}}
 				<td colspan="9" class="spycraft-placeholder">{{localize empty}}</td>
 				{{/if}}
@@ -248,21 +200,6 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 					</tbody>
 				</table>
 			</section>
-
-			{{!-- Weapons past the two the record sheet has room for. --}}
-			{{#if otherWeapons.length}}
-			<section class="spycraft-record__box">
-				<table class="spycraft-table spycraft-grid-table spycraft-weapons spycraft-weapons--others">
-					<thead>
-						<tr>
-							<th scope="col" class="spycraft-grid-table__title">{{localize "spycraft.agent.otherWeapons"}}</th>
-							{{> spycraft-weapon-heads}}
-						</tr>
-					</thead>
-					{{#each otherWeapons}}{{> spycraft-weapon-row}}{{/each}}
-				</table>
-			</section>
-			{{/if}}
 		</div>
 	</div>
 

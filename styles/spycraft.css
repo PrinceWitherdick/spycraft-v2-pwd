@@ -5313,34 +5313,6 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	padding-inline-start: 1.25rem;
 }
 
-/* Agent sheet: the record sheet's ammunition and vehicle boxes (p501–502). */
-.spycraft-agent-classic .spycraft-ammo {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.15rem 1rem;
-	white-space: nowrap;
-}
-
-.spycraft-agent-classic .spycraft-ammo__cell {
-	display: inline-flex;
-	align-items: baseline;
-	gap: 0.35rem;
-}
-
-/* Each weapon's rows read as one block, its ammunition line tucked under it. */
-.spycraft-agent-classic .spycraft-weapons tbody.spycraft-weapon + tbody.spycraft-weapon {
-	border-top: 1.5px solid color-mix(in srgb, var(--spycraft-ink) 45%, transparent);
-}
-
-/* As tall as a square (above), with even padding and the line centered in it. */
-.spycraft-agent-classic .spycraft-weapons tr.spycraft-weapon__ammo td {
-	padding-block: 0.15rem;
-	vertical-align: middle;
-	text-align: left;
-	background: color-mix(in srgb, var(--spycraft-ink) 5%, transparent);
-}
-
 /* As wide as the capacity after the slash, which the shots loaded never exceed. Specific enough to beat the
 tables' 3.5rem number fields. */
 .spycraft-agent .spycraft-table .spycraft-ammo__shots input[type="number"] {
@@ -5430,6 +5402,33 @@ one line. */
 	box-shadow: none;
 	font-size: inherit;
 	font-weight: bold;
+}
+
+/* The statistics between the weapon and its qualities keep to one line and only as wide as they need, so the
+qualities get the rest of the row. */
+.spycraft-agent-classic .spycraft-slot:not(.spycraft-weapons--vehicle) thead th:not(.spycraft-grid-table__title, :last-child) {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.spycraft-agent-classic .spycraft-slot:not(.spycraft-weapons--vehicle) tbody > tr:first-child > td:not(.spycraft-slot__qualities, .spycraft-placeholder) {
+	white-space: nowrap;
+}
+
+/* A long list of qualities takes smaller, tighter lettering, so two lines of it fit the row's height and the row
+stands as tall as the boxes beside it. A third line is cut off instead. */
+.spycraft-agent-classic .spycraft-slot td.spycraft-slot__qualities {
+	padding-block: 0;
+	font-size: 0.7rem;
+	line-height: 1.15;
+}
+
+.spycraft-agent-classic .spycraft-slot td.spycraft-slot__qualities > span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
 }
 
 /* The band's heads sit right under the row, as on the record sheet. */

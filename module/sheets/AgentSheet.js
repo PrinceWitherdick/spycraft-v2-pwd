@@ -1,6 +1,6 @@
 import { ruleButtons } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
-import { attackLabel, weaponsOf } from "../actions/attack.js";
+import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
@@ -57,11 +57,15 @@ const WEALTH_SOURCES = ["possession", "lifestyle"];
 const pounds = (weight) => (weight ? t("spycraft.agent.pounds", { weight }) : "—");
 
 /**
- * A weapon that belongs on a vehicle: a vehicle weapon, or one installed in a vehicle (p248, p299).
- * @param {Item} item
- * @returns {boolean}
+ * A weapon's Size/Hands cell, with its code spelled out as the tooltip: "S/2h" is "Small, 2-handed" (p227).
+ * A dash on either side has nothing to spell out.
+ * @param {object} weapon A weapon's system data, its code parsed (module/data-models/gear.js).
+ * @returns {{value: string, hint: string}}
  */
-const isVehicleWeapon = (item) => (item.system.category === "vehicle") || Boolean(item.system.installedIn);
+function sizeHandsCell({ sizeHands, sizeCategory, hands }) {
+	const parts = [sizeCategory ? t(`spycraft.sizes.${sizeCategory}`) : "", hands ? t("spycraft.agent.record.handed", { hands }) : ""];
+	return { value: sizeHands, hint: parts.filter(Boolean).join(", ") };
+}
 
 /**
  * A number for one of the sheet's boxes, with a true minus sign.
@@ -418,23 +422,16 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	/**
 	 * The record sheet's Primary and Secondary Weapon boxes (p501): the weapons
-	 * the agent chose for them, or else the first in sheet order, and any other
-	 * weapons after them. The Modern sheet lists them all, in sheet order, as
-	 * `weapons`. Vehicle weapons go with their vehicle.
+	 * the agent chose for them, or else the first in sheet order. Any others
+	 * stay off the Front until they're picked for a box. The Modern sheet lists
+	 * them all, in sheet order, as `weapons`. Vehicle weapons go with their vehicle.
 	 */
 	#weaponSlots() {
-		const gear = this.actor.system.gear;
-		const weapons = weaponsOf(this.actor).filter((item) => !isVehicleWeapon(item));
-		const chosen = (id, taken) => (id ? weapons.find((item) => (item.id === id) && (item !== taken)) : undefined);
-		let primary = chosen(gear.primaryWeapon);
-		let secondary = chosen(gear.secondaryWeapon, primary);
-		const others = weapons.filter((item) => (item !== primary) && (item !== secondary));
-		primary ??= others.shift();
-		secondary ??= others.shift();
+		const { weapons, primary, secondary } = weaponSlots(this.actor);
 		// The record sheet's weapon columns in its order (p501).
 		const lines = new Map(weapons.map((item) => {
 			const weapon = item.system;
-			return [item, this.#weaponLine(item, [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, pounds(weapon.weight)], { qualityCell: true })];
+			return [item, this.#weaponLine(item, [weapon.recoil, weapon.damage, weapon.errorThreat, weapon.range, sizeHandsCell(weapon), pounds(weapon.weight)])];
 		}));
 		const options = weapons.map((item) => ({ value: item.id, label: item.name }));
 		const slot = (key, item) => ({
@@ -449,7 +446,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		});
 		return {
 			weaponSlots: [slot("primary", primary), slot("secondary", secondary)],
-			otherWeapons: others.map((item) => lines.get(item)),
 			weapons: [...lines.values()]
 		};
 	}
@@ -458,18 +454,15 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * A weapon's row and the ammunition line under it, which spans the name, the attack and the columns.
 	 * The damage, error and threat and range are also given by name, for the Modern sheet's columns.
 	 * @param {Item} item
-	 * @param {Array<string|number>} columns
-	 * @param {object} [options]
-	 * @param {boolean} [options.qualityCell=false] The table has a Qualities column.
+	 * @param {Array<string|number|{value: string, hint: string}>} columns A cell with a hint has it as its tooltip.
 	 */
-	#weaponLine(item, columns, { qualityCell = false } = {}) {
+	#weaponLine(item, columns) {
 		const weapon = item.system;
 		return {
 			...weaponRow(this.actor, item),
-			columns,
-			qualityCell,
+			columns: columns.map((column) => ((column !== null) && (typeof column === "object") ? column : { value: column })),
 			qualities: qualityTags(item),
-			span: columns.length + 2 + Number(qualityCell),
+			span: columns.length + 2,
 			ammo: this.#ammoContext(item),
 			damage: weapon.damage,
 			errorThreat: weapon.errorThreat,
@@ -521,7 +514,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const weaponContext = (item) => {
 			const weapon = item.system;
 			const blast = weapon.qualityList.find((quality) => quality.code === "BLS");
-			return this.#weaponLine(item, [weapon.damage, weapon.errorThreat, weapon.range, weapon.sizeHands, blast ? (blast.param || "✓") : "—"]);
+			return this.#weaponLine(item, [weapon.damage, weapon.errorThreat, weapon.range, sizeHandsCell(weapon), blast ?(blast.param || "✓") : "—"]);
 		};
 		const vehicles = this.#itemsOf("vehicle").map((item) => {
 			const vehicle = item.system;

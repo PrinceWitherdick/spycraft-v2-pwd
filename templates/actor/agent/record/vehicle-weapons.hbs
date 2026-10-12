@@ -27,7 +27,7 @@ the box shows its placeholder. --}}
 					</span>
 				</th>
 				{{> spycraft-attack-cell}}
-				{{#each columns}}<td>{{this}}</td>{{/each}}
+				{{#each columns}}<td{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{value}}</td>{{/each}}
 			</tr>
 			<tr class="spycraft-slot__band">
 				<td colspan="{{span}}">{{> spycraft-ammo-band}}</td>

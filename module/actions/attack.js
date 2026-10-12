@@ -456,6 +456,32 @@ export function weaponsOf(actor) {
 }
 
 /**
+ * A weapon that belongs on a vehicle: a vehicle weapon, or one installed in a vehicle (p248, p299).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export const isVehicleWeapon = (item) => (item.system.category === "vehicle") || Boolean(item.system.installedIn);
+
+/**
+ * The weapons in an agent's Primary and Secondary Weapon boxes (p501): the ones
+ * chosen for them, or else the first in sheet order. Vehicle weapons go with
+ * their vehicle.
+ * @param {Actor} actor
+ * @returns {{weapons: Item[], primary: Item|undefined, secondary: Item|undefined}}
+ */
+export function weaponSlots(actor) {
+	const gear = actor.system.gear;
+	const weapons = weaponsOf(actor).filter((item) => !isVehicleWeapon(item));
+	const chosen = (id, taken) => (id ? weapons.find((item) => (item.id === id) && (item !== taken)) : undefined);
+	let primary = chosen(gear.primaryWeapon);
+	let secondary = chosen(gear.secondaryWeapon, primary);
+	const others = weapons.filter((item) => (item !== primary) && (item !== secondary));
+	primary ??= others.shift();
+	secondary ??= others.shift();
+	return { weapons, primary, secondary };
+}
+
+/**
  * How the attacker uses a weapon (Table 4.77, p301): the attribute, and for
  * an agent whether they're trained. An NPC is proficient with everything it
  * carries (p454).
