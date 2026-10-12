@@ -2,6 +2,7 @@ import { combatantBudget, initiativeGroups, setUpSurprise } from "../actions/com
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
+import { combatWindowPosition, noteCombatWindowClosed } from "./combat-window.js";
 import { FluidInitiativeApp } from "./FluidInitiativeApp.js";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
@@ -19,6 +20,22 @@ export class SpycraftCombatTracker extends CombatTracker {
 			spycraftFluid: SpycraftCombatTracker.#onFluid
 		}
 	};
+
+	/**
+	 * The popped-out tracker opens where this reader last left it (module/apps/combat-window.js).
+	 * @override
+	 */
+	_initializeApplicationOptions(options) {
+		const initialized = super._initializeApplicationOptions(options);
+		if (initialized.window?.frame) Object.assign(initialized.position, combatWindowPosition());
+		return initialized;
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		if (this.isPopout) noteCombatWindowClosed(this.position, options);
+	}
 
 	/** @override */
 	_getCombatContextOptions() {

@@ -35,6 +35,7 @@ import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { rollSave } from "./module/actions/save.js";
 import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
+import { registerCombatWindow } from "./module/apps/combat-window.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
 import { IntelApp, registerIntelApp } from "./module/apps/IntelApp.js";
@@ -240,6 +241,8 @@ Hooks.once("init", () => {
 
 	// Sheets and windows left open come back where they were, on the same tab, after a reload.
 	registerSheetRestore();
+	// The tracker pops out in front of everyone when a combat starts (module/apps/combat-window.js).
+	registerCombatWindow();
 	const gmWindow = (App) => () => (game.user.isGM ? (App.instance ?? new App()) : null);
 	for (const App of [GcDicePanel, MissionLedger, GroupCheckApp, RollRequestApp, CampaignQualitiesApp, BookImportApp]) {
 		registerRestorableWindow(App.name, gmWindow(App));

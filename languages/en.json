@@ -3987,6 +3987,10 @@
         "name": "Agent Sheet",
         "hint": "Open agents on the Modern sheet, the Classic one laid out like the book's record sheet, or whichever the GC made the world's default in Configure Sheet. Only affects this browser. An agent given its own sheet from its header keeps it."
       },
+      "combatWindowAuto": {
+        "name": "Open the Combat Window When Combat Starts",
+        "hint": "When a combat starts on the scene you're looking at, the combat tracker opens in a window of its own, and the window closes when the combat ends. If you close it, it stays closed until the next combat. Turn this off to keep combat in the sidebar: right-clicking the Combat tab still opens the window. Only affects this browser."
+      },
       "initiativeMode": {
         "name": "Initiative",
         "hint": "Fluid Initiative moves every count each round. The static variant sets counts once and only Regroup changes them (p327).",

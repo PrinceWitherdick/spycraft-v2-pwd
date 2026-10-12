@@ -118,6 +118,20 @@ describe("combat", () => {
 		expect(combat.combatant.tokenId).toBe(npcToken.id);
 	});
 
+	it("starting a fight pops the tracker out, and ending it closes the window", async () => {
+		await game.settings.set(SYSTEM_ID, "combatWindow", {});
+		const { agentToken, npcToken } = await battlefield();
+		const combat = await fight([agentToken, npcToken], [20, 10]);
+		await waitFor(() => !ui.combat.popout?.rendered, { message: "no window before the fight starts" });
+		await combat.startCombat();
+		const popout = await waitFor(() => ui.combat.popout?.rendered && ui.combat.popout, { message: "the combat window" });
+		expect(popout.viewed, "the window shows the fight").toBe(combat);
+		await waitFor(() => popout.element.querySelectorAll("li.combatant[data-combatant-id]").length === 2, { message: "both fighters in the window" });
+		await combat.delete();
+		await waitFor(() => !popout.rendered, { message: "the window to close with the fight" });
+		expect(game.settings.get(SYSTEM_ID, "combatWindow").closed, "the fight ending isn't the reader closing it").toBeFalsy();
+	});
+
 	it("the tracker's bolt opens Fluid Initiative, and Aim carries into the next round", async () => {
 		const { agentToken, npcToken } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [20, 10]);
