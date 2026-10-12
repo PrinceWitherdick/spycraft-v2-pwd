@@ -83,7 +83,7 @@ export function combatantBudget(combatant) {
  * @param {boolean} [options.press=false] The action is the Press itself.
  * @returns {{key: string, data?: object}|null}
  */
-function actionBlock(actor, { press = false } = {}) {
+export function actionBlock(actor, { press = false } = {}) {
 	if (!actor) return null;
 	if (actor.system.conditionEffects?.noActions) return { key: "spycraft.combat.cantAct", data: { name: actor.name } };
 	const combatant = combatantOf(actor);

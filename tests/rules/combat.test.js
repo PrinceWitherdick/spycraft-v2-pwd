@@ -50,8 +50,13 @@ import {
 	sightDefense,
 	SELF_GUIDANCE,
 	adjustFireBonus,
-	selfGuidance
+	selfGuidance,
+	attackConditionPenalty,
+	coverDefense,
+	outOfRange,
+	targetAttackBonus
 } from "../../module/rules/combat.js";
+import { conditionModifiers } from "../../module/rules/conditions.js";
 
 const trained = { trained: true, penalty: 0 };
 
@@ -224,6 +229,70 @@ describe("range", () => {
 		expect(maxIncrements("pumpActionShotgun", null)).toBe(5);
 		expect(maxIncrements("hurled", 4, 2)).toBe(6);
 		expect(maxIncrements("hurled", 4, 9)).toBe(10);
+	});
+
+	it("is out of range past the increments a weapon reaches (p227, p349)", () => {
+		expect(outOfRange(10, 25, 10)).toBe(false);
+		expect(outOfRange(11, 25, 10)).toBe(true);
+		expect(outOfRange(11, null, 10)).toBe(false);
+	});
+});
+
+describe("cover against an attack (Table 5.10, p347)", () => {
+	it("adds the cover's Defense, a feat's step less for partial cover", () => {
+		expect(coverDefense(2)).toBe(4);
+		expect(coverDefense(3, { coverStep: 1 })).toBe(4);
+		expect(coverDefense(1, { coverStep: 2 })).toBe(0);
+		// Total cover isn't softened by a feat.
+		expect(coverDefense(4, { coverStep: 1 })).toBe(8);
+	});
+
+	it("is ignored by indirect fire (p302)", () => {
+		expect(coverDefense(3, { indirect: true })).toBe(0);
+	});
+});
+
+describe("a target's conditions (p342–344)", () => {
+	const attackers = (statuses) => conditionModifiers(statuses).attackers;
+
+	it("gives +4 to a helpless target's attackers within Melee Range only", () => {
+		expect(targetAttackBonus(attackers(["helpless"]), { adjacent: true, ranged: true })).toBe(4);
+		expect(targetAttackBonus(attackers(["helpless"]), { adjacent: false, ranged: true })).toBe(0);
+	});
+
+	it("costs a ranged attack on a prone target 2 from beyond Melee Range", () => {
+		expect(targetAttackBonus(attackers(["prone"]), { adjacent: false, ranged: true })).toBe(-2);
+		expect(targetAttackBonus(attackers(["prone"]), { adjacent: true, ranged: true })).toBe(0);
+		expect(targetAttackBonus(attackers(["prone"]), { adjacent: false, ranged: false })).toBe(0);
+	});
+
+	it("gives +4 to an adjacent melee attack on a pinned target", () => {
+		const pinned = attackers(["pinned"]);
+		expect(targetAttackBonus(pinned, { adjacent: true, ranged: false }) - targetAttackBonus(pinned, { adjacent: true, ranged: true })).toBe(4);
+	});
+
+	it("is nothing without conditions", () => {
+		expect(targetAttackBonus(null, { adjacent: true, ranged: false })).toBe(0);
+		expect(targetAttackBonus(attackers([]), { adjacent: false, ranged: true })).toBe(0);
+	});
+});
+
+describe("the attacker's conditions (p342–344, p351)", () => {
+	it("costs melee attacks a prone attacker's 2, not ranged ones", () => {
+		const prone = conditionModifiers(["prone"]);
+		expect(attackConditionPenalty(prone, { ranged: false, attribute: "str", kind: "melee" })).toBe(-2);
+		expect(attackConditionPenalty(prone, { ranged: true, attribute: "dex", kind: "firearm" })).toBe(0);
+	});
+
+	it("costs a drunk attacker 2 with Dex-keyed attacks", () => {
+		const drunk = conditionModifiers(["drunk"]);
+		expect(attackConditionPenalty(drunk, { ranged: true, attribute: "dex", kind: "firearm" })).toBe(-2);
+		expect(attackConditionPenalty(drunk, { ranged: false, attribute: "str", kind: "melee" })).toBe(0);
+	});
+
+	it("adds the underwater penalty to all but unarmed attacks", () => {
+		expect(attackConditionPenalty(null, { ranged: false, attribute: "str", kind: "melee", underwater: -4 })).toBe(-4);
+		expect(attackConditionPenalty(null, { ranged: false, attribute: "str", kind: "unarmed", underwater: -4 })).toBe(0);
 	});
 });
 

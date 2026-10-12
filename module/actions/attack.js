@@ -57,7 +57,12 @@ import {
 	SELF_GUIDANCE,
 	SELF_GUIDED_MIN_SIZE,
 	adjustFireBonus,
-	selfGuidance
+	selfGuidance,
+	// Shared with the targeting readout's estimate (module/actions/attack-estimate.js).
+	attackConditionPenalty,
+	coverDefense,
+	outOfRange,
+	targetAttackBonus
 } from "../rules/combat.js";
 import { doublesDice } from "../rules/classes.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
@@ -141,6 +146,18 @@ function footprint(token) {
 }
 
 /**
+ * How far one token's nearest square is from another's, in feet: 5 ft. when
+ * adjacent, whatever their Size (p329). Null on a gridless scene.
+ * @param {Token|undefined} from
+ * @param {Token|undefined} to
+ * @returns {number|null}
+ */
+export function edgeDistance(from, to) {
+	if (!from || !to || !canvas.ready || canvas.grid.isGridless) return null;
+	return (squaresApart(footprint(from), footprint(to)) + 1) * canvas.grid.distance;
+}
+
+/**
  * Whether two tokens are on opposing sides: one friendly and the other hostile (or secret).
  * @param {Token} a
  * @param {Token} b
@@ -184,8 +201,7 @@ export function engagedInMelee(token) {
  */
 export function flanking(attacker, target, { melee, reach, hidden = false }) {
 	if (!attacker || !target || !canvas.ready || canvas.grid.isGridless) return false;
-	const feet = canvas.grid.distance;
-	const near = (token) => (squaresApart(footprint(token), footprint(target)) + 1) * feet;
+	const near = (token) => edgeDistance(token, target);
 	const cqb = cqbRangeOf(attacker.actor);
 	const distance = near(attacker);
 	if (hidden && distance <= reach) return true;
@@ -194,6 +210,147 @@ export function flanking(attacker, target, { melee, reach, hidden = false }) {
 	return canvas.tokens.placeables.some((ally) => ally !== attacker && ally !== target && fighting(ally)
 		&& dispositionSide(ally.document.disposition) === dispositionSide(attacker.document.disposition) && near(ally) <= cqb
 		&& standsOpposite({ attacker: attacker.center, target: target.center, ally: ally.center, width }));
+}
+
+/**
+ * @typedef {object} TargetSituation
+ * @property {number|null} distance  Feet between the tokens, or null off the map.
+ * @property {boolean} aimed         The attacker aimed at this target this round (p356).
+ * @property {boolean} hidden        The attacker is hidden from the target (p344).
+ * @property {boolean} flankedStatus The target has the flanked status.
+ * @property {boolean} intoMelee     The target is engaged in melee (p330).
+ * @property {boolean} outOfMelee    The attacker is engaged in melee (p330).
+ * @property {number} coverStep      The target's cover in quarters, from a hostage and walls (p344, p347).
+ * @property {number|null} edge      Feet from the attacker's nearest square to the target's (edgeDistance), or null.
+ * @property {(input: {melee: boolean, reach: number}) => boolean} flanksWith flanking() for this target, worked out
+ *   once for each reach and kind of attack, since it looks at every token on the map.
+ */
+
+/**
+ * What the map and the round say about attacking a target, whatever the
+ * weapon. The attack dialog starts from these, as does the targeting readout
+ * (module/actions/targeting.js); the player may change any of it.
+ * @param {Actor} actor
+ * @param {{token: Token, actor: Actor}|null} target
+ * @param {Token|undefined} from The attacker's token.
+ * @returns {TargetSituation}
+ */
+export function targetSituation(actor, target, from) {
+	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
+	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
+	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
+	const flanks = new Map();
+	return {
+		distance: distanceBetween(from, target?.token),
+		edge: edgeDistance(from, target?.token),
+		aimed: Boolean(target && combatantOf(actor)?.system.aimTarget === target.actor.uuid),
+		// Hidden from the target, a hidden attacker flanks it (p344).
+		hidden,
+		// A flanked status marks flanking the map can't show, such as on a gridless scene.
+		flankedStatus: Boolean(target && hasCondition(target.actor, "flanked")),
+		// Firing into melee, or while in it (p330), as the tokens stand.
+		intoMelee: Boolean(target && engagedInMelee(target.token)),
+		outOfMelee: engagedInMelee(from),
+		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
+		coverStep: Math.max(hostage ? 2 : 0, wallCover(from, target?.token) ?? 0),
+		flanksWith: ({ melee, reach }) => {
+			const key = `${melee}:${reach}`;
+			if (!flanks.has(key)) flanks.set(key, Boolean(target) && flanking(from, target.token, { melee, reach, hidden }));
+			return flanks.get(key);
+		}
+	};
+}
+
+/**
+ * Whether an attack at a distance is within the attacker's Reach, Melee Range (p329). While the distance is the
+ * map's, it's measured from edge to edge, so a Large or bigger target next to the attacker is in reach; a distance
+ * the player typed is taken as given. With no distance, a melee or unarmed attack is taken to be in reach.
+ * @param {number} feet The attack's distance; 0 or less when unknown.
+ * @param {TargetSituation} situation
+ * @param {object} input
+ * @param {number} input.reach
+ * @param {boolean} input.melee A melee or unarmed attack.
+ * @returns {boolean}
+ */
+export function inReach(feet, situation, { reach, melee }) {
+	if (!(feet > 0)) return melee;
+	const measured = feet === situation.distance && situation.edge != null ? situation.edge : feet;
+	return measured <= reach;
+}
+
+/**
+ * What a weapon makes of a target's situation: the attacker's Reach with it,
+ * which the reach quality lengthens when trained (p304, p329), and whether
+ * they flank the target (p343).
+ * @param {TargetSituation} situation
+ * @param {object} weapon
+ * @param {{code: string}[]} weapon.qualityList The weapon's qualities, with its round's.
+ * @param {boolean} weapon.trained
+ * @param {string} weapon.kind attackKind().
+ * @param {{token: Token, actor: Actor}|null} target
+ * @returns {{reach: number, melee: boolean, flanks: boolean}}
+ */
+export function weaponSituation(situation, { qualityList, trained, kind }, target) {
+	const reach = SQUARE + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
+	const melee = kind === "melee" || kind === "unarmed";
+	const flanks = target ? situation.flankedStatus || situation.flanksWith({ melee, reach }) : false;
+	return { reach, melee, flanks };
+}
+
+/**
+ * A range penalty as the attacker's eyes leave it: improved vision takes 2
+ * off unless blinded (p450).
+ * @param {Actor} actor
+ * @param {number} penalty
+ * @returns {number}
+ */
+export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
+	improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: hasCondition(actor, "blinded")
+});
+
+/**
+ * A target's feats and abilities that certainly apply against an attack
+ * (module/actions/feat-rules.js), for its Defense and the threat it cuts.
+ * @param {Actor} target
+ * @param {object} attack
+ * @param {object} attack.weapon The weapon as feats read it (weaponDescriptor), with `ranged`.
+ * @param {string|null} attack.band rangeBand().
+ * @param {string} attack.action
+ * @param {string} attack.trick
+ * @returns {{modifiers: object[], threat: number}}
+ */
+export function defenseRulesFor(target, { weapon, band, action, trick }) {
+	return rollRules(target, "defense", { ...rollerContext(target), weapon, band, action, trick });
+}
+
+/**
+ * A target's Defense against an attack: what the attacker can and can't see,
+ * smoke between them, and an Anticipate's dodge bonus while the target isn't
+ * vulnerable (p343–344, p353, p356), the light it stands in, the campaign's
+ * and its own feats'.
+ * @param {Actor} target
+ * @param {Actor} attacker
+ * @param {object} input
+ * @param {boolean} input.ignoreDodge Laser damage and gatling Autofire ignore dodge bonuses (p340, p303).
+ * @param {object} input.effects The attack's effects (flechette's halving, p322).
+ * @param {boolean} input.ranged
+ * @param {{modifiers: object[]}} input.rules The target's defenseRulesFor().
+ * @returns {number}
+ */
+export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules }) {
+	const theirs = target.system.conditionEffects ?? null;
+	const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(target, attacker).dodge;
+	return defenseAgainst(target, {
+		attacker, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
+		halveSize: Boolean(effects.halveSizeDefense), extraDodge
+	})
+		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
+		// The light the target stands in (Table 5.14, module/actions/map-reading.js).
+		+ lightDefense(attacker, actorToken(target))
+		// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
+		+ campaignDefense(target, { ranged })
+		// The target's feats and abilities (module/actions/feat-rules.js).
+		+ stackModifiers(rules.modifiers.map((modifier) => ({ ...modifier, value: Number(modifier.value) || 0 }))).total;
 }
 
 /**
@@ -233,7 +390,7 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
  * @param {Actor} target
  * @returns {string|null} The lock-on card's id.
  */
-function findLock(actor, weapon, target) {
+export function findLock(actor, weapon, target) {
 	const recent = game.messages.contents.slice(-100).reverse();
 	// Shots come after the lock they use, so walking back from the newest meets them first.
 	const used = new Set();
@@ -328,7 +485,7 @@ function basicsFor(actor, weapon, indirect = false) {
  * @param {{code: string}[]} [qualities] The weapon's qualities, with its round's.
  * @returns {{sighted: object, outOfSight: object|null, allowed: boolean}}
  */
-function fireBasics(actor, weapon, qualities = weapon?.system.qualityList ?? []) {
+export function fireBasics(actor, weapon, qualities = weapon?.system.qualityList ?? []) {
 	const sighted = basicsFor(actor, weapon);
 	const outOfSight = canFireIndirect(weapon?.system.category ?? "unarmed", qualities) ? basicsFor(actor, weapon, true) : null;
 	return { sighted, outOfSight, allowed: sighted.allowed || Boolean(outOfSight?.allowed) };
@@ -340,7 +497,7 @@ function fireBasics(actor, weapon, qualities = weapon?.system.qualityList ?? [])
  * @param {Actor|null|undefined} actor
  * @returns {import("../rules/character.js").CombatProfile}
  */
-const combatOf = (actor) => actor?.system.combat ?? combatProfile();
+export const combatOf = (actor) => actor?.system.combat ?? combatProfile();
 
 /**
  * A weapon's range increment and how many increments it reaches (p303,
@@ -355,12 +512,123 @@ const combatOf = (actor) => actor?.system.combat ?? combatProfile();
  * @param {object} input.effects   The loaded round's effects (ammoProfile).
  * @returns {{increment: number|null, limit: number}}
  */
-function weaponRange(system, category, { thrown, strMod, effects }) {
+export function weaponRange(system, category, { thrown, strMod, effects }) {
 	const range = parseRange(system?.range);
 	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(range.increment, effects.rangeScale ?? 1) + (range.increment ? effects.rangeAdd ?? 0 : 0);
 	const increment = base ? base * activeCampaign().rangeIncrements : base;
 	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
 	return { increment, limit };
+}
+
+/**
+ * Whether a self-guided weapon can't take on a target: anything smaller than Large (p302).
+ * @param {string|null} guidance selfGuidance().
+ * @param {Actor|null|undefined} target
+ * @returns {boolean}
+ */
+export const tooSmallToGuide = (guidance, target) => Boolean(guidance && target) && sizeSteps(SELF_GUIDED_MIN_SIZE, actorSize(target)) < 0;
+
+/**
+ * Whether an attack of this kind can't be made underwater without special gear: only unarmed, melee and explosive
+ * attacks can (p351).
+ * @param {boolean} underwater
+ * @param {string} kind attackKind().
+ * @returns {boolean}
+ */
+export const barredUnderwater = (underwater, kind) => underwater && !UNDERWATER.kinds.includes(kind);
+
+/**
+ * @typedef {object} AttackerStanding
+ * @property {object} combat         combatOf(actor): Base Attack and Size.
+ * @property {boolean} underwater
+ * @property {number} campaignAttack The campaign's attack modifier (p410).
+ * @property {{bonus: number, errorIncrease: number}} npc The NPC qualities' effects on an attack (attackQualityEffects).
+ */
+
+/**
+ * What the attacker brings to every attack, whatever the weapon or target.
+ * @param {Actor} actor
+ * @returns {AttackerStanding}
+ */
+export const attackerStanding = (actor) => ({
+	combat: combatOf(actor),
+	underwater: underwaterOf(actor),
+	campaignAttack: activeCampaign().attack,
+	npc: attackQualityEffects(actor)
+});
+
+/**
+ * The assembleAttack options (module/rules/combat.js) that come from the weapon, the map and the attacker's
+ * choices. rollAttack adds those only its dialog asks for; the targeting readout (module/actions/attack-estimate.js)
+ * takes these alone, so the two add up an attack the same way.
+ * @param {Actor} actor
+ * @param {object} attack
+ * @param {object|undefined} attack.system   The weapon's system data; undefined unarmed.
+ * @param {string} attack.category
+ * @param {string} attack.kind               attackKind().
+ * @param {string} attack.attribute          The attribute the attack uses.
+ * @param {boolean} attack.ranged            Ranged, a thrown melee weapon included.
+ * @param {boolean} attack.adjacent          Within Melee Range (inReach).
+ * @param {Actor|null|undefined} attack.target
+ * @param {number} attack.distancePenalty    rangePenalty()'s, before the attacker's eyes take it in.
+ * @param {object|null} attack.guide         SELF_GUIDANCE's entry, for a self-guided weapon.
+ * @param {boolean} attack.unlocked          A self-guided shot with no lock, which takes −20 (p302).
+ * @param {object|null} attack.guided        A terminal-guided attack's Aims (guidanceModifier), or null.
+ * @param {number} attack.delay              Rounds of hang time.
+ * @param {object} attack.choices
+ * @param {string} [attack.choices.action="standardAttack"]
+ * @param {boolean} attack.choices.aim
+ * @param {boolean} attack.choices.brace
+ * @param {boolean} attack.choices.intoMelee
+ * @param {boolean} attack.choices.outOfMelee
+ * @param {boolean} attack.choices.flanking
+ * @param {string} [attack.choices.mode="S"]  The fire mode, for recoil.
+ * @param {boolean} [attack.choices.twoHands=false]
+ * @param {boolean} [attack.choices.calculated=false] A calculated shot, for match grade rounds (p323).
+ * @param {{modifiers: object[], effects: object}} attack.rules The attacker's attack rollRules().
+ * @param {AttackerStanding} [standing]
+ * @returns {object}
+ */
+export function attackOptions(actor, {
+	system, category, kind, attribute, ranged, adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules
+}, standing = attackerStanding(actor)) {
+	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
+	const effects = rules.effects;
+	const strength = actor.system.attributes.str.value;
+	const strafe = action === "strafe";
+	return {
+		npc: actor.type !== "agent",
+		// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
+		range: strafe || guide?.noRange ? 0 : sightedRange(actor, distancePenalty),
+		recoil: kind === "firearm" ? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: brace, twoHands, strafe }) : 0,
+		intoMelee,
+		outOfMelee,
+		reachAdjacent: adjacent,
+		strength,
+		aim,
+		brace,
+		flanking: flanks,
+		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
+		target: targetAttackBonus(target?.system.conditionEffects?.attackers, { adjacent, ranged }),
+		// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
+		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
+		conditions: attackConditionPenalty(actor.system.conditionEffects ?? {}, { ranged, attribute, kind, underwater: standing.underwater }),
+		size: standing.combat.sizeModifier,
+		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
+		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),
+		quality: standing.npc.bonus,
+		// Special ammunition's own bonuses (p323).
+		ammo: [
+			{ value: effects.attack ?? 0 },
+			{ type: "gear", value: action === "autofire" ? effects.autofireGear ?? 0 : 0 },
+			{ value: matchGradeBonus({ calculated, aim, brace, action, wisMod: actor.system.attributes.wis.mod }) }
+		].filter((modifier) => modifier.value),
+		guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (unlocked ? LOCK_ON_PENALTY : 0),
+		// A forte with the weapon's proficiency: +1 with every attack using it (p30).
+		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
+		feats: rules.modifiers,
+		effects
+	};
 }
 
 /**
@@ -451,15 +719,17 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// A self-guided weapon must lock on first and can't take on anything smaller than Large (p302).
 	const guidance = weapon ? selfGuidance(qualityList) : null;
-	if (guidance && target && sizeSteps(SELF_GUIDED_MIN_SIZE, actorSize(target.actor)) < 0) {
+	if (tooSmallToGuide(guidance, target?.actor)) {
 		warn("spycraft.attack.selfGuidedTooSmall", { name: target.token.name });
 		if (!game.user.isGM) return null;
 	}
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	const from = actorToken(actor)?.object;
-	const distance = distanceBetween(from, target?.token);
-	// Reach quality adds its feet (p304).
-	const reach = SQUARE + (has("RCH") && sighted.trained ? qualityValue(qualityList, "RCH") ?? 0 : 0);
+	// What the map and the round already say, for the dialog to start from; the player may change any of it.
+	const situation = targetSituation(actor, target, from);
+	const { distance, aimed } = situation;
+	// Reach quality adds its feet (p304); flanking needs a teammate opposite, or hiding (p343–344).
+	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
 	const armor = combatOf(target?.actor);
 	const firearm = kind === "firearm";
 	const actions = ATTACK_ACTIONS.filter((action) => {
@@ -489,16 +759,6 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
 		.sort((a, b) => a.distance - b.distance)
 		.map((entry, index) => ({ ...entry, square: index + 1 }));
-	// What the map and the round already say, for the dialog to start from; the player may change any of it.
-	const combatant = combatantOf(actor);
-	const aimed = Boolean(target && combatant?.system.aimTarget === target.actor.uuid);
-	const meleeAttack = kind === "melee" || kind === "unarmed";
-	// Hidden from the target, a hidden attacker flanks it (p344).
-	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
-	// A flanked status marks flanking the map can't show, such as on a gridless scene, so it ticks the box too.
-	const flanks = target ? hasCondition(target.actor, "flanked") || flanking(from, target.token, { melee: meleeAttack, reach, hidden }) : false;
-	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
-	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
 	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
 	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	const attackContext = {
@@ -569,10 +829,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		braced: actor.statuses.has("braced"),
 		flanks,
 		// Firing into melee, or while in it (p330), as the tokens stand.
-		intoMelee: Boolean(target && engagedInMelee(target.token)),
-		outOfMelee: engagedInMelee(from),
+		intoMelee: situation.intoMelee,
+		outOfMelee: situation.outOfMelee,
 		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
-		coverSelected: Math.max(hostage ? 2 : 0, wallCover(from, target?.token) ?? 0),
+		coverSelected: situation.coverStep,
 		featToggles,
 		tradeoffs
 	}, t("spycraft.attack.title", { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }), {
@@ -618,8 +878,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		return posted;
 	}
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
-	const underwater = underwaterOf(actor);
-	if (underwater && !UNDERWATER.kinds.includes(kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
+	const standing = attackerStanding(actor);
+	const { underwater } = standing;
+	if (barredUnderwater(underwater, kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
 	// A Coup de Grace needs a helpless target within reach (p358).
 	if (action === "coupDeGrace" && (!target || !hasCondition(target.actor, "helpless"))) return warn("spycraft.attack.coupNeedsHelpless");
 	// In a grapple, the only action besides free ones is the grapple check (p359).
@@ -638,12 +899,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		: action === "strafe" ? Math.max(lastSquare, Math.min(squareLimit, Math.trunc(num(form.squares)) || 1))
 			: 1;
 	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, form.finalFrom) ? form.finalFrom : null;
-	const adjacent = feet > 0 ? feet <= reach : kind === "melee" || kind === "unarmed";
+	const adjacent = inReach(feet, situation, { reach, melee });
 	// Melee, CQB or beyond (p329); gladiators bring CQB's edge in to 20 ft., gunmen out to 60 ft. (p409).
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
-	const conditions = actor.system.conditionEffects ?? {};
-	const targetEffects = target?.actor.system.conditionEffects;
 	const ranged = kind !== "melee" && kind !== "unarmed" || thrown > 0;
 	// The feats' and abilities' rules now the action, trick and range are known; their effects join the round's.
 	const ticked = tickedRules(form, featToggles);
@@ -681,39 +940,23 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		});
 	}
 
-	// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
-	const targetBonus = targetEffects ? (targetEffects.attackers.all + (adjacent ? targetEffects.attackers.adjacent ?? 0 : 0)
-		+ (ranged ? targetEffects.attackers.ranged + (adjacent ? 0 : targetEffects.attackers.rangedFar)
-			: targetEffects.attackers.melee + (adjacent ? targetEffects.attackers.adjacentMelee : 0))) : 0;
-
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
 	const { increment, limit: reachLimit } = weaponRange(system, category, { thrown, strMod, effects });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
-	if (ranged && increment && reachRange.increments > reachLimit) warn("spycraft.attack.outOfRange");
+	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
 
-	// Special ammunition's own bonuses (p323).
+	// A final attack gets nothing from Aim (p358, p363).
 	const aim = Boolean(form.aim) && action !== "finalAttack";
-	const ammoModifiers = [
-		{ value: effects.attack ?? 0 },
-		{ type: "gear", value: action === "autofire" ? effects.autofireGear ?? 0 : 0 },
-		{ value: matchGradeBonus({ calculated: Boolean(form.calculated), aim, brace: Boolean(form.brace), action, wisMod: actor.system.attributes.wis.mod }) }
-	].filter((modifier) => modifier.value);
-
 	const twoHands = Boolean(form.twoHands) && system?.hands === 1;
-	const npcEffects = attackQualityEffects(actor);
-	/** @param {number} penalty @returns {number} A range penalty as the attacker's eyes leave it. */
-	const visionRange = (penalty) => visionRangePenalty(penalty, {
-		improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: hasCondition(actor, "blinded")
-	});
 	// A weapon with hang time fired 2 or more increments out makes its check rounds later (Table 4.79, p302).
 	const delay = ranged && hasHangTime({ category, subCategory: system?.subCategory ?? "", indirect, name: weapon?.name ?? "" })
 		? hangTime(reachRange.increments) : 0;
 	// A terminal-guided attack must be aimed, and aimed again each round of its hang time (p302); the note counts those.
-	const guided = isTerminalGuided(qualityList) ? { aimed: aim && action === "standardAttack", range: visionRange(reachRange.penalty), rounds: delay } : null;
+	const guided = isTerminalGuided(qualityList) ? { aimed: aim && action === "standardAttack", range: sightedRange(actor, reachRange.penalty), rounds: delay } : null;
 	const assembled = assembleAttack({
-		base: combatOf(actor).baseAttack,
+		base: standing.combat.baseAttack,
 		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
 		basics,
 		kind,
@@ -724,53 +967,34 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		trick,
 		volleys,
 		options: {
-			npc: actor.type !== "agent",
-			// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
-			range: action === "strafe" || guide?.noRange ? 0 : visionRange(reachRange.penalty),
-			recoil: kind === "firearm"
-				? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: Boolean(form.brace), twoHands, strafe: action === "strafe" })
-				: 0,
-			intoMelee: Boolean(form.intoMelee),
-			outOfMelee: Boolean(form.outOfMelee),
+			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
+			...attackOptions(actor, {
+				system, category, kind, attribute: basics.attribute, ranged, adjacent, target: target?.actor, distancePenalty: reachRange.penalty,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules,
+				choices: {
+					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
+					flanking: Boolean(form.flanking), mode, twoHands, calculated: Boolean(form.calculated)
+				}
+			}, standing),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
 			thrown,
 			improvised: Boolean(form.improvised),
 			convert: Boolean(form.convert),
-			reachAdjacent: adjacent,
-			strength,
-			// A final attack gets nothing from Aim (p358, p363).
-			aim,
-			brace: Boolean(form.brace),
-			flanking: Boolean(form.flanking),
-			target: targetBonus,
-			// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
-			conditions: (conditions.attack ?? 0) + (ranged ? 0 : conditions.meleeAttack ?? 0) + (conditions.attackAttributes?.[basics.attribute] ?? 0)
-				// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
-				+ (kind === "unarmed" ? 0 : underwater),
 			calledShot: { armor: form.armor ?? "", helmet: Boolean(form.helmet) },
 			surfaces: num(form.surfaces),
-			size: combatOf(actor).sizeModifier,
 			discretionary: num(form.discretionary),
 			gear: num(form.gear),
 			unnamed: num(form.unnamed),
-			// Subtle costs every attack 1; violent widens every threat range by 2 (p410). Black and white adds 2 against the other nature (p408).
-			campaign: campaign.attack + (action === "strafe" ? 0 : natureModifier(actor, target?.actor)),
+			// Violent widens every threat range by 2 (p410).
 			threatIncrease: num(form.threatIncrease) + campaign.attackThreat + attackRules.threat,
 			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving, and a
 			// commanded Disarm, widen it too (p448, p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
-				+ npcEffects.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error
+				+ standing.npc.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0),
-			quality: npcEffects.bonus,
-			ammo: ammoModifiers,
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
-			guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (guidance && !lockCheck && !lock ? LOCK_ON_PENALTY : 0),
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
-			morale: num(form.morale) + (indirect ? adjustedMorale : 0),
-			// A forte with the weapon's proficiency: +1 with every attack using it (p30).
-			forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
-			feats: attackRules.modifiers,
-			effects
+			morale: num(form.morale) + (indirect ? adjustedMorale : 0)
 		}
 	});
 
@@ -788,34 +1012,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const damage = damageAt(feet);
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
 	// A feat may make up to ¾ cover count a step less (Sharpshooter Basics, CQB Supremacy, p182, p184).
-	const coverStep = num(form.cover);
-	const cover = indirect ? 0 : COVER[coverStep > 0 && coverStep < 4 ? Math.max(0, coverStep - (effects.coverStep ?? 0)) : coverStep]?.defense ?? 0;
+	const cover = coverDefense(num(form.cover), { coverStep: effects.coverStep ?? 0, indirect });
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
 	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
 	const targetRules = new Map();
 	const defenseRules = (actorTarget) => targetRules.get(actorTarget) ?? targetRules.set(actorTarget,
-		rollRules(actorTarget, "defense", { ...rollerContext(actorTarget), weapon: { ...weaponContext, ranged }, band, action, trick })).get(actorTarget);
-	/**
-	 * A target's Defense against this attack: what the attacker can and can't see, smoke between them, and an
-	 * Anticipate's dodge bonus while the target isn't vulnerable (p343–344, p353, p356).
-	 * @param {Actor} actorTarget
-	 * @returns {number}
-	 */
-	const defenseOf = (actorTarget) => {
-		const theirs = actorTarget.system.conditionEffects ?? null;
-		const extraDodge = theirs?.vulnerable ? 0 : anticipatedBy(actorTarget, actor).dodge;
-		return defenseAgainst(actorTarget, {
-			attacker: actor, ignoreDodge, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
-			halveSize: Boolean(effects.halveSizeDefense), extraDodge
-		})
-			+ sightDefense(conditions, theirs, { onFocus: statusFocus(actor, "fixated", "source") === actorTarget.uuid })
-			// The light the target stands in (Table 5.14, module/actions/map-reading.js).
-			+ lightDefense(actor, actorToken(actorTarget))
-			// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
-			+ campaignDefense(actorTarget, { ranged })
-			// The target's feats and abilities (module/actions/feat-rules.js).
-			+ stackModifiers(defenseRules(actorTarget).modifiers.map((modifier) => ({ ...modifier, value: Number(modifier.value) || 0 }))).total;
-	};
+		defenseRulesFor(actorTarget, { weapon: { ...weaponContext, ranged }, band, action, trick })).get(actorTarget);
+	/** @param {Actor} actorTarget @returns {number} The target's Defense against this attack. */
+	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, { ignoreDodge, effects, ranged, rules: defenseRules(actorTarget) });
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
 	 * cost more to activate (p449–450), as a vehicle's Size and heavy armor do (p226, p296); none of that adds to
@@ -842,10 +1046,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const strafeTargets = strafed.map((entry) => {
 		const own = perTargetDamage && entry.distance > 0 ? damageAt(entry.distance) : null;
 		const range = incrementsTo(entry.distance);
-		if (increment && range.increments > reachLimit) warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
+		if (outOfRange(range.increments, increment, reachLimit)) warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
 		return {
 			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover: entry.cover,
-			range: visionRange(range.penalty),
+			range: sightedRange(actor, range.penalty),
 			...criticalAgainst(entry.actor, (own ?? damage).types),
 			...(own ? { damage: own } : {})
 		};

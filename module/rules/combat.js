@@ -64,6 +64,22 @@ export function stackCover(personal, scenery) {
 }
 
 /**
+ * The Defense a target's cover adds against an attack (Table 5.10, p347).
+ * A feat may make ¼ to ¾ cover count a step less (Sharpshooter Basics, CQB
+ * Supremacy, p182, p184); an indirect attack meets its square's Defense,
+ * whatever cover stands in it (p302).
+ * @param {number} step       Cover in quarters, 0–4.
+ * @param {object} [options]
+ * @param {number} [options.coverStep=0] Steps a feat takes off.
+ * @param {boolean} [options.indirect=false]
+ * @returns {number}
+ */
+export function coverDefense(step, { coverStep = 0, indirect = false } = {}) {
+	if (indirect) return 0;
+	return COVER[step > 0 && step < 4 ? Math.max(0, step - coverStep) : step]?.defense ?? 0;
+}
+
+/**
  * Table 5.13: Size (p351). Each Size letter's modifier to Defense and
  * attack checks, and to Blend/Stealth and Sneak/Hide checks.
  */
@@ -324,6 +340,19 @@ export function rangePenalty(distance, increment) {
 }
 
 /**
+ * Whether a target lies past a weapon's maximum range (p227, p349): more
+ * increments away than the weapon reaches. A weapon with no increment has no
+ * maximum range.
+ * @param {number} increments The increments to the target.
+ * @param {number|null} increment
+ * @param {number} limit      The increments the weapon reaches (maxIncrements).
+ * @returns {boolean}
+ */
+export function outOfRange(increments, increment, limit) {
+	return Boolean(increment) && increments > limit;
+}
+
+/**
  * The recoil penalty (p227): with Strength below Recoil, −1 in Single-Shot
  * mode, or the difference in Burst and Full Auto. Brace adds 2 Str and both
  * hands on a 1-handed weapon add 4; Strafe doubles the penalty (p356, p349, p363).
@@ -342,6 +371,41 @@ export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands
 	if (effective >= recoil) return 0;
 	const penalty = mode === "S" ? -1 : effective - recoil;
 	return strafe ? penalty * 2 : penalty;
+}
+
+/**
+ * What a target's conditions give its attackers (p342–344): helpless gives
+ * any attack from Melee Range +4, pinned an adjacent melee attack +4, and
+ * prone costs a ranged attack from beyond Melee Range 2.
+ * @param {import("./conditions.js").ConditionModifiers["attackers"]|null|undefined} attackers The target's conditionModifiers().attackers.
+ * @param {object} input
+ * @param {boolean} input.adjacent Within the attacker's Reach.
+ * @param {boolean} input.ranged
+ * @returns {number}
+ */
+export function targetAttackBonus(attackers, { adjacent, ranged }) {
+	if (!attackers) return 0;
+	return attackers.all + (adjacent ? attackers.adjacent ?? 0 : 0)
+		+ (ranged ? attackers.ranged + (adjacent ? 0 : attackers.rangedFar) : attackers.melee + (adjacent ? attackers.adjacentMelee : 0));
+}
+
+/**
+ * What the attacker's own conditions cost an attack (p342–344, p351): their
+ * penalty with every attack, with melee and unarmed ones, and with attacks
+ * keyed to an attribute (drunk's Dex and Wis), plus the underwater penalty,
+ * which unarmed attacks don't take.
+ * @param {import("./conditions.js").ConditionModifiers|null|undefined} conditions The attacker's conditionModifiers().
+ * @param {object} input
+ * @param {boolean} input.ranged
+ * @param {string} input.attribute The attack's key attribute.
+ * @param {string} input.kind      attackKind().
+ * @param {number} [input.underwater=0] The underwater penalty, or 0 out of the water (underwaterPenalty).
+ * @returns {number}
+ */
+export function attackConditionPenalty(conditions, { ranged, attribute, kind, underwater = 0 }) {
+	const own = conditions ?? {};
+	return (own.attack ?? 0) + (ranged ? 0 : own.meleeAttack ?? 0) + (own.attackAttributes?.[attribute] ?? 0)
+		+ (kind === "unarmed" ? 0 : underwater);
 }
 
 /** What each modifier on an attack stands for; the chat card names them. */
