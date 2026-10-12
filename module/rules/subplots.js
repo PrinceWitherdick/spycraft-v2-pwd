@@ -197,6 +197,29 @@ export function crossroadsAllowed(title, { careerLevel, completed, held = "" }) 
 }
 
 /**
+ * Where a character stands on each Crossroads Title (Table 1.16, p55–56),
+ * lowest first: "earned" below the Title held; the Title held is "held", or
+ * "unearned" without its Career Level or Subplots (a Title set by hand); the
+ * next is "ready" once they may take it; the rest are "locked".
+ * @param {object} input
+ * @param {number} input.careerLevel
+ * @param {number} input.completed Subplots completed so far.
+ * @param {string} [input.held=""] The highest Title held.
+ * @returns {{title: string, status: string, allowed: boolean, level: boolean, completed: boolean, order: boolean}[]}
+ */
+export function crossroadsStanding({ careerLevel, completed, held = "" }) {
+	const heldIndex = CROSSROADS_ORDER.indexOf(held);
+	return CROSSROADS_ORDER.map((title, index) => {
+		const check = crossroadsAllowed(title, { careerLevel, completed, held });
+		let status = "locked";
+		if (index === heldIndex) status = check.level && check.completed ? "held" : "unearned";
+		else if (index < heldIndex) status = "earned";
+		else if (check.allowed) status = "ready";
+		return { title, status, ...check };
+	});
+}
+
+/**
  * A Subplot item's data from a Dossier row of before Subplots were items.
  * The ledger counted every open row as active, so a moved one stays active
  * until the next payout.

@@ -6,6 +6,7 @@ import {
 	activationDice,
 	climaxReached,
 	crossroadsAllowed,
+	crossroadsStanding,
 	debtOwed,
 	ledgerEntry,
 	legacySubplot,
@@ -79,6 +80,15 @@ describe("Crossroads Subplots (Table 1.16, p55–56)", () => {
 		expect(crossroadsAllowed("seasoned", { careerLevel: 1, completed: 2 }).level).toBe(false);
 		expect(crossroadsAllowed("weathered", { careerLevel: 9, completed: 5 }).order).toBe(false);
 		expect(crossroadsAllowed("weathered", { careerLevel: 9, completed: 5, held: "seasoned" }).allowed).toBe(true);
+	});
+
+	it("marks each Title earned, held, unearned, ready or locked", () => {
+		const statuses = (input) => crossroadsStanding(input).map((row) => row.status);
+		expect(statuses({ careerLevel: 1, completed: 0 })).toEqual(["locked", "locked", "locked", "locked"]);
+		expect(statuses({ careerLevel: 2, completed: 2 })).toEqual(["ready", "locked", "locked", "locked"]);
+		expect(statuses({ careerLevel: 9, completed: 5, held: "seasoned" })).toEqual(["held", "ready", "locked", "locked"]);
+		// A Title set by hand without its level, below one taken in order.
+		expect(statuses({ careerLevel: 9, completed: 5, held: "hardened" })).toEqual(["earned", "earned", "unearned", "locked"]);
 	});
 });
 
