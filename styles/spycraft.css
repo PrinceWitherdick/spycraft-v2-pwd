@@ -5610,6 +5610,33 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	flex: 1 1 auto;
 }
 
+/* A quiet dashed bar under a list that adds a row to it, such as another Profession. */
+.spycraft-agent .spycraft-add-row {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	width: 100%;
+	height: auto;
+	margin-top: 0.25rem;
+	padding: 0.1rem 0.5rem;
+	border: 1px dashed var(--spycraft-rule);
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font-size: 0.73rem;
+	line-height: 1.4;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+
+.spycraft-agent .spycraft-add-row:hover,
+.spycraft-agent .spycraft-add-row:focus-visible {
+	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
+	box-shadow: none;
+}
+
 /* ---------- Character builder (module/apps/AgentBuilder.js) ---------- */
 
 .spycraft-builder .window-content {

@@ -2,6 +2,7 @@ import { ruleButtons } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { isPending } from "../actions/build-review.js";
+import { askText } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth } from "../actions/wealth.js";
@@ -26,7 +27,7 @@ import { MAX_RAISE } from "../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData } from "./actor-sheets.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, sheetDialogClasses } from "./actor-sheets.js";
 import { bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -94,6 +95,13 @@ function sumLine(parts, base) {
 }
 
 /**
+ * The caption for naming a focus the book doesn't list: "Add a profession" under Profession (p99).
+ * @param {string} skill
+ * @returns {string}
+ */
+const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addProfession" : "spycraft.agent.addFocus");
+
+/**
  * What every agent sheet shares (milestone M1): the context its templates
  * draw from, its actions, the edit switch and the form handling, the size and
  * the `spycraft-agent` class that what they share is styled under. It isn't
@@ -136,6 +144,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			rollInitiative: AgentSheet.#onRollInitiative,
 			addForte: AgentSheet.#onAddForte,
 			deleteForte: AgentSheet.#onDeleteForte,
+			addFocus: AgentSheet.#onAddFocus,
+			deleteFocus: AgentSheet.#onDeleteFocus,
 			respreadRanks: AgentSheet.#onRespreadRanks,
 			openBuilder: AgentSheet.#onOpenBuilder,
 			levelUp: AgentSheet.#onLevelUp,
@@ -560,6 +570,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				label: t(`spycraft.skills.${key}`),
 				count: `${skill.focusesUsed}/${skill.focusesEarned}`,
 				typed: options.length === 0,
+				addLabel: addFocusLabel(key),
 				rows: names.map((name) => {
 					const own = fortes.filter((forte) => forte.focus === name);
 					const note = FOCUS_NOTES[key]?.[name];
@@ -1249,6 +1260,33 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static async #onDeleteForte(_event, target) {
 		const { skill, index } = target.dataset;
 		await this.#changeFortes(skill, (fortes) => fortes.filter((_, other) => other !== Number(index)));
+	}
+
+	/** Name a focus the book doesn't list, such as a Profession (p99), and add it under the others. */
+	static async #onAddFocus(_event, target) {
+		const { skill } = target.dataset;
+		const label = addFocusLabel(skill);
+		const name = await askText({
+			title: label,
+			label: t(`spycraft.skills.${skill}`),
+			icon: "fa-solid fa-plus",
+			ok: { label, icon: "fa-solid fa-plus" },
+			classes: sheetDialogClasses(this)
+		});
+		if (!name) return;
+		const focuses = this.actor.system._source.skills[skill]?.focuses ?? [];
+		await this.actor.update({ [`system.skills.${skill}.focuses`]: [...new Set([...focuses, name])] });
+	}
+
+	/** Remove a typed focus, and any fortes taken in it. */
+	static async #onDeleteFocus(_event, target) {
+		const { skill, focus } = target.dataset;
+		const stored = this.actor.system._source.skills[skill];
+		if (!stored) return;
+		await this.actor.update({
+			[`system.skills.${skill}.focuses`]: stored.focuses.filter((name) => name !== focus),
+			[`system.skills.${skill}.fortes`]: stored.fortes.filter((forte) => forte.focus !== focus)
+		});
 	}
 
 	/** Take the Reload action with a weapon (p361). */

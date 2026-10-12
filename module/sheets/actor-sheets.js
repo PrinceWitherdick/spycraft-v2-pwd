@@ -208,3 +208,16 @@ export function clampBesideRail(app, pos) {
 	}
 	return pos;
 }
+/**
+ * The classes for a dialog a sheet opens, such as one that adds a row to it: the system's dialog look, in the
+ * sheet's colour scheme. A dialog takes the applications' scheme from the page, but a document can be given a
+ * sheet theme of its own (core's sheet configuration), so without this its sheet's dialog could open in the other.
+ * @param {ApplicationV2} sheet
+ * @param {...string} extra More classes for the dialog.
+ * @returns {string[]}
+ */
+export function sheetDialogClasses(sheet, ...extra) {
+	const own = [...(sheet.element?.classList ?? [])].find((name) => name.startsWith("theme-"))?.slice("theme-".length);
+	const scheme = own ?? game.settings.get("core", "uiConfig")?.colorScheme?.applications;
+	return ["spycraft", "spycraft-dialog", ...extra, ...(scheme ? ["themed", `theme-${scheme}`] : [])];
+}

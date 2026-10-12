@@ -73,11 +73,9 @@
 						{{label}}
 						<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.focusCountHint'}}">{{count}}</span>
 					</h3>
-					{{#if typed}}
-					<string-tags name="system.skills.{{key}}.focuses" value="{{focuses}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
-					{{/if}}
 					{{!-- Known and Forte boxes before each focus, as the record sheet has them (p501). A typed
-					focus is known while it's listed, so its Known box only shows it. --}}
+					focus is known while it's listed, so its Known box only shows it; it's added with the button under
+					the list and removed with its cross. --}}
 					<ul class="spycraft-tick-list spycraft-focus-list">
 						{{#if rows.length}}
 						<li class="spycraft-focus-row spycraft-focus-row--head" aria-hidden="true">
@@ -106,6 +104,7 @@
 							</span>
 							{{/each}}
 							{{#if forte}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}{{/if}}
+							{{#if ../typed}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteFocus" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}{{/if}}
 						</li>
 						{{/each}}
 						{{#each loose}}
@@ -120,6 +119,11 @@
 						</li>
 						{{/each}}
 					</ul>
+					{{#if typed}}{{#if @root.editable}}
+					<button type="button" class="spycraft-add-row" data-action="addFocus" data-skill="{{key}}">
+						<i class="fa-solid fa-plus" inert></i> {{addLabel}}
+					</button>
+					{{/if}}{{/if}}
 				</section>
 				{{/each}}
 			</div>

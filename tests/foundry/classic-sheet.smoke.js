@@ -9,7 +9,7 @@ import { weaponsOf } from "../../module/actions/attack.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
-import { BUY, boughtAttributes, change, click, find, openTab, redraw, setSetting } from "./helpers.js";
+import { BUY, boughtAttributes, change, click, fillNext, find, openTab, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** Whether an element takes up room on the page, which a hidden tab's contents don't. */
@@ -360,6 +360,32 @@ describe("classic-sheet", () => {
 		expect(picks.element.classList.contains("spycraft-agent-classic"), "the Classic sheet's class").toBe(true);
 		expect(ink(find(picks, ".spycraft-panel > .spycraft-heading")), "an ink banner in the window").toBe(true);
 		await picks.close();
+	});
+
+	it("adds a Profession under the list with the button there, and removes it with its cross", async () => {
+		const actor = await classicAgent();
+		const sheet = await renderSheet(actor);
+		const group = () => find(sheet, "[data-action=addFocus][data-skill=profession]").closest(".spycraft-focus-group");
+		// No tag box over the list, as the record sheet has none (p501).
+		expect(group().querySelector("string-tags"), "no tag box").toBe(null);
+		expect(group().querySelector(".spycraft-focus-row"), "no rows before a Profession").toBe(null);
+
+		stage("add");
+		fillNext({ text: "Smoke courier" });
+		await click(sheet, "[data-action=addFocus][data-skill=profession]");
+		await waitFor(() => actor.system.skills.profession.focuses.has("Smoke courier"), { message: "the Profession added" });
+		const name = await waitFor(() => group().querySelector(".spycraft-focus-row:not(.spycraft-focus-row--head) .spycraft-focus-row__name"), { message: "its row" });
+		expect(name.textContent.trim()).toBe("Smoke courier");
+		// The button stays under the last row.
+		expect(group().lastElementChild.dataset.action, "the button last").toBe("addFocus");
+		expectClean(group(), "the Profession group");
+
+		stage("remove");
+		await redraw(sheet, () => change(find(sheet, "input[data-forte-toggle=profession]"), true));
+		expect(actor.system.skills.profession.fortes).toHaveLength(1);
+		await click(sheet, "[data-action=deleteFocus][data-focus='Smoke courier']");
+		await waitFor(() => actor.system.skills.profession.focuses.size === 0, { message: "the Profession removed" });
+		expect(actor.system.skills.profession.fortes, "its forte with it").toHaveLength(0);
 	});
 
 	// The harness runs the suite with the hidden setting at "modern", so each test puts it back.

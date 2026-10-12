@@ -302,6 +302,7 @@
       "focuses": "Focuses",
       "focusCountHint": "Focuses and fortes taken, of those this skill has earned: 1 at Level 1, 1 per 4 ranks, plus origin grants. Extras come from the free focuses.",
       "addFocus": "Add a focus",
+      "addProfession": "Add a profession",
       "forteHint": "A forte is one part of a focus you have, such as one country or one vehicle type. Tick the box and name the part. It gives +1 and uses up a new focus.",
       "addForte": "Add a forte",
       "focusesTitle": "Focuses and fortes",
