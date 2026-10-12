@@ -3,7 +3,7 @@
 	"_key": "!actors!fe444dc18370bee0",
 	"name": "Martial Arts Master",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/martial-arts-master.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -298,9 +298,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Martial Arts Master",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/martial-arts-master.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 4200,

@@ -1,0 +1,8 @@
+<!-- "Person" by Delapouite (https://delapouite.com), from game icons dot net (https://game-icons.net/1x1/delapouite/person.html), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+     The Bystander's portrait and token in the NPCs compendium.
+     Only the ground under it is ours: a paper disc showing past an ink field as a hairline rim, so the mark keeps its
+     edge on Foundry's dark sidebar. The CREDITS.md beside it lists every icon. Drawn by scripts/icons.js.
+
+     An XML comment may not hold two hyphens in a row: an SVG loaded through an img tag is parsed
+     strictly, and one stray pair breaks the whole picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="200" height="200" role="img" aria-label="Bystander"><circle cx="800" cy="800" r="723.45" fill="#fcfcfa"/><circle cx="800" cy="800" r="712.60" fill="#231f1a"/><g transform="translate(800 800) scale(2.3) translate(-256 -256)"><path fill="#fcfcfa" d="M250.882 22.802c-23.366 3.035-44.553 30.444-44.553 65.935 0 19.558 6.771 36.856 16.695 48.815l11.84 14.263-18.217 3.424c-12.9 2.425-22.358 9.24-30.443 20.336-8.085 11.097-14.266 26.558-18.598 44.375-7.843 32.28-9.568 71.693-9.842 106.436h42.868l11.771 157.836c29.894 6.748 61.811 6.51 90.602.025l10.414-157.86h40.816c-.027-35.169-.477-75.126-7.584-107.65-3.918-17.934-9.858-33.372-18.04-44.343-8.185-10.97-18.08-17.745-32.563-19.989l-18.592-2.88 11.736-14.704c9.495-11.897 15.932-28.997 15.932-48.082 0-37.838-23.655-65.844-49.399-65.844z"/></g></svg>

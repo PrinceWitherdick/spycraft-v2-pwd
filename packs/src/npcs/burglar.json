@@ -3,7 +3,7 @@
 	"_key": "!actors!9617bbf3b04806d8",
 	"name": "Burglar",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/burglar.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -217,9 +217,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Burglar",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/burglar.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 2800,

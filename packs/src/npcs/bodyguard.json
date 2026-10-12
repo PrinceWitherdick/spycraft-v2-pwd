@@ -3,7 +3,7 @@
 	"_key": "!actors!567c12d0047a28b9",
 	"name": "Bodyguard",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/bodyguard.svg",
 	"system": {
 		"category": "standard",
 		"group": true,
@@ -112,9 +112,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Bodyguard",
+		"displayName": 30,
 		"actorLink": false,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/bodyguard.svg"
+		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 400,

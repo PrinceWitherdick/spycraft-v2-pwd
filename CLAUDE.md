@@ -40,6 +40,7 @@ npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run extract   # rulebook -> .extract/pages (local only)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants, gear text from packs/text
 npm run overlap   # flag descriptions that share long runs of words with the book
+npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)
 npm run pack      # packs/src -> packs (run with Foundry closed)
 npm run unpack    # packs -> packs/src
 ```

@@ -1,0 +1,8 @@
+<!-- "Telescopic baton" by Skoll, from game icons dot net (https://game-icons.net/1x1/skoll/telescopic-baton.html), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+     The Security Guard's portrait and token in the NPCs compendium.
+     Only the ground under it is ours: a paper disc showing past an ink field as a hairline rim, so the mark keeps its
+     edge on Foundry's dark sidebar. The CREDITS.md beside it lists every icon. Drawn by scripts/icons.js.
+
+     An XML comment may not hold two hyphens in a row: an SVG loaded through an img tag is parsed
+     strictly, and one stray pair breaks the whole picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="200" height="200" role="img" aria-label="Security Guard"><circle cx="800" cy="800" r="723.45" fill="#fcfcfa"/><circle cx="800" cy="800" r="712.60" fill="#231f1a"/><g transform="translate(800 800) scale(2.3) translate(-256 -256)"><path fill="#fcfcfa" d="M327.672 195.564L438.26 84.986a25.535 25.535 0 1 0-11.828-11.922l-110.683 110.63zM151.888 336.86l23.75 23.75L65.66 470.581a16.794 16.794 0 0 1-23.75-23.751zm149.808-143.522l16.33 16.33-134.79 134.79-16.33-16.33z"/></g></svg>

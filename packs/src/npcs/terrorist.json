@@ -3,7 +3,7 @@
 	"_key": "!actors!c29f25f589311d9b",
 	"name": "Terrorist",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/terrorist.svg",
 	"system": {
 		"category": "standard",
 		"group": true,
@@ -145,9 +145,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Terrorist",
+		"displayName": 30,
 		"actorLink": false,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/terrorist.svg"
+		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 2100,

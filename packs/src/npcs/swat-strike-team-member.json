@@ -3,7 +3,7 @@
 	"_key": "!actors!5f4706e2c2b5bbea",
 	"name": "SWAT/Strike Team Member",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/swat-strike-team-member.svg",
 	"system": {
 		"category": "standard",
 		"group": true,
@@ -192,9 +192,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "SWAT/Strike Team Member",
+		"displayName": 30,
 		"actorLink": false,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/swat-strike-team-member.svg"
+		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 2000,

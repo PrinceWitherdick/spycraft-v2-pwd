@@ -3,7 +3,7 @@
 	"_key": "!actors!29fe786bc31aed5b",
 	"name": "Technician",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/technician.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -241,9 +241,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Technician",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/technician.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 5000,

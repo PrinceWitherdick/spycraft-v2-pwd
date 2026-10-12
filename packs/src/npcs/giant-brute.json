@@ -3,7 +3,7 @@
 	"_key": "!actors!9bd08206dd5c7fbe",
 	"name": "Giant Brute",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/giant-brute.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -159,9 +159,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Giant Brute",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/giant-brute.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 3500,

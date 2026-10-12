@@ -3,7 +3,7 @@
 	"_key": "!actors!e84b8c7b02351b7f",
 	"name": "Zombie",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/zombie.svg",
 	"system": {
 		"category": "standard",
 		"group": true,
@@ -106,9 +106,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Zombie",
+		"displayName": 30,
 		"actorLink": false,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/zombie.svg"
+		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 2500,

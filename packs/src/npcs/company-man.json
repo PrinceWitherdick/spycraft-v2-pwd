@@ -3,7 +3,7 @@
 	"_key": "!actors!b3263c5bece87011",
 	"name": "Company Man",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/company-man.svg",
 	"system": {
 		"category": "standard",
 		"group": true,
@@ -141,9 +141,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Company Man",
+		"displayName": 30,
 		"actorLink": false,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/company-man.svg"
+		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
 	"sort": 700,

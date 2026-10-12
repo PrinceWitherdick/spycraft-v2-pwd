@@ -3,7 +3,7 @@
 	"_key": "!actors!dfbe45b51400c21b",
 	"name": "Crime Lord",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/crime-lord.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -220,9 +220,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Crime Lord",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/crime-lord.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 3000,

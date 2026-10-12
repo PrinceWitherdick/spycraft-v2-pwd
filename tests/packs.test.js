@@ -319,6 +319,14 @@ describe("sample NPCs (p455–457)", () => {
 		for (const doc of actors) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p45[5-7]$/);
 	});
 
+	it("each show a picture of their own as portrait and token", () => {
+		for (const doc of actors) {
+			expect(doc.img, doc.name).toBe(`${SYSTEM_PATH}/assets/icons/npcs/${doc.file.replace(/\.json$/, ".svg")}`);
+			expect(doc.prototypeToken.texture?.src, doc.name).toBe(doc.img);
+		}
+		expect(new Set(actors.map((doc) => doc.img)).size, "no two NPCs share a picture").toBe(actors.length);
+	});
+
 	it("embed feats and origins under their own keys", () => {
 		for (const doc of actors) {
 			for (const item of doc.items) expect(item._key, `${doc.name}: ${item.name}`).toBe(`!actors.items!${doc._id}.${item._id}`);

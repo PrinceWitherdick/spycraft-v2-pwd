@@ -7,7 +7,7 @@
  */
 import { EQUIPMENT_KINDS, NPC_GRADES, XP_ADJUSTMENT_LIMIT, defaultAttributes, npcXp } from "../../module/rules/npc.js";
 import { parseStatBlock } from "../../module/rules/stat-block.js";
-import { documentId, sourceFor } from "./documents.js";
+import { documentId, iconPath, sourceFor } from "./documents.js";
 
 /** A stat block's first line: "Name (Standard NPC — 43 XP):". */
 const HEADING = /^[^():;]+ \((?:Standard|Special) NPC\s*[—–-]+\s*\d+ XP\)/;
@@ -110,13 +110,15 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		equipment
 	}).total;
 	const xpAdjustment = parsed.xp === null ? 0 : Math.max(-XP_ADJUSTMENT_LIMIT, Math.min(XP_ADJUSTMENT_LIMIT, parsed.xp - computed));
+	// Its portrait and token, drawn by scripts/icons.js.
+	const img = iconPath("npcs", parsed.name);
 
 	const document = {
 		_id,
 		_key: `!actors!${_id}`,
 		name: parsed.name,
 		type: "npc",
-		img: "icons/svg/mystery-man.svg",
+		img,
 		system: {
 			category: parsed.category,
 			group: !special,
@@ -146,7 +148,8 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		effects: [],
 		// A special NPC is one person, so its tokens share the actor; a standard NPC type's don't.
 		// The size is written out because Foundry's v14 migration works out a token's depth from it.
-		prototypeToken: { name: parsed.name, actorLink: special, width: 1, height: 1 },
+		// Its name shows on hover (30 is CONST.TOKEN_DISPLAY_MODES.HOVER), as for actors made in the world.
+		prototypeToken: { name: parsed.name, displayName: 30, actorLink: special, width: 1, height: 1, texture: { src: img } },
 		folder,
 		sort,
 		ownership: { default: 0 },

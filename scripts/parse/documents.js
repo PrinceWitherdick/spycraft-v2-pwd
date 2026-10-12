@@ -45,8 +45,16 @@ export const FEAT_ICONS = Object.freeze({
 	tradecraft: "icons/sundries/documents/document-bound-white.webp"
 });
 
-/** Each class's picture, from game-icons.net (assets/icons/classes/CREDITS.md), is named like its entry's file. */
-export const classIcon = (name) => `${SYSTEM_PATH}/assets/icons/classes/${slugify(name)}.svg`;
+/**
+ * A picture from game-icons.net in one of assets/icons' folders (each has a CREDITS.md), named like its entry's file.
+ * @param {string} folder
+ * @param {string} name
+ * @returns {string}
+ */
+export const iconPath = (folder, name) => `${SYSTEM_PATH}/assets/icons/${folder}/${slugify(name)}.svg`;
+
+/** Each class's picture. */
+export const classIcon = (name) => iconPath("classes", name);
 
 /** The core icons classes had before they had pictures of their own, which a parse replaces. */
 export const PLACEHOLDER_CLASS_ICONS = Object.freeze(["icons/svg/mystery-man.svg", "icons/svg/upgrade.svg"]);

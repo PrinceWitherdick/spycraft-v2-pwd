@@ -13,6 +13,7 @@
     "extract": "node scripts/extract.js",
     "parse": "node scripts/parse.js",
     "overlap": "node scripts/overlap.js",
+    "icons": "node scripts/icons.js",
     "smoke": "node scripts/smoke.js"
   },
   "devDependencies": {

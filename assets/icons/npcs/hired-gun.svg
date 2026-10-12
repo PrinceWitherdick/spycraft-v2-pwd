@@ -1,0 +1,8 @@
+<!-- "Pistol gun" by John Colburn (http://ninmunanmu.com), from game icons dot net (https://game-icons.net/1x1/john-colburn/pistol-gun.html), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+     The Hired Gun's portrait and token in the NPCs compendium.
+     Only the ground under it is ours: a paper disc showing past an ink field as a hairline rim, so the mark keeps its
+     edge on Foundry's dark sidebar. The CREDITS.md beside it lists every icon. Drawn by scripts/icons.js.
+
+     An XML comment may not hold two hyphens in a row: an SVG loaded through an img tag is parsed
+     strictly, and one stray pair breaks the whole picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="200" height="200" role="img" aria-label="Hired Gun"><circle cx="800" cy="800" r="723.45" fill="#fcfcfa"/><circle cx="800" cy="800" r="712.60" fill="#231f1a"/><g transform="translate(800 800) scale(2.3) translate(-256 -256)"><path fill="#fcfcfa" d="M79.238 115.768l-28.51 67.863h406.15l-.273-67.862h-263.83v55.605h-15v-55.605h-16.68v55.605H146.1v-55.605h-17.434v55.605h-15v-55.605H79.238zm387.834 15.96v40.66h18.688v-40.66h-18.688zM56.768 198.63l20.566 32.015L28.894 406.5l101.68 7.174 21.54-97.996h115.74l14.664-80.252 174.55-3.873-.13-32.922H56.767zM263.44 235.85l-11.17 61.142h-96.05l12.98-59.05 12.53-.278-2.224 35.5 14.262 13.576 1.003-33.65 24.69-16.264 43.98-.976z"/></g></svg>

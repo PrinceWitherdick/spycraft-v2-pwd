@@ -3,7 +3,7 @@
 	"_key": "!actors!ed53ff89e03d8b6b",
 	"name": "Police Detective",
 	"type": "npc",
-	"img": "icons/svg/mystery-man.svg",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/police-detective.svg",
 	"system": {
 		"category": "special",
 		"group": false,
@@ -225,9 +225,13 @@
 	"effects": [],
 	"prototypeToken": {
 		"name": "Police Detective",
+		"displayName": 30,
 		"actorLink": true,
 		"width": 1,
-		"height": 1
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/police-detective.svg"
+		}
 	},
 	"folder": "65eaf269eaebd01c",
 	"sort": 4500,
