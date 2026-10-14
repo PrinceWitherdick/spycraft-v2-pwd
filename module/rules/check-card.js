@@ -54,6 +54,8 @@ import { stackModifiers } from "./modifiers.js";
  * @property {{dice: number, applied?: boolean}} [honorable] A Bribe's target the GC may make honorable, and at
  *   what price (p123); absent under corrupt (p408).
  * @property {number} [imageDc]       What an organization's Image adds to the DC of a check aimed at it (Table 6.20).
+ * @property {number[]} [dcBoosts]    What the GC's dice added to the DC (p399, p426), or to an NPC's Defense against
+ *   this attack in a dramatic scene (p426), in order.
  * @property {{organization: string, cost: number, founding: boolean, applied?: boolean}} [economy] An Economy check
  *   building an organization, and whether the GC has applied its outcome (p152).
  */
@@ -96,6 +98,44 @@ export function cardModifiers(state) {
  * for a standard one, and bribing them is 15 harder with 2 more error range.
  */
 export const HONORABLE = Object.freeze({ dc: 15, error: 2, dice: { special: 1, standard: 2 } });
+
+/**
+ * @param {CardState} state
+ * @returns {number} What the GC's dice have added to the card's DC or Defense (p399, p426).
+ */
+export const dcBoostTotal = (state) => (state.dcBoosts ?? []).reduce((sum, value) => sum + value, 0);
+
+/**
+ * The DC as the GC typed it, to show again in Set DC/Defense. A card that
+ * never stored one (an attack, a quick check) has its Image, an honorable
+ * target and the GC's dice taken back off, since changeCard adds them again.
+ * @param {CardState} state
+ * @returns {number|null}
+ */
+export function typedDc(state) {
+	if (state.dcTyped !== undefined) return state.dcTyped;
+	if (state.dc == null) return null;
+	return state.dc - (state.imageDc ?? 0) - (state.honorable?.applied ? HONORABLE.dc : 0) - dcBoostTotal(state);
+}
+
+/**
+ * Whether the GC may spend another die raising a card's DC (p399, p426).
+ * A skill check's DC takes up to `limit` d12s, before the roller does anything
+ * with the roll, as the book has the GC decide before the check. In a dramatic
+ * scene an attack that hit an NPC may have its Defense raised by any number of
+ * dice, until it misses or its damage is rolled; the caller gives Infinity
+ * then, and 0 for an attack it may not.
+ * @param {CardState} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @param {number} limit
+ * @returns {boolean}
+ */
+export function canBoostDc(state, outcome, limit) {
+	if (!(limit > 0) || state.save || state.initiative) return false;
+	if (state.attack) return outcome.success === true && !state.attack.damageMessage && !state.attack.targets?.length && state.dc != null;
+	const untouched = !state.boosts.length && !state.threatDice && !state.errorDice && !state.threatActivated && !state.errorActivated;
+	return untouched && (state.dcBoosts?.length ?? 0) < limit;
+}
 
 /**
  * How many more dice may go into a card's error (comedy of errors, p408).
@@ -238,11 +278,12 @@ export function saveResolvable(state, outcome) {
  * @param {boolean} user.ownsRoller   Whether the user owns the rolling agent.
  * @param {boolean} user.hasOpponent  Whether the user has an agent of their own, other than the roller, to spend dice from.
  * @param {boolean} user.seesCard     False for a blind roll's "???", which still lets the roller boost (p91).
+ * @param {number} [user.dcBoostLimit=0] The GC's dice this card's DC may take (canBoostDc).
  * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
  *   failed save's result, which is the GM's to do.
  * @returns {("boost"|"threat"|"error"|"dc"|"damage"|"resolve"|"economy")[]}
  */
-export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard }, state = null) {
+export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard, dcBoostLimit }, state = null) {
 	const actions = [];
 	if (outcome.canBoost && ownsRoller) actions.push("boost");
 	if (!seesCard) return actions;
@@ -263,6 +304,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state?.target && !state.attack && !state.save && isGM) actions.push("shiftDisposition");
 	if (outcome.triumph && !state?.attack && !state?.save && !state?.triumphShared && isGM) actions.push("triumphDispositions");
 	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
+	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
+	if (isGM && state && canBoostDc(state, outcome, dcBoostLimit ?? 0)) actions.push("dcBoost");
 	if (isGM && !state?.initiative) actions.push("dc");
 	return actions;
 }
@@ -272,6 +315,7 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "threat", dice: number}
  *   | {type: "error", dice: number, by?: string}
  *   | {type: "dc", dc: number|null}
+ *   | {type: "dcBoost", total: number, limit: number}
  *   | {type: "damage", message: string}
  *   | {type: "resolve"}
  *   | {type: "economy"}
@@ -314,9 +358,14 @@ export function changeCard(state, change) {
 			// and the campaign moves a skill check's DC however it's set (p408–409).
 			return {
 				...state,
-				dc: change.dc === null ? null : moveDc(change.dc + (state.imageDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0),
+				dc: change.dc === null ? null
+					: moveDc(change.dc + (state.imageDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0) + dcBoostTotal(state),
 				dcTyped: change.dc
 			};
+		case "dcBoost":
+			// A boost on a card with no DC yet waits for the GC to set one.
+			if (!Number.isFinite(change.total) || !canBoostDc(state, outcome, change.limit)) return null;
+			return { ...state, dcBoosts: [...(state.dcBoosts ?? []), change.total], dc: state.dc == null ? null : state.dc + change.total };
 		case "declineCritical":
 			if (!outcome.canDecline) return null;
 			return { ...state, criticalDeclined: true };

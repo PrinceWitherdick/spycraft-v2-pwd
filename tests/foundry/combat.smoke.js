@@ -544,7 +544,7 @@ describe("combat", () => {
 		const state = cardState(game.messages.get(card.id));
 		expect(cardOutcome(state).threat, "a natural 20 threatens").toBeTruthy();
 		const dice = agent.system.actionDice.value;
-		fillNext({ dice: Math.max(1, state.threatCost) });
+		fillNext({ value: Math.max(1, state.threatCost) });
 		await clickCard(card, "[data-check-action=threat]");
 		await waitFor(() => cardOutcome(cardState(game.messages.get(card.id))).critical, { message: "the critical" });
 		expect(agent.system.actionDice.value).toBe(dice - Math.max(1, state.threatCost));

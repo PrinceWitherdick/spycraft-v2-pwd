@@ -16,6 +16,12 @@
 
 	{{#if mustPress}}<p class="spycraft-hint spycraft-hint--bad"><i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.combat.mustPressShort"}}</p>{{/if}}
 
+	{{#if gcRaise}}
+	<button type="button" data-action="gcRaise" data-tooltip="{{localize 'spycraft.dramatic.raiseHint'}}">
+		<i class="fa-solid fa-dice" inert></i> {{localize "spycraft.dramatic.raise" die=gcRaise.die}}
+	</button>
+	{{/if}}
+
 	{{#if started}}
 	<div class="spycraft-fluid__row spycraft-fluid__budget" data-tooltip="{{localize 'spycraft.combat.budgetHint'}}">
 		<span>{{localize "spycraft.combat.budget"}}</span>

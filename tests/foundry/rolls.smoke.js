@@ -215,7 +215,7 @@ describe("rolls", () => {
 		// The sheet's header menu spends dice on vitality (p335).
 		await actor.update(actor.system.healthUpdate("vitality", 5));
 		const sheet = await renderSheet(actor);
-		fillNext({ dice: 2 });
+		fillNext({ value: 2 });
 		const count = game.messages.size;
 		await withDice([[3, 4], [2, 4]], async () => {
 			pickHeaderControl(sheet, "healVitality");
@@ -225,7 +225,7 @@ describe("rolls", () => {
 		expect(actor.system.vitality.value).toBe(10);
 		// And 2 wound points a die.
 		await actor.update(actor.system.healthUpdate("wounds", 10));
-		fillNext({ dice: 1 });
+		fillNext({ value: 1 });
 		pickHeaderControl(sheet, "healWounds");
 		await waitFor(() => actor.system.wounds.value === 12, { message: "the wounds to heal" });
 		expect(actor.system.actionDice.value).toBe(1);
@@ -306,6 +306,9 @@ describe("rolls", () => {
 		await waitFor(() => setting("threatLevel") === 0, { message: "the Threat Level back to the default" });
 		expect(missionThreatLevel([]).set).toBe(false);
 
+		// Scripted, it costs nothing (p400, p435).
+		await setSetting("gcActionDice", 0);
+		fillNext({ choice: "scripted" });
 		const dramatic = panel.element.querySelector("input[name=dramatic]");
 		change(dramatic, true);
 		await waitFor(() => setting("dramaticScene") === true, { message: "the dramatic scene" });

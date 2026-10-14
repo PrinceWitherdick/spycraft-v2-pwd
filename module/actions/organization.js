@@ -2,8 +2,8 @@ import { postCard, renderCard } from "../chat/cards.js";
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { money, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { DEFENSE_BOOST } from "../rules/action-dice.js";
 import {
-	DEFENSE_BOOST,
 	EXPANSION_INVESTMENTS,
 	FOUNDING_RATING,
 	GOALS,
@@ -20,6 +20,7 @@ import {
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { adjustAgentDice, adjustGcDice, rollActionDice, rollerDice } from "./action-dice.js";
 import { formDialog, rollSkillCheck } from "./check.js";
+import { addStatus } from "./conditions.js";
 import { heldGoalDice, membersOf, organizationById, organizationOf, spendGoalDice } from "./membership.js";
 import { rederiveActors } from "./scene.js";
 
@@ -137,6 +138,7 @@ export async function useGoalDice(member) {
 	// Only one die boosts an agent's Defense at a time (p64).
 	const count = use === "defense" && !npc ? 1 : Math.trunc(Number(form.count));
 	if (!entry || !Number.isInteger(count) || count < 1 || count > entry.count) return warn("spycraft.organization.notEnoughGoalDice", { name: member.name, goal: goalName(goal), count });
+	if (use === "defense" && !npc && member.statuses.has("defenseBoost")) return warn("spycraft.dice.defenseBoostHeld", { name: member.name });
 	// A Defense boost is the member's own benefit, which shaken makes dearer (p344); events and the override aren't.
 	const spent = await spendGoalDice(member, goal, count, { surcharge: use === "defense" });
 	if (spent === false) return null;
@@ -155,6 +157,8 @@ export async function useGoalDice(member) {
 	}
 	const { die, bonus, dramatic, explode } = rollerDice(member);
 	const roll = await rollActionDice({ count, die, bonus, dramatic, explode });
+	// The boost lasts as boostDefenseWithDice's does: +2 for the rounds it rolled (p64).
+	if (!npc) await addStatus(member, "defenseBoost", { rounds: roll.total });
 	const title = npc
 		? t("spycraft.organization.defenseNpc", { ...data, total: roll.total })
 		: t("spycraft.organization.defenseAgent", { ...data, bonus: DEFENSE_BOOST, rounds: roll.total });

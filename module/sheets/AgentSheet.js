@@ -28,7 +28,7 @@ import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, sheetDialogClasses } from "./actor-sheets.js";
-import { bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
+import { DICE_CONTROLS, bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
 import { dossierLists } from "./dossier-context.js";
@@ -117,10 +117,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		position: { width: 1240, height: 880 },
 		window: {
 			resizable: true,
-			// Spending action dice on healing, and resting, in the header's menu (p335).
+			// Spending action dice on healing and Defense, and resting, in the header's menu (p64, p335).
 			controls: [
-				{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
-				{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
+				...DICE_CONTROLS,
 				{ action: "rest", icon: "fa-solid fa-bed", label: "spycraft.rest.button", ownership: "OWNER" }
 			]
 		},

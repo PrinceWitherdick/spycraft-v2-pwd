@@ -1483,12 +1483,12 @@
       "notOwner": "You don't control {name}.",
       "heal": "Heal",
       "healVitality": "Heal vitality",
-      "healHint": "Outside combat, each die spent heals vitality equal to its roll.",
+      "healHint": "Outside combat, each die spent heals vitality equal to its roll. An NPC's come from the GC's dice, and a standard NPC's damage this scene drops instead.",
       "healed": "{name} spends {count} action dice and heals {total} vitality.",
       "threatLevel": "Threat Level",
       "threatLevelHint": "Leave blank for the team's default ({default}). The GC may shift it by up to 2 ({min}–{max}). Agents get 1 extra die per 2 points it's above the team's average level.",
       "dramatic": "Dramatic scene",
-      "dramaticHint": "In a dramatic scene the GC's dice explode on a 1 as well as on their maximum.",
+      "dramaticHint": "Scripted as a complication, or prompted for 4 of the GC's dice. In a dramatic scene the GC's dice explode on a 1 as well as on their maximum, opponents' Initiative doubles (at most 50), the GC may put up to 3 dice on a DC and dice on an NPC's Defense against a hit, and anyone who dies can't return. It ends with the scene.",
       "gcRolledDramatic": "GC action die (d{die}, dramatic): {total}",
       "newMission": "New mission",
       "newMissionHint": "Set the Caliber for a new mission. The previous mission's gear should be returned first.",
@@ -1498,9 +1498,17 @@
       "caliberRisen": "Caliber rose to {caliber}. Each agent gains 1 Reserve pick in any category and 3 Reserve Common Items.",
       "endMissionHint": "Return every agent's mission gear and clear their Reserve, team picks and this mission's Common Items. Temporary attribute damage heals.",
       "healWounds": "Heal wounds",
-      "healWoundsHint": "Outside combat, each die spent heals 2 wound points.",
+      "healWoundsHint": "Outside combat, each die spent heals 2 wound points. An NPC's come from the GC's dice.",
       "healedWounds": "{name} spends {count} action dice and heals {total} wounds.",
-      "shakenNoDice": "{name} is shaken IV and can't spend action dice."
+      "shakenNoDice": "{name} is shaken IV and can't spend action dice.",
+      "healInCombat": "{name} is in a combat: take the Refresh action, which offers a die for healing.",
+      "boostDefenseControl": "Boost Defense with a die",
+      "defenseBoostHeld": "A die already boosts {name}'s Defense.",
+      "defenseBoostNote": "{name} spends an action die: +{bonus} Defense for {rounds} rounds.",
+      "boostDc": "GC: boost the DC (d{die})",
+      "boostDefense": "GC: raise Defense (d{die})",
+      "dcBoosted": "The GC's dice raised the DC: {boosts}.",
+      "defenseBoosted": "The GC's dice raised the target's Defense against this attack: {boosts}."
     },
     "featRules": {
       "toggles": "Feats and abilities",
@@ -3247,7 +3255,8 @@
       "holdingBreath": "Holding breath",
       "airSupply": "Breathing from a mask or air supply",
       "braced": "Braced",
-      "underwater": "Underwater"
+      "underwater": "Underwater",
+      "defenseBoost": "Defense boosted"
     },
     "cover": {
       "none": "None",
@@ -3758,7 +3767,10 @@
         "rider": "Rider",
         "riderHint": "With 2 or more trained qualities, its Morale result cap rises by twice its rider's Cha modifier.",
         "failedSaves": "Failed Damage saves",
-        "failedSavesHint": "A construct saves as an item: failures break it, then destroy it, by Size. Repairs bring this down."
+        "failedSavesHint": "A construct saves as an item: failures break it, then destroy it, by Size. Repairs bring this down.",
+        "cheatFate": "Cheat fate",
+        "cheatFateHint": "Spend {cost} of the GC's dice to save this special NPC from death or capture. It counts as defeated for XP and can't return this mission. Not for one who died in a dramatic scene.",
+        "cheatedFateLine": "Cheated fate this mission: it can't return until the next."
       },
       "presence": {
         "reason": "{name}'s {quality}",
@@ -4004,6 +4016,14 @@
         "uncoordinated": "No Joint Actions, cooperative or directed checks; team checks use the worse of its bonus and its commander's.",
         "undersized": "One Size smaller per rank (applied automatically).",
         "unnerving": "Each damaging unarmed or melee hit also deals 1d4 stress per grade, at most 3d4 (a second damage card)."
+      },
+      "cheatFate": {
+        "title": "Cheat fate: {name}",
+        "confirm": "Spend {cost} of the GC's dice so {name} escapes death or capture? It leaves the scene and the fight, counts as defeated in the mission ledger, and can't return this mission.",
+        "already": "{name} has cheated fate once this mission already.",
+        "dramatic": "{name} died in a dramatic scene and can't cheat fate.",
+        "note": "The GC spends {cost} dice: {name} cheats fate and escapes.",
+        "returning": "{name} cheated fate this mission and shouldn't return until the next."
       }
     },
     "save": {
@@ -5438,7 +5458,8 @@
       "levelPastLimit": "Past the {count} level(s) allowed between missions, at the GC's say.",
       "revive": "Revolving door",
       "reviveConfirm": "Bring {name} back for this mission, for {price}?",
-      "revived": "{name} returns from the dead ({price})."
+      "revived": "{name} returns from the dead ({price}).",
+      "reviveDramatic": "{name} died in a dramatic scene and can't return."
     },
     "snitch": {
       "button": "Question for intel",
@@ -6514,6 +6535,18 @@
           "hint": "An animal without the open doors quality can't open a door while it's the only token controlled (p450). Release it to open the door yourself."
         }
       }
+    },
+    "dramatic": {
+      "startTitle": "Dramatic scene",
+      "startHint": "A scene scripted as dramatic is a complication, which raises the mission's XP in the ledger. Prompting one in play costs dice and adds no XP.",
+      "prompted": "Prompt it now ({cost} GC dice)",
+      "scripted": "Scripted as a complication",
+      "promptedNote": "The GC spends {cost} dice: this scene is dramatic.",
+      "scriptedNote": "This scene is dramatic, as scripted.",
+      "notOpponent": "{name} isn't an opponent of the agents in a dramatic scene.",
+      "raise": "GC: raise the count (d{die})",
+      "raiseHint": "In a dramatic scene the GC may spend a die at any time to raise an opponent's Initiative Count by its roll.",
+      "raised": "The GC raises {name}'s Initiative Count by {total}, to {count}."
     }
   }
 }

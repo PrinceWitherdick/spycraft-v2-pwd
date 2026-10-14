@@ -94,6 +94,19 @@ export async function addNpc(actor, scene = 1) {
 }
 
 /**
+ * Count an NPC as defeated in the ledger, adding it first if it isn't there:
+ * a special NPC saved by cheating fate is worth its XP as if defeated (p400).
+ * GM only.
+ * @param {Actor} actor
+ */
+export async function markNpcDefeated(actor) {
+	if (!currentMission().npcs.some((npc) => npc.uuid === actor.uuid)) await addNpc(actor);
+	await changeMission((ledger) => {
+		for (const npc of ledger.npcs) if (npc.uuid === actor.uuid) npc.done = true;
+	});
+}
+
+/**
  * The ledger's NPCs with their XP brought up to date from any that still exist.
  * @param {import("../rules/mission.js").Ledger} ledger
  * @returns {object[]}

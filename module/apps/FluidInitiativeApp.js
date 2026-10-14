@@ -15,6 +15,8 @@ import {
 } from "../actions/combat-actions.js";
 import { addFluid, delayCombatant, fluidLabel, initiativeBonus, initiativeMode, pressCombatant, removeFluid } from "../actions/initiative.js";
 import { combatantExerted, setExerted } from "../actions/exertion.js";
+import { doublesInitiative, raiseOpponentCount } from "../actions/dramatic.js";
+import { rollerDice } from "../actions/action-dice.js";
 import { startManeuver } from "../actions/maneuvers.js";
 import { MANEUVER_KEYS } from "../rules/maneuvers.js";
 import { parseDc, signed, t } from "../i18n.js";
@@ -92,7 +94,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			other: FluidInitiativeApp.#onOther,
 			remove: FluidInitiativeApp.#onRemove,
 			exerted: FluidInitiativeApp.#onExerted,
-			spend: FluidInitiativeApp.#onSpend
+			spend: FluidInitiativeApp.#onSpend,
+			gcRaise: FluidInitiativeApp.#onGcRaise
 		}
 	};
 
@@ -147,6 +150,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			bleeding: Boolean(combatant.actor?.statuses.has("bleeding")),
 			exerted: combatantExerted(combatant),
 			pressed: system.pressed,
+			// In a dramatic scene the GC's dice may raise an opponent's count at any time (p426).
+			gcRaise: game.user.isGM && Number.isFinite(count) && doublesInitiative(combatant) ? { die: rollerDice(combatant.actor).die } : null,
 			delayFloor: Number.isFinite(count) ? delayFloor({ count, bonus, delayed: system.delayed }) : 0,
 			readied: system.readyRound !== null,
 			readyAt: system.readyAt,
@@ -159,6 +164,10 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			maneuvers: MANEUVER_KEYS.map((key) => ({ key, label: t(`spycraft.maneuvers.names.${key}`), hint: t(`spycraft.maneuvers.hints.${key}`) })),
 			events: fluid ? QUICK_EVENTS.map((event) => ({ event, label: t(`spycraft.combat.events.${event}`), value: signed(FLUID_EVENTS[event].value) })) : []
 		});
+	}
+
+	static async #onGcRaise() {
+		await raiseOpponentCount(this.combatant);
 	}
 
 	static async #onAction(_event, target) {

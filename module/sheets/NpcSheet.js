@@ -4,11 +4,12 @@ import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposit
 import { campaignRecordContext } from "./campaign-context.js";
 import { combatantOf } from "../actions/initiative.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
-import { commandAnimal, feralRage, promoteNpc, rollPresence, spendNpcReputation, stopGuarding, swarmAttack } from "../actions/npc-play.js";
+import { cheatFate, cheatedFate, commandAnimal, feralRage, promoteNpc, rollPresence, spendNpcReputation, stopGuarding, swarmAttack } from "../actions/npc-play.js";
 import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
+import { GC_COSTS } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
@@ -28,7 +29,7 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, listFormData } from "./actor-sheets.js";
-import { bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
+import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -122,7 +123,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-npc"],
 		position: { width: 720, height: 800 },
-		window: { resizable: true },
+		window: {
+			resizable: true,
+			// The GC's dice spent healing the NPC or boosting its Defense, in the header's menu (p399).
+			controls: [...DICE_CONTROLS]
+		},
 		form: { submitOnChange: true },
 		actions: {
 			addQuality: NpcSheet.#onAddQuality,
@@ -141,6 +146,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			swarm: NpcSheet.#onSwarm,
 			feral: NpcSheet.#onFeral,
 			promote: NpcSheet.#onPromote,
+			cheatFate: NpcSheet.#onCheatFate,
 			spendReputation: NpcSheet.#onSpendReputation,
 			deleteReputation: NpcSheet.#onDeleteReputation,
 			toggleMoved: NpcSheet.#onToggleMoved,
@@ -308,6 +314,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			})] : []),
 			...(game.user.isGM && system.category !== "special" && !system.promoted
 				? [button("promote", t("spycraft.npc.play.promote"), "fa-solid fa-arrow-up", { hint: t("spycraft.npc.play.promoteHint") })] : []),
+			// Saving a special NPC from death or capture, once a mission (p400).
+			...(game.user.isGM && system.special
+				? [button("cheatFate", t("spycraft.npc.play.cheatFate"), "fa-solid fa-person-running", {
+					hint: t("spycraft.npc.play.cheatFateHint", { cost: GC_COSTS.cheatFate }), disabled: !owner || cheatedFate(actor)
+				})] : []),
 			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") }),
 			// Its feats' stances and actions (module/actions/feat-rules.js).
 			...ruleButtons(actor, system.rules ?? []).map((entry) => button(entry.action, entry.label, entry.icon, {
@@ -319,6 +330,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const agents = [{ value: "", label: t("spycraft.npc.play.nobody") }, ...party.map((agent) => ({ value: agent.id, label: agent.name }))];
 		const lines = [];
 		if (system.promoted) lines.push(t("spycraft.npc.play.promotedLine"));
+		if (cheatedFate(actor)) lines.push(t("spycraft.npc.play.cheatedFateLine"));
 		if (system.disguised) lines.push(t("spycraft.npc.play.disguisedLine"));
 		const squad = squadSize(traits, party.length);
 		if (squad) lines.push(t("spycraft.npc.play.squad", { count: squad }));
@@ -630,6 +642,10 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onPromote() {
 		await promoteNpc(this.actor);
+	}
+
+	static async #onCheatFate() {
+		if (await cheatFate(this.actor)) this.render();
 	}
 
 	static async #onSpendReputation() {

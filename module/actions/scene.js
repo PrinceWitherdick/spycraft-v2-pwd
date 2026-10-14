@@ -4,6 +4,7 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { removeStatuses } from "./conditions.js";
 import { endSceneContacts } from "./contacts.js";
 import { endSceneDispositionUpdate } from "./disposition.js";
+import { endDramaticScene } from "./dramatic.js";
 
 /**
  * The end of a scene (p333–335): standard NPCs lose all their damage,
@@ -66,6 +67,8 @@ export async function endScene() {
 	if (!game.user.isGM) return;
 	// A new scene: what feats and abilities allow once a scene may happen again.
 	await setSetting(SETTINGS.sceneCount, (getSetting(SETTINGS.sceneCount) ?? 1) + 1);
+	// A dramatic scene ends with the scene (p426).
+	await endDramaticScene();
 	let npcs = 0;
 	let injuries = 0;
 	const worldUpdates = [];

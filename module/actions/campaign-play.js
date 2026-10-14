@@ -22,6 +22,7 @@ import { activeCampaign } from "./campaign.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { formDialog } from "./check.js";
 import { setDisposition } from "./disposition.js";
+import { diedInDramaticScene } from "./dramatic.js";
 
 /**
  * Campaign qualities and disposition rules in play (p99, p123, p408–410,
@@ -300,13 +301,18 @@ export function honorableOffer(target, check) {
 
 /**
  * Bring back agents who died in a standard scene (p410): at a new mission's
- * start, for 200 Reputation or $10,000,000 each, the GM confirming.
+ * start, for 200 Reputation or $10,000,000 each, the GM confirming. Those
+ * who died in a dramatic scene stay dead (p426).
  */
 export async function reviveFallen() {
 	if (!game.user.isGM) return;
 	const campaign = activeCampaign();
 	if (!campaign.revival) return;
 	for (const actor of playerAgents().filter((agent) => agent.statuses.has("dead"))) {
+		if (diedInDramaticScene(actor)) {
+			await postNote(actor, t("spycraft.campaign.reviveDramatic", { name: actor.name }), { mode: "gm" });
+			continue;
+		}
 		const key = standingKey(actor.system.allegiance);
 		const cost = revivalCost(campaign, key);
 		const price = key === "reputation" ? t("spycraft.mission.reputationValue", { value: signed(-cost) })

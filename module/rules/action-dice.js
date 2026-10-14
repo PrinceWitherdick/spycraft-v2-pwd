@@ -15,6 +15,13 @@ export const MULTITASKING_THREAT_COST = 1;
 export const AWARD_XP = 25;
 
 /**
+ * A die spent boosting Defense adds +2 for as many rounds as it rolls, and
+ * only one may boost a character's Defense at a time (p64). The GC boosts an
+ * NPC's the same way (p399).
+ */
+export const DEFENSE_BOOST = 2;
+
+/**
  * The dice formula for spending action dice on a roll: each die explodes on
  * its maximum and keeps exploding (p63), and a bonus to action die results
  * applies to every die rolled (p63).
@@ -176,3 +183,27 @@ export function gcDie(type, storyCritical = 0) {
  * Adding campaign qualities and triggering events cost what the GC decides.
  */
 export const GC_COSTS = Object.freeze({ promote: 2, cheatFate: 4, dramaticScene: 4 });
+
+/** The d12s the GC may spend boosting one DC: 1, or 3 in a dramatic scene (p399, p426). */
+export const DC_BOOSTS = Object.freeze({ standard: 1, dramatic: 3 });
+
+/**
+ * @param {boolean} dramatic
+ * @returns {number} The d12s the GC may spend boosting one DC (p399, p426).
+ */
+export const dcBoostLimit = (dramatic) => (dramatic ? DC_BOOSTS.dramatic : DC_BOOSTS.standard);
+
+/** The most a dramatic scene's doubling takes an opponent's Initiative to (p426). */
+export const DRAMATIC_INITIATIVE_MAX = 50;
+
+/**
+ * An opponent's Initiative in a dramatic scene: doubled, at most 50 (p426).
+ * The cap never lowers a count already above it, and a count of 0 or less
+ * stays as it is.
+ * @param {number} count
+ * @returns {number}
+ */
+export function dramaticInitiative(count) {
+	if (!Number.isFinite(count) || count <= 0) return count;
+	return Math.max(count, Math.min(DRAMATIC_INITIATIVE_MAX, count * 2));
+}

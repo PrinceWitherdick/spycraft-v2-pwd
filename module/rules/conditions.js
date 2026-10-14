@@ -10,6 +10,8 @@
  * shaken IV carries shaken III, II and I with it.
  */
 
+import { DEFENSE_BOOST } from "./action-dice.js";
+
 /**
  * Every condition, by the status id it's registered under.
  * - `img`: the token icon, from Foundry's own set.
@@ -26,7 +28,8 @@
  *     reason (a key under spycraft.combat), and with `trapped` only while the character can't move;
  *   - `targetDefense`: what every target of this character's attacks adds to Defense;
  *   - `attackers`: bonuses opponents gain against this character, by kind of attack;
- *   - `dodge`: a dodge bonus to Defense; `fluid`: a fluid Initiative modifier each round (Table 5.2);
+ *   - `dodge`: a dodge bonus to Defense; `defense`: a bonus to Defense that being vulnerable doesn't take away;
+ *   - `fluid`: a fluid Initiative modifier each round (Table 5.2);
  *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
  *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent).
  * - `overlay`: the token shows it over its whole image.
@@ -124,6 +127,8 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: a catch phrase's morale bonus to Defense and Resist checks, twice the
 	// Charisma modifier, which attacks and checks read from the character (p408).
 	catchPhrase: { img: "icons/svg/sound.svg", notCondition: true },
+	// Not a condition the book names: an action die spent boosting Defense, +2 for as many rounds as it rolls (p64, p399).
+	defenseBoost: { img: "icons/svg/upgrade.svg", notCondition: true, effects: { defense: DEFENSE_BOOST } },
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).
@@ -201,6 +206,7 @@ export function expandConditions(statuses) {
  * @property {Record<string, number>} attackAttributes With attack checks by key attribute.
  * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number, adjacent: number}} attackers
  * @property {number} dodge
+ * @property {number} defense      A bonus to Defense that being vulnerable leaves alone.
  * @property {boolean} vulnerable
  * @property {boolean} speedHalf
  * @property {boolean} noTake
@@ -228,7 +234,7 @@ export function conditionModifiers(statuses) {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
 		initiative: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {},
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
-		dodge: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
+		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
 		diceSurcharge: 0, active: [...active]
 	};
@@ -238,7 +244,7 @@ export function conditionModifiers(statuses) {
 	for (const id of active) {
 		const effects = CONDITIONS[id]?.effects;
 		if (!effects) continue;
-		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "targetDefense", "dodge"]) {
+		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "targetDefense", "dodge", "defense"]) {
 			total[key] += effects[key] ?? 0;
 		}
 		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);

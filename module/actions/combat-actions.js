@@ -29,6 +29,7 @@ import { chooseMany, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { applyDamage } from "./damage.js";
+import { initiativeCount, isOpponent } from "./dramatic.js";
 import { characterMoved } from "./exertion.js";
 import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode } from "./initiative.js";
 import { rollSave } from "./save.js";
@@ -617,7 +618,8 @@ export async function rollGroupInitiativeCheck(group) {
 		roll,
 		stacked,
 		group: group.map((combatant) => combatant.id),
-		updates: group.map((combatant, index) => ({ _id: combatant.id, initiative: roll.total + bonus, "system.rollOff": rollOffs[index].total }))
+		// Opponents' counts are doubled in a dramatic scene (p426).
+		updates: group.map((combatant, index) => ({ _id: combatant.id, initiative: initiativeCount(combatant, roll.total + bonus), "system.rollOff": rollOffs[index].total }))
 	};
 }
 
@@ -630,8 +632,7 @@ export async function rollGroupInitiativeCheck(group) {
  * @returns {Combatant[][]}
  */
 export function initiativeGroups(combat, by) {
-	const opponents = combat.combatants.filter((combatant) => !combatant.hasPlayerOwner && combatant.actor
-		&& dispositionSide(combatant.token?.disposition) < 0 && !Number.isFinite(combatant.initiative));
+	const opponents = combat.combatants.filter((combatant) => isOpponent(combatant) && !Number.isFinite(combatant.initiative));
 	if (by === "all") return opponents.length ? [opponents] : [];
 	return [...Map.groupBy(opponents, (combatant) => combatant.actorId ?? combatant.id).values()];
 }

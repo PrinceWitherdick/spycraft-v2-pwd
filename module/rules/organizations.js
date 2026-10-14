@@ -51,9 +51,6 @@ export const GOALS = Object.freeze({
 /** Once a session the leaders may grant one member 2 action dice per goal (p391). */
 export const DICE_PER_GOAL = 2;
 
-/** A die spent boosting Defense adds +2 for as many rounds as it rolls (p64). */
-export const DEFENSE_BOOST = 2;
-
 /**
  * Table 6.19: Turning Points (p393), each with the check its members'
  * boosts gain on, as "skill.check". The table prints Enemies as

@@ -14,6 +14,7 @@ import { chooseOption, formDialog } from "../actions/check.js";
 import { terminalSituation } from "../actions/combat-actions.js";
 import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
 import { endScene } from "../actions/scene.js";
+import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { CALIBERS } from "../config.js";
@@ -215,9 +216,11 @@ export class GcDicePanel extends SingletonApp {
 		await setSetting(SETTINGS.threatLevel, Math.clamp(value, min, max));
 	}
 
-	/** Mark the current scene dramatic or standard (p426). */
+	/** Make the current scene dramatic, scripted or for 4 dice, or standard again (p400, p426). */
 	static async #onDramatic(event) {
-		await setSetting(SETTINGS.dramaticScene, event.target.checked);
+		const box = event.target;
+		if (!box.checked) return endDramaticScene();
+		if (!(await startDramaticScene())) box.checked = false;
 	}
 
 	/** @override */

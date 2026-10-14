@@ -1,4 +1,4 @@
-import { askDice, healWithDice } from "../actions/action-dice.js";
+import { askDice, boostDefenseWithDice, healWithDice } from "../actions/action-dice.js";
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
@@ -247,6 +247,15 @@ async function healDice(actor, track) {
 }
 
 /**
+ * The header menu's entries for spending dice on healing and Defense (p64, p335, p399), which combatActions handle.
+ */
+export const DICE_CONTROLS = Object.freeze([
+	{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
+	{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
+	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" }
+]);
+
+/**
  * Handlers for the section's buttons, for a sheet's DEFAULT_OPTIONS.actions.
  * Each is called with the sheet as `this`.
  */
@@ -293,6 +302,11 @@ export const combatActions = {
 	/** Spend action dice on wounds (p335). */
 	async healWounds() {
 		await healDice(this.actor, "wounds");
+	},
+
+	/** Spend a die on +2 Defense for as many rounds as it rolls (p64, p399). */
+	async boostDefense() {
+		await boostDefenseWithDice(this.actor);
 	},
 
 	/** Let time pass: natural healing, and stress and subdual wearing off (p335, p341–342). */

@@ -32,6 +32,7 @@ import { registerInitiative } from "./module/actions/initiative.js";
 import { registerCombatActions } from "./module/actions/combat-actions.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { registerNpcPlay } from "./module/actions/npc-play.js";
+import { registerDramatic } from "./module/actions/dramatic.js";
 import { rollSave } from "./module/actions/save.js";
 import { rederiveActors } from "./module/actions/scene.js";
 import { registerThreatLevel } from "./module/actions/threat-level.js";
@@ -237,6 +238,7 @@ Hooks.once("init", () => {
 	registerOrganizations();
 	registerContacts();
 	registerNpcPlay();
+	registerDramatic();
 	// The GM Toolkit (module/actions/gm-toolkit.js): one per world, each GM's character so C opens it.
 	registerGmToolkitHooks();
 	registerSettingsTabHooks();

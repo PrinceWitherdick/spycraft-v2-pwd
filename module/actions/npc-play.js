@@ -17,11 +17,14 @@ import { playerAgents, spendGcDice } from "./action-dice.js";
 import { distanceBetween, rollAttack, standardDamage, weaponsOf } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
-import { addStatus, hasCondition } from "./conditions.js";
+import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { GM_TOOLKIT_TYPE } from "./gm-toolkit.js";
 import { combatantOf } from "./initiative.js";
+import { diedInDramaticScene } from "./dramatic.js";
+import { markNpcDefeated } from "./mission.js";
 import { rollSave } from "./save.js";
 import { actorToken, actorsInPlay } from "./scene.js";
+import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * NPC qualities in play (p400, p447–454): the saves captivating, fearsome and
@@ -312,6 +315,57 @@ export async function promoteNpc(npc) {
 	await postNote(npc, t("spycraft.npc.promoted", { name: npc.name, cost: GC_COSTS.promote }), { mode: "gm" });
 }
 
+/** Flag on a special NPC that cheated fate this mission, which keeps it from returning until the next (p400). */
+export const CHEATED_FATE_FLAG = "cheatedFate";
+
+/**
+ * Whether a special NPC cheated fate this mission (p400).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const cheatedFate = (actor) => Boolean(actor?.getFlag(SYSTEM_ID, CHEATED_FATE_FLAG));
+
+/**
+ * Save a special NPC from death or capture (p400): the GC spends 4 dice and
+ * it escapes by a contrivance of the GC's making. Its tokens leave the scene
+ * and the fight, it counts as defeated toward the mission's XP, and it can't
+ * return this mission. One who died in a dramatic scene stays dead (p426).
+ * GM only.
+ * @param {Actor} npc
+ * @returns {Promise<boolean>} Whether it escaped.
+ */
+export async function cheatFate(npc) {
+	if (!game.user.isGM || npc?.type !== "npc" || !npc.system.special) return false;
+	if (cheatedFate(npc)) {
+		warn("spycraft.npc.cheatFate.already", { name: npc.name });
+		return false;
+	}
+	if (diedInDramaticScene(npc)) {
+		warn("spycraft.npc.cheatFate.dramatic", { name: npc.name });
+		return false;
+	}
+	const confirmed = await foundry.applications.api.DialogV2.confirm({
+		window: { title: t("spycraft.npc.cheatFate.title", { name: npc.name }) },
+		content: `<p>${t("spycraft.npc.cheatFate.confirm", { name: foundry.utils.escapeHTML(npc.name), cost: GC_COSTS.cheatFate })}</p>`
+	});
+	if (!confirmed || !(await spendGcDice(GC_COSTS.cheatFate))) return false;
+	await npc.setFlag(SYSTEM_ID, CHEATED_FATE_FLAG, true);
+	await removeStatuses(npc, ["dead", "dying"]);
+	// It slips away: off the map and out of the fight.
+	const tokens = npc.getActiveTokens(false, true).filter((token) => !token.hidden);
+	if (tokens.length) await Promise.all(tokens.map((token) => token.update({ hidden: true })));
+	for (const combat of game.combats.filter((entry) => entry.started)) {
+		const leaving = combat.getCombatantsByActor(npc).filter((combatant) => !combatant.defeated);
+		if (leaving.length) {
+			await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant",
+				leaving.map((combatant) => ({ _id: combatant.id, defeated: true, hidden: true })), { turnEvents: false }));
+		}
+	}
+	await markNpcDefeated(npc);
+	await postNote(npc, t("spycraft.npc.cheatFate.note", { name: npc.name, cost: GC_COSTS.cheatFate }), { mode: "gm" });
+	return true;
+}
+
 /**
  * Have an NPC use an ability or resource that costs Reputation (p454): its
  * reward for the mission rises by a quarter of the cost, rounded up, and it
@@ -340,16 +394,21 @@ export async function spendNpcReputation(npc) {
 /* -------------------------------------------- */
 
 /**
- * A new mission ends every promotion (p400), Reputation spent (p454) and
- * presence save (p448) of the last one. GM only.
+ * A new mission ends every promotion and cheated fate (p400), Reputation
+ * spent (p454) and presence save (p448) of the last one. GM only.
  */
 export async function startMissionNpcs() {
 	if (!game.user.isGM) return;
 	const updates = [];
 	for (const actor of actorsInPlay({ allScenes: true, type: "npc" })) {
 		const source = actor.system._source;
-		if (!source.promoted && !source.reputationCosts?.length && !source.presence?.length) continue;
-		updates.push(actor.update({ "system.promoted": false, "system.reputationCosts": [], "system.presence": [] }));
+		// One that cheated fate may come back next mission (p400).
+		const cheated = cheatedFate(actor);
+		if (!source.promoted && !source.reputationCosts?.length && !source.presence?.length && !cheated) continue;
+		updates.push(actor.update({
+			"system.promoted": false, "system.reputationCosts": [], "system.presence": [],
+			...(cheated ? { [`flags.${SYSTEM_ID}.${CHEATED_FATE_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {})
+		}));
 	}
 	await Promise.all(updates);
 }
@@ -386,6 +445,10 @@ export function registerNpcPlay() {
 		if ("x" in changes || "y" in changes) checkGuards(token);
 	});
 	Hooks.on("combatStart", (combat) => presenceInCombat(combat));
+	// One that cheated fate can't return this mission (p400).
+	Hooks.on("createToken", (token, _options, userId) => {
+		if (userId === game.user.id && cheatedFate(token.actor)) warn("spycraft.npc.cheatFate.returning", { name: token.name });
+	});
 	Hooks.on("createCombatant", (combatant) => {
 		if (combatant.combat?.started && combatant.actor) presenceInCombat(combatant.combat, combatant.actor);
 	});

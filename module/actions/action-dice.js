@@ -1,8 +1,10 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
+import { DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { askNumber } from "./check.js";
+import { addStatus } from "./conditions.js";
+import { inCombat } from "./initiative.js";
 
 /**
  * Spending, refunding and handing out action dice (p63–65, p399–400). An
@@ -286,27 +288,63 @@ export async function grantExemplaryDie(actor) {
 export const WOUNDS_PER_DIE = 2;
 
 /**
- * Spend dice on healing outside combat, or on a Refresh (p335, p361): each
- * heals vitality equal to its roll, or 2 wound points. Neither goes above
- * its maximum. Shaken raises the price as for any other benefit (p344).
+ * Spend dice on healing outside combat (p64, p335): each heals vitality equal
+ * to its roll, or 2 wound points, neither above its maximum. The GC heals an
+ * NPC the same way with dice of its type (p399); a standard NPC's damage this
+ * scene drops by the roll instead. In combat the character must Refresh first,
+ * which offers its own die (p361). Shaken raises the price as for any other
+ * benefit (p344).
  * @param {Actor} actor
  * @param {number} count
  * @param {"vitality"|"wounds"} [track="vitality"]
  */
 export async function healWithDice(actor, count, track = "vitality") {
+	if (inCombat(actor)) return warn("spycraft.dice.healInCombat", { name: actor.name });
 	const cost = surchargedCost(actor, count);
-	if (cost === null || !canSpendAgentDice(actor, cost)) return;
-	const { die, bonus, explode } = agentDice(actor);
-	if (track === "wounds") {
+	if (cost === null) return;
+	const agent = actor.type === "agent";
+	if (agent ? !canSpendAgentDice(actor, cost) : !game.user.isGM) return;
+	if (!agent && !(await spendGcDice(cost))) return;
+	const pay = agent ? payAgentDice(actor, cost) : {};
+	const standard = actor.system.damageKind === "standard";
+	if (track === "wounds" && !standard) {
 		const wounds = Math.min(actor.system.wounds.max, actor.system.wounds.value + WOUNDS_PER_DIE * count);
-		await actor.update({ ...payAgentDice(actor, cost), ...actor.system.healthUpdate("wounds", wounds) });
-		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }));
+		await actor.update({ ...pay, ...actor.system.healthUpdate("wounds", wounds) });
+		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }), { mode: agent ? undefined : "gm" });
 		return;
 	}
-	const roll = await rollActionDice({ count, die, bonus, explode });
+	const { die, bonus, dramatic, explode } = rollerDice(actor);
+	const roll = await rollActionDice({ count, die, bonus, dramatic, explode });
 	await actor.update({
-		...payAgentDice(actor, cost),
-		...actor.system.healthUpdate("vitality", actor.system.vitality.value + roll.total)
+		...pay,
+		...(standard
+			? { "system.sceneDamage": Math.max(0, (actor.system.sceneDamage ?? 0) - roll.total) }
+			: actor.system.healthUpdate("vitality", actor.system.vitality.value + roll.total))
 	});
-	await postNote(actor, t("spycraft.dice.healed", { name: actor.name, count, total: roll.total }), { rolls: [roll] });
+	await postNote(actor, t("spycraft.dice.healed", { name: actor.name, count, total: roll.total }), { rolls: [roll], mode: agent ? undefined : "gm" });
+}
+
+/**
+ * Spend a die boosting Defense (p64): +2 for as many rounds as it rolls, the
+ * book's free action at the start of a round. Only one die may boost a
+ * character's Defense at a time. The GC boosts an NPC's with a die of its
+ * type (p399).
+ * @param {Actor} actor
+ * @returns {Promise<boolean>} Whether it was boosted.
+ */
+export async function boostDefenseWithDice(actor) {
+	if (actor.statuses.has("defenseBoost")) {
+		warn("spycraft.dice.defenseBoostHeld", { name: actor.name });
+		return false;
+	}
+	if (actor.type !== "agent" && !game.user.isGM) return false;
+	const spent = await spendRollerDice(actor, 1);
+	if (spent === false) return false;
+	const { die, bonus, dramatic, explode } = rollerDice(actor);
+	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, explode });
+	await addStatus(actor, "defenseBoost", { rounds: roll.total });
+	await postNote(actor, t("spycraft.dice.defenseBoostNote", { name: actor.name, bonus: DEFENSE_BOOST, rounds: roll.total }), {
+		rolls: [roll], mode: actor.type === "agent" ? undefined : "gm"
+	});
+	return true;
 }

@@ -7,9 +7,11 @@ import {
 	spendRollerDice,
 	surchargedCost
 } from "../actions/action-dice.js";
+import { dramaticScene } from "../actions/dramatic.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
-import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft } from "../rules/check-card.js";
+import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
+import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
@@ -247,6 +249,10 @@ function campaignNotes(state, outcome) {
 	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
 	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
 	if (state.rollRequest) notes.push(t("spycraft.rollRequest.cardNote"));
+	// The GC's dice on the DC, or on an NPC's Defense against this attack (p399, p426).
+	if (state.dcBoosts?.length) {
+		notes.push(t(state.attack ? "spycraft.dice.defenseBoosted" : "spycraft.dice.dcBoosted", { boosts: state.dcBoosts.map((value) => signed(value)).join(", ") }));
+	}
 	return notes;
 }
 
@@ -354,6 +360,60 @@ export async function commitCheckChange(message, change) {
 	if (!update) return false;
 	await message.update(update);
 	return true;
+}
+
+/**
+ * Whether a character is one the GC runs: an NPC, or a 'full' special NPC
+ * built as an agent that no player owns (p454).
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+const gcCharacter = (actor) => actor?.type === "npc" || (actor?.type === "agent" && !actor.hasPlayerOwner);
+
+/**
+ * The character an attack card's attack is at.
+ * @param {object} state
+ * @returns {Actor|null}
+ */
+const attackTarget = (state) => fromUuidSync(state.attack?.target?.uuid ?? "");
+
+/**
+ * How many of the GC's dice a card's DC may take (p399, p426): a d12 on a
+ * player character's skill check, or 3 in a dramatic scene; in a dramatic
+ * scene, any number on an NPC's Defense against an attack that hit it.
+ * @param {object} state
+ * @param {Actor} roller
+ * @returns {number}
+ */
+function gcDcLimit(state, roller) {
+	const dramatic = dramaticScene();
+	if (state.attack) return dramatic && gcCharacter(attackTarget(state)) ? Infinity : 0;
+	return gcCharacter(roller) ? 0 : dcBoostLimit(dramatic);
+}
+
+/**
+ * Spend a GC die on a card's DC (p399): a d12 added to a skill check's DC, or
+ * in a dramatic scene the NPC's own die added to its Defense against an
+ * attack that hit it, which may make it a miss (p426). GM only.
+ * @param {ChatMessage} message
+ * @param {Actor} roller
+ */
+async function boostDc(message, roller) {
+	const state = cardState(message);
+	const target = state.attack ? attackTarget(state) : null;
+	// The GC's dice, so they explode on a 1 too in a dramatic scene (p426), even for a 'full' special NPC's own die.
+	const die = target ? rollerDice(target).die : GC_DICE.dc;
+	const dramatic = dramaticScene();
+	const limit = gcDcLimit(state, roller);
+	await spendOn(message, {
+		payer: null,
+		count: 1,
+		change: async () => {
+			const roll = await rollActionDice({ count: 1, die, dramatic });
+			await showDice(roll, message);
+			return { type: "dcBoost", total: roll.total, limit };
+		}
+	});
 }
 
 /**
@@ -543,10 +603,12 @@ async function onAction(message, button) {
 			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc") } });
 			return;
 		}
+		case "dcBoost":
+			return boostDc(message, actor);
 		case "dc": {
 			// The GC types the DC before an organization's Image, which the card adds (Table 6.20).
 			// The campaign's shift goes on after, as in the roll dialog (p408–409), so the GC sees the DC as typed.
-			const dc = await askDc(state.dcTyped !== undefined ? state.dcTyped : state.dc == null ? null : state.dc - (state.imageDc ?? 0));
+			const dc = await askDc(typedDc(state));
 			if (dc !== undefined && !(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
 			return;
 		}
@@ -571,7 +633,8 @@ function controlsFor(state, actor, seesCard) {
 		isGM: game.user.isGM,
 		ownsRoller: actor.isOwner,
 		hasOpponent: Boolean(opposingAgent(actor)),
-		seesCard
+		seesCard,
+		dcBoostLimit: game.user.isGM ? gcDcLimit(state, actor) : 0
 	});
 	const controls = {
 		boost: { icon: "fa-solid fa-dice", label: () => t("spycraft.check.boost", { die: rollerDice(actor).die }) },
@@ -583,7 +646,13 @@ function controlsFor(state, actor, seesCard) {
 			icon: "fa-solid fa-skull",
 			label: () => (cardOutcome(state).criticalFailure ? t("spycraft.check.moreCriticalFailure") : t("spycraft.check.activateError"))
 		},
-		dc: { icon: "fa-solid fa-bullseye", label: () => (state.attack ? t("spycraft.attack.setDefense") : t("spycraft.check.setDc")) }
+		dc: { icon: "fa-solid fa-bullseye", label: () => (state.attack ? t("spycraft.attack.setDefense") : t("spycraft.check.setDc")) },
+		dcBoost: {
+			icon: "fa-solid fa-dice-d20",
+			label: () => (state.attack
+				? t("spycraft.dice.boostDefense", { die: rollerDice(attackTarget(state)).die })
+				: t("spycraft.dice.boostDc", { die: GC_DICE.dc }))
+		}
 	};
 	const reserved = actions.includes("boost") ? [...RESERVES].flatMap(([name, reserve]) => {
 		const count = reserve.available(state);

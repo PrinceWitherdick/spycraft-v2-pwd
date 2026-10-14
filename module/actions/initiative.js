@@ -8,6 +8,7 @@ import { FLUID_EVENTS, delay, press } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { canAct, ownTurn } from "./combat-actions.js";
+import { initiativeCount } from "./dramatic.js";
 
 /**
  * Fluid Initiative in play (p325–327, p358–361). A combatant's count is its
@@ -45,6 +46,13 @@ export function combatantOf(actor) {
 	}
 	return null;
 }
+
+/**
+ * Whether a character is in any combat that has started.
+ * @param {Actor|null} actor
+ * @returns {boolean}
+ */
+export const inCombat = (actor) => Boolean(actor) && game.combats.some((combat) => combat.started && combat.getCombatantsByActor(actor).length > 0);
 
 /**
  * An actor's Initiative bonus and its parts, for the check and for ties.
@@ -224,7 +232,9 @@ export async function rollInitiativeCheck(combatant) {
 	const twice = Boolean(combatant.actor?.system.featEffects?.initiativeTwice);
 	const [first, rollOff, second] = await Promise.all([new Roll("1d20").evaluate(), new Roll("1d20").evaluate(), twice ? new Roll("1d20").evaluate() : null]);
 	const roll = second && second.total > first.total ? second : first;
-	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: roll.total + stacked.total, "system.rollOff": rollOff.total } };
+	// An opponent's count is doubled in a dramatic scene (p426).
+	const count = initiativeCount(combatant, roll.total + stacked.total);
+	return { combatant, roll, stacked, update: { _id: combatant.id, initiative: count, "system.rollOff": rollOff.total } };
 }
 
 /**
@@ -277,8 +287,9 @@ async function syncCard(message, data, userId) {
 		const combat = game.combats.get(state.initiative.combat);
 		const result = cardOutcome(state).result;
 		const updates = (state.initiative.group ?? [state.initiative.combatant]).map((id) => combat?.combatants.get(id))
-			.filter((combatant) => combatant?.isOwner && combatant.initiative !== result)
-			.map((combatant) => ({ _id: combatant.id, initiative: result }));
+			.filter(Boolean).map((combatant) => ({ combatant, count: initiativeCount(combatant, result) }))
+			.filter(({ combatant, count }) => combatant.isOwner && combatant.initiative !== count)
+			.map(({ combatant, count }) => ({ _id: combatant.id, initiative: count }));
 		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false }));
 		return;
 	}

@@ -49,9 +49,11 @@ export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, condit
 	const vulnerable = conditions?.vulnerable ?? false;
 	const dodge = vulnerable ? 0 : (conditions?.dodge ?? 0);
 	const lostDex = vulnerable && dexMod > 0 ? -dexMod : 0;
+	// An action die's +2 isn't a dodge bonus, so being vulnerable leaves it (p64).
+	const boost = conditions?.defense ?? 0;
 	return {
-		base, class: classBonus, mod: dexMod, origin, armor, size, dodge, conditions: lostDex + dodge,
-		total: base + classBonus + dexMod + origin + armor + size + lostDex + dodge
+		base, class: classBonus, mod: dexMod, origin, armor, size, dodge, conditions: lostDex + dodge + boost,
+		total: base + classBonus + dexMod + origin + armor + size + lostDex + dodge + boost
 	};
 }
 
