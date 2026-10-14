@@ -31,7 +31,28 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "ready",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Ready it first (1 half action): an attack with one that isn't already in hand takes 2 half actions."
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "For 1 full round after it goes off, its casing deals 1d6 fire damage to anything touching it.",
+				"id": "casing"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "62e9f81b5c327574",

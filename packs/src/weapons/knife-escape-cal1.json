@@ -31,7 +31,22 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "escape",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"check": "athletics.escape",
+					"ask": true
+				},
+				"text": "Cutting free of rope bindings"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8313fa1cb974f253",

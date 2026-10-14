@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "3 Standard Attacks in each half action. Your Strength modifier doesn't add to the damage, and sneak attack damage is 1 point per die.",
+				"id": "flurry"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

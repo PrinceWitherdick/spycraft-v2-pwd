@@ -31,7 +31,19 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Its suppressor muffles less: Notice and Search checks to hear it fire take only −3, or −5 with subsonic rounds.",
+				"id": "suppressor"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f97fdf0a83457445",

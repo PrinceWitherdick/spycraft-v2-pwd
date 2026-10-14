@@ -31,7 +31,28 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "ready",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Ready it first (1 half action): an attack with one that isn't already in hand takes 2 half actions."
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Nothing reduces its fire damage. Each round it burns, roll 1d4: on a 4 the fire damage drops by 1.",
+				"id": "burn"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3c7359e412c633bb",

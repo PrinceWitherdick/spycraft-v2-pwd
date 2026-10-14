@@ -31,7 +31,15 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "conceal",
+				"kind": "note",
+				"text": "Its side-mounted magazine makes it all but impossible to conceal while loaded."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "bf25fb76f0512cd7",

@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Firing any round that isn't subsonic through its removable suppressor destroys the suppressor.",
+				"id": "suppressor"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "c7f7bc18fa4cad41",

@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "mounted",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Can't be fired unless it's mounted on a tripod or a vehicle (its weight includes the tripod)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "7a3735b1073b9178",

@@ -31,7 +31,31 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "intimidate",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": "intimidate",
+					"combat": true
+				},
+				"uses": {
+					"per": "combat",
+					"max": 1
+				},
+				"text": "First Intimidate check this combat, pump-action shotgun in hand"
+			},
+			{
+				"id": "mount",
+				"kind": "note",
+				"text": "Fires only when mounted in a rifle's underbarrel location, where it lowers the rifle's Recoil by 6."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "0021c58312927d9f",

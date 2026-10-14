@@ -31,7 +31,26 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "intimidate",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": "intimidate",
+					"combat": true
+				},
+				"uses": {
+					"per": "combat",
+					"max": 1
+				},
+				"text": "First Intimidate check this combat, pump-action shotgun in hand"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "756e6c15b8d65ea0",

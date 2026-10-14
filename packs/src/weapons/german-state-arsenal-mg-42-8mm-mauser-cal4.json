@@ -31,7 +31,20 @@
 		"upgrades": 2,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "unbraced",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -2,
+				"when": {
+					"item": true,
+					"braced": false
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3b33093b1515fe02",

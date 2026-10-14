@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "A miss that isn't an error brings it back to the square you threw it from at the end of the round; catch it there with 1 free action.",
+				"id": "return"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

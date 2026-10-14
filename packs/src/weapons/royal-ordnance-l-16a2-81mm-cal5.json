@@ -31,7 +31,28 @@
 		"upgrades": 2,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "mortar",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Mortar: fires only under open sky or in a very large indoor space; the range penalty is −3 (not −2) per increment past the first."
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Assembling or taking it down takes 10 half actions; it can't be fired while it's apart.",
+				"id": "assembly"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "1dd41fc4d14d22cc",

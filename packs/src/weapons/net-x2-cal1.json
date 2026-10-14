@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "A hit leaves the target held.",
+				"id": "held"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

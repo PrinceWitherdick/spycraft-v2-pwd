@@ -31,7 +31,20 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "case",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": -2,
+				"when": {
+					"item": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e4fc59b771eb2bfe",

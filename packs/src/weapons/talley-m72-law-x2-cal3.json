@@ -31,7 +31,37 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "rocket",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Rocket launcher: each Standard Attack takes 1 full action, and the range penalty is −3 (not −2) per increment past the first."
+			},
+			{
+				"id": "backblast",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Backblast: firing it can give your position away."
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Collapsed, its Size is Medium, and readying it from that state takes 1 half action.",
+				"id": "collapsed"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "7ef6abf074f30b8a",

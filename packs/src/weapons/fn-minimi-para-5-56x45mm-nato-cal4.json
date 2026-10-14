@@ -31,7 +31,22 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "m16Mag",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": 1,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Loaded with an M16-family magazine"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf8235106f9c92df",

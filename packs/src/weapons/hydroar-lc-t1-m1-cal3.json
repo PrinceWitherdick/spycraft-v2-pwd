@@ -31,7 +31,35 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "fuelRange",
+				"kind": "effect",
+				"key": "rangeScale",
+				"value": 0.5,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Loaded with fuel other than napalm (half range increment)"
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "With the Tactical proficiency you may spray unlit fuel and set it alight later; anyone in the soaked area takes stress damage equal to the weapon's base damage.",
+				"id": "soak"
+			},
+			{
+				"id": "target",
+				"kind": "note",
+				"text": "An attacker who scores a threat against you may spend 4 action dice to have the critical strike this flamethrower instead of you. Destroyed, it explodes for explosive damage equal to the shots left in it (10-ft. blast increment), and its wearer gets no Reflex save."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f70a42b444e1c753",

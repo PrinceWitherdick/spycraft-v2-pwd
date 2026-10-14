@@ -31,7 +31,19 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Grenades fire in the order you loaded them; firing one out of order takes 1 half action to turn the cylinder.",
+				"id": "cylinder"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "bc06e7a6af9224d4",

@@ -31,7 +31,22 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "climb",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": "athletics.climb",
+					"ask": true
+				},
+				"text": "Climbing with the ninja-to's scabbard"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "ba3adf00c2cec2e1",

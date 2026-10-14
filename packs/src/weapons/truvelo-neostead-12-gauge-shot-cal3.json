@@ -31,7 +31,35 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "intimidate",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": "intimidate",
+					"combat": true
+				},
+				"uses": {
+					"per": "combat",
+					"max": 1
+				},
+				"text": "First Intimidate check this combat, pump-action shotgun in hand"
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Switching between its 2 magazines is a free action with the weapon's proficiency, or a half action without.",
+				"id": "magazines"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "756e6c15b8d65ea0",

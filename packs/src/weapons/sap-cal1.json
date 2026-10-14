@@ -31,7 +31,21 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "pummel",
+				"kind": "effect",
+				"key": "baseDamage",
+				"value": "1d6",
+				"when": {
+					"action": "pummel",
+					"ask": true
+				},
+				"text": "Pummel with the sap (its 1d6 in place of your unarmed damage)"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e8b7cdbba138f451",

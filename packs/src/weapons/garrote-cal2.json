@@ -31,7 +31,22 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "grapple",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"action": "grapple",
+					"ask": true
+				},
+				"text": "Using the garrote in the Grapple"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "90dde5705de3677b",

@@ -31,7 +31,19 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "You may throw the attached weapon up to 10 ft., then pull it back with 1 half action.",
+				"id": "throw"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f054ad9572da8636",

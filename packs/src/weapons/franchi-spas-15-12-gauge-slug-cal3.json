@@ -31,7 +31,31 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "pump",
+				"kind": "modifier",
+				"roll": "attack",
+				"field": "error",
+				"value": -1,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Switched to pump action (error range −1)"
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Switching to pump action takes 1 half action with it ready; it then has the manual action (−2) quality.",
+				"id": "pumpNote"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "18bc3d17e34d2b7b",

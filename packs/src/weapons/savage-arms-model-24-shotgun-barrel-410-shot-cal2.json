@@ -31,7 +31,32 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "bothBarrels",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": -4,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Fire both barrels at once (−4 to hit)"
+			},
+			{
+				"id": "bothBarrelsDamage",
+				"kind": "effect",
+				"key": "damageScale",
+				"value": 2,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Fire both barrels at once (double damage on a hit)"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "bbeb95cf6d15beff",

@@ -31,7 +31,58 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Once set, the Security/Disable DC to disarm it is your attack result + 4. If a disarmer suffers an error, you may spend 1 action die to make it a critical failure, even from afar.",
+				"id": "disarm"
+			},
+			{
+				"id": "noKit",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": -4,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Setting it without a demolitions kit"
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Setting it is a 1-minute attack check against no target. Threat: half the time. Critical hit: 2 rounds. Error: double the time. Critical miss: it goes off at once, with you at Ground Zero.",
+				"id": "setting"
+			},
+			{
+				"id": "building",
+				"kind": "note",
+				"scope": "skill",
+				"when": {
+					"check": "science.chemistry"
+				},
+				"text": "Bomb building (Science/Chemistry): at least 1 detonator, a matching blasting cap and 1 unit; use the components' highest Caliber and Complexity, +1 DC per component and unit. Each extra unit adds a damage die (to 10), then a die size (to d12), then +2; every 3 extra units add 1 square of blast increment. You can always disarm your own bomb without a check."
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Nothing reduces its fire damage, and it doesn't fade as usual: at the end of each round roll 1d4, and on a 4 it drops by 1.",
+				"id": "burn"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "94eeb2b2b4c68965",
