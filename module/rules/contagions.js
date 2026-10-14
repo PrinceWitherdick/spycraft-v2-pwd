@@ -227,11 +227,20 @@ export function dosePenalty(doses) {
  * @param {Contagion} entry
  * @param {"primary"|"secondary"} stage
  * @param {number} [doses=1]
+ * @param {number} [shift=0] What Stabilize and Treatment checks have taken off its DC (p144–145).
  * @returns {{dc: number, modifier: number}}
  */
-export function contagionSave(entry, stage, doses = 1) {
-	return { dc: entry[stage].dc, modifier: dosePenalty(doses) };
+export function contagionSave(entry, stage, doses = 1, shift = 0) {
+	return { dc: entry[stage].dc + shift, modifier: dosePenalty(doses) };
 }
+
+/**
+ * Whether a contagion is a disease, which Treatment fights, rather than a
+ * poison, which Stabilize does (p144–145).
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const isDisease = (id) => String(id).startsWith("disease.");
 
 /**
  * What comes after a contagion's save (p337): success shrugs it off; failure

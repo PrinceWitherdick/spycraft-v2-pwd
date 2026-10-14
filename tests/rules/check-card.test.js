@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, cardFluid, cardOutcome, changeCard, coverHitOf, stopsBleeding } from "../../module/rules/check-card.js";
+import { allowedActions, applyDue, cardFluid, cardOutcome, changeCard, coverHitOf, stopsBleeding } from "../../module/rules/check-card.js";
 
 /** A card for an active check with no DC yet. */
 const card = (state = {}) => ({
@@ -193,5 +193,33 @@ describe("attack, save and Initiative cards (M5)", () => {
 		expect(allowedActions(cardOutcome(firstAid), gm, firstAid)).toContain("stopBleeding");
 		expect(stopsBleeding(card({ skill: "medicine", check: "firstAid", natural: 10 }), cardOutcome(card({ natural: 10 })))).toBe(false);
 		expect(changeCard(firstAid, { type: "stopBleeding" }).bleedingStopped).toBe(true);
+	});
+});
+
+describe("a check's result applied from the card (M26)", () => {
+	const user = { isGM: false, ownsRoller: true, hasOpponent: false, seesCard: true };
+
+	it("waits for the DC, unless the check has none", () => {
+		const pending = card({ apply: { kind: "firstAid", by: "gm" } });
+		expect(applyDue(pending, cardOutcome(pending))).toBe(false);
+		const bind = card({ apply: { kind: "bind", by: "gm", noDc: true } });
+		expect(applyDue(bind, cardOutcome(bind))).toBe(true);
+	});
+
+	it("is the GC's to apply, or the roller's for their own body, once", () => {
+		const firstAid = card({ dc: 15, apply: { kind: "firstAid", by: "gm" } });
+		expect(allowedActions(cardOutcome(firstAid), user, firstAid)).not.toContain("applyResult");
+		expect(allowedActions(cardOutcome(firstAid), { ...user, isGM: true }, firstAid)).toContain("applyResult");
+		const push = card({ dc: 15, apply: { kind: "exertion", by: "owner" } });
+		expect(allowedActions(cardOutcome(push), user, push)).toContain("applyResult");
+		const applied = changeCard(push, { type: "applyResult" });
+		expect(applied.apply.applied).toBe(true);
+		expect(changeCard(applied, { type: "applyResult" })).toBeNull();
+	});
+
+	it("keeps the roller from applying an error the GC may still activate", () => {
+		const push = card({ natural: 1, dc: 15, apply: { kind: "exertion", by: "owner" } });
+		expect(allowedActions(cardOutcome(push), user, push)).not.toContain("applyResult");
+		expect(allowedActions(cardOutcome(push), { ...user, isGM: true }, push)).toContain("applyResult");
 	});
 });

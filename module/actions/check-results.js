@@ -1,0 +1,163 @@
+import { postCard, renderCard } from "../chat/cards.js";
+import { recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { cardOutcome, resultTier } from "../rules/check-card.js";
+import { applyDamage } from "./damage.js";
+import { epochs } from "./feat-rules.js";
+
+/**
+ * What a settled skill check does to the body or a patient (M26): the
+ * card's `apply` part names the kind, and its "Apply" button runs the kind's
+ * handler once, with the tier the check came out at (module/rules/medicine.js
+ * `resultTier`). Medicine, R&R, Bind, Escape, the boosts and Concentration
+ * register their kinds here.
+ */
+
+/**
+ * The handlers, by kind.
+ * @type {Map<string, {label: string, run: (message: ChatMessage, state: object, tier: string) => Promise<unknown>}>}
+ */
+const RESULTS = new Map();
+
+/**
+ * Add a kind of result.
+ * @param {string} kind
+ * @param {{label: string, run: (message: ChatMessage, state: object, tier: string) => Promise<unknown>}} handler `label`
+ *   is a localization key for the button.
+ */
+export function registerResult(kind, handler) {
+	RESULTS.set(kind, handler);
+}
+
+/**
+ * The tier a card's check came out at.
+ * @param {object} state
+ * @returns {string|null}
+ */
+export const tierOf = (state) => resultTier(cardOutcome(state), { noDc: Boolean(state?.apply?.noDc) });
+
+/**
+ * A reference to a character for a card's state.
+ * @param {Actor} actor
+ * @returns {{uuid: string, name: string}}
+ */
+export const actorRef = (actor) => ({ uuid: actor.uuid, name: actor.name });
+
+/**
+ * The character a card's result is for, warning when they're gone.
+ * @param {object} state
+ * @returns {Actor|null}
+ */
+export function patientOf(state) {
+	const patient = fromUuidSync(state.apply?.patient?.uuid ?? "");
+	if (!patient) warn("spycraft.check.gone");
+	return patient ?? null;
+}
+
+/**
+ * Refuse a roll with a warning.
+ * @param {string} key
+ * @param {object} [data]
+ * @returns {false}
+ */
+export function refuse(key, data) {
+	warn(key, data);
+	return false;
+}
+
+/** The scene's and mission's numbers, for "once a scene" and "once a mission". */
+export const sceneEpoch = () => epochs().scene;
+export const missionEpoch = () => epochs().mission;
+
+/**
+ * Roll a formula, or take a number as it is.
+ * @param {string|number} formula
+ * @param {Roll[]} rolls Rolls made go here, for the card.
+ * @returns {Promise<number>}
+ */
+export async function rollAmount(formula, rolls) {
+	if (typeof formula === "number") return formula;
+	const roll = await new Roll(String(formula)).evaluate();
+	rolls.push(roll);
+	return Math.max(0, roll.total);
+}
+
+/**
+ * Give a character back vitality, wounds, subdual or stress, up to what they've lost.
+ * @param {Actor} actor
+ * @param {Record<string, string|number>} heal By track.
+ * @param {Roll[]} rolls
+ * @returns {Promise<string[]>} Lines for a report.
+ */
+export async function healTracks(actor, heal, rolls) {
+	const system = actor.system;
+	const update = {};
+	const lines = [];
+	for (const track of ["vitality", "wounds"]) {
+		if (heal[track] === undefined || !system[track]) continue;
+		const amount = await rollAmount(heal[track], rolls);
+		const value = Math.min(system[track].max, system[track].value + amount);
+		if (value > system[track].value) Object.assign(update, system.healthUpdate(track, value));
+		lines.push(t(`spycraft.rest.healed.${track}`, { amount: Math.max(0, value - system[track].value) }));
+	}
+	for (const track of ["subdual", "stress"]) {
+		if (heal[track] === undefined || system[track] === undefined) continue;
+		const amount = await rollAmount(heal[track], rolls);
+		const value = Math.max(0, system[track] - amount);
+		update[`system.${track}`] = value;
+		lines.push(t(`spycraft.rest.healed.${track}`, { amount: system[track] - value }));
+	}
+	if (Object.keys(update).length) await actor.update(update);
+	return lines;
+}
+
+/**
+ * Deal a character damage of several types, each its own hit, past DR (the body's own harm).
+ * @param {Actor} actor
+ * @param {Record<string, string|number>} harm By damage type.
+ * @param {string} reason
+ * @param {Roll[]} rolls
+ */
+export async function harmTracks(actor, harm, reason, rolls) {
+	for (const [type, formula] of Object.entries(harm ?? {})) {
+		const amount = await rollAmount(formula, rolls);
+		if (amount > 0) await applyDamage(actor, { amounts: [amount], types: [type], ignoreDr: true, reason });
+	}
+}
+
+/**
+ * Post a report of what a check did.
+ * @param {Actor|null} actor
+ * @param {string} title
+ * @param {string[]} lines
+ * @param {Roll[]} [rolls]
+ * @param {object} [options]
+ * @param {string} [options.mode] A message mode, as for postCard.
+ */
+export async function postResult(actor, title, lines, rolls = [], { mode } = {}) {
+	if (!lines.length) lines.push(t("spycraft.results.nothing"));
+	await postCard(actor, await renderCard("round-summary", { title, lines }), { rolls, mode });
+}
+
+/**
+ * The card's Apply button: mark it applied, then run its kind's handler.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function applyResult(message, state) {
+	const handler = RESULTS.get(state.apply?.kind);
+	const tier = tierOf(state);
+	if (!handler || !tier) return;
+	// Marked first, so a second click can't apply it twice.
+	if (!(await recordCheckChange(message, { type: "applyResult" }))) return warn("spycraft.check.changeRefused");
+	await handler.run(message, state, tier);
+}
+
+/** Called during init. */
+export function registerCheckResults() {
+	registerCardAction("applyResult", {
+		icon: "fa-solid fa-circle-check",
+		label: (state) => t(RESULTS.get(state.apply?.kind)?.label ?? "spycraft.results.apply"),
+		run: applyResult
+	});
+}

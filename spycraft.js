@@ -30,6 +30,8 @@ import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
 import { registerCombatActions } from "./module/actions/combat-actions.js";
+import { registerCheckResults } from "./module/actions/check-results.js";
+import { registerMedicine } from "./module/actions/medicine.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { registerDramatic } from "./module/actions/dramatic.js";
@@ -212,6 +214,9 @@ Hooks.once("init", () => {
 	registerHazards();
 	registerInitiative();
 	registerCombatActions();
+	// What Medicine, R&R, Bind, Escape, the boosts and Concentration checks do, and falls (M26).
+	registerCheckResults();
+	registerMedicine();
 	registerManeuvers();
 	registerMapReading();
 	registerTargeting();

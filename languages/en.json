@@ -1445,7 +1445,9 @@
       "nothing": "Nothing heals in that time.",
       "cardTitle": "{name} rests",
       "standard": "{name} is a standard character: their damage goes at the end of the scene.",
-      "inCombat": "{name} is in a combat: nothing wears off, and nobody rests, until it ends."
+      "inCombat": "{name} is in a combat: nothing wears off, and nobody rests, until it ends.",
+      "treatedToday": "A Treatment check today sets the day's natural healing to ×{rate}.",
+      "untreatableToday": "A Treatment error stops natural healing for the rest of today."
     },
     "dice": {
       "panelTitle": "Action Dice",
@@ -4118,7 +4120,9 @@
       "minute": "minutes",
       "hour": "hours",
       "day": "days",
-      "week": "weeks"
+      "week": "weeks",
+      "month": "months",
+      "year": "years"
     },
     "vehicle": {
       "driving": "Driving",
@@ -6547,6 +6551,91 @@
       "raise": "GC: raise the count (d{die})",
       "raiseHint": "In a dramatic scene the GC may spend a die at any time to raise an opponent's Initiative Count by its roll.",
       "raised": "The GC raises {name}'s Initiative Count by {total}, to {count}."
+    },
+    "results": {
+      "apply": "Apply the result",
+      "nothing": "Nothing changes."
+    },
+    "medicine": {
+      "subject": "Treat",
+      "cantTreat": "{name} has no health a healer can treat.",
+      "notStable": "{name} is dying. Stabilize them before giving First Aid.",
+      "firstAidUsed": "{name} has had First Aid this scene already.",
+      "nothingToStabilize": "{name} isn't dying or poisoned, or no more checks may hold the poison back.",
+      "specialOnly": "Only special characters can have surgery ({name} is standard).",
+      "nothingToOperate": "{name} has no attribute damage or critical injury left to operate on this mission.",
+      "therapySelf": "Therapy helps someone else. Use Resolve/R&R to recover stress on your own.",
+      "notInCombat": "This check can't be made during combat.",
+      "nothingToTreat": "{name} has nothing to treat right now: no lost health, no disease that may still be held back, or one tried within the hour.",
+      "stabilizeTitle": "Stabilize {name}",
+      "surgeryTitle": "Surgery on {name}",
+      "therapyTitle": "Therapy for {name}",
+      "treatmentTitle": "Treatment for {name}",
+      "reasons": {
+        "firstAid": "First Aid for {name} (DC {dc} from the damage taken).",
+        "bleedingOnly": "First Aid for {name}, who has had it this scene: it can only stop the bleeding (DC 20).",
+        "dying": "Stabilizing {name}, who is dying.",
+        "contagion": "Treating {name} for {contagion}.",
+        "surgery": "Surgery on {name}.",
+        "therapy": "Therapy for {name}.",
+        "rAndR": "Rest and recreation, against the current stress condition.",
+        "injured": "Treating {name}'s injuries for the day."
+      },
+      "subjects": {
+        "dying": "Dying (DC {dc})",
+        "contagion": "{name} (DC {dc})",
+        "temporary": "{attribute}: {amount} temporary damage (DC {dc})",
+        "permanent": "{attribute}: {amount} permanent damage (DC {dc})",
+        "injury": "{injury} (DC {dc})",
+        "stress": "Stress (DC {dc})",
+        "conditioning": "{kind} (DC {dc})",
+        "injured": "Injuries: the day's natural healing (DC {dc})"
+      },
+      "conditioning": {
+        "mistakenBelief": "Mistaken belief",
+        "seduction": "Seduction",
+        "brainwashing": "Brainwashing or forced loyalty",
+        "programmedAction": "Programmed action"
+      },
+      "titles": {
+        "firstAid": "First Aid: {name}",
+        "stabilize": "Stabilize: {name}",
+        "surgery": "Surgery: {name}",
+        "therapy": "Therapy: {name}",
+        "rAndR": "R&R: {name}",
+        "treatment": "Treatment: {name}"
+      },
+      "apply": {
+        "firstAid": "Apply First Aid",
+        "stabilize": "Apply Stabilize",
+        "surgery": "Apply the surgery",
+        "therapy": "Apply the therapy",
+        "rAndR": "Apply the R&R",
+        "treatment": "Apply the treatment"
+      },
+      "sceneHealed": "Loses {amount} of its accumulated damage.",
+      "sceneHarmed": "Its accumulated damage rises by {amount}.",
+      "harmed": "The botched care does harm.",
+      "noLongerDying": "{name} is no longer dying.",
+      "stabilized": "{name} stabilizes at {wounds} wounds, unconscious.",
+      "stabilizedAwake": "{name} stabilizes at {wounds} wounds, conscious.",
+      "worse": "{name} loses another wound.",
+      "shock": "{name} goes into shock and dies.",
+      "attributeHealed": {
+        "temporary": "Heals {amount} temporary {attribute} damage.",
+        "permanent": "Heals {amount} permanent {attribute} damage."
+      },
+      "injuryHealed": "The {injury} is fully healed.",
+      "injuryTime": "The {injury} now needs {missions} more missions to heal.",
+      "recovering": "Sickened for {hours} hours while recovering from the surgery.",
+      "calmer": "The stress condition eases to: {condition}.",
+      "noCondition": "none",
+      "episodes": "Recovers from {count} episode(s) of {kind}.",
+      "rateToday": "Natural healing is ×{rate} for the rest of today.",
+      "noHealingToday": "No natural healing for the rest of today.",
+      "held": "{contagion} is held back for {count} {unit}.",
+      "dcLowered": "{contagion}'s save DC drops to {dc}.",
+      "runOut": "{contagion}'s onset runs out now."
     }
   }
 }

@@ -492,7 +492,7 @@ async function tickContagions() {
 				continue;
 			}
 			if (entry.due > now) continue;
-			const save = contagionSave(table, entry.stage, entry.doses);
+			const save = contagionSave(table, entry.stage, entry.doses, entry.dcShift ?? 0);
 			const reason = t("spycraft.area.contagionReason", { contagion: contagionName(entry.contagion), stage: t(`spycraft.area.stages.${entry.stage}`) });
 			if (onCard(actor)) {
 				const card = await rollSave(actor, "fortitude", {
@@ -581,6 +581,68 @@ async function resolveContagion(actor, consequence, { message, lines }) {
 	const saved = cardOutcome(cardState(message)).success === true;
 	lines.push(...(await stepContagion(actor, hazards, entry, saved)));
 	await saveHazards(actor, hazards);
+}
+
+/**
+ * A character's running contagions, with the save DC each calls for now.
+ * @param {Actor} actor
+ * @returns {{id: string, contagion: string, name: string, dc: number, unit: string, staved: number, barred: boolean}[]}
+ */
+export function runningContagions(actor) {
+	return hazardsOf(actor).contagions.flatMap((entry) => {
+		const table = contagion(entry.contagion);
+		if (!table) return [];
+		return [{
+			id: entry.id, contagion: entry.contagion, name: contagionName(entry.contagion),
+			dc: contagionSave(table, entry.stage, entry.doses, entry.dcShift ?? 0).dc, unit: table[entry.stage].onset.unit,
+			staved: entry.staved ?? 0, barred: Boolean(entry.barred)
+		}];
+	});
+}
+
+/**
+ * What a Stabilize or Treatment check does to a contagion (p144–145): hold
+ * its onset, lower its DC, cure it, run its onset out, or spread it to the
+ * healer and bar more checks against it. The caller must be able to update
+ * the patient (and the healer, to expose them).
+ * @param {Actor} actor The patient.
+ * @param {string} id The running contagion's id.
+ * @param {ReturnType<typeof import("../rules/medicine.js").contagionEffect>} effect
+ * @param {Actor|null} healer
+ * @returns {Promise<string[]>} Lines for a report.
+ */
+export async function treatContagion(actor, id, effect, healer) {
+	const hazards = hazardsOf(actor);
+	const entry = hazards.contagions.find((other) => other.id === id);
+	if (!entry) return [];
+	const name = contagionName(entry.contagion);
+	const now = game.time.worldTime;
+	const lines = [];
+	if (effect.cured) {
+		hazards.contagions = hazards.contagions.filter((other) => other.id !== id);
+		lines.push(t("spycraft.area.cured", { name: actor.name, contagion: name }));
+	}
+	if (effect.hold) {
+		entry.due = Math.max(entry.due, now) + toSeconds(effect.hold.count, effect.hold.unit);
+		lines.push(t("spycraft.medicine.held", { contagion: name, count: effect.hold.count, unit: t(`spycraft.time.${effect.hold.unit}`) }));
+	}
+	if (effect.staved) entry.staved = (entry.staved ?? 0) + 1;
+	if (effect.dcShift) {
+		entry.dcShift = (entry.dcShift ?? 0) + effect.dcShift;
+		lines.push(t("spycraft.medicine.dcLowered", { contagion: name, dc: contagionSave(contagion(entry.contagion), entry.stage, entry.doses, entry.dcShift).dc }));
+	}
+	if (effect.runOut) {
+		entry.due = now;
+		lines.push(t("spycraft.medicine.runOut", { contagion: name }));
+	}
+	if (effect.barred) entry.barred = true;
+	await saveHazards(actor, hazards);
+	if (effect.exposed && healer) {
+		const line = await exposeTo(healer, entry.contagion, t("spycraft.area.caughtFrom", { name: actor.name }), entry.delivery ?? "");
+		if (line) lines.push(line);
+	}
+	if (effect.runOut) await tickContagions();
+	return lines;
 }
 
 /* -------------------------------------------- */

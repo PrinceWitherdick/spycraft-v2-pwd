@@ -95,27 +95,39 @@ export function stressStatuses(held) {
 
 /**
  * Vitality and wounds regained resting (p335): 1 vitality point per Career
- * Level each hour, 1 wound point each day, the first day's doubled after a
- * Treatment check (p143), and everything doubled by fast healing (p449).
- * Whole hours and days only.
+ * Level each hour, 1 wound point each day, the first day's multiplied by a
+ * Treatment check (×2, ×3 on a threat, ×5 on a critical success, none after
+ * an error, p145), and everything doubled by fast healing (p449). Whole hours
+ * and days only.
  * @param {object} input
  * @param {number} input.seconds
  * @param {number} input.careerLevel
- * @param {boolean} [input.treated=false] A successful Medicine/Treatment check today.
+ * @param {number} [input.treatment=1] The first day's rate from Treatment: DOUBLED after a successful check, or the
+ *   rate a Treatment check gave.
  * @param {number} [input.rate=1] Fast healing's ×2.
  * @returns {{vitality: number, wounds: number}}
  */
-export function restHealing({ seconds, careerLevel, treated = false, rate = 1 }) {
+export function restHealing({ seconds, careerLevel, treatment = 1, rate = 1 }) {
 	const time = Math.max(0, seconds);
-	// Treatment doubles the healing rate for the current day only.
-	const extra = treated ? Math.min(time, DAY) : 0;
-	const hours = Math.floor((time + extra) / HOUR);
-	const days = Math.floor((time + extra) / DAY);
+	// Treatment changes the healing rate for the current day only.
+	const today = Math.max(0, treatment);
+	const effective = time + (today - 1) * Math.min(time, DAY);
+	const hours = Math.floor(effective / HOUR);
+	const days = Math.floor(effective / DAY);
 	return {
 		vitality: hours * Math.max(1, careerLevel) * Math.max(1, rate),
 		wounds: days * Math.max(1, rate)
 	};
 }
+
+/**
+ * Stress after some is recovered, never below what can't wear off yet (Harassment's, p140).
+ * @param {number} stress
+ * @param {number} amount
+ * @param {number} [floor=0]
+ * @returns {number}
+ */
+export const stressAfter = (stress, amount, floor = 0) => Math.max(0, Math.min(stress, floor), stress - amount);
 
 /**
  * What a stretch of time does to a special character (p335, p341–342): the
@@ -131,32 +143,39 @@ export function restHealing({ seconds, careerLevel, treated = false, rate = 1 })
  * @param {number} input.wis
  * @param {number} input.con
  * @param {number} [input.held=-1] The stress condition's row.
- * @param {boolean} [input.treated=false]
+ * @param {number} [input.treatment=1] The first day's rate from Treatment (restHealing).
+ * @param {number} [input.stressFloor=0] Stress that can't wear off yet: Harassment's, for 3 days (p140).
  * @param {boolean} [input.fastHealing=false]
  * @param {boolean} [input.interest=false] Indulging an Interest (an hour or more).
+ * @param {number} [input.unslept=0] Subdual from pushing the body that only an hour's sleep heals (p116–119).
+ * @param {boolean} [input.slept=false] Whether the time held an hour or more of sleep.
  * @returns {{vitality: number, wounds: number, stress: number, subdual: number, held: number,
  *   healed: {vitality: number, wounds: number, stress: number, subdual: number}}}
  */
 export function passTime({
-	seconds, resting, careerLevel, health, stress, subdual, wis, con, held = -1, treated = false, fastHealing = false, interest = false
+	seconds, resting, careerLevel, health, stress, subdual, wis, con, held = -1, treatment = 1, fastHealing = false, interest = false,
+	unslept = 0, slept = false, stressFloor = 0
 }) {
 	const rate = fastHealing ? DOUBLED : 1;
-	const regained = resting ? restHealing({ seconds, careerLevel, treated, rate }) : { vitality: 0, wounds: 0 };
+	const regained = resting ? restHealing({ seconds, careerLevel, treatment, rate }) : { vitality: 0, wounds: 0 };
 	const vitality = Math.min(health.vitality.max, health.vitality.value + regained.vitality);
 	const wounds = Math.min(health.wounds.max, health.wounds.value + regained.wounds);
 	const stressRate = rate * (interest && seconds >= HOUR ? INTEREST_STRESS_RATE : 1);
 	const calmer = wearOff({ total: stress, score: wis, seconds, track: "stress", held, rate: stressRate });
-	const rested = wearOff({ total: subdual, score: con, seconds, track: "subdual", rate });
+	const calmed = stressAfter(stress, stress - calmer.total, stressFloor);
+	// Without an hour's sleep, the subdual a Speed Push, Power Lifting or Forced March cost stays (p116–119).
+	const kept = slept && seconds >= HOUR ? 0 : Math.min(Math.max(0, unslept), subdual);
+	const rested = wearOff({ total: subdual - kept, score: con, seconds, track: "subdual", rate });
 	return {
 		vitality: Math.max(health.vitality.value, vitality),
 		wounds: Math.max(health.wounds.value, wounds),
-		stress: calmer.total,
-		subdual: rested.total,
+		stress: calmed,
+		subdual: rested.total + kept,
 		held: calmer.held,
 		healed: {
 			vitality: Math.max(0, vitality - health.vitality.value),
 			wounds: Math.max(0, wounds - health.wounds.value),
-			stress: calmer.healed,
+			stress: Math.max(0, calmer.healed - (calmed - calmer.total)),
 			subdual: rested.healed
 		}
 	};

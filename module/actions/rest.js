@@ -1,11 +1,12 @@
 import { postCard, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { HEALING_SECONDS, STRESS_CONDITIONS, passTime, stressConditionRow, stressStatuses } from "../rules/healing.js";
+import { DOUBLED, HEALING_SECONDS, STRESS_CONDITIONS, passTime, stressConditionRow, stressStatuses } from "../rules/healing.js";
 import { formDialog, num } from "./check.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { durationLabel } from "./conflict.js";
 import { targetKind } from "./damage.js";
-import { combatantOf } from "./initiative.js";
+import { inCombat } from "./initiative.js";
+import { treatmentRate } from "./medicine.js";
 
 /**
  * Time passing for a special character (p335, p341–342): the vitality and
@@ -36,10 +37,13 @@ export async function rest(actor) {
 	if (!actor?.isOwner) return warn("spycraft.dice.notOwner", { name: actor?.name ?? "" });
 	if (targetKind(actor) !== "special") return warn("spycraft.rest.standard", { name: actor.name });
 	// Nothing wears off, and nobody rests, during combat (p335, p341–342).
-	if (combatantOf(actor)?.combat?.started) return warn("spycraft.rest.inCombat", { name: actor.name });
+	if (inCombat(actor)) return warn("spycraft.rest.inCombat", { name: actor.name });
+	// A Treatment check today sets the day's healing rate itself (p145).
+	const rate = treatmentRate(actor);
 	const form = await formDialog("rest", {
 		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
 		agent: actor.type === "agent",
+		treatedToday: rate === null ? "" : t(rate ? "spycraft.rest.treatedToday" : "spycraft.rest.untreatableToday", { rate }),
 		fastHealing: hasFastHealing(actor),
 		gm: game.user.isGM
 	}, t("spycraft.rest.title", { name: actor.name }), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
@@ -67,7 +71,9 @@ export async function rest(actor) {
 export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false }) {
 	const system = actor.system;
 	const result = passTime({
-		seconds, resting, treated, interest, fastHealing: hasFastHealing(actor),
+		seconds, resting, interest, fastHealing: hasFastHealing(actor),
+		// The day's Treatment rate, if a check gave one (p145).
+		treatment: treatmentRate(actor) ?? (treated ? DOUBLED : 1),
 		careerLevel: system.careerLevel ?? 1,
 		health: { vitality: system.vitality, wounds: system.wounds },
 		stress: system.stress, subdual: system.subdual,

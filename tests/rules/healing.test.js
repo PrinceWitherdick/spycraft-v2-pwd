@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEALING_SECONDS, passTime, restHealing, stressConditionRow, stressStatuses, wearOff, wearOffRow } from "../../module/rules/healing.js";
+import { DOUBLED, HEALING_SECONDS, passTime, restHealing, stressAfter, stressConditionRow, stressStatuses, wearOff, wearOffRow } from "../../module/rules/healing.js";
 
 const MINUTE = HEALING_SECONDS.minute;
 const HOUR = HEALING_SECONDS.hour;
@@ -50,8 +50,8 @@ describe("natural healing (p335)", () => {
 	});
 
 	it("doubles the first day after Treatment, and everything with fast healing", () => {
-		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 1, treated: true })).toEqual({ vitality: 4, wounds: 0 });
-		expect(restHealing({ seconds: 2 * DAY, careerLevel: 1, treated: true })).toEqual({ vitality: 72, wounds: 3 });
+		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 1, treatment: DOUBLED })).toEqual({ vitality: 4, wounds: 0 });
+		expect(restHealing({ seconds: 2 * DAY, careerLevel: 1, treatment: DOUBLED })).toEqual({ vitality: 72, wounds: 3 });
 		expect(restHealing({ seconds: HOUR, careerLevel: 3, rate: 2 })).toEqual({ vitality: 6, wounds: 0 });
 	});
 });
@@ -86,5 +86,38 @@ describe("passing time (p335, p341–342)", () => {
 	it("takes wounds below 0 back up", () => {
 		const result = passTime({ ...base, health: { vitality: { value: 0, max: 40 }, wounds: { value: -2, max: 12 } }, seconds: DAY, resting: true });
 		expect(result.wounds).toBe(-1);
+	});
+});
+
+describe("Treatment's rate and sleep (M26: p116–119, p145)", () => {
+	it("multiplies or stops the first day's natural healing", () => {
+		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 3, treatment: 3 })).toEqual({ vitality: 18, wounds: 0 });
+		expect(restHealing({ seconds: DAY, careerLevel: 1, treatment: 5 })).toEqual({ vitality: 120, wounds: 5 });
+		expect(restHealing({ seconds: DAY + 2 * HOUR, careerLevel: 1, treatment: 0 })).toEqual({ vitality: 2, wounds: 0 });
+		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 1, treatment: DOUBLED })).toEqual({ vitality: 4, wounds: 0 });
+	});
+
+	it("keeps the stress Harassment holds (p140)", () => {
+		expect(stressAfter(10, 6, 7)).toBe(7);
+		expect(stressAfter(10, 2, 7)).toBe(8);
+		expect(stressAfter(5, 9, 7)).toBe(5);
+		expect(stressAfter(4, 9)).toBe(0);
+		const input = {
+			seconds: 2 * DAY, resting: false, careerLevel: 1, health: { vitality: { value: 5, max: 5 }, wounds: { value: 5, max: 5 } },
+			stress: 6, subdual: 0, wis: 10, con: 10
+		};
+		const free = passTime(input);
+		const held = passTime({ ...input, stressFloor: 4 });
+		expect(held.stress).toBe(Math.max(4, free.stress));
+		expect(held.healed.stress).toBe(6 - held.stress);
+	});
+
+	it("keeps the subdual pushing the body cost until an hour's sleep", () => {
+		const input = {
+			seconds: 2 * HOUR, resting: false, careerLevel: 1, health: { vitality: { value: 5, max: 5 }, wounds: { value: 5, max: 5 } },
+			stress: 0, subdual: 8, wis: 10, con: 10, unslept: 6
+		};
+		expect(passTime(input).subdual).toBe(6);
+		expect(passTime({ ...input, slept: true }).subdual).toBe(0);
 	});
 });

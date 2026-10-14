@@ -43,6 +43,32 @@ const UNTYPED = "";
 const NO_FOCUS = "";
 
 /**
+ * @typedef {object} CheckSituation
+ * @property {number|null} [dc]   The DC the patient, restraint or load sets, used when none was typed.
+ * @property {number} [error]     Error range the situation adds (combat, Table 2.34, a restraint).
+ * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27).
+ * @property {string} [reason]    A line for the card saying where the DC came from.
+ * @property {object} [state]     More for the card's state, such as its `apply` part.
+ */
+
+/**
+ * What sets some checks' DC and error range from the situation, by "skill.check": the patient of a Medicine check,
+ * the restraint an Escape is against, the load on a Forced March (module/actions/check-results.js). Each is given the
+ * roller and {aimedAt, patient, typedDc}, and returns a CheckSituation, null for nothing, or false to call the roll off.
+ * @type {Map<string, (actor: Actor, context: object) => Promise<CheckSituation|null|false>>}
+ */
+const SITUATIONS = new Map();
+
+/**
+ * Add what sets a check's DC from the situation.
+ * @param {string} key "skill.check".
+ * @param {(actor: Actor, context: object) => Promise<CheckSituation|null|false>} situation
+ */
+export function registerCheckSituation(key, situation) {
+	SITUATIONS.set(key, situation);
+}
+
+/**
  * @param {Actor} actor
  * @returns {Record<string, number>} Ranks in every skill, for synergy.
  */
@@ -751,6 +777,12 @@ export async function rollSkillCheck(actor, skill, {
 		warn("spycraft.check.cantTake.shaken", { take });
 		return null;
 	}
+	// The patient, restraint or load may set the DC and add error range (M26). A helper or a conflict's roll keeps its own.
+	const situationOf = row && !conflict && (!group || ["leader", "member"].includes(group.role)) ? SITUATIONS.get(`${skill}.${row.key}`) : null;
+	const situation = situationOf ? await situationOf(actor, {
+		aimedAt, patient: aimedAt ?? actor, typedDc: requestDc(request, form.dc)
+	}) : null;
+	if (situation === false) return null;
 	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
@@ -764,8 +796,8 @@ export async function rollSkillCheck(actor, skill, {
 	const honorable = honorableOffer(aimedAt, row?.key ?? null);
 	const targeted = organizationById(form.targetOrganization);
 	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
-	// The GC's DC stands whatever the dialog says.
-	let dc = requestDc(request, form.dc);
+	// The GC's DC stands whatever the dialog says; with none typed, the situation's.
+	let dc = requestDc(request, form.dc) ?? (request ? null : situation?.dc ?? null);
 	const dcTyped = dc;
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
@@ -783,7 +815,7 @@ export async function rollSkillCheck(actor, skill, {
 		...gearModifiers,
 		morale: num(form.morale),
 		extraSynergy: num(form.extraSynergy),
-		unnamed: num(form.unnamed),
+		unnamed: num(form.unnamed) + (situation?.modifier ?? 0),
 		multitasking: Boolean(form.multitasking),
 		resolveRanks: actor.system.skills.resolve.ranks,
 		hailMary: { untrained: Boolean(form.hailMaryUntrained), noCap: Boolean(form.hailMaryNoCap), active: Boolean(form.hailMaryActive) },
@@ -802,7 +834,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error,
+			+ featRules.error + (situation?.error ?? 0),
 		campaign: fromCampaign.choices,
 		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
 		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })
@@ -886,7 +918,9 @@ export async function rollSkillCheck(actor, skill, {
 		...(ruleUses.length ? { ruleUses } : {}),
 		...(conflict ? { conflict: { id: conflict.id, round: conflict.round, side: conflict.side, prompt: conflict.prompt ?? null } } : {}),
 		...(image?.dc ? { imageDc: image.dc } : {}),
-		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {})
+		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {}),
+		...(situation?.reason && !contact ? { reason: situation.reason } : {}),
+		...(situation?.state ?? {})
 	}, roll);
 }
 

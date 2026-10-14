@@ -58,6 +58,9 @@ import { stackModifiers } from "./modifiers.js";
  *   this attack in a dramatic scene (p426), in order.
  * @property {{organization: string, cost: number, founding: boolean, applied?: boolean}} [economy] An Economy check
  *   building an organization, and whether the GC has applied its outcome (p152).
+ * @property {{kind: string, by: "gm"|"owner", applied?: boolean, noDc?: boolean}} [apply] What a settled check does to
+ *   the body or a patient (M26: Medicine, R&R, Bind, Escape, the boosts, Concentration), for the GC or the roller's
+ *   owner to carry out once. `noDc` lets a check with no DC (Bind) settle on its roll alone.
  */
 
 /**
@@ -250,10 +253,24 @@ export function stopsBleeding(state, outcome) {
 }
 
 /**
+ * Whether a check's result is still to be carried out (the `apply` part): once it has settled, or at once for a
+ * check with no DC.
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export function applyDue(state, outcome) {
+	if (!state?.apply || state.apply.applied) return false;
+	return outcome.success !== null || Boolean(state.apply.noDc);
+}
+
+/**
  * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
-export const PLAYER_CHANGES = Object.freeze(["boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction"]);
+export const PLAYER_CHANGES = Object.freeze([
+	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult"
+]);
 
 /**
  * Whether a save's result is still to be applied: a failure, or a success
@@ -281,7 +298,7 @@ export function saveResolvable(state, outcome) {
  * @param {number} [user.dcBoostLimit=0] The GC's dice this card's DC may take (canBoostDc).
  * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
  *   failed save's result, which is the GM's to do.
- * @returns {("boost"|"threat"|"error"|"dc"|"damage"|"resolve"|"economy")[]}
+ * @returns {("boost"|"threat"|"error"|"dc"|"dcBoost"|"damage"|"resolve"|"economy"|"applyResult")[]}
  */
 export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard, dcBoostLimit }, state = null) {
 	const actions = [];
@@ -296,6 +313,9 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (stopsBleeding(state, outcome) && isGM) actions.push("stopBleeding");
 	if (saveResolvable(state, outcome) && isGM) actions.push("resolve");
 	if (state?.economy && outcome.success !== null && !state.economy.applied && isGM) actions.push("economy");
+	// What a Medicine, Athletics or Resolve check does to the body or a patient (p103–151). The roller may carry out
+	// their own only once the GC can no longer turn an error into a critical failure (p64).
+	if (applyDue(state, outcome) && (isGM || (state.apply.by === "owner" && ownsRoller && !outcome.canActivateError))) actions.push("applyResult");
 	// A Networking/Contact check's result goes to the contact once the roller settles it (p146).
 	if (state?.contact && outcome.success !== null && !state.contact.settled && ownsRoller) actions.push("contact");
 	// Campaign qualities and disposition (p99, p123, p408, p457–460).
@@ -320,6 +340,7 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "resolve"}
  *   | {type: "economy"}
  *   | {type: "contact"}
+ *   | {type: "applyResult"}
  *   | {type: "declineCritical"}
  *   | {type: "catchPhrase"}
  *   | {type: "triumphDispositions"}
@@ -402,6 +423,9 @@ export function changeCard(state, change) {
 		case "contact":
 			if (!state.contact || state.contact.settled || outcome.success === null) return null;
 			return { ...state, contact: { ...state.contact, settled: true } };
+		case "applyResult":
+			if (!applyDue(state, outcome)) return null;
+			return { ...state, apply: { ...state.apply, applied: true } };
 		// A feat's or ability's reaction to this attack, used once (module/actions/feat-rules.js).
 		case "featReaction": {
 			const used = state.attack?.reactionsUsed ?? [];
@@ -417,3 +441,25 @@ export function changeCard(state, change) {
 			return null;
 	}
 }
+
+/**
+ * How a settled check came out, for the "Threat:", "Error:" and critical
+ * entries every check description has (p98): a threat and an error have
+ * their own effects, and activating one replaces them.
+ * A check with no DC (Bind) counts as a success unless it erred.
+ * @param {{success: boolean|null, threat: boolean, error: boolean, critical: boolean, criticalFailure: boolean}} outcome
+ * @param {object} [options]
+ * @param {boolean} [options.noDc=false] The check has no DC, so its roll alone settles it.
+ * @returns {"criticalSuccess"|"threat"|"success"|"failure"|"error"|"criticalFailure"|null} Null while the DC is unknown.
+ */
+export function resultTier(outcome, { noDc = false } = {}) {
+	if (!outcome) return null;
+	if (outcome.criticalFailure) return "criticalFailure";
+	const success = outcome.success ?? (noDc ? !outcome.error : null);
+	if (success == null) return null;
+	if (success) return outcome.critical ? "criticalSuccess" : outcome.threat ? "threat" : "success";
+	return outcome.error ? "error" : "failure";
+}
+
+/** Whether a tier succeeded. */
+export const succeeded = (tier) => ["success", "threat", "criticalSuccess"].includes(tier);

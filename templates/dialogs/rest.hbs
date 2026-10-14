@@ -10,9 +10,10 @@
 	<fieldset class="spycraft-attack-dialog__options">
 		<legend>{{localize "spycraft.rest.options"}}</legend>
 		<label data-tooltip="{{localize 'spycraft.rest.restingHint'}}"><input type="checkbox" name="resting" checked> {{localize "spycraft.rest.restingLabel"}}</label>
-		<label data-tooltip="{{localize 'spycraft.rest.treatedHint'}}"><input type="checkbox" name="treated"> {{localize "spycraft.rest.treated"}}</label>
+		{{#unless treatedToday}}<label data-tooltip="{{localize 'spycraft.rest.treatedHint'}}"><input type="checkbox" name="treated"> {{localize "spycraft.rest.treated"}}</label>{{/unless}}
 		{{#if agent}}<label data-tooltip="{{localize 'spycraft.rest.interestHint'}}"><input type="checkbox" name="interest"> {{localize "spycraft.rest.interest"}}</label>{{/if}}
 		{{#if gm}}<label data-tooltip="{{localize 'spycraft.rest.advanceHint'}}"><input type="checkbox" name="advance"> {{localize "spycraft.rest.advance"}}</label>{{/if}}
 	</fieldset>
 	{{#if fastHealing}}<p class="hint">{{localize "spycraft.rest.fastHealing"}}</p>{{/if}}
+	{{#if treatedToday}}<p class="hint">{{treatedToday}}</p>{{/if}}
 </div>
