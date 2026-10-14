@@ -54,6 +54,17 @@
 	</ul>
 	{{/if}}
 
+	{{#if gear.upgradedQualities}}
+	<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.gear.upgradedHint'}}">{{localize "spycraft.gear.upgraded"}}: {{gear.upgradedQualities}}</p>
+	{{/if}}
+
+	{{#if gear.rules.length}}
+	<h3 class="spycraft-subheading" data-tooltip="{{localize 'spycraft.gear.rulesHint'}}">{{localize "spycraft.featRules.sheetHeading"}}</h3>
+	<ul class="spycraft-feat-rules">
+		{{#each gear.rules}}<li>{{this}}</li>{{/each}}
+	</ul>
+	{{/if}}
+
 	{{#if gear.includes.length}}
 	<p class="spycraft-hint">{{localize "spycraft.gear.includes"}}: {{gear.includes}}</p>
 	{{/if}}

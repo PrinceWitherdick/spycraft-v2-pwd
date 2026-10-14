@@ -197,7 +197,40 @@ export const EFFECTS = Object.freeze({
 	evasion: { scope: "actor", merge: "max" },
 	// The roll is an automatic natural 20 (One in a Million, 10-Second Solution, p43, p51).
 	autoNatural20: { scope: "check", merge: "any" },
-	attackNatural20: { scope: "attack", merge: "any" }
+	attackNatural20: { scope: "attack", merge: "any" },
+	// Gear (module/rules/gear-rules.js). With a weapon: Recoil taken off (an extended collapsible stock, p303), range
+	// increments whose penalty an aimed shot ignores (a telescopic sight, p321), and the target's dodge bonus lost
+	// (a duckbill with shot, p318).
+	recoilCut: { scope: "attack", merge: "sum" },
+	ignoredIncrements: { scope: "attack", merge: "set" },
+	noDodge: { scope: "attack", merge: "any" },
+	// What an upgrade does to the weapon it's installed in (upgradedWeapon): qualities gained and lost, keen, hook and
+	// inaccurate raised by so much (or gained at it), Recoil changed by points, a percentage (at least 1) or a
+	// multiple, the error range, fire modes added, rail and optics locations added, the range increment's feet added,
+	// scaled (to the nearest 5 ft.), set or held to a minimum, its Size set, and the Precision, Reworked Action and
+	// Rugged upgrades, whose effect depends on the qualities already there (p317–321).
+	gainQualities: { scope: "item", merge: "set" },
+	loseQualities: { scope: "item", merge: "set" },
+	keenStep: { scope: "item", merge: "sum" },
+	hookStep: { scope: "item", merge: "sum" },
+	inaccurateStep: { scope: "item", merge: "sum" },
+	recoilChange: { scope: "item", merge: "sum" },
+	recoilPercent: { scope: "item", merge: "sum" },
+	recoilScale: { scope: "item", merge: "product" },
+	errorChange: { scope: "item", merge: "sum" },
+	addFireModes: { scope: "item", merge: "set" },
+	extraRail: { scope: "item", merge: "sum" },
+	extraOptics: { scope: "item", merge: "sum" },
+	incrementAdd: { scope: "item", merge: "sum" },
+	incrementScale: { scope: "item", merge: "product" },
+	incrementSet: { scope: "item", merge: "last" },
+	incrementMin: { scope: "item", merge: "max" },
+	sizeSet: { scope: "item", merge: "last" },
+	precision: { scope: "item", merge: "sum" },
+	reworkedAction: { scope: "item", merge: "sum" },
+	ruggedUpgrade: { scope: "item", merge: "any" },
+	// A speedloader: a revolver fully reloaded in one Reload (p321).
+	speedloader: { scope: "item", merge: "any" }
 });
 
 /** Every key an effect may use. */
@@ -253,12 +286,13 @@ export function doubledDiceOf(rules) {
  * @param {number} [weapon.hands=0]
  * @param {{code: string}[]} [weapon.qualityList=[]]
  * @param {string} [name=""]
+ * @param {string|null} [id=null] The owned weapon's id, which a gear rule's `item` condition reads; null unarmed.
  * @returns {object}
  */
-export function weaponDescriptor({ category = "unarmed", subCategory = "", hands = 0, qualityList = [] } = {}, name = "") {
+export function weaponDescriptor({ category = "unarmed", subCategory = "", hands = 0, qualityList = [] } = {}, name = "", id = null) {
 	const kind = attackKind(category);
 	return {
-		kind, category, sub: subCategory ?? "", proficiency: WEAPON_CATEGORIES[category]?.proficiency ?? "", name, hands: hands ?? 0,
+		id, kind, category, sub: subCategory ?? "", proficiency: WEAPON_CATEGORIES[category]?.proficiency ?? "", name, hands: hands ?? 0,
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: kind !== "melee" && kind !== "unarmed", melee: kind === "melee" || kind === "unarmed"
 	};
 }
@@ -266,11 +300,11 @@ export function weaponDescriptor({ category = "unarmed", subCategory = "", hands
 /**
  * The weapons a character carries, for the `armed` condition. This system reads
  * a carried weapon as a readied one, as the attack dialog does.
- * @param {{name: string, system: object}[]} weapons Weapon items.
+ * @param {{id?: string, name: string, system: object}[]} weapons Weapon items.
  * @returns {object[]}
  */
 export function armedWith(weapons) {
-	return (weapons ?? []).map((weapon) => weaponDescriptor(weapon.system ?? {}, weapon.name ?? ""));
+	return (weapons ?? []).map((weapon) => weaponDescriptor(weapon.system ?? {}, weapon.name ?? "", weapon.id ?? null));
 }
 
 /* -------------------------------------------- */
@@ -391,9 +425,9 @@ export function readCell(text) {
 
 /**
  * @typedef {object} RuleSource
- * @property {string} ref     "feat:<id>" or "ability:<classId>:<key>".
+ * @property {string} ref     "feat:<id>", "ability:<classId>:<key>" or "gear:<id>" (module/rules/gear-rules.js).
  * @property {string} name
- * @property {"feat"|"ability"} source
+ * @property {"feat"|"ability"|"gear"} source
  * @property {object[]} grants
  * @property {object[]} rules
  * @property {string[]} options The options chosen, if the source has any.

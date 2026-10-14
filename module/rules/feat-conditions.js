@@ -140,6 +140,13 @@ export const CONDITION_READERS = Object.freeze({
 	odds: (expected, context) => (context.odds === undefined ? undefined : context.odds >= Number(expected)),
 	terrain: (expected, context) => oneOf(expected, context.terrain),
 	light: (expected, context) => oneOf(expected, context.light),
+	// Gear (module/rules/gear-rules.js): the attack is made with this item, by id (a weapon's own rules, or an upgrade's
+	// on the weapon it's installed in); the round loaded is of a kind (AMMO_KINDS); the target is within so many feet,
+	// or so many range increments.
+	item: (expected, context) => (context.weapon === undefined ? undefined : context.weapon?.id === expected),
+	ammo: (expected, context) => oneOf(expected, context.ammo),
+	within: (expected, context) => (context.feet > 0 ? context.feet <= Number(expected) : undefined),
+	increments: (expected, context) => (context.increments === undefined ? undefined : context.increments <= Number(expected)),
 	// The character doesn't hold a feat, by name: a lesser feat's rules give way to a greater one's that covers them
 	// (Armor Basics' to Armor Supremacy's).
 	withoutFeat: (expected, context) => {

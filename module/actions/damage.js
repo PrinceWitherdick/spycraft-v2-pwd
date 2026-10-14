@@ -13,7 +13,7 @@ import {
 	itemSaveBonus,
 	knockoutTime,
 	reduceDamage,
-	ruggedBonus
+	qualitySaveBonus
 } from "../rules/damage.js";
 import { planDazzle, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
 import { CONSTRUCT_INTERNAL_DAMAGE, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
@@ -245,8 +245,8 @@ async function damageItem(actor, hit) {
 	const types = (hit.types?.length ? hit.types : ["lethal"])
 		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || type === "electric");
 	const size = system.sizeCategory ?? "";
-	const rugged = system.qualityList?.some((quality) => quality.code === "RGD") ? ruggedBonus(size) : 0;
-	const bonus = itemSaveBonus({ bonus: (system.save ?? 0) + rugged, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
+	const saveBonus = (system.save ?? 0) + qualitySaveBonus(system.qualityList, size);
+	const bonus = itemSaveBonus({ bonus: saveBonus, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
 	const vehicle = actor.type === "vehicle";
 	let failures = 0;
 	let criticalFailures = 0;
@@ -276,7 +276,7 @@ async function damageItem(actor, hit) {
 	if (condition !== "intact") lines.push(t(`spycraft.damage.item.${condition}`));
 	const vehicleHit = vehicle && (called || criticalFailures > 0) ? {
 		failures: called ? failures : criticalFailures, called, hit,
-		damage: shotAmount(hit.amounts[0] ?? 0, hit.half), saveBonus: (system.save ?? 0) + rugged
+		damage: shotAmount(hit.amounts[0] ?? 0, hit.half), saveBonus
 	} : null;
 	return { lines, rolls, vehicleHit };
 }

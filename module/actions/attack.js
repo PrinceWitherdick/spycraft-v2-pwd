@@ -95,8 +95,9 @@ import { interruptsStandOff, offerStandOff, registerStandOffs } from "./stand-of
 import { ZONE_FLAG, feetTo, newZone, pickSquare, registerSuppression, squareOccupied } from "./suppression.js";
 import { combatantOf, firstUntrainedUse } from "./initiative.js";
 import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-actions.js";
-import { actorRules, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
-import { availableTricks, perDieDamage, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
+import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
+import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../rules/gear-rules.js";
+import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
@@ -545,7 +546,9 @@ export const combatOf = (actor) => actor?.system.combat ?? combatProfile();
  */
 export function weaponRange(system, category, { thrown, strMod, effects }) {
 	const range = parseRange(system?.range);
-	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(range.increment, effects.rangeScale ?? 1) + (range.increment ? effects.rangeAdd ?? 0 : 0);
+	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320).
+	const printed = system?.rangeIncrement ?? range.increment;
+	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
 	const increment = base ? base * activeCampaign().rangeIncrements : base;
 	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
 	return { increment, limit };
@@ -631,7 +634,8 @@ export function attackOptions(actor, {
 		npc: actor.type !== "agent",
 		// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
 		range: strafe || guide?.noRange ? 0 : sightedRange(actor, distancePenalty),
-		recoil: kind === "firearm" ? recoilPenalty({ recoil: system?.recoilValue, strength, mode, braced: brace, twoHands, strafe }) : 0,
+		// An extended collapsible stock takes some off (p303).
+		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
 		intoMelee,
 		outOfMelee,
 		reachAdjacent: adjacent,
@@ -732,7 +736,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const loaded = ammo ? ammo.loaded : Infinity;
 	// What the weapon is, for feats and abilities that change the dialog's choices before it opens.
 	const weaponContext = {
-		...weaponDescriptor({ category, subCategory: system?.subCategory, hands: system?.hands, qualityList }, weapon?.name ?? ""),
+		...weaponDescriptor({ category, subCategory: system?.subCategory, hands: system?.hands, qualityList }, weapon?.name ?? "", weapon?.id ?? null),
 		readied: Boolean(weapon) || kind === "unarmed", improvised: undefined
 	};
 	const roller = rollerContext(actor);
@@ -938,8 +942,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const ranged = kind !== "melee" && kind !== "unarmed" || thrown > 0;
 	// The feats' and abilities' rules now the action, trick and range are known; their effects join the round's.
 	const ticked = tickedRules(form, featToggles);
+	// The range as the round alone leaves it, for gear that works within so many feet or increments (a laser or red dot
+	// sight, p319–320), and the round's kind (a duckbill's shot, p318).
+	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects });
 	const finalContext = {
 		...attackContext, action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
+		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
 		target: target ? { ...attackContext.target, flanked: Boolean(form.flanking), adjacent } : undefined
 	};
@@ -954,6 +962,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		damageRules.modifiers.push({ label: "feat", name: tradeoff.name, value: amount * (tradeoff.rule.damage ?? 1), ref: tradeoff.ref });
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
 	}
+	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
@@ -978,6 +987,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
+	// A telescopic sight's increments an aimed shot ignores (p321); its rule holds only when the shot is aimed.
+	const scoped = (range) => ({ ...range, penalty: scopedPenalty(range, effects.ignoredIncrements) });
 
 	// A final attack gets nothing from Aim (p358, p363).
 	const aim = Boolean(form.aim) && action !== "finalAttack";
@@ -987,6 +998,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		? hangTime(reachRange.increments) : 0;
 	// A terminal-guided attack must be aimed, and aimed again each round of its hang time (p302); the note counts those.
 	const guided = isTerminalGuided(qualityList) ? { aimed: aim && action === "standardAttack", range: sightedRange(actor, reachRange.penalty), rounds: delay } : null;
+	// Overheat: Full Auto fire in rounds running widens the error range until the weapon cools (p304).
+	const overheats = has("OVH") && Boolean(weapon);
+	const heatNow = { combat: game.combat?.started ? game.combat.id : "", round: game.combat?.started ? game.combat.round : 0, scene: epochs().scene };
+	const heatError = overheats ? overheatError(system.heat, heatNow, ammoRanges.error ?? system?.errorRange ?? null) : 0;
 	const assembled = assembleAttack({
 		base: standing.combat.baseAttack,
 		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
@@ -1001,7 +1016,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		options: {
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
-				system, category, kind, attribute: basics.attribute, ranged, adjacent, target: target?.actor, distancePenalty: reachRange.penalty,
+				system, category, kind, attribute: basics.attribute, ranged, adjacent, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
 				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules,
 				choices: {
 					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
@@ -1022,7 +1037,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving, and a
 			// commanded Disarm, widen it too (p448, p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
-				+ standing.npc.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error
+				+ standing.npc.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error + heatError
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0),
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
@@ -1045,7 +1060,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
 	// A feat may make up to ¾ cover count a step less (Sharpshooter Basics, CQB Supremacy, p182, p184).
 	const cover = coverDefense(num(form.cover), { coverStep: effects.coverStep ?? 0, indirect });
-	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT"));
+	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT")) || Boolean(effects.noDodge);
 	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
 	const targetRules = new Map();
 	const defenseRules = (actorTarget) => targetRules.get(actorTarget) ?? targetRules.set(actorTarget,
@@ -1077,7 +1092,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// its own cover and range penalty (p347, p349).
 	const strafeTargets = strafed.map((entry) => {
 		const own = perTargetDamage && entry.distance > 0 ? damageAt(entry.distance) : null;
-		const range = incrementsTo(entry.distance);
+		const range = scoped(incrementsTo(entry.distance));
 		if (outOfRange(range.increments, increment, reachLimit)) warn("spycraft.attack.strafeOutOfRange", { name: entry.token.name });
 		return {
 			uuid: entry.actor.uuid, name: entry.token.name, square: entry.square, defense: defenseOf(entry.actor), cover: entry.cover,
@@ -1125,7 +1140,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A feat's or ability's use is spent as the card posts, and given back if it's deleted.
 	const ruleUses = await spendRuleUses(actor, [...attackRules.applied, ...damageRules.applied]);
 	// The shots are gone once the attack is made, before its card posts.
-	if (fired && assembled.shots) await weapon.update({ "system.shots": fired.loaded });
+	const spent = {
+		...(fired && assembled.shots ? { "system.shots": fired.loaded } : {}),
+		...(overheats && weapon.isOwner ? { "system.heat": heatAfter(system.heat, heatNow, mode === "F") } : {})
+	};
+	if (Object.keys(spent).length) await weapon.update(spent);
 	const catchPhrase = catchPhraseOffer(actor);
 	const card = {
 		actor: actor.uuid,
@@ -1186,6 +1205,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(effects.autofireStep ? { autofireStep: effects.autofireStep } : {}),
 			...(effects.strafeStep ? { strafeStep: effects.strafeStep } : {}),
 			reminders: profile.reminders,
+			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
+			notes: [
+				...new Set(ruleNotes(actorRules(actor).filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
+			],
 			fluid,
 			damageMessage: null
 		}

@@ -783,7 +783,7 @@ async function deviateMiss(message, { hit = false } = {}) {
 	if (area.kind !== "cone" && !hit) {
 		const origin = from ? tokenCenter(from) : aimed;
 		const weapon = actor.items.get(attack.weapon.id);
-		const increment = parseRange(weapon?.system.range).increment;
+		const increment = weapon?.system.rangeIncrement ?? parseRange(weapon?.system.range).increment;
 		const feet = Math.hypot(aimed.x - origin.x, aimed.y - origin.y) / scene.grid.size * scene.grid.distance;
 		const increments = rangePenalty(feet, increment).increments;
 		const rollDeviation = async () => {

@@ -193,6 +193,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			summary: this.#gearSummary(),
 			restricted: system.restricted,
 			qualities,
+			// What the item does as data (module/rules/gear-rules.js), and a weapon's qualities as its upgrades leave them.
+			rules: (system.rules ?? []).map(describeRule),
+			upgradedQualities: system.qualitiesChanged ? system.upgradedQualities || t("spycraft.gear.noQualities") : "",
 			includes: system.includes.join(", "),
 			owned: Boolean(actor),
 			wearable: isWearable(item),

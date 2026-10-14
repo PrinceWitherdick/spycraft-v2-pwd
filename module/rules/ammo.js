@@ -15,6 +15,16 @@
 export const SINGLE_FEED_RELOAD = 3;
 
 /**
+ * The half actions a Reload takes: 1, or what slow loading says, e.g. SLD (2) (p304, p361).
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {number}
+ */
+export function reloadHalves(qualities = []) {
+	const slow = Number.parseInt(qualities.find((quality) => quality.code === "SLD")?.param ?? "", 10);
+	return Number.isFinite(slow) && slow > 1 ? slow : 1;
+}
+
+/**
  * @typedef {object} AmmoOption  One code from parseAmmo (module/rules/gear-codes.js).
  * @property {string} code
  * @property {number} shots
@@ -129,22 +139,24 @@ export function sourceShots({ feed, capacity }, source) {
  * A magazine, belt or drum weapon takes a full one, or the fullest partly
  * used one when no full one is left; the one coming out goes back to its
  * stockpile. Loading a different stockpile first takes out what was loaded.
+ * A speedloader fills a single-fed revolver in one Reload (p321).
  * @param {object} input
  * @param {string} input.feed
  * @param {number} input.capacity
  * @param {number} input.loaded
  * @param {AmmoSource} input.from     The stockpile to load from.
  * @param {AmmoSource|null} [input.current] The stockpile loaded now, when it's a different one.
+ * @param {boolean} [input.speedloader=false]
  * @returns {{loaded: number, from: AmmoSource, current: AmmoSource|null}|null} The weapon's shots and both
  *   stockpiles after; null when nothing would change.
  */
-export function reload({ feed, capacity, loaded, from, current = null }) {
+export function reload({ feed, capacity, loaded, from, current = null, speedloader = false }) {
 	const same = !current;
 	const source = { reloads: from.reloads, partials: cleanPartials(from.partials) };
 	if (feed === "supply") {
 		// Changing ammunition means emptying the weapon first.
 		const start = same ? loaded : 0;
-		const added = Math.min(SINGLE_FEED_RELOAD, capacity - start, source.reloads);
+		const added = Math.min(speedloader ? capacity : SINGLE_FEED_RELOAD, capacity - start, source.reloads);
 		if (added <= 0) return null;
 		return {
 			loaded: start + added,

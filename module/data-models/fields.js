@@ -113,3 +113,10 @@ export function featStateFields() {
 	};
 }
 
+/**
+ * A feat's, class ability's or gear item's rules (module/rules/feat-rules.js, module/rules/gear-rules.js):
+ * modifiers, effects and notes, each a plain object the pack tests check (ruleProblems).
+ */
+export function rulesField() {
+	return new fields.ArrayField(new fields.ObjectField());
+}

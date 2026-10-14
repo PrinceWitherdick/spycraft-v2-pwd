@@ -21,6 +21,7 @@ import {
 } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
+import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 
 const fields = foundry.data.fields;
@@ -330,6 +331,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			xp: this.xp,
 			allegiance: this.allegiance,
 			inventory: items.filter((item) => GEAR_TYPES.includes(item.type)).map(inventoryEntry),
+			// Gear in use brings its rules, as feats do (module/rules/gear-rules.js).
+			gearItems: items.filter((item) => GEAR_TYPES.includes(item.type)).map(gearEntryOf),
 			gear: {
 				reserve: this.gear.reserve,
 				teamPick: this.gear.teamPick,

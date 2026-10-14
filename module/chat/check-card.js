@@ -220,7 +220,7 @@ function attackContext(state, outcome) {
 		cover: cover ? signed(cover) : "",
 		strafed,
 		hits: hits > 1 || strafed || attack.action === "autofire" || attack.trick === "burst" ? t("spycraft.attack.hits", { count: hits }) : "",
-		reminders: (attack.reminders ?? []).map((key) => t(`spycraft.ammo.reminders.${key}`)),
+		reminders: [...(attack.reminders ?? []).map((key) => t(`spycraft.ammo.reminders.${key}`)), ...(attack.notes ?? [])],
 		coverHit: result.coverHit,
 		damage: damage?.formula ? t("spycraft.attack.damageLine", {
 			formula: damage.formula,

@@ -3,7 +3,15 @@
  * (module/rules/gear-codes.js, column key p225–227).
  */
 import { describe, expect, it } from "vitest";
-import { parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, qualityParts, unknownQualities } from "../../module/rules/gear-codes.js";
+import { hasQuality, parseAmmo, parseNumber, parseQualities, parseSizeName, parseWeight, qualityParts, unknownQualities } from "../../module/rules/gear-codes.js";
+
+describe("hasQuality", () => {
+	it("finds a quality by code, and none in no list", () => {
+		expect(hasQuality([{ code: "AP", param: "3" }, { code: "IMP" }], "IMP")).toBe(true);
+		expect(hasQuality([{ code: "AP", param: "3" }], "IMP")).toBe(false);
+		expect(hasQuality(null, "IMP")).toBe(false);
+	});
+});
 
 describe("parseAmmo", () => {
 	it("reads each code a weapon lists", () => {

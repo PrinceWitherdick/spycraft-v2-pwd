@@ -2,7 +2,7 @@ import { CLASS_TIERS, FEAT_TREES, GRANT_TYPES, SKILLS, VITALITY_DICE } from "../
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
-import { countField, htmlField, signedField, textField } from "./fields.js";
+import { countField, htmlField, rulesField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
 
@@ -127,14 +127,6 @@ function grantsField() {
 		formula: textField(),
 		option: textField()
 	}));
-}
-
-/**
- * A feat's or class ability's rules (module/rules/feat-rules.js): modifiers, effects and notes, each a
- * plain object the pack tests check (ruleProblems).
- */
-function rulesField() {
-	return new fields.ArrayField(new fields.ObjectField());
 }
 
 /** The options a feat or class ability offers, such as Armor Basics' armor types: a key and a label. */

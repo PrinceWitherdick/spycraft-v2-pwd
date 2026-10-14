@@ -11,6 +11,11 @@ import { registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
 import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../rules/feat-rules.js";
+import { GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
+import { GEAR_TYPES } from "../config.js";
+
+/** The packs whose entries carry rules, which owned copies take again when they change. */
+const RULE_PACKS = Object.freeze(["feats", "classes", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
@@ -21,8 +26,9 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
  */
 
 /**
- * The rules an agent's or NPC's feats and class abilities bring, worked out
- * with the actor (deriveAgent, deriveNpc).
+ * The rules an agent's or NPC's feats, class abilities and gear bring, worked
+ * out with the actor (deriveAgent, deriveNpc), and those of the vehicle
+ * they're aboard (module/actions/vehicle-qualities.js).
  * @param {Actor|null} actor
  * @returns {object[]}
  */
@@ -262,9 +268,9 @@ function rederiveMarked() {
 export function rulesUpdate(item, source) {
 	const theirs = source.system?.rulesVersion ?? 0;
 	if (!theirs || theirs <= (item.system.rulesVersion ?? 0)) return null;
-	if (item.type === "feat") {
-		return Object.fromEntries(FEAT_RULE_FIELDS.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
-	}
+	// A feat takes its grants and rules, gear its rules (module/rules/gear-rules.js).
+	const fields = item.type === "feat" ? FEAT_RULE_FIELDS : GEAR_TYPES.includes(item.type) ? GEAR_RULE_FIELDS : null;
+	if (fields) return Object.fromEntries(fields.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
 	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
 	const abilities = item.system.toObject().abilities.map((ability) => {
 		const match = byKey.get(abilityKey(ability.name));
@@ -274,7 +280,7 @@ export function rulesUpdate(item, source) {
 }
 
 /**
- * Bring every world actor's feats and classes up to the compendium's rules,
+ * Bring every world actor's feats, classes and gear up to the compendium's rules,
  * once the world is ready. Owned copies are taken from the compendium, so
  * they'd otherwise keep the data they had when they were dropped. GM only.
  */
@@ -282,12 +288,12 @@ export async function syncRules() {
 	if (!game.user.isGM || game.user !== game.users.activeGM) return;
 	// The compendium's versions from its index, so only the entries a copy lags behind are loaded.
 	const entries = new Map();
-	for (const name of ["feats", "classes"]) {
+	for (const name of RULE_PACKS) {
 		const pack = game.packs.get(packId(name));
 		if (!pack) continue;
 		for (const entry of await pack.getIndex({ fields: ["system.rulesVersion"] })) entries.set(entry.uuid, { pack, entry });
 	}
-	const behind = (item) => ["feat", "class"].includes(item.type)
+	const behind = (item) => ["feat", "class", ...GEAR_TYPES].includes(item.type)
 		&& (entries.get(item._stats?.compendiumSource ?? "")?.entry.system?.rulesVersion ?? 0) > (item.system.rulesVersion ?? 0);
 	const items = game.actors.contents.flatMap((actor) => actor.items.filter(behind));
 	if (!items.length) return;

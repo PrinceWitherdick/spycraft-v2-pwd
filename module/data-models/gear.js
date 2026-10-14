@@ -18,9 +18,11 @@ import {
 	parseVehicleSize,
 	SIZE_ORDER
 } from "../rules/gear-codes.js";
-import { WEAPON_CATEGORIES, fireModes, upgradeLocations } from "../rules/weapons.js";
-import { countField, htmlField, textField } from "./fields.js";
-import { itemCondition } from "../rules/damage.js";
+import { WEAPON_CATEGORIES } from "../rules/weapons.js";
+import { countField, htmlField, rulesField, textField } from "./fields.js";
+import { qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
+import { parseRange } from "../rules/combat.js";
+import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 
 const fields = foundry.data.fields;
 
@@ -106,7 +108,10 @@ function gearSchema() {
 		// On an agent: whether it counts toward the weight carried (p219).
 		carried: new fields.BooleanField({ required: true, initial: true }),
 		// Damage saves the item has failed, as fire, acid and other harm make it save (p226, p335, p339).
-		failedSaves: countField()
+		failedSaves: countField(),
+		// What the item does, as data (module/rules/gear-rules.js), raised in rulesVersion whenever it changes.
+		rules: rulesField(),
+		rulesVersion: countField()
 	};
 }
 
@@ -255,7 +260,9 @@ export class WeaponModel extends GearItemModel {
 			magazine: textField(),
 			// On an agent: an owned ammunition item saying what the first stockpile is, when it isn't
 			// standard, e.g. a pistol's non-lethal rounds or a launcher's HE (p322).
-			stockpileAmmo: textField()
+			stockpileAmmo: textField(),
+			// On an agent: an overheating weapon's run of Full Auto rounds and the error range it gained (module/rules/gear-rules.js heatAfter, p304).
+			heat: new fields.ObjectField({ required: true, nullable: true, initial: null })
 		};
 	}
 
@@ -275,25 +282,51 @@ export class WeaponModel extends GearItemModel {
 		return super._preUpdate(changes, options, user);
 	}
 
+	/**
+	 * The upgrades installed in this weapon on its owner, with their rules (module/rules/gear-rules.js).
+	 * @returns {{name: string, rules: object[]}[]}
+	 */
+	get installedUpgrades() {
+		const id = this.parent?.id;
+		const items = this.parent?.parent?.items;
+		if (!id || !items) return [];
+		return items.filter((item) => item.type === "upgrade" && item.system.installedIn === id && item.system.condition === "intact")
+			.map((item) => ({ name: item.name, rules: item.system.rules ?? [] }));
+	}
+
 	/** @override */
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		const category = WEAPON_CATEGORIES[this.category];
-		const qualities = parseQualities(this.qualities);
 		const ranges = parseErrorThreat(this.errorThreat);
 		const { size, hands } = parseSizeHands(this.sizeHands);
-		Object.assign(this, { sizeCategory: size, hands });
-		this.qualityList = qualities;
-		this.errorRange = ranges.error;
+		this.hands = hands;
 		this.threatRange = ranges.threat;
 		this.ammoOptions = parseAmmo(this.ammo);
 		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials });
-		this.recoilValue = parseNumber(this.recoil);
 		this.proficiency = category.proficiency;
 		this.attribute = category.attribute;
 		this.save = category.save;
-		this.fireModes = fireModes(this.category, qualities);
-		this.locations = upgradeLocations(this.category, qualities);
+		// The columns as printed, then as the weapon's own rules and the upgrades installed in it leave them
+		// (Table 4.60, p317–321). The printed qualities stay in `qualities`; `qualityList` is what the rules read.
+		const printed = parseQualities(this.qualities);
+		const effects = upgradeEffects(this.installedUpgrades, { caliber: this.caliber, own: this.rules });
+		const upgraded = upgradedWeapon({
+			category: this.category, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
+			increment: parseRange(this.range).increment, sizeCategory: size
+		}, effects);
+		this.qualityList = upgraded.qualityList;
+		this.upgradedQualities = upgraded.qualities;
+		this.qualitiesChanged = upgraded.qualities !== qualitiesText(printed);
+		this.errorRange = upgraded.errorRange;
+		this.recoilValue = upgraded.recoil;
+		this.rangeIncrement = upgraded.increment;
+		this.sizeCategory = upgraded.sizeCategory;
+		this.fireModes = upgraded.fireModes;
+		this.locations = upgraded.locations;
+		this.speedloader = upgraded.speedloader;
+		// Rugged and fragile change the weapon's Damage saves (p304).
+		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);
 	}
 }
 

@@ -8,12 +8,15 @@ import {
 	chosenAmmo,
 	loadDamage,
 	reload,
+	reloadHalves,
 	sourceShots,
 	stockpileReloads
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
+import { hasQuality } from "../rules/gear-codes.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
+import { takeAction } from "./combat-actions.js";
 
 /**
  * An agent's ammunition in play (module/rules/ammo.js): the shots in each
@@ -134,6 +137,8 @@ function sourceUpdate(actor, weapon, id, source) {
 export async function reloadWeapon(actor, weapon) {
 	if (!weapon?.isOwner) return warn("spycraft.dice.notOwner", { name: weapon?.name ?? actor.name });
 	if (!tracksAmmo(actor, weapon)) return;
+	// A one-shot weapon is thrown away once fired (p304).
+	if (hasQuality(weapon.system.qualityList, "ONE")) return warn("spycraft.ammo.oneShot", { weapon: weapon.name });
 	const all = reloadSources(actor, weapon);
 	const sources = all.filter((entry) => entry.shots > 0);
 	if (!sources.length) return warn("spycraft.ammo.noReloads", { weapon: weapon.name });
@@ -152,7 +157,7 @@ export async function reloadWeapon(actor, weapon) {
 	const same = chosen.id === currentId;
 	// What's loaded goes back to its own stockpile; one that's gone takes it with it.
 	const current = same ? null : (all.find((entry) => entry.id === currentId)?.source ?? { reloads: 0, partials: [] });
-	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current });
+	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current, speedloader: Boolean(weapon.system.speedloader) });
 	if (!result) return warn("spycraft.ammo.full", { weapon: weapon.name });
 
 	const updates = new Map([[weapon.id, {
@@ -164,6 +169,8 @@ export async function reloadWeapon(actor, weapon) {
 	merge(sourceUpdate(actor, weapon, chosen.id, result.from));
 	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
 	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
+	// A Reload is a half action, or as many as slow loading says (p304, p361).
+	for (let half = 0; half < reloadHalves(weapon.system.qualityList); half++) await takeAction(actor, "half");
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
 }
 

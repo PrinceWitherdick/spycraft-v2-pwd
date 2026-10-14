@@ -16,6 +16,7 @@ import { conditionModifiers } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
+import { heldGear } from "./gear-rules.js";
 import { abilitySource, derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
@@ -286,6 +287,7 @@ export function npcXp(input) {
  * @property {EquipmentInput} [equipment]
  * @property {object[]} [grants]              The Talent's and Specialty's grants.
  * @property {object[]} [featItems]           Its feats' data (id, name, grants, rules, choice, pick), as rule sources.
+ * @property {object[]} [gearItems]           Its gear (gear-rules.js gearEntryOf), whose rules join its feats'.
  * @property {number} [feats=0]
  * @property {boolean} [specialty=false]
  * @property {boolean} [talent=false]
@@ -366,6 +368,8 @@ export function deriveNpc(input) {
 	const formScores = disguised ? defaults : scores;
 	// Feats bring grants and rules as an agent's do (module/rules/feat-rules.js); an alternate form has none.
 	const sources = disguised ? [] : [...heldFeats(input.featItems ?? []), ...npcAbilities(input.classAbilities ?? [], threatLevel)];
+	// Its gear in use brings rules too (module/rules/gear-rules.js); one that fights has every weapon proficiency (p450).
+	sources.push(...heldGear(input.gearItems ?? [], { trainedAll: !effects.traits?.includes("nonCombatant") }));
 	const featGrants = sourceGrants(sources, { careerLevel: threatLevel });
 	const grants = totalGrants(disguised ? [] : [...(input.grants ?? []), ...featGrants], threatLevel, { scores: formScores });
 	const originGrants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });

@@ -169,6 +169,14 @@ export function qualityParts(text) {
 }
 
 /**
+ * Whether a list of qualities has one.
+ * @param {{code: string}[]|null|undefined} qualities
+ * @param {string} code
+ * @returns {boolean}
+ */
+export const hasQuality = (qualities, code) => (qualities ?? []).some((quality) => quality.code === code);
+
+/**
  * A quality's numeric parameter, e.g. 3 for AP (3) or -2 for INA (–2).
  * @param {{code: string, param?: string}[]} qualities
  * @param {string} code

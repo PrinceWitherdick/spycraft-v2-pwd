@@ -6,7 +6,7 @@
  * (printed page + 2).
  */
 
-import { SIZE_ORDER } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality } from "./gear-codes.js";
 
 /**
  * The damage types (p335–342), by key. What each one does:
@@ -431,6 +431,19 @@ export function itemCriticalCost(size) {
  */
 export function ruggedBonus(size) {
 	return 2 + 2 * Math.max(0, SIZE_ORDER.indexOf(size) - SIZE_ORDER.indexOf("M"));
+}
+
+/** The fragile quality's penalty with Damage saves (p304). */
+export const FRAGILE_PENALTY = -2;
+
+/**
+ * What an item's qualities add to its Damage saves: rugged's bonus by Size, fragile's −2 (p296, p304).
+ * @param {{code: string}[]} qualities
+ * @param {string} size A SIZES letter.
+ * @returns {number}
+ */
+export function qualitySaveBonus(qualities, size) {
+	return (hasQuality(qualities, "RGD") ? ruggedBonus(size || "M") : 0) + (hasQuality(qualities, "FRG") ? FRAGILE_PENALTY : 0);
 }
 
 /* -------------------------------------------- */

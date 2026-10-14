@@ -38,6 +38,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
+import { heldGear } from "./gear-rules.js";
 import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
@@ -100,6 +101,7 @@ export const BASE_INTERESTS = 2;
  * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean}[]} [feats]
  *   The agent's feats, with their prerequisites as parsePrerequisites returns them.
  * @property {string[]} [proficiencies]      Weapon proficiencies held.
+ * @property {object[]} [gearItems]          Owned gear (gear-rules.js gearEntryOf), whose rules join the feats'.
  * @property {string[]} [proficiencyFortes]  Proficiency fortes held; they count against the same allowance.
  * @property {number} xp
  * @property {"faction"|"freelance"} [allegiance]
@@ -641,6 +643,8 @@ export function deriveAgent(input) {
 function ruleSources(input, classes, legacy) {
 	return [
 		...heldFeats(input.feats ?? []),
+		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
+		...heldGear(input.gearItems ?? [], { proficiencies: input.proficiencies ?? [] }),
 		...heldAbilities({
 			// A class's core ability counts only from the first base class and the first expert class taken (p30).
 			classes: classes.map(({ id, name, level, core, abilities }) => {

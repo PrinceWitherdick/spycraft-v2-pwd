@@ -43,6 +43,7 @@ import { parseArgs } from "node:util";
 import { FEAT_TREES } from "../module/config.js";
 import { abilityKey, classAbilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
+import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { VEHICLE_QUALITIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { EXTRACT, PACKS_SRC, ROOT, pagePath, readPack, readText } from "./files.js";
 import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClassTables, tableAbilities } from "./parse/classes.js";
@@ -246,7 +247,16 @@ function parseGear(values, drafts) {
 	})), null, "\t"));
 
 	const packs = gearDocuments(entries);
-	for (const pack of new Set(GEAR_TABLES.map((table) => table.pack))) writePack(pack, packs.get(pack) ?? [], values);
+	for (const pack of new Set(GEAR_TABLES.map((table) => table.pack))) {
+		// What an entry does, as data, is written by hand (module/rules/gear-rules.js); a re-parse keeps it.
+		const before = readPack(pack);
+		for (const { file, document } of packs.get(pack) ?? []) {
+			const existing = before.get(file)?.system;
+			if (!existing || !document.system) continue;
+			for (const key of GEAR_RULE_FIELDS) if (existing[key] !== undefined) document.system[key] = existing[key];
+		}
+		writePack(pack, packs.get(pack) ?? [], values);
+	}
 	reportGear(read, entries, report, unmatched);
 }
 
