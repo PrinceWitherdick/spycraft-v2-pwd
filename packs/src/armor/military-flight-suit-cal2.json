@@ -30,7 +30,15 @@
 		"speed": "–5 ft.",
 		"noticeDc": "as clothing",
 		"upgrades": 1,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "tie",
+				"kind": "note",
+				"text": "When you tie an opposed Maneuver check piloting an aircraft, add your Constitution modifier (if positive) to your result. 15 minutes of emergency oxygen."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

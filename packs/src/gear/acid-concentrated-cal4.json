@@ -26,7 +26,14 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "One application deals 4d6 acid damage, armor-piercing 8."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "22169cc791c37026",

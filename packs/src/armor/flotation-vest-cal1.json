@@ -28,7 +28,15 @@
 		"speed": "",
 		"noticeDc": "as clothing",
 		"upgrades": 1,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "afloat",
+				"kind": "note",
+				"text": "You don't need Athletics checks to stay afloat, and your load counts as 50 lbs. lighter for weight penalties on Athletics/Swim checks (trauma plates or not)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a69f63472a080b1e",

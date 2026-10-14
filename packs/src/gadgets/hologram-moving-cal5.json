@@ -25,7 +25,15 @@
 		"sizeHands": "—/2h",
 		"battery": "10 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "hologram",
+				"kind": "note",
+				"text": "Hologram (on/off: half action): seeing through the image takes a Notice/Awareness or Search/Perception check at DC 25; each image recorded after the first lowers its Power Rating, and that DC by 5. Battery: 10 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

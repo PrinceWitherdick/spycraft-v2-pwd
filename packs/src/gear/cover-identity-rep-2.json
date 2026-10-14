@@ -26,7 +26,18 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": "40/$2,000,000"
+		"reputation": "40/$2,000,000",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Working under this cover, your Lifestyle in its community is 10 (a fitting home and wardrobe, nothing more)."
+			},
+			{
+				"kind": "note",
+				"text": "Proving it false takes a Complex Investigation/Research Task (DC 60, 10 Challenges); one at DC 50 with 10 Challenges blows it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "4ec7ec2082fae555",

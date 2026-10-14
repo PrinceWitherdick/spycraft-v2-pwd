@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "1 use",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "attack",
+				"kind": "note",
+				"text": "Attack: a ranged attack for 6d6 damage of the type chosen when requested (not stress or subdual), range increment 25 ft.. Chosen when requested, it may instead be a cone blast (5d6) or a radius blast (4d6) with a 10-ft. blast increment, which destroys the gadget. 1 use."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

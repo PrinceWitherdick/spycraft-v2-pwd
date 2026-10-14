@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "1 hour",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "flight",
+				"kind": "note",
+				"text": "Flight (on/off: half action): fly at 60 ft. (30 ft. climbing), moving at least 30 ft. a round. Turning past 45° takes an Acrobatics/Tumble check (DC 25), never past 90°. While flying your dodge bonus is halved (round down), you can't Aim or Brace, and your Acceleration and Turning Ratings are 4. Battery: 1 hour."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

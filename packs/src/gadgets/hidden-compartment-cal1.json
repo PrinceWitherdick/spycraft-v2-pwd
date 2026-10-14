@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "compartment",
+				"kind": "note",
+				"text": "Hidden compartment: holds 1 item at least 1 Size smaller than the Housing; finding it takes a Notice/Awareness or Search/Perception check (DC 25, Vision)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

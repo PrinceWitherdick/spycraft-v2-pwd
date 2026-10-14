@@ -26,7 +26,25 @@
 		"sizeHands": "S/2h",
 		"battery": "2 hrs.",
 		"damageSave": "+7",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": -5,
+				"when": {
+					"check": "notice.awareness",
+					"ask": true
+				},
+				"text": "Listening through the laser microphone"
+			},
+			{
+				"kind": "note",
+				"text": "Aimed at a surface up to 1 in. thick (Damage save +6 or less), it lets you hear as though you stood there while you keep still and concentrate."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

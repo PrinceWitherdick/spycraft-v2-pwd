@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 rounds",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "speed",
+				"kind": "note",
+				"text": "Speed boost (on/off: half action): +20 ft. Speed, or to another movement mode you have. Battery: 3 rounds."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

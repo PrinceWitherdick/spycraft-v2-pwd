@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "10 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "mask",
+				"kind": "note",
+				"text": "Sensor mask (on/off: half action): security devices of its 2 chosen types lose 6 Power Rating (minimum 0) when they try to find or attack you. Battery: 10 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

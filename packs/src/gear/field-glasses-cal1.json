@@ -26,7 +26,14 @@
 		"sizeHands": "M/2h",
 		"battery": "",
 		"damageSave": "+5",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Set on its tripod, it makes your visual range increment Wis × 100 ft."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

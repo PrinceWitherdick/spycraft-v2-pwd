@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "burrow",
+				"kind": "note",
+				"text": "Burrow (on/off: half action): you or the Housing gain the burrow NPC quality (p448); the Housing's Strength equals its Damage save bonus."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

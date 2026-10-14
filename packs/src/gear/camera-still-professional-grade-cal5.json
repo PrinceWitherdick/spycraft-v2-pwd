@@ -26,7 +26,25 @@
 		"sizeHands": "D/2h",
 		"battery": "40 uses",
 		"damageSave": "+6",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"check": "search.perception",
+					"ask": true
+				},
+				"text": "Recording with the camera"
+			},
+			{
+				"kind": "note",
+				"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9c1101257ba101e5",

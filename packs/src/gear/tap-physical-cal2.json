@@ -26,7 +26,14 @@
 		"sizeHands": "F/—",
 		"battery": "",
 		"damageSave": "+7",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "At the start of each minute of a call on the tapped line, each caller may make a Notice/Awareness check (DC 20) to hear it click."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

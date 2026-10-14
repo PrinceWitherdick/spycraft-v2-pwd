@@ -26,7 +26,25 @@
 		"sizeHands": "T/1h",
 		"battery": "6 hrs.",
 		"damageSave": "+4",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 5,
+				"when": {
+					"check": "search.perception",
+					"ask": true
+				},
+				"text": "Sweeping for bugs with the bug sweeper"
+			},
+			{
+				"kind": "note",
+				"text": "Search/Perception checks to find bugs with it lose the Vision tag."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

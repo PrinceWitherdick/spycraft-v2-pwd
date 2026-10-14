@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "incinerator",
+				"kind": "note",
+				"text": "Incinerator: destroys objects in the Housing (or a hidden compartment) with Damage save +5 or less, without forensic traces, and breaks those up to +10. A character or animal caught in it makes a Fortitude save (DC 18): failure destroys the body, success deals 5d6 fire damage. 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

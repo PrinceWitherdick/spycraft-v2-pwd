@@ -28,7 +28,15 @@
 		"speed": "",
 		"noticeDc": "20",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "tailoring",
+				"kind": "note",
+				"text": "Personal tailoring costs half as many upgrades for it (round up)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

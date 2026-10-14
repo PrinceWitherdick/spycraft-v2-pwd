@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "hardening",
+				"kind": "note",
+				"text": "EMP hardening: 1 electronic device is immune to electro-magnetic pulse effects."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

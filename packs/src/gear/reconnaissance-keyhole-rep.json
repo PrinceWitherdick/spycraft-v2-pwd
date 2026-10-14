@@ -26,7 +26,14 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": "15/$750,000"
+		"reputation": "15/$750,000",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "You may make Search/Perception checks on the building as though you were there, with no penalty."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "648e7378c6b895e7",

@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "healing",
+				"kind": "note",
+				"text": "Healing: 1 person recovers 1 wound point and 1d8 vitality points. Takes 1 minute (Concentration). 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

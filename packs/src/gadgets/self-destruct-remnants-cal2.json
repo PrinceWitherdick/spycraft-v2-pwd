@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "destruct",
+				"kind": "note",
+				"text": "Self-destruct: wrecks the Housing and its Mechanisms, set off instantly (free, when using a Mechanism) or on a timer of up to 5 minutes. Its harmless flash is obvious to onlookers within 30 ft. Working out what the gadget was takes 3 Challenges of a Complex Analysis/Forensics Task (DC: the Housing's Notice/Search DC)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

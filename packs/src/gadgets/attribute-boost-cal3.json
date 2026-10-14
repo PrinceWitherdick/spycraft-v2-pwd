@@ -25,7 +25,26 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "cap",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"ask": true
+				},
+				"text": "Attribute boost on, and the check uses the boosted attribute"
+			},
+			{
+				"id": "boost",
+				"kind": "note",
+				"text": "Attribute boost (on/off: half action): +4 to the attribute chosen when requested, and +10 to the result cap of skill checks using it. Battery: 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

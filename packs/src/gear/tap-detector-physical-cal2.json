@@ -26,7 +26,14 @@
 		"sizeHands": "S/1h",
 		"battery": "8 hrs.",
 		"damageSave": "+7",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Attached to a phone, it lowers the DC to notice a tap on the line by 5."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

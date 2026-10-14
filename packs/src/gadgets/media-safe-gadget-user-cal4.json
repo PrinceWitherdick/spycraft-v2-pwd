@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "media",
+				"kind": "note",
+				"text": "Media-safe: recording checks of the gadget's user take −10 to their result cap."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

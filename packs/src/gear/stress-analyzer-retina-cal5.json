@@ -26,7 +26,28 @@
 		"sizeHands": "S/2h",
 		"battery": "6 hrs.",
 		"damageSave": "+7",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 3,
+				"when": {
+					"check": "senseMotive.detectLie"
+				}
+			},
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"check": "senseMotive.detectLie"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d53c55cd0d4cebd2",

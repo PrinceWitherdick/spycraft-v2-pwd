@@ -28,7 +28,15 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "animal",
+				"kind": "note",
+				"text": "Only the kind of animal it was fitted to can wear it; a human can't."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a69f63472a080b1e",

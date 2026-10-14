@@ -26,7 +26,18 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
+			},
+			{
+				"kind": "note",
+				"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

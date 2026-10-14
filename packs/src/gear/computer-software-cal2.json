@@ -26,7 +26,94 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": [
+						"science.engineering",
+						"science.fabrication"
+					],
+					"ask": true
+				},
+				"text": "CAD/CAM software running"
+			},
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": [
+						"analysis.decipher",
+						"science.mathematics"
+					],
+					"ask": true
+				},
+				"text": "Code Cracker software running"
+			},
+			{
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"text": "Cultures Database running, about its region"
+			},
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": "cultures",
+					"ask": true
+				},
+				"text": "Cultures Database running, about its region"
+			},
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": [
+						"analysis.examineMedia",
+						"investigation.detectSearch"
+					],
+					"ask": true
+				},
+				"text": "Image Processing software running"
+			},
+			{
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"text": "Information Database running, about its topic"
+			},
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": "investigation.research",
+					"ask": true
+				},
+				"text": "Information Database running, about its topic"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

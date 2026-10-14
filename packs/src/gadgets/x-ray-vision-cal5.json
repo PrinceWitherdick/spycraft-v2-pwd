@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "5 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "xray",
+				"kind": "note",
+				"text": "X-ray vision (on/off: half action): see through any scenery and people whose Damage save bonuses total +32 or less. Battery: 5 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

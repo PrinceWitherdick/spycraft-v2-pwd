@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "hardening",
+				"kind": "note",
+				"text": "EMP hardening: 1 vehicle is immune to electro-magnetic pulse effects."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

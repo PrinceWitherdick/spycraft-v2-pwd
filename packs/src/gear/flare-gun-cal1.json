@@ -26,7 +26,14 @@
 		"sizeHands": "D/1h",
 		"battery": "4 shots",
 		"damageSave": "+9",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Fired skyward at night, it lights a 250 × 250 ft. area like daylight for 1 minute. As a signal it can be spotted 5 miles away with a Notice/Awareness or Search/Perception check (DC 20 by day, 15 at night)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9a28c0434b721020",

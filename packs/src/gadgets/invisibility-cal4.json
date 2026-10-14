@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "5 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "invisible",
+				"kind": "note",
+				"text": "Invisibility (on/off: half action): you, or 1 item up to Medium, are invisible (p344). Battery: 5 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

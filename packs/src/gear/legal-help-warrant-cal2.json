@@ -26,7 +26,24 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"skill": [
+						"analysis",
+						"investigation"
+					],
+					"ask": true
+				},
+				"text": "Full access: a check about the target, whose Lifestyle or Image Rating is below 2"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "fd62b4b6190d6232",

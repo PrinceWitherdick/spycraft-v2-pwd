@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "check",
+				"kind": "note",
+				"text": "Skill check: makes the 1 check chosen when requested with a +8 bonus and no result cap, ignoring the Gear and Gear Only tags. 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

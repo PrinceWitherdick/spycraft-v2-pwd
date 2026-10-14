@@ -26,7 +26,28 @@
 		"sizeHands": "S/2h",
 		"battery": "8 hrs.",
 		"damageSave": "+4",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": -5,
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					],
+					"ask": true
+				},
+				"text": "Looking through the fiberscope"
+			},
+			{
+				"kind": "note",
+				"text": "While you look through it, your Notice/Awareness and Search/Perception range penalties follow its Range column (5 ft.)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

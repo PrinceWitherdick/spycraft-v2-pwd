@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "1 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "note",
+				"text": "Defense boost (on/off: half action): +3 Defense while on. Battery: 1 minute."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

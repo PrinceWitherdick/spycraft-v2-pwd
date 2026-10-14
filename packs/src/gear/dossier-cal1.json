@@ -26,7 +26,35 @@
 		"sizeHands": "D/1h",
 		"battery": "",
 		"damageSave": "+1",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 4,
+				"when": {
+					"skill": [
+						"manipulate",
+						"intimidate",
+						"investigation"
+					],
+					"conflict": [
+						"brainwashing",
+						"interrogation",
+						"manhunt"
+					],
+					"role": "predator",
+					"ask": true
+				},
+				"text": "Predator in a brainwashing, interrogation or manhunt against the dossier's subject"
+			},
+			{
+				"kind": "note",
+				"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

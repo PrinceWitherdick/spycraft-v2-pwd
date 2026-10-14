@@ -26,7 +26,14 @@
 		"sizeHands": "S/1h",
 		"battery": "",
 		"damageSave": "+8",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Firing it is 1 full action and a ranged attack against DC 20. Anchored, its rope is a Climb DC 15 surface going up, or Climb DC 20 or Balance DC 25 going across. Its winch starts as a free action and hauls 1 character toward the grapple at 25 ft. a round; reeling in takes 1 full action."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "805a41d7ecb0caf0",

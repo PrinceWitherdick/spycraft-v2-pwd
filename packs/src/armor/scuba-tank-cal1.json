@@ -28,7 +28,15 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "air",
+				"kind": "note",
+				"text": "90 minutes of air underwater; includes a swim mask and fins."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "c0ce4c006c47b3b3",

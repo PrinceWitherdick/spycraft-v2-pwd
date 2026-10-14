@@ -28,7 +28,15 @@
 		"speed": "",
 		"noticeDc": "10",
 		"upgrades": 2,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "pockets",
+				"kind": "note",
+				"text": "Rear pockets carry up to 2 more Diminutive items."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e08b4b06db29a199",

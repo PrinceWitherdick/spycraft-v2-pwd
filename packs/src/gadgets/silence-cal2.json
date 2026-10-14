@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "10 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "silence",
+				"kind": "note",
+				"text": "Silence (on/off: half action): you or 1 item up to Medium make no sound. Observers without line of sight take −6 on Notice and Search checks, and their error range rises by 3. Battery: 10 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

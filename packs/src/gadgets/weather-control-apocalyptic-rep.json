@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "12 hours",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "weather",
+				"kind": "note",
+				"text": "Weather control: creates any weather effect costing up to 4 action dice (Nature's Fury, p402), or any effect in that section, within 50 miles. Battery: 12 hours."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d2a8370019102ab9",

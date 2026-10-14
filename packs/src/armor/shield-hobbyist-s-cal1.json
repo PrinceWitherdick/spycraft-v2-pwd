@@ -28,7 +28,25 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "bullRush",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 1,
+				"when": {
+					"action": "bullRushResist"
+				},
+				"text": "Resisting a Bull Rush with the shield"
+			},
+			{
+				"id": "bash",
+				"kind": "note",
+				"text": "Shield bash: a melee attack for 1d4 subdual damage, error range 1–2, no threat range, inaccurate (−2). After attacking with it you lose its DR for 1 full round."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "c0ce4c006c47b3b3",

@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "1 use",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "attack",
+				"kind": "note",
+				"text": "Attack: a ranged attack for 1d6 damage of the type chosen when requested (not stress or subdual), range increment 10 ft.. 1 use."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

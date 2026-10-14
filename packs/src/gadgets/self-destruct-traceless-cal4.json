@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "destruct",
+				"kind": "note",
+				"text": "Self-destruct: wrecks the Housing and its Mechanisms without a trace, set off instantly (free, when using a Mechanism) or on a timer of up to 5 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

@@ -31,7 +31,26 @@
 		"speed": "–10 ft.",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "sneak",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"skill": "sneak",
+					"tags": "ACP"
+				},
+				"text": "Sneak check with the armor check penalty (doubled by the plate harness)"
+			},
+			{
+				"id": "fitted",
+				"kind": "note",
+				"text": "Fitted to 1 wearer (4d6 weeks to make); nobody more than 10% off that wearer's height or weight can wear it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

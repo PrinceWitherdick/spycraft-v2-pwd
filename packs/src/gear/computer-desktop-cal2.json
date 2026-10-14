@@ -26,7 +26,20 @@
 		"sizeHands": "S/2h",
 		"battery": "",
 		"damageSave": "+5",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 5,
+				"when": {
+					"ask": true
+				},
+				"text": "Making this check with the computer"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf3c2bc7a531112e",

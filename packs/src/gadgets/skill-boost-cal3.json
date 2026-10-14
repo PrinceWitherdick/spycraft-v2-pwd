@@ -25,7 +25,36 @@
 		"sizeHands": "—/1h",
 		"battery": "10 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "bonus",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"when": {
+					"ask": true
+				},
+				"text": "Skill boost on, for the skill it boosts"
+			},
+			{
+				"id": "cap",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"ask": true
+				},
+				"text": "Skill boost on: its result cap bonus"
+			},
+			{
+				"id": "boost",
+				"kind": "note",
+				"text": "Skill boost (on/off: half action): +4 with the skill chosen when requested, and +10 to its result cap. Battery: 10 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

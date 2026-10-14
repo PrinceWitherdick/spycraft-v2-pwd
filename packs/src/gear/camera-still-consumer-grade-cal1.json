@@ -26,7 +26,14 @@
 		"sizeHands": "F/1h",
 		"battery": "20 uses",
 		"damageSave": "+1",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

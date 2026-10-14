@@ -26,7 +26,14 @@
 		"sizeHands": "T/1h",
 		"battery": "1 use each",
 		"damageSave": "+2",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "1 half action: ends the bleeding condition."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9a28c0434b721020",

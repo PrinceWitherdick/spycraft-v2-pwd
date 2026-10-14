@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "10 min.",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "speed",
+				"kind": "note",
+				"text": "Speed boost (on/off: half action): +10 ft. Speed, or to another movement mode you have. Battery: 10 minutes."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

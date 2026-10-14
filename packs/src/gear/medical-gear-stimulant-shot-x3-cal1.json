@@ -26,7 +26,25 @@
 		"sizeHands": "T/1h",
 		"battery": "1 use each",
 		"damageSave": "+2",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "save",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"save": "fortitude",
+					"ask": true
+				},
+				"text": "Resisting sleep deprivation within 4 hours of a stimulant shot"
+			},
+			{
+				"kind": "note",
+				"text": "For 4 hours you can't become fatigued or exhausted. Then you're fatigued, and every 4 hours without sleep you make a Fortitude save (DC 15, +1 per earlier save) or fall unconscious for 2d4+4 hours. A third shot before sleeping does nothing."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9a28c0434b721020",

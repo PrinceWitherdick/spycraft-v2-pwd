@@ -28,7 +28,30 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "depth",
+				"kind": "note",
+				"text": "6 hours of air; you ignore the effects of depth down to 2,000 ft."
+			},
+			{
+				"id": "joints",
+				"kind": "note",
+				"text": "While worn, its joints' Strength 16 and Dexterity 8 replace your own scores."
+			},
+			{
+				"id": "thrusters",
+				"kind": "note",
+				"text": "Its thrusters give you an underwater Speed of 15 ft. in place of your own, and underwater it counts as 8 lbs. for encumbrance. Holds up to 30 lbs. of gear inside, none larger than Small."
+			},
+			{
+				"id": "sealed",
+				"kind": "note",
+				"text": "Sealed: while it's intact you're immune to the damage types its resistances mark \"all\". Losing vitality or wounds to a physical attack breaches it: it loses 1d8 minutes of air each round, and until re-sealed its DR counts for nothing against bang, contagion, electric or vacuum damage, and for half (round down) against anything else. Re-sealing: a full action and a Resolve (Wis) check against the damage dealt (Concentration, Flat-Footed, Gear Only, Grasp, Hands-On)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "7d4c9043f110f909",

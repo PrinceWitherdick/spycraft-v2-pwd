@@ -26,7 +26,24 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -6,
+				"when": {
+					"check": "search.perception",
+					"ask": true
+				},
+				"text": "Searching the target area through the photos"
+			},
+			{
+				"kind": "note",
+				"text": "You may make Search/Perception checks on an area of up to 4 square blocks as though you were there, with a −6 penalty."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a107aadaf0155c2d",

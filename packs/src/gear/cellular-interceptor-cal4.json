@@ -26,7 +26,14 @@
 		"sizeHands": "S/2h",
 		"battery": "10 hrs.",
 		"damageSave": "+7",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Works as an undetectable wireless tap, but takes 10 minutes to set up and catches a cell phone call only as it's placed."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",

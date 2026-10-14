@@ -26,7 +26,14 @@
 		"sizeHands": "M/2h",
 		"battery": "2 hrs.",
 		"damageSave": "+10",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Locking onto a computer in range takes a 1-minute Electronics check (DC 30, Concentration and Gear tags). EMP-hardened devices and vehicles are immune."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d53c55cd0d4cebd2",

@@ -26,7 +26,14 @@
 		"sizeHands": "T/1h",
 		"battery": "8 hrs.",
 		"damageSave": "+5",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Worn, they work hands-free as a standalone night vision, telescopic or thermal sight (p319, p321), whichever upgrades this pair has."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "96312be02fd0df26",

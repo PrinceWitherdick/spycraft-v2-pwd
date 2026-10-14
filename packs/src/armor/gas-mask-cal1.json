@@ -28,7 +28,20 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "contagion",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 4,
+				"when": {
+					"save": "fortitude",
+					"against": "contagion"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "c0ce4c006c47b3b3",

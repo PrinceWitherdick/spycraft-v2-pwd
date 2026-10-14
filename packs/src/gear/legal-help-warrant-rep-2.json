@@ -26,7 +26,24 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": "50/$2,500,000"
+		"reputation": "50/$2,500,000",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"skill": [
+						"analysis",
+						"investigation"
+					],
+					"ask": true
+				},
+				"text": "Full access: a check about the target, whose Lifestyle or Image Rating is below 10"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "4ec7ec2082fae555",

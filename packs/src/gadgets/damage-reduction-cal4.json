@@ -25,7 +25,24 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "drMelee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 4
+			},
+			{
+				"id": "drRanged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 4
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

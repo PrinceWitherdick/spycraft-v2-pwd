@@ -22,7 +22,14 @@
 		"kit": "First Aid Kit",
 		"grade": 3,
 		"size": "Large",
-		"portable": true
+		"portable": true,
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Its field surgical tools count as a Surgery Kit I."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e140a32165969b68",

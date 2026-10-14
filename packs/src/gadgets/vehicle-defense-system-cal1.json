@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "defense",
+				"kind": "note",
+				"text": "Vehicle defense system: outside a chase, each moving vehicle behind yours within 75 ft. makes a Maneuver check against the Crisis DC (Table 6.1) or crashes; in a chase, as the Prey with a Lead of 3 or less, each Predator does. 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

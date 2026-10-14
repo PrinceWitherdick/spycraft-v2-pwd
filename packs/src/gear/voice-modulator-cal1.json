@@ -26,7 +26,14 @@
 		"sizeHands": "N/1h",
 		"battery": "2 hrs.",
 		"damageSave": "+2",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "Unmasking your voice takes 3 clues from Analysis/Examine Media checks."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "96312be02fd0df26",

@@ -26,7 +26,14 @@
 		"sizeHands": "T/1h",
 		"battery": "1 use each",
 		"damageSave": "+2",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "note",
+				"text": "1 half action: heals 1d6 vitality the first time on a character in a scene and 1d4 after that. It doesn't heal wounds or stabilize."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9a28c0434b721020",

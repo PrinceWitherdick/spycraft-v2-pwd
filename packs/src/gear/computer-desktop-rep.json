@@ -26,7 +26,20 @@
 		"sizeHands": "L/2h",
 		"battery": "",
 		"damageSave": "+8",
-		"reputation": "15/$750,000"
+		"reputation": "15/$750,000",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 15,
+				"when": {
+					"ask": true
+				},
+				"text": "Making this check with the computer"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "73ee34b2f1f019dc",

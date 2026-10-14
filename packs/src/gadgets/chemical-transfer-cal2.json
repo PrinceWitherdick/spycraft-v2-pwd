@@ -25,7 +25,15 @@
 		"sizeHands": "—/1h",
 		"battery": "3 uses",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "transfer",
+				"kind": "note",
+				"text": "Chemical transfer: applies the loaded chemical sample to 1 character or surface; loading another takes 3 full actions. Samples are gained separately. 3 uses."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

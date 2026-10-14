@@ -30,7 +30,21 @@
 		"speed": "",
 		"noticeDc": "12",
 		"upgrades": 0,
-		"worn": false
+		"worn": false,
+		"rules": [
+			{
+				"id": "primaryPhase",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 1,
+				"when": {
+					"save": "fortitude",
+					"ask": true
+				},
+				"text": "Against a contagion's Primary Phase DC"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a69f63472a080b1e",

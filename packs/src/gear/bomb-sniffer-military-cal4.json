@@ -26,7 +26,25 @@
 		"sizeHands": "T/1h",
 		"battery": "12 hrs.",
 		"damageSave": "+5",
-		"reputation": ""
+		"reputation": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "cap",
+				"value": 10,
+				"when": {
+					"check": "search.perception",
+					"ask": true
+				},
+				"text": "Sweeping for explosives with the bomb sniffer"
+			},
+			{
+				"kind": "note",
+				"text": "Search/Perception checks to find explosives with it lose the Vision tag."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",
