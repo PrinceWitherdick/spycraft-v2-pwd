@@ -36,6 +36,11 @@
 		<label>{{localize "spycraft.vehicle.cargoAboard"}} <input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" autocomplete="off"></label>
 		<label data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}} <input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1"></label>
 		<label><input type="checkbox" name="system.moving" {{checked system.moving}}> {{localize "spycraft.vehicle.moving"}}</label>
+		{{#if countermeasures}}
+		<button type="button" data-action="countermeasures" data-tooltip="{{localize 'spycraft.vehicle.countermeasuresHint'}}" {{#if countermeasures.active}}disabled{{/if}}>
+			<i class="fa-solid fa-burst" inert></i> {{#if countermeasures.active}}{{localize "spycraft.vehicle.countermeasuresActive"}}{{else}}{{localize "spycraft.vehicle.countermeasures"}}{{/if}}
+		</button>
+		{{/if}}
 		<p class="spycraft-hint">{{localize "spycraft.vehicle.defenseHint"}}</p>
 	</section>
 

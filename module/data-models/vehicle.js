@@ -43,6 +43,8 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			}),
 			// Burning: a fuel hit then sets off what's left in the tank (p292).
 			onFire: new fields.BooleanField({ initial: false }),
+			// The round it launched chaff and flares, "<combat>:<round>" (p294, module/actions/vehicle-qualities.js).
+			countermeasures: textField(),
 			notes: htmlField()
 		};
 	}

@@ -1,6 +1,8 @@
 import { VEHICLE_TYPES } from "../config.js";
 import { t } from "../i18n.js";
+import { hasQuality } from "../rules/gear-codes.js";
 import { harmOf } from "../rules/vehicle-damage.js";
+import { launchCountermeasures, launchedThisRound } from "../actions/vehicle-qualities.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichNotes } from "./actor-sheets.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
@@ -22,7 +24,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		actions: {
 			clearDriver: VehicleSheet.#onClearDriver,
 			removeOccupant: VehicleSheet.#onRemoveOccupant,
-			repair: VehicleSheet.#onRepair
+			repair: VehicleSheet.#onRepair,
+			countermeasures: VehicleSheet.#onCountermeasures
 		}
 	};
 
@@ -58,6 +61,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				acceleration: system.acceleration ?? "—", turning: system.turning ?? "—",
 				cruise: system.cruise ?? "—", top: system.top ?? "—", fuel: system.fuelHours ?? "—"
 			}),
+			// Chaff and flares, launched for the round (p294).
+			countermeasures: hasQuality(system.qualityList, "CHF") ? { active: launchedThisRound(actor) } : null,
 			enrichedNotes: await enrichNotes(actor)
 		});
 	}
@@ -80,6 +85,11 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onClearDriver() {
 		await this.actor.update({ "system.driver": "" });
+	}
+
+	/** Launch chaff and flares (p294). */
+	static async #onCountermeasures() {
+		await launchCountermeasures(this.actor);
 	}
 
 	/** Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone. */

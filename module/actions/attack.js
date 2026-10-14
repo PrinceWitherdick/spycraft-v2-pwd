@@ -67,7 +67,7 @@ import {
 } from "../rules/combat.js";
 import { doublesDice } from "../rules/classes.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
-import { parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-codes.js";
+import { hasQuality, parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-codes.js";
 import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../rules/initiative.js";
 import { ALL_THUMBS_ERROR, COMMAND_ERROR, visionRangePenalty } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
@@ -96,7 +96,9 @@ import { ZONE_FLAG, feetTo, newZone, pickSquare, registerSuppression, squareOccu
 import { combatantOf, firstUntrainedUse } from "./initiative.js";
 import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-actions.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
-import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../rules/gear-rules.js";
+import { IMPRECISE_EFFECTS, gearEntryOf, heatAfter, overheatError, scopedPenalty } from "../rules/gear-rules.js";
+import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures, hostModifiers, warheadHit } from "../rules/vehicle-qualities.js";
+import { roundKey } from "./vehicle-qualities.js";
 import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
@@ -530,6 +532,17 @@ export function fireBasics(actor, weapon, qualities = weapon?.system.qualityList
  * @returns {import("../rules/character.js").CombatProfile}
  */
 export const combatOf = (actor) => actor?.system.combat ?? combatProfile();
+
+/**
+ * The attack modifiers a weapon takes from the vehicle it's installed in, such as a drone's −4 (p294).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {object[]} For an attack's rule modifiers.
+ */
+export function installedModifiers(actor, weapon) {
+	const host = weapon?.system.installedIn ? actor.items.get(weapon.system.installedIn) : null;
+	return host ? hostModifiers(gearEntryOf(host)) : [];
+}
 
 /**
  * A weapon's range increment and how many increments it reaches (p303,
@@ -1002,6 +1015,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const overheats = has("OVH") && Boolean(weapon);
 	const heatNow = { combat: game.combat?.started ? game.combat.id : "", round: game.combat?.started ? game.combat.round : 0, scene: epochs().scene };
 	const heatError = overheats ? overheatError(system.heat, heatNow, ammoRanges.error ?? system?.errorRange ?? null) : 0;
+	// Chaff and flares the target launched this round confuse thermal- and radar-guided missiles (p294).
+	const confused = target?.actor.type === "vehicle" && confusedByCountermeasures(guidance, target.actor.system.countermeasures, roundKey())
+		? COUNTERMEASURES_ERROR : 0;
+	attackRules.modifiers.push(...installedModifiers(actor, weapon));
 	const assembled = assembleAttack({
 		base: standing.combat.baseAttack,
 		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
@@ -1037,7 +1054,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving, and a
 			// commanded Disarm, widen it too (p448, p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
-				+ standing.npc.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error + heatError
+				+ standing.npc.errorIncrease + (command === "disarm" ? COMMAND_ERROR.disarm : 0) + attackRules.error + heatError + confused
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0),
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
@@ -1081,7 +1098,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const heavyArmor = vehicle ? qualityValue(actorTarget.system.qualityList ?? [], "HAR") ?? 0 : 0;
 		const cut = actorTarget ? anticipatedBy(actorTarget, actor).threatCut + defenseRules(actorTarget).threat : 0;
 		return {
-			threat: anticipatedThreat(Math.min(BASE_THREAT, assembled.threat + villain.threat), cut),
+			// Capital scale: unarmed attacks, melee weapons and firearms never score a critical hit against it (p294).
+			threat: vehicle && capitalScaleBlocks(actorTarget.system.qualityList, kind) ? NO_THREAT
+				: anticipatedThreat(Math.min(BASE_THREAT, assembled.threat + villain.threat), cut),
 			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null }) + heavyArmor + villain.criticalCost),
 			injuryCost: targetKind(actorTarget) === "special" ? campaign.criticalInjuryCost : 0
 		};
@@ -1208,6 +1227,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
 			notes: [
 				...new Set(ruleNotes(actorRules(actor).filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
+				// A guided missile at a vehicle with point defense clusters, which roll to destroy it (p296).
+				...(has("GUI") && target?.actor.type === "vehicle" && hasQuality(target.actor.system.qualityList, "PDC")
+					? [t("spycraft.vehicle.pointDefense", { name: target.actor.name, clusters: qualityValue(target.actor.system.qualityList, "PDC") ?? 1, ...POINT_DEFENSE })] : [])
 			],
 			fluid,
 			damageMessage: null
@@ -1427,6 +1449,8 @@ function damageFor(actor, {
 		ap: ammoAp(ap, effects),
 		against: drAgainst(kind, types),
 		blast: has("BLS"),
+		// A tactical weapon's HE or HEAT warhead, which reactive armor answers (p296).
+		warhead: warheadHit(weapon?.system.category ?? "unarmed", profile.kind ?? "standard", types),
 		// The area it fills on the map, if any (module/actions/area.js).
 		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula }),
 		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
@@ -1548,6 +1572,7 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		strength: damage.strength,
 		muscle: damage.muscle,
 		drMultiplier: damage.drMultiplier ?? 1,
+		warhead: Boolean(damage.warhead),
 		// A damage roll's boosts double by their own rules (Ferocious, Shoot First), not the attack check's (p65, p67, p71).
 		perDie: doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
 			|| (attack.improvised && doublesDice(attacker?.system.doubledDice, { damage: attack.kind })) ? 2 : 1,
@@ -1561,7 +1586,7 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 	// A follow-up is plain damage of its own, with none of the weapon's extras.
 	if (as) {
 		Object.assign(card, {
-			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1
+			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1, warhead: false
 		});
 	}
 	return postDamageCard(attacker, card, rolls);

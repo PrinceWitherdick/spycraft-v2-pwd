@@ -19,7 +19,7 @@ import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, tracksAmmo } from "./ammo.js";
 import {
-	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, inReach, sightedRange,
+	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, inReach, installedModifiers, sightedRange,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
@@ -110,6 +110,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 	};
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
+	attackRules.modifiers.push(...installedModifiers(actor, weapon));
 	const effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));

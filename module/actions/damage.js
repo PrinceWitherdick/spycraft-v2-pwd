@@ -15,7 +15,9 @@ import {
 	reduceDamage,
 	qualitySaveBonus
 } from "../rules/damage.js";
+import { hasQuality } from "../rules/gear-codes.js";
 import { planDazzle, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
+import { REACTIVE_ARMOR_DR, flammableFire } from "../rules/vehicle-qualities.js";
 import { CONSTRUCT_INTERNAL_DAMAGE, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { electricalFluid } from "../rules/initiative.js";
 import { damageAttribute } from "./attribute-damage.js";
@@ -252,13 +254,23 @@ async function damageItem(actor, hit) {
 	let criticalFailures = 0;
 	const lines = [];
 	const rolls = [];
+	// Reactive armor answers a tactical weapon's HE or HEAT warhead with 2d10 DR/— a hit (p296).
+	const reactive = vehicle && hit.warhead && hasQuality(system.qualityList, "RAR");
 	for (const [index, raw] of hit.amounts.entries()) {
-		const amount = shotAmount(raw, hit.half);
+		let amount = shotAmount(raw, hit.half);
+		if (reactive) {
+			const armor = await new Roll(REACTIVE_ARMOR_DR).evaluate();
+			rolls.push(armor);
+			lines.push(t("spycraft.vehicle.reactiveArmor", { dr: armor.total }));
+			amount = Math.max(0, amount - armor.total);
+		}
 		for (const type of types) {
-			const reduction = reduceDamage({ amount, type, ap: hit.ap, character: false });
+			// Flammable: fire damage doubled, and its save at −5 (p295).
+			const flammable = vehicle ? flammableFire(system.qualityList, type) : { scale: 1, save: 0 };
+			const reduction = reduceDamage({ amount: amount * flammable.scale, type, ap: hit.ap, character: false });
 			if (!reduction.amount) continue;
 			const dc = damageSaveDc(reduction.amount);
-			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+			const roll = await new Roll(`1d20 + ${bonus + flammable.save}`).evaluate();
 			rolls.push(roll);
 			const critical = index === 0 && (hit.criticalDice ?? 0) > 0;
 			const failed = itemFailedSaves({ dc, result: roll.total, blast: hit.blast, critical });

@@ -117,6 +117,8 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		calledShot: state.calledShot,
 		ignoreDr: state.ignoreDr,
 		drMultiplier: state.drMultiplier ?? 1,
+		// A tactical weapon's HE or HEAT warhead, which reactive armor answers (p296).
+		warhead: Boolean(state.warhead),
 		blast: state.blast,
 		qualities: state.qualities,
 		keen: state.keen,

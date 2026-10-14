@@ -18,6 +18,7 @@ import { GEAR_TYPES } from "../config.js";
 const RULE_PACKS = Object.freeze(["feats", "classes", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
+import { aboardVehicleRules } from "./vehicle-qualities.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -32,7 +33,11 @@ import { actorsInPlay, rederiveActors } from "./scene.js";
  * @param {Actor|null} actor
  * @returns {object[]}
  */
-export const actorRules = (actor) => actor?.system?.rules ?? [];
+export function actorRules(actor) {
+	const own = actor?.system?.rules ?? [];
+	const aboard = aboardVehicleRules(actor);
+	return aboard.length ? [...own, ...aboard] : own;
+}
 
 /**
  * The running Dramatic Conflict a character is on a side of, as its group's id
