@@ -17,7 +17,8 @@ import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classe
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
-import { EFFECT_KEYS, ruleProblems } from "../module/rules/feat-rules.js";
+import { EFFECTS, EFFECT_KEYS, ruleProblems } from "../module/rules/feat-rules.js";
+import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
@@ -205,7 +206,11 @@ describe("gear (p213–323)", () => {
 
 	it("keep exactly their model's fields", () => {
 		for (const { doc } of gearItems) {
-			expect(Object.keys(doc.system).sort(), `${doc.name} (${doc.type})`).toEqual([...GEAR_FIELDS[doc.type]].sort());
+			// Rules are written only for the entries that have them (module/rules/gear-rules.js), with their version.
+			const written = GEAR_RULE_FIELDS.filter((key) => key in doc.system);
+			expect(written.length === 0 || written.length === GEAR_RULE_FIELDS.length, `${doc.name}: rules and rulesVersion`).toBe(true);
+			const keys = Object.keys(doc.system).filter((key) => !GEAR_RULE_FIELDS.includes(key));
+			expect(keys.sort(), `${doc.name} (${doc.type})`).toEqual([...GEAR_FIELDS[doc.type]].sort());
 			expect(Object.keys(doc.system.pick).sort()).toEqual(["category", "source"]);
 		}
 	});
@@ -517,5 +522,41 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 			.map((file) => readFileSync(join("module", file), "utf8").replace(/export const EFFECTS = Object\.freeze\(\{[\s\S]*?\n\}\);/, ""))
 			.join("\n");
 		expect(EFFECT_KEYS.filter((key) => !new RegExp(`\\b${key}\\b`).test(code))).toEqual([]);
+	});
+});
+
+describe("gear as data (module/rules/gear-rules.js)", () => {
+	const GEAR_PACKS = ["weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"];
+	const withRules = GEAR_PACKS.flatMap((pack) => items(pack)).filter((doc) => doc.system.rules?.length);
+	const checkKeys = new Set(CHECKS.map((check) => `${check.skill}.${check.key}`));
+	const itemScoped = new Set(Object.entries(EFFECTS).filter(([, effect]) => effect.scope === "item").map(([key]) => key));
+	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
+	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);
+
+	it("hold only valid rules, naming checks the table has", () => {
+		const problems = withRules.flatMap((doc) => ruleDataProblems(doc.name, doc.system));
+		for (const doc of withRules) {
+			for (const rule of doc.system.rules) {
+				for (const entry of [rule.when?.check ?? []].flat()) {
+					if (String(entry).includes(".") && !checkKeys.has(entry)) problems.push(`${doc.name}: unknown check ${entry}`);
+				}
+				if (rule.key === "gainQualities") problems.push(...unlistedQualities(rule.value.join(", "), WEAPON_QUALITIES).map((code) => `${doc.name}: ${code}`));
+			}
+			if (!(doc.system.rulesVersion > 0)) problems.push(`${doc.name}: rulesVersion`);
+		}
+		expect(problems).toEqual([]);
+	});
+
+	it("bind rules to a weapon only on weapons and weapon upgrades", () => {
+		const weaponish = (doc) => doc.type === "weapon" || (doc.type === "upgrade" && doc.system.target === "weapon");
+		const misplaced = withRules.filter((doc) => !weaponish(doc))
+			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined || itemScoped.has(rule.key))).map((doc) => doc.name);
+		expect(misplaced).toEqual([]);
+	});
+
+	it("cover every weapon upgrade of Table 4.60 (p317–321)", () => {
+		const missing = items("upgrades").filter((doc) => doc.type === "upgrade" && ["Firearm Upgrades", "Melee and Hurled Weapon Upgrades"].includes(doc.system.group))
+			.filter((doc) => !BY_AMMO.has(doc.name) && !doc.system.rules?.length).map((doc) => doc.name);
+		expect(missing).toEqual([]);
 	});
 });

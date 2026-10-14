@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Custom handle: +1 gear bonus to resist a Disarm of it, Initiative Count +2 the first time you ready it each combat; anyone else takes −1 with it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

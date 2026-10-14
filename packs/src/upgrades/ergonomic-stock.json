@@ -52,7 +52,32 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 1,
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -3
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Ergonomic stock: fitted to one character; anyone else takes a −1 gear penalty with it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

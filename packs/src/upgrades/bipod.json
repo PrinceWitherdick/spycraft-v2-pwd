@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

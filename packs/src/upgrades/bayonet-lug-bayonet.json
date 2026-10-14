@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": -1,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"text": "Bayonet fixed"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

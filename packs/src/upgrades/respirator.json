@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "inhaled",
+				"kind": "modifier",
+				"roll": "save",
+				"value": 2,
+				"when": {
+					"save": "fortitude",
+					"ask": true
+				},
+				"text": "Against an inhaled contagion"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

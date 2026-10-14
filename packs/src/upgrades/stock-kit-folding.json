@@ -52,7 +52,22 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"CLS"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

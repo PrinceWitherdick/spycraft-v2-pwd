@@ -52,7 +52,28 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Custom grip: Initiative Count +2 the first time you ready it each combat; anyone else takes a −2 gear penalty with it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

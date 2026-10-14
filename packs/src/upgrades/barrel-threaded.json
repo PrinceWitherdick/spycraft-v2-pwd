@@ -52,7 +52,24 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "loseQualities",
+				"value": [
+					"INS"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"TBR"
+				]
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

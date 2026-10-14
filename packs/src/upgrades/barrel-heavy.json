@@ -52,7 +52,27 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "loseQualities",
+				"value": [
+					"INS"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "incrementScale",
+				"value": 1.1
+			},
+			{
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

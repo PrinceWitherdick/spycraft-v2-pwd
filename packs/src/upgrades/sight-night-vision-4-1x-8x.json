@@ -52,7 +52,30 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2,
+					4
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

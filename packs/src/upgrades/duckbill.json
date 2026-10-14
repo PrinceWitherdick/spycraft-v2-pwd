@@ -52,7 +52,38 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "loseQualities",
+				"value": [
+					"INS"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "noDodge",
+				"value": true,
+				"when": {
+					"item": true,
+					"ammo": [
+						"shot",
+						"flechette",
+						"rockSalt"
+					]
+				}
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Duckbill: any round but shot, flechette or rock salt fails, destroys the duckbill and makes the gun save against its maximum damage."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

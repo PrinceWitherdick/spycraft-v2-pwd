@@ -52,7 +52,23 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "addFireModes",
+				"value": [
+					"B",
+					"F"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "errorChange",
+				"value": 2
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

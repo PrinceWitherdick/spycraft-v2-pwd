@@ -52,7 +52,38 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "addFireModes",
+				"value": [
+					"B",
+					"F"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "errorChange",
+				"value": 3
+			},
+			{
+				"kind": "effect",
+				"key": "loseQualities",
+				"value": [
+					"DEP"
+				]
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Full auto adjustment: illegal; if the police learn of it, the GC's Wanted event costs 1 action die less."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

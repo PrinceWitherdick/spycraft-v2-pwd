@@ -52,7 +52,24 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					4,
+					6,
+					8,
+					10
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

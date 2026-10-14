@@ -52,7 +52,30 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "loseQualities",
+				"value": [
+					"INS"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "incrementAdd",
+				"value": 5
+			},
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Extended barrel: Notice and Search DCs to spot the weapon −2."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

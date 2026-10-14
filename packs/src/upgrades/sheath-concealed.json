@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Concealed sheath: readying from it takes 1 half action and costs 2 Initiative Count; Notice and Search DCs to find it +2."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

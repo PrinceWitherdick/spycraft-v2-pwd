@@ -52,7 +52,15 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "hookStep",
+				"value": "1 + min(1, floor(@caliber / 3))"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

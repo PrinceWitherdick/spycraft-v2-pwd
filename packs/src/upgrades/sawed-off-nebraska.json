@@ -52,7 +52,32 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "recoilScale",
+				"value": 2
+			},
+			{
+				"kind": "effect",
+				"key": "incrementSet",
+				"value": 5
+			},
+			{
+				"kind": "effect",
+				"key": "sizeSet",
+				"value": [
+					"D"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "inaccurateStep",
+				"value": 6
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

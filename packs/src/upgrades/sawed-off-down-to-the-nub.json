@@ -52,7 +52,32 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "incrementScale",
+				"value": 0.5
+			},
+			{
+				"kind": "effect",
+				"key": "incrementMin",
+				"value": 15
+			},
+			{
+				"kind": "effect",
+				"key": "sizeSet",
+				"value": [
+					"T"
+				]
+			},
+			{
+				"kind": "effect",
+				"key": "inaccurateStep",
+				"value": 3
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

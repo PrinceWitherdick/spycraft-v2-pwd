@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Concealment case: readying the weapon from it takes 1 full action; inspecting the case finds it only on a critical success."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

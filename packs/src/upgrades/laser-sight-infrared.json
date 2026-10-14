@@ -52,7 +52,20 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"item": true,
+					"within": 50
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

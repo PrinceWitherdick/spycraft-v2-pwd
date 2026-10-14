@@ -52,7 +52,20 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "damageTypes",
+				"value": [
+					"subdual"
+				],
+				"when": {
+					"item": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

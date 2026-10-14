@@ -52,7 +52,15 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "head",
+				"kind": "note",
+				"text": "Its DR counts only against attacks aimed at your eyes or head."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

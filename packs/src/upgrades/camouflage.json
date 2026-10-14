@@ -52,7 +52,24 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "camouflage",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 2,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"sneak.hide"
+					],
+					"ask": true
+				},
+				"text": "In the terrain the camouflage pattern matches"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

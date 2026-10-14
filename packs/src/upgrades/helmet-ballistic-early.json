@@ -52,7 +52,19 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "calledShot",
+				"kind": "modifier",
+				"roll": "defense",
+				"value": 1,
+				"when": {
+					"trick": "calledShot"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

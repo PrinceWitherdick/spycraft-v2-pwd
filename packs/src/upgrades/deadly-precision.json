@@ -52,7 +52,23 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"kind": "effect",
+				"key": "critCost",
+				"value": -1,
+				"when": {
+					"item": true
+				},
+				"uses": {
+					"per": "combat",
+					"max": "1 + min(1, floor(@caliber / 3))"
+				},
+				"text": "Deadly Precision: a threat costs 1 action die less"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",
