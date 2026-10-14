@@ -163,3 +163,17 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
 That's more than 1,000 rows. They need a table parser, not hand entry (see `docs/extraction.md`).
 
 **PI caution:** generic real-world items and models are fine. Named setting gadgets are not.
+
+## Gear rules in play (M28)
+
+What gear does beyond its columns is written as rules on each entry (`docs/design/architecture.md`, "Gear rules
+as data"). These are how the system reads the book:
+- **Overheat (p304):** "left unused for 10 minutes" is read as a new scene, or 100 rounds of the same combat.
+- **Precision Upgrade and Reworked Action (p319–320)** apply once for each one installed, in turn.
+- **Rugged** takes away fragile, or adds rugged, but never both.
+- **Telescopic sights (p321)** ignore the listed increments' share of the range penalty on an aimed shot. A night
+  vision or thermal sight with magnification works as the same sight. A day/night sight does too.
+- **The crew's qualities:** the system can't tell crew from passengers, so a vehicle's ejection seats and hot are
+  offered to everyone aboard as a box in the roll dialog, which a passenger leaves off (p294–295).
+- **Not applied:** weight changes from upgrades, the "anyone else using it" penalties of fitted grips and stocks,
+  and an activated mechanism's on/off state. They're reminders.

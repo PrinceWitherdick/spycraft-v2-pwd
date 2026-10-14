@@ -99,12 +99,14 @@ Level per serial.
 - In dramatic scenes, GC dice explode on both 1 and the maximum.
 
 **Uses:**
-- Boost an NPC's roll or Defense.
-- Boost a DC (1 d12 per check).
+- Boost an NPC's roll or Defense. Defense works as an agent's does: +2 for as many rounds as the die
+  rolls, one die at a time (p64).
+- Boost a DC (1 d12 per check), before the check is made.
 - Activate an NPC's threat, or an error by an NPC's opponent.
 - Heal an NPC.
 - Promote a standard NPC (2 dice).
-- Save a special NPC from death or capture (4 dice).
+- Save a special NPC from death or capture (4 dice). It escapes, its XP counts as if defeated, and it
+  can't return that mission.
 - Add a campaign quality.
 - Make a scene dramatic (4 dice).
 - Trigger events (1–4 dice).

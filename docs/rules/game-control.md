@@ -17,10 +17,17 @@ PDF pages:
 by ±2.
 
 **Mission structure:** an **Intel Phase**, then 2 or more **scenes**, each standard or dramatic.
-Dramatic scenes change the math:
+Dramatic scenes change the math (p426):
 - GC dice explode on both 1 and the maximum.
-- NPC Initiative doubles.
-- …and more.
+- Each opponent's starting or current Initiative doubles, to at most 50, and the GC may spend dice
+  to raise an opponent's Initiative Count at any time.
+- After an attack hits an NPC, the GC may spend dice to raise its Defense against that attack by
+  their roll, which may make it a miss.
+- The GC may put up to 3 dice on a DC, not 1.
+- Anyone who dies in one can't return, even with revolving door, so no special NPC cheats fate
+  from death there.
+- A dramatic scene scripted ahead is a complication that adds XP (p435). Prompting one in play costs
+  4 GC dice and adds none (p400).
 
 **Mission design, in five steps:**
 1. **Plot.**
@@ -105,6 +112,8 @@ designation, but give them generic names if they're ever shipped.
   shift from an ability each mission.
 - Villains are immune. PCs and villains have no disposition; shifting one gives the shifter ±2 or
   ±4 with Intimacy and Fondness checks against them until the scene ends (p460).
+- In the system, the social checks shift dispositions themselves (M27). Persuasion recruits against the
+  Combat DC once a combat for each side (p460).
 - Contacts and snitches build on this system: Table 7.15 caps what a snitch knows by the check's
   margin and their Competence (grade III for anyone but a villain).
 

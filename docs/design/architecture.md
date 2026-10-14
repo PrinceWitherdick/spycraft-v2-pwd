@@ -244,7 +244,7 @@ through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather 
   settings. GCs use the Action Dice panel on the Token controls to:
   - start a session;
   - set the Threat Level (blank means the team's default, p425);
-  - mark a scene dramatic;
+  - mark a scene dramatic, scripted or prompted for 4 dice (module/actions/dramatic.js);
   - record hints and Caliber rises;
   - award dice;
   - roll a GC die of any size.
@@ -252,6 +252,21 @@ through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather 
   average Career Level (p63).
 - **Dramatic GC dice** explode on a 1 as well as the maximum (p426). The system registers its own
   `xe` Die modifier for this in `module/dice.js`. Foundry's `x` only takes one target.
+- **Dramatic scenes** (p426, `module/actions/dramatic.js`): turning one on doubles the counts of
+  the opponents already in combats, and `initiativeCount` doubles the ones rolled after, to at most
+  50 (`dramaticInitiative`). An opponent is a hostile combatant no player owns. The GC's Fluid
+  Initiative window raises an opponent's count by a GC die. A `dead` status gained in the scene sets
+  the actor's `diedDramatic` flag, which stops revolving door and cheating fate. Ending the scene
+  ends it.
+- **The GC's dice on a card** (p399, p426): a `dcBoost` change adds a GC die to `dc` and records it
+  in `dcBoosts`. On a player character's skill check it's a d12, 1 per DC (3 in a dramatic scene),
+  allowed before the roller boosts or activates anything. On an attack that hit an NPC in a
+  dramatic scene it's the NPC's die, as many as the GC likes, until the attack misses or its damage
+  is rolled. A DC the GC sets later keeps the boosts.
+- **Healing and Defense with dice** (p64, p335, p399): the agent and NPC sheets' header menus heal
+  with dice outside combat (an NPC from the GC's pool; a standard NPC loses damage this scene) and
+  boost Defense, which gives the `defenseBoost` status (+2 Defense for the die's roll in rounds, one
+  at a time).
 - **Doubled dice:** a card with `perDie: 2` rolls 2 dice for each boost (p65). `deriveAgent` reads
   the core abilities the agent has (`doubledDice`, `module/rules/classes.js`): *accurate* doubles
   attack checks, *dexterous*, *sympathetic* and *astute* skill checks by key attribute, and
@@ -857,16 +872,19 @@ the harm for editing and a Repair button.
 **Natural healing** (p335, p341–342, `module/rules/healing.js`, `module/actions/rest.js`). The
 Rest entry in an agent sheet's header menu (beside Heal vitality and Heal wounds, which spend
 action dice) and the Rest button on a special NPC's Combat tab let time pass outside combat: the
-minutes, hours or days, whether the character rested (light activity only), whether a
-Medicine/Treatment check doubled today's rate (p143), and for an agent whether they indulged an
-Interest (stress ×2 for an hour or more, p55). Resting brings back 1 vitality per Career Level
+minutes, hours or days, whether the character rested (light activity only), whether they slept
+an hour or more, and for an agent whether they indulged an Interest (stress ×2 for an hour or
+more, p55). A Treatment check applied today sets the first day's rate (×2, ×3, ×5, or none after an
+error, p145, read from the patient's `medicine` flag); without one, a box stands for a check made by
+hand (×2). Subdual a Speed Push, Power Lifting or Forced March cost stays until a rest with an hour's
+sleep (p116–119). Resting brings back 1 vitality per Career Level
 (an NPC's is the Threat Level) each whole hour and 1 wound each whole day. Stress and subdual wear
 off whether or not the character rests, a point at a time at the rate of the Table 5.8 or 5.9 row
 they stand at then. The fast healing quality doubles it all (p449). The GC may move the game clock
 on by the same time. A card reports what healed.
 
-**The GC's panel** adds End scene (standard NPCs lose their damage, scene-long injuries heal) and
-Deal damage (a hand-rolled damage card for falls, fires and blasts).
+**The GC's panel** adds End scene (standard NPCs lose their damage, scene-long injuries heal),
+Deal damage (a hand-rolled damage card for fires and blasts) and Fall (see below).
 
 **Readings of the book to know about:**
 - A hit that takes vitality below 0 carries the rest over into wounds. The book only says damage
@@ -1099,6 +1117,186 @@ by bonus. The GC always sees everything. Targets the user can't see are left out
   side's check carries the maneuver as its action, which feats' conditions read. A Feint can't succeed twice on one
   target a round. Disarm stays a note: it's an opposed attack check, not a skill contest.
 
+## What skill checks do (M26)
+
+Some checks change the body or a patient once they settle. Two hooks carry this, so `check.js` and the
+check card import none of the features:
+- **Situations** (`registerCheckSituation` in `module/actions/check.js`, by "skill.check"). After the
+  roll dialog, a check's situation reads the patient (the targeted character, or the roller), the
+  restraint or the load. It returns the DC, used only when none was typed and the GC's request names
+  none, plus error range, a line for the card and more card state. It may ask what's being treated
+  (`chooseOption`), or call the roll off with a warning. A group helper's or a conflict's roll skips it.
+- **Results** (`module/actions/check-results.js`). The situation puts an `apply` part on the card
+  (`{kind, by, patient, …}`). Once the check settles (at once for Bind, which has no DC), the card's Apply
+  button runs the kind's handler with the tier (`resultTier`: critical success, threat, success, failure,
+  error, critical failure, p98). It's the GC's to press. For `by: "owner"` kinds (R&R, Escape, the
+  boosts), the roller may press it too, once the GC can no longer activate an error (p64). Pressing marks
+  the card first (`applyResult`), so it can't apply twice.
+
+Rules in `module/rules/medicine.js`, `athletics.js`, `falling.js` and `concentration.js`; glue in
+`module/actions/medicine.js`, `body-checks.js`, `falling.js` and `concentration.js`.
+
+**Medicine and R&R** (p143–145, p151). The patient's `medicine` flag records what limits them: First
+Aid's scene, Surgery's subjects this mission, Therapy's retries this scene by healer, Treatment's last try
+per subject, and the day's Treatment rate. The active GC writes it as each card posts.
+- **First Aid:** the DC is 15 + damage, or + half the vitality lost (at most 30), +10 once wounds are lost,
+  and +2 error range in combat. It's refused for a dying patient, or one treated this scene unless
+  they're bleeding: then it may only stop the bleeding (DC 20, as before). It heals 1d4+1 subdual,
+  1d4+1 wounds and the patient's Career Level in vitality, or halves a standard character's scene damage.
+- **Stabilize:** a dying special character (DC 15), or a running poison (5 + its DC now).
+- **Surgery:** an attribute's temporary or permanent damage (10 + 5 per point), or a critical injury (its
+  Table of Ouch DC). Any Surgery leaves the patient sickened for 1d4+1 days, less a day per 5 over the
+  DC, as a status timed in rounds.
+- **Therapy and R&R:** Table 2.34's DC and error range. Therapy treats another character's stress, or one
+  of four conditioning episodes (reported only, since they aren't tracked).
+- **Treatment:** an injured special character (DC 15), or a running disease (its DC now).
+- **Holding a contagion back** (`treatContagion` in `module/actions/hazards.js`): a contagion's running record
+  gains `dcShift` (what checks took off its DC, which `contagionSave` adds), `staved` (checks that held
+  it, at most 10 for a poison and 5 for a disease) and `barred` (after a critical failure, which also
+  exposes the healer). Holding it pushes its `due` time back. An error runs it out at once.
+
+**Bind and Escape** (p115–116). Bind asks what's tied (blindfold, gag, hands, hands and feet) and gives
+those statuses. The target's `binding` flag keeps the Escape DC (result + 10), an expert knot's +2 error
+range, and whether the knots are loose (an error: they only look tied). The report goes to the GC only,
+since Bind is secret. Escape rolls against the knots, or against a net, zip ties or handcuffs (Table
+2.20). The escaper's `escape` flag keeps each restraint's error growth and those a critical failure
+barred, for the scene. The card notes how long the escape takes. Taking the statuses off by hand forgets the knots.
+
+**Boosts** (p116–119). Speed Push, Power Lifting and Forced March are DC 20, and a Forced March adds Table
+2.21's load. Applying a success asks how many picks past the DC go to the boost (the rest go to time). The
+actor's `exertion` flag keeps each boost: its kind, amount, periods, dice, die, start and periods paid.
+The data models add the boosts in force to Speed and to the Strength that sets carrying capacity
+(`exertionBonuses`), reading world time. As the clock moves, the active GC's client charges each ended
+period's subdual and drops ended boosts. A new check replaces the boost in force, after paying what it
+owes. The subdual goes into `exertionSubdual` too, which rest won't heal without sleep. A Forced
+March's card gives Table 2.22's overland rate. A Jump card (DC 10) lists each kind of jump's distance at the
+jumper's Speed, from Table 2.11.
+
+**Falls** (p108–109, p338). The GC's Fall (the Action Dice panel, with tokens selected, or the Fall button
+on a Climb failed by 5 or more or critically, or a Balance critical failure) asks for the distance, solid
+ground or water, a soft landing, a dive and the water's depth. It posts a fall card (`fall` flag). Each
+faller's owner rolls Acrobatics/Falling from it (DC 20, or a dive's), linked back by `fall` in the check's
+state. The GC's Land then rolls 1d6 per 10 ft. (at most 20), cut by the check, and deals it as `falling`
+damage with armor-piercing 1 per 10 ft. Into water it's subdual (the hit's `asSubdual`, so falling
+resistance and wire fu still count). Then 2 stress per die from 30 ft. onto something solid, and
+sprawled without a successful check. A successful dive into deep enough water deals nothing.
+
+**Concentration** (p103, p149). A check card with the Concentration tag, posted in a fight that has
+started, gives its roller the `concentrating` status. It implies flat-footed and lasts the check's time
+(a minute is 10 rounds; longer or varying times last until the fight ends). A single action gives none.
+A new such check replaces the old. `onDamaged` in `module/actions/damage.js` reports the vitality and wounds
+each hit takes. Losing 5 vitality or any wounds posts a card for the owner to roll Resolve/Concentration,
+whose situation sets the DC: 10, +5 per consecutive round interrupted before, +1 per point of damage in
+the last minute, and the worst Table 2.37 condition held. The status's flags keep the hits, the
+interruptions and what a threat (only the latest hit counts) or critical success (no more interruptions)
+earned. An error adds 2 error range until a success or the scene's end (`concentrationError`). The GC
+applies the result: failure ends the status.
+
+**Readings of the book to know about:**
+- First Aid's critical success names bigger wounds and vitality; the success's 1d4+1 subdual still comes
+  back with them.
+- A critical success or critical failure replaces a threat's or error's effects (p98), so Surgery's
+  recovery time is halved only on a plain threat and doubled only on a plain error.
+- R&R reads the error range from Table 2.34 as Therapy does, since both name the table.
+- A First Aid patient already treated this scene may still be helped to stop bleeding (p342), with no healing.
+- Table 2.37's combat conditions don't stack: only the worst one held counts. The motion, weather and
+  distraction rows are the GC's to add on the card.
+- Concentration counts the damage taken since the work began, within the last minute, not damage from
+  before it began.
+- A Falling check's error makes every Fortitude save the fall calls for 2 harder (the hit's `saveDcBonus`),
+  not just the critical injury's.
+
+## What social checks do (M27)
+
+Social checks use M26's two hooks (`registerCheckSituation`, `registerResult`). The rules are in
+`module/rules/social.js`, and the glue is in `module/actions/social.js` and `module/actions/morale.js`.
+
+**Social checks** (p121–141): Deception, Influence, Performance, Persuasion, Coercion, Domination, Harassment, Slander
+and both Bribe checks (`SOCIAL_CHECKS`).
+- *Rolling:* the situation needs a targeted character; aimed at no one, a check rolls as before. It asks what the
+  book's tables need, through `askFields` in `module/actions/check.js`:
+  - Table 2.26's benefit, risk and nature for a Deception;
+  - quick or slow for Influence, Performance and Domination;
+  - Table 2.31's request, duration and number of targets for Persuasion (with Size for Coercion);
+  - the second target for Slander;
+  - the original DC and the offer for a Bribe.
+  The roller's side of the table comes back as the situation's `modifier` (unnamed) and error range. The target's
+  side is kept as the card's `oppose` part, with the check that opposes it (`OPPOSED_BY`).
+- *Opposing:* while the card has no DC, the GC's "Roll …" button (`registerCardControls`) rolls the target's
+  opposing check with those modifiers. It sets the card's DC to that result, plus 1 when the target's bonus is the
+  higher, since ties go to the higher bonus (p91).
+- *Applying:* `socialEffect` gives the tier's shifts, the action-dice options in their place (the GC picks from a
+  dialog, and the roller or the GC pays), the error range left against the same target, a bar, and notes. Shifts
+  move the NPC's disposition toward the roller (Slander: toward the second target), within the kind's limits
+  (`SHIFT_LIMITS`) and the mission's 2 grades.
+  - A shift lasting the scene or mission goes into the entry's `scene` or `temporary`, as before.
+  - One that ends sooner, or Domination's that leaves it worse, is a `hold` on the disposition entry:
+    `{check, steps, lasts, endsOn, after}`. A later check of the kind ends the holds whose `endsOn` its outcome
+    matches. The scene's end and a new mission release the rest (`releaseHolds`): each hold's steps are undone,
+    then `after` is set from where the check found it.
+  - A player character or villain takes a personal shift step instead (p460).
+- *Records:* the roller's `social` flag, by target uuid, keeps:
+  - this mission's failures by kind (Retry: +2 error range each, `RETRY_ERROR`);
+  - the error range a threat or error left, for the scene;
+  - bars (`{until, epoch}`), where Coercion's stonewall bars every social check but a bribe;
+  - the bribe multiplier.
+  The target's `socialTarget` flag keeps Slander barred for the mission, the once-a-mission lasting Coercion, and
+  Harassment's stress with the time of the last check. `heldStress` keeps rest (`passTimeFor`) and Therapy/R&R
+  from healing that stress for 3 days.
+- *Bribes:* the minimum (`bribeMinimum`) uses the multiplier. An offer under it refuses the roll. `bribeDc` cuts
+  5 per further minimum. An honorable target's failure costs a grade until the mission ends or a bribe succeeds,
+  or for good on a critical failure.
+- *Recruiting* (p460): with a combat started on the scene, Persuasion may aim to bring an NPC in, against Table
+  7.14's Combat DC toward the roller. The combat's `recruits` flag records each side's try (the token disposition)
+  and who joined. Success sets the NPC's token to the roller's side and adds it to the tracker.
+
+**Crowds** (Table 2.7, p103–104): a standard NPC's `crowd` (Build tab) is how many people it stands for. At 10 or
+more, `deriveNpc` sets every skill's ranks to the crowd's bonus (trained, focus or not) and gives `crowdRow`. The
+crowd's error range modifier joins checks it makes (`qualityChoices`) and Crowd-tagged checks aimed at it
+(`rollSkillCheck`). A bribe uses its minimum, and a Rally its bonus.
+
+**Morale** (Table 2.38, p149–150): `moraleSetup` adds three things for the DC and error range:
+- the trigger event;
+- the most recent effect this scene, from the actor's `morale` flag;
+- an NPC's disposition toward its leader, chosen in the dialog (NPC-to-NPC dispositions are M32's).
+
+The check reaches it in three ways: the sheet's Resolve/Morale (the situation), the GC Toolkit's Morale button for
+selected tokens (`moraleSelected`, one check each or one applied to all), and a Triumph's witnesses
+(`rollMorale`, DC 40).
+
+Applying a failure picks the effect by the shortfall (`moraleEffect`):
+- Reservation is 1d6 stress.
+- Extraction, retreat, rout and surrender are statuses (notConditions) that `deleteCombat` takes away. Rout and
+  surrender block attacks (`attackLimits`), and surrender is immobile.
+- The roller may pay the effect's action dice to take its stress instead, except on a critical failure, which
+  brings both.
+
+A success clears the effect. A threat narrows the error range, an error widens it, and a critical success makes
+the character unflappable for the scene.
+
+**Rally** (Table 2.49, p171): the roller must be free of morale effects. The targets are the user's targets under
+an effect. Each target's DC is 10 + its Morale bonus (`previewCheck`; a crowd's is Table 2.7's) + its effect's.
+The card shows the lowest. Applying compares the result with each target's DC (`rallyEffect`):
+- a bonus Morale check (`rollMorale` with the last DC less the cut, `cap` so it can't make things worse);
+- shrugging the effect off;
+- a worse effect (a withdrawal becomes a retreat);
+- 2 more error range for the targets' Morale checks.
+
+**Readings of the book to know about:**
+- Table 2.38's and Table 2.49's "withdrawal" is the two mildest effects, reservation and extraction. Rally's
+  critical failure turns either into a retreat, as its example does.
+- Bribe failures' multipliers don't compound: the largest earned stands until a bribe succeeds.
+- Coercion's critical success costs 2 grades for good in place of the usual grade for the scene.
+- A Rally's bonus Morale check starts from the DC of the check that brought the effect.
+- Harassment's and Slander's Resist Manipulate is the Sense Motive check of Table 2.9, though Harassment's text
+  says Resolve.
+- Persuasion's and Coercion's critical failure bars the target for the scene when Table 2.31's modifier is −6 or
+  less, and for the mission otherwise, as printed.
+
+**Left to the GC:** whether Harassment's triggering condition still holds; the time a request takes (the card
+says it, rolled by the GC); money spent on a bribe; Morale's trigger events, which are picked in the dialog rather
+than read from the map; and the actions persuaded or coerced.
+
 ## NPCs (M6)
 
 **Rules** (pure, in `module/rules/`):
@@ -1196,6 +1394,9 @@ abilities cost the level the class tables give, and anything not understood is r
   - Swarm counts the squares around the target filled by tokens of the same animal, which the GC
     may correct, and posts an automatic hit for ×1 to ×4 of one Standard Attack's damage.
   - Rage (feral) makes it enraged once per combat. Promote (GC) spends 2 GC dice for the mission.
+    Cheat fate (GC, special NPCs) spends 4 for one to escape death or capture: its tokens hide, its
+    combatants are defeated, the ledger counts it defeated, and the `cheatedFate` flag keeps it
+    from returning until the next mission (p400).
     Spend Reputation records the cost, the XP and the exposure it counts as.
   - Toggles for the alternate form (grade I everywhere, no other qualities, the real XP), the
     camouflage terrain and clumsy's move; a construct's failed saves; an animal's trainer and rider;
@@ -1832,6 +2033,93 @@ ability carries data and the pack tests check them all. What M20 added:
   class's written abilities from the compendium when the world is ready, and `npcAbilities` turns the qualities
   into rule sources at the stage they name, with the NPC's Threat Level as the class level. NPCs prepared
   before the compendium was read are worked out again.
+
+## Gear rules as data (M28)
+
+**What an entry holds.** Every gear item (`GearItemModel`) carries `rules`, in the feats' vocabulary, and a
+`rulesVersion`. The packs write them only for entries that do something the columns don't; the parse keeps them
+(`GEAR_RULE_FIELDS`, `scripts/parse.js`), and `syncRules` brings owned copies up to the compendium's, as it does
+feats'.
+
+**Rule sources** (`module/rules/gear-rules.js`, pure):
+- `gearEntryOf` reads an owned item; `heldGear` turns the gear in use into rule sources (`gear:<id>`) beside the
+  feats in `deriveAgent` and `deriveNpc`. In use (`gearInUse`): carried, worn (armor and Table 4.14's helmets and
+  shields), or installed in an item in use; never broken or destroyed (p226). An upgrade does nothing until it's
+  installed.
+- `when: {item: true}` is bound to the weapon: the item's own id, or the weapon an upgrade is installed in. The
+  `item` condition reads the attack's weapon (`weaponDescriptor` now carries the owned weapon's id). `@caliber`
+  is that weapon's Caliber (Deadly Precision's uses, Prongs, Razor Sharp).
+- `qualityRules` makes rules of the weapon qualities that change rolls (p303–304):
+  - discreet and bulky on Stash Item;
+  - guard on Defense against melee, with the 2 best counting;
+  - tripping on Trip, and hook on Disarm;
+  - ornamented on Impress;
+  - an extended collapsible stock's Recoil, asked;
+  - reminders for sure grip, composite, an integral suppressor and safe action.
+- New conditions: `item`, `ammo` (the round's kind), `within` (feet) and `increments` (range increments), which the
+  attack and its estimate put in their context from the round's range.
+
+**Upgrades change their weapon** (`upgradedWeapon`, Table 4.60, p317–321). Rules in the "item" scope aren't the
+character's. `WeaponModel.prepareDerivedData` reads its installed upgrades (`installedUpgrades`) and its own rules,
+and derives from the printed columns:
+- `qualityList`: the printed qualities, with these changes:
+  - qualities gained (an opposite cancels both) and lost;
+  - keen, hook (at most +4) and inaccurate stepped;
+  - Precision Upgrade, Reworked Action and Rugged applied for each one installed.
+- `recoilValue`.
+- `errorRange` (at least 1).
+- `rangeIncrement`, which `weaponRange` and areas read.
+- `sizeCategory`.
+- `fireModes`: added unless fixed; a gatling's are Full Auto only.
+- `locations`: extra rail and optics, with at most 3 rail and underbarrel locations.
+- `speedloader`.
+- `save`: rugged and fragile change it (`qualitySaveBonus`).
+The printed `qualities` stay; the sheet shows "With its upgrades" when they differ. Weight changes (heavy barrel,
+synthetic stock, sawed-off) aren't applied: a derived weight would compound on each preparation.
+
+**In attacks:**
+- `recoilCut` takes Recoil off.
+- A telescopic sight's `ignoredIncrements` take those increments off an aimed shot's range penalty
+  (`scopedPenalty`).
+- A duckbill's `noDodge` takes away the target's dodge bonus.
+- Imprecise drops feats' `coverStep` and their into- and out-of-melee waivers.
+- Overheat keeps `heat` on the weapon (`heatAfter`): Full Auto in rounds running adds 1 error range per round
+  beyond the first (at most 1–10). The weapon cools after 100 rounds unused in the combat, or a new scene
+  (`cooled`).
+- Attack-scoped notes, the feats' among them, go on the attack card.
+- Reload takes its half action, or slow loading's count, in combat. A one-shot weapon can't be reloaded, and a
+  speedloader fills a revolver.
+- Fragile costs the weapon's Damage saves 2.
+
+**Vehicle qualities** (`module/rules/vehicle-qualities.js`, `module/actions/vehicle-qualities.js`, p294–297):
+- **Chaff and flares:** a button on the vehicle sheet, a half action of the driver's, stamps
+  `countermeasures` with the round. Until the round ends, thermal- and radar-guided missiles at the vehicle take
+  2 more error range.
+- **Reactive armor:** takes 2d10 DR/— off each hit from a tactical weapon's HE or HEAT warhead (`warheadHit`,
+  the damage card's `warhead`).
+- **Flammable:** doubles fire damage, and the save against it takes −5.
+- **Capital scale:** no critical hits from unarmed attacks, melee weapons or firearms.
+- **Drone:** −4 to its weapons' attacks (a weapon installed in a vehicle item).
+- **Point defense:** a reminder on a guided missile's card.
+- **The people aboard:** `actorRules` adds the vehicle's `aboardRules`:
+  - the driver gets camouflage's +2 (asked);
+  - anyone aboard gets the ejection seat's +6 Reflex (asked), hot's Impress bonus (asked) and luxury's +2 Impress.
+  This system can't tell crew from passengers, so the crew's qualities are offered to everyone aboard, and the
+  dialog's box lets a passenger leave them off.
+
+**What the packs hold.** Every weapon upgrade of Table 4.60 has rules; the pack test checks it (hot-load and
+subsonic rounds are the ammunition's, Table 4.81). The weapons, gear, gadgets, armor and armor-upgrade entries
+with effects beyond their columns have them too: gear bonuses on the checks they name (asked when the
+circumstance can't be read), result caps of computers and recording gear, a gas mask's Fortitude bonus, a
+damage reduction mechanism's DR, and notes for the rest. `tests/rules/gear/` spot-checks each pack.
+
+**Still left to the GC:**
+- An activated mechanism's on/off state.
+- A choice made when an item is requested: a program, a damage type, the skill a boost is for. Those are asked
+  on each roll.
+- Changes to an opponent's DC, and sense ranges.
+- Who a medical shot was given to.
+- A dossier's conflict role.
 
 ## Complex Tasks (M12)
 

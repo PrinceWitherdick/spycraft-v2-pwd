@@ -382,43 +382,102 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 ## Planned: what the system still leaves to the GC
 An audit in October 2026 checked each chapter in `docs/rules/` against the code. Checks roll and resolve
 correctly, but often what a successful check *does* is still the GC's to apply, and so are most gear and vehicle
-effects. The milestones below cover those gaps, in the suggested order. None is built yet. Check every number
-on its page before encoding it.
+effects. The milestones below cover those gaps, in the suggested order. M25 to M28 are built. Check every number on its page
+before encoding it.
 
-## M25: GC action dice and dramatic scenes (planned)
-- The GC's spends that aren't built (p399):
-  - saving a special NPC from death or capture for 4 dice, worth XP as if defeated, with no return this mission;
-  - raising an NPC's Defense against a hit;
-  - healing an NPC;
-  - a d12 DC boost as a card action, once per DC.
-- Dramatic scenes (p426):
-  - opponents' Initiative doubled, up to 50, and dice to raise an opponent's Initiative Count;
-  - up to 3 dice on one DC;
-  - the dead can't return;
-  - starting one costs 4 dice.
+## M25: GC action dice and dramatic scenes (built; smoke-tested in Foundry)
+- The GC's spends (p399–400, p64):
+  - Cheat fate, on a special NPC's sheet, spends 4 dice. The NPC's tokens hide, it leaves the fight, the ledger
+    counts it defeated, and placing it again this mission warns the GC.
+  - A d12 DC boost on a player character's skill check card, once per DC, before the roller does anything else.
+  - Healing an NPC with GC dice outside combat. A standard NPC loses damage this scene instead.
+  - Boosting Defense from the agent and NPC header menus: +2 for the die's roll in rounds, one at a time.
+  - Agents can't heal with dice mid-combat any more; the Refresh action offers its own die (p361).
+- Dramatic scenes (p400, p426):
+  - Turning one on asks whether it's scripted (free) or prompted (4 dice). Ending the scene ends it.
+  - Opponents' counts double, to at most 50, both when the scene turns dramatic and when they roll later.
+    The Fluid Initiative window has a GC button to raise an opponent's count by a die.
+  - Up to 3 d12s on one DC. The GC's dice raise an NPC's Defense against a hit until it misses.
+  - A death in the scene sets a flag, which stops revolving door and cheating fate.
 
-## M26: What skill checks do I — Medicine, recovery and the body (planned)
-- First Aid's healing once a scene, and Stabilize for the dying and the poisoned. Surgery shortens an injury and
-  heals attribute damage. Treatment fights disease (p143–145, p335).
-- Therapy and R&R recover stress with Table 2.34 (p145, p150).
-- Bind leaves the target bound with an Escape DC, and Escape frees them (p116–117).
-- Falling damage, its stress and sprawl, and the check that cuts it (p338).
-- Speed Push, Power Lifting, Forced March and Jump results (p108–117).
-- Concentration broken by damage (p103, p149).
+## M26: What skill checks do I — Medicine, recovery and the body (built; smoke-tested in Foundry)
+- These checks read the targeted character (or the roller) for their DC and error range as they're rolled. The
+  card's Apply button then carries out the result: the GC's to press, or the roller's for their own body once the
+  GC can no longer activate an error.
+- Medicine (p143–145):
+  - First Aid's DC comes from the damage taken, with +2 error range in combat. It heals by Career Level and dice, or
+    halves a standard character's damage. It needs a stable patient and works once a scene (a bleeding patient may
+    still be helped to stop bleeding).
+  - Stabilize brings the dying back at 0 wounds, or 1 or more on a threat or critical. Against a poison it holds the
+    onset and lowers the save DC, up to 10 times. Treatment does the same against a disease, up to 5 times.
+  - Surgery heals an attribute's temporary or permanent damage, or shortens a critical injury, each once a mission.
+    It leaves the patient sickened for days.
+  - Treatment sets the day's natural healing rate to ×2, ×3 or ×5 (none after an error), which Rest reads.
+- Therapy and R&R take their DC from Table 2.34 and recover stress (p145, p151). Therapy also eases the stress
+  condition a grade, and gets 2 more error range for each retry in a scene. Neither can be made in combat.
+- Bind ties up the target with the result + 10 as the Escape DC. Escape frees them from the knots, or from Table
+  2.20's restraints (p115–116).
+- Falls, from the GC's panel or a failed Climb or Balance card: 1d6 per 10 ft., armor-piercing, subdual into water,
+  cut by each faller's Falling check, with stress past 30 ft. and sprawled without a success (p108–109, p338).
+- Speed Push, Power Lifting and Forced March boost Speed, encumbrance Strength or overland Speed. They cost subdual as
+  each minute or hour ends, which only an hour's sleep heals. A Forced March's DC follows the load (Table 2.21). A
+  Jump card shows each kind of jump's distance (Table 2.11, p109–119).
+- A check with the Concentration tag made in a fight holds its maker concentrating (flat-footed). Losing 5 vitality
+  or any wounds asks for a Resolve/Concentration check against Table 2.37's DC, and failing it ends the work (p103,
+  p149).
 
-## M27: What skill checks do I — social checks, morale and crowds (planned)
-- Deception, Influence, Persuasion, Coercion, Domination and Slander shift Disposition for as long as the book
-  says. Harassment deals stress (p122, p134–141).
-- Morale failures (Table 2.38): Reservation, Extraction, Retreat, Rout and Surrender. Rally (Table 2.49) and
-  Crowds (Table 2.7).
-- Bribe minimums (p123). The Disposition table's Combat DC used for the recruiting check (p459).
+## M27: What skill checks do I — social checks, morale and crowds (built; smoke-tested in Foundry)
+- A social check aimed at a character reads its target as it's rolled. Its card has a GC button that rolls the
+  target's opposing check and makes the result the DC. The card's Apply button carries out the result, for the GC.
+- Disposition shifts last as long as the book says (p121–141):
+  - Deception's critical success or failure lasts the scene, or until the next Deception goes the other way.
+  - Influence and Performance, quick or slow, last the scene or the mission, no better than Supportive.
+  - Coercion costs a grade for the scene, win or lose. Its critical success costs 2 for good.
+  - Domination ends a grade (quick) or two (slow) worse than it began, and no better than Friendly.
+  - Slander turns the first target against a second, until the mission ends, no worse than Hostile.
+  - Each check's action-dice options are offered: a lasting bond, a grudge, or Adversarial.
+  - A player character or villain takes a personal shift instead (p460).
+- Tables 2.26 and 2.31 give each side its modifiers, and a request its time. Retries widen the error range by 2
+  for each failure this mission. Threats and errors move it against the same target for the scene. Critical
+  failures bar the check for the scene or mission.
+- Harassment deals 1d6 + the key modifier in stress, or 2d6 + twice it, which rest and Therapy won't heal until 3
+  days pass without another Harassment check (p140).
+- Bribes (p123–124): special NPCs need $250 × Wealth, standard ones $50 × Career Level, and crowds Table 2.7's
+  minimum. The DC is the original + 10, 5 less for each further minimum (25 at most). Failures multiply the minimum
+  by 5, 20 or 50, and failing an honorable target costs a grade.
+- Morale (Table 2.38, p149–150): trigger events, the last effect this scene, and the leader's disposition set
+  the DC. Reservation costs 1d6 stress. Extraction, retreat, rout and surrender are statuses until the combat
+  ends or a Morale check succeeds, unless action dice buy them off. Rout and surrender stop attacks, and surrender
+  stops movement. The GC Toolkit's Morale button rolls for selected NPCs, one check each or one for all.
+  Triumph witnesses roll against DC 40.
+- Rally (Table 2.49, p171): each target's DC is 10 + its Morale bonus (a crowd's Table 2.7 bonus) + its
+  effect's. Success gives a bonus Morale check that can't make things worse.
+- Crowds (Table 2.7, p103–104): a standard NPC may stand for 10 or more people. It gets one skill bonus for
+  every check and an error range modifier for checks it makes and Crowd-tagged checks aimed at it.
+- Persuasion can recruit an NPC into the fight at Table 7.14's Combat DC, once a combat for each side (p460).
+  The NPC joins the tracker on the roller's side.
 
-## M28: Gear rules as data (planned)
-- Weapons, armor, gear, gadgets, upgrades and vehicles carry rules, applied as feats' rules are.
-- Weapon upgrades in attacks (Table 4.60, p317–320). Item and Mechanism bonuses (p278–288).
-- The weapon qualities nothing reads yet (p303–304), such as Overheat, Slow Loading and Imprecise. The vehicle
-  qualities beyond heavy armor (p294), such as chaff and flares, reactive armor, flammable and ejection seats.
-- Written tree by tree, with pack tests, as M13–M20 were.
+## M28: Gear rules as data (built; smoke-tested in Foundry)
+- Gear items carry rules, applied as feats' rules are, while they're carried, worn or installed and not broken
+  (p226). An upgrade's rules hold for its weapon's attacks.
+- Every weapon upgrade of Table 4.60 is written (p317–321). They change the weapon's qualities, Recoil, error
+  range, fire modes, upgrade locations, range increment and Size. Sights, laser sights and grips change its
+  attacks. Holsters, slings and suppressors leave reminders on its card.
+- Item and Mechanism bonuses (p278–288) are written for the weapons, gear, gadgets, armor and armor upgrades whose
+  text gives one.
+- Weapon qualities in play (p303–304):
+  - Overheat, Slow Loading, One-Shot and Imprecise.
+  - Fragile and rugged Damage saves.
+  - Guard, Tripping, Hook and Sure Grip.
+  - Discreet and Bulky concealment.
+  - Ornamented, and the collapsible stock.
+- Vehicle qualities (p294–297):
+  - chaff and flares from the vehicle sheet;
+  - reactive armor and flammable;
+  - capital scale's criticals and a drone's weapons;
+  - a point defense reminder;
+  - ejection seats, camouflage, hot and luxury for the people aboard.
+- A Reload now takes its half action in combat.
 
 ## M29: Explosives, Disarm and drawn weapons (planned)
 - Setting a charge (p314):

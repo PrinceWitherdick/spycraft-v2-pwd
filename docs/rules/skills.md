@@ -95,6 +95,18 @@ Failure effects.
   - A critical failure undoes as many completed Challenges as the dice spent.
   - Under pressure, each Challenge first needs a Resolve (Con) check.
   - In the system: the task card ("Complex Tasks (M12)" in `docs/design/architecture.md`).
+- **Crowds (Table 2.7, p104):**
+  - A check with the Crowd tag may target 10 or more standard NPCs as one.
+  - A crowd has one skill bonus (+5 to +50 by size) and an error range modifier (+0 to +3). The modifier counts
+    with checks it makes and with checks aimed at it.
+  - A crowd also has a minimum bribe per average Career Level.
+  - In the system: an NPC's `crowd` count ("What social checks do (M27)" in `docs/design/architecture.md`).
+- **Social checks and morale (p121–171):**
+  - Deception, Influence, Performance, Persuasion, Coercion, Domination and Slander shift dispositions for a
+    scene, a mission or for good. Harassment deals stress. Bribes have minimums (p123).
+  - Morale checks (Table 2.38) bring reservation, extraction, retreat, rout or surrender. Rally (Table 2.49)
+    gives a bonus Morale check.
+  - In the system: M27 in `docs/design/architecture.md`.
 
 ## Modifier stacking
 
