@@ -143,7 +143,10 @@ export const CONDITIONS = Object.freeze({
 	// Underwater (p351): its penalties depend on Athletics ranks, so the rolls work them out (underwaterPenalty).
 	underwater: { img: "icons/svg/waterfall.svg", notCondition: true },
 	// Not a condition the book names: bracing a firearm, which costs 4 with Reflex saves until the character moves (p356).
-	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } }
+	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } },
+	// Not a condition the book names: working at a check with the Concentration tag, flat-footed the whole time, and
+	// interrupted by losing 5 vitality or any wounds (p103, module/actions/concentration.js).
+	concentrating: { img: "icons/svg/book.svg", notCondition: true, implies: ["flatFooted"] }
 });
 
 /** Shaken I–IV by numeral (p344). */

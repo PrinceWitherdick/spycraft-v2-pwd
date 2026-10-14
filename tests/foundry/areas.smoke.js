@@ -14,7 +14,7 @@ import { strafeHits } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, rendered, RIFLE, setDc,
+	advanceClock, agentWithGear, attackFromSheet, cardElement, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, pause, PISTOL, rendered, RIFLE, setDc,
 	setSetting, viewScene, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
@@ -80,22 +80,6 @@ async function placeWithMouse(point) {
 	stage("placing: clicking the canvas");
 	await clickCanvas(point);
 	await waitFor(() => !canvas.regions._placementContext, { message: "the placement to finish" });
-}
-
-/**
- * Advance the game clock. Foundry v14 keeps the timed effects of a deleted scene's unlinked tokens
- * registered (Scene#_onDelete doesn't unregister them as Token#_onDelete does), and the clock then
- * tries to delete them from a scene that's gone, which the server logs as an error. Earlier tests'
- * scenes are deleted with timed conditions on their NPCs, so forget those first.
- * @param {number} seconds
- */
-async function advanceClock(seconds) {
-	const registry = foundry.documents.ActiveEffect.registry;
-	for (const effect of [...registry]) {
-		const token = effect.actor?.token;
-		if (token && !game.scenes.has(token.parent?.id)) registry.delete(effect);
-	}
-	await game.time.advance(seconds);
 }
 
 /** The system's hazard state on a Region or light. */

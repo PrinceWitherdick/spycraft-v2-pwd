@@ -648,10 +648,12 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number}} [options.complexTask] A
  *   Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id, or the Subplot item's
  *   UUID whose task it is, and what its failures have added to the error range.
+ * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
-	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask
+	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask,
+	cardExtra = null
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -920,7 +922,8 @@ export async function rollSkillCheck(actor, skill, {
 		...(image?.dc ? { imageDc: image.dc } : {}),
 		...(organization?.id ? { economy: { organization: organization.id, cost: organization.cost ?? 0, founding: Boolean(organization.founding) } } : {}),
 		...(situation?.reason && !contact ? { reason: situation.reason } : {}),
-		...(situation?.state ?? {})
+		...(situation?.state ?? {}),
+		...(cardExtra ?? {})
 	}, roll);
 }
 

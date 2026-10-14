@@ -1,0 +1,374 @@
+import { postNote } from "../chat/cards.js";
+import { registerCardNotes } from "../chat/check-card.js";
+import { t } from "../i18n.js";
+import {
+	BINDINGS,
+	ESCAPE_ERROR_GROWTH,
+	EXERTION,
+	EXERTION_DC,
+	FORCED_MARCH_LOADS,
+	JUMPS,
+	JUMP_DC,
+	RESTRAINTS,
+	bindingFrom,
+	escapeTime,
+	exertionDue,
+	exertionEffect,
+	exertionPicks,
+	jumpDistance,
+	overlandRates
+} from "../rules/athletics.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { askNumber, chooseMany, chooseOption, registerCheckSituation } from "./check.js";
+import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sceneEpoch, tierOf } from "./check-results.js";
+import { addStatuses, removeStatuses } from "./conditions.js";
+import { applyDamage } from "./damage.js";
+import { actorsInPlay } from "./scene.js";
+
+/**
+ * What Athletics and Acrobatics checks of the body do (p109–119): Bind ties
+ * a character up and records the Escape DC its knots set; Escape frees them,
+ * against the knots or Table 2.20's restraints; Speed Push, Power Lifting and
+ * Forced March boost Speed, encumbrance Strength or overland Speed for a while
+ * and cost subdual as each minute or hour ends, which only sleep heals; and
+ * Jump's card says how far each kind of jump carries.
+ *
+ * Flags: a bound character's `binding` (the knots), an escaper's `escape`
+ * (errors and critical failures this scene), and the boosts in force,
+ * `exertion`, with `exertionSubdual`, the subdual they've cost that rest
+ * won't heal without sleep.
+ */
+
+/** Actor flags. */
+const BINDING_FLAG = "binding";
+const ESCAPE_FLAG = "escape";
+const EXERTION_FLAG = "exertion";
+const UNSLEPT_FLAG = "exertionSubdual";
+
+/**
+ * @param {Actor} actor
+ * @returns {Record<string, object>} The boosts in force, by kind (module/rules/athletics.js).
+ */
+export const exertionOf = (actor) => actor?.getFlag?.(SYSTEM_ID, EXERTION_FLAG) ?? {};
+
+/**
+ * @param {Actor} actor
+ * @returns {number} Subdual from pushing the body that only an hour's sleep heals (p116–119).
+ */
+export const unsleptSubdual = (actor) => Number(actor?.getFlag?.(SYSTEM_ID, UNSLEPT_FLAG)) || 0;
+
+/**
+ * Save the boosts in force, deleting those gone.
+ * @param {Actor} actor
+ * @param {Record<string, object>} boosts
+ * @param {object} [also] More of the actor to update with them.
+ */
+async function saveBoosts(actor, boosts, also = {}) {
+	const update = Object.fromEntries(Object.keys(exertionOf(actor)).filter((kind) => !boosts[kind])
+		.map((kind) => [`flags.${SYSTEM_ID}.${EXERTION_FLAG}.${kind}`, new foundry.data.operators.ForcedDeletion()]));
+	for (const [kind, boost] of Object.entries(boosts)) update[`flags.${SYSTEM_ID}.${EXERTION_FLAG}.${kind}`] = boost;
+	await actor.update({ ...update, ...also });
+}
+
+/**
+ * The update that clears the subdual that waited for sleep, once the character has slept.
+ * @param {Actor} actor
+ * @returns {object}
+ */
+export const sleptUpdate = (actor) => (unsleptSubdual(actor) ? { [`flags.${SYSTEM_ID}.${UNSLEPT_FLAG}`]: new foundry.data.operators.ForcedDeletion() } : {});
+
+/**
+ * @param {Actor} actor
+ * @returns {{dc: number, error: number, loose: boolean, unwatched: boolean, statuses: string[], by: string}|null}
+ */
+const bindingOf = (actor) => actor?.getFlag(SYSTEM_ID, BINDING_FLAG) ?? null;
+
+/**
+ * An escaper's errors and barred restraints this scene (p116).
+ * @param {Actor} actor
+ * @returns {{errors: Record<string, number>, barred: string[]}}
+ */
+function escapeOf(actor) {
+	const record = actor?.getFlag(SYSTEM_ID, ESCAPE_FLAG);
+	return record?.scene === sceneEpoch() ? { errors: record.errors ?? {}, barred: record.barred ?? [] } : { errors: {}, barred: [] };
+}
+
+/* -------------------------------------------- */
+/*  Bind and Escape (p115–116)                   */
+/* -------------------------------------------- */
+
+/**
+ * Bind (p115): another character, and what's tied. It has no DC; the result + 10 is the Escape DC. With no one
+ * targeted it's a plain roll, for the GC to judge.
+ */
+async function bindSituation(actor, { aimedAt }) {
+	if (!aimedAt || aimedAt === actor) return null;
+	const ties = await chooseMany({
+		title: t("spycraft.bind.title", { name: aimedAt.name }), icon: "fa-solid fa-link", hint: t("spycraft.bind.hint"),
+		entries: Object.keys(BINDINGS).map((id) => ({ id, label: t(`spycraft.bind.ties.${id}`) })),
+		ok: t("spycraft.bind.ok")
+	});
+	if (!ties?.size) return false;
+	return {
+		dc: null, reason: t("spycraft.bind.reason", { name: aimedAt.name }),
+		state: { apply: { kind: "bind", by: "gm", noDc: true, patient: actorRef(aimedAt), ties: [...ties] } }
+	};
+}
+
+/**
+ * Escape (p116): the knots tied, or a restraint from Table 2.20; not once a critical failure has barred it. A
+ * character neither tied nor bound or entangled makes a plain roll.
+ */
+async function escapeSituation(actor) {
+	const binding = bindingOf(actor);
+	if (!binding && !actor.statuses.has("bound") && !actor.statuses.has("entangled")) return null;
+	const record = escapeOf(actor);
+	const options = [];
+	if (binding) options.push({ value: "knots", label: t("spycraft.escape.knots", { dc: binding.dc }) });
+	for (const [key, row] of Object.entries(RESTRAINTS)) {
+		if (row.dc !== null) options.push({ value: key, label: t(`spycraft.escape.restraints.${key}`, { dc: row.dc }) });
+	}
+	const choice = binding && !record.barred.includes("knots") ? "knots" : await chooseOption({
+		title: t("spycraft.escape.title", { name: actor.name }), label: t("spycraft.escape.restraint"), options
+	});
+	if (!choice) return false;
+	if (record.barred.includes(choice)) return refuse("spycraft.escape.barred", { name: actor.name });
+	const row = RESTRAINTS[choice];
+	const dc = choice === "knots" ? binding?.dc ?? null : row.dc;
+	const error = (choice === "knots" ? binding?.error ?? 0 : row.error) + (record.errors[choice] ?? 0);
+	return {
+		dc, error, reason: t("spycraft.escape.reason", { restraint: t(`spycraft.escape.names.${choice}`) }),
+		state: { apply: { kind: "escape", by: "owner", patient: actorRef(actor), restraint: choice } }
+	};
+}
+
+/** Tie the target up (p115). Bind is secret, so the report goes to the GC. */
+async function applyBind(message, state, tier) {
+	const target = patientOf(state);
+	if (!target) return;
+	const outcome = cardOutcome(state);
+	const binding = bindingFrom(tier, outcome.result);
+	const statuses = state.apply.ties.map((tie) => BINDINGS[tie]).filter(Boolean);
+	// Even loose knots look tied (p115).
+	await addStatuses(target, statuses);
+	await target.setFlag(SYSTEM_ID, BINDING_FLAG, { ...binding, statuses, by: fromUuidSync(state.actor)?.name ?? "" });
+	const lines = [t("spycraft.bind.tied", { name: target.name, dc: binding.dc })];
+	if (binding.error) lines.push(t("spycraft.bind.expert"));
+	if (binding.loose) lines.push(t("spycraft.bind.loose", { name: target.name }));
+	if (binding.unwatched) lines.push(t("spycraft.bind.unwatched"));
+	await postNote(target, lines.join(" "), { mode: "gm" });
+}
+
+/** Free the escaper, or make the restraint harder or barred (p116). */
+async function applyEscape(message, state, tier) {
+	const actor = patientOf(state);
+	if (!actor) return;
+	const restraint = state.apply.restraint;
+	const binding = bindingOf(actor);
+	const record = escapeOf(actor);
+	// Loose knots were never tied (p115).
+	const free = succeeded(tier) || (restraint === "knots" && binding?.loose);
+	const lines = [];
+	if (free) {
+		const statuses = restraint === "knots" ? binding?.statuses ?? [] : ["bound", "entangled"];
+		await removeStatuses(actor, statuses);
+		if (restraint === "knots") await actor.unsetFlag(SYSTEM_ID, BINDING_FLAG);
+		delete record.errors[restraint];
+		const time = escapeTime(restraint, succeeded(tier) ? tier : "success", Math.max(0, cardOutcome(state).result - (state.dc ?? 0)));
+		lines.push(t("spycraft.escape.freed", { name: actor.name, time: time ? timeLabel(time) : "" }));
+	} else if (tier === "error") {
+		record.errors[restraint] = (record.errors[restraint] ?? 0) + ESCAPE_ERROR_GROWTH;
+		lines.push(t("spycraft.escape.tighter", { name: actor.name }));
+	} else if (tier === "criticalFailure") {
+		record.barred = [...new Set([...record.barred, restraint])];
+		lines.push(t("spycraft.escape.trapped", { name: actor.name }));
+	} else {
+		lines.push(t("spycraft.escape.stillHeld", { name: actor.name }));
+	}
+	await actor.setFlag(SYSTEM_ID, ESCAPE_FLAG, { scene: sceneEpoch(), ...record });
+	await postNote(actor, lines.join(" "));
+}
+
+/**
+ * A time as words: "6 rounds", "a full action".
+ * @param {{count: number, unit: string}} time
+ * @returns {string}
+ */
+const timeLabel = (time) => t(`spycraft.escape.times.${time.unit}`, { count: time.count });
+
+/* -------------------------------------------- */
+/*  Speed Push, Power Lifting, Forced March      */
+/* -------------------------------------------- */
+
+/**
+ * Each boost's check is DC 20; a Forced March's load adds to it and to the error range, and an extreme load or more
+ * rules it out (Table 2.21, p116–119).
+ */
+function exertionSituation(kind) {
+	return async (actor) => {
+		let dc = EXERTION_DC;
+		let error = 0;
+		if (kind === "forcedMarch") {
+			const load = actor.system.loadout?.carrying?.load ?? "light";
+			const row = FORCED_MARCH_LOADS[load];
+			if (row === null) return refuse("spycraft.exertion.tooLoaded", { name: actor.name });
+			dc += row?.dc ?? 0;
+			error += row?.error ?? 0;
+		}
+		return { dc, error, state: { apply: { kind: "exertion", by: "owner", patient: actorRef(actor), boost: kind } } };
+	};
+}
+
+/**
+ * Settle a boost's periods that have ended (p116–119): its dice of subdual for each, which rest won't heal without
+ * sleep. Leaves the boosts left in `boosts`, and returns lines for a report and the update that records the subdual
+ * as waiting for sleep, for saveBoosts.
+ * @param {Actor} actor
+ * @param {Record<string, object>} boosts Changed in place.
+ * @param {number} now
+ * @returns {Promise<{lines: string[], update: object}>}
+ */
+async function payBoosts(actor, boosts, now) {
+	const lines = [];
+	let owed = 0;
+	for (const [kind, boost] of Object.entries(boosts)) {
+		const { due, ended } = exertionDue(boost, now);
+		if (due && boost.dice > 0) {
+			const roll = await new Roll(`${boost.dice * due}${boost.die}`).evaluate();
+			owed += roll.total;
+			lines.push(t("spycraft.exertion.costs", { name: actor.name, boost: t(`spycraft.exertion.kinds.${kind}`), amount: roll.total }));
+		}
+		boost.paid = (boost.paid ?? 0) + due;
+		if (ended) {
+			delete boosts[kind];
+			lines.push(t("spycraft.exertion.ends", { name: actor.name, boost: t(`spycraft.exertion.kinds.${kind}`) }));
+		}
+	}
+	if (!owed) return { lines, update: {} };
+	await applyDamage(actor, { amounts: [owed], types: ["subdual"], ignoreDr: true, reason: t("spycraft.exertion.reason") });
+	return { lines, update: { [`flags.${SYSTEM_ID}.${UNSLEPT_FLAG}`]: unsleptSubdual(actor) + owed } };
+}
+
+/** Start a boost, or take a failure's damage (p116–119). The roller places the picks past the DC. */
+async function applyExertion(message, state, tier) {
+	const actor = patientOf(state);
+	if (!actor) return;
+	const kind = state.apply.boost;
+	const result = cardOutcome(state).result;
+	const dc = state.dc ?? EXERTION_DC;
+	const picks = succeeded(tier) ? exertionPicks(result, dc) : 0;
+	const steps = picks ? await askNumber({
+		title: t(`spycraft.exertion.kinds.${kind}`), label: t(`spycraft.exertion.steps.${kind}`),
+		hint: t("spycraft.exertion.picksHint", { picks, step: EXERTION[kind].step, unit: t(`spycraft.exertion.units.${EXERTION[kind].unit}`) }),
+		value: picks, min: 0, max: picks
+	}) : 0;
+	const effect = exertionEffect(kind, tier, { result, dc, steps: steps ?? 0 });
+	const rolls = [];
+	const lines = [];
+	if (effect.boost) {
+		const now = game.time.worldTime;
+		const boosts = foundry.utils.deepClone(exertionOf(actor));
+		// A new check replaces the boost in force, even when it's worse (p116–119); what it owes so far is paid first.
+		let paid = {};
+		if (boosts[kind]) {
+			const settled = await payBoosts(actor, { [kind]: boosts[kind] }, now);
+			lines.push(...settled.lines);
+			paid = settled.update;
+			delete boosts[kind];
+		}
+		boosts[kind] = { ...effect.boost, start: now, paid: 0 };
+		await saveBoosts(actor, boosts, paid);
+		const boost = effect.boost;
+		lines.push(t(`spycraft.exertion.started.${kind}`, {
+			name: actor.name, amount: boost.amount, periods: boost.periods,
+			cost: boost.dice ? `${boost.dice}${boost.die}` : t("spycraft.exertion.free")
+		}));
+		if (kind === "forcedMarch") {
+			const rates = overlandRates((actor.system.speed ?? 30) + boost.amount);
+			lines.push(t("spycraft.exertion.overland", { mph: rates.base.mph, perDay: rates.base.perDay }));
+		}
+	}
+	if (effect.harm) {
+		const before = actor.system.subdual ?? 0;
+		await harmTracks(actor, effect.harm, t(`spycraft.exertion.kinds.${kind}`), rolls);
+		await actor.setFlag(SYSTEM_ID, UNSLEPT_FLAG, unsleptSubdual(actor) + Math.max(0, (actor.system.subdual ?? 0) - before));
+		lines.push(t("spycraft.exertion.strained", { name: actor.name }));
+	}
+	await postResult(actor, t(`spycraft.exertion.kinds.${kind}`), lines, rolls);
+}
+
+/**
+ * As the game clock moves, settle every boost's ended periods (p116–119). The active GC's client.
+ */
+async function tickExertion() {
+	if (!game.user.isActiveGM) return;
+	const now = game.time.worldTime;
+	for (const actor of actorsInPlay({ allScenes: true })) {
+		const boosts = foundry.utils.deepClone(exertionOf(actor));
+		if (!Object.keys(boosts).length) continue;
+		if (!Object.values(boosts).some((boost) => {
+			const { due, ended } = exertionDue(boost, now);
+			return due || ended;
+		})) continue;
+		const { lines, update } = await payBoosts(actor, boosts, now);
+		await saveBoosts(actor, boosts, update);
+		if (lines.length) await postNote(actor, lines.join(" "));
+	}
+}
+
+/* -------------------------------------------- */
+/*  Jump (p109)                                  */
+/* -------------------------------------------- */
+
+/** Jump (p109): DC 10, and the jumper's Speed for the distances. */
+async function jumpSituation(actor) {
+	return { dc: JUMP_DC, state: { jump: { speed: actor.system.speed ?? 30 } } };
+}
+
+/**
+ * The card's lines: how far each kind of jump carries, how long an escape takes, and a Forced March's travel.
+ * @param {object} state
+ * @param {object} outcome
+ * @returns {string[]}
+ */
+function bodyNotes(state, outcome) {
+	if (state.jump && outcome.success) {
+		const distances = Object.keys(JUMPS).map((jump) => {
+			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed: state.jump.speed });
+			return distance ? t("spycraft.jump.distance", { jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight }) : null;
+		}).filter(Boolean);
+		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
+	}
+	if (state.apply?.kind === "escape" && state.dc != null) {
+		const time = escapeTime(state.apply.restraint, tierOf(state) ?? "failure", outcome.result - state.dc);
+		return time ? [t("spycraft.escape.takes", { time: timeLabel(time) })] : [];
+	}
+	return [];
+}
+
+/**
+ * When a bound character's bonds come off by hand, the knots go with them.
+ * @param {ActiveEffect} effect
+ */
+async function onStatusLost(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor)) return;
+	const binding = bindingOf(actor);
+	if (!binding || binding.statuses.some((id) => actor.statuses.has(id))) return;
+	await actor.unsetFlag(SYSTEM_ID, BINDING_FLAG);
+}
+
+/** Called during init. */
+export function registerBodyChecks() {
+	registerCheckSituation("athletics.bind", bindSituation);
+	registerCheckSituation("athletics.escape", escapeSituation);
+	for (const kind of Object.keys(EXERTION)) registerCheckSituation(`athletics.${kind}`, exertionSituation(kind));
+	registerCheckSituation("acrobatics.jump", jumpSituation);
+	registerResult("bind", { label: "spycraft.bind.apply", run: applyBind });
+	registerResult("escape", { label: "spycraft.escape.apply", run: applyEscape });
+	registerResult("exertion", { label: "spycraft.exertion.apply", run: applyExertion });
+	registerCardNotes(bodyNotes);
+	Hooks.on("updateWorldTime", () => tickExertion().catch((error) => console.error(error)));
+	Hooks.on("deleteActiveEffect", (effect) => onStatusLost(effect).catch((error) => console.error(error)));
+}

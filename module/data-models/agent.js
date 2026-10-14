@@ -1,5 +1,7 @@
 import { epochs } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
+import { exertionBonuses } from "../rules/athletics.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
@@ -351,6 +353,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			armed: armedWith(ofType("weapon")),
 			actionDiceHeld: this.actionDice.value,
 			markValues: markValues(this.marks, now),
+			// Speed Push and Power Lifting in force (p118–119).
+			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

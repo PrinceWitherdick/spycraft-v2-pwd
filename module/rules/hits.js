@@ -57,6 +57,8 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {number} [subdualDcBonus=0]   Pummel raises the knockout save's DC by the attacker's Str modifier (p360).
  * @property {number} [saveDcBonus=0]      A feat raises the DC of every Damage and Fortitude save the hit calls for
  *                                        (This… is my Boom Stick!, p185).
+ * @property {boolean} [asSubdual=false]   Damage that would take vitality and wounds is subdual instead: a fall into
+ *                                        water's (p338).
  * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
  * @property {boolean} [toWounds=false]
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
@@ -154,6 +156,18 @@ const emptyPlan = () => ({ update: {}, lines: [], saves: [], add: [], gain: [], 
  * @returns {string[]}
  */
 const hitTypes = (hit) => (hit.types?.length ? hit.types : ["lethal"]);
+
+/**
+ * What a type of damage does in a hit: its own kind, or subdual's for damage that would take vitality and wounds
+ * when the hit says so, such as a fall into water (p338).
+ * @param {Hit} hit
+ * @param {string} type
+ * @returns {object} A DAMAGE_KINDS entry.
+ */
+const hitKind = (hit, type) => {
+	const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+	return hit.asSubdual && kind.track === "health" ? DAMAGE_KINDS.subdual : kind;
+};
 
 /**
  * What a shot's amount is before DR: halved for a successful Reflex save, never below 1 (p338).
@@ -450,7 +464,7 @@ export async function planSpecialHit(target, hit, dice) {
 		const amount = shotAmount(raw, hit.half);
 		const critical = index === 0 && (hit.criticalDice ?? 0) > 0;
 		for (const type of hitTypes(hit)) {
-			const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+			const kind = hitKind(hit, type);
 			if (kind.track === "exposure") {
 				plan.lines.push(message("spycraft.damage.exposed"));
 				continue;
@@ -693,7 +707,7 @@ export async function planStandardHit(target, hit, { roll }) {
 		const amount = shotAmount(raw, hit.half);
 		for (const type of hitTypes(hit)) {
 			if (finished()) break;
-			const kind = DAMAGE_KINDS[type] ?? DAMAGE_KINDS.lethal;
+			const kind = hitKind(hit, type);
 			if (kind.track === "exposure") {
 				plan.lines.push(message("spycraft.damage.exposed"));
 				continue;

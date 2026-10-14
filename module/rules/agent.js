@@ -316,7 +316,8 @@ export function deriveAgent(input) {
 		inventory: input.inventory ?? [],
 		stored: input.gear ?? NO_GEAR,
 		classPicks: totals.gear,
-		strength: attributes.str.value,
+		// Power Lifting raises the Strength that counts for encumbrance only (p118).
+		strength: attributes.str.value + (input.exertion?.strength ?? 0),
 		size,
 		wisdom: attributes.wis.value,
 		wisMod: mod("wis"),
@@ -567,7 +568,7 @@ export function deriveAgent(input) {
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
-		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed"))),
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0))),
 		conditionEffects: conditions,
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),

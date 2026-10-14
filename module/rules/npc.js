@@ -455,7 +455,8 @@ export function deriveNpc(input) {
 	if (animal && effects.trained) checkBonuses.morale = (checkBonuses.morale ?? 0) + effects.trained;
 
 	const resistanceMap = withRuleResistances(effects.resistances, derivedBy);
-	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed"));
+	// A Speed Push in force adds to it (p119).
+	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0));
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,

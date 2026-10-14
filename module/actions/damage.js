@@ -166,6 +166,21 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 }
 
 /**
+ * What hears about the vitality and wounds a character loses to a hit, such as an interrupted Concentration check
+ * (module/actions/concentration.js).
+ * @type {Set<(actor: Actor, lost: {vitality: number, wounds: number}) => Promise<unknown>>}
+ */
+const DAMAGE_LISTENERS = new Set();
+
+/**
+ * Hear about the vitality and wounds characters lose to hits.
+ * @param {(actor: Actor, lost: {vitality: number, wounds: number}) => Promise<unknown>} listener
+ */
+export function onDamaged(listener) {
+	DAMAGE_LISTENERS.add(listener);
+}
+
+/**
  * Apply a hit to an actor and report what happened.
  * @param {Actor} actor
  * @param {Hit} hit
@@ -194,7 +209,22 @@ export async function applyDamage(actor, hit) {
 	const dice = foundryDice();
 	const target = hitTarget(actor);
 	const plan = kind === "standard" ? await planStandardHit(target, landed, dice) : await planSpecialHit(target, landed, dice);
+	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
 	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });
+	const lost = {
+		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
+		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0))
+	};
+	// The damage is dealt already: one listener failing mustn't stop the rest, nor its caller.
+	if (lost.vitality || lost.wounds) {
+		for (const listener of DAMAGE_LISTENERS) {
+			try {
+				await listener(actor, lost);
+			} catch (error) {
+				console.error(error);
+			}
+		}
+	}
 	return true;
 }
 

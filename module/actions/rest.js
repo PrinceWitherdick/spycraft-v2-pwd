@@ -6,6 +6,7 @@ import { addStatuses, removeStatuses } from "./conditions.js";
 import { durationLabel } from "./conflict.js";
 import { targetKind } from "./damage.js";
 import { inCombat } from "./initiative.js";
+import { sleptUpdate, unsleptSubdual } from "./body-checks.js";
 import { treatmentRate } from "./medicine.js";
 
 /**
@@ -44,6 +45,7 @@ export async function rest(actor) {
 		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
 		agent: actor.type === "agent",
 		treatedToday: rate === null ? "" : t(rate ? "spycraft.rest.treatedToday" : "spycraft.rest.untreatableToday", { rate }),
+		unslept: unsleptSubdual(actor),
 		fastHealing: hasFastHealing(actor),
 		gm: game.user.isGM
 	}, t("spycraft.rest.title", { name: actor.name }), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
@@ -52,7 +54,7 @@ export async function rest(actor) {
 	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
 	if (!seconds) return null;
 	const message = await passTimeFor(actor, {
-		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest)
+		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest), slept: Boolean(form.slept)
 	});
 	if (form.advance && game.user.isGM) await game.time.advance(seconds);
 	return message;
@@ -66,14 +68,17 @@ export async function rest(actor) {
  * @param {boolean} input.resting   Light activity only, with no combat (p335).
  * @param {boolean} [input.treated] A successful Medicine/Treatment check today (p143).
  * @param {boolean} [input.interest] Indulging an Interest for an hour or more (p55).
+ * @param {boolean} [input.slept] An hour or more of the time was sleep, which heals the subdual pushing the body cost (p116–119).
  * @returns {Promise<ChatMessage>}
  */
-export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false }) {
+export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false, slept = false }) {
 	const system = actor.system;
+	const unslept = unsleptSubdual(actor);
 	const result = passTime({
 		seconds, resting, interest, fastHealing: hasFastHealing(actor),
 		// The day's Treatment rate, if a check gave one (p145).
 		treatment: treatmentRate(actor) ?? (treated ? DOUBLED : 1),
+		unslept, slept,
 		careerLevel: system.careerLevel ?? 1,
 		health: { vitality: system.vitality, wounds: system.wounds },
 		stress: system.stress, subdual: system.subdual,
@@ -85,7 +90,8 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 		...system.healthUpdate("vitality", result.vitality),
 		...system.healthUpdate("wounds", result.wounds),
 		"system.stress": result.stress,
-		"system.subdual": result.subdual
+		"system.subdual": result.subdual,
+		...(slept && seconds >= HEALING_SECONDS.hour ? sleptUpdate(actor) : {})
 	});
 	// Stress falling back below a threshold takes away the condition it brought (p341).
 	const keep = stressStatuses(result.held);

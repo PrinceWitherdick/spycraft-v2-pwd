@@ -3,6 +3,7 @@
  * settings, players, and armed agents on a scene. The runner itself (describe, it, cleanup) is in
  * harness.js.
  */
+import { rollSkillCheck } from "../../module/actions/check.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
@@ -216,6 +217,22 @@ export const makePlayer = () => CONFIG.User.documentClass.create({ name: `Smoke 
 /** The canvas token for an actor on the viewed scene. */
 export const tokenOf = (actor) => canvas.tokens.placeables.find((token) => token.document.actorId === actor.id);
 
+/**
+ * Advance the game clock. Foundry v14 keeps the timed effects of a deleted scene's unlinked tokens
+ * registered (Scene#_onDelete doesn't unregister them as Token#_onDelete does), and the clock then
+ * tries to delete them from a scene that's gone, which the server logs as an error. Earlier tests'
+ * scenes are deleted with timed conditions on their NPCs, so forget those first.
+ * @param {number} seconds
+ */
+export async function advanceClock(seconds) {
+	const registry = foundry.documents.ActiveEffect.registry;
+	for (const effect of [...registry]) {
+		const token = effect.actor?.token;
+		if (token && !game.scenes.has(token.parent?.id)) registry.delete(effect);
+	}
+	await game.time.advance(seconds);
+}
+
 /** A combat on the viewed scene with the tokens, at set Initiative counts if given. */
 export async function fight(tokens, counts = null) {
 	const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene.id, active: true });
@@ -280,6 +297,28 @@ export async function attackFromSheet(agent, weapon, values = {}, isCard = (mess
 	stage("attack: posted");
 	return card;
 }
+
+/** Actor data for a linked token, so the actor on the map is the world's. */
+export const linked = { prototypeToken: { actorLink: true } };
+
+/**
+ * Roll a skill check as the GC, answering its dialog and those after it, and return its card.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {string} check
+ * @param {object} [options]
+ * @param {object} [options.values] The check dialog's fields.
+ * @param {object[]} [options.more] Answers for the dialogs that follow, in order.
+ * @param {number} [options.natural=15]
+ */
+export async function rollGcCheck(actor, skill, check, { values = {}, more = [], natural = 15 } = {}) {
+	fillNext(values);
+	for (const answer of more) fillNext(answer);
+	return withDice([[natural, 20]], () => rollSkillCheck(actor, skill, { check }));
+}
+
+/** Press a card's Apply button (module/actions/check-results.js). */
+export const applyResult = (card) => clickCard(card, "[data-check-action=applyResult]");
 
 /** As the GM, set a card's DC (Defense) from its button. */
 export async function setDc(message, dc) {

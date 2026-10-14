@@ -11,9 +11,11 @@
 		<legend>{{localize "spycraft.rest.options"}}</legend>
 		<label data-tooltip="{{localize 'spycraft.rest.restingHint'}}"><input type="checkbox" name="resting" checked> {{localize "spycraft.rest.restingLabel"}}</label>
 		{{#unless treatedToday}}<label data-tooltip="{{localize 'spycraft.rest.treatedHint'}}"><input type="checkbox" name="treated"> {{localize "spycraft.rest.treated"}}</label>{{/unless}}
+		<label data-tooltip="{{localize 'spycraft.rest.sleptHint'}}"><input type="checkbox" name="slept"> {{localize "spycraft.rest.slept"}}</label>
 		{{#if agent}}<label data-tooltip="{{localize 'spycraft.rest.interestHint'}}"><input type="checkbox" name="interest"> {{localize "spycraft.rest.interest"}}</label>{{/if}}
 		{{#if gm}}<label data-tooltip="{{localize 'spycraft.rest.advanceHint'}}"><input type="checkbox" name="advance"> {{localize "spycraft.rest.advance"}}</label>{{/if}}
 	</fieldset>
 	{{#if fastHealing}}<p class="hint">{{localize "spycraft.rest.fastHealing"}}</p>{{/if}}
 	{{#if treatedToday}}<p class="hint">{{treatedToday}}</p>{{/if}}
+	{{#if unslept}}<p class="hint">{{localize "spycraft.rest.unslept" amount=unslept}}</p>{{/if}}
 </div>

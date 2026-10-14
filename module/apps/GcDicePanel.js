@@ -17,6 +17,7 @@ import { endScene } from "../actions/scene.js";
 import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
+import { fallSelected } from "../actions/falling.js";
 import { CALIBERS } from "../config.js";
 import { qualityName, t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../rules/action-dice.js";
@@ -57,6 +58,7 @@ export class GcDicePanel extends SingletonApp {
 			rollDie: GcDicePanel.#onRollDie,
 			endScene: GcDicePanel.#onEndScene,
 			dealDamage: GcDicePanel.#onDealDamage,
+			fall: () => fallSelected(),
 			ledger: () => MissionLedger.open(),
 			complexTask: () => startComplexTask(),
 			terminal: GcDicePanel.#onTerminal

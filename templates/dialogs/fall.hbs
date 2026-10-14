@@ -1,0 +1,21 @@
+<div class="spycraft-check-dialog">
+	<p class="hint">{{localize "spycraft.fall.who" names=names}}</p>
+	<div class="form-group">
+		<label for="spycraft-fall-feet">{{localize "spycraft.fall.feet"}}</label>
+		<div class="form-fields"><input id="spycraft-fall-feet" type="number" name="feet" value="10" min="0" step="5" autofocus></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-fall-surface">{{localize "spycraft.fall.surface"}}</label>
+		<div class="form-fields"><select id="spycraft-fall-surface" name="surface">{{selectOptions surfaceOptions selected="solid" valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	<fieldset class="spycraft-attack-dialog__options">
+		<legend>{{localize "spycraft.fall.options"}}</legend>
+		<label data-tooltip="{{localize 'spycraft.fall.softHint'}}"><input type="checkbox" name="soft"> {{localize "spycraft.fall.softLabel"}}</label>
+		<label data-tooltip="{{localize 'spycraft.fall.diveHint'}}"><input type="checkbox" name="dive"> {{localize "spycraft.fall.diveLabel"}}</label>
+	</fieldset>
+	<div class="form-group">
+		<label for="spycraft-fall-depth">{{localize "spycraft.fall.depth"}}</label>
+		<div class="form-fields"><input id="spycraft-fall-depth" type="number" name="depth" value="0" min="0" step="1"></div>
+		<p class="hint">{{localize "spycraft.fall.depthHint"}}</p>
+	</div>
+</div>

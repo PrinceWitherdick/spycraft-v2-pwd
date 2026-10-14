@@ -1,5 +1,7 @@
 import { epochs } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
+import { exertionBonuses } from "../rules/athletics.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
@@ -275,6 +277,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(items.filter((item) => item.type === "weapon")),
 			markValues: markValues(this.marks, now),
+			// Speed Push and Power Lifting in force (p118–119).
+			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

@@ -1447,7 +1447,10 @@
       "standard": "{name} is a standard character: their damage goes at the end of the scene.",
       "inCombat": "{name} is in a combat: nothing wears off, and nobody rests, until it ends.",
       "treatedToday": "A Treatment check today sets the day's natural healing to ×{rate}.",
-      "untreatableToday": "A Treatment error stops natural healing for the rest of today."
+      "untreatableToday": "A Treatment error stops natural healing for the rest of today.",
+      "slept": "Slept an hour or more",
+      "sleptHint": "Sleep heals the subdual damage that Speed Push, Power Lifting and Forced March checks cost (p116–119). Without it, that subdual stays.",
+      "unslept": "{amount} subdual from pushing the body heals only after an hour's sleep."
     },
     "dice": {
       "panelTitle": "Action Dice",
@@ -3258,7 +3261,8 @@
       "airSupply": "Breathing from a mask or air supply",
       "braced": "Braced",
       "underwater": "Underwater",
-      "defenseBoost": "Defense boosted"
+      "defenseBoost": "Defense boosted",
+      "concentrating": "Concentrating"
     },
     "cover": {
       "none": "None",
@@ -6636,6 +6640,145 @@
       "held": "{contagion} is held back for {count} {unit}.",
       "dcLowered": "{contagion}'s save DC drops to {dc}.",
       "runOut": "{contagion}'s onset runs out now."
+    },
+    "bind": {
+      "title": "Tie up {name}",
+      "hint": "Choose what the bindings cover. Handcuffs need no Bind check: give the condition by hand.",
+      "ties": {
+        "blindfold": "Blindfold (blinded)",
+        "gag": "Gag (mute)",
+        "hands": "Hands (entangled)",
+        "handsAndFeet": "Hands and feet (bound)"
+      },
+      "ok": "Tie up",
+      "reason": "Tying up {name}. The result + 10 is the DC to escape.",
+      "tied": "{name} is tied up. Escaping the knots is DC {dc}.",
+      "expert": "The knots are expertly tied: +2 error range with each Escape check against them.",
+      "loose": "The knots only look tied: {name} is actually free.",
+      "unwatched": "The binder feels falsely secure and won't notice an escape attempt.",
+      "apply": "Tie up"
+    },
+    "escape": {
+      "title": "Escape: {name}",
+      "restraint": "Restraint",
+      "knots": "The knots tied (DC {dc})",
+      "restraints": {
+        "net": "Net (DC {dc})",
+        "zipTies": "Zip ties (DC {dc})",
+        "handcuffs": "Handcuffs (DC {dc})"
+      },
+      "names": {
+        "knots": "knots",
+        "net": "a net",
+        "zipTies": "zip ties",
+        "handcuffs": "handcuffs"
+      },
+      "barred": "{name} can't escape these restraints. Someone else must free them.",
+      "reason": "Escaping {restraint}.",
+      "freed": "{name} slips free ({time}).",
+      "tighter": "{name} cramps up or tightens the restraints: +2 error range with each later Escape check against them this scene.",
+      "trapped": "{name} is trapped and can make no more Escape checks against these restraints.",
+      "stillHeld": "{name} is still held.",
+      "takes": "The escape takes {time}.",
+      "times": {
+        "round": "{count} rounds",
+        "full": "1 full action",
+        "half": "1 half action",
+        "free": "a free action"
+      },
+      "apply": "Apply the escape"
+    },
+    "exertion": {
+      "kinds": {
+        "speedPush": "Speed Push",
+        "powerLifting": "Power Lifting",
+        "forcedMarch": "Forced March"
+      },
+      "steps": {
+        "speedPush": "Picks spent on more Speed",
+        "powerLifting": "Picks spent on more Strength",
+        "forcedMarch": "Picks spent on more overland Speed"
+      },
+      "units": {
+        "minute": "minute",
+        "hour": "hour"
+      },
+      "picksHint": "The result buys {picks} extra pick(s). Each adds {step} to the boost or 1 {unit} to how long it lasts. Picks not spent on the boost go to time.",
+      "started": {
+        "speedPush": "{name}'s Speed is +{amount} ft. for {periods} minute(s), costing {cost} subdual at the end of each minute.",
+        "powerLifting": "{name}'s Strength is +{amount} for encumbrance for {periods} minute(s), costing {cost} subdual at the end of each minute.",
+        "forcedMarch": "{name}'s overland Speed is +{amount} ft. for {periods} hour(s), costing {cost} subdual at the end of each hour."
+      },
+      "free": "no",
+      "overland": "Overland travel at the boosted Speed: {mph} mph, {perDay} miles a day on good ground.",
+      "strained": "{name} strains themselves for no benefit.",
+      "costs": "{name}'s {boost} costs {amount} subdual.",
+      "ends": "{name}'s {boost} wears off.",
+      "reason": "Pushing the body",
+      "tooLoaded": "{name} carries too much for a Forced March (an extreme load or more).",
+      "apply": "Apply the boost"
+    },
+    "jump": {
+      "line": "Distance if successful: {distances}.",
+      "distance": "{jump} {feet} ft. (at most {height} × height)",
+      "kinds": {
+        "running": "running",
+        "standing": "standing",
+        "runningHigh": "running high",
+        "standingHigh": "standing high",
+        "backward": "backward"
+      }
+    },
+    "fall": {
+      "panel": "Fall",
+      "panelHint": "Make the selected tokens fall: the damage by distance and surface, cut by each faller's Acrobatics/Falling check (p108, p338).",
+      "button": "Fall",
+      "title": "Fall",
+      "ok": "Fall",
+      "who": "Falling: {names}",
+      "feet": "Distance (ft.)",
+      "surface": "Lands on",
+      "surfaces": {
+        "solid": "Solid ground",
+        "water": "Water"
+      },
+      "options": "Landing",
+      "softLabel": "Soft landing",
+      "softHint": "A soft or yielding surface, such as a stunt mattress, counts the fall as 10 ft. shorter.",
+      "diveLabel": "Dives into the water",
+      "diveHint": "A dive is a Falling check at DC 15 + 5 per 25 ft. With success and deep enough water, the faller takes no damage.",
+      "depth": "Water depth (ft.)",
+      "depthHint": "Only for a dive: it needs 10 ft. of depth per 30 ft. fallen.",
+      "noFallers": "Select the tokens that fall.",
+      "cardTitle": "Fall",
+      "line": "A {feet}-ft. fall onto {surface}: {dice}d6 {type} damage, armor-piercing {ap}.",
+      "soft": "A soft landing counts the fall as 10 ft. shorter.",
+      "dive": "A dive: DC {dc}, safe in {depth} ft. of water or more ({have} ft. here).",
+      "check": "Each faller may roll Acrobatics/Falling (DC {dc}) before landing.",
+      "rounds": "The fall takes {count} round(s).",
+      "landed": "{name} has landed.",
+      "roll": "Falling check: {name}",
+      "land": "Land: {name}",
+      "cleanDive": "{name} dives cleanly into the water and takes no damage.",
+      "damage": "{name} takes {total} falling damage.",
+      "damageCut": "{name} takes {total} falling damage ({reduced} cut by the Falling check).",
+      "stress": "The long fall also deals {amount} stress.",
+      "sprawled": "{name} lands sprawled."
+    },
+    "concentration": {
+      "interrupted": "{name}'s concentration is interrupted. A Resolve/Concentration check (DC {dc}) keeps the work going.",
+      "roll": "Roll Concentration",
+      "reason": "Concentration after an interruption.",
+      "title": "Concentration: {name}",
+      "apply": "Apply Concentration",
+      "results": {
+        "success": "{name} keeps working. The interrupted round doesn't count toward the check's time.",
+        "threat": "{name} keeps working with blinders on: later Concentration checks on this task count only the latest damage.",
+        "criticalSuccess": "{name} keeps working and ignores any more interruptions on this task.",
+        "failure": "{name} must begin the check again.",
+        "error": "{name} must begin the check again, and their attention is shaky: +2 error range with Concentration checks until a success or the scene ends.",
+        "criticalFailure": "{name} is completely distracted and can't continue this check. Someone else must start it over."
+      }
     }
   }
 }

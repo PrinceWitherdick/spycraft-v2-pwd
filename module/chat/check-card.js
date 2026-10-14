@@ -68,6 +68,21 @@ export function registerCardControls(provider) {
 }
 
 /**
+ * Providers of lines the card shows under its result, each given the state and outcome, returning strings
+ * (a Jump's distance, an Escape's time, module/actions/check-results.js).
+ * @type {Set<(state: object, outcome: object) => string[]>}
+ */
+const NOTE_PROVIDERS = new Set();
+
+/**
+ * Add a provider of card lines.
+ * @param {(state: object, outcome: object) => string[]} provider
+ */
+export function registerCardNotes(provider) {
+	NOTE_PROVIDERS.add(provider);
+}
+
+/**
  * Dice set aside for some checks only, such as a manhunt's Chase dice (p387), by name. Each offers its
  * own boost button wherever the roller may boost and `available` finds dice for the card.
  * @type {Map<string, {available: (state: object) => number, label: (state: object, count: number) => string,
@@ -118,7 +133,7 @@ export function cardsLinkedTo(cardId, link) {
 /**
  * The check cards rolled for another card, the latest per actor.
  * @param {string} cardId
- * @param {"group"|"rollRequest"} link
+ * @param {string} link The part of a check card's state that names the card ("group", "rollRequest", "fall").
  * @returns {Map<string, ChatMessage>} By actor UUID.
  */
 export function linkedCheckCards(cardId, link) {
@@ -307,7 +322,7 @@ function renderCheckCard(state) {
 		errorBy: state.errorBy,
 		triumph: outcome.triumph,
 		// Campaign qualities and dispositions the card applied (p99, p123, p408–410, p460).
-		campaignNotes: campaignNotes(state, outcome),
+		campaignNotes: [...campaignNotes(state, outcome), ...[...NOTE_PROVIDERS].flatMap((provider) => provider(state, outcome) ?? [])],
 		untrained: state.untrained,
 		pending: outcome.success === null,
 		reason: state.save?.reason ?? state.reason ?? "",
