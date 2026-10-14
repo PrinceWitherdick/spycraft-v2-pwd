@@ -109,6 +109,27 @@ export function shiftDisposition({ grade, start, steps }) {
 }
 
 /**
+ * Move an NPC's disposition entry toward someone (p459): by some grades within the mission's limit, or to a grade
+ * outright (the GC's word). The first move of a mission records where it started, and the grades a move lasting
+ * the scene or the mission gains are kept, to be undone as it ends (p382, p389).
+ * @param {{grade: string, start?: string, scene?: number, temporary?: number}} entry
+ * @param {object} move
+ * @param {number} [move.steps=0]
+ * @param {string|null} [move.to=null] A grade to set past the limit, in place of `steps`.
+ * @param {"scene"|"mission"|null} [move.lasts=null]
+ * @returns {{entry: object, moved: number, limited: boolean}} A new entry; `moved` in grades, positive when better.
+ */
+export function moveDisposition(entry, { steps = 0, to = null, lasts = null } = {}) {
+	const start = entry.start || entry.grade;
+	const shifted = to ? { grade: dispositionOrNeutral(to), limited: false } : shiftDisposition({ grade: entry.grade, start, steps });
+	const moved = dispositionSteps(entry.grade, shifted.grade);
+	const next = { ...entry, grade: shifted.grade, start };
+	if (lasts === "scene") next.scene = (entry.scene ?? 0) + moved;
+	if (lasts === "mission") next.temporary = (entry.temporary ?? 0) + moved;
+	return { entry: next, moved, limited: shifted.limited };
+}
+
+/**
  * How many grades apart two dispositions are, positive when `to` is better.
  * @param {string} from
  * @param {string} to
@@ -190,7 +211,8 @@ export function triumphShift({ special, villain, shiftedThisSession = false }) {
  */
 export function newMissionDisposition(entry) {
 	const grade = undoShifts(entry.grade, (Math.trunc(entry.temporary ?? 0) || 0) + (Math.trunc(entry.scene ?? 0) || 0));
-	return { ...entry, grade, start: "", temporary: 0, scene: 0 };
+	// A social check's holds all end with the mission at the latest (M27).
+	return { ...entry, grade: releaseHolds(grade, entry.holds ?? []), start: "", temporary: 0, scene: 0, holds: [] };
 }
 
 /**
@@ -208,11 +230,29 @@ function undoShifts(grade, steps) {
  * A disposition as a scene ends: shifts that lasted only until then (an
  * interrogation's Charm, p382) are undone. The mission's limit still counts
  * from where it started.
- * @param {{grade: string, scene?: number}} entry `scene`: grades gained for this scene only.
- * @returns {{grade: string, scene: number}}
+ * @param {{grade: string, scene?: number, holds?: object[]}} entry `scene`: grades gained for this scene only;
+ *   `holds`: a social check's shifts, those lasting the scene ending now (M27).
+ * @returns {{grade: string, scene: number, holds: object[]}}
  */
 export function endSceneDisposition(entry) {
-	return { ...entry, grade: undoShifts(entry.grade, Math.trunc(entry.scene ?? 0) || 0), scene: 0 };
+	const holds = entry.holds ?? [];
+	const ending = holds.filter((hold) => hold.lasts === "scene");
+	const grade = releaseHolds(undoShifts(entry.grade, Math.trunc(entry.scene ?? 0) || 0), ending);
+	return { ...entry, grade, scene: 0, holds: holds.filter((hold) => hold.lasts !== "scene") };
+}
+
+/**
+ * Where a disposition stands once some holds end: each one's grades undone, and Domination's `after` set for good
+ * from where the check found it (p137).
+ * @param {string} grade
+ * @param {{steps: number, after?: number}[]} ending
+ * @returns {string}
+ */
+export function releaseHolds(grade, ending) {
+	let index = DISPOSITION_ORDER.indexOf(dispositionOrNeutral(grade));
+	// Undoing a gain moves down the list (worse); `after` counts from the grade the hold began at.
+	for (const hold of ending) index += Math.trunc(hold.steps) - Math.trunc(hold.after ?? 0);
+	return DISPOSITION_ORDER[Math.min(DISPOSITION_ORDER.length - 1, Math.max(0, index))];
 }
 
 /**

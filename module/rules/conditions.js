@@ -146,7 +146,14 @@ export const CONDITIONS = Object.freeze({
 	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } },
 	// Not a condition the book names: working at a check with the Concentration tag, flat-footed the whole time, and
 	// interrupted by losing 5 vitality or any wounds (p103, module/actions/concentration.js).
-	concentrating: { img: "icons/svg/book.svg", notCondition: true, implies: ["flatFooted"] }
+	concentrating: { img: "icons/svg/book.svg", notCondition: true, implies: ["flatFooted"] },
+	// Morale effects (p150), not conditions the book names: each lasts until the combat ends or a Morale check succeeds
+	// (module/actions/morale.js). Extraction and retreat say where the character must move; a routed one only runs for
+	// total cover, and one who surrenders neither attacks nor moves.
+	extraction: { img: "icons/svg/door-exit.svg", notCondition: true },
+	retreat: { img: "icons/svg/wingfoot.svg", notCondition: true },
+	rout: { img: "icons/svg/hazard.svg", notCondition: true, effects: { attackLimits: [{ only: [], reason: "routed" }] } },
+	surrender: { img: "icons/svg/tower-flag.svg", notCondition: true, effects: { immobile: true, attackLimits: [{ only: [], reason: "surrendered" }] } }
 });
 
 /** Shaken I–IV by numeral (p344). */

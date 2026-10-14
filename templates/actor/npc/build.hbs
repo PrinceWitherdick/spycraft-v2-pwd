@@ -10,6 +10,10 @@
 			<label>{{localize "spycraft.npc.category"}} <select name="system.category">{{selectOptions categoryOptions selected=system.category localize=true}}</select></label>
 			{{#unless system.special}}
 			<label data-tooltip="{{localize 'spycraft.npc.groupHint'}}"><input type="checkbox" name="system.group" {{checked system.group}}> {{localize "spycraft.npc.group"}}</label>
+			<label data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}
+				<input type="number" name="system.crowd" value="{{system.crowd}}" min="0" step="1" placeholder="0">
+			</label>
+			{{#if system.crowdRow}}<span class="spycraft-muted">{{crowdSummary}}</span>{{/if}}
 			{{/unless}}
 			<label data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}
 				<input type="number" name="system.threatLevel" value="{{system.threatLevel}}" min="0" max="20" step="1" placeholder="{{missionLevel}}">

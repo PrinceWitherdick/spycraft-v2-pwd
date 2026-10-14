@@ -112,5 +112,14 @@ export function requestDc(caliber) {
 	return 10 * caliber;
 }
 
+/**
+ * An error range top after a cut, which never takes it below 1 (a cakewalk pick's, p408; a threat's against the same
+ * target, p121–171). One already below 1 stays where it was.
+ * @param {number} error Before the cut.
+ * @param {number} cut
+ * @returns {number}
+ */
+export const narrowedError = (error, cut) => Math.max(Math.min(error, 1), error - cut);
+
 /** A skill or attack result of this or more is a Triumph (p99, p332). */
 export const TRIUMPH_RESULT = 75;

@@ -57,6 +57,7 @@ import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/
 import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
 import { CATALOG_SOURCES } from "../module/rules/catalog.js";
 import { UPGRADE_KINDS } from "../module/apps/catalog-sources.js";
+import { DECEPTION, MORALE_ORDER, MORALE_TRIGGERS, REQUEST, SOCIAL_CHECKS, socialEffect } from "../module/rules/social.js";
 import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 import { RECOMMENDED_FEATURES } from "../module/rules/recommended-modules.js";
 import { TARGET_FLAGS } from "../module/rules/targeting.js";
@@ -142,6 +143,10 @@ describe("localization", () => {
 	// Keys built at runtime from the config lists.
 	const under = (prefix, keys) => keys.map((key) => `spycraft.${prefix}.${key}`);
 	const describedGrants = Object.keys(GRANT_TYPES).filter((type) => !GRANT_TYPES[type].text);
+	// Every social check's outcome, for the options and notes they name.
+	const SOCIAL_TIERS = ["criticalSuccess", "threat", "success", "failure", "error", "criticalFailure"];
+	const socialOutcomes = [...new Set(Object.values(SOCIAL_CHECKS))].flatMap((kind) => SOCIAL_TIERS.flatMap((tier) => ["quick", "slow"]
+		.flatMap((pace) => [true, false].map((honorable) => socialEffect(kind, tier, { pace, honorable })))));
 	const built = [
 		...under("attributes", ATTRIBUTES),
 		...under("attributesAbbr", ATTRIBUTES),
@@ -335,7 +340,25 @@ describe("localization", () => {
 		...under("catalog.sources", CATALOG_SOURCES.map((source) => source.key)),
 		...under("catalog.upgradeKinds", UPGRADE_KINDS),
 		// The targeting readout's warnings (module/actions/targeting.js).
-		...under("targeting.flags", TARGET_FLAGS)
+		...under("targeting.flags", TARGET_FLAGS),
+		// Social checks, morale and Rally (module/actions/social.js, module/actions/morale.js).
+		...under("social.request.actions", Object.keys(REQUEST.action)),
+		...under("social.request.durations", Object.keys(REQUEST.duration)),
+		...Object.entries(DECEPTION).flatMap(([part, rows]) => [`spycraft.social.deception.${part}`, ...under(`social.deception.${part}Rows`, Object.keys(rows))]),
+		...under("social.tiers", SOCIAL_TIERS),
+		...under("social.paces", ["quick", "slow"]),
+		...under("social.shifted", ["scene", "mission", "good"]),
+		...under("social.bars", ["scene", "mission", "slander"]),
+		...under("social.reasons", [...new Set(Object.values(SOCIAL_CHECKS)), "recruit"]),
+		...under("social.barred", [...new Set(Object.values(SOCIAL_CHECKS))]),
+		...under("checks", [...new Set(Object.values(SOCIAL_CHECKS))]),
+		...under("social.options", socialOutcomes.flatMap((effect) => effect.options.map((option) => option.key))),
+		...under("social.notes", socialOutcomes.flatMap((effect) => [...effect.notes, ...effect.options.flatMap((option) => (option.note ? [option.note] : []))])),
+		...under("morale.triggers", Object.keys(MORALE_TRIGGERS)),
+		...under("morale.recent", ["none", "success", ...MORALE_ORDER]),
+		...under("morale.effects", MORALE_ORDER),
+		...under("morale.steady", ["success", "threat", "criticalSuccess"]),
+		...under("social.time", ["fullActions", "minutes", "fullActionsUnit", "minutesUnit"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
@@ -344,7 +367,8 @@ describe("localization", () => {
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
-		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta"
+		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
+		"spycraft.social.request.actions", "spycraft.social.request.durations"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

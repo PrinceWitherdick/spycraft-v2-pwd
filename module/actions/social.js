@@ -1,0 +1,605 @@
+import { cardState, commitCheckChange, registerCardControls } from "../chat/check-card.js";
+import { money, signed, t, warn } from "../i18n.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
+import { DISPOSITIONS, moveDisposition } from "../rules/disposition.js";
+import {
+	DECEPTION,
+	DECEPTION_DEFAULTS,
+	OPPOSED_BY,
+	PACES,
+	REQUEST,
+	REQUEST_DEFAULTS,
+	RETRY_ERROR,
+	SOCIAL_CHECKS,
+	bribeDc,
+	bribeMinimum,
+	bribeMultiplier,
+	deceptionModifiers,
+	endedHolds,
+	harassmentFloor,
+	harassmentStress,
+	limitShift,
+	releaseHolds,
+	requestModifiers,
+	socialEffect
+} from "../rules/social.js";
+import { sizeSteps } from "../rules/grapple.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { spendGcDice, spendRollerDice } from "./action-dice.js";
+import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
+import { changeDisposition } from "./disposition.js";
+import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
+import { actorRef, missionEpoch, postResult, refuse, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
+import { applyDamage } from "./damage.js";
+import { actorSize } from "./grapple.js";
+import { keyOf } from "./hazards.js";
+import { combatantOf } from "./initiative.js";
+import { actorToken } from "./scene.js";
+
+/**
+ * What social checks do (M27, p121–141): Deception, Influence, Performance,
+ * Persuasion, Coercion, Domination, Slander, Harassment and both Bribe
+ * checks. Each reads its target as it's rolled, asks what the book's tables
+ * need, and refuses what a critical failure ruled out. An opposed check's
+ * card has a GC button to roll the target's opposing check, which sets the
+ * DC. Its Apply button then shifts dispositions for as long as the book
+ * says, deals Harassment's stress, or brings an NPC into the fight.
+ *
+ * The roller's record toward each target is their `social` flag: failures
+ * this mission (which widen the retries' error range), the error range a
+ * threat or error left, the checks a critical failure barred, and the
+ * target's bribe multiplier. The target's own `socialTarget` flag keeps what
+ * belongs to it: Slander barred for the mission, the once-a-mission lasting
+ * Coercion, and Harassment's stress, which rest won't heal for 3 days.
+ */
+
+/** Actor flags. */
+const FLAG = "social";
+const TARGET_FLAG = "socialTarget";
+
+/** Combat flag: whom each side has tried to recruit into the fight, and who joined (p460). */
+const RECRUIT_FLAG = "recruits";
+
+/**
+ * A roller's record toward a target, with what lasted only the mission gone once a new one starts.
+ * @param {Actor} roller
+ * @param {Actor} target
+ * @returns {{mission: string, fails: Record<string, number>, ranges: Record<string, object|null>,
+ *   bars: Record<string, object|null>, bribe: number}}
+ */
+export function recordToward(roller, target) {
+	const entry = roller.getFlag(SYSTEM_ID, FLAG)?.[keyOf(target.uuid)] ?? {};
+	const mission = missionEpoch();
+	const fresh = entry.mission !== mission;
+	return {
+		mission,
+		fails: fresh ? {} : { ...(entry.fails ?? {}) },
+		ranges: { ...(entry.ranges ?? {}) },
+		bars: { ...(entry.bars ?? {}) },
+		bribe: fresh ? 1 : entry.bribe ?? 1
+	};
+}
+
+/**
+ * @param {Actor} target
+ * @returns {{slander?: string, coercionLasting?: string, harassment?: {stress: number, at: number}}}
+ */
+const targetRecord = (target) => target?.getFlag(SYSTEM_ID, TARGET_FLAG) ?? {};
+
+/**
+ * The error range a threat or error left against a target, while the scene lasts.
+ * @param {object} record
+ * @param {string} kind
+ * @returns {number}
+ */
+const rangeOf = (record, kind) => {
+	const range = record.ranges[kind];
+	return range && range.scene === sceneEpoch() ? range.value : 0;
+};
+
+/**
+ * Whether a critical failure still bars a kind of check: for the scene or mission it named.
+ * @param {object} record
+ * @param {string} kind
+ * @returns {boolean}
+ */
+const barred = (record, kind) => {
+	const bar = record.bars[kind];
+	return Boolean(bar) && bar.epoch === (bar.until === "scene" ? sceneEpoch() : missionEpoch());
+};
+
+/**
+ * The stress a character can't recover yet, while Harassment holds it (p140).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+export const heldStress = (actor) => harassmentFloor(targetRecord(actor).harassment, game.time.worldTime);
+
+/** Options for one part of a table, by the part's rows. */
+const rowOptions = (prefix, rows) => Object.keys(rows).map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
+
+/**
+ * How long a request takes (Table 2.31), as a line for the card.
+ * @param {ReturnType<typeof requestModifiers>["time"]} time
+ * @returns {string}
+ */
+function requestTime(time) {
+	if (!time.base) return "";
+	const unit = (amount, kind) => t(`spycraft.social.time.${kind}`, { amount });
+	const base = `${time.base.dice}d4 ${t(`spycraft.social.time.${time.base.unit}Unit`)}`;
+	const parts = [time.half ? t("spycraft.social.time.half", { base }) : base, ...time.extra.map((extra) => unit(extra.amount, extra.unit))];
+	return t("spycraft.social.time.takes", { time: parts.join(" + ") });
+}
+
+/* -------------------------------------------- */
+/*  Rolling                                      */
+/* -------------------------------------------- */
+
+/**
+ * What each kind asks before it's rolled, returning more for the situation, or null when the dialog is closed.
+ * @type {Record<string, (actor: Actor, target: Actor, context: object) => Promise<object|null|false>>}
+ */
+const PROMPTS = {
+	async deception() {
+		const form = await askFields({
+			title: t("spycraft.social.deception.title"),
+			icon: "fa-solid fa-mask",
+			hint: t("spycraft.social.deception.hint"),
+			fields: ["benefit", "risk", "nature"].map((part) => ({
+				name: part, label: t(`spycraft.social.deception.${part}`),
+				options: rowOptions(`spycraft.social.deception.${part}Rows`, DECEPTION[part]), value: DECEPTION_DEFAULTS[part]
+			})),
+			ok: t("spycraft.check.roll")
+		});
+		if (!form) return null;
+		const sides = deceptionModifiers(form);
+		return { modifier: sides.roller.modifier, error: sides.roller.error, oppose: sides.target, table: form };
+	},
+	influence: (actor, target) => askPace("influence", target),
+	performance: (actor, target) => askPace("performance", target),
+	domination: (actor, target) => askPace("domination", target),
+	async persuasion(actor, target) {
+		// Once a combat, each side may try to talk an NPC into the fight (p460).
+		const recruitable = target.type === "npc" && !target.system.dispositionImmune && Boolean(combatHere());
+		const form = await askFields({
+			title: t("spycraft.social.persuasion.title", { name: target.name }),
+			icon: "fa-solid fa-handshake",
+			hint: t("spycraft.social.persuasion.hint"),
+			fields: [
+				...(recruitable ? [{ name: "aim", label: t("spycraft.social.persuasion.aim"), value: "request", options: [
+					{ value: "request", label: t("spycraft.social.persuasion.request") },
+					{ value: "recruit", label: t("spycraft.social.persuasion.recruit") }
+				] }] : []),
+				{ name: "count", label: t("spycraft.social.persuasion.count"), value: Math.max(1, game.user.targets.size, target.system.crowd ?? 0), min: 1 },
+				...requestFields()
+			],
+			ok: t("spycraft.check.roll")
+		});
+		if (!form) return null;
+		if (form.aim === "recruit") return recruitSituation(actor, target);
+		return requestSituation("persuasion", actor, form);
+	},
+	async coercion(actor, target) {
+		const form = await askFields({
+			title: t("spycraft.social.coercion.title", { name: target.name }),
+			icon: "fa-solid fa-hand-fist",
+			hint: t("spycraft.social.coercion.hint"),
+			fields: [...requestFields(), { name: "size", label: t("spycraft.social.coercion.size"), value: Math.max(0, sizeSteps(actorSize(target), actorSize(actor))), min: 0 }],
+			ok: t("spycraft.check.roll")
+		});
+		if (!form) return null;
+		return requestSituation("coercion", actor, form);
+	},
+	async slander(actor, target) {
+		// The second target: whoever the first is turned against (p140).
+		const others = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== target && other !== actor);
+		const agents = game.actors.filter((other) => other.type === "agent" && other.hasPlayerOwner && other !== actor && !others.includes(other));
+		const options = [...others, ...agents].map((other) => ({ value: other.uuid, label: other.name }));
+		if (!options.length) return refuse("spycraft.social.slander.noSecond");
+		const choice = await chooseOption({ title: t("spycraft.social.slander.title", { name: target.name }), label: t("spycraft.social.slander.second"), options });
+		if (!choice) return null;
+		const second = fromUuidSync(choice);
+		return second ? { second: { id: second.id, uuid: second.uuid, name: second.name } } : null;
+	},
+	async harassment() {
+		return {};
+	},
+	async bribe(actor, target, { typedDc }) {
+		const record = recordToward(actor, target);
+		const count = Math.max(1, game.user.targets.size);
+		const minimum = bribeMinimum({
+			special: Boolean(target.system.special), wealth: target.system.grades?.wealth ?? 0,
+			careerLevel: target.system.careerLevel ?? 1, crowd: target.system.crowd ?? 0, count
+		}, record.bribe);
+		const form = await askFields({
+			title: t("spycraft.social.bribe.title", { name: target.name }),
+			icon: "fa-solid fa-sack-dollar",
+			hint: t("spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe }),
+			fields: [
+				...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: 15, min: 0 }] : []),
+				{ name: "offer", label: t("spycraft.social.bribe.offer"), value: minimum, min: 0 }
+			],
+			ok: t("spycraft.check.roll")
+		});
+		if (!form) return null;
+		const offer = Number(form.offer) || 0;
+		const result = bribeDc({ dc: Number(form.dc) || 0, offer, minimum });
+		// Below the minimum the bribe fails at once, and the time is wasted (p123).
+		if (result.short) return refuse("spycraft.social.bribe.short", { minimum: money(minimum) });
+		return {
+			dc: typedDc == null ? result.dc : null,
+			reasonData: { offer: money(offer), minimum: money(minimum), cut: result.cut },
+			offer
+		};
+	}
+};
+
+/**
+ * Ask whether a check is made quickly or slowly (p134, p137).
+ * @param {string} kind
+ * @param {Actor} target
+ */
+async function askPace(kind, target) {
+	const choice = await chooseOption({
+		title: t(`spycraft.social.${kind}.title`, { name: target.name }),
+		label: t("spycraft.social.pace"),
+		options: ["quick", "slow"].map((pace) => ({ value: pace, label: t(`spycraft.social.paces.${pace}`, { time: PACES[kind][pace] }) })),
+		hint: t(`spycraft.social.${kind}.hint`)
+	});
+	return choice ? { pace: choice } : null;
+}
+
+/** Table 2.31's requested action and its duration, as dialog fields. */
+const requestFields = () => [
+	{ name: "action", label: t("spycraft.social.request.action"), value: REQUEST_DEFAULTS.action, options: rowOptions("spycraft.social.request.actions", REQUEST.action) },
+	{ name: "duration", label: t("spycraft.social.request.duration"), value: REQUEST_DEFAULTS.duration, options: rowOptions("spycraft.social.request.durations", REQUEST.duration) }
+];
+
+/**
+ * A Persuasion or Coercion request's modifiers and time (Table 2.31).
+ * @param {"persuasion"|"coercion"} check
+ * @param {Actor} actor
+ * @param {Record<string, string>} form
+ */
+function requestSituation(check, actor, form) {
+	const request = requestModifiers({
+		check, count: Number(form.count) || 1, chaMod: actor.system.attributes?.cha?.mod ?? 0,
+		action: form.action, duration: form.duration, sizeSteps: Number(form.size) || 0
+	});
+	return {
+		modifier: request.roller.modifier,
+		error: request.roller.error,
+		oppose: request.target,
+		tableModifier: request.roller.modifier,
+		lines: [requestTime(request.time), ...(request.weapon ? [t("spycraft.social.coercion.weapon")] : [])].filter(Boolean)
+	};
+}
+
+/** The combat going on in the scene being viewed, if one has started. */
+const combatHere = () => (game.combat?.started && game.combat.scene === canvas.scene ? game.combat : null);
+
+/**
+ * A combat's record of recruiting.
+ * @param {Combat} combat
+ * @returns {Record<string, {tried: number[], joined: number|null}>}
+ */
+const recruitsOf = (combat) => combat.getFlag(SYSTEM_ID, RECRUIT_FLAG) ?? {};
+
+/** The side a character fights on: their token's disposition. */
+const sideOf = (actor) => actorToken(actor)?.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
+
+/**
+ * Talking an NPC into the fight (p460): Impress/Persuasion against Table 7.14's Combat DC toward the roller, once a
+ * combat for each side, and not once any side has won it over.
+ * @param {Actor} actor
+ * @param {Actor} npc
+ */
+function recruitSituation(actor, npc) {
+	const combat = combatHere();
+	const entry = recruitsOf(combat)[keyOf(npc.uuid)];
+	if (entry?.joined != null) return refuse("spycraft.social.recruit.joined", { name: npc.name });
+	if (entry?.tried?.includes(sideOf(actor))) return refuse("spycraft.social.recruit.tried", { name: npc.name });
+	const grade = npc.system.dispositionToward(actor.id);
+	const dc = DISPOSITIONS[grade].combat.dc;
+	// Adversarial: only a Triumph will do, which the GC judges.
+	if (dc == null) return refuse("spycraft.social.recruit.triumphOnly", { name: npc.name });
+	return { dc, recruit: { combat: combat.id, side: sideOf(actor) }, grade };
+}
+
+/**
+ * The situation of a social check (registerCheckSituation): its target, what the book's tables give, and the record
+ * of earlier checks against the same target.
+ * @param {string} kind
+ */
+function socialSituation(kind) {
+	return async (actor, { aimedAt, typedDc }) => {
+		const target = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
+		// Aimed at no one, the check is the GC's to settle, as before.
+		if (!target) return null;
+		const record = recordToward(actor, target);
+		// A Coercion's critical failure leaves the target refusing to talk at all (p136).
+		if (barred(record, kind) || (kind !== "coercion" && kind !== "bribe" && barred(record, "coercion"))) {
+			return refuse(`spycraft.social.barred.${barred(record, kind) ? kind : "coercion"}`, { name: target.name });
+		}
+		if (kind === "slander" && targetRecord(target).slander === missionEpoch()) return refuse("spycraft.social.barred.slander", { name: target.name });
+		const extra = await PROMPTS[kind](actor, target, { typedDc });
+		if (!extra) return false;
+		const retries = (RETRY_ERROR[kind] ?? 0) * (record.fails[kind] ?? 0);
+		const range = rangeOf(record, kind);
+		const opposedBy = extra.recruit || kind === "bribe" ? null : OPPOSED_BY[kind];
+		const reasons = [
+			t(`spycraft.social.reasons.${extra.recruit ? "recruit" : kind}`, {
+				name: target.name, second: extra.second?.name ?? "", dc: extra.dc ?? "",
+				grade: extra.grade ? t(`spycraft.disposition.grades.${extra.grade}`) : "", ...(extra.reasonData ?? {})
+			}),
+			...(extra.pace ? [t(`spycraft.social.paces.${extra.pace}`, { time: PACES[kind][extra.pace] })] : []),
+			...(retries ? [t("spycraft.social.retries", { error: signed(retries) })] : []),
+			...(range ? [t("spycraft.social.range", { error: signed(range) })] : []),
+			...(extra.lines ?? [])
+		];
+		return {
+			dc: extra.dc ?? null,
+			modifier: extra.modifier ?? 0,
+			error: (extra.error ?? 0) + retries + range,
+			reason: reasons.join(" · "),
+			state: {
+				apply: {
+					kind: "social", by: "gm", social: kind, patient: actorRef(target),
+					...(extra.pace ? { pace: extra.pace } : {}),
+					...(extra.tableModifier !== undefined ? { tableModifier: extra.tableModifier } : {}),
+					...(extra.second ? { second: extra.second } : {}),
+					...(extra.recruit ? { recruit: extra.recruit } : {}),
+					...(extra.offer !== undefined ? { offer: extra.offer } : {})
+				},
+				...(opposedBy ? { oppose: { check: opposedBy, modifier: extra.oppose?.modifier ?? 0, error: extra.oppose?.error ?? 0 } } : {})
+			}
+		};
+	};
+}
+
+/* -------------------------------------------- */
+/*  The opposing check                           */
+/* -------------------------------------------- */
+
+/**
+ * Roll the target's opposing check and make its result the card's DC (p91). Ties go to the higher bonus, so the
+ * target wins one only with a higher bonus than the roller's. GM only.
+ * @param {ChatMessage} message
+ */
+async function rollOpposition(message) {
+	const state = cardState(message);
+	const target = fromUuidSync(state?.apply?.patient?.uuid ?? "");
+	if (!state?.oppose || !target) return warn("spycraft.check.gone");
+	const [skill, check] = state.oppose.check.split(".");
+	const opposing = await rollQuickCheck(target, {
+		skill, check, attribute: "wis",
+		modifiers: state.oppose.modifier ? [{ label: "unnamed", value: state.oppose.modifier }] : [],
+		errorIncrease: state.oppose.error,
+		reason: t("spycraft.social.opposing", { name: fromUuidSync(state.actor)?.name ?? "" })
+	});
+	if (!opposing) return;
+	const theirs = cardOutcome(cardState(opposing));
+	const ours = cardOutcome(state);
+	const dc = theirs.result + (theirs.bonus > ours.bonus ? 1 : 0);
+	if (!(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
+}
+
+/* -------------------------------------------- */
+/*  Applying                                     */
+/* -------------------------------------------- */
+
+/**
+ * Move an NPC's disposition toward someone by a social check's shifts (p121–141, p459): first ending the earlier
+ * holds this outcome ends, then each shift within the kind's limits and the mission's, kept to be undone as the
+ * scene or mission ends, or sooner. A player character or villain takes a step of personal shift instead (p460).
+ * @param {Actor} target
+ * @param {string} towardId
+ * @param {string} kind
+ * @param {import("../rules/social.js").Shift[]} shifts
+ * @param {{won: boolean, adversarial?: boolean}} outcome
+ * @returns {Promise<string[]>} Lines for the report.
+ */
+async function applyShifts(target, towardId, kind, shifts, { won, adversarial = false }) {
+	const toward = game.actors.get(towardId)?.name ?? "";
+	if (takesPersonalShifts(target)) {
+		const lines = [];
+		for (const { steps } of shifts.filter((entry) => entry.steps)) {
+			const level = await shiftPersonalDisposition(target, towardId, steps);
+			if (level !== null) lines.push(t("spycraft.disposition.personalShifted", { name: target.name, roller: toward, level: signed(level) }));
+		}
+		return lines;
+	}
+	if (target.type !== "npc") return [];
+	let before = null;
+	let limited = false;
+	const entry = await changeDisposition(target, towardId, (current) => {
+		before = current.grade;
+		const holds = current.holds ?? [];
+		const ending = endedHolds(holds, kind, won);
+		let next = { ...current, grade: releaseHolds(current.grade, holds.filter((_, at) => ending[at])), holds: holds.filter((_, at) => !ending[at]) };
+		for (const shift of shifts) {
+			// A shift that ends on a later check or after a while is a hold; the others last the scene or mission.
+			const held = Boolean(shift.lasts && (shift.endsOn || shift.after));
+			const result = moveDisposition(next, { steps: limitShift(kind, next.grade, shift.steps), lasts: held ? null : shift.lasts });
+			limited ||= result.limited;
+			next = result.entry;
+			if (held && (result.moved || shift.after)) {
+				next.holds = [...next.holds, { check: kind, steps: result.moved, lasts: shift.lasts, endsOn: shift.endsOn ?? "", after: shift.after ?? 0 }];
+			}
+		}
+		// Coercion's critical failure: the GC's dice drop it to Adversarial (p136).
+		if (adversarial) next = { ...next, start: next.start || next.grade, grade: "adversarial" };
+		return next;
+	});
+	if (limited) warn("spycraft.disposition.limited", { name: target.name });
+	if (entry.grade === before) return [t("spycraft.social.unmoved", { name: target.name, toward })];
+	const lasts = shifts.find((shift) => shift.steps)?.lasts;
+	return [t(`spycraft.social.shifted.${lasts ?? "good"}`, {
+		name: target.name, toward, from: t(`spycraft.disposition.grades.${before}`), to: t(`spycraft.disposition.grades.${entry.grade}`)
+	})];
+}
+
+/**
+ * Keep what a result leaves for the roller's next checks against the same target.
+ * @param {Actor} roller
+ * @param {Actor} target
+ * @param {string} kind
+ * @param {string} tier
+ * @param {import("../rules/social.js").SocialEffect} effect
+ */
+async function recordResult(roller, target, kind, tier, effect) {
+	const record = recordToward(roller, target);
+	const won = succeeded(tier);
+	if (!won && RETRY_ERROR[kind]) record.fails[kind] = (record.fails[kind] ?? 0) + 1;
+	// A success ends a raised error range, a failure a lowered one; this check's own then takes its place.
+	const range = record.ranges[kind];
+	if (range && range.endsOn === (won ? "succeed" : "fail")) record.ranges[kind] = null;
+	if (effect.range) record.ranges[kind] = { ...effect.range, scene: sceneEpoch() };
+	if (effect.bar && kind !== "slander") record.bars[kind] = { until: effect.bar, epoch: effect.bar === "scene" ? sceneEpoch() : missionEpoch() };
+	if (kind === "bribe") record.bribe = bribeMultiplier(tier, record.bribe);
+	await roller.update({ [`flags.${SYSTEM_ID}.${FLAG}.${keyOf(target.uuid)}`]: record });
+	// A Slander's critical failure keeps everyone from slandering the target this mission (p141).
+	if (kind === "slander" && effect.bar) await target.setFlag(SYSTEM_ID, TARGET_FLAG, { ...targetRecord(target), slander: missionEpoch() });
+}
+
+/**
+ * Pay for one of a result's options: the roller's action dice, or the GC's.
+ * @param {Actor} roller
+ * @param {import("../rules/social.js").ShiftOption} option
+ * @returns {Promise<boolean>}
+ */
+async function payFor(roller, option) {
+	if (option.payer === "gc") return spendGcDice(option.dice);
+	return (await spendRollerDice(roller, option.dice)) !== false;
+}
+
+/**
+ * Deal Harassment's stress (p140), and hold it until 3 days pass without another Harassment check.
+ * @param {Actor} roller
+ * @param {Actor} target
+ * @param {object} state
+ * @param {string} tier
+ * @param {Roll[]} rolls
+ * @returns {Promise<string[]>}
+ */
+async function harass(roller, target, state, tier, rolls) {
+	const stress = harassmentStress(tier, roller.system.attributes?.[state.attribute]?.mod ?? 0);
+	if (!stress) return [];
+	const amount = Math.max(stress.least, await rollAmount(stress.formula, rolls));
+	await applyDamage(target, { amounts: [amount], types: ["stress"], ignoreDr: true, reason: t("spycraft.social.harassment.reason", { name: roller.name }) });
+	const now = game.time.worldTime;
+	const held = heldStress(target);
+	await target.setFlag(SYSTEM_ID, TARGET_FLAG, { ...targetRecord(target), harassment: { stress: held + amount, at: now } });
+	return [t("spycraft.social.harassment.dealt", { name: target.name, amount }), t("spycraft.social.harassment.held")];
+}
+
+/**
+ * Bring a recruited NPC into the fight on the roller's side (p460), and note the side's try either way.
+ * @param {Actor} roller
+ * @param {Actor} npc
+ * @param {{combat: string, side: number}} recruit
+ * @param {boolean} won
+ * @returns {Promise<string[]>}
+ */
+async function recruit(roller, npc, recruit, won) {
+	const combat = game.combats.get(recruit.combat);
+	if (!combat) return [t("spycraft.social.recruit.over")];
+	const key = keyOf(npc.uuid);
+	const entry = recruitsOf(combat)[key] ?? { tried: [], joined: null };
+	await combat.setFlag(SYSTEM_ID, RECRUIT_FLAG, { [key]: { tried: [...new Set([...entry.tried, recruit.side])], joined: won ? recruit.side : entry.joined } });
+	if (!won) return [t("spycraft.social.recruit.refused", { name: npc.name })];
+	const token = actorToken(npc);
+	if (token) {
+		await token.update({ disposition: recruit.side });
+		if (!combatantOf(npc)) await combat.createEmbeddedDocuments("Combatant", [{ tokenId: token.id, sceneId: token.parent.id, actorId: npc.id }]);
+	}
+	return [t("spycraft.social.recruit.joins", { name: npc.name, roller: roller.name })];
+}
+
+/**
+ * A settled social check's Apply button (p121–141). GM only.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applySocial(message, state, tier) {
+	const apply = state.apply;
+	const kind = apply.social;
+	const roller = fromUuidSync(state.actor);
+	const target = fromUuidSync(apply.patient?.uuid ?? "");
+	if (!roller || !target) return warn("spycraft.check.gone");
+	const won = succeeded(tier);
+	const honorable = Boolean(state.honorable?.applied || (target.type === "npc" && target.system.honorable));
+	const effect = socialEffect(kind, tier, { pace: apply.pace, tableModifier: apply.tableModifier ?? 0, honorable });
+	const rolls = [];
+	const lines = [t(`spycraft.social.tiers.${tier}`)];
+	if (apply.recruit) {
+		lines.push(...(await recruit(roller, target, apply.recruit, won)));
+		return report(target, kind, lines, rolls);
+	}
+	// What someone may pay action dice for in place of the tier's own shifts.
+	const lasting = targetRecord(target).coercionLasting === missionEpoch();
+	const options = effect.options.filter((option) => !(option.oncePerMission && lasting));
+	let chosen = null;
+	if (options.length) {
+		const payer = (option) => (option.payer === "gc" ? t("spycraft.dice.gc") : roller.name);
+		const choice = await chooseOption({
+			title: t("spycraft.social.options.title"),
+			label: t("spycraft.social.options.label"),
+			options: [
+				{ value: "", label: t("spycraft.social.options.none") },
+				...options.map((option) => ({ value: option.key, label: t(`spycraft.social.options.${option.key}`, { dice: option.dice, payer: payer(option) }) }))
+			]
+		});
+		chosen = options.find((option) => option.key === choice) ?? null;
+		if (chosen && !(await payFor(roller, chosen))) chosen = null;
+		if (chosen?.oncePerMission) await target.setFlag(SYSTEM_ID, TARGET_FLAG, { ...targetRecord(target), coercionLasting: missionEpoch() });
+		if (chosen?.note) lines.push(t(`spycraft.social.notes.${chosen.note}`, { name: target.name }));
+	}
+	const shifts = chosen ? chosen.shifts : effect.shifts;
+	// Slander moves the first target's disposition toward the second (p140).
+	const towardId = kind === "slander" ? apply.second?.id : roller.id;
+	if (towardId && (shifts.length || chosen?.adversarial || target.system.dispositions?.some((entry) => entry.holds?.length))) {
+		lines.push(...(await applyShifts(target, towardId, kind, shifts, { won, adversarial: Boolean(chosen?.adversarial) })));
+	}
+	if (kind === "harassment") lines.push(...(await harass(roller, target, state, tier, rolls)));
+	await recordResult(roller, target, kind, tier, effect);
+	if (kind === "bribe") {
+		const multiplier = recordToward(roller, target).bribe;
+		if (multiplier > 1) lines.push(t("spycraft.social.bribe.multiplied", { name: target.name, multiplier }));
+	}
+	if (effect.range) lines.push(t("spycraft.social.rangeSet", { error: signed(effect.range.value) }));
+	if (effect.bar) lines.push(t(`spycraft.social.bars.${kind === "slander" ? "slander" : effect.bar}`, { name: target.name }));
+	lines.push(...effect.notes.map((note) => t(`spycraft.social.notes.${note}`, { name: target.name })));
+	return report(target, kind, lines, rolls);
+}
+
+/**
+ * Post a social check's report to the GC.
+ * @param {Actor} target
+ * @param {string} kind
+ * @param {string[]} lines
+ * @param {Roll[]} rolls
+ */
+async function report(target, kind, lines, rolls) {
+	const title = t("spycraft.social.title", { check: t(`spycraft.checks.${kind}`), name: target.name });
+	await postResult(target, title, lines, rolls, { mode: "gm" });
+}
+
+/** Called during init. */
+export function registerSocial() {
+	for (const [key, kind] of Object.entries(SOCIAL_CHECKS)) registerCheckSituation(key, socialSituation(kind));
+	registerResult("social", { label: "spycraft.social.apply", run: applySocial });
+	// The GC rolls an opposed check's other side from the card.
+	registerCardControls((message, state) => {
+		if (!game.user.isGM || !state?.oppose || state.dc != null || state.apply?.applied) return [];
+		const target = state.apply?.patient?.name ?? "";
+		const [skill, check] = state.oppose.check.split(".");
+		return [{
+			action: "oppose", icon: "fa-solid fa-scale-balanced",
+			label: t("spycraft.social.oppose", { name: target, check: `${t(`spycraft.skills.${skill}`)}/${t(`spycraft.checks.${check}`)}` }),
+			run: () => rollOpposition(message)
+		}];
+	});
+}
+

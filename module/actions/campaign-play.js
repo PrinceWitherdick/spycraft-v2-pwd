@@ -13,7 +13,7 @@ import {
 } from "../rules/campaign-qualities.js";
 import { HONORABLE } from "../rules/check-card.js";
 import { XP_BY_LEVEL } from "../rules/core-tables.js";
-import { dispositionSteps, personalDispositionCheck, shiftDisposition, shiftPersonal, triumphShift } from "../rules/disposition.js";
+import { moveDisposition, personalDispositionCheck, shiftDisposition, shiftPersonal, triumphShift } from "../rules/disposition.js";
 import { standingKey } from "../rules/mission.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -21,7 +21,7 @@ import { adjustGcDice, playerAgents, refundRollerDice, spendGcDice, spendRollerD
 import { activeCampaign } from "./campaign.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { formDialog } from "./check.js";
-import { setDisposition } from "./disposition.js";
+import { changeDisposition, setDisposition } from "./disposition.js";
 import { diedInDramaticScene } from "./dramatic.js";
 
 /**
@@ -150,24 +150,14 @@ export async function shiftPersonalDisposition(target, actorId, steps) {
  * @returns {Promise<boolean>}
  */
 async function shiftNpcToward(npc, agent, steps, { temporary = false, triumph = false } = {}) {
-	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
-	const index = entries.findIndex((entry) => entry.actor === agent.id);
-	const entry = index >= 0 ? entries[index] : { actor: agent.id, grade: npc.system.dispositionToward(agent.id), start: "" };
-	const start = entry.start || entry.grade;
-	const shifted = shiftDisposition({ grade: entry.grade, start, steps });
-	if (shifted.limited) warn("spycraft.disposition.limited", { name: npc.name });
-	const moved = dispositionSteps(entry.grade, shifted.grade);
-	if (!moved && !triumph) return false;
-	const next = {
-		...entry,
-		grade: shifted.grade,
-		start,
-		temporary: (entry.temporary ?? 0) + (temporary ? moved : 0),
-		...(triumph ? { triumphSession: currentSession() } : {})
-	};
-	if (index >= 0) entries[index] = next;
-	else entries.push(next);
-	await npc.update({ "system.dispositions": entries });
+	let moved = 0;
+	await changeDisposition(npc, agent.id, (entry) => {
+		const result = moveDisposition(entry, { steps, lasts: temporary ? "mission" : null });
+		if (result.limited) warn("spycraft.disposition.limited", { name: npc.name });
+		moved = result.moved;
+		if (!moved && !triumph) return null;
+		return triumph ? { ...result.entry, triumphSession: currentSession() } : result.entry;
+	});
 	return moved !== 0;
 }
 

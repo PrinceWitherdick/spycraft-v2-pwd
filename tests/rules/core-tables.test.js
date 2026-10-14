@@ -3,6 +3,7 @@ import {
 	actionDice,
 	attributeModifier,
 	maxSkillRank,
+	narrowedError,
 	pointBuyCost,
 	POINT_BUY_BUDGET,
 	requestDc,
@@ -10,6 +11,15 @@ import {
 	subplotLimit,
 	XP_BY_LEVEL
 } from "../../module/rules/core-tables.js";
+
+describe("narrowedError (p121–171, p408)", () => {
+	it("cuts the error range, never below 1 by the cut", () => {
+		expect(narrowedError(4, 2)).toBe(2);
+		expect(narrowedError(2, 2)).toBe(1);
+		expect(narrowedError(1, 3)).toBe(1);
+		expect(narrowedError(0, 2)).toBe(0);
+	});
+});
 
 describe("attributeModifier (Table 1.1)", () => {
 	it.each([

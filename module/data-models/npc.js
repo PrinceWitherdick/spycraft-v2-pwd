@@ -54,6 +54,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			commander: new fields.BooleanField({ initial: false }),
 			// The squad a commander leads, by actor id; empty when the commander is one of the squad's own tokens.
 			squad: textField(),
+			// How many people a standard NPC stands for: 10 or more are a crowd, with Table 2.7's one skill bonus (p103–104).
+			crowd: countField(),
 			grades: new fields.SchemaField(Object.fromEntries(NPC_GRADES.map((key) => [
 				key, key === "wealth" ? gradeField({ initial: 0, min: 0 }) : gradeField()
 			]))),
@@ -140,7 +142,17 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				// Grades gained only until the scene ends, as an interrogation's Charm's are (p382).
 				scene: signedField(),
 				// The session in which a Triumph last moved this special NPC toward the agent, once a session (p99).
-				triumphSession: countField()
+				triumphSession: countField(),
+				// Shifts a social check made that end on their own terms (M27): with the scene or mission, or sooner
+				// when the roller's next check of the kind fails or succeeds; Domination's `after` is set for good as it
+				// ends (p121–141).
+				holds: new fields.ArrayField(new fields.SchemaField({
+					check: new fields.StringField({ required: true, blank: false }),
+					steps: signedField(),
+					lasts: new fields.StringField({ required: true, initial: "scene", choices: ["scene", "mission"] }),
+					endsOn: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", "fail", "succeed"] }),
+					after: signedField()
+				}))
 			})),
 			// A villain has no disposition; shifts give others bonuses against it instead, until the scene ends (p460).
 			personalShifts: personalShiftsField(),
@@ -252,6 +264,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			threatLevel: this.threatLevel || currentThreatLevel(),
 			tier: this.tier,
 			commander: this.commander,
+			crowd: this.crowd,
 			grades: this.grades,
 			attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, this.attributes[key].base])),
 			qualities: this.qualities.filter((entry) => NPC_QUALITIES[entry.key]),

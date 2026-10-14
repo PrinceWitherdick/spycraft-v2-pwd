@@ -35,6 +35,8 @@ import { registerMedicine } from "./module/actions/medicine.js";
 import { registerBodyChecks } from "./module/actions/body-checks.js";
 import { registerFalling } from "./module/actions/falling.js";
 import { registerConcentration } from "./module/actions/concentration.js";
+import { registerSocial } from "./module/actions/social.js";
+import { registerMorale } from "./module/actions/morale.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { registerNpcPlay } from "./module/actions/npc-play.js";
 import { registerDramatic } from "./module/actions/dramatic.js";
@@ -223,6 +225,8 @@ Hooks.once("init", () => {
 	registerBodyChecks();
 	registerFalling();
 	registerConcentration();
+	registerSocial();
+	registerMorale();
 	registerManeuvers();
 	registerMapReading();
 	registerTargeting();

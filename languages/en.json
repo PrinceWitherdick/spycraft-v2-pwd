@@ -3193,7 +3193,9 @@
       },
       "terminalInCombat": "Terminal situations happen outside combat (p352).",
       "terminalNotHelpless": "{name} isn't helpless or vulnerable, as a terminal situation usually needs.",
-      "jointFailed": "The Joint Action falls apart: {names} lose the rest of their actions this round."
+      "jointFailed": "The Joint Action falls apart: {names} lose the rest of their actions this round.",
+      "routed": "{name} is routed, and spends every action moving toward the nearest total cover.",
+      "surrendered": "{name} has surrendered, and can't attack an opponent or take a move action."
     },
     "conditions": {
       "focus": {
@@ -3262,7 +3264,11 @@
       "braced": "Braced",
       "underwater": "Underwater",
       "defenseBoost": "Defense boosted",
-      "concentrating": "Concentrating"
+      "concentrating": "Concentrating",
+      "extraction": "Extraction",
+      "retreat": "Retreat",
+      "rout": "Rout",
+      "surrender": "Surrender"
     },
     "cover": {
       "none": "None",
@@ -6778,6 +6784,281 @@
         "failure": "{name} must begin the check again.",
         "error": "{name} must begin the check again, and their attention is shaky: +2 error range with Concentration checks until a success or the scene ends.",
         "criticalFailure": "{name} is completely distracted and can't continue this check. Someone else must start it over."
+      }
+    },
+    "crowd": {
+      "size": "Crowd of",
+      "sizeHint": "How many people this standard NPC stands for. 10 or more are a crowd: one skill bonus for every check, and an error range modifier with checks it makes and Crowd-tagged checks aimed at it (Table 2.7, p104). 0 for one person.",
+      "summary": "Crowd: +{bonus} with every check, +{error} error range"
+    },
+    "social": {
+      "apply": "Apply the result",
+      "title": "{check}: {name}",
+      "oppose": "Roll {name}'s {check}",
+      "opposing": "Opposing {name}",
+      "pace": "Pace",
+      "paces": {
+        "quick": "Quick ({time})",
+        "slow": "Slow ({time})"
+      },
+      "retries": "Retries {error} error range",
+      "range": "Earlier result {error} error range",
+      "rangeSet": "Error range {error} with this check against the same target, until the scene ends.",
+      "unmoved": "{name}'s disposition toward {toward} doesn't move.",
+      "shifted": {
+        "scene": "{name}'s disposition toward {toward}: {from} → {to}, until the scene ends.",
+        "mission": "{name}'s disposition toward {toward}: {from} → {to}, until the mission ends.",
+        "good": "{name}'s disposition toward {toward}: {from} → {to}."
+      },
+      "tiers": {
+        "criticalSuccess": "Critical success.",
+        "threat": "Threat.",
+        "success": "Success.",
+        "failure": "Failure.",
+        "error": "Error.",
+        "criticalFailure": "Critical failure."
+      },
+      "time": {
+        "fullActions": "{amount} full actions",
+        "minutes": "{amount} minutes",
+        "fullActionsUnit": "full actions",
+        "minutesUnit": "minutes",
+        "half": "half of {base}",
+        "takes": "Takes {time}"
+      },
+      "deception": {
+        "title": "Deception",
+        "hint": "Table 2.26 (p123): what the target sees in it. The modifiers go to you and to the target's Sense Motive/Detect Lie check.",
+        "benefit": "Apparent benefit",
+        "risk": "Apparent risk",
+        "nature": "Apparent nature",
+        "benefitRows": {
+          "none": "None",
+          "slight": "Slight",
+          "moderate": "Moderate",
+          "enormous": "Enormous"
+        },
+        "riskRows": {
+          "none": "None",
+          "slight": "Slight",
+          "moderate": "Moderate",
+          "extreme": "Extreme",
+          "deadly": "Deadly"
+        },
+        "natureRows": {
+          "trustworthy": "Trustworthy",
+          "believable": "Believable",
+          "unremarkable": "Unremarkable",
+          "questionable": "Questionable",
+          "suspect": "Suspect"
+        }
+      },
+      "influence": {
+        "title": "Influence {name}",
+        "hint": "Quick: better until the scene ends. Slow: better until the mission ends (p134). No better than Supportive."
+      },
+      "performance": {
+        "title": "Perform for {name}",
+        "hint": "Quick: better until the scene ends. Slow: better until the mission ends (p134). No better than Supportive."
+      },
+      "domination": {
+        "title": "Dominate {name}",
+        "hint": "Quick: better until the scene ends, then a grade worse than now for good. Slow: until the mission ends, then two grades worse (p137). No better than Friendly."
+      },
+      "persuasion": {
+        "title": "Persuade {name}",
+        "hint": "Table 2.31 (p135): the modifiers go to you and to the target's Resolve/Resist Impress check.",
+        "aim": "Ask for",
+        "request": "An action, or help with one",
+        "recruit": "To join the fight (Combat DC)",
+        "count": "Targets"
+      },
+      "coercion": {
+        "title": "Coerce {name}",
+        "hint": "Table 2.31 (p135), without the time or the number of targets. Win or lose, the target's disposition worsens a grade until the scene ends.",
+        "size": "Size categories larger",
+        "weapon": "This demand needs a weapon."
+      },
+      "request": {
+        "action": "Requested action",
+        "duration": "It takes",
+        "actions": {
+          "none": "No inconvenience",
+          "minor": "Minor inconvenience",
+          "moderate": "Moderate inconvenience",
+          "major": "Major inconvenience",
+          "extreme": "Extreme inconvenience",
+          "incredible": "Incredible inconvenience"
+        },
+        "durations": {
+          "action": "Up to 1 full action",
+          "hour": "2 full actions to 1 hour",
+          "hours": "1 to 8 hours",
+          "day": "8 to 24 hours",
+          "week": "24 hours to 1 week",
+          "longer": "More than 1 week"
+        }
+      },
+      "slander": {
+        "noSecond": "Target or name someone for the first target to dislike: another targeted token, or another agent.",
+        "title": "Slander to {name}",
+        "second": "Turn them against"
+      },
+      "bribe": {
+        "title": "Bribe {name}",
+        "hint": "The least they'll take is {minimum} (×{multiplier} after earlier failures). The DC is the original check's + 10, 5 less for each further minimum offered, at most 25 less (p123).",
+        "original": "Original check's DC",
+        "offer": "Offer ($)",
+        "short": "That's under the minimum of {minimum}: the bribe fails, and the time is wasted.",
+        "multiplied": "{name}'s minimum bribe is ×{multiplier} until the mission ends or a bribe succeeds."
+      },
+      "harassment": {
+        "reason": "Harassed by {name}",
+        "dealt": "{name} takes {amount} stress.",
+        "held": "It doesn't heal while the triggering condition lasts, nor until 3 days pass without another Harassment check."
+      },
+      "recruit": {
+        "joined": "{name} has already joined a side in this fight.",
+        "tried": "Your side has already tried to win {name} over this fight.",
+        "triumphOnly": "{name} is Adversarial: only a Triumph will bring them into the fight.",
+        "over": "That fight is over.",
+        "refused": "{name} stays out of it.",
+        "joins": "{name} joins the fight on {roller}'s side."
+      },
+      "reasons": {
+        "deception": "Deceiving {name}",
+        "influence": "Influencing {name}",
+        "performance": "Performing for {name}",
+        "persuasion": "Persuading {name}",
+        "coercion": "Coercing {name}",
+        "domination": "Dominating {name}",
+        "harassment": "Harassing {name}",
+        "slander": "Turning {name} against {second}",
+        "bribe": "Bribing {name}: {offer} offered against {minimum}, {cut} off the DC",
+        "recruit": "Recruiting {name} ({grade}): Combat DC {dc}"
+      },
+      "barred": {
+        "deception": "{name} can't be deceived by you again yet.",
+        "influence": "{name} can't be influenced by you again yet.",
+        "performance": "{name} can't be performed for again yet.",
+        "persuasion": "You can't persuade {name} again yet.",
+        "coercion": "{name} refuses to speak with you.",
+        "domination": "{name} can't be dominated by you again yet.",
+        "harassment": "You can't harass {name} again this mission.",
+        "slander": "{name} can't be targeted with Slander again this mission.",
+        "bribe": "{name} won't take a bribe from you yet."
+      },
+      "bars": {
+        "scene": "You can't try this on {name} again this scene.",
+        "mission": "You can't try this on {name} again this mission.",
+        "slander": "Nobody may slander {name} again this mission."
+      },
+      "options": {
+        "title": "Spend action dice?",
+        "label": "Instead",
+        "none": "Nothing more",
+        "bond": "{payer} spends {dice} dice: 1 grade better for good",
+        "dislike": "{payer} spends {dice} dice: 1 grade worse until the mission ends",
+        "dislikeForGood": "{payer} spends {dice} dice: 1 grade worse for good",
+        "revenge": "{payer} spends {dice} dice: a revenge campaign this season",
+        "lasting": "{payer} spends {dice} dice: the grade lost lasts (once a mission)",
+        "adversarial": "{payer} spends {dice} dice: Adversarial, and a revenge campaign",
+        "dread": "{payer} spends {dice} dice: 1 grade better for good",
+        "grudge": "{payer} spends {dice} dice: 1 grade worse for good",
+        "grudgeAttack": "{payer} spends {dice} dice: 1 grade worse for good, and they attack",
+        "lastingGrudge": "{payer} spends {dice} dice: 1 grade worse for good"
+      },
+      "notes": {
+        "halfTime": "It takes half the time.",
+        "oneAction": "{name} performs one action, or supports one of yours.",
+        "twoActions": "{name} performs up to two actions, or supports up to two of yours.",
+        "informsIfQuestioned": "If it involved a crime, {name} informs the authorities if questioned.",
+        "informsAtOnce": "If it involved a crime, {name} informs the authorities at the first chance.",
+        "cowed": "{name} is cowed: they'll do it for twice the time asked, then slip away or seek help.",
+        "stonewalls": "{name} stonewalls you.",
+        "revenge": "{name} starts a revenge campaign: an opening for a Subplot (p53).",
+        "attacks": "{name} attacks at once.",
+        "originalSuccess": "You achieve the original check's success.",
+        "originalThreat": "You score the original check's threat.",
+        "originalCritical": "You score the original check's critical success.",
+        "tightwad": "{name} thinks you a tightwad, and informs the authorities if questioned about a crime.",
+        "miser": "{name} thinks you a miser, and informs the authorities at the first chance about a crime."
+      }
+    },
+    "morale": {
+      "title": "Morale check",
+      "hint": "Table 2.38 (p150): pick the most severe trigger event. The last morale effect this scene counts by itself.",
+      "trigger": "Trigger event",
+      "leader": "Disposition toward their leader",
+      "together": "Checks",
+      "each": "One for each",
+      "one": "One for them all",
+      "panel": "Morale",
+      "panelHint": "Roll Resolve/Morale for the selected tokens against Table 2.38 (p150).",
+      "apply": "Apply the morale result",
+      "reportTitle": "Morale",
+      "selectTokens": "Select the tokens of those making Morale checks first.",
+      "unflappable": "{name} is unflappable, and makes no Morale checks this scene.",
+      "rallyShaken": "{name} must be free of morale effects to rally others.",
+      "rallyNoTargets": "Target the characters suffering a morale effect first.",
+      "buyOffTitle": "{name}'s morale",
+      "buyOff": "{name} suffers {effect}. Spend {dice} action dice to take {stress} stress instead?",
+      "buyOffWaiting": "Waiting for {name}'s player to decide whether to buy off the morale effect.",
+      "stressReason": "Morale",
+      "stressed": "{name} takes {amount} stress.",
+      "boughtOff": "{name} keeps their nerve, at a price.",
+      "reasons": {
+        "bonus": "Bonus Morale check, DC {dc}",
+        "table": "{trigger}; last effect: {recent}",
+        "rally": "Rallying {targets}"
+      },
+      "triggers": {
+        "autofire": "Autofire from 2–7 opponents",
+        "outnumbered": "Outnumbered, less than 2 to 1",
+        "quarterDown": "1/4 of the group down",
+        "outnumbered2": "Outnumbered 2 to 1",
+        "halfDown": "1/2 of the group down",
+        "tacticalWeapon": "1 enemy tactical weapon",
+        "heavyAutofire": "Autofire from 8 or more",
+        "outnumbered3": "Outnumbered 3 to 1",
+        "threeQuartersDown": "3/4 of the group down",
+        "outnumbered4": "Outnumbered 4 to 1",
+        "superiorDown": "Their superior down",
+        "tacticalWeapons": "2 or more enemy tactical weapons",
+        "outnumbered5": "Outnumbered 5 to 1 or more",
+        "suicidalOrder": "A suicidal order",
+        "triumph": "An opponent's Triumph",
+        "hopeless": "Surrounded, or hopeless"
+      },
+      "recent": {
+        "none": "none",
+        "success": "a success",
+        "reservation": "reservation",
+        "extraction": "extraction",
+        "retreat": "retreat",
+        "rout": "rout",
+        "surrender": "surrender"
+      },
+      "steady": {
+        "success": "{name} holds steady.",
+        "threat": "{name} is as steady as they come: 1 less error range with Morale checks this scene.",
+        "criticalSuccess": "{name} is unflappable: no more Morale checks this scene."
+      },
+      "effects": {
+        "reservation": "{name} has reservations.",
+        "extraction": "{name} must spend a standard move or their 5-ft. step closing on at least ½ cover.",
+        "retreat": "{name} must move away from all opponents each round they start next to one or within their first range increment, or surrender.",
+        "rout": "{name} is routed, and spends every action moving toward the nearest total cover.",
+        "surrender": "{name} surrenders: no attacks on opponents and no moving."
+      },
+      "rally": {
+        "title": "Rally",
+        "apply": "Apply the Rally",
+        "reason": "Rallied",
+        "bonus": "{name} makes a bonus Morale check against DC {dc}.",
+        "shrugOff": "{name} shrugs off their morale effect.",
+        "error": "{name}'s Morale checks take 2 more error range until the scene ends or one succeeds.",
+        "none": "{name} isn't rallied."
       }
     }
   }

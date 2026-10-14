@@ -88,6 +88,7 @@ import { UNDERWATER, attackBlock } from "../rules/conditions.js";
 import { addStatus, effectsToward, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
+import { rollMorale } from "./morale.js";
 import { delayAttack, registerHangTime } from "./hang-time.js";
 import { registerContests } from "./contest.js";
 import { interruptsStandOff, offerStandOff, registerStandOffs } from "./stand-off.js";
@@ -1696,13 +1697,8 @@ async function triumphWitnesses(message, state) {
 			if (special) await witness.setFlag(SYSTEM_ID, TRIUMPH_FLAG, session);
 			await applyDamage(witness, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.attack.triumphStress"), source: `${message.id}-triumph` });
 		}
-		// A construct never makes Resolve/Morale checks (p449).
-		if (!witness.system.noMorale && witness.system.skills?.resolve) {
-			await rollQuickCheck(witness, {
-				skill: "resolve", check: "morale", attribute: "wis", extra: { mode: "active" },
-				reason: t("spycraft.attack.triumphMorale", { name: attacker?.name ?? "" })
-			});
-		}
+		// A Triumph is one of Table 2.38's trigger events (p150); a construct never makes Resolve/Morale checks (p449).
+		await rollMorale(witness, { trigger: "triumph", reason: t("spycraft.attack.triumphMorale", { name: attacker?.name ?? "" }) });
 	}
 	await commitCheckChange(message, { type: "triumphWitnesses" });
 }

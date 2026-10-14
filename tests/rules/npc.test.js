@@ -281,3 +281,18 @@ describe("squad weapons and items (p452–453)", () => {
 		expect(withSquad.gear.total).toBe(without.gear.total - 5);
 	});
 });
+
+describe("a crowd (Table 2.7, p103–104)", () => {
+	it("has one skill bonus for every check", () => {
+		const crowd = deriveNpc({ ...GUARD, crowd: 60 });
+		expect(crowd.crowdRow).toMatchObject({ bonus: 15, error: 1 });
+		expect(crowd.skills.notice.ranks).toBe(15);
+		expect(crowd.skills.resolve.ranks).toBe(15);
+		expect(crowd.skills.drive.untrained).toBe(false);
+	});
+
+	it("isn't a crowd below 10, or as a special NPC", () => {
+		expect(deriveNpc({ ...GUARD, crowd: 9 }).crowdRow).toBeNull();
+		expect(deriveNpc({ ...GUARD, category: "special", crowd: 60 }).crowdRow).toBeNull();
+	});
+});

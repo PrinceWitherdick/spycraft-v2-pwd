@@ -9,7 +9,7 @@
 
 import { DIE_STEPS } from "./action-dice.js";
 import { CQB_RANGE } from "./combat.js";
-import { MAX_LEVEL } from "./core-tables.js";
+import { MAX_LEVEL, narrowedError } from "./core-tables.js";
 
 /**
  * @typedef {object} CampaignQuality
@@ -546,7 +546,7 @@ export const CAKEWALK_ERROR = 2;
  * @param {number} error
  * @returns {number}
  */
-export const cakewalkError = (error) => Math.max(Math.min(error, 1), error - CAKEWALK_ERROR);
+export const cakewalkError = (error) => narrowedError(error, CAKEWALK_ERROR);
 
 /**
  * Revolving door (p410): what bringing a fallen agent back costs in the

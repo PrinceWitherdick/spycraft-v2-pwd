@@ -1,15 +1,14 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
-	DEFAULT_DISPOSITION,
 	DISPOSITIONS,
 	dispositionCheck,
 	dispositionOrNeutral,
 	dispositionSteps,
 	endSceneDisposition,
 	joinsCombat,
+	moveDisposition,
 	newMissionDisposition,
-	shiftDisposition,
 	snitchKnowledge,
 	strongestDisposition
 } from "../rules/disposition.js";
@@ -36,26 +35,31 @@ import { activeCampaign } from "./campaign.js";
  */
 export async function setDisposition(npc, agentId, grade, { force = false, lasts = null } = {}) {
 	if (!npc?.isOwner || npc.type !== "npc") return null;
+	const target = dispositionOrNeutral(grade);
+	const written = await changeDisposition(npc, agentId, (entry) => {
+		const result = moveDisposition(entry, force ? { to: target, lasts } : { steps: dispositionSteps(entry.grade, target), lasts });
+		if (result.limited) warn("spycraft.disposition.limited", { name: npc.name });
+		return result.moved ? result.entry : null;
+	});
+	return written?.grade ?? null;
+}
+
+/**
+ * Change an NPC's disposition entry toward someone, starting one at their grade now if there's none.
+ * @param {Actor} npc
+ * @param {string} actorId
+ * @param {(entry: object) => object|null} change Given a copy of the entry, returns the entry to write, or null for none.
+ * @returns {Promise<object|null>} The entry written.
+ */
+export async function changeDisposition(npc, actorId, change) {
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
-	const index = entries.findIndex((entry) => entry.actor === agentId);
-	const current = index >= 0 ? entries[index].grade : DEFAULT_DISPOSITION;
-	const start = index >= 0 && entries[index].start ? entries[index].start : current;
-	let target = dispositionOrNeutral(grade);
-	if (!force) {
-		const shifted = shiftDisposition({ grade: current, start, steps: dispositionSteps(current, target) });
-		if (shifted.limited) warn("spycraft.disposition.limited", { name: npc.name });
-		target = shifted.grade;
-	}
-	if (target === current) return null;
-	const entry = { ...(index >= 0 ? entries[index] : {}), actor: agentId, grade: target, start };
-	// The grades moved, kept to be undone as the scene or mission ends.
-	const moved = dispositionSteps(current, target);
-	if (lasts === "scene") entry.scene = (entry.scene ?? 0) + moved;
-	if (lasts === "mission") entry.temporary = (entry.temporary ?? 0) + moved;
-	if (index >= 0) entries[index] = entry;
-	else entries.push(entry);
+	const index = entries.findIndex((entry) => entry.actor === actorId);
+	const next = change(index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" });
+	if (!next) return null;
+	if (index >= 0) entries[index] = next;
+	else entries.push(next);
 	await npc.update({ "system.dispositions": entries });
-	return target;
+	return next;
 }
 
 /**
@@ -67,7 +71,7 @@ export async function startMissionDispositions() {
 	// A Triumph's shift lasts only until the mission ends (p99).
 	const reset = (actor) => {
 		const entries = actor.system._source.dispositions ?? [];
-		if (!entries.some((entry) => entry.start || entry.temporary || entry.scene)) return null;
+		if (!entries.some((entry) => entry.start || entry.temporary || entry.scene || entry.holds?.length)) return null;
 		return { "system.dispositions": entries.map(newMissionDisposition) };
 	};
 	const updates = game.actors.filter((actor) => actor.type === "npc").flatMap((actor) => {
@@ -90,7 +94,7 @@ export async function startMissionDispositions() {
  */
 export function endSceneDispositionUpdate(actor) {
 	const entries = actor.type === "npc" ? actor.system._source.dispositions ?? [] : [];
-	if (!entries.some((entry) => entry.scene)) return null;
+	if (!entries.some((entry) => entry.scene || entry.holds?.some((hold) => hold.lasts === "scene"))) return null;
 	return { "system.dispositions": entries.map(endSceneDisposition) };
 }
 

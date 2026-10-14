@@ -13,6 +13,7 @@ import { ANIMAL_CHECKS } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS } from "../rules/npc-qualities.js";
 import { cakewalkError, campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
 import { HONORABLE } from "../rules/check-card.js";
+import { narrowedError } from "../rules/core-tables.js";
 import { DISPOSITIONS } from "../rules/disposition.js";
 import { IMAGE_CHECKS, IMAGE_FACETS, imageCheck } from "../rules/organizations.js";
 import { templatePath } from "../system-id.js";
@@ -161,7 +162,8 @@ function qualityChoices(actor, row, { conflict = null } = {}) {
 	const clumsyHands = actor.system.allThumbs && (row?.tags ?? []).some((tag) => ALL_THUMBS_TAGS.includes(tag));
 	return {
 		quality: (actor.system.checkBonuses?.[row?.key] ?? 0) + situation.bonus,
-		errorIncrease: (clumsyHands ? ALL_THUMBS_ERROR : 0) + situation.errorIncrease,
+		// A crowd's error range modifier counts with every check it makes (Table 2.7, p104).
+		errorIncrease: (clumsyHands ? ALL_THUMBS_ERROR : 0) + situation.errorIncrease + (actor.system.crowdRow?.error ?? 0),
 		qualityCap: situation.capBonus
 	};
 }
@@ -287,6 +289,35 @@ export async function chooseOption({ title, label = title, options, hint = "", o
 		rejectClose: false
 	});
 	return form ? String(form.choice) : null;
+}
+
+/**
+ * Ask for several choices and numbers in one dialog.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} [input.icon]
+ * @param {string} [input.hint]
+ * @param {{name: string, label: string, options?: {value: string|number, label: string}[], value?: string|number,
+ *   min?: number}[]} input.fields A field with `options` is a drop-down, one without a number.
+ * @param {string} [input.ok] The OK button's label.
+ * @returns {Promise<Record<string, string>|null>} The values by name, or null if closed.
+ */
+export async function askFields({ title, icon, hint = "", fields, ok }) {
+	const escape = foundry.utils.escapeHTML;
+	const input = (field) => (field.options
+		? `<select name="${escape(field.name)}">${field.options.map((option) => `<option value="${escape(String(option.value))}"`
+			+ `${String(option.value) === String(field.value ?? "") ? " selected" : ""}>${escape(option.label)}</option>`).join("")}</select>`
+		: `<input type="number" name="${escape(field.name)}" value="${escape(String(field.value ?? ""))}" step="1"`
+			+ `${Number.isFinite(field.min) ? ` min="${field.min}"` : ""}>`);
+	const rows = fields.map((field) => `<div class="form-group"><label>${escape(field.label)}</label><div class="form-fields">${input(field)}</div></div>`);
+	const form = await foundry.applications.api.DialogV2.input({
+		window: { title, ...(icon ? { icon } : {}) },
+		classes: ["spycraft", "spycraft-dialog"],
+		content: `${hint ? `<p class="hint">${escape(hint)}</p>` : ""}${rows.join("")}`,
+		...(ok ? { ok: { label: ok, icon: "fa-solid fa-check" } } : {}),
+		rejectClose: false
+	});
+	return form ? Object.fromEntries(fields.map((field) => [field.name, String(form[field.name] ?? "")])) : null;
 }
 
 /**
@@ -574,9 +605,12 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
  * @param {number|null} [input.dc]
  * @param {string} [input.reason]
  * @param {object} [input.extra] Merged into the card's state.
+ * @param {number} [input.errorIncrease=0] More error range, such as Table 2.31 gives a target resisting a request.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollQuickCheck(actor, { skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "" }) {
+export async function rollQuickCheck(actor, {
+	skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "", errorIncrease = 0
+}) {
 	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
 	// A paralyzed character makes no Str or Dex checks, nor a bound one any with the Grasp or Hands-On tags (p342–344).
@@ -596,6 +630,8 @@ export async function rollQuickCheck(actor, { skill, check = null, attribute, ta
 		focus: "",
 		...assembled,
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
+		// A cut (a Morale threat's -1) stops at 1, as on a check rolled from the sheet.
+		error: errorIncrease < 0 ? narrowedError(assembled.error, -errorIncrease) : assembled.error + errorIncrease,
 		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
 		hailMaryCost: 0,
 		natural,
@@ -836,7 +872,9 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error + (situation?.error ?? 0),
+			+ featRules.error + (situation?.error ?? 0)
+			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
+			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
 		// Black and white, a catch phrase with Resist checks, and paranoid (p408–410).
 		campaignModifiers: checkCampaignModifiers(actor, aimedAt, { skill, check: row?.key ?? null, surprise: Boolean(form.surprise) })
@@ -850,6 +888,8 @@ export async function rollSkillCheck(actor, skill, {
 	});
 	// A cakewalk pick's error range is 2 lower, never below 1 by the cut (p408).
 	if (fromCampaign.cakewalk) assembled.error = cakewalkError(assembled.error);
+	// A threat's lower error range against the same target never goes below 1 (p121–171).
+	if ((situation?.error ?? 0) < 0) assembled.error = narrowedError(assembled.error - situation.error, -situation.error);
 
 	if (take) {
 		const allowed = canTake({

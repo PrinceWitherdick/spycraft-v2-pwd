@@ -193,6 +193,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			header: this.#headerContext(),
 			membership: membershipContext(actor),
 			missionLevel: system.threatLevels.met,
+			// A crowd's Table 2.7 row (p104).
+			crowdSummary: system.crowdRow ? t("spycraft.crowd.summary", { bonus: system.crowdRow.bonus, error: system.crowdRow.error }) : "",
 			categoryOptions: fixed.categoryOptions,
 			tierOptions: fixed.tierOptions,
 			hasCommander: system.qualities.some((entry) => entry.key === "commander"),

@@ -39,6 +39,7 @@ import { addStatus, addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage, targetKind } from "./damage.js";
 import { keyOf, runningContagions, treatContagion } from "./hazards.js";
 import { inCombat } from "./initiative.js";
+import { heldStress } from "./social.js";
 
 /**
  * What Medicine checks and R&R do (p143–145, p151). Each check reads its
@@ -423,7 +424,7 @@ async function recoverStress(actor, recover, rolls, improve) {
 	const amount = Math.max(recover.min, await rollAmount(recover.formula, rolls));
 	const before = actor.system.stress ?? 0;
 	// Harassment's stress stays until 3 days pass without another Harassment check (p140).
-	const stress = stressAfter(before, amount);
+	const stress = stressAfter(before, amount, heldStress(actor));
 	await actor.update({ "system.stress": stress });
 	const lines = [t("spycraft.rest.healed.stress", { amount: before - stress })];
 	if (!improve) return lines;

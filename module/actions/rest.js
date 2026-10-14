@@ -7,6 +7,7 @@ import { durationLabel } from "./conflict.js";
 import { targetKind } from "./damage.js";
 import { inCombat } from "./initiative.js";
 import { sleptUpdate, unsleptSubdual } from "./body-checks.js";
+import { heldStress } from "./social.js";
 import { treatmentRate } from "./medicine.js";
 
 /**
@@ -79,6 +80,8 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 		// The day's Treatment rate, if a check gave one (p145).
 		treatment: treatmentRate(actor) ?? (treated ? DOUBLED : 1),
 		unslept, slept,
+		// Harassment's stress stays until 3 days pass without another Harassment check (p140).
+		stressFloor: heldStress(actor),
 		careerLevel: system.careerLevel ?? 1,
 		health: { vitality: system.vitality, wounds: system.wounds },
 		stress: system.stress, subdual: system.subdual,

@@ -32,6 +32,7 @@ import {
 } from "./npc-qualities.js";
 import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGradeBonus } from "./npc-tables.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
+import { crowdRow } from "./social.js";
 
 /** NPC types (p443). */
 export const NPC_CATEGORIES = Object.freeze(["standard", "special", "animal"]);
@@ -418,12 +419,14 @@ export function deriveNpc(input) {
 			focuses: [...(current?.focuses ?? []), ...(entry.focus ? [entry.focus] : [])]
 		};
 	}
+	// A crowd of standard NPCs has one skill bonus for every check, Table 2.7's, held here as its ranks (p103–104).
+	const crowd = category === "standard" ? crowdRow(input.crowd) : null;
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const skilled = skilledBy[key];
 		const available = !animal || ANIMAL_SKILLS.includes(key);
-		const ranks = available ? Math.max(stats.competence, skilled?.bonus ?? 0) : 0;
+		const ranks = crowd ? crowd.bonus : available ? Math.max(stats.competence, skilled?.bonus ?? 0) : 0;
 		const focuses = new Set(skilled?.focuses ?? []);
-		const focus = config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
+		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
 		const skillInsight = insight(key);
 		const threatIncrease = grants.threat[key] ?? 0;
 		const ranges = formatRanges(checkRanges({ threatIncrease, untrained: focus.untrained }));
@@ -484,6 +487,8 @@ export function deriveNpc(input) {
 		threatLevels: { met: input.threatLevel ?? 1, used: threatLevel },
 		// An NPC's Career Level is the Threat Level (p454).
 		careerLevel: threatLevel,
+		// Table 2.7's row for a crowd, null for anyone else (p104).
+		crowdRow: crowd,
 		stats,
 		attributes,
 		size: effects.size,

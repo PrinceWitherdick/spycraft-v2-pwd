@@ -7,8 +7,11 @@ import {
 	INTIMACY_CHECKS,
 	dispositionCheck,
 	dispositionSteps,
+	endSceneDisposition,
 	joinsCombat,
 	loyaltyChoice,
+	moveDisposition,
+	newMissionDisposition,
 	priorityTime,
 	shiftDisposition,
 	snitchKnowledge,
@@ -46,6 +49,19 @@ describe("shifting (p459)", () => {
 		expect(shiftDisposition({ grade: "helpful", steps: 1 })).toEqual({ grade: "helpful", limited: false });
 		expect(dispositionSteps("neutral", "friendly")).toBe(2);
 	});
+
+	it("records a move's start and how long its grades last", () => {
+		const first = moveDisposition({ actor: "a", grade: "neutral", start: "" }, { steps: 1, lasts: "scene" });
+		expect(first).toEqual({ entry: { actor: "a", grade: "intrigued", start: "neutral", scene: 1 }, moved: 1, limited: false });
+		const second = moveDisposition(first.entry, { steps: 3, lasts: "mission" });
+		expect(second).toEqual({ entry: { actor: "a", grade: "friendly", start: "neutral", scene: 1, temporary: 1 }, moved: 1, limited: true });
+	});
+
+	it("sets a grade outright past the limit, as the GC may", () => {
+		expect(moveDisposition({ grade: "neutral", start: "neutral" }, { to: "helpful" })).toEqual({
+			entry: { grade: "helpful", start: "neutral" }, moved: 4, limited: false
+		});
+	});
 });
 
 describe("loyalty, combat and priority", () => {
@@ -79,5 +95,23 @@ describe("snitches (Table 7.15, p462)", () => {
 		expect(snitchKnowledge({ margin: 34, competence: 9 })).toBe(3);
 		expect(snitchKnowledge({ margin: 4, competence: 5 })).toBe(1);
 		expect(snitchKnowledge({ margin: -1, competence: 5 })).toBe(0);
+	});
+});
+
+describe("a social check's holds (M27)", () => {
+	const holds = [
+		{ check: "deception", steps: 1, lasts: "scene", endsOn: "fail", after: 0 },
+		{ check: "domination", steps: 1, lasts: "mission", endsOn: "", after: -2 }
+	];
+
+	it("ends those lasting the scene as it ends", () => {
+		const entry = endSceneDisposition({ grade: "friendly", scene: 0, holds });
+		expect(entry.grade).toBe("intrigued");
+		expect(entry.holds).toEqual([holds[1]]);
+	});
+
+	it("ends the rest with the mission, Domination's worse grade for good", () => {
+		// Neutral, raised to Intrigued by the Domination, then Friendly by the Deception.
+		expect(newMissionDisposition({ grade: "friendly", start: "neutral", holds }).grade).toBe("unfriendly");
 	});
 });
