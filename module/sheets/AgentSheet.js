@@ -28,7 +28,7 @@ import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, sheetDialogClasses } from "./actor-sheets.js";
-import { DICE_CONTROLS, bindConditionSearch, combatActions, statusContext, weaponRow } from "./combat-context.js";
+import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
 import { dossierLists } from "./dossier-context.js";
@@ -233,7 +233,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
 			possessionItems: actor.items.filter((item) => WEALTH_SOURCES.includes(item.system.pick?.source))
 				.sort((a, b) => a.sort - b.sort)
-				.map((item) => ({ id: item.id, name: item.name, img: item.img, caliber: item.system.caliber ? caliberNumeral(item.system.caliber) : "—" })),
+				.map((item) => ({
+					id: item.id, name: item.name, img: item.img, caliber: item.system.caliber ? caliberNumeral(item.system.caliber) : "—",
+					// A weapon held in the hands is drawn and holstered here, as Mission Gear's are (p358).
+					ready: readyControl(actor, item)
+				})),
 			isFaction: system.allegiance === "faction",
 			allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
 			dossier: this.#dossierContext(),
@@ -711,14 +715,20 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	 * The record sheet's Mission Gear lines (p502): the gear this mission gave the
 	 * agent, which goes back at its end (p224), and any gear with no source yet,
 	 * which counts against nothing until it's given one. A piece installed in
-	 * another item is left to its host.
+	 * another item is left to its host. A weapon held in the hands is drawn,
+	 * holstered and picked up here (p358).
 	 * @param {{items: object[]}[]} groups The inventory's groups, from #gearContext.
 	 */
 	#missionGearRows(groups) {
 		return groups.flatMap((group) => group.items)
-			.map((row) => ({ row, system: this.actor.items.get(row.id).system }))
-			.filter(({ row, system }) => MISSION_SOURCES.includes(row.source) || (!row.source && !system.installedIn))
-			.map(({ row, system }) => ({ ...row, category: system.pickCategory ? categoryLabel(system.pickCategory) : "", unassigned: !row.source }));
+			.map((row) => ({ row, item: this.actor.items.get(row.id) }))
+			.filter(({ row, item }) => MISSION_SOURCES.includes(row.source) || (!row.source && !item.system.installedIn))
+			.map(({ row, item }) => ({
+				...row,
+				category: item.system.pickCategory ? categoryLabel(item.system.pickCategory) : "",
+				unassigned: !row.source,
+				ready: readyControl(this.actor, item)
+			}));
 	}
 
 	/**

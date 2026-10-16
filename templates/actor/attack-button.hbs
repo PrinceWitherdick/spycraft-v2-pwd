@@ -1,2 +1,9 @@
-{{!-- A weapon's attack roll button, before its name: disabled when it can't be rolled. --}}
+{{!-- A weapon's attack roll button, before its name: disabled when it can't be rolled. An explosive's button sets it,
+or builds a raw explosive into a bomb (p314). A weapon held in the hands has a button to draw, holster or pick it up,
+and one to drop it while it's drawn (p358). --}}
+{{#if attackHint}}
+<button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize attackHint}}" aria-label="{{localize attackHint}}: {{name}}"><i class="fa-solid {{attackIcon}}" inert></i></button>
+{{else}}
 <button type="button" class="spycraft-roll" data-action="rollAttack" {{#unless rollable}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.attack.roll'}}" aria-label="{{localize 'spycraft.attack.roll'}}: {{name}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+{{/if}}
+{{#if ready}}{{> spycraft-ready-buttons}}{{/if}}

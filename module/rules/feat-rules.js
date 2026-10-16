@@ -45,6 +45,7 @@ import { MODIFIER_TYPES } from "./modifiers.js";
 import { abilityKey, readAbility } from "./classes.js";
 import { attackKind } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
+import { readyWeapon } from "./readiness.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -298,13 +299,13 @@ export function weaponDescriptor({ category = "unarmed", subCategory = "", hands
 }
 
 /**
- * The weapons a character carries, for the `armed` condition. This system reads
- * a carried weapon as a readied one, as the attack dialog does.
+ * The weapons a character holds ready, for the `armed` condition: those drawn, and
+ * those never held in the hands, such as natural attacks (module/rules/readiness.js, p358).
  * @param {{id?: string, name: string, system: object}[]} weapons Weapon items.
  * @returns {object[]}
  */
 export function armedWith(weapons) {
-	return (weapons ?? []).map((weapon) => weaponDescriptor(weapon.system ?? {}, weapon.name ?? "", weapon.id ?? null));
+	return (weapons ?? []).filter((weapon) => readyWeapon(weapon.system ?? {})).map((weapon) => weaponDescriptor(weapon.system ?? {}, weapon.name ?? "", weapon.id ?? null));
 }
 
 /* -------------------------------------------- */

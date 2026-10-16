@@ -1,5 +1,6 @@
 import { askDice, boostDefenseWithDice, healWithDice } from "../actions/action-dice.js";
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
+import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/readiness.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { rest } from "../actions/rest.js";
@@ -38,15 +39,36 @@ function buildUp(value, score, level, table) {
 	};
 }
 
+/** The readiness button's icon for each state (module/rules/readiness.js). */
+const READY_ICONS = Object.freeze({ stowed: "fa-hand", drawn: "fa-hand-fist", dropped: "fa-hand-holding" });
+
 /**
- * A weapon's row in an attacks table: its attack bonus, or why it can't be used.
+ * The draw/holster/pick-up button's context for a weapon held in the hands (p358), for templates/actor/ready-buttons.hbs.
+ * @param {Actor} actor
+ * @param {Item} item
+ * @returns {{state: string, drawn: boolean, owner: boolean, icon: string, hint: string}|null} Null for anything else.
+ */
+export function readyControl(actor, item) {
+	if (!handHeld(item)) return null;
+	const state = item.system.ready ?? "stowed";
+	return { state, drawn: state === "drawn", owner: actor.isOwner, icon: READY_ICONS[state] ?? READY_ICONS.stowed, hint: `spycraft.readiness.hints.${state}` };
+}
+
+/**
+ * A weapon's row in an attacks table: its attack bonus, or why it can't be used; whether it's drawn, for one held
+ * in the hands (p358); and for an explosive, a button that sets it or builds a bomb (p314).
  * @param {Actor} actor
  * @param {Item} item
  * @returns {{id: string, name: string, img: string, attack: string, allowed: boolean, rollable: boolean, untrained: boolean}}
  */
 export function weaponRow(actor, item) {
 	const attack = attackLabel(actor, item);
+	const system = item.system;
+	const explosive = system.category === "explosive" ? system.explosiveForm : null;
 	return {
+		ready: readyControl(actor, item),
+		attackIcon: explosive === "raw" ? "fa-flask" : explosive ? "fa-bomb" : "fa-crosshairs",
+		attackHint: explosive === "raw" ? "spycraft.explosives.buildButton" : explosive ? "spycraft.explosives.setButton" : "spycraft.attack.roll",
 		id: item.id,
 		name: item.name,
 		img: item.img,
@@ -252,7 +274,9 @@ async function healDice(actor, track) {
 export const DICE_CONTROLS = Object.freeze([
 	{ action: "healVitality", icon: "fa-solid fa-heart-pulse", label: "spycraft.dice.healVitality", ownership: "OWNER" },
 	{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
-	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" }
+	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" },
+	// An improvised weapon found nearby for 1 action die and a Gear check (Table 5.12, p349).
+	{ action: "findImprovised", icon: "fa-solid fa-chair", label: "spycraft.improvised.find", ownership: "OWNER" }
 ]);
 
 /**
@@ -263,6 +287,23 @@ export const combatActions = {
 	/** Attack with a weapon, or unarmed. */
 	async rollAttack(_event, target) {
 		await rollAttack(this.actor, { weapon: target.closest("[data-item-id]")?.dataset.itemId ?? null });
+	},
+
+	/** Look for an improvised weapon (Table 5.12, p349). */
+	async findImprovised() {
+		await findImprovised(this.actor);
+	},
+
+	/** Draw, holster or pick up a weapon (p358). */
+	async cycleReady(_event, target) {
+		const weapon = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (weapon) await cycleReady(this.actor, weapon);
+	},
+
+	/** Drop a drawn weapon, a free action (p358). */
+	async dropWeapon(_event, target) {
+		const weapon = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (weapon) await dropWeapon(this.actor, weapon);
 	},
 
 	/** Roll a save. */

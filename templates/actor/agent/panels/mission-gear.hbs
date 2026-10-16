@@ -35,6 +35,7 @@
 				<span class="spycraft-item__name"><a data-action="editItem">{{name}}</a>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}</span>
 				{{#if category}}<span class="spycraft-muted">{{category}}</span>{{/if}}
 			</span>
+			{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
 			<span class="spycraft-inventory__caliber" data-tooltip="{{#if overCaliber}}{{localize 'spycraft.loadout.overCaliber'}}{{else}}{{localize 'spycraft.gearColumns.caliber'}}{{/if}}">{{caliber}}</span>
 			{{#if @root.editable}}
 			<select class="spycraft-inline-edit" data-item-field="system.pick.source" aria-label="{{localize 'spycraft.gear.source'}}" data-tooltip="{{localize 'spycraft.gear.sourceHint'}}">

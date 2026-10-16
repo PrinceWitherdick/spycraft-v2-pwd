@@ -98,10 +98,23 @@ describe("weapon qualities as rules (p303–304)", () => {
 		expect(rulesOf("DST")[0].when.check).toContain("sleightOfHand.stashItemPerson");
 	});
 
-	it("gives guard and tripping only to the trained, and hook to Disarms with the weapon", () => {
+	it("gives guard and tripping only to the trained, and hook to both sides of a Disarm with the weapon", () => {
 		expect(rulesOf("GAR (+2)", "edged", false)).toEqual([]);
 		expect(rulesOf("TRP (+2)")[0]).toMatchObject({ roll: "skill", type: "gear", value: 2, when: { action: "trip" } });
-		expect(rulesOf("HOK (+1)")[0]).toMatchObject({ roll: "attack", value: 1, when: { item: "w", action: "disarm" } });
+		expect(rulesOf("HOK (+1)")[0]).toMatchObject({ roll: "attack", value: 1, when: { item: "w", action: ["disarm", "disarmResist"] } });
+		expect(rulesOf("SUR")[0]).toMatchObject({ roll: "attack", type: "gear", value: 3, when: { item: "w", action: "disarmResist" } });
+	});
+
+	it("holds guard, tripping, hook and sure grip back until the weapon is drawn (p303–304)", () => {
+		const stowed = (qualities) => qualityRules({ id: "w", name: "Gun", category: "edged", qualityList: q(qualities), ready: "stowed" }, { trained: true });
+		expect(stowed("GAR (+2), TRP (+2), HOK (+1), SUR")).toEqual([]);
+		expect(qualityRules({ id: "w", name: "Gun", category: "edged", qualityList: q("GAR (+2)"), ready: "drawn" }, { trained: true })).toHaveLength(1);
+	});
+
+	it("counts a natural or installed weapon as ready, since it's never drawn", () => {
+		const stowed = (extra) => qualityRules({ id: "w", name: "Claws", qualityList: q("GAR (+2), TRP (+2)"), ready: "stowed", ...extra }, { trained: true });
+		expect(stowed({ category: "unarmed" })).toHaveLength(2);
+		expect(stowed({ category: "edged", installedIn: "car" })).toHaveLength(2);
 	});
 
 	it("offers an extended collapsible stock's Recoil as a box", () => {

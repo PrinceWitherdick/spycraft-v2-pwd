@@ -183,6 +183,21 @@ export function onDamaged(listener) {
 }
 
 /**
+ * What hears about every hit that lands on a character, with its damage types and amounts, such as the blasting caps
+ * and susceptible explosives they carry (module/actions/explosives.js).
+ * @type {Set<(actor: Actor, hit: Hit) => Promise<unknown>>}
+ */
+const HIT_LISTENERS = new Set();
+
+/**
+ * Hear about the hits that land on characters.
+ * @param {(actor: Actor, hit: Hit) => Promise<unknown>} listener
+ */
+export function onHitLanded(listener) {
+	HIT_LISTENERS.add(listener);
+}
+
+/**
  * Apply a hit to an actor and report what happened.
  * @param {Actor} actor
  * @param {Hit} hit
@@ -218,6 +233,13 @@ export async function applyDamage(actor, hit) {
 		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0))
 	};
 	// The damage is dealt already: one listener failing mustn't stop the rest, nor its caller.
+	for (const listener of HIT_LISTENERS) {
+		try {
+			await listener(actor, landed);
+		} catch (error) {
+			console.error(error);
+		}
+	}
 	if (lost.vitality || lost.wounds) {
 		for (const listener of DAMAGE_LISTENERS) {
 			try {

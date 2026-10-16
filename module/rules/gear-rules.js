@@ -21,6 +21,7 @@
 
 import { EFFECTS, ruleEffects, sourceRules } from "./feat-rules.js";
 import { hasQuality, parseQualities, qualityValue } from "./gear-codes.js";
+import { readyWeapon } from "./readiness.js";
 import { OPPOSED_WEAPON_QUALITIES, WEAPON_CATEGORIES, fireModes, upgradeLocations } from "./weapons.js";
 
 /** The hand-written rule data of a gear item, which the parse keeps and owned copies take from the compendium. */
@@ -34,6 +35,9 @@ export const RAIL_UNDERBARREL_MAX = 3;
 
 /** How many weapons' guard bonuses a character gains at once: one in each hand (p303). */
 export const GUARD_WEAPONS = 2;
+
+/** Sure grip's gear bonus to resist a Disarm aimed at the weapon (p304). */
+export const SURE_GRIP = 3;
 
 /** An imprecise weapon ignores what cuts the target's cover and what spares the penalties for firing into melee (p304). */
 export const IMPRECISE_EFFECTS = Object.freeze({ coverStep: 0, noIntoMeleePenalty: false, noOutOfMeleePenalty: false });
@@ -59,6 +63,7 @@ const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.st
  * @property {string} [category]   A weapon's category (WEAPON_CATEGORIES).
  * @property {string} [proficiency] A weapon's proficiency.
  * @property {{code: string, param: string}[]} [qualityList] A weapon's qualities, its upgrades' changes made.
+ * @property {string} [ready]      A weapon's readiness (module/rules/readiness.js READINESS).
  */
 
 /**
@@ -71,7 +76,7 @@ export function gearEntryOf(item) {
 	return {
 		id: item.id, type: item.type, name: item.name, rules: system.rules ?? [], carried: system.carried, worn: system.worn, slot: system.slot ?? "",
 		installedIn: system.installedIn ?? "", condition: system.condition ?? "intact", caliber: system.caliber ?? 0,
-		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? []
+		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready
 	};
 }
 
@@ -111,8 +116,9 @@ function bindItem(rule, id) {
  * - discreet and bulky change the checks that conceal it;
  * - guard adds to Defense against melee and unarmed attacks, and tripping to
  *   Trip actions, for a character with the weapon's proficiency;
- * - hook adds to Disarm attacks with it; sure grip reminds the holder of its
- *   bonus to resist one;
+ * - hook adds to both sides' checks in a Disarm, and sure grip to resisting one
+ *   aimed at the weapon;
+ * guard, tripping, hook and sure grip only while the weapon is held ready (drawn);
  * - ornamented adds to Impress checks while it can be seen;
  * - a collapsible stock may be extended for less Recoil;
  * - composite, an integral suppressor and safe action are reminders.
@@ -127,6 +133,8 @@ export function qualityRules(weapon, { trained = false } = {}) {
 	const value = (code) => Math.abs(qualityValue(qualities, code) ?? 0);
 	const rules = [];
 	const add = (code, rule) => rules.push({ id: `quality-${code}`, quality: code, ...rule });
+	// "Holds this weapon ready" (p303–304): drawn, for an owned weapon held in the hands; a natural, mounted or installed one always is.
+	const ready = weapon.ready === undefined || readyWeapon(weapon);
 	if (has("DST")) {
 		add("DST", {
 			kind: "modifier", roll: "skill", value: DISCREET_BONUS[weapon.category] ?? 2,
@@ -134,10 +142,10 @@ export function qualityRules(weapon, { trained = false } = {}) {
 		});
 	}
 	if (has("BLK")) add("BLK", { kind: "modifier", roll: "skill", value: -2, when: { check: CONCEAL_CHECKS, ask: true }, text: `Concealing the ${weapon.name}` });
-	if (has("GAR") && trained && value("GAR")) add("GAR", { kind: "modifier", roll: "defense", value: value("GAR"), when: { weapon: { melee: true } } });
-	if (has("TRP") && trained) add("TRP", { kind: "modifier", roll: "skill", type: "gear", value: value("TRP"), when: { action: "trip" } });
-	if (has("HOK") && value("HOK")) add("HOK", { kind: "modifier", roll: "attack", type: "gear", value: value("HOK"), when: { item: weapon.id, action: "disarm" } });
-	if (has("SUR")) add("SUR", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Sure grip: +3 gear bonus to resist a Disarm of this weapon." });
+	if (has("GAR") && trained && ready && value("GAR")) add("GAR", { kind: "modifier", roll: "defense", value: value("GAR"), when: { weapon: { melee: true } } });
+	if (has("TRP") && trained && ready) add("TRP", { kind: "modifier", roll: "skill", type: "gear", value: value("TRP"), when: { action: "trip" } });
+	if (has("HOK") && ready && value("HOK")) add("HOK", { kind: "modifier", roll: "attack", type: "gear", value: value("HOK"), when: { item: weapon.id, action: ["disarm", "disarmResist"] } });
+	if (has("SUR") && ready) add("SUR", { kind: "modifier", roll: "attack", type: "gear", value: SURE_GRIP, when: { item: weapon.id, action: "disarmResist" } });
 	if (has("ORN")) add("ORN", { kind: "modifier", roll: "skill", type: "gear", value: 1, when: { skill: "impress", ask: true }, text: `The ${weapon.name} in plain sight` });
 	if (has("CLS")) add("CLS", { kind: "effect", key: "recoilCut", value: 2, when: { item: weapon.id, ask: true }, text: "Stock extended (easier to spot)" });
 	if (has("CMP")) add("CMP", { kind: "note", text: "Composite: a metal detector must make a Notice check (bonus = its Power Rating × 2) against Sleight of Hand/Stash Item to spot it." });

@@ -46,6 +46,16 @@ export function blastIncrement(param, { scale = 1, underwater = false } = {}) {
 }
 
 /**
+ * A plain explosive blast with nothing else to it: a charge, trap or hazard going off where it lies.
+ * @param {number} increment In squares.
+ * @param {number} [feet] As printed; the increment's own by default.
+ * @returns {object} An area as module/actions/area.js's attackArea builds one.
+ */
+export function blastArea(increment, feet = increment * SQUARE_FEET) {
+	return { kind: "blast", increment, feet, deviates: false, category: "explosive", fire: false, smoke: false, contagion: null };
+}
+
+/**
  * Squares between two squares, the way the book's blast diagrams count them
  * (p346): each second diagonal step counts double (5/10/5 ft.).
  * @param {number} dx

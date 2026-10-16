@@ -53,6 +53,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-agent-inventory": "actor/agent/panels/inventory.hbs",
 	// A weapon's roll button and attack bonus, on the agent's weapon boxes and the combat panels.
 	"spycraft-attack-button": "actor/attack-button.hbs",
+	"spycraft-ready-buttons": "actor/ready-buttons.hbs",
 	"spycraft-attack-cell": "actor/attack-cell.hbs",
 	"spycraft-combat": "actor/combat.hbs",
 	"spycraft-conditions": "actor/conditions.hbs",

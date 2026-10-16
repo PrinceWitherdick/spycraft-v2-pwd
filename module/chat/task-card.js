@@ -29,6 +29,40 @@ const FLAG = "complexTask";
 const taskState = (message) => flagState(message, FLAG);
 
 /**
+ * What a kind of task adds to its card, such as a bomb's build (module/actions/explosives.js).
+ * @typedef {object} TaskKind
+ * @property {(state: object) => {text: string, tone?: string}[]} [lines] More lines for the card.
+ * @property {(state: object) => number} [error] What it adds to each Challenge's error range.
+ * @property {(state: object, actor: Actor|null) => boolean} [mayPost] Whether a user who isn't the GC may post it.
+ * @property {(state: object, actor: Actor|null) => Promise<object|null>} [onComplete] Called on the active GC's client
+ *   each time a complete task changes; returns changes to the task's state, which must keep it from acting twice.
+ * @property {(state: object) => Promise<void>} [onFailed] Called once, on the active GC's client, when the task fails
+ *   for good.
+ */
+
+/** @type {Map<string, TaskKind>} */
+const KINDS = new Map();
+
+/**
+ * Add a kind of task.
+ * @param {string} kind
+ * @param {TaskKind} handler
+ */
+export function registerTaskKind(kind, handler) {
+	KINDS.set(kind, handler);
+}
+
+/**
+ * A task's kind: the one its state names, or for a card posted before it named one, the part of its state that says.
+ * @param {object|null} state
+ * @returns {string|null}
+ */
+const kindOf = (state) => state?.kind ?? (state?.bomb ? "bomb" : state?.event ? "event" : null);
+
+/** @param {object|null} state @returns {TaskKind} */
+const handlerOf = (state) => KINDS.get(kindOf(state)) ?? {};
+
+/**
  * The check cards rolled for a task, oldest first.
  * @param {ChatMessage} message The task card.
  * @returns {ChatMessage[]}
@@ -77,6 +111,7 @@ function renderTaskCard(state, progress) {
 	else if (progress.failed) line(t("spycraft.complex.failed"), "bad");
 	else line(t(progress.next === "pressure" ? "spycraft.complex.nextPressure" : "spycraft.complex.nextChallenge"));
 	if (progress.immune) line(t("spycraft.complex.immune"), "good");
+	for (const { text, tone } of handlerOf(state).lines?.(state) ?? []) line(text, tone);
 	if (progress.errorIncrease) line(t("spycraft.complex.errorUp", { value: progress.errorIncrease }), "bad");
 	if (progress.pending) line(t("spycraft.complex.pending", { count: progress.pending }));
 	return renderCard("task-card", {
@@ -105,17 +140,24 @@ function renderTaskCard(state, progress) {
  * @param {boolean} [input.pressure=false]
  * @param {number} [input.errorRise=0]
  * @param {string} [input.name]
+ * @param {object|null} [input.bomb] A bomb being built (module/actions/explosives.js buildBomb): its builder may post
+ *   the task, each Challenge takes the complexity's error range, and the bomb is made once it's complete (p315).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function postTaskCard({ actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "" }) {
-	if (!game.user.isGM) return null;
+export async function postTaskCard({
+	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null
+}) {
+	const kind = bomb ? "bomb" : null;
 	const state = {
+		...(kind ? { kind } : {}),
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
 		// Speed-frame takes a Challenge off and thriller adds one (p101, p410).
 		need: Math.min(CHALLENGES.most, complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min))),
-		stressed: []
+		stressed: [],
+		...(bomb ? { bomb } : {})
 	};
+	if (!game.user.isGM && !handlerOf(state).mayPost?.(state, fromUuidSync(actor))) return null;
 	const progress = taskProgress(state, []);
 	return postCard(fromUuidSync(actor), await renderTaskCard(state, progress), { mode: "public", flags: { [FLAG]: { ...state, progress } } });
 }
@@ -173,8 +215,17 @@ async function syncTask(message) {
 		const roll = await new Roll(dice).evaluate();
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.complex.stressReason", { name: state.name || t("spycraft.complex.title") }) });
 	}
-	const content = await renderTaskCard(state, progress);
 	const update = {};
+	const handler = handlerOf(state);
+	// What the task's kind does once it's complete, such as a bomb's build making the bomb (p315).
+	if (handler.onComplete && progress.complete) {
+		const changes = await handler.onComplete(state, actor);
+		for (const [key, value] of Object.entries(changes ?? {})) {
+			state[key] = value;
+			update[`flags.${SYSTEM_ID}.${FLAG}.${key}`] = value;
+		}
+	}
+	const content = await renderTaskCard(state, progress);
 	if (content !== message.content) update.content = content;
 	if (!foundry.utils.equals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
 	if (stressed.size !== (state.stressed ?? []).length) update[`flags.${SYSTEM_ID}.${FLAG}.stressed`] = [...stressed];
@@ -227,10 +278,9 @@ async function rollNext(message) {
 	if (progress.next === "pressure") {
 		return rollSkillCheck(actor, "resolve", { attribute: "con", dc: state.dc, complexTask: { message: message.id, kind: "pressure" } });
 	}
-	return rollSkillCheck(actor, state.skill, {
-		check: state.check ?? "", attribute: state.attribute, dc: state.dc,
-		complexTask: { message: message.id, kind: "challenge", error: progress.errorIncrease }
-	});
+	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315).
+	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + (handlerOf(state).error?.(state) ?? 0) };
+	return rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, dc: state.dc, complexTask });
 }
 
 /**

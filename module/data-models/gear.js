@@ -23,6 +23,8 @@ import { countField, htmlField, rulesField, textField } from "./fields.js";
 import { qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
 import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
+import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
+import { READINESS } from "../rules/readiness.js";
 
 const fields = foundry.data.fields;
 
@@ -262,7 +264,11 @@ export class WeaponModel extends GearItemModel {
 			// standard, e.g. a pistol's non-lethal rounds or a launcher's HE (p322).
 			stockpileAmmo: textField(),
 			// On an agent: an overheating weapon's run of Full Auto rounds and the error range it gained (module/rules/gear-rules.js heatAfter, p304).
-			heat: new fields.ObjectField({ required: true, nullable: true, initial: null })
+			heat: new fields.ObjectField({ required: true, nullable: true, initial: null }),
+			// On an agent or NPC: stowed, drawn (in hand) or dropped on the ground (module/rules/readiness.js, p358).
+			ready: new fields.StringField({ required: true, initial: "stowed", choices: READINESS }),
+			// An explosive's form when its name doesn't say it: a pre-made charge or mine, a raw explosive or a bomb (p314).
+			explosive: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", "charge", "raw", "bomb"] })
 		};
 	}
 
@@ -306,6 +312,11 @@ export class WeaponModel extends GearItemModel {
 		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials });
 		this.proficiency = category.proficiency;
 		this.attribute = category.attribute;
+		// What an explosive is, from the form entered or its name (p314).
+		this.explosiveForm = this.category === "explosive" ? explosiveForm(this.parent?.name, this.explosive) : null;
+		// What sets off a charge or mine, which comes with its own detonator, and whether it sprays one way (p314).
+		this.chargeTriggers = this.explosiveForm === "charge" ? chargeTriggers(this.parent?.name) : [];
+		this.directional = this.category === "explosive" && directional(this.parent?.name);
 		this.save = category.save;
 		// The columns as printed, then as the weapon's own rules and the upgrades installed in it leave them
 		// (Table 4.60, p317–321). The printed qualities stay in `qualities`; `qualityList` is what the rules read.
@@ -417,6 +428,8 @@ export class UpgradeModel extends GearItemModel {
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		if (this.target === "armor") deriveArmorColumns(this);
+		// A detonator or blasting cap of Table 4.61, from its name (p276, p315); null for any other upgrade.
+		this.detonator = detonatorOf(this.parent?.name);
 	}
 }
 

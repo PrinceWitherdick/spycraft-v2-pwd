@@ -204,7 +204,7 @@ describe("round and turn resets", () => {
 
 	it("clears the round's actions, exertion and Press as it ends (p325, p342, p358, p360)", () => {
 		expect(roundEndReset(record, 3)).toEqual({
-			attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false,
+			attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
 			moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "none", from: null, to: null }, slowedMoves: 0, flightManeuver: false,
 			pressed: false, delayed: 0, readyAt: null, untrained: []
 		});

@@ -57,6 +57,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// The half actions this round's movement has been charged so far, and whether it took a Withdraw (p327–328, p363).
 			movedHalves: countField(),
 			withdrawing: new fields.BooleanField({ initial: false }),
+			// Whether an Incidental action went free beside a movement action this round (p354).
+			incidental: new fields.BooleanField({ initial: false }),
 			// The half or full action moves taken this round, where the token stood before them and where they left it,
 			// then last round's, for an explosion's saves (p338).
 			moveKind: moveKindField(),

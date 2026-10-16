@@ -3777,6 +3777,14 @@ the border instead. */
 	line-height: normal;
 }
 
+/* A weapon's draw/holster and drop buttons on a Mission Gear or Possessions line. */
+.spycraft-agent .spycraft-ready-group {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.2rem;
+}
+
 .spycraft-agent .spycraft-inventory__caliber {
 	flex: none;
 	min-width: 1.75rem;
@@ -7430,4 +7438,17 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 .spycraft-targeting .spycraft-target-readout__tag.is-penalty,
 .spycraft-targeting .spycraft-target-readout__flag {
 	color: #ff8a80;
+}
+
+/* A weapon's draw/holster button: muted while stowed, marked while in hand or on the ground (p358). */
+.spycraft-ready--stowed {
+	opacity: 0.6;
+}
+
+.spycraft-ready--drawn {
+	color: var(--spycraft-good);
+}
+
+.spycraft-ready--dropped {
+	color: var(--spycraft-bad);
 }

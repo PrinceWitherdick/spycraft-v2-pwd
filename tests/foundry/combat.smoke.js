@@ -272,6 +272,8 @@ describe("combat", () => {
 	it("a hit ends the target's flat-footedness, and an attack spends a half action", async () => {
 		// A standard NPC, which can't answer with a stand off.
 		const { agentToken, npcToken, agent, npc, rifle } = await battlefield();
+		// In hand already, so drawing it costs nothing here (p358).
+		await rifle.update({ "system.ready": "drawn" });
 		const combat = await fight([agentToken, npcToken], [20, 10]);
 		await combat.startCombat();
 		await waitFor(() => npc.statuses.has("flatFooted"), { message: "the NPC flat-footed" });

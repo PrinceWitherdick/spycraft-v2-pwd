@@ -290,7 +290,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			conditions: [...(this.parent.statuses ?? [])],
 			// Its feats' marks in force, such as a rage's (module/actions/feat-rules.js).
 			marks: marksInForce(this.marks, now),
-			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
+			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(items.filter((item) => item.type === "weapon")),
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).

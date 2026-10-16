@@ -519,8 +519,11 @@ export const ANIMAL_COMMANDS = Object.freeze({
 	seekOnCommand: "task"
 });
 
-/** Disarm's and Diversion's error range increases (p358). */
-export const COMMAND_ERROR = Object.freeze({ disarm: 2, diversion: 1 });
+/**
+ * The error range increases of commands that aren't attacks: Diversion's +1 (p358). A commanded Disarm is the Disarm
+ * action, whose +2 comes with it (ACTIONS.disarm, module/rules/combat.js).
+ */
+export const COMMAND_ERROR = Object.freeze({ diversion: 1 });
 
 /** Guard on command's reach, in feet (p449). */
 export const GUARD_RADIUS = 20;

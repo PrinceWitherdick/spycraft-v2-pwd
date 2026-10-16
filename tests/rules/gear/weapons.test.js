@@ -118,13 +118,14 @@ describe("weapons as data (p305–317)", () => {
 		expect(effects(hydroar, withWeapon("hydroar-lc-t1-m1-cal3"), all(hydroar)).rangeScale).toBe(0.5);
 	});
 
-	it("charges and raw explosives take −4 gear to set without a demolitions kit (p314)", () => {
-		for (const id of ["charge-breaching-cal2", "plastic-explosive-1-4-lb-x2-cal2"]) {
+	it("leave setting, disarming and building explosives to module/actions/explosives.js (p314–315)", () => {
+		for (const id of ["charge-breaching-cal2", "plastic-explosive-1-4-lb-x2-cal2", "anfo-50-lbs-x2-cal2"]) {
 			const rules = rulesOf([id]);
-			expect(roll(rules, "attack", withWeapon(id), { ticked: all(rules) }).total, id).toBe(-4);
+			expect(roll(rules, "attack", withWeapon(id), { ticked: all(rules) }).total, id).toBe(0);
+			expect(ruleNotes(rules, "attack", withWeapon(id)), id).toEqual([]);
 		}
-		// Grenades are thrown, not set.
-		expect(roll(rulesOf(["grenade-fragmentation-x3-cal3"]), "attack", withWeapon("grenade-fragmentation-x3-cal3")).asked).toEqual([]);
+		// Thermite keeps its burn.
+		expect(rulesOf(["thermite-1-lb-x4-cal2"]).length).toBeGreaterThan(0);
 	});
 
 	it("reminders show on the weapon's own attack cards (p306, p307, p317)", () => {
@@ -145,6 +146,6 @@ describe("weapons as data (p305–317)", () => {
 			expect(has(file), file).toBe(true);
 		}
 		for (const file of ["glock-17-9mm-p-cal2", "rsa-ak-47-7-62x39mm-russian-cal3", "sword-bastard-cal1"]) expect(has(file), file).toBe(false);
-		for (const [file, doc] of WEAPONS) if (doc.system?.rules?.length) expect(doc.system.rulesVersion, file).toBe(1);
+		for (const [file, doc] of WEAPONS) if (doc.system?.rules?.length) expect(doc.system.rulesVersion, file).toBeGreaterThanOrEqual(1);
 	});
 });

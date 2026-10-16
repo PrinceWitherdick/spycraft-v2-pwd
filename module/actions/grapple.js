@@ -41,6 +41,7 @@ import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
 import { readsMap } from "./map-reading.js";
 import { actorToken } from "./scene.js";
+import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { spreadByTouch } from "./hazards.js";
 import { pickSquare } from "./suppression.js";
 import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
@@ -546,39 +547,44 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 }
 
 /**
- * Disarm (p359): the loser drops 1 weapon, which is no longer carried (it lies in the grapple's square). The GM
- * picks which when there's more than one.
+ * Disarm (p359): the loser drops 1 weapon they hold, which lies in the grapple's square (module/actions/readiness.js).
+ * The GM picks which when there's more than one.
  * @param {Actor} actor
  * @param {string} name
  * @returns {Promise<string[]>}
  */
 async function dropWeapon(actor, name) {
-	const weapons = actor.items.filter((item) => item.type === "weapon" && item.system.carried);
+	const weapons = drawnWeapons(actor);
 	if (!weapons.length) return [];
 	const id = weapons.length === 1 ? weapons[0].id : await chooseOption({
 		title: t("spycraft.grapple.dropWhich", { name }), options: weapons.map((item) => ({ value: item.id, label: item.name }))
 	});
 	const weapon = actor.items.get(id);
 	if (!weapon) return [];
-	await weapon.update({ "system.carried": false });
+	await dropReady(actor, weapon, { reason: "grapple" });
 	return [t("spycraft.grapple.dropped", { name, weapon: weapon.name })];
 }
 
 /**
- * Draw Weapon/Item (p359): a 1-handed weapon the winner has with them but not in hand comes out; it's
- * carried again if it had been dropped. The player picks which.
+ * Draw Weapon/Item (p359): a 1-handed weapon the winner has stowed comes out, and whatever they held lands on the
+ * ground in the grapple's square. The player picks which.
  * @param {Actor} actor
  * @param {string} name
  * @returns {Promise<string[]>}
  */
 async function drawWeapon(actor, name) {
-	const weapons = actor.items.filter((item) => item.type === "weapon" && item.system.hands === 1 && !item.system.carried);
+	const weapons = actor.items.filter((item) => handHeld(item) && item.system.hands === 1 && item.system.ready === "stowed");
 	if (!weapons.length) return [];
 	const id = await chooseOption({ title: t("spycraft.grapple.drawWhich", { name }), options: weapons.map((item) => ({ value: item.id, label: item.name })) });
 	const weapon = actor.items.get(id);
 	if (!weapon) return [];
-	await weapon.update({ "system.carried": true });
-	return [t("spycraft.grapple.drew", { name, weapon: weapon.name })];
+	const lines = [];
+	for (const held of drawnWeapons(actor)) {
+		await dropReady(actor, held, { reason: "grapple" });
+		lines.push(t("spycraft.grapple.dropped", { name, weapon: held.name }));
+	}
+	await weapon.update({ "system.ready": "drawn", "system.carried": true });
+	return [...lines, t("spycraft.grapple.drew", { name, weapon: weapon.name })];
 }
 
 /**

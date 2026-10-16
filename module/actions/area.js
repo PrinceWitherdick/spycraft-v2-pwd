@@ -646,11 +646,13 @@ function selectedSmotherer() {
  * @param {number} [input.attackBonus=0] For cluster bomblets.
  * @param {object|null} [input.deviation]
  * @param {Roll[]} [input.rolls]
+ * @param {{x: number, y: number}|null} [input.origin] Where a cone starts, when not at the attacker: a directional mine (p314).
+ * @param {string[]} [input.noReflex] Actors who may not make the Reflex save, such as one carrying a susceptible explosive (p304).
  * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, for the trail to where it landed.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function placeArea({
-	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [],
+	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [], origin: from = null, noReflex = [],
 	aimed = null
 }) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
@@ -693,7 +695,7 @@ export async function placeArea({
 	let regionUuid;
 	if (area.kind === "cone") {
 		// A beehive round spreads like a directional mine, from the weapon toward the target (p322).
-		const origin = attackerToken ? tokenCenter(attackerToken) : point;
+		const origin = from ?? (attackerToken ? tokenCenter(attackerToken) : point);
 		const toward = point ?? origin;
 		if (!origin) return null;
 		const rotation = (Math.atan2(toward.y - origin.y, toward.x - origin.x) * 180) / Math.PI;
@@ -739,6 +741,7 @@ export async function placeArea({
 		smoke: area.smoke,
 		// A character who smothered it has taken their share already (p345).
 		excluded,
+		noReflex,
 		applied: false,
 		targets: []
 	};
@@ -800,6 +803,8 @@ async function rollAreaSaves(message) {
 			trapped: Boolean(form[`trapped-${index}`]),
 			dcBonus: state.dcBonus ?? 0
 		});
+		// One carrying a susceptible explosive that went off can't save against it (p304).
+		if (state.noReflex?.includes(entry.actor)) saves.reflex.autoFail = true;
 		const reason = t("spycraft.area.saveReason", { name: state.name, amount: entry.amount });
 		if (entry.kind === "standard") {
 			entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true }

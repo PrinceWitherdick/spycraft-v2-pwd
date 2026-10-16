@@ -43,7 +43,10 @@ const CONTEST_QUERY = `${SYSTEM_ID}.contest`;
 /**
  * @typedef {object} ContestKind
  * @property {(state: object) => string} title
- * @property {(state: object, side: ContestSide) => {skill: string, attribute: string, tags: string[], reason: string}} check
+ * @property {(state: object, side: ContestSide) => {skill?: string, attribute?: string, tags?: string[], reason?: string, label?: string}} check
+ *   What a side rolls; `label` names it on the card in place of the skill.
+ * @property {(state: object, side: ContestSide, actor: Actor, contest: {message: string, side: string, round: number}) => Promise<unknown>} [roll]
+ *   Rolls a side's check itself, linked to the contest, instead of the skill check `check` names.
  * @property {(state: object, side: ContestSide) => string|null} roller The member who rolls for a side.
  * @property {(message: ChatMessage, state: object, summary: object) => Promise<object|null>} resolve
  *   Applies the outcome; returns the changes to the state, or null to leave it.
@@ -127,7 +130,7 @@ function sidesOf(message, state) {
 			hidden: Boolean(data && data.mode !== "active"),
 			outcome: outcome && {
 				result: outcome.result, bonus: outcome.bonus, critical: outcome.critical, criticalFailure: outcome.criticalFailure,
-				baseResult: outcome.baseResult, ruined: outcome.ruined
+				threat: outcome.threat, error: outcome.error, baseResult: outcome.baseResult, ruined: outcome.ruined
 			}
 		};
 	});
@@ -173,7 +176,7 @@ async function renderContest(message, state) {
 				members: side.members.length > 1 || active.length !== side.members.length
 					? side.members.map((member) => (member.out ? `(${member.name})` : member.name)).join(", ")
 					: "",
-				check: check ? skillLabel(check.skill, check.attribute) : "",
+				check: check ? check.label ?? skillLabel(check.skill, check.attribute) : "",
 				result: state.over ? "" : side.outcome ? (side.hidden ? t("spycraft.group.rolledHidden") : side.outcome.result) : t("spycraft.group.waiting"),
 				rollOff: state.rollOffs?.[side.key]
 			};
@@ -216,8 +219,11 @@ async function rollFor(message, sideKey) {
 	const side = state?.sides.find((entry) => entry.key === sideKey);
 	const actor = side && fromUuidSync(kind.roller(state, side));
 	if (!actor) return warn("spycraft.check.gone");
+	const contest = { message: message.id, side: sideKey, round: state.round ?? 1 };
+	// A kind that rolls something besides a skill check, such as a Disarm's attack checks (module/actions/disarm.js).
+	if (kind.roll) return kind.roll(state, side, actor, contest);
 	const check = kind.check(state, side);
-	await rollQuickCheck(actor, { ...check, modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest: { message: message.id, side: sideKey, round: state.round ?? 1 } } });
+	await rollQuickCheck(actor, { ...check, modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest } });
 }
 
 /**

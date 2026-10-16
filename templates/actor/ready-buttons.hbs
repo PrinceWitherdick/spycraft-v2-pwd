@@ -1,0 +1,3 @@
+{{!-- A weapon held in the hands: a button to draw, holster or pick it up, and one to drop it while it's drawn (p358). --}}
+<button type="button" class="spycraft-icon-button spycraft-ready spycraft-ready--{{ready.state}}" data-action="cycleReady" {{#unless ready.owner}}disabled{{/unless}} data-tooltip="{{localize ready.hint}}" aria-label="{{localize ready.hint}}: {{name}}"><i class="fa-solid {{ready.icon}}" inert></i></button>
+{{#if ready.drawn}}{{#if ready.owner}}<button type="button" class="spycraft-icon-button spycraft-ready__drop" data-action="dropWeapon" data-tooltip="{{localize 'spycraft.readiness.dropHint'}}" aria-label="{{localize 'spycraft.readiness.drop'}}: {{name}}"><i class="fa-solid fa-arrow-down" inert></i></button>{{/if}}{{/if}}

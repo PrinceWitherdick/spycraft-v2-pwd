@@ -39,7 +39,8 @@ the block's title on the same line over the labels. Each part's own caption ("Co
 {{/inline}}
 
 {{!-- The record sheet's Primary or Secondary Weapon box (p501): the weapon's row, with a choice of which
-weapon it is when the agent has more than one, then its two ammo slots. --}}
+weapon it is when the agent has more than one, then its two ammo slots. Drawing and holstering it are on the Back's
+Mission Gear lines; an attack draws it anyway. --}}
 {{#*inline "spycraft-weapon-slot"}}
 <section class="spycraft-record__box">
 	<table class="spycraft-table spycraft-grid-table spycraft-slot spycraft-weapons spycraft-weapons--{{key}}">
@@ -61,7 +62,7 @@ weapon it is when the agent has more than one, then its two ammo slots. --}}
 				{{#if weapon}}
 				<th scope="row">
 					<span class="spycraft-weapon__name">
-						{{> spycraft-attack-button rollable=weapon.rollable name=weapon.name}}
+						{{> spycraft-attack-button rollable=weapon.rollable name=weapon.name attackIcon=weapon.attackIcon attackHint=weapon.attackHint}}
 						{{#if choosable}}
 						<select name="{{field}}" aria-label="{{localize label}}" data-tooltip="{{weapon.name}}">
 							{{selectOptions options selected=weapon.id valueAttr="value" labelAttr="label"}}

@@ -56,6 +56,33 @@ export function distanceBetween(from, to) {
 }
 
 /**
+ * Show a point on a scene: view the scene if it is not the one on screen, then pan to the point.
+ * @param {string} sceneId
+ * @param {{x: number, y: number}} point
+ */
+export async function panToPoint(sceneId, point) {
+	const scene = game.scenes.get(sceneId);
+	if (scene && canvas.scene?.id !== scene.id) await scene.view();
+	return canvas.animatePan({ ...point, duration: 250 });
+}
+
+/**
+ * Whether a Region holds a point, or null when it can't say.
+ * @param {RegionDocument} region
+ * @param {{x: number, y: number}} point
+ * @param {number} [elevation=0]
+ * @returns {boolean|null}
+ */
+export function regionHolds(region, point, elevation = 0) {
+	try {
+		return region.testPoint({ ...point, elevation });
+	} catch {
+		return null;
+	}
+}
+
+
+/**
  * The tokens this user targets, with their actors. The first is the target
  * of an attack (all of them for a Strafe), an Aim, an Anticipate or a Diversion.
  * @returns {{token: Token, actor: Actor}[]}

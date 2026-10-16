@@ -152,7 +152,7 @@ const redraw = foundry.utils.debounce(drawZones, 50);
  * @param {object} movement As the moveToken hook gives it.
  * @returns {{i: number, j: number}[]}
  */
-function pathSteps(token, movement) {
+export function pathSteps(token, movement) {
 	const grid = token.parent.grid;
 	const points = [movement.origin, ...movement.passed.waypoints]
 		.map((point) => ({ x: point.x + grid.sizeX / 2, y: point.y + grid.sizeY / 2 }));

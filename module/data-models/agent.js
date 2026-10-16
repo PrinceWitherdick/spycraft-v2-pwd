@@ -352,7 +352,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			conditions: [...(this.parent.statuses ?? [])],
 			// Feats' marks in force, such as a rage's (module/actions/feat-rules.js).
 			marks: marksInForce(this.marks, now),
-			// The weapons carried, for feats that ask what the character holds (module/rules/feat-rules.js).
+			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(ofType("weapon")),
 			actionDiceHeld: this.actionDice.value,
 			markValues: markValues(this.marks, now),

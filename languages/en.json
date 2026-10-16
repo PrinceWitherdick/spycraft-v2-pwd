@@ -2657,7 +2657,9 @@
         "coverFire": "Cover Fire",
         "finalAttack": "Final attack",
         "grapple": "Grapple",
-        "coupDeGrace": "Coup de Grace"
+        "coupDeGrace": "Coup de Grace",
+        "disarm": "Disarm",
+        "setCharge": "Set a charge"
       },
       "trick": "Trick",
       "trickHint": "Tricks go with a Standard Attack.",
@@ -7104,6 +7106,135 @@
         "error": "{name}'s Morale checks take 2 more error range until the scene ends or one succeeds.",
         "none": "{name} isn't rallied."
       }
+    },
+    "readiness": {
+      "handsFull": "{name}'s hands are full: holster or drop a weapon before drawing the {weapon}.",
+      "pickUpHint": "Picking up the {weapon}: it must lie in the character's square.",
+      "drew": "{name} draws the {weapon} ({time}).",
+      "pickedUp": "{name} picks up the {weapon} ({time}).",
+      "holstered": "{name} puts the {weapon} away ({time}).",
+      "dropped": "{name} drops the {weapon} ({time}).",
+      "times": {
+        "free": "free, beside a move",
+        "half": "half action"
+      },
+      "drawFirst": "This weapon isn't in hand: drawing it first takes its own action.",
+      "drop": "Drop",
+      "dropHint": "Drop it in your square (free action)",
+      "hints": {
+        "stowed": "Stowed: draw it (half action, or free once a round beside a move)",
+        "drawn": "In hand: put it away (half action)",
+        "dropped": "On the ground: pick it up (half action)"
+      }
+    },
+    "disarm": {
+      "modifiers": {
+        "twoHands": "Both hands",
+        "size": "Bigger weapon"
+      },
+      "unarmed": "{name} holds no weapon, and an unarmed character can't be disarmed.",
+      "whichWeapon": "Which of {name}'s weapons?",
+      "landsAdjacent": "{target}'s {weapon} lands in an adjacent square (Deviation Diagram; re-roll an occupied square).",
+      "landsChoice": "{target}'s {weapon} falls: {actor} picks the adjacent square, or sends it {squares} squares toward {direction} on the Deviation Diagram.",
+      "takes": "{actor} takes the {weapon}.",
+      "allyTakes": "{actor}, or a teammate or ally beside {target} with a free hand, may take the {weapon}.",
+      "counter": "{target} may take a Disarm action against {actor} as a free action.",
+      "finalAttack": "{target} gains 1 final attack against {actor}.",
+      "attackCheck": "Standard Attack (Disarm)",
+      "resistCheck": "Standard Attack (resisting)",
+      "noTarget": "Target the opponent to disarm first.",
+      "outOfRange": "{name} is out of reach: a Disarm needs Reach, or CQB Range with a ranged weapon.",
+      "opposedHint": "An opposed Standard Attack check, against no target or Defense."
+    },
+    "explosives": {
+      "charge": "Charge",
+      "buildFirst": "The {weapon} is a raw explosive: build it into a bomb before setting it.",
+      "noDetonator": "The {weapon} has no detonator with a blasting cap of its kind installed.",
+      "regionName": "Charge: {weapon}",
+      "setTitle": "Set: {weapon}",
+      "setHint": "A 1-minute attack check against no target.",
+      "setButton": "Set it",
+      "buildButton": "Build a bomb",
+      "noKit": "No demolitions kit",
+      "noKitHint": "No demolitions kit carried: −4 gear penalty.",
+      "chargeLegend": "The charge",
+      "trigger": "Set off by",
+      "timerRounds": "Timer (rounds)",
+      "timerHint": "Rounds until it goes off, counted in combat. Outside combat the GC detonates it.",
+      "facing": "Facing",
+      "directions": [
+        "North",
+        "Northeast",
+        "East",
+        "Southeast",
+        "South",
+        "Southwest",
+        "West",
+        "Northwest"
+      ],
+      "triggerNames": {
+        "remote": "Remote",
+        "timer": "Timer",
+        "contact": "Pressure or tripwire",
+        "removal": "Booby trap (lifted)"
+      },
+      "triggers": {
+        "remote": "Its setter fires it.",
+        "timer": "Set for {rounds} rounds: it goes off in round {round}.",
+        "contact": "Whoever steps on it or trips its wire sets it off.",
+        "removal": "Lifting it sets it off."
+      },
+      "criticalMiss": "Critical miss: it goes off at once, with its setter at Ground Zero.",
+      "settingTime": "Setting it takes {rounds} rounds.",
+      "disarmDc": "Security/Disable DC {dc} to disarm it.",
+      "status": {
+        "armed": "Armed.",
+        "triggered": "It's going off!",
+        "disarmed": "Disarmed.",
+        "detonated": "Detonated."
+      },
+      "causes": {
+        "criticalMiss": "a critical miss setting it.",
+        "disarmFailed": "a critical failure disarming it.",
+        "timer": "its timer ran out.",
+        "contact": "{name} set it off.",
+        "carried": "{name}'s {item} failed its Damage save ({result} against DC {dc})."
+      },
+      "triggeredNote": "The {weapon} goes off: {cause} Detonate it from its card.",
+      "cantDetonate": "Only the GC, or its setter with a remote trigger, may set this off.",
+      "wrongScene": "View the scene the charge is on to detonate it.",
+      "disarmedOwn": "{name} disarms their own {weapon}.",
+      "detonate": "Detonate",
+      "disarm": "Disarm",
+      "show": "Show on map",
+      "reveal": "Show to everyone",
+      "noDisarmer": "Select the token of the character disarming it.",
+      "carriedHolds": "{name}'s {item} holds ({result} against DC {dc}).",
+      "needParts": "A bomb from the {weapon} needs at least 1 detonator and a blasting cap of its kind, not installed elsewhere.",
+      "notEnoughUnits": "There are {units} of the {weapon} on hand; a bomb can't use more units than that.",
+      "unpaired": "Each detonator needs a blasting cap of its kind, electric or non-electric.",
+      "buildTitle": "Build a bomb: {weapon}",
+      "buildHint": "Each unit after the first adds a damage die (to 10), then a die size (to d12), then +2; every 3 add a square of blast increment.",
+      "units": "Units of explosive",
+      "buildParts": "Detonators and blasting caps",
+      "partsHint": "Each detonator needs a blasting cap of the same kind, electric or non-electric.",
+      "build": "Build",
+      "bombTask": "Bomb: {weapon} ×{units}",
+      "bombName": "Bomb ({weapon} ×{units})",
+      "bombMade": "The bomb is built and in the builder's gear.",
+      "bombError": "Each Challenge takes +{error} error range from the parts' complexity."
+    },
+    "improvised": {
+      "find": "Find an improvised weapon",
+      "title": "Improvised weapon",
+      "confirm": "Spend {dice} action die and make a Gear check to find something within {squares} squares to fight with? Not in a barren place, such as a cell or a clean room.",
+      "result": "{name}'s Gear check: {total}.",
+      "within": "It lies within {squares} squares; picking it up takes the Draw/Pick Up action.",
+      "nothing": "Nothing to fight with turns up.",
+      "choose": "What is it like?",
+      "as": "As a {weapon}",
+      "named": "Improvised ({weapon})",
+      "broken": "The {weapon} breaks: an error destroys an improvised weapon."
     }
   }
 }

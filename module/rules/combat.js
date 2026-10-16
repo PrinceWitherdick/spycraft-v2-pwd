@@ -31,6 +31,31 @@ export const THROWN_MELEE_PENALTY = Object.freeze({ 1: -2, 2: -6 });
 /** An improvised weapon: −2 gear with attacks and damage, +1 error range, no Str to damage (p349). */
 export const IMPROVISED = Object.freeze({ attack: -2, damage: -2, error: 1 });
 
+/**
+ * Table 5.12: Improvised Weapons (p349). Finding one costs 1 action die and a Gear check; the result's line, or a
+ * lower one, gives the weapon whose statistics it takes, and it lies within 4 squares. The tables print no plain
+ * knife or stiletto, so the switchblade and the survival dagger stand in for them.
+ */
+export const IMPROVISED_WEAPONS = Object.freeze([
+	{ min: 1, weapons: ["Club, light", "Knife, switchblade"] },
+	{ min: 5, weapons: ["Hammer, tool", "Hook"] },
+	{ min: 9, weapons: ["Club, heavy", "Knife, survival (dagger)"] },
+	{ min: 13, weapons: ["Machete", "Pick"] },
+	{ min: 17, weapons: ["Club, massive", "Chainsaw, light"] }
+]);
+
+/** What finding an improvised weapon costs, and how far away it lies (p349). */
+export const IMPROVISED_SEARCH = Object.freeze({ dice: 1, squares: 4 });
+
+/**
+ * The weapons a Gear check for an improvised weapon offers: its line's and every lower line's (Table 5.12).
+ * @param {number} result
+ * @returns {string[]} Pack weapon names, best first.
+ */
+export function improvisedChoices(result) {
+	return IMPROVISED_WEAPONS.filter((line) => result >= line.min).reverse().flatMap((line) => line.weapons);
+}
+
 /** The reach quality: −5 against an adjacent target (p304). */
 export const REACH_ADJACENT_PENALTY = -5;
 
@@ -164,11 +189,12 @@ export const ACTIONS = Object.freeze({
 
 /**
  * The attacks the attack dialog makes. Grapple starts or continues an opposed
- * Athletics contest (module/rules/grapple.js). The others are described in the
- * rules reference and played by hand.
+ * Athletics contest (module/rules/grapple.js), and Disarm an opposed attack
+ * contest (module/rules/disarm.js). The others are described in the rules
+ * reference and played by hand.
  */
 export const ATTACK_ACTIONS = Object.freeze([
-	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel", "grapple", "coupDeGrace"
+	"standardAttack", "autofire", "strafe", "suppressiveFire", "coverFire", "finalAttack", "kick", "pummel", "grapple", "disarm", "coupDeGrace"
 ]);
 
 /**

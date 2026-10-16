@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
 	CLUSTER,
 	areaKind,
+	blastArea,
 	blastDamage,
 	blastFeet,
 	blastIncrement,
@@ -362,6 +363,13 @@ describe("special ammunition", () => {
 		expect(areaKind({ types: ["fire"], blast: true, name: "Grenade, white phosphorus" })).toMatchObject({ kind: "blast", smoke: true, fire: true });
 		expect(areaKind({ types: ["explosive"], blast: true })).toMatchObject({ kind: "blast", fire: false });
 		expect(areaKind({ types: ["lethal"] })).toBeNull();
+	});
+});
+
+describe("blastArea", () => {
+	it("is a fixed explosive blast, its feet the increment's unless given", () => {
+		expect(blastArea(2)).toMatchObject({ kind: "blast", increment: 2, feet: 10, deviates: false, category: "explosive", fire: false });
+		expect(blastArea(1, 5)).toMatchObject({ increment: 1, feet: 5 });
 	});
 });
 
