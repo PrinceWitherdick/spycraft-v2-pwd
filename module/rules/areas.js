@@ -111,6 +111,61 @@ export function circleRing(square, zero) {
 }
 
 /**
+ * Every square a circular blast reaches out to some ring, with the ring each
+ * falls in: the stepped shape of the book's radius diagrams (p346), not a
+ * true circle.
+ * @param {{x: number, y: number, size: number}} zero From groundZero.
+ * @param {number} rings The outermost ring; 0 for Ground Zero alone.
+ * @returns {{x: number, y: number, ring: number}[]}
+ */
+export function blastSquares(zero, rings) {
+	const reach = Math.max(0, Math.trunc(rings)) * zero.size;
+	const squares = [];
+	for (let y = zero.y - reach; y < zero.y + zero.size + reach; y++) {
+		for (let x = zero.x - reach; x < zero.x + zero.size + reach; x++) {
+			const ring = circleRing({ x, y }, zero);
+			if (ring <= rings) squares.push({ x, y, ring });
+		}
+	}
+	return squares;
+}
+
+/**
+ * The outline around a set of squares that touch edge to edge, as polygon
+ * points [x0, y0, x1, y1, …] at the squares' corners, clockwise with y down
+ * and no point midway along a straight side. Only the first outline found is
+ * kept, which for a blast is its only one.
+ * @param {{x: number, y: number}[]} squares
+ * @returns {number[]}
+ */
+export function squaresOutline(squares) {
+	const filled = new Set(squares.map(({ x, y }) => `${x},${y}`));
+	const next = new Map();
+	const edge = (ax, ay, bx, by) => next.set(`${ax},${ay}`, [bx, by]);
+	// Each side with no square past it is part of the outline, running clockwise round its own square.
+	for (const { x, y } of squares) {
+		if (!filled.has(`${x},${y - 1}`)) edge(x, y, x + 1, y);
+		if (!filled.has(`${x + 1},${y}`)) edge(x + 1, y, x + 1, y + 1);
+		if (!filled.has(`${x},${y + 1}`)) edge(x + 1, y + 1, x, y + 1);
+		if (!filled.has(`${x - 1},${y}`)) edge(x, y + 1, x, y);
+	}
+	const [start] = next.keys();
+	if (start === undefined) return [];
+	const corners = [];
+	let at = start.split(",").map(Number);
+	do {
+		corners.push(at);
+		at = next.get(`${at[0]},${at[1]}`);
+	} while (at && `${at[0]},${at[1]}` !== start && corners.length <= next.size);
+	// Keep only the corners where the outline turns.
+	return corners.filter((point, index) => {
+		const before = corners.at(index - 1);
+		const after = corners[(index + 1) % corners.length];
+		return (point[0] - before[0]) * (after[1] - point[1]) !== (point[1] - before[1]) * (after[0] - point[0]);
+	}).flat();
+}
+
+/**
  * The ring a square falls in along a 90-degree cone, or null outside it
  * (p345–346). The cone opens from its origin square toward `direction`
  * (degrees, 0 to the right, 90 down). A directional mine's own square is

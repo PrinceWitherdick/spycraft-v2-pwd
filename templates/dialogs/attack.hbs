@@ -1,6 +1,6 @@
 <div class="spycraft-check-dialog spycraft-attack-dialog">
 	<p class="hint">
-		{{#if target}}{{localize "spycraft.attack.against" target=target}}{{else}}{{localize "spycraft.attack.noTarget"}}{{/if}}
+		{{#if target}}{{localize "spycraft.attack.against" target=target}}{{else if aimedAt}}{{aimedAt}}{{else}}{{localize "spycraft.attack.noTarget"}}{{/if}}
 		{{#if untrained}} · <strong>{{localize "spycraft.check.untrained"}}</strong>{{/if}}
 		{{#if ammoLine}} · {{ammoLine}}{{/if}}
 		{{#if ammoName}} · {{ammoName}}{{/if}}

@@ -77,7 +77,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { spendRollerDice } from "./action-dice.js";
 import { animateAttack, animateHits } from "./animations.js";
 import { AMMO_FLAG, ammoProfile, firedRecord, tracksAmmo } from "./ammo.js";
-import { attackArea } from "./area.js";
+import { aimArea, attackArea } from "./area.js";
 import { activeCampaign, cqbRangeOf } from "./campaign.js";
 import { campaignDefense, catchPhraseOffer, isPlayerOrSpecial, natureModifier } from "./campaign-play.js";
 import { rangeBand } from "../rules/campaign-qualities.js";
@@ -759,9 +759,15 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	const from = actorToken(actor)?.object;
+	// An area attack with no one targeted is thrown or fired at a spot on the map, aimed before the check;
+	// that gives its distance, and where a hit goes off or a miss deviates from (p331, p345, p348).
+	const areaDamage = !target && weapon ? standardDamage(actor, weapon) : null;
+	const aimSpot = areaDamage?.area?.kind ? await aimArea(weapon.name, areaDamage.area, areaDamage.formula) : null;
 	// What the map and the round already say, for the dialog to start from; the player may change any of it.
 	const situation = targetSituation(actor, target, from);
-	const { distance, aimed } = situation;
+	const aimFeet = aimSpot ? distanceBetween(from, aimSpot) : null;
+	const distance = situation.distance ?? aimFeet;
+	const { aimed } = situation;
 	// Reach quality adds its feet (p304); flanking needs a teammate opposite, or hiding (p343–344).
 	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
 	const armor = combatOf(target?.actor);
@@ -813,6 +819,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		sneak: target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0,
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
 		target: target?.actor.name ?? "",
+		aimedAt: aimSpot ? t("spycraft.attack.aimedAt", { feet: aimFeet ?? "?" }) : "",
 		distance: distance ?? "",
 		ranged: kind !== "melee" && kind !== "unarmed",
 		melee: kind === "melee",
@@ -1193,6 +1200,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			ammoName: profile.item?.name ?? "",
 			target: action === "strafe" ? null : target ? { uuid: target.actor.uuid, name: target.token.name, cover } : null,
 			targets: action === "strafe" ? strafeTargets : null,
+			// The spot on the map it was aimed at, with no one targeted (module/actions/area.js).
+			...(aimSpot ? { aim: aimSpot } : {}),
 			finalFrom,
 			band,
 			// The weapon as feats read it, for reactions offered on the card (module/actions/feat-rules.js).
@@ -1549,6 +1558,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		calledShot: damage.trick === "calledShot",
 		blast: damage.blast,
 		area: damage.area ?? null,
+		// Where a hit thrown at a square goes off.
+		aim: attack.aim ?? null,
 		qualities: [...damage.qualities, ...(takedown ? ["TKD"] : [])],
 		keen: damage.keen,
 		subdualDcBonus: damage.subdualDcBonus,

@@ -12,6 +12,7 @@ import {
 	blastIncrement,
 	blastMovement,
 	blastRings,
+	blastSquares,
 	blastStunRounds,
 	breathSaveDc,
 	suffocation,
@@ -40,7 +41,8 @@ import {
 	smothered,
 	splashDamage,
 	spreadFire,
-	squareDistance
+	squareDistance,
+	squaresOutline
 } from "../../module/rules/areas.js";
 
 /** The damage in each square of a grid around a circular blast, as the book's diagrams print them. */
@@ -103,6 +105,41 @@ describe("blast damage", () => {
 		const grid = circleGrid(10, 2, { x: 7, y: 7 }, 14);
 		expect(groundZero({ x: 7, y: 7 }, 2)).toEqual({ x: 6, y: 6, size: 2 });
 		expect(grid[6]).toEqual([1, 1, 2, 2, 5, 5, 10, 10, 5, 5, 2, 2, 1, 1]);
+	});
+
+	it("fills the radius diagrams' stepped squares, not a circle", () => {
+		// 24 points over 1-square increments reaches 4 rings: rows of 3, 7, 7, 9, 9, 9, 7, 7 and 3 squares.
+		const small = blastSquares(groundZero({ x: 4.5, y: 4.5 }, 1), blastRings(24));
+		const rows = Array.from({ length: 9 }, (_, y) => small.filter((square) => square.y === y).length);
+		expect(rows).toEqual([3, 7, 7, 9, 9, 9, 7, 7, 3]);
+		expect(small.find((square) => square.x === 4 && square.y === 4).ring).toBe(0);
+		expect(small.find((square) => square.x === 1 && square.y === 1).ring, "a diagonal corner counts 5/10/5").toBe(4);
+		// 10 points over 2-square increments reaches 3 rings around a 2 × 2 Ground Zero: 14 squares across.
+		const wide = blastSquares(groundZero({ x: 7, y: 7 }, 2), blastRings(10));
+		expect(wide.filter((square) => square.ring === 0)).toHaveLength(4);
+		expect(Math.min(...wide.map((square) => square.x))).toBe(0);
+		expect(Math.max(...wide.map((square) => square.x))).toBe(13);
+		expect(wide.filter((square) => square.y === 0), "its top row, as the diagram prints it").toHaveLength(4);
+		expect(blastSquares(groundZero({ x: 3.2, y: 3.7 }, 1), 0)).toEqual([{ x: 3, y: 3, ring: 0 }]);
+	});
+
+	it("outlines squares along their edges, turning only at corners", () => {
+		expect(squaresOutline([{ x: 2, y: 3 }])).toEqual([2, 3, 3, 3, 3, 4, 2, 4]);
+		expect(squaresOutline([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }])).toEqual([0, 0, 2, 0, 2, 2, 0, 2]);
+		// A plus sign: 12 corners.
+		const plus = squaresOutline([{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }]);
+		expect(plus).toHaveLength(24);
+		// The 24-point blast's stepped octagon: every corner on the grid, and it encloses every one of its squares.
+		const blast = blastSquares(groundZero({ x: 4.5, y: 4.5 }, 1), 4);
+		const outline = squaresOutline(blast);
+		expect(outline.every(Number.isInteger)).toBe(true);
+		let area = 0;
+		for (let i = 0; i < outline.length; i += 2) {
+			const j = (i + 2) % outline.length;
+			area += outline[i] * outline[j + 1] - outline[j] * outline[i + 1];
+		}
+		expect(Math.abs(area) / 2).toBe(blast.length);
+		expect(squaresOutline([])).toEqual([]);
 	});
 
 	it("draws the cone diagrams from a mine's own square", () => {

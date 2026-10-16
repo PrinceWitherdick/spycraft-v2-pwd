@@ -4,7 +4,9 @@
  * fires that spread and burn out.
  */
 import { AMMO_FLAG } from "../../module/actions/ammo.js";
-import { placeArea, snapToZero, tokenCenter } from "../../module/actions/area.js";
+import { blastOrigin, placeArea, snapToZero, tokenCenter } from "../../module/actions/area.js";
+import { ringShade, ringsOf, shapeCenter } from "../../module/actions/area-rings.js";
+import { trailOf } from "../../module/actions/area-trail.js";
 import { addStatus } from "../../module/actions/conditions.js";
 import { advanceHazards, hazardsOf, startFire, startGas } from "../../module/actions/hazards.js";
 import { cardState } from "../../module/chat/check-card.js";
@@ -59,7 +61,8 @@ async function clickCanvas(point) {
 	await canvas.animatePan({ x: point.x, y: point.y, duration: 0 });
 	await pause(100);
 	let client;
-	const preview = () => canvas.regions._placementContext?.shape;
+	// A blast's squares are a polygon, kept where they went off as its origin.
+	const preview = () => shapeCenter(canvas.regions._placementContext?.shape);
 	const near = () => preview() && Math.abs(preview().x - point.x) <= 100 && Math.abs(preview().y - point.y) <= 100;
 	// The canvas may still be settling from the pan; move again until the preview is under the pointer.
 	for (let attempt = 0; attempt < 10 && (!attempt || !near()); attempt++) {
@@ -398,9 +401,29 @@ describe("areas", () => {
 		const state = flagOf(area, "area");
 		const region = fromUuidSync(state.region);
 		expect(region?.parent, "the blast's Region on the scene").toBe(canvas.scene);
-		const zero = region.shapes[0];
+		const zero = blastOrigin(region);
 		// Ground Zero is the 2 × 2 block nearest the click, so its middle is on a grid corner.
 		expect(zero.x % 100, "Ground Zero snapped to the grid").toBe(0);
+		// 20 halves to 1 four increments out: a stepped polygon along the grid lines, not a circle, its rings shaded.
+		const outline = region.shapes[0];
+		expect(outline.type, "the blast follows the squares").toBe("polygon");
+		expect(outline.points.every((value) => value % 100 === 0), "every corner on the grid").toBe(true);
+		expect(Math.max(...outline.points.filter((_, index) => index % 2 === 0)) - zero.x, "4 increments of 2 squares past Ground Zero").toBe(900);
+		expect(region.getFlag(SYSTEM_ID, "rings")).toEqual({ increment: 2, rings: 4, amount: 20 });
+		const rings = await waitFor(() => ringsOf(region.object), { message: "the rings drawn" });
+		expect(rings.parent, "drawn with the Regions' highlights").toBe(canvas.regions._highlights);
+		expect({ x: rings.x, y: rings.y }, "around Ground Zero's middle").toEqual({ x: zero.x, y: zero.y });
+		const [shades, ...numbers] = rings.children;
+		// Ground Zero's 2 × 2 and 4 rings of 2-square increments: the damage printed in every square, as on the diagrams.
+		const squares = shades.geometry.graphicsData.filter((data) => data.fillStyle.visible).length;
+		expect(numbers.length, "a number in every square").toBe(squares);
+		const middle = numbers.filter((sprite) => Math.abs(sprite.x) < 100 && Math.abs(sprite.y) < 100);
+		expect(middle, "Ground Zero's four squares").toHaveLength(4);
+		expect(new Set(middle.map((sprite) => sprite.texture)).size, "all printed alike").toBe(1);
+		expect(new Set(numbers.map((sprite) => sprite.texture)).size, "20, 10, 5, 2 and 1").toBe(5);
+		expect(shades.geometry.graphicsData.some((data) => data.fillStyle.color === ringShade(0, 4)), "Ground Zero's pale shade").toBe(true);
+		expect(shades.geometry.graphicsData.some((data) => data.fillStyle.color === ringShade(4, 4)), "the last ring's deep one").toBe(true);
+		expect(ringShade(0, 4)).not.toBe(ringShade(4, 4));
 		expect(Math.abs(zero.x - hitmanToken.center.x) <= 50 && Math.abs(zero.y - hitmanToken.center.y) <= 50, `where the mouse clicked (${zero.x},${zero.y} for ${hitmanToken.center.x},${hitmanToken.center.y})`).toBe(true);
 		const caught = (token) => state.targets.find((entry) => entry.actor === token.actor.uuid);
 		expect(caught(hitmanToken)?.ring, "the Hitman at Ground Zero").toBe(0);
@@ -462,7 +485,7 @@ describe("areas", () => {
 		expect(state.deviation).toEqual({ distance: 2, direction: 1 });
 		expect(state.amount).toBe(20);
 		expect(state.source).toBe(card.id);
-		const zero = fromUuidSync(state.region).shapes[0];
+		const zero = blastOrigin(fromUuidSync(state.region));
 		// Two squares on from the Hitman's, in the 2 × 2 block nearest there.
 		expect({ x: zero.x, y: zero.y }).toEqual({ x: 1000, y: 600 });
 		const ringOf = (token) => state.targets.find((entry) => entry.actor === token.actor.uuid);
@@ -473,6 +496,90 @@ describe("areas", () => {
 		expect(element.textContent).toContain(loc("spycraft.area.deviated", state.deviation));
 		await waitFor(() => game.messages.get(card.id).getFlag(SYSTEM_ID, "deviated"), { message: "the attack card marked deviated" });
 		await waitFor(() => !cardElement(card)?.querySelector("[data-area-action=deviate]"), { message: "the Deviate button to go" });
+	});
+
+	it("a grenade thrown at a square is aimed on the map first; a miss deviates from there and leaves a trail", async () => {
+		await setSetting("threatLevel", 10);
+		const agent = await agentWithGear([FRAG]);
+		const hitman = await importFromPack("npcs", "Hitman");
+		const [agentToken, hitmanToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: hitman, x: 9, y: 5, hostile: true }]);
+		for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
+		const grenade = agent.items.find((item) => item.name === FRAG);
+
+		stage("aiming");
+		let shown = null;
+		Hooks.once("renderDialogV2", (dialog) => {
+			const element = dialog.element;
+			shown = { distance: element.querySelector("[name=distance]")?.value, hint: element.querySelector(".hint")?.textContent ?? "" };
+		});
+		const pending = attackFromSheet(agent, grenade);
+		// The rings that follow the mouse are the blast's farthest reach: 4d10 at most is 40, which halves to 1 five
+		// increments out.
+		const placing = await waitFor(() => canvas.regions._placementContext, { message: "the aim to follow the mouse" });
+		expect(placing.preview.document.getFlag(SYSTEM_ID, "rings"), "the farthest reach").toEqual({ increment: 2, rings: 5, amount: null });
+		expect(ringsOf(placing.preview)?.children.length, "no numbers before the damage is rolled").toBe(1);
+		expect(placing.shape.type, "squares, not a circle").toBe("polygon");
+		await placeWithMouse(hitmanToken.center);
+		const card = await pending;
+		const state = cardState(card);
+		const aim = state.attack.aim;
+		expect(aim?.scene).toBe(canvas.scene.id);
+		expect(Math.hypot(aim.x - hitmanToken.center.x, aim.y - hitmanToken.center.y) <= 100, "aimed where the mouse clicked").toBe(true);
+		expect(state.attack.target, "no one targeted").toBe(null);
+		expect(state.dc, "a square's Defense").toBe(15);
+		const feet = Math.round(canvas.grid.measurePath([agentToken.center, aim]).distance);
+		expect(Number(shown?.distance), "the dialog's distance is to the spot aimed at").toBe(feet);
+		expect(shown.hint).toContain(loc("spycraft.attack.aimedAt", { feet }));
+
+		stage("missing");
+		await setDc(card, 99);
+		const count = game.messages.size;
+		answerDialog(() => undefined);
+		// 2 squares on the d2, carrying on past the spot (1 on the d8), and 4d10 on 5s where it lands; no square to pick.
+		const area = await withDice([[2, 2], [1, 8], [5, 10], [5, 10], [5, 10], [5, 10]], async () => {
+			await clickCard(card, "[data-area-action=deviate]");
+			return newMessage(count, (message) => flagOf(message, "area"), "the area card");
+		});
+		expect(canvas.regions._placementContext, "nothing asked of the mouse").toBeFalsy();
+		const region = fromUuidSync(flagOf(area, "area").region);
+		const zero = blastOrigin(region);
+		expect(zero.x - aim.x, `two squares east of the spot (${zero.x} from ${aim.x})`).toBeGreaterThan(100);
+		expect(Math.abs(zero.y - aim.y)).toBeLessThan(100);
+		expect(region.getFlag(SYSTEM_ID, "aimed"), "the Region keeps where it was aimed").toEqual({ x: aim.x, y: aim.y });
+		await waitFor(() => trailOf(region.id), { message: "the trail drawn" });
+		await region.delete();
+		await waitFor(() => !trailOf(region.id), { message: "the trail to go with its Region" });
+	});
+
+	it("a hit thrown at a square goes off where it was aimed, with no square to pick", async () => {
+		await setSetting("threatLevel", 10);
+		const agent = await agentWithGear([FRAG]);
+		const hitman = await importFromPack("npcs", "Hitman");
+		const [, hitmanToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: hitman, x: 9, y: 5, hostile: true }]);
+		for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
+		const grenade = agent.items.find((item) => item.name === FRAG);
+		const pending = attackFromSheet(agent, grenade);
+		await placeWithMouse(hitmanToken.center);
+		const card = await pending;
+		const aim = cardState(card).attack.aim;
+		await setDc(card, 1);
+		let count = game.messages.size;
+		const damageCard = await withDice(everyDie(5, 10), async () => {
+			await clickCard(card, "[data-check-action=damage]");
+			return newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
+		});
+		expect(flagOf(damageCard, "damage").aim).toEqual(aim);
+		await rendered(damageCard, (found) => found.querySelector("[data-area-action=place]"));
+		count = game.messages.size;
+		answerDialog(() => undefined);
+		await clickCard(damageCard, "[data-area-action=place]");
+		const area = await newMessage(count, (message) => flagOf(message, "area"), "the area card");
+		expect(canvas.regions._placementContext, "nothing asked of the mouse").toBeFalsy();
+		const region = fromUuidSync(flagOf(area, "area").region);
+		const zero = blastOrigin(region);
+		expect({ x: zero.x, y: zero.y }, "Ground Zero on the spot aimed at").toEqual(snapToZero(canvas.scene, aim, 2));
+		expect(region.getFlag(SYSTEM_ID, "aimed"), "no trail for a hit").toBeFalsy();
+		expect(flagOf(area, "area").targets.find((entry) => entry.actor === hitmanToken.actor.uuid)?.ring, "the Hitman at Ground Zero").toBe(0);
 	});
 
 	it("a contagion from a damage card's Expose waits out its onset on the game clock, then calls for saves", async () => {
@@ -637,7 +744,13 @@ describe("areas", () => {
 		const area = await newMessage(count, (message) => flagOf(message, "area"), "the area card");
 		expect(flagOf(area, "area").targets.map((entry) => entry.actor)).toEqual([firstToken.actor.uuid]);
 		const region = fromUuidSync(flagOf(area, "area").region);
-		await region.update({ shapes: [{ ...region.toObject().shapes[0], x: secondToken.center.x + 50, y: secondToken.center.y + 50 }] });
+		// Drag the blast's squares over to the second Thug, as the GM would.
+		const shape = region.toObject().shapes[0];
+		const dx = secondToken.center.x + 50 - shape.origin.x;
+		const dy = secondToken.center.y + 50 - shape.origin.y;
+		await region.update({ shapes: [{
+			...shape, points: shape.points.map((value, index) => value + (index % 2 ? dy : dx)), origin: { x: shape.origin.x + dx, y: shape.origin.y + dy }
+		}] });
 		await clickCard(area, "[data-area-action=recount]");
 		await waitFor(() => flagOf(game.messages.get(area.id), "area").targets.map((entry) => entry.actor).join() === secondToken.actor.uuid,
 			{ message: "the card to catch the second Thug only" });

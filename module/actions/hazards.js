@@ -158,11 +158,12 @@ async function postHazardCard(title, lines, tend = {}, rolls = []) {
  * @param {number} input.increment Squares.
  * @param {boolean} input.smoke
  * @param {string|null} input.contagion An id, "any" to choose one, or null.
+ * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, for its trail.
  * @returns {Promise<void>}
  */
-export async function startGas({ scene, name, point, increment, smoke, contagion: carried }) {
+export async function startGas({ scene, name, point, increment, smoke, contagion: carried, aimed = null }) {
 	if (!point) return;
-	if (await viaGm("gas", { scene, name, point, increment, smoke, contagion: carried })) return;
+	if (await viaGm("gas", { scene, name, point, increment, smoke, contagion: carried, aimed })) return;
 	const form = await formDialog("hazard-gas", {
 		name,
 		smoke,
@@ -187,7 +188,7 @@ export async function startGas({ scene, name, point, increment, smoke, contagion
 		inhaled: {}
 	};
 	const [region] = await scene.createEmbeddedDocuments("Region", [
-		regionData({ scene, name, kind: "gas", center: point, radius: increment / 2, flags: { [FLAG]: hazard } })
+		regionData({ scene, name, kind: "gas", center: point, radius: increment / 2, flags: { [FLAG]: hazard }, aimed })
 	]);
 	const lines = [t("spycraft.area.released", { name, minutes: linger.total })];
 	if (region) lines.push(...(await breatheGas(region, { first: true })));

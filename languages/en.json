@@ -2645,6 +2645,7 @@
       "targetHint": "Target a token before attacking: its Defense becomes the check's DC.",
       "noTarget": "No target. The GC can set the Defense on the card.",
       "against": "Against {target}",
+      "aimedAt": "Aimed at a square {feet} ft. away: its Defense is 15. A hit goes off there; a miss deviates from it.",
       "action": "Action",
       "actions": {
         "standardAttack": "Standard Attack",
@@ -3421,6 +3422,7 @@
       "place": "Place",
       "placeTitle": "{name}: where it goes off",
       "placeHint": "Click the map where it lands. Right-click or Escape cancels.",
+      "aimHint": "Click where you're aiming. For a blast, the circle is the farthest it could reach. Right-click or Escape skips aiming, and you enter the distance yourself.",
       "placeHintDialog": "The blast's Region follows the mouse; click to set it down. After a hit the attacker may shift Ground Zero; after a miss the GC does.",
       "contained": "Increments cut off",
       "containedHint": "A blast held inside a space too small for its outer increments deals 2d6 more per increment cut off (p345).",

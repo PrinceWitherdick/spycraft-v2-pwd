@@ -11,6 +11,7 @@ import {
 	blastFeet,
 	blastIncrement,
 	blastRings,
+	blastSquares,
 	blastStunRounds,
 	circleRing,
 	clusterLeap,
@@ -23,7 +24,8 @@ import {
 	groundZero,
 	ricochetDistance,
 	smothered,
-	splashDamage
+	splashDamage,
+	squaresOutline
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { CONTAGIONS } from "../rules/contagions.js";
@@ -31,6 +33,8 @@ import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
+import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
+import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus } from "./conditions.js";
@@ -59,8 +63,8 @@ const HALF_FLAG = "halfSaves";
 /** GM query that places a Region for a player who may not. */
 const REGION_QUERY = `${SYSTEM_ID}.region`;
 
-/** Region colors by kind. */
-const COLORS = Object.freeze({ blast: "#ff6a00", cone: "#ff6a00", cluster: "#ff3300", gas: "#9aa0a6", fire: "#ff3d00", light: "#ffe082" });
+/** Region colors by kind; "aim" is the marker that follows the mouse while aiming a cone. */
+const COLORS = Object.freeze({ blast: "#ff6a00", cone: "#ff6a00", cluster: "#ff3300", gas: "#9aa0a6", fire: "#ff3d00", light: "#ffe082", aim: "#ffffff" });
 
 /* -------------------------------------------- */
 /*  Where things are                             */
@@ -104,14 +108,11 @@ export function tokenCenter(token, at = token.document ?? token) {
 }
 
 /**
- * Where an area went off, in pixels: its Region's first shape's centre or origin.
+ * Where an area went off, in pixels: the middle of a blast's Ground Zero, or its Region's first shape's centre or origin.
  * @param {RegionDocument|null} region
  * @returns {{x: number, y: number}|null}
  */
-export function blastOrigin(region) {
-	const shape = region?.shapes?.[0];
-	return shape ? { x: shape.x, y: shape.y } : null;
-}
+export const blastOrigin = (region) => shapeCenter(region?.shapes?.[0]);
 
 /**
  * The shape of an area, in squares, from its Region: a circle's Ground Zero
@@ -129,7 +130,8 @@ export function areaShape(region, increment, fromEdge = false) {
 		const origin = toSquares(scene, shape);
 		return { type: "cone", cone: { origin: { x: Math.floor(origin.x), y: Math.floor(origin.y) }, direction: shape.rotation ?? 0, increment, fromEdge } };
 	}
-	return { type: "circle", zero: groundZero(toSquares(scene, shape), increment) };
+	const center = shapeCenter(shape);
+	return center ? { type: "circle", zero: groundZero(toSquares(scene, center), increment) } : null;
 }
 
 /**
@@ -164,9 +166,10 @@ export const hurtableTokens = (scene) => scene.tokens.filter((token) => token.ac
  * @param {number} input.radius In squares.
  * @param {number} [input.rotation] For a cone.
  * @param {object} [input.flags]
+ * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, in pixels, for its trail.
  * @returns {object}
  */
-export function regionData({ scene, name, kind, center, radius, rotation = null, flags = {} }) {
+export function regionData({ scene, name, kind, center, radius, rotation = null, flags = {}, aimed = null }) {
 	const size = scene.grid.size;
 	const shape = rotation === null
 		? { type: "circle", x: center.x, y: center.y, radius: Math.max(0.5, radius) * size }
@@ -177,8 +180,46 @@ export function regionData({ scene, name, kind, center, radius, rotation = null,
 		shapes: [shape],
 		displayMeasurements: true,
 		visibility: CONST.REGION_VISIBILITY.ALWAYS,
-		flags: { [SYSTEM_ID]: flags }
+		flags: { [SYSTEM_ID]: aimed ? { ...flags, [TRAIL_FLAG]: { x: Math.round(aimed.x), y: Math.round(aimed.y) } } : flags }
 	};
+}
+
+/**
+ * A circular blast's shape: the squares it reaches, outlined along the grid
+ * as the book's diagrams draw it (p346), with the middle of Ground Zero as
+ * the polygon's origin, so it moves with the Region.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} center The middle of Ground Zero, in pixels.
+ * @param {number} increment Squares.
+ * @param {number} rings The last ring it reaches.
+ * @returns {object}
+ */
+export function blastShape(scene, center, increment, rings) {
+	const size = scene.grid.size;
+	const zero = groundZero(toSquares(scene, center), increment);
+	const points = squaresOutline(blastSquares(zero, Math.max(0, rings))).map((value) => value * size);
+	return { type: "polygon", points, origin: { x: center.x, y: center.y } };
+}
+
+/**
+ * Region data for a circular blast, its rings shaded by module/actions/area-rings.js.
+ * @param {object} input
+ * @param {Scene} input.scene
+ * @param {string} input.name
+ * @param {string} [input.kind="blast"]
+ * @param {{x: number, y: number}} input.center The middle of Ground Zero, in pixels.
+ * @param {number} input.increment Squares.
+ * @param {number} input.rings The last ring it reaches.
+ * @param {number|null} [input.amount] The damage at Ground Zero, printed in each square; null before it's rolled.
+ * @param {object} [input.flags]
+ * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, in pixels, for its trail.
+ * @returns {object}
+ */
+export function blastRegionData({ scene, name, kind = "blast", center, increment, rings, amount = null, flags = {}, aimed = null }) {
+	const ringsFlag = { increment, rings: Math.max(0, rings), amount };
+	const data = regionData({ scene, name, kind, center, radius: 0.5, flags: { ...flags, [RINGS_FLAG]: ringsFlag }, aimed });
+	// The shades show how far each ring reaches; measurements along every step of the outline would only clutter it.
+	return { ...data, shapes: [blastShape(scene, center, increment, rings)], displayMeasurements: false };
 }
 
 /**
@@ -212,17 +253,111 @@ async function onRegionQuery({ scene, data }) {
  * @param {string} name
  * @param {number} radius Squares, for the preview.
  * @param {string} [kind="blast"] The preview's look, as regionData takes it.
+ * @param {string} [hint="spycraft.area.placeHint"] The notification's key.
  * @returns {Promise<{x: number, y: number}|null>} In pixels.
  */
-export async function pickPoint(name, radius, kind = "blast") {
+export async function pickPoint(name, radius, kind = "blast", hint = "spycraft.area.placeHint") {
 	if (!canvas.ready) return null;
-	ui.notifications.info(t("spycraft.area.placeHint"));
+	ui.notifications.info(t(hint));
 	const placed = await canvas.regions.placeRegion(regionData({ scene: canvas.scene, name, kind, center: { x: 0, y: 0 }, radius }), {
 		create: false, allowRotation: false
 	});
 	const shape = placed?.shapes?.[0];
 	return shape ? { x: shape.x, y: shape.y } : null;
 }
+
+/**
+ * Let the user put a circular blast down on the map, its squares and rings
+ * following the mouse, always snapped so Ground Zero sits on the grid.
+ * @param {string} name
+ * @param {number} increment Squares.
+ * @param {number} rings The last ring it reaches.
+ * @param {object} [options]
+ * @param {number|null} [options.amount=null] The damage, to print in each square; null before it's rolled.
+ * @param {string} [options.hint="spycraft.area.placeHint"] The notification's key.
+ * @returns {Promise<{x: number, y: number}|null>} The middle of Ground Zero, in pixels.
+ */
+export async function pickBlast(name, increment, rings, { amount = null, hint = "spycraft.area.placeHint" } = {}) {
+	if (!canvas.ready) return null;
+	ui.notifications.info(t(hint));
+	const scene = canvas.scene;
+	// The outline is only worked out again once the mouse reaches another Ground Zero.
+	let last = null;
+	const placed = await canvas.regions.placeRegion(blastRegionData({ scene, name, center: { x: 0, y: 0 }, increment, rings, amount }), {
+		create: false,
+		allowRotation: false,
+		onMove: ({ shape, position }) => {
+			const zero = snapToZero(scene, position, increment);
+			if (zero.x !== last?.x || zero.y !== last?.y) shape.updateSource(blastShape(scene, zero, increment, rings));
+			last = zero;
+			return false;
+		}
+	});
+	return shapeCenter(placed?.shapes?.[0]);
+}
+
+/**
+ * Ping a point for everyone viewing the scene. A ping is only a pointer, so a failed one is let go.
+ * @param {{x: number, y: number}} point In pixels.
+ * @param {"PULSE"|"ALERT"} [style="PULSE"]
+ */
+export function pingPoint(point, style = "PULSE") {
+	if (!canvas.ready) return;
+	canvas.ping(point, { style: CONFIG.Canvas.pings.types[style], pull: false })?.catch?.(() => null);
+}
+
+/**
+ * How far an area could reach at most, in squares from its middle, for the
+ * circle that follows the mouse while aiming: a cloud's Ground Zero, bomblets'
+ * scatter.
+ * @param {AttackArea} area
+ * @returns {number}
+ */
+function aimReach(area) {
+	if (area.kind === "cluster") return (area.feet ?? 5) / 5;
+	if (area.kind === "gas") return area.increment / 2;
+	return 0.5;
+}
+
+/**
+ * The last ring a blast could reach, at its dice's highest roll (p345).
+ * @param {string} formula The damage dice.
+ * @returns {Promise<number>}
+ */
+async function aimRings(formula) {
+	if (!formula || !Roll.validate(formula)) return 0;
+	const most = (await new Roll(formula).evaluate({ maximize: true })).total;
+	return Math.max(0, blastRings(Math.max(0, most)));
+}
+
+/**
+ * Aim an area attack at a spot on the map before its check, as one thrown or
+ * fired at a square rather than at someone (p331, p348). A blast that
+ * follows the mouse shows its rings as far as its dice could reach. The spot is pinged
+ * for the table and kept on the attack card: a hit goes off there and a miss
+ * deviates from it.
+ * @param {string} name
+ * @param {AttackArea} area
+ * @param {string} [formula=""] The damage dice, for the blast's reach.
+ * @returns {Promise<{x: number, y: number, scene: string}|null>} Null when the user skips aiming.
+ */
+export async function aimArea(name, area, formula = "") {
+	if (!canvas.ready || !area?.kind) return null;
+	const point = area.kind === "blast"
+		? await pickBlast(name, area.increment, await aimRings(formula), { hint: "spycraft.area.aimHint" })
+		: await pickPoint(name, aimReach(area), area.kind === "cone" ? "aim" : area.kind, "spycraft.area.aimHint");
+	if (!point) return null;
+	pingPoint(point);
+	return { x: Math.round(point.x), y: Math.round(point.y), scene: canvas.scene.id };
+}
+
+/**
+ * The point an attack card was aimed at, if it's on this scene.
+ * @param {Scene|null|undefined} scene
+ * @param {{x: number, y: number, scene: string}|null|undefined} aim
+ * @returns {{x: number, y: number}|null}
+ */
+export const aimedPoint = (scene, aim) => (aim && scene && aim.scene === scene.id ? { x: aim.x, y: aim.y } : null);
 
 /**
  * Snap a point to the middle of the Ground Zero it gives.
@@ -511,9 +646,13 @@ function selectedSmotherer() {
  * @param {number} [input.attackBonus=0] For cluster bomblets.
  * @param {object|null} [input.deviation]
  * @param {Roll[]} [input.rolls]
+ * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, for the trail to where it landed.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function placeArea({ actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [] }) {
+export async function placeArea({
+	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [],
+	aimed = null
+}) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
 	const attackerToken = actorToken(actor);
@@ -522,7 +661,9 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 	if (area.kind === "gas") {
 		const at = fixed ? point : await pickPoint(name, area.increment / 2);
 		if (!at) return null;
-		return startGas({ scene, name, point: snapToZero(scene, at, area.increment), increment: area.increment, smoke: area.smoke, contagion: area.contagion });
+		return startGas({
+			scene, name, point: snapToZero(scene, at, area.increment), increment: area.increment, smoke: area.smoke, contagion: area.contagion, aimed
+		});
 	}
 
 	// A character may smother a blast with their body, if its dice are known (p345).
@@ -559,12 +700,19 @@ export async function placeArea({ actor, area, damage, amount, name, point, fixe
 		regionUuid = await createRegion(scene, regionData({
 			scene, name, kind: "cone", center: origin, radius: (blastRings(full) + 1) * increment, rotation, flags: { [AREA_FLAG]: true }
 		}));
-	} else {
-		const radius = area.kind === "cluster" ? (area.feet ?? 5) / 5 : (blastRings(full) + 0.5) * increment;
+	} else if (area.kind === "cluster") {
+		const radius = (area.feet ?? 5) / 5;
 		const at = fixed ? point : await pickPoint(name, radius);
 		if (!at) return null;
-		const center = area.kind === "cluster" ? at : snapToZero(scene, at, increment);
-		regionUuid = await createRegion(scene, regionData({ scene, name, kind: area.kind, center, radius, flags: { [AREA_FLAG]: true } }));
+		regionUuid = await createRegion(scene, regionData({ scene, name, kind: area.kind, center: at, radius, flags: { [AREA_FLAG]: true }, aimed }));
+	} else {
+		// The squares a blast reaches, ring by ring, as the diagrams draw them (p346).
+		const rings = blastRings(full);
+		const at = fixed ? point : await pickBlast(name, increment, rings, { amount: full });
+		if (!at) return null;
+		regionUuid = await createRegion(scene, blastRegionData({
+			scene, name, kind: area.kind, center: snapToZero(scene, at, increment), increment, rings, amount: full, flags: { [AREA_FLAG]: true }, aimed
+		}));
 	}
 	const region = regionUuid ? fromUuidSync(regionUuid) : null;
 	if (!region) return warn("spycraft.area.noRegion");
@@ -774,7 +922,8 @@ async function deviateMiss(message, { hit = false } = {}) {
 	const from = actorToken(actor);
 	const target = attack.target ? fromUuidSync(attack.target.uuid) : null;
 	const targetToken = actorToken(target);
-	const aimed = targetToken ? tokenCenter(targetToken) : await pickPoint(attack.weapon.name, 0.5);
+	// A throw at a square was aimed on the map before its check; one aimed at nothing in particular is aimed now.
+	const aimed = targetToken ? tokenCenter(targetToken) : aimedPoint(scene, attack.aim) ?? await pickPoint(attack.weapon.name, 0.5);
 	if (!aimed) return;
 	const rolls = [];
 	let deviation = null;
@@ -806,7 +955,8 @@ async function deviateMiss(message, { hit = false } = {}) {
 		const scale = attack.deviationScale ?? 1;
 		const square = deviate({ x: Math.floor(start.x), y: Math.floor(start.y) }, { attackAngle: angle, distance: rolled.distance * scale, direction: rolled.direction });
 		const size = scene.grid.size;
-		const intended = { x: (square.x + 0.5) * size, y: (square.y + 0.5) * size };
+		// Carry the aimed point itself that far, so a 2 × 2 Ground Zero aimed on a grid corner lands on one too.
+		const intended = { x: aimed.x + (square.x - Math.floor(start.x)) * size, y: aimed.y + (square.y - Math.floor(start.y)) * size };
 		let landing = stopAtWalls(aimed, intended);
 		// A shot that hits an obstacle may ricochet off it (p348).
 		if (landing.x !== intended.x || landing.y !== intended.y) {
@@ -819,12 +969,14 @@ async function deviateMiss(message, { hit = false } = {}) {
 		if (rect) landing = { x: Math.clamp(landing.x, rect.x, rect.x + rect.width - 1), y: Math.clamp(landing.y, rect.y, rect.y + rect.height - 1) };
 		point = landing;
 		deviation = rolled;
+		// Show the table where it came down, before its blast's options are asked.
+		pingPoint(landing, "ALERT");
 	}
 	amount ??= await areaAmount(attack, rolls);
 	if (amount === null) return;
 	await placeArea({
 		actor, area, damage: attack.damage, amount, name: attack.weapon.name, point, fixed: true, source: message.id,
-		attackBonus: state.bonus ?? 0, deviation, rolls
+		attackBonus: state.bonus ?? 0, deviation, rolls, aimed: deviation ? aimed : null
 	});
 }
 
@@ -911,8 +1063,10 @@ async function placeFromDamage(message) {
 	const total = state.hits[0]?.total ?? 0;
 	// An illumination round's hit deals twice its burn (p323).
 	const amount = area.kind === "light" ? Math.floor(total / 2) : total;
+	// A hit thrown at a square goes off where it was aimed (p345).
+	const aimed = token ? null : aimedPoint(canvas.scene, state.aim);
 	const posted = await placeArea({
-		actor, area, damage: state, amount, name: state.weapon, point: token ? tokenCenter(token) : null, source: message.id
+		actor, area, damage: state, amount, name: state.weapon, point: token ? tokenCenter(token) : aimed, fixed: Boolean(aimed), source: message.id
 	});
 	if (posted && message.isOwner) await message.setFlag(SYSTEM_ID, "areaPlaced", true);
 }
@@ -1156,5 +1310,7 @@ export function registerAreas() {
 	Hooks.on("updateChatMessage", onSaveChange);
 	registerSaveConsequence("blastStun", resolveBlastStun);
 	registerSaveConsequence("ignite", igniteSave);
+	registerAreaTrails();
+	registerAreaRings();
 }
 
