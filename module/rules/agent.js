@@ -133,6 +133,8 @@ export const BASE_INTERESTS = 2;
  * @property {number} [cakewalkChecks=0] Checks picked for cakewalk this mission (p408).
  * @property {string} [size="M"]      The agent's Size letter (module/rules/gear-codes.js SIZES).
  * @property {number|null} [age]      Age in years, for Table 1.17's modifiers (p62–63); null when not known.
+ * @property {object|null} [restrictions] The mission's Table 7.8 gear restrictions (p439, module/rules/mission.js gearRestrictionEffects).
+ * @property {boolean} [burned=false] Burned or targeted for liquidation: no mission gear (p442).
  */
 
 /** An agent with nothing recorded about gear yet. */
@@ -433,7 +435,9 @@ function deriveOnce(input, lapsed) {
 		possessions: input.wealth.possessions + grants.possessions,
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
 		pickCaliber: input.pickCaliber ?? input.missionCaliber ?? 1,
-		toolLimits: input.toolLimits ?? null
+		toolLimits: input.toolLimits ?? null,
+		restrictions: input.restrictions ?? null,
+		burned: Boolean(input.burned)
 	});
 	warnings.push(...loadout.warnings);
 	const { protection } = loadout;

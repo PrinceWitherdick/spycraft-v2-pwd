@@ -7,7 +7,7 @@ import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS } from "../rules/combat.js";
 import { checkConditions, underwaterPenalty } from "../rules/conditions.js";
-import { checkGearEffect } from "../rules/gear.js";
+import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS } from "../rules/npc.js";
@@ -852,6 +852,9 @@ export async function rollSkillCheck(actor, skill, {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
 	}
+	// A shoddy kit adds its error range to the checks made with it (p405).
+	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
+	const shoddy = kitItem ? actor.items.get(kitItem)?.system.shoddyError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
 	const conditions = conditionChoices(actor, tagged, attribute, aimedAt);
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
@@ -924,7 +927,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error + (situation?.error ?? 0) + retry.errorIncrease
+			+ featRules.error + (situation?.error ?? 0) + retry.errorIncrease + shoddy
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
@@ -999,6 +1002,8 @@ export async function rollSkillCheck(actor, skill, {
 			}
 		} : {}),
 		...(crossCheck ? { crossCheck: true } : {}),
+		// The kit it was made with, which a Shoddy Item event may target after an error (p405).
+		...(kitItem ? { kitItem } : {}),
 		...(investment ? { investment } : {}),
 		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		...(catchPhrase ? { catchPhrase } : {}),

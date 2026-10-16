@@ -604,3 +604,64 @@ describe("deriveLoadout", () => {
 		expect(loadout.carrying.weight).toBe(0);
 	});
 });
+
+describe("gear restrictions and burned agents (p439, p442)", () => {
+	const stored = { reserve: { picks: {}, items: 0, bonusPicks: 0, bonusItems: 0 }, teamPick: "", upgradeTrades: {}, commonItems: 0, missionItems: 0 };
+	const item = (overrides) => ({ id: overrides.name ?? "x", type: "gear", caliber: 1, category: "", source: "", weight: 0, quantity: 1, carried: true, ...overrides });
+	const base = { stored, classPicks: { R: 1, T: 2, W: 1 }, strength: 10, wisdom: 10, wisMod: 0, chaMod: 0, allegiance: "faction", missionCaliber: 2, possessions: 2 };
+
+	it("takes the player's choice of picks off the total", () => {
+		const picks = missionPicks({ classPicks: { R: 2, T: 2 }, chaMod: 0, allegiance: "faction", used: { R: 2, T: 1 }, restricted: { picks: 1 } });
+		expect(picks.total.allowed).toBe(3);
+		expect(picks.over).toBe(false);
+		expect(picks.restricted.picks).toBe(1);
+		expect(missionPicks({ classPicks: { R: 2, T: 2 }, chaMod: 0, allegiance: "faction", used: { R: 2, T: 2 }, restricted: { picks: 1 } }).over).toBe(true);
+	});
+
+	it("takes the GC's choice from the category named, or the total when it has none", () => {
+		const picks = missionPicks({ classPicks: { R: 2, T: 2 }, chaMod: 0, allegiance: "faction", used: { R: 2, T: 1 }, restricted: { categories: { R: 1 } } });
+		expect(picks.categories.find((category) => category.key === "R")).toMatchObject({ class: 1, over: 1 });
+		expect(picks.over).toBe(true);
+		const elsewhere = missionPicks({ classPicks: { R: 2, T: 2 }, chaMod: 0, allegiance: "faction", used: { R: 2, T: 1 }, restricted: { categories: { W: 1 } } });
+		expect(elsewhere.total.allowed).toBe(3);
+		expect(elsewhere.over).toBe(false);
+		expect(elsewhere.restricted.taken).toBe(1);
+	});
+
+	it("warns of picks restricted and of weapons outside the GC's list", () => {
+		const loadout = deriveLoadout({
+			...base,
+			restrictions: { picks: 1, categories: {}, weapons: ["service pistol"], gadgets: null },
+			inventory: [
+				item({ name: "Service Pistol", id: "a", type: "weapon", category: "W", source: "mission" }),
+				item({ name: "Hunting Rifle", id: "b", type: "weapon", category: "W", source: "mission" }),
+				item({ name: "Knife", id: "c", type: "weapon", category: "W", source: "possession" }),
+				item({ name: "Shotgun", id: "d", type: "weapon", category: "W", source: "team" })
+			]
+		});
+		expect(loadout.restricted).toEqual(["b", "d"]);
+		expect(loadout.picks.total.allowed).toBe(3);
+		expect(loadout.warnings.map((warning) => warning.key)).toEqual(expect.arrayContaining([
+			"spycraft.warnings.picksRestricted", "spycraft.warnings.restrictedOptions", "spycraft.warnings.picksOver"
+		]));
+	});
+
+	it("leaves a burned agent no mission picks (p442)", () => {
+		const loadout = deriveLoadout({ ...base, burned: true, inventory: [item({ name: "bug", category: "T", source: "mission" })] });
+		expect(loadout.picks.total.allowed).toBe(0);
+		expect(loadout.picks.over).toBe(true);
+		expect(loadout.warnings.find((warning) => warning.key === "spycraft.warnings.burned")?.data).toEqual({ count: 1 });
+	});
+
+	it("counts no worthless kit, and names the best kit's item (p405)", () => {
+		const loadout = deriveLoadout({
+			...base,
+			inventory: [
+				item({ name: "good", id: "good", type: "kit", kit: "Forensics Kit", grade: 1 }),
+				item({ name: "junk", id: "junk", type: "kit", kit: "Forensics Kit", grade: 3, shoddy: 4 })
+			]
+		});
+		expect(loadout.kits).toEqual({ "Forensics Kit": 1 });
+		expect(loadout.kitItems).toEqual({ "Forensics Kit": "good" });
+	});
+});

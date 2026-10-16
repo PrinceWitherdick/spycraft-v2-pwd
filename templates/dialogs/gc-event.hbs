@@ -1,0 +1,138 @@
+<div class="spycraft-check-dialog spycraft-event-dialog">
+	<p class="hint">{{hint}}</p>
+
+	{{#if (or markedForDeath mistakenIdentity undesiredAttention)}}
+	<div class="form-group">
+		<label for="spycraft-event-agent">{{#if undesiredAttention}}{{localize "spycraft.events.fields.lead"}}{{else}}{{localize "spycraft.events.fields.target"}}{{/if}}</label>
+		<div class="form-fields"><select id="spycraft-event-agent" name="agent">{{selectOptions agentOptions selected=agent valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	{{/if}}
+
+	{{#if hazard}}
+	<div class="form-group">
+		<label for="spycraft-event-hazard">{{localize "spycraft.events.fields.hazard"}}</label>
+		<div class="form-fields"><select id="spycraft-event-hazard" name="hazard">{{selectOptions hazardOptions valueAttr="value" labelAttr="label"}}</select></div>
+		<p class="hint">{{localize "spycraft.events.fields.hazardHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-target">{{localize "spycraft.events.fields.target"}}</label>
+		<div class="form-fields"><select id="spycraft-event-target" name="agent">{{selectOptions agentOptions selected=agent valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-damage">{{localize "spycraft.events.fields.damage"}}</label>
+		<div class="form-fields"><input id="spycraft-event-damage" type="text" name="damage" placeholder="2d6+1"></div>
+		<p class="hint">{{localize "spycraft.events.fields.damageHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if shoddyItem}}
+	<div class="form-group">
+		<label for="spycraft-event-item">{{localize "spycraft.events.fields.item"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-event-item" name="item">
+				{{#each itemGroups}}
+				<optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>
+				{{/each}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.events.fields.itemHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if naturesFury}}
+	<div class="form-group">
+		<label for="spycraft-event-fury">{{localize "spycraft.events.fields.fury"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-event-fury" name="fury">
+				{{#each furyGroups}}
+				<optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>
+				{{/each}}
+			</select>
+		</div>
+	</div>
+	{{/if}}
+
+	{{#if endangeredBystanders}}
+	<div class="form-group">
+		<label for="spycraft-event-dice">{{localize "spycraft.events.fields.bystanderDice"}}</label>
+		<div class="form-fields"><input id="spycraft-event-dice" type="number" name="dice" value="1" min="0" max="4" step="1"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-lower">{{localize "spycraft.events.fields.lowerTier"}}</label>
+		<div class="form-fields"><input id="spycraft-event-lower" type="number" name="lower" value="0" min="0" max="3" step="1"></div>
+	</div>
+	<label class="checkbox"><input type="checkbox" name="perDie"> {{localize "spycraft.events.fields.perDie"}}</label>
+	{{else if responsibility}}
+	<div class="form-group">
+		<label for="spycraft-event-scenes">{{localize "spycraft.events.fields.scenes"}}</label>
+		<div class="form-fields"><input id="spycraft-event-scenes" type="number" name="scenes" value="1" min="0" max="4" step="1"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-hunters">{{localize "spycraft.events.fields.hunters"}}</label>
+		<div class="form-fields"><input id="spycraft-event-hunters" type="number" name="hunters" value="0" min="0" max="4" step="1"></div>
+	</div>
+	{{else if thief}}
+	<div class="form-group">
+		<label for="spycraft-event-tier">{{localize "spycraft.events.fields.thiefTier"}}</label>
+		<div class="form-fields"><input id="spycraft-event-tier" type="number" name="tierDice" value="1" min="0" max="2" step="1"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-items">{{localize "spycraft.events.fields.thiefItems"}}</label>
+		<div class="form-fields"><input id="spycraft-event-items" type="number" name="itemDice" value="0" min="0" max="4" step="1"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-event-caliber">{{localize "spycraft.events.fields.thiefCaliber"}}</label>
+		<div class="form-fields"><input id="spycraft-event-caliber" type="number" name="caliberDice" value="0" min="0" max="3" step="1"></div>
+	</div>
+	{{else if naturesFury}}
+	{{else}}
+	<div class="form-group">
+		<label for="spycraft-event-dice">{{#if (or surpriseChase surpriseCombat)}}{{localize "spycraft.events.fields.foes"}}{{else}}{{localize "spycraft.events.fields.dice"}}{{/if}}</label>
+		<div class="form-fields"><input id="spycraft-event-dice" type="number" name="dice" value="{{dice}}" min="1" max="{{diceMax}}" step="1"></div>
+	</div>
+	{{/if}}
+
+	{{#if (or surpriseChase surpriseCombat)}}
+	<div class="form-group">
+		<label for="spycraft-event-raise">{{localize "spycraft.events.fields.raiseTier"}}</label>
+		<div class="form-fields"><input id="spycraft-event-raise" type="number" name="raise" value="0" min="0" max="3" step="1"></div>
+	</div>
+	{{/if}}
+
+	{{#if rivalApproach}}
+	<div class="form-group">
+		<label for="spycraft-event-offer">{{localize "spycraft.events.fields.offer"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-event-offer" name="offer">
+				<option value="fail">{{localize "spycraft.events.fields.offerFail"}}</option>
+				<option value="join">{{localize "spycraft.events.fields.offerJoin"}}</option>
+			</select>
+		</div>
+	</div>
+	{{/if}}
+
+	{{#if mistakenIdentity}}
+	<div class="form-group">
+		<label for="spycraft-event-retries">{{localize "spycraft.events.fields.retries"}}</label>
+		<div class="form-fields"><input id="spycraft-event-retries" type="number" name="retries" value="0" min="0" step="1"></div>
+	</div>
+	{{/if}}
+
+	{{#if wanted}}
+	<div class="form-group">
+		<label for="spycraft-event-escapes">{{localize "spycraft.events.fields.escapes"}}</label>
+		<div class="form-fields"><input id="spycraft-event-escapes" type="number" name="escapes" value="0" min="0" step="1"></div>
+	</div>
+	{{/if}}
+
+	{{#if underReview}}{{#if review}}<p class="hint spycraft-outcome--bad">{{review}}</p>{{/if}}{{/if}}
+
+	<fieldset class="spycraft-attack-dialog__options">
+		<legend>{{localize "spycraft.events.fields.cost"}}</legend>
+		{{#if triggers}}
+		<label data-tooltip="{{triggers}}"><input type="checkbox" name="triggered" {{checked trigger}}> {{localize "spycraft.events.fields.triggered"}}</label>
+		{{#if trigger}}<p class="hint">{{trigger}}</p>{{/if}}
+		{{/if}}
+		<label data-tooltip="{{localize 'spycraft.events.fields.promptedHint'}}"><input type="checkbox" name="prompted" {{checked prompted}}> {{localize "spycraft.events.fields.prompted"}}</label>
+	</fieldset>
+</div>

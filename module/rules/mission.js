@@ -7,7 +7,7 @@
 
 import { awardedDiceXp } from "./action-dice.js";
 import { attackKind } from "./combat.js";
-import { bundleXpCost } from "./gear.js";
+import { bundleXpCost, restrictedName } from "./gear.js";
 import { wholeNumber } from "./modifiers.js";
 
 /** XP per objective grade (Table 7.6, p433). */
@@ -74,6 +74,51 @@ export const GEAR_RESTRICTIONS = Object.freeze({
 	weapons: 75,
 	gadgets: 75
 });
+
+/** How many specific weapons or Mechanisms a restricted-options mission allows (Table 7.8). */
+export const RESTRICTED_OPTIONS = 12;
+
+/**
+ * What each Table 7.8 restriction takes (p439): so many picks from every
+ * agent, chosen by the player or the GC, or every weapon or gadget pick
+ * limited to the GC's list of 12.
+ */
+export const RESTRICTION_EFFECTS = Object.freeze({
+	onePickPlayer: { picks: 1, by: "player" },
+	onePickGc: { picks: 1, by: "gc" },
+	twoPicksPlayer: { picks: 2, by: "player" },
+	twoPicksGc: { picks: 2, by: "gc" },
+	threePicksPlayer: { picks: 3, by: "player" },
+	threePicksGc: { picks: 3, by: "gc" },
+	weapons: { options: "weapons" },
+	gadgets: { options: "gadgets" }
+});
+
+/**
+ * The mission's gear restrictions as an agent's picks read them (p439): picks
+ * the player chooses where to lose, picks the GC has named a category for
+ * (a GC's pick still unnamed comes off the total until it is), and the names
+ * of the only weapons and Mechanisms allowed, or null when either isn't
+ * restricted. An ignored restriction still holds; only its XP is halved.
+ * @param {{key: string, categories?: string[], options?: string[]}[]} restrictions The ledger's rows.
+ * @returns {{picks: number, categories: Record<string, number>, weapons: string[]|null, gadgets: string[]|null}}
+ */
+export function gearRestrictionEffects(restrictions) {
+	const result = { picks: 0, categories: {}, weapons: null, gadgets: null };
+	for (const entry of restrictions ?? []) {
+		const effect = RESTRICTION_EFFECTS[entry.key];
+		if (!effect) continue;
+		if (effect.options) {
+			const names = (entry.options ?? []).map(restrictedName).filter(Boolean);
+			result[effect.options] = [...new Set([...(result[effect.options] ?? []), ...names])].slice(0, RESTRICTED_OPTIONS);
+			continue;
+		}
+		const named = effect.by === "gc" ? (entry.categories ?? []).filter(Boolean).slice(0, effect.picks) : [];
+		for (const key of named) result.categories[key] = (result.categories[key] ?? 0) + 1;
+		result.picks += effect.picks - named.length;
+	}
+	return result;
+}
 
 /**
  * Exposure objectives (Table 7.7, p438–439): what each adds to the base XP,
@@ -679,7 +724,9 @@ export function standingReward({ allegiance, caliber, threatShift = 0, accomplis
  * @property {{id: string, uuid: string, name: string, xp: number, scene: number}[]} npcs
  * @property {{id: string, type: string, grade: number, scene: number, critical: boolean, secondary: boolean, label: string}[]} objectives
  * @property {string[]} exposure
- * @property {{id: string, key: string, ignored: boolean}[]} gearRestrictions
+ * @property {{id: string, key: string, ignored: boolean, categories?: string[], options?: string[]}[]} gearRestrictions
+ *   Table 7.8's; a GC's-choice row names the category of each pick it takes, a restricted-options row the weapons or
+ *   Mechanisms allowed.
  * @property {{id: string, key: string, pr: number, dice: number, scene: number, ignored: boolean}[]} security
  * @property {{scene: number, ignored: boolean}|null} timeLimit
  * @property {{key: string, scripted: boolean}[]} qualities Scripted into the mission (XP counts), or added in play (p400).
@@ -772,6 +819,18 @@ export function standing(value, key) {
 	if (value < 0) return "burned";
 	return "good";
 }
+
+/** The standings from best to worst (p442). */
+export const STANDINGS = Object.freeze(["good", "burned", "targeted"]);
+
+/**
+ * Whether a character's standing fell (p442): from good to burned or targeted,
+ * or from burned to targeted.
+ * @param {string} was The standing before.
+ * @param {string} now The standing after.
+ * @returns {boolean}
+ */
+export const standingWorsened = (was, now) => STANDINGS.includes(was) && STANDINGS.indexOf(now) > STANDINGS.indexOf(was);
 
 /**
  * The chance a Marked for Death event comes for a character targeted for

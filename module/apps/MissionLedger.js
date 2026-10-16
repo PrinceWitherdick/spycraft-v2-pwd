@@ -1,4 +1,5 @@
-import { currentMission, seasonCampaign } from "../actions/campaign.js";
+import { currentMission, currentReview, seasonCampaign } from "../actions/campaign.js";
+import { endReview } from "../actions/events.js";
 import {
 	addMissionQuality,
 	addNpc,
@@ -13,7 +14,7 @@ import {
 	saveMission
 } from "../actions/mission.js";
 import { formDialog } from "../actions/check.js";
-import { CALIBERS } from "../config.js";
+import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { parseDc, qualityName, signed, t } from "../i18n.js";
 import { CAMPAIGN_QUALITIES } from "../rules/campaign-qualities.js";
 import {
@@ -24,6 +25,8 @@ import {
 	OBJECTIVE_GRADES,
 	OBJECTIVE_TYPES,
 	OBJECTIVE_XP_PER_GRADE,
+	RESTRICTED_OPTIONS,
+	RESTRICTION_EFFECTS,
 	SCENE_XP_LIMIT,
 	SECURITY_DEVICES,
 	XP_DISTRIBUTIONS,
@@ -35,7 +38,9 @@ import {
 	subplotCounts
 } from "../rules/mission.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber } from "../rules/events.js";
 import { caliberNumeral } from "../rules/wealth.js";
+import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -62,6 +67,22 @@ const wholeOrBlank = (value) => {
 };
 
 /**
+ * A review in force, as the ledger shows it (p406): the Caliber it holds picks to, the Accomplishment penalty, and the
+ * objectives the team still has to meet in a row.
+ * @param {number} caliber The mission's.
+ * @returns {string} "" when the team isn't under review.
+ */
+function reviewText(caliber) {
+	const review = currentReview();
+	if (!review.dice) return "";
+	const penalty = reviewAccomplishment(review.dice);
+	return t("spycraft.mission.reviewText", {
+		dice: review.dice, caliber: caliberNumeral(reviewCaliber(Math.max(caliber, REVIEW_CALIBER_FLOOR), review.dice)),
+		modifier: signed(penalty.modifier), error: penalty.error, streak: review.streak
+	});
+}
+
+/**
  * The GC's mission ledger (p428–442): design the mission's base XP reward as
  * the book's five steps do, keep it under 750 a scene, charge exposure as it
  * happens, and pay each agent out at the end. Drag NPCs onto it to add them.
@@ -81,7 +102,8 @@ export class MissionLedger extends SingletonApp {
 			exposure: MissionLedger.#onExposure,
 			award: MissionLedger.#onAward,
 			clear: MissionLedger.#onClear,
-			openNpc: MissionLedger.#onOpenNpc
+			openNpc: MissionLedger.#onOpenNpc,
+			endReview: () => endReview()
 		}
 	};
 
@@ -123,9 +145,19 @@ export class MissionLedger extends SingletonApp {
 				checked: ledger.exposure.includes(key)
 			})),
 			gearOptions: Object.fromEntries(Object.entries(GEAR_RESTRICTIONS).map(([key, xp]) => [key, `${t(`spycraft.mission.gearRestrictions.${key}`)} (+${xp})`])),
-			gearRestrictions: ledger.gearRestrictions.map((entry, index) => ({
-				...entry, index, xp: signed(complicationXp(GEAR_RESTRICTIONS[entry.key] ?? 0, entry.ignored))
-			})),
+			gearRestrictions: ledger.gearRestrictions.map((entry, index) => {
+				const effect = RESTRICTION_EFFECTS[entry.key] ?? {};
+				// The GC names the category of each pick a GC's-choice restriction takes, and lists the 12 weapons or Mechanisms (p439).
+				const picks = effect.by === "gc" ? Array.from({ length: effect.picks }, (_, pick) => entry.categories?.[pick] ?? "") : [];
+				const names = entry.options ?? [];
+				return {
+					...entry, index, picks,
+					options: effect.options ? { text: names.join("; "), count: t("spycraft.mission.optionsOf", { count: names.length, max: RESTRICTED_OPTIONS }) } : null,
+					xp: signed(complicationXp(GEAR_RESTRICTIONS[entry.key] ?? 0, entry.ignored))
+				};
+			}),
+			categoryOptions: [{ value: "", label: t("spycraft.mission.playerPick") }, ...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: categoryLabel(letter) }))],
+			review: reviewText(totals.caliber),
 			deviceOptions: Object.entries(SECURITY_DEVICES).flatMap(([group, devices]) => Object.keys(devices).map((key) => ({
 				value: key, label: t(`spycraft.mission.devices.${key}`), group: t(`spycraft.mission.deviceGroups.${group}`)
 			}))),
@@ -216,6 +248,20 @@ export class MissionLedger extends SingletonApp {
 	/** @param {DragEvent} event */
 	async #onDrop(event) {
 		const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+		// A weapon or Mechanism dropped on a restricted-options row joins the GC's list (p439).
+		const row = event.target.closest?.("[data-restriction]");
+		if (data?.type === "Item" && data.uuid && row) {
+			event.preventDefault();
+			const item = await fromUuid(data.uuid);
+			const index = Number(row.dataset.restriction);
+			if (!item?.name) return;
+			await changeMission((ledger) => {
+				const entry = ledger.gearRestrictions[index];
+				if (!entry) return;
+				entry.options = [...new Set([...(entry.options ?? []), item.name])].slice(0, RESTRICTED_OPTIONS);
+			});
+			return;
+		}
 		if (data?.type !== "Actor" || !data.uuid) return;
 		event.preventDefault();
 		const actor = await fromUuid(data.uuid);
@@ -256,7 +302,13 @@ export class MissionLedger extends SingletonApp {
 			failed: "failed" in (objectiveRows[index] ?? {}) ? Boolean(objectiveRows[index].failed) : Boolean(ledger.objectives[index]?.failed)
 		}));
 		ledger.exposure = Object.entries(data.exposure ?? {}).filter(([, on]) => on).map(([key]) => key);
-		ledger.gearRestrictions = merge(ledger.gearRestrictions, rowsOf(data.gearRestrictions)).map((entry) => ({ ...entry, ignored: Boolean(entry.ignored) }));
+		ledger.gearRestrictions = merge(ledger.gearRestrictions, rowsOf(data.gearRestrictions)).map((entry) => ({
+			...entry,
+			ignored: Boolean(entry.ignored),
+			categories: rowsOf(entry.categories).map((letter) => (CATEGORY_LETTERS.includes(letter) ? letter : "")),
+			options: (typeof entry.options === "string" ? entry.options.split(/[;\n]/) : entry.options ?? []).map((name) => String(name).trim()).filter(Boolean)
+				.slice(0, RESTRICTED_OPTIONS)
+		}));
 		ledger.security = merge(ledger.security, rowsOf(data.security)).map((entry) => ({
 			...entry, pr: wholeNumber(entry.pr), dice: wholeNumber(entry.dice, { min: 1 }), scene: wholeNumber(entry.scene, { min: 1 }), ignored: Boolean(entry.ignored)
 		}));

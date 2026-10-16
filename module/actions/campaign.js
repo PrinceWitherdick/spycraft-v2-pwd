@@ -1,6 +1,7 @@
 import { NO_CAMPAIGN, campaignEffects, cqbRange, isCampaignQuality, qualitiesXp } from "../rules/campaign-qualities.js";
-import { normalizeMission } from "../rules/mission.js";
-import { CAMPAIGN_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
+import { NO_REVIEW, normalizeReview } from "../rules/events.js";
+import { gearRestrictionEffects, normalizeMission } from "../rules/mission.js";
+import { CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 
 /**
@@ -81,9 +82,42 @@ function rederive() {
 	rederiveActors(actorsInPlay({ allScenes: true }));
 }
 
+/** @returns {{dice: number, streak: number, mission: number}} The team's review, if it's under one (p406). */
+export const currentReview = () => normalizeReview(safeSetting(SETTINGS.review, NO_REVIEW));
+
+/** @type {{restrictions: ReturnType<typeof gearRestrictionEffects>, review: ReturnType<typeof currentReview>}|null} */
+let missionGear = null;
+
+/**
+ * What the mission does to the agents' picks: Table 7.8's restrictions from
+ * the ledger (p439), and a review's lower Caliber (p406). Worked out once and
+ * again when the ledger or the review changes.
+ * @returns {{restrictions: ReturnType<typeof gearRestrictionEffects>, review: ReturnType<typeof currentReview>}}
+ */
+export function missionGearRules() {
+	if (missionGear) return missionGear;
+	try {
+		missionGear = { restrictions: gearRestrictionEffects(currentMission().gearRestrictions), review: currentReview() };
+	} catch {
+		return { restrictions: gearRestrictionEffects([]), review: NO_REVIEW };
+	}
+	return missionGear;
+}
+
+/** Work the agents out again if the mission's rules on gear changed. */
+function rederiveMissionGear() {
+	if (!missionGear) return;
+	const before = JSON.stringify(missionGear);
+	missionGear = null;
+	if (before === JSON.stringify(missionGearRules())) return;
+	rederiveActors(actorsInPlay({ allScenes: true, type: "agent" }));
+}
+
 /** Called during init. */
 export function registerCampaign() {
 	Hooks.on(CAMPAIGN_HOOK, rederive);
+	Hooks.on(MISSION_HOOK, rederiveMissionGear);
+	Hooks.once("ready", rederiveMissionGear);
 	// Actors may be prepared before the settings can be read; work them out again once they can, if that changes anything.
 	Hooks.once("ready", rederive);
 }

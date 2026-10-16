@@ -4,8 +4,9 @@ import { registerAreas } from "./module/actions/area.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
-import { awardMission, chargeExposure } from "./module/actions/mission.js";
+import { awardMission, chargeExposure, registerMission } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
+import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
@@ -254,7 +255,9 @@ Hooks.once("init", () => {
 	registerIntelApp();
 	registerCampaign();
 	registerCampaignPlay();
-	// Mission tools for the GC (M32): exposure as it happens.
+	// Mission tools for the GC (M32): events and exposure as it happens.
+	registerMission();
+	registerEvents();
 	registerExposureFlags();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
@@ -326,6 +329,7 @@ Hooks.once("init", () => {
 		applyDamage,
 		importStatBlock,
 		openGcDice: () => GcDicePanel.open(),
+		promptEvent,
 		openGroupCheck: () => GroupCheckApp.open(),
 		// Ask agents for a roll, optionally naming them: game.system.api.openRollRequest({ agents: [actor] }).
 		openRollRequest: (options) => RollRequestApp.open(options),

@@ -193,6 +193,11 @@ export const isImprovised = (weapon) => Boolean(weapon?.flags?.[SYSTEM_ID]?.impr
  * @returns {Promise<boolean>} Whether the attack may go on.
  */
 export async function readyForAttack(actor, weapon) {
+	// A worthless weapon can't be used at all (p405).
+	if (weapon?.system?.worthless) {
+		ui.notifications.warn(t("spycraft.events.worthlessWeapon", { item: weapon.name }));
+		return false;
+	}
 	if (readyToUse(weapon)) return true;
 	return drawWeapon(actor, weapon);
 }

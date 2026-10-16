@@ -1,0 +1,15 @@
+<p class="hint">{{localize "spycraft.complex.anyCheckHint"}}</p>
+{{#if barred}}<p class="hint">{{localize "spycraft.complex.barred" checks=barred}}</p>{{/if}}
+
+<div class="form-group">
+	<label for="spycraft-task-check">{{localize "spycraft.check.check"}}</label>
+	<div class="form-fields">
+		<select id="spycraft-task-check" name="check" autofocus>
+			{{#each checkGroups}}
+			<optgroup label="{{label}}">
+				{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+			</optgroup>
+			{{/each}}
+		</select>
+	</div>
+</div>

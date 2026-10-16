@@ -7,6 +7,7 @@ import {
 	INCENDIARY,
 	RICOCHET_SAVE,
 	areaKind,
+	blastArea,
 	blastDamage,
 	blastFeet,
 	blastIncrement,
@@ -629,6 +630,23 @@ async function askBlast(name, smotherer = null, underwater = false) {
  */
 function selectedSmotherer() {
 	return canvas.tokens?.controlled.find((token) => token.actor && ["special", "standard"].includes(targetKind(token.actor))) ?? null;
+}
+
+/**
+ * An explosive with no attacker going off where it lies (a trap, a hazard): its damage rolled now, its blast on the map.
+ * @param {object} input
+ * @param {string} input.name
+ * @param {{x: number, y: number}} input.point
+ * @param {string} input.formula
+ * @param {number} input.increment In squares.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function placeBlast({ name, point, formula, increment }) {
+	const roll = await new Roll(formula).evaluate();
+	return placeArea({
+		actor: null, area: blastArea(increment), damage: { formula, types: ["explosive"], ap: null, qualities: [] },
+		amount: roll.total, name, point, fixed: true, rolls: [roll]
+	});
 }
 
 /**

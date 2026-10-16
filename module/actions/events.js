@@ -1,0 +1,795 @@
+import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
+import { cardState } from "../chat/check-card.js";
+import { postDamageCard } from "../chat/damage-card.js";
+import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
+import { wholeNumber } from "../rules/modifiers.js";
+import { GEAR_TYPES } from "../config.js";
+import { money, signed, t, warn } from "../i18n.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { attackDefense, attackKind } from "../rules/combat.js";
+import {
+	ERROR_TRIGGERS,
+	EVENT_DICE_LIMIT,
+	EVENT_KEYS,
+	EXPOSURE_TRIGGERS,
+	FURY_KINDS,
+	GC_EVENTS,
+	HAZARDS,
+	HAZARD_KINDS,
+	NATURES_FURY,
+	REVIEW_CALIBER_FLOOR,
+	assassinTier,
+	bystanders,
+	errorMatches,
+	eventCost,
+	eventTask,
+	exposureReaches,
+	exposureTotal,
+	furyIntensity,
+	furyOutcome,
+	furyWorsens,
+	hazardContagions,
+	hazardMax,
+	responsibility,
+	reviewAccomplishment,
+	reviewCaliber,
+	reviewProgress,
+	rivalApproach,
+	shoddyItem,
+	surprise,
+	thief,
+	undesiredExposure,
+	wantedIncident,
+	wantedWave
+} from "../rules/events.js";
+import { accomplishmentDc, standingKey } from "../rules/mission.js";
+import { gradeBonus } from "../rules/npc-tables.js";
+import { caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
+import { pickPoint, placeBlast, tokenCenter } from "./area.js";
+import { activeCampaign, currentMission, currentReview } from "./campaign.js";
+import { chooseOption, formDialog, registerCheckSituation } from "./check.js";
+import { missionEpoch, sceneEpoch } from "./check-results.js";
+import { addStatus } from "./conditions.js";
+import { applyDamage } from "./damage.js";
+import { contagionName, exposeTo } from "./hazards.js";
+import { rollSave } from "./save.js";
+import { actorToken } from "./scene.js";
+
+/**
+ * GC events in play (p401–406): the GC Toolkit's Event button picks one,
+ * works out its cost from the dice and whether a trigger has happened (the
+ * system spots the ones it can), spends the GC's dice and posts a card to
+ * the GC with what it brings. Events the system can carry out do so: a
+ * shoddy item's error range, a review's Caliber and Accomplishment penalty,
+ * an explosion's blast, random fire's attack, a contagion, Nature's Fury on
+ * the selected characters, and the Complex Tasks of a mistaken identity or
+ * undesired attention.
+ */
+
+/** Flag holding an event card's state. */
+const FLAG = "gcEvent";
+
+/** Flag on a note that offers the GC an event another rule brought, free (p401): {event, target}. */
+const PROMPT_FLAG = "eventPrompt";
+
+/** Actor flag holding the errors a character suffered this mission and the last, for events' triggers. */
+const ERRORS_FLAG = "missionErrors";
+
+/** The window icon of the event dialogs. */
+const ICON = "fa-solid fa-bolt-lightning";
+
+/** @param {ChatMessage|undefined} message @returns {object|null} */
+export const eventState = (message) => flagState(message, FLAG);
+
+/** @returns {number} The mission's Threat Level. */
+const threatLevel = () => missionThreatLevel(activeAgents()).value;
+
+/* -------------------------------------------- */
+/*  Errors, for triggers                          */
+/* -------------------------------------------- */
+
+/**
+ * The errors a character suffered this mission (and the last), as their
+ * check cards recorded them.
+ * @param {Actor} actor
+ * @returns {{skill: string|null, check: string|null, item: string|null, ranged: boolean, knowledge: boolean, mission: number, scene: number}[]}
+ */
+const missionErrors = (actor) => actor?.flags?.[SYSTEM_ID]?.[ERRORS_FLAG] ?? [];
+
+/**
+ * Record an error a character's check card shows, for the events it triggers
+ * (p401–405): the check, the item it was made with, whether it was a ranged
+ * attack or a Knowledge check, and when. Active GC's client.
+ * @param {ChatMessage} message
+ */
+async function recordError(message) {
+	if (game.user !== game.users.activeGM) return;
+	const state = cardState(message);
+	if (!state?.actor || state.save || state.initiative) return;
+	const actor = fromUuidSync(state.actor);
+	if (actor?.type !== "agent") return;
+	let outcome;
+	try {
+		outcome = cardOutcome(state);
+	} catch {
+		return;
+	}
+	if (!outcome.error) return;
+	const mission = missionEpoch();
+	const attack = state.attack;
+	const weapon = attack?.weapon?.id ? actor.items.get(attack.weapon.id) : null;
+	const entry = {
+		skill: state.skill ?? null,
+		check: state.check ?? null,
+		item: weapon?.id ?? state.kitItem ?? null,
+		ranged: Boolean(attack) && !["unarmed", "melee"].includes(attackKind(weapon?.system.category ?? "unarmed")),
+		knowledge: Boolean(state.knowledge),
+		mission,
+		scene: sceneEpoch()
+	};
+	// Only this mission's and the last are kept: no trigger looks further back.
+	const kept = missionErrors(actor).filter((error) => Number(error.mission) >= Number(mission) - 1);
+	await actor.setFlag(SYSTEM_ID, ERRORS_FLAG, [...kept, entry]);
+}
+
+/* -------------------------------------------- */
+/*  Triggers                                     */
+/* -------------------------------------------- */
+
+/**
+ * The last mission the log holds, if any.
+ * @returns {object|null}
+ */
+const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null;
+
+/**
+ * Whether one of an event's triggers has happened, as far as the system can
+ * tell (p401–406). The GC may tick the box anyway for what it can't see:
+ * someone let an opponent escape, the team committed a felony and so on.
+ * @param {string} event
+ * @param {object} context
+ * @param {Actor|null} [context.target] The character the event is aimed at.
+ * @param {Item|null} [context.item]    A Shoddy Item's item.
+ * @returns {string} Why it's triggered, or "" when nothing shows it.
+ */
+function detectTrigger(event, { target = null, item = null } = {}) {
+	const mission = missionEpoch();
+	const scene = sceneEpoch();
+	const agents = playerAgents();
+	const errorsOf = (actor) => missionErrors(actor).filter((error) => error.mission === mission);
+	const ledger = currentMission();
+	switch (event) {
+		case "endangeredBystanders": {
+			const objectives = ledger.objectives;
+			return objectives.length && objectives.every((objective) => objective.done) ? t("spycraft.events.triggers.allObjectives") : "";
+		}
+		case "hazard": {
+			const found = agents.find((actor) => errorsOf(actor).some((error) => error.scene === scene && (error.ranged || error.knowledge)));
+			return found ? t("spycraft.events.triggers.hazardError", { name: found.name }) : "";
+		}
+		case "markedForDeath":
+		case "mistakenIdentity": {
+			const found = target && errorsOf(target).some((error) => errorMatches(error, ERROR_TRIGGERS[event]));
+			return found ? t(`spycraft.events.triggers.${event}`, { name: target.name }) : "";
+		}
+		case "shoddyItem": {
+			const owner = item?.parent;
+			const found = owner && errorsOf(owner).some((error) => error.item === item.id);
+			return found ? t("spycraft.events.triggers.shoddyItem", { item: item.name }) : "";
+		}
+		case "rivalApproach": {
+			const last = lastMission();
+			const hurt = (last?.agents ?? []).find((entry) => exposureReaches(exposureTotal(entry.exposure), EXPOSURE_TRIGGERS.rivalApproach));
+			if (hurt) return t("spycraft.events.triggers.rivalExposure", { name: hurt.name });
+			const erred = (last?.agents ?? []).find((entry) => entry.accomplishment === "error");
+			return erred ? t("spycraft.events.triggers.rivalAccomplishment", { name: erred.name }) : "";
+		}
+		case "underReview": {
+			const charges = (lastMission()?.agents ?? []).flatMap((entry) => entry.exposure ?? []);
+			return exposureReaches(exposureTotal(charges), EXPOSURE_TRIGGERS.underReview) ? t("spycraft.events.triggers.reviewExposure") : "";
+		}
+		case "undesiredAttention": {
+			const charges = Object.values(ledger.agents ?? {}).flatMap((own) => own.exposure ?? []);
+			const limit = EXPOSURE_TRIGGERS.undesiredAttention;
+			return exposureReaches(exposureTotal(charges, limit.groups), limit) ? t("spycraft.events.triggers.attentionExposure") : "";
+		}
+		default:
+			return "";
+	}
+}
+
+/* -------------------------------------------- */
+/*  Prompting an event                           */
+/* -------------------------------------------- */
+
+/**
+ * Pick an event, then its details, and bring it about (p401). GM only.
+ * @param {string} [preset] An event key to skip the first choice.
+ * @param {object} [options]
+ * @param {Actor} [options.target] The character it's aimed at.
+ * @param {boolean} [options.prompted=false] Brought about by another rule, such as liquidation's roll (p442): free.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function promptEvent(preset, { target = null, prompted = false } = {}) {
+	if (!game.user.isGM) return null;
+	const event = preset ?? (await chooseOption({
+		title: t("spycraft.events.title"),
+		label: t("spycraft.events.which"),
+		options: EVENT_KEYS.map((key) => ({ value: key, label: t(`spycraft.events.names.${key}`) })),
+		hint: t("spycraft.events.whichHint")
+	}));
+	if (!event || !GC_EVENTS[event]) return null;
+	const agents = playerAgents();
+	const selected = target ?? canvas.tokens?.controlled.find((token) => token.actor?.type === "agent")?.actor ?? agents[0] ?? null;
+	const items = event === "shoddyItem" ? agents.map((actor) => ({
+		label: actor.name,
+		options: actor.items.filter((item) => GEAR_TYPES.includes(item.type)).map((item) => ({
+			value: `${actor.id}.${item.id}`, label: item.system.shoddy ? `${item.name} (${t("spycraft.events.shoddyNow", { dice: item.system.shoddy })})` : item.name
+		}))
+	})).filter((group) => group.options.length) : [];
+	const firstItem = items[0]?.options[0]?.value ?? "";
+	const [itemActor, itemId] = firstItem.split(".");
+	const trigger = detectTrigger(event, { target: selected, item: game.actors.get(itemActor)?.items.get(itemId) ?? null });
+	const rule = GC_EVENTS[event];
+	const form = await formDialog("gc-event", {
+		event,
+		[event]: true,
+		hint: t(`spycraft.events.hints.${event}`, { page: rule.page }),
+		dice: 1,
+		// A hazard's dice run past the limit for a contagion (Table 7.2 *); the form says which hazard.
+		diceMax: event === "hazard" ? Math.max(...HAZARD_KINDS.map(hazardMax)) : EVENT_DICE_LIMIT,
+		triggers: rule.triggers ? t(`spycraft.events.triggerText.${event}`) : "",
+		trigger,
+		prompted,
+		agentOptions: agents.map((actor) => ({ value: actor.id, label: actor.name })),
+		agent: selected?.id ?? "",
+		itemGroups: items,
+		hazardOptions: HAZARD_KINDS.map((key) => ({ value: key, label: t(`spycraft.events.hazards.${key}`) })),
+		furyGroups: FURY_KINDS.map((kind) => ({
+			label: t(`spycraft.events.fury.${kind}.name`),
+			options: NATURES_FURY[kind].filter((entry) => entry.dice).map((entry) => ({
+				value: `${kind}.${entry.key}`, label: `${t(`spycraft.events.fury.${kind}.${entry.key}.name`)} (${t("spycraft.events.diceCount", { count: entry.dice })})`
+			}))
+		})),
+		review: currentReview().dice ? t("spycraft.events.alreadyReviewed", { dice: currentReview().dice }) : ""
+	}, t(`spycraft.events.names.${event}`), { label: t("spycraft.events.bring"), icon: ICON, okIcon: ICON, width: 480 });
+	if (!form) return null;
+	return bringEvent(event, form);
+}
+
+/**
+ * The dice an event's form spends, before any trigger takes 1 off.
+ * @param {string} event
+ * @param {object} form
+ * @returns {number}
+ */
+function formDice(event, form) {
+	switch (event) {
+		case "endangeredBystanders": return wholeNumber(form.dice) + wholeNumber(form.lower);
+		case "responsibility": return wholeNumber(form.scenes) + wholeNumber(form.hunters);
+		case "surpriseChase":
+		case "surpriseCombat": return wholeNumber(form.dice, { min: 1 }) + wholeNumber(form.raise);
+		case "thief": return wholeNumber(form.tierDice) + wholeNumber(form.itemDice) + wholeNumber(form.caliberDice);
+		case "naturesFury": {
+			const [kind, key] = String(form.fury ?? "").split(".");
+			return furyIntensity(kind, key)?.dice ?? 0;
+		}
+		default: return wholeNumber(form.dice);
+	}
+}
+
+/**
+ * Bring about an event the form describes: check its limits, spend its cost,
+ * do what it does and post its card.
+ * @param {string} event
+ * @param {object} form
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function bringEvent(event, form) {
+	if (!game.user.isGM) return null;
+	const dice = formDice(event, form);
+	const limit = event === "hazard" ? hazardMax(form.hazard) : EVENT_DICE_LIMIT;
+	if (dice > limit) return warn("spycraft.events.tooManyDice", { max: limit });
+	if (dice < 1) return warn("spycraft.events.tooFewDice", { min: 1 });
+	const target = game.actors.get(form.agent) ?? null;
+	if (event === "underReview" && currentReview().dice) return warn("spycraft.events.alreadyReviewed", { dice: currentReview().dice });
+	const cost = eventCost(dice, { triggered: Boolean(form.triggered), prompted: Boolean(form.prompted) });
+	if (cost && !(await spendGcDice(cost))) return null;
+	const state = { event, dice, cost, target: target?.uuid ?? null, lines: [], controls: [], rolls: [] };
+	await EFFECTS[event](state, form, target);
+	return postEventCard(state);
+}
+
+/**
+ * Post an event card to the GC, until the GC shows it to everyone.
+ * @param {object} state
+ * @returns {Promise<ChatMessage>}
+ */
+async function postEventCard(state) {
+	const { rolls, ...kept } = state;
+	return postCard(null, await renderEventCard(kept), { mode: "gm", rolls, flags: { [FLAG]: kept } });
+}
+
+/**
+ * An event card's HTML.
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderEventCard(state) {
+	return renderCard("tagged-card", {
+		kind: "event", icon: "fa-solid fa-bolt-lightning", title: t(`spycraft.events.names.${state.event}`),
+		tags: [state.cost ? t("spycraft.events.cost", { count: state.cost, dice: state.dice }) : t("spycraft.events.free", { dice: state.dice })],
+		lines: state.lines
+	});
+}
+
+/* -------------------------------------------- */
+/*  What each event does                          */
+/* -------------------------------------------- */
+
+/**
+ * Each event's effect: fills the card's lines and controls from the form.
+ * @type {Record<string, (state: object, form: object, target: Actor|null) => Promise<void>>}
+ */
+const EFFECTS = {
+	async endangeredBystanders(state, form) {
+		const result = bystanders({ dice: wholeNumber(form.dice), lower: wholeNumber(form.lower) });
+		let count = result.perDie * wholeNumber(form.dice);
+		if (!form.perDie && wholeNumber(form.dice)) {
+			const roll = await new Roll(`${wholeNumber(form.dice)}d12`).evaluate();
+			state.rolls.push(roll);
+			count = roll.total;
+		}
+		state.lines.push(toneLine(t("spycraft.events.lines.bystanders", { count, tier: caliberNumeral(result.tier) })));
+		state.lines.push(toneLine(t("spycraft.events.lines.bystandersExposure"), "bad"));
+	},
+
+	async hazard(state, form, target) {
+		const kind = HAZARD_KINDS.includes(form.hazard) ? form.hazard : "explosion";
+		state.hazard = kind;
+		const row = HAZARDS[kind][state.dice] ?? {};
+		state.lines.push(toneLine(t(`spycraft.events.hazards.${kind}`)));
+		if (kind === "contagion") {
+			const options = hazardContagions(state.dice);
+			const id = options.length > 1 ? await chooseOption({
+				title: t("spycraft.events.hazards.contagion"), label: t("spycraft.events.lines.whichContagion"),
+				options: options.map((value) => ({ value, label: contagionName(value) }))
+			}) : options[0];
+			if (!id) return;
+			state.contagion = id;
+			state.lines.push(toneLine(t("spycraft.events.lines.contagion", { contagion: contagionName(id) })));
+			if (state.dice > EVENT_DICE_LIMIT) state.lines.push(toneLine(t("spycraft.events.lines.extremeDisease"), "bad"));
+			state.controls.push("expose");
+			return;
+		}
+		if (kind === "explosion") {
+			const distance = row.distance ? await new Roll(row.distance).evaluate() : null;
+			if (distance) state.rolls.push(distance);
+			state.lines.push(toneLine(distance
+				? t("spycraft.events.lines.explosionAway", { squares: distance.total, name: target?.name ?? "—", damage: row.damage, increment: row.increment })
+				: t("spycraft.events.lines.explosionOn", { name: target?.name ?? "—", damage: row.damage, increment: row.increment })));
+			await explode(state, row, target, distance?.total ?? 0);
+			return;
+		}
+		if (kind === "randomFire") {
+			await randomFire(state, row, target, String(form.damage ?? "").trim());
+			return;
+		}
+		if (kind === "runawayVehicle") {
+			const roll = await new Roll(row.targets).evaluate();
+			state.rolls.push(roll);
+			state.lines.push(toneLine(t("spycraft.events.lines.runaway", {
+				count: roll.total, bonus: signed(gradeBonus("competence", row.grade, threatLevel())), grade: caliberNumeral(row.grade), caliber: caliberNumeral(row.caliber)
+			})));
+			return;
+		}
+		state.pr = row.pr;
+		state.lines.push(toneLine(t("spycraft.events.lines.security", { pr: row.pr })));
+		state.controls.push("placeDevice");
+	},
+
+	async markedForDeath(state, form, target) {
+		const tier = assassinTier(state.dice);
+		state.lines.push(toneLine(t("spycraft.events.lines.assassin", { name: target?.name ?? "—", tier: caliberNumeral(tier) }), "bad"));
+	},
+
+	async mistakenIdentity(state, form, target) {
+		if (!target) return;
+		const task = eventTask({ dice: state.dice, threatLevel: threatLevel(), retries: wholeNumber(form.retries) });
+		state.lines.push(toneLine(t("spycraft.events.lines.mistaken", { name: target.name, challenges: task.challenges, dcs: task.dcs.join(", ") })));
+		await postTaskCard({
+			actor: target.uuid, skill: "impress", check: "persuasion", attribute: "cha", dc: task.dc, challenges: task.challenges,
+			name: t("spycraft.events.names.mistakenIdentity"), dcStep: task.step,
+			event: { key: "mistakenIdentity", dice: state.dice }
+		});
+	},
+
+	async naturesFury(state, form) {
+		const [kind, key] = String(form.fury ?? "").split(".");
+		await describeFury(state, kind, key);
+	},
+
+	async responsibility(state, form) {
+		const result = responsibility({ scenes: wholeNumber(form.scenes), hunters: wholeNumber(form.hunters) });
+		state.lines.push(toneLine(t("spycraft.events.lines.responsibility", { ...result, tier: caliberNumeral(result.tier), hunterTier: caliberNumeral(result.hunterTier) })));
+		state.lines.push(toneLine(t("spycraft.events.lines.responsibilityExposure"), "bad"));
+	},
+
+	async rivalApproach(state, form) {
+		const offer = rivalApproach(state.dice);
+		state.lines.push(toneLine(t("spycraft.events.lines.rival", { tier: caliberNumeral(offer.tier) })));
+		state.lines.push(toneLine(form.offer === "join"
+			? t("spycraft.events.lines.rivalJoin", { reputation: offer.reputation, netWorth: money(offer.netWorth * activeCampaign().money) })
+			: t("spycraft.events.lines.rivalFail", { contact: t(`spycraft.agent.contactGrades.${offer.contact}`) })));
+		state.lines.push(toneLine(t("spycraft.events.lines.rivalTeam")));
+	},
+
+	async shoddyItem(state, form) {
+		const [actorId, itemId] = String(form.item ?? "").split(".");
+		const item = game.actors.get(actorId)?.items.get(itemId);
+		if (!item) return;
+		const effect = shoddyItem(state.dice);
+		await item.update({ "system.shoddy": Math.max(item.system.shoddy ?? 0, state.dice) });
+		state.lines.push(toneLine(effect.worthless
+			? t("spycraft.events.lines.worthless", { item: item.name, name: item.parent.name })
+			: t("spycraft.events.lines.shoddy", { item: item.name, name: item.parent.name, error: item.system.shoddyError }), "bad"));
+	},
+
+	async surpriseChase(state, form) {
+		surpriseLine(state, form, "chase");
+	},
+
+	async surpriseCombat(state, form) {
+		surpriseLine(state, form, "combat");
+	},
+
+	async thief(state, form) {
+		const result = thief({ tier: wholeNumber(form.tierDice), items: wholeNumber(form.itemDice), caliber: wholeNumber(form.caliberDice) });
+		state.lines.push(toneLine(t("spycraft.events.lines.thief", { tier: caliberNumeral(result.tier), items: result.items, caliber: caliberNumeral(result.caliber) })));
+	},
+
+	async underReview(state) {
+		await setSetting(SETTINGS.review, { dice: state.dice, streak: 0, mission: Number(missionEpoch()) });
+		const caliber = getSetting(SETTINGS.missionCaliber);
+		const penalty = reviewAccomplishment(state.dice);
+		state.lines.push(toneLine(t("spycraft.events.lines.review", {
+			caliber: caliberNumeral(reviewCaliber(Math.max(caliber, REVIEW_CALIBER_FLOOR), state.dice)), modifier: signed(penalty.modifier), error: penalty.error,
+			objectives: state.dice
+		}), "bad"));
+	},
+
+	async undesiredAttention(state, form, target) {
+		const task = eventTask({ dice: state.dice, threatLevel: threatLevel() });
+		const exposure = undesiredExposure(state.dice);
+		state.lines.push(toneLine(t("spycraft.events.lines.attention", {
+			challenges: task.challenges, dcs: task.dcs.join(", "), reputation: exposure.reputation, netWorth: money(exposure.netWorth * activeCampaign().money)
+		})));
+		const lead = target ?? playerAgents()[0];
+		if (!lead) return;
+		await postTaskCard({
+			actor: lead.uuid, skill: null, check: null, attribute: null, dc: task.dc, challenges: task.challenges,
+			name: t("spycraft.events.names.undesiredAttention"), dcStep: task.step, team: true, anyCheck: true,
+			event: { key: "undesiredAttention", dice: state.dice }
+		});
+	},
+
+	async wanted(state, form) {
+		const wave = wantedWave(wholeNumber(form.escapes));
+		state.lines.push(toneLine(t(wave.wave === 1 ? "spycraft.events.lines.wanted" : "spycraft.events.lines.wantedAgain", {
+			tier: caliberNumeral(wave.tier), officers: playerAgents().length, wave: wave.wave
+		}), "bad"));
+		const incident = wantedIncident(state.dice);
+		if (incident) {
+			const { flagInfraction } = await import("./exposure-flags.js");
+			for (const actor of playerAgents()) await flagInfraction(actor, "incidents", incident, t("spycraft.events.names.wanted"));
+		}
+	}
+};
+
+/**
+ * A Surprise Chase's or Combat's line (p405): the opponents the dice bought.
+ * @param {object} state
+ * @param {object} form
+ * @param {"chase"|"combat"} kind
+ */
+function surpriseLine(state, form, kind) {
+	const result = surprise({ count: wholeNumber(form.dice, { min: 1 }), raise: wholeNumber(form.raise) });
+	state.lines.push(toneLine(t(`spycraft.events.lines.${kind}`, { ...result, leaderTier: caliberNumeral(result.leaderTier), followerTier: caliberNumeral(result.followerTier) })));
+}
+
+/**
+ * An explosion hazard (Table 7.2): Ground Zero so many squares from the
+ * chosen character, which the GC places, or on them for 4 dice; its blast
+ * rolls and goes on the map as any other.
+ * @param {object} state
+ * @param {{damage: string, increment: number}} row
+ * @param {Actor|null} target
+ * @param {number} squares
+ */
+async function explode(state, row, target, squares) {
+	if (!canvas.ready) return;
+	const token = target ? actorToken(target) : null;
+	const center = token?.object ? tokenCenter(token.object) : null;
+	let point = squares || !center ? null : center;
+	if (!point) {
+		ui.notifications.info(t("spycraft.events.placeExplosion", { squares, name: target?.name ?? "—" }));
+		point = await pickPoint(t("spycraft.events.hazards.explosion"), row.increment / 2, "blast", "spycraft.events.placeExplosionHint");
+	}
+	if (!point) return;
+	await placeBlast({ name: t("spycraft.events.hazards.explosion"), point, formula: row.damage, increment: row.increment });
+}
+
+/**
+ * Random fire (Table 7.2): 1 attack on the chosen character with a grade's
+ * NPC attack bonus at the mission's Threat Level, against their Defense; a hit
+ * posts the damage the GC gave for the firearm, if any.
+ * @param {object} state
+ * @param {{grade: number, caliber: number}} row
+ * @param {Actor|null} target
+ * @param {string} formula
+ */
+async function randomFire(state, row, target, formula) {
+	const bonus = gradeBonus("attack", row.grade, threatLevel());
+	const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+	state.rolls.push(roll);
+	const defense = target?.system.defense ? attackDefense(target.system.defense) : 10;
+	const natural = roll.dice[0]?.total ?? 0;
+	const hit = natural > 1 && roll.total >= defense;
+	state.lines.push(toneLine(t("spycraft.events.lines.randomFire", {
+		name: target?.name ?? "—", grade: caliberNumeral(row.grade), caliber: caliberNumeral(row.caliber), bonus: signed(bonus), result: roll.total, defense
+	}), hit ? "bad" : "good"));
+	if (!hit || !target) return;
+	if (formula && Roll.validate(formula)) {
+		const damage = await new Roll(formula).evaluate();
+		await postDamageCard(null, {
+			weapon: t("spycraft.events.hazards.randomFire"), formula, hits: [{ total: Math.max(0, damage.total), boosted: true }],
+			target: target.uuid, targetName: target.name
+		}, [damage]);
+	} else {
+		state.lines.push(toneLine(t("spycraft.events.lines.randomFireDamage", { caliber: caliberNumeral(row.caliber) })));
+	}
+}
+
+/**
+ * Nature's Fury (Table 7.3): the duration rolled, what it does, and the
+ * controls that apply it to the selected characters and roll the halfway
+ * worsening.
+ * @param {object} state
+ * @param {string} kind
+ * @param {string} key
+ */
+async function describeFury(state, kind, key) {
+	const intensity = furyIntensity(kind, key);
+	if (!intensity) return;
+	Object.assign(state, { fury: { kind, key } });
+	const name = t(`spycraft.events.fury.${kind}.${key}.name`);
+	state.lines.push(toneLine(t("spycraft.events.lines.fury", { kind: t(`spycraft.events.fury.${kind}.name`), name })));
+	if (intensity.duration) {
+		const roll = await new Roll(intensity.duration.formula).evaluate();
+		state.rolls.push(roll);
+		state.lines.push(toneLine(t("spycraft.events.lines.duration", { count: roll.total, unit: t(`spycraft.time.${intensity.duration.unit}`) })));
+	}
+	state.lines.push(toneLine(t(`spycraft.events.fury.${kind}.${key}.text`)));
+	if (intensity.save || intensity.damage || intensity.condition) state.controls.push("applyFury");
+	if (intensity.worsen) state.controls.push("worsen");
+}
+
+/* -------------------------------------------- */
+/*  The card's buttons                           */
+/* -------------------------------------------- */
+
+/**
+ * The characters the GC has selected, or targeted, for an event to reach.
+ * @returns {Actor[]}
+ */
+function chosenActors() {
+	const tokens = canvas.tokens?.controlled.length ? canvas.tokens.controlled : [...game.user.targets];
+	return [...new Set(tokens.map((token) => token.actor).filter(Boolean))];
+}
+
+/**
+ * Nature's Fury on the selected characters (Table 7.3): each makes the save,
+ * then takes the damage and the condition its outcome brings.
+ * @param {object} state
+ */
+async function applyFury(state) {
+	const intensity = furyIntensity(state.fury.kind, state.fury.key);
+	const actors = chosenActors().filter((actor) => actor.system.saves);
+	if (!intensity || !actors.length) return warn("spycraft.events.selectCharacters");
+	const reason = t(`spycraft.events.fury.${state.fury.kind}.${state.fury.key}.name`);
+	for (const actor of actors) {
+		let saved = null;
+		if (intensity.save) {
+			const card = await rollSave(actor, intensity.save.key, { dc: intensity.save.dc, reason });
+			saved = card ? cardOutcome(cardState(card)).success === true : false;
+		}
+		const outcome = furyOutcome(intensity, saved);
+		if (outcome.damage && intensity.damage) {
+			const roll = await new Roll(intensity.damage.formula).evaluate();
+			const amount = outcome.half ? Math.floor(roll.total / 2) : roll.total;
+			await applyDamage(actor, { amounts: [amount], types: intensity.damage.types, reason, source: `fury-${actor.id}` });
+		}
+		if (outcome.condition && intensity.condition) await addStatus(actor, intensity.condition);
+	}
+	return true;
+}
+
+/**
+ * The GC's halfway d10 (Table 7.3): whether the weather worsens, and to what.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function rollWorsen(message, state) {
+	const intensity = furyIntensity(state.fury.kind, state.fury.key);
+	const roll = await new Roll("1d10").evaluate();
+	const to = furyWorsens(intensity, roll.total, { snow: Boolean(state.snow) });
+	const text = to
+		? t("spycraft.events.worsens", { name: t(`spycraft.events.fury.${state.fury.kind}.${to}.name`), roll: roll.total })
+		: t("spycraft.events.holds", { roll: roll.total });
+	await postNote(null, text, { mode: "gm", rolls: [roll] });
+	if (!to) return;
+	const next = { event: "naturesFury", dice: 0, cost: 0, target: null, lines: [], controls: [], rolls: [] };
+	await describeFury(next, state.fury.kind, to);
+	await postEventCard(next);
+}
+
+/**
+ * Expose the selected characters to a contagion hazard's contagion (Table 7.2).
+ * @param {object} state
+ */
+async function exposeChosen(state) {
+	const actors = chosenActors();
+	if (!actors.length) return warn("spycraft.events.selectCharacters");
+	const lines = [];
+	for (const actor of actors) {
+		const text = await exposeTo(actor, state.contagion, t("spycraft.events.hazards.contagion"));
+		if (text) lines.push(text);
+	}
+	if (lines.length) await postNote(null, lines.join(" "), { mode: "gm" });
+	return true;
+}
+
+/**
+ * Add the event card's buttons for the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateEventCard(message, html) {
+	const state = eventState(message);
+	if (!state || !game.user.isGM) return;
+	const controls = (state.controls ?? []).map((action) => ({ action, icon: CONTROL_ICONS[action], label: t(`spycraft.events.controls.${action}`) }));
+	if (message.whisper?.length) controls.push({ action: "reveal", icon: "fa-solid fa-eye", label: t("spycraft.events.controls.reveal") });
+	if (!controls.length) return;
+	appendControls(html, controls, "eventAction", async (button) => {
+		const current = game.messages.get(message.id) ?? message;
+		const now = eventState(current);
+		switch (button.dataset.eventAction) {
+			case "applyFury": return applyFury(now);
+			case "worsen": return rollWorsen(current, now);
+			case "expose": return exposeChosen(now);
+			case "reveal": return current.update({ whisper: [], blind: false });
+			default: return null;
+		}
+	});
+}
+
+/** Icons for the event card's buttons. */
+const CONTROL_ICONS = Object.freeze({
+	applyFury: "fa-solid fa-cloud-bolt",
+	worsen: "fa-solid fa-dice-d10",
+	expose: "fa-solid fa-biohazard",
+	placeDevice: "fa-solid fa-shield-halved"
+});
+
+/**
+ * Post the note that a character targeted for liquidation is Marked for Death
+ * (p442), with a button for the GC to bring the event free (p401).
+ * @param {Actor} actor
+ * @param {string} text
+ * @param {Roll} roll
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postMarkedPrompt(actor, text, roll) {
+	return postNote(actor, text, { rolls: [roll], mode: "gm", flags: { [PROMPT_FLAG]: { event: "markedForDeath", target: actor.uuid } } });
+}
+
+/**
+ * Add the button that brings a prompted event, for the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activatePrompt(message, html) {
+	const prompt = flagState(message, PROMPT_FLAG);
+	if (!prompt || !game.user.isGM) return;
+	appendControls(html, [{ action: "bring", icon: ICON, label: t(`spycraft.events.names.${prompt.event}`) }], "eventPrompt", async () => {
+		const target = prompt.target ? fromUuidSync(prompt.target) : null;
+		return promptEvent(prompt.event, { target, prompted: true });
+	});
+}
+
+/* -------------------------------------------- */
+/*  Under Review                                 */
+/* -------------------------------------------- */
+
+/**
+ * A Profession/Accomplishment check (p148): its DC from the mission's Threat
+ * Level, and a review's −2 and 1 more error range a die (p406).
+ * @param {Actor} actor
+ * @param {{typedDc: number|null}} context
+ * @returns {Promise<import("./check.js").CheckSituation>}
+ */
+async function accomplishmentSituation(actor, { typedDc }) {
+	const review = currentReview();
+	const penalty = reviewAccomplishment(review.dice);
+	return {
+		dc: typedDc ?? accomplishmentDc(threatLevel()),
+		modifier: penalty.modifier,
+		error: penalty.error,
+		...(review.dice ? { reason: t("spycraft.events.reviewCheck", { dice: review.dice }) } : {})
+	};
+}
+
+/**
+ * A review moves on as the team meets or fails an objective (p406): it ends
+ * once they meet as many in a row as its dice; a failure starts the count
+ * again. GM only.
+ * @param {"met"|"failed"} outcome
+ */
+export async function reviewObjective(outcome) {
+	const review = currentReview();
+	if (!game.user.isGM || !review.dice) return;
+	const next = reviewProgress(review, outcome);
+	if (next.ended) {
+		await setSetting(SETTINGS.review, {});
+		await postNote(null, t("spycraft.events.reviewEnded"), { mode: "gm" });
+		return;
+	}
+	await setSetting(SETTINGS.review, { ...review, streak: next.streak });
+}
+
+/**
+ * Lift a review by hand. GM only.
+ */
+export async function endReview() {
+	if (game.user.isGM) await setSetting(SETTINGS.review, {});
+}
+
+/* -------------------------------------------- */
+/*  A Complex Task's fallout                      */
+/* -------------------------------------------- */
+
+/**
+ * What an event's Complex Task brings when it fails for good (p402, p406): an
+ * undesired attention's story goes public and every character on the team
+ * loses 3 Reputation or $150,000 of Net Worth a die. A mistaken identity
+ * stays mistaken until the character and their double meet the NPC; the
+ * task may begin again with every DC 5 higher. Active GC's client, once.
+ * @param {object} task The task card's state.
+ */
+export async function eventTaskFailed(task) {
+	if (task.event?.key === "mistakenIdentity") {
+		await postNote(null, t("spycraft.events.mistakenFailed"), { mode: "gm" });
+		return;
+	}
+	if (task.event?.key !== "undesiredAttention") return;
+	const loss = undesiredExposure(task.event.dice);
+	const scale = activeCampaign().money;
+	await Actor.implementation.updateDocuments(playerAgents().map((actor) => {
+		const key = standingKey(actor.system.allegiance);
+		const amount = key === "netWorth" ? Math.round(loss.netWorth * scale) : loss.reputation;
+		return { _id: actor.id, [`system.${key}`]: actor.system[key] - amount };
+	}));
+	await postNote(null, t("spycraft.events.attentionFailed", { reputation: loss.reputation, netWorth: money(loss.netWorth * scale) }), { mode: "gm" });
+}
+
+/** Called during init. */
+export function registerEvents() {
+	Hooks.on("renderChatMessageHTML", activateEventCard);
+	Hooks.on("renderChatMessageHTML", activatePrompt);
+	Hooks.on("createChatMessage", recordError);
+	registerCheckSituation("profession.accomplishment", accomplishmentSituation);
+	registerTaskKind("event", { onFailed: eventTaskFailed });
+}

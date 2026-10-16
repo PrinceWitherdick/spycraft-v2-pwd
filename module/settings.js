@@ -30,6 +30,8 @@ export const SETTINGS = Object.freeze({
 	mission: "mission",
 	// Missions already rewarded, newest last.
 	missionLog: "missionLog",
+	// The team's review, if it's under one: {dice, streak, mission} (p406, module/actions/events.js).
+	review: "review",
 	// Counts sessions started, for what's allowed once a session (catch phrase, a Triumph's shift; p99, p408).
 	session: "session",
 	// Count missions and scenes started, for feats and abilities used so many times each (module/rules/feat-uses.js).
@@ -155,6 +157,10 @@ export function registerSettings() {
 		}
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
+	// A review outlasts the mission, so it isn't in the ledger; the ledger shows it, and agents' picks read it.
+	game.settings.register(SYSTEM_ID, SETTINGS.review, {
+		scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(MISSION_HOOK)
+	});
 	for (const key of [SETTINGS.session, SETTINGS.missionCount, SETTINGS.sceneCount]) {
 		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type: Number, default: 1, onChange: () => Hooks.callAll(PERIOD_HOOK) });
 	}

@@ -1153,7 +1153,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// too (p448), and a Disarm's own +2 comes with its action (p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
 				+ standing.npc.errorIncrease + attackRules.error + heatError + confused
-				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0),
+				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
+				// A Shoddy Item event's error range (p405).
+				+ (weapon?.system.shoddyError ?? 0),
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
 			morale: num(form.morale) + (indirect ? adjustedMorale : 0)

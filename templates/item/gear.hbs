@@ -124,6 +124,12 @@
 			<span>{{localize "spycraft.gear.failedSaves"}}</span>
 			<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
 		</label>
+		<label data-tooltip="{{localize 'spycraft.gear.shoddyHint'}}">
+			<span>{{localize "spycraft.gear.shoddy"}}</span>
+			<input type="number" name="system.shoddy" value="{{system.shoddy}}" min="0" max="4" step="1">
+		</label>
+		{{#if system.worthless}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.worthless"}}</p>
+		{{else if system.shoddyError}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.shoddyError" error=system.shoddyError}}</p>{{/if}}
 		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
 	</div>

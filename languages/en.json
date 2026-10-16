@@ -1024,7 +1024,10 @@
       "interestsOver": "More Interests are taken than the {allowed} allowed.",
       "originFeatMissing": "The Specialty's bonus feat isn't taken yet: {names}.",
       "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}.",
-      "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet."
+      "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet.",
+      "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
+      "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
+      "restrictedOptions": "{count} mission items aren't on the GC's restricted list (Table 7.8)."
     },
     "class": {
       "tier": "Tier",
@@ -1793,7 +1796,16 @@
       "rollChallenge": "Roll the Challenge",
       "over": "This Complex Task is over.",
       "noActors": "There's no character to give a Complex Task to.",
-      "stressReason": "Pressure: {name}"
+      "stressReason": "Pressure: {name}",
+      "team": "The team",
+      "anyCheck": "Any check",
+      "anyCheckRule": "Any check the GC allows, never the one the last Challenge used, nor one already used for half the Challenges.",
+      "anyCheckHint": "Pick the check for this Challenge. The GC must agree it makes sense.",
+      "barred": "Not this time: {checks}.",
+      "sameCheckTwice": "No two Challenges in a row may use the same check.",
+      "checkTooOften": "That check has been used for half the Challenges already.",
+      "noTeamRoller": "Select your agent first.",
+      "dcStep": "Each Challenge completed raises the next one's DC by {step}."
     },
     "group": {
       "appTitle": "Group Check",
@@ -2554,7 +2566,11 @@
         "broken": "Broken",
         "destroyed": "Destroyed"
       },
-      "armor": "armor"
+      "armor": "armor",
+      "shoddy": "Shoddy",
+      "shoddyHint": "Dice a Shoddy/Worthless Item event spent on it: 2 error range a die on what's made with it; 4 makes it worthless (p405).",
+      "shoddyError": "Shoddy: +{error} error range on every attack and check made with it.",
+      "worthless": "Worthless: it can't be used."
     },
     "loadout": {
       "mission": "Mission gear",
@@ -6008,7 +6024,24 @@
       "met": "Met",
       "metHint": "Accomplished: its XP counts.",
       "failed": "Failed",
-      "failedHint": "Failed: a review's run of objectives starts again, and a critical objective is flagged as exposure."
+      "failedHint": "Failed: a review's run of objectives starts again, and a critical objective is flagged as exposure.",
+      "gcPick": "Pick the GC takes",
+      "gcPickHint": "The category of the pick the GC takes from every agent; left as the player's choice, it comes off the total.",
+      "playerPick": "Unnamed",
+      "optionsPlaceholder": "Names, separated by ;",
+      "optionsHint": "The only weapons or Mechanisms the agents may pick (12 at most). Drag items here to add them.",
+      "optionsCount": "{count}",
+      "optionsOf": "{count}/{max}",
+      "reviewTitle": "Under review",
+      "reviewText": "{dice} dice: gear picks at Caliber {caliber} at most, {modifier} and {error} more error range on Accomplishment checks. Objectives met in a row: {streak} of {dice}.",
+      "endReview": "End the review",
+      "burnedNoGear": "{name} is burned: no mission gear or resources (p442).",
+      "returnGear": "Take back mission gear",
+      "gearReturned": "{count} mission items taken back from {name}.",
+      "became": {
+        "burned": "{name} is burned: they lose all access to mission gear and resources until their standing rises above 0 (p442).",
+        "targeted": "{name} is targeted for liquidation: no mission gear, and each mission may bring Marked for Death (p442)."
+      }
     },
     "importer": {
       "title": "Rulebook Importer",
@@ -7473,6 +7506,324 @@
       "mphHint": "The relative speed: the sum of both speeds head-on, the difference from behind (p336).",
       "label": "Collision: {a} and {b} at {mph} MPH",
       "noTargets": "Target the tokens the vehicle runs into first."
+    },
+    "events": {
+      "title": "GC Event",
+      "button": "Event",
+      "buttonHint": "Spend GC action dice on an event: a hazard, the weather, a surprise attack, a shoddy item and the rest (p401–406).",
+      "which": "Event",
+      "whichHint": "Each event costs 1–4 GC dice; 1 fewer when one of its triggers has happened, and nothing when another rule brings it.",
+      "bring": "Bring it on",
+      "names": {
+        "endangeredBystanders": "Endangered Bystanders",
+        "hazard": "Hazard",
+        "markedForDeath": "Marked for Death",
+        "mistakenIdentity": "Mistaken Identity",
+        "naturesFury": "Nature's Fury",
+        "responsibility": "Responsibility",
+        "rivalApproach": "Rival Approach",
+        "shoddyItem": "Shoddy/Worthless Item",
+        "surpriseChase": "Surprise Chase",
+        "surpriseCombat": "Surprise Combat",
+        "thief": "Thief",
+        "underReview": "Under Review",
+        "undesiredAttention": "Undesired Attention",
+        "wanted": "Wanted"
+      },
+      "hints": {
+        "endangeredBystanders": "Innocents in harm's way (p401). Each die rolled as a d12 puts that many in danger, or count 5 a die; each die lowering their Tier takes it down from IV. No more than 4 dice.",
+        "hazard": "Crossfire, an explosion, a contagion, a runaway vehicle or a security device (Table 7.2, p402).",
+        "markedForDeath": "An assassin of the dice's Tier makes one attempt on a character's life, under all the usual rules, morale included (p401).",
+        "mistakenIdentity": "Someone takes the character for someone else. Setting it straight is a Complex Impress/Persuasion Task of 1 Challenge plus 1 a die, at most 5, starting at DC 10 + Threat Level and 2 higher each Challenge (p401–402).",
+        "naturesFury": "The weather or the ground turns on the team (Table 7.3, p403–404). Its dice set its intensity where the characters are.",
+        "responsibility": "Someone or something fragile the team must look after (p402): each die keeps it around a scene, or sets a Tier III NPC against it. No more than 4 dice.",
+        "rivalApproach": "A rival offers the team a deal to fail an objective or change sides (p404–405). The whole team must accept.",
+        "shoddyItem": "One of a character's items turns out flawed: 2 error range a die on everything made with it, or worthless for 4 dice. Never while it's being used (p405).",
+        "surpriseChase": "Pursuers spring a chase while the team is on the move (p405): one a die, and dice raising every pursuer's Tier. No more than 4 dice.",
+        "surpriseCombat": "Attackers strike while the team stays put (p405): one squad leader a die, and dice raising every Tier. No more than 4 dice.",
+        "thief": "A thief comes for the team's best gear (p405): dice raise the thief's Tier, the items carried and their Caliber. No more than 4 dice.",
+        "underReview": "Only at the start of a mission's Intel Phase, and not while already under review (p406). It lowers the Caliber the team picks at, hampers Accomplishment checks and lasts until the team meets as many objectives in a row as the dice spent.",
+        "undesiredAttention": "Someone threatens to expose the team (p406): a team Complex Task of 1 Challenge plus 1 a die, at most 5, any checks the GC allows but never the same one twice running nor for more than half. Failing costs every character 3 Reputation or $150,000 a die.",
+        "wanted": "The authorities hunt the team for the rest of the mission (p406). The dice set how big an incident becoming wanted is."
+      },
+      "triggerText": {
+        "endangeredBystanders": "The team has completed every objective this mission.",
+        "hazard": "This scene, someone erred on a Knowledge check finding their way through danger, or on a ranged attack.",
+        "markedForDeath": "This mission, the character erred on a Computers, Investigation/Canvass Area, Networking/Contact, Streetwise/Black Market or Streetwise/Bribe check.",
+        "mistakenIdentity": "This mission, the character erred on a Cultures, Impress, Intimidate, Manipulate or Networking check.",
+        "rivalApproach": "Last mission, someone erred on a Profession/Accomplishment check, or lost 2 Reputation or $100,000 to exposure.",
+        "shoddyItem": "This mission, the character erred while using the item.",
+        "surpriseChase": "In this scene or the last, the team let an opponent get away.",
+        "surpriseCombat": "In this scene or the last, the team let an opponent get away.",
+        "thief": "Last mission or this one, outside the Intel Phase, the team got a Caliber III or better item, or one worth over $50,000.",
+        "underReview": "Last mission, the team ignored an objective on purpose, brought home no more than half its gear picks, or lost 10 Reputation or $500,000 to exposure between them.",
+        "undesiredAttention": "This mission, the team was within a mile of a public explosion of 20 damage or more, front-page news or public tumult, or lost 4 Reputation or $200,000 between them to incident, noise or anonymity exposure.",
+        "wanted": "This mission, the team committed a felony, noticed or not."
+      },
+      "triggers": {
+        "allObjectives": "Every objective in the ledger is met.",
+        "hazardError": "{name} erred on a ranged attack or Knowledge check this scene.",
+        "markedForDeath": "{name} erred on one of the listed checks this mission.",
+        "mistakenIdentity": "{name} erred on one of the listed checks this mission.",
+        "shoddyItem": "There was an error with the {item} this mission.",
+        "rivalExposure": "{name} lost 2 Reputation or $100,000 to exposure last mission.",
+        "rivalAccomplishment": "{name} erred on last mission's Accomplishment check.",
+        "reviewExposure": "The team lost 10 Reputation or $500,000 to exposure last mission.",
+        "attentionExposure": "The team has lost 4 Reputation or $200,000 to incident, noise or anonymity exposure this mission."
+      },
+      "fields": {
+        "target": "Character",
+        "lead": "Who rolls first",
+        "hazard": "Hazard",
+        "hazardHint": "Contagion may take up to 8 dice, past 4 only for the plot. The other hazards take up to 4.",
+        "damage": "Firearm damage",
+        "damageHint": "Random fire only: the damage of the firearm you picked, posted on a hit.",
+        "item": "Item",
+        "itemHint": "Personal or mission gear, or anything picked up this mission.",
+        "fury": "Kind and intensity",
+        "bystanderDice": "Dice for how many",
+        "lowerTier": "Dice lowering their Tier",
+        "perDie": "Count 5 bystanders a die instead of rolling",
+        "scenes": "Dice for scenes it lingers",
+        "hunters": "Dice for Tier III NPCs after it",
+        "thiefTier": "Dice raising the thief's Tier",
+        "thiefItems": "Dice for more items",
+        "thiefCaliber": "Dice raising the items' Caliber",
+        "dice": "Dice",
+        "foes": "Dice for how many",
+        "raiseTier": "Dice raising every Tier",
+        "offer": "The offer",
+        "offerFail": "Fail an objective, for a contact",
+        "offerJoin": "Join them, for Reputation or Net Worth",
+        "retries": "Times it has failed before",
+        "escapes": "Violent escapes so far",
+        "cost": "Cost",
+        "triggered": "A trigger has happened (1 die fewer)",
+        "prompted": "Another rule brings it (free)",
+        "promptedHint": "A Subplot or another rule, such as liquidation's roll, brings this event: it costs nothing."
+      },
+      "hazards": {
+        "contagion": "Contagion",
+        "explosion": "Explosion",
+        "randomFire": "Random fire",
+        "runawayVehicle": "Runaway vehicle",
+        "security": "Security"
+      },
+      "controls": {
+        "applyFury": "Apply to selected",
+        "worsen": "Halfway roll",
+        "expose": "Expose selected",
+        "placeDevice": "Place the device",
+        "reveal": "Show to players"
+      },
+      "cost": "{count} GC dice ({dice} chosen)",
+      "free": "Free ({dice} dice' worth)",
+      "diceCount": "{count} dice",
+      "shoddyNow": "shoddy, {dice}",
+      "tooManyDice": "No more than {max} dice on this event.",
+      "tooFewDice": "This event needs at least {min} dice.",
+      "alreadyReviewed": "The team is already under review ({dice} dice).",
+      "selectCharacters": "Select or target the characters first.",
+      "placeExplosion": "Ground Zero is {squares} squares from {name}: place it.",
+      "placeExplosionHint": "Click where Ground Zero lands.",
+      "worsens": "Halfway through (d10: {roll}), it becomes {name}.",
+      "holds": "Halfway through (d10: {roll}), it holds steady.",
+      "worthlessWeapon": "The {item} is worthless and can't be used (p405).",
+      "reviewCheck": "Under review ({dice} dice): −2 and 1 more error range a die (p406).",
+      "reviewEnded": "The team has met enough objectives in a row: the review is over (p406).",
+      "mistakenFailed": "The Mistaken Identity task failed: the NPCs won't be convinced until the character and their double stand before them together. Begun again, every DC is 5 higher (p402).",
+      "attentionFailed": "The Undesired Attention task failed and the story goes public: every character loses {reputation} Reputation or {netWorth} of Net Worth, and the team takes on new identities (p406).",
+      "lines": {
+        "bystanders": "{count} bystanders in danger, Tier {tier} (sample bystanders, p453).",
+        "bystandersExposure": "Letting any of them die usually brings exposure (p435).",
+        "whichContagion": "Contagion",
+        "contagion": "Exposure to 1 sample of {contagion}.",
+        "extremeDisease": "An extremely dangerous disease: only for the plot, and only when the characters are ready.",
+        "explosionAway": "Ground Zero lands {squares} squares from {name}: {damage} explosive damage, blast increment {increment}.",
+        "explosionOn": "{name} is Ground Zero: {damage} explosive damage, blast increment {increment}.",
+        "randomFire": "A stray shot at {name} (grade {grade} attack {bonus}, Caliber {caliber} firearm): {result} against Defense {defense}.",
+        "randomFireDamage": "It hits: deal the Caliber {caliber} firearm's damage.",
+        "runaway": "{count} characters in the path of a runaway vehicle: grade {grade} skill bonus {bonus}, a Caliber {caliber} vehicle.",
+        "security": "A security device with Power Rating {pr} stands in the way.",
+        "assassin": "{name} is marked for death: a Tier {tier} assassin makes one attempt on them.",
+        "mistaken": "{name} is mistaken for someone else: {challenges} Challenges at DC {dcs}.",
+        "fury": "{kind}: {name}.",
+        "duration": "It lasts {count} {unit}.",
+        "responsibility": "A Tier {tier} responsibility (or an item with a Damage save no better than +{itemSave}) for {scenes} scenes; {hunters} Tier {hunterTier} NPCs want it killed, caught or destroyed.",
+        "responsibilityExposure": "Letting that happen usually brings exposure (p435).",
+        "rival": "A Tier {tier} rival approaches the team with an offer.",
+        "rivalFail": "Fail an objective, and each character gains an {contact} contact who answers one call.",
+        "rivalJoin": "Join them, and each character gains {reputation} Reputation or {netWorth} of Net Worth.",
+        "rivalTeam": "The whole team must accept, or the offer is withdrawn.",
+        "shoddy": "{name}'s {item} is shoddy: +{error} error range on every attack and check made with it.",
+        "worthless": "{name}'s {item} is worthless and can't be used.",
+        "chase": "{leaders} Tier {leaderTier} hunters give chase, each with {followers} Tier {followerTier} hired guns aboard (no more than the vehicle holds).",
+        "combat": "{leaders} Tier {leaderTier} soldiers-for-hire attack, each leading {followers} Tier {followerTier} hired guns.",
+        "thief": "A Tier {tier} thief comes with {items} Caliber {caliber} items suited to the plan.",
+        "review": "The team is under review: gear picks at Caliber {caliber} at most, {modifier} and {error} more error range on Accomplishment checks, and a Tier III observer along. It ends after {objectives} objectives met in a row.",
+        "attention": "Someone threatens to expose the team: {challenges} Challenges at DC {dcs}. Failure costs each character {reputation} Reputation or {netWorth}.",
+        "wanted": "A Tier {tier} police detective hunts the team for the rest of the mission, with {officers} Tier II officers when they close in.",
+        "wantedAgain": "Hunt {wave}: Tier {tier} officers who shoot at the first provocation; taken now, the mission ends."
+      },
+      "fury": {
+        "earthquake": {
+          "name": "Earthquake",
+          "tremor": {
+            "name": "Tremor",
+            "text": "For a round: −2 with attacks and Dex-based skill checks. Reflex DC 10 or take 1d4 lethal and stress damage and fall sprawled."
+          },
+          "minor": {
+            "name": "Minor quake",
+            "text": "−4 with attacks and Dex-based skill checks. Each round, Reflex DC 15 or take 1d4 lethal and stress damage and fall sprawled."
+          },
+          "moderate": {
+            "name": "Moderate quake",
+            "text": "−6 with attacks and Dex-based skill checks. Each round, Reflex DC 20 or take 1d4 lethal and stress damage and fall sprawled."
+          },
+          "major": {
+            "name": "Major quake",
+            "text": "−8 with attacks and Dex-based skill checks. Each round, Reflex DC 25 or take 1d4 lethal and stress damage and fall sprawled."
+          }
+        },
+        "fog": {
+          "name": "Fog",
+          "light": {
+            "name": "Light fog",
+            "text": "Only vision suffers (p350). Halfway through, a 1 on the GC's d10 thickens it to moderate."
+          },
+          "moderate": {
+            "name": "Moderate fog",
+            "text": "Only vision suffers (p350). Halfway through, a 1 on the GC's d10 thickens it to dense."
+          },
+          "dense": {
+            "name": "Dense fog",
+            "text": "Only vision suffers (p350)."
+          }
+        },
+        "landslide": {
+          "name": "Landslide",
+          "indirectSlide": {
+            "name": "Edge of the slide",
+            "text": "Reflex DC 15 or take 3d6 lethal and stress damage and be buried."
+          },
+          "directSlide": {
+            "name": "In the slide",
+            "text": "Reflex DC 20 or take 6d6 lethal and stress damage and be buried."
+          },
+          "indirectBury": {
+            "name": "Edge of the debris' path",
+            "text": "Buried, with 4d6 lethal and stress damage; Reflex DC 15 halves it."
+          },
+          "directBury": {
+            "name": "In the debris' path",
+            "text": "Buried, with 8d6 lethal and stress damage; Reflex DC 20 halves it."
+          }
+        },
+        "lightning": {
+          "name": "Lightning",
+          "distant": {
+            "name": "Distant strike",
+            "text": "This round sight carries 20 ft. farther and visual penalties drop by 2; next round the thunder cuts hearing by 20 ft. and gives −2 to hearing checks."
+          },
+          "local": {
+            "name": "Local strike",
+            "text": "1d6 stress damage. Sight +40 ft. and visual penalties 4 lower this round; next round hearing −40 ft. and −4 to hearing checks."
+          },
+          "near": {
+            "name": "Near strike",
+            "text": "2d6 flash, bang and stress damage; Fortitude DC 10 or fall sprawled. Something within 100 ft. takes 4d10+20 electrical and fire damage. Sight +60 ft., then hearing −60 ft. and −6."
+          },
+          "direct": {
+            "name": "Direct strike",
+            "text": "3d6 flash, bang and stress damage; Fortitude DC 20 or fall sprawled. One character takes 4d10+20 electrical and fire damage and falls sprawled (deal it by hand). Sight +80 ft., then hearing −80 ft. and −8."
+          }
+        },
+        "rainSnow": {
+          "name": "Rain or snow",
+          "light": {
+            "name": "Light",
+            "text": "Douses each unprotected flame like a gallon of water a minute. Halfway through, a 1 on the GC's d10 makes it moderate."
+          },
+          "moderate": {
+            "name": "Moderate",
+            "text": "Like 2 gallons a minute on each unprotected flame. Halfway through, a 1 makes it heavy."
+          },
+          "heavy": {
+            "name": "Heavy",
+            "text": "Like 3 gallons a minute on each unprotected flame. Halfway through, a 1 makes it a storm."
+          },
+          "storm": {
+            "name": "Thunderstorm or snowstorm",
+            "text": "Like 4 gallons a minute on each unprotected flame. Halfway through, a 1 brings a hurricane or blizzard, a 2 a flash flood or freeze."
+          },
+          "flashFlood": {
+            "name": "Flash flood",
+            "text": "3d6 subdual damage; Reflex DC 15 or fall sprawled and be swept 3d6 × 10 ft., taking 1d6 lethal per 30 ft."
+          },
+          "flashFreeze": {
+            "name": "Flash freeze",
+            "text": "3d6 cold damage, and exposure to cold (p231)."
+          },
+          "hurricane": {
+            "name": "Hurricane",
+            "text": "As severe wind, and it puts out every unprotected flame. Halfway through, a 1–4 brings a flash flood."
+          },
+          "blizzard": {
+            "name": "Blizzard",
+            "text": "As strong wind, it puts out every unprotected flame, and 1d6 cold damage an hour. Halfway through, a 1–4 brings a flash freeze."
+          }
+        },
+        "volcano": {
+          "name": "Volcanic eruption",
+          "gentle": {
+            "name": "Gentle",
+            "text": "Within ¼ mile: 1d6 stress damage, sight and hearing ×¾, Fortitude DC 10 or deafened until 1d6 hours after it ends. For 1 die the GC may drop a volcanic bomb on one character: 1d10 fire and stress damage."
+          },
+          "minor": {
+            "name": "Minor",
+            "text": "Within ½ mile: 2d6 stress damage, sight and hearing ×½, Fortitude DC 15 or deafened until 2d6 hours after it ends. A bomb costs 2 dice: 1d10 fire and stress damage a die."
+          },
+          "moderate": {
+            "name": "Moderate",
+            "text": "Within 1 mile: 3d6 stress damage, sight and hearing ×¼, Fortitude DC 20 or deafened until 3d6 hours after it ends. A bomb costs 3 dice. Halfway through, a 1 on the GC's d10 brings poison gas."
+          },
+          "major": {
+            "name": "Major",
+            "text": "Within 2 miles: 4d6 stress damage. A bomb costs 4 dice. Halfway through, a 1 brings poison gas. The book's row prints no sight change or deafening save: those are the GC's call."
+          },
+          "poisonGas": {
+            "name": "Poison gas",
+            "text": "A contagion: primary onset 1d4 rounds, Fortitude DC 15, 1d2 Con damage and fatigued; secondary onset 1d4 minutes, DC 20, 1d4 Con damage and fatigued."
+          }
+        },
+        "wind": {
+          "name": "Wind",
+          "light": {
+            "name": "Light",
+            "text": "−2 with saves against fire spreading and with hurled attacks. Halfway through, a 1 makes it moderate."
+          },
+          "moderate": {
+            "name": "Moderate",
+            "text": "−4 with saves against fire spreading, hurled attacks and hearing checks; Speed −5 ft. Halfway through, a 1 makes it strong."
+          },
+          "strong": {
+            "name": "Strong",
+            "text": "−6 with fire-spread saves and hurled attacks, −2 with other ranged attacks, Speed −10 ft. Fortitude DC 15 or fall sprawled and be blown 1d6 × 5 ft., taking 1d6 lethal per 10 ft. Halfway through, a 1 makes it severe."
+          },
+          "severe": {
+            "name": "Severe",
+            "text": "−8 with fire-spread saves and hurled attacks, −4 with other ranged attacks, Speed −15 ft. Fortitude DC 20 or fall sprawled and be blown 1d6 × 10 ft., taking 1d6 lethal per 10 ft. Halfway through, a 1 brings a dust storm or tornado."
+          },
+          "dustStorm": {
+            "name": "Dust storm",
+            "text": "As severe wind, with its effects on vision (p350)."
+          },
+          "tornado": {
+            "name": "Tornado",
+            "text": "Puts out every unprotected flame; no hurled attacks; −8 with other ranged attacks; only a 5-ft. step. Within 100 ft., Fortitude DC 30 or be pulled in for 2d6 rounds at 1d10 lethal a round, then thrown 1d4 miles and dropped from 2d20+20 ft. (p336)."
+          }
+        }
+      }
     },
     "exposureFlags": {
       "title": "Exposure? {name}",

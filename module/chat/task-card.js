@@ -1,8 +1,9 @@
-import { activeAgents } from "../actions/action-dice.js";
+import { activeAgents, playerAgents } from "../actions/action-dice.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { checkGroups, formDialog, parseCheck, rollSkillCheck } from "../actions/check.js";
+import { attentionLimits } from "../rules/events.js";
 import { applyDamage } from "../actions/damage.js";
-import { checkLabel, t, warn } from "../i18n.js";
+import { checkLabel, checkTitle, t, warn } from "../i18n.js";
 import { complexChallenges } from "../rules/campaign-qualities.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { CHALLENGES, ERROR_RISES, challengeDelta, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
@@ -29,7 +30,8 @@ const FLAG = "complexTask";
 const taskState = (message) => flagState(message, FLAG);
 
 /**
- * What a kind of task adds to its card, such as a bomb's build (module/actions/explosives.js).
+ * What a kind of task adds to its card: a bomb's build (module/actions/explosives.js), a GC event's task
+ * (module/actions/events.js).
  * @typedef {object} TaskKind
  * @property {(state: object) => {text: string, tone?: string}[]} [lines] More lines for the card.
  * @property {(state: object) => number} [error] What it adds to each Challenge's error range.
@@ -79,6 +81,8 @@ function resultOf(card) {
 	const outcome = cardOutcome(state);
 	return {
 		kind: state[FLAG].kind,
+		// The check made, for a task that bars using one twice running (p406).
+		check: state.skill ? `${state.skill}.${state.check ?? ""}` : null,
 		success: outcome.success,
 		critical: outcome.critical && outcome.success !== false,
 		criticalFailure: outcome.criticalFailure,
@@ -114,11 +118,13 @@ function renderTaskCard(state, progress) {
 	for (const { text, tone } of handlerOf(state).lines?.(state) ?? []) line(text, tone);
 	if (progress.errorIncrease) line(t("spycraft.complex.errorUp", { value: progress.errorIncrease }), "bad");
 	if (progress.pending) line(t("spycraft.complex.pending", { count: progress.pending }));
+	if (state.dcStep) line(t("spycraft.complex.dcStep", { step: state.dcStep }));
+	if (state.anyCheck) line(t("spycraft.complex.anyCheckRule"));
 	return renderCard("task-card", {
 		title: state.name || t("spycraft.complex.title"),
-		who: fromUuidSync(state.actor)?.name ?? "—",
-		check: checkLabel(state.skill, state.check, state.attribute),
-		dc: state.dc,
+		who: state.team ? t("spycraft.complex.team") : fromUuidSync(state.actor)?.name ?? "—",
+		check: state.anyCheck ? t("spycraft.complex.anyCheck") : checkLabel(state.skill, state.check, state.attribute),
+		dc: challengeDc(state, progress),
 		pressure: state.pressure,
 		done: progress.done,
 		need: progress.need,
@@ -127,6 +133,14 @@ function renderTaskCard(state, progress) {
 		lines
 	});
 }
+
+/**
+ * The DC of the task's next Challenge: its own, or for an event's task (p401, p406) 2 higher for each Challenge done.
+ * @param {object} state
+ * @param {{done: number}} progress
+ * @returns {number|null}
+ */
+const challengeDc = (state, progress) => (state.dc == null ? null : state.dc + (state.dcStep ?? 0) * (progress?.done ?? 0));
 
 /**
  * Post a task card. GM only.
@@ -142,15 +156,23 @@ function renderTaskCard(state, progress) {
  * @param {string} [input.name]
  * @param {object|null} [input.bomb] A bomb being built (module/actions/explosives.js buildBomb): its builder may post
  *   the task, each Challenge takes the complexity's error range, and the bomb is made once it's complete (p315).
+ * @param {number} [input.dcStep=0] What each Challenge done adds to the next one's DC, as an event's task does (p401, p406).
+ * @param {boolean} [input.team=false] Anyone on the team may roll its Challenges, each with their own agent.
+ * @param {boolean} [input.anyCheck=false] Each Challenge may be any check the GC allows, but never the one before it nor
+ *   one already made for half the Challenges (Undesired Attention, p406).
+ * @param {{key: string, dice: number}|null} [input.event] The GC event it comes from (module/actions/events.js), whose
+ *   fallout comes if it fails.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function postTaskCard({
-	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null
+	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null, dcStep = 0, team = false,
+	anyCheck = false, event = null
 }) {
-	const kind = bomb ? "bomb" : null;
+	const kind = bomb ? "bomb" : event ? "event" : null;
 	const state = {
 		...(kind ? { kind } : {}),
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
+		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
 		// Speed-frame takes a Challenge off and thriller adds one (p101, p410).
 		need: Math.min(CHALLENGES.most, complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min))),
@@ -225,6 +247,11 @@ async function syncTask(message) {
 			update[`flags.${SYSTEM_ID}.${FLAG}.${key}`] = value;
 		}
 	}
+	// What the task's kind brings once, when it fails for good, such as an event's fallout (p402, p406).
+	if (handler.onFailed && progress.failed && !state.fallout) {
+		await handler.onFailed(state);
+		update[`flags.${SYSTEM_ID}.${FLAG}.fallout`] = true;
+	}
 	const content = await renderTaskCard(state, progress);
 	if (content !== message.content) update.content = content;
 	if (!foundry.utils.equals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
@@ -270,17 +297,63 @@ async function syncSubplotCard(message, deleted = false) {
  */
 async function rollNext(message) {
 	const state = taskState(message);
-	const actor = fromUuidSync(state?.actor ?? "");
-	if (!state || !actor) return warn("spycraft.check.gone");
+	const actor = state?.team ? teamRoller() : fromUuidSync(state?.actor ?? "");
+	if (!state || !actor) return warn(state?.team ? "spycraft.complex.noTeamRoller" : "spycraft.check.gone");
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
-	const { progress } = progressOf(message, state);
+	const { progress, results } = progressOf(message, state);
 	if (!progress.next) return warn("spycraft.complex.over");
+	const dc = challengeDc(state, progress);
 	if (progress.next === "pressure") {
-		return rollSkillCheck(actor, "resolve", { attribute: "con", dc: state.dc, complexTask: { message: message.id, kind: "pressure" } });
+		return rollSkillCheck(actor, "resolve", { attribute: "con", dc, complexTask: { message: message.id, kind: "pressure" } });
 	}
 	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315).
 	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + (handlerOf(state).error?.(state) ?? 0) };
-	return rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, dc: state.dc, complexTask });
+	if (state.anyCheck) {
+		const picked = await pickAnyCheck(state, results);
+		if (!picked) return null;
+		return rollSkillCheck(actor, picked.skill, { check: picked.check ?? "", attribute: picked.attribute, dc, complexTask });
+	}
+	return rollSkillCheck(actor, state.skill, { check: state.check ?? "", attribute: state.attribute, dc, complexTask });
+}
+
+/**
+ * Who rolls a team task's next Challenge from this client: the user's selected agent, or their own character.
+ * @returns {Actor|null}
+ */
+function teamRoller() {
+	const agents = new Set(playerAgents());
+	const selected = canvas.tokens?.controlled.map((token) => token.actor).find((actor) => agents.has(actor) && actor.isOwner);
+	if (selected) return selected;
+	if (game.user.character && agents.has(game.user.character)) return game.user.character;
+	return game.user.isGM ? null : [...agents].find((actor) => actor.isOwner) ?? null;
+}
+
+/**
+ * Pick the check for a task whose Challenges may be any check (p406): never the one before, nor one already used for
+ * half the Challenges.
+ * @param {object} state
+ * @param {object[]} results The Challenges rolled so far.
+ * @returns {Promise<{skill: string, check: string|null, attribute: string}|null>}
+ */
+async function pickAnyCheck(state, results) {
+	const used = results.filter((result) => result.kind === "challenge" && result.check).map((result) => result.check);
+	const limits = attentionLimits(used, state.need);
+	const label = (key) => {
+		const [skill, check] = key.split(".");
+		return checkTitle(skill, check || null);
+	};
+	const form = await formDialog("task-check", {
+		checkGroups: checkGroups(),
+		barred: [limits.last, ...limits.spent].filter(Boolean).map(label).join(", ")
+	}, state.name || t("spycraft.complex.title"), { label: t("spycraft.complex.rollChallenge") });
+	const picked = parseCheck(form?.check);
+	if (!picked) return null;
+	const key = `${picked.skill}.${picked.check ?? ""}`;
+	if (key === limits.last || limits.spent.includes(key)) {
+		warn(key === limits.last ? "spycraft.complex.sameCheckTwice" : "spycraft.complex.checkTooOften");
+		return null;
+	}
+	return picked;
 }
 
 /**
@@ -290,7 +363,8 @@ async function rollNext(message) {
  */
 function activateTaskCard(message, html) {
 	const state = taskState(message);
-	if (!state?.progress?.next || !fromUuidSync(state.actor)?.isOwner) return;
+	if (!state?.progress?.next) return;
+	if (state.team ? !playerAgents().some((actor) => actor.isOwner) : !fromUuidSync(state.actor)?.isOwner) return;
 	const pressure = state.progress.next === "pressure";
 	appendControls(html, [{
 		action: "roll",

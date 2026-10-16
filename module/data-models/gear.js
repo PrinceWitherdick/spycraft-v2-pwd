@@ -25,6 +25,7 @@ import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
 import { READINESS } from "../rules/readiness.js";
+import { shoddyError, shoddyItem } from "../rules/events.js";
 
 const fields = foundry.data.fields;
 
@@ -111,6 +112,8 @@ function gearSchema() {
 		carried: new fields.BooleanField({ required: true, initial: true }),
 		// Damage saves the item has failed, as fire, acid and other harm make it save (p226, p335, p339).
 		failedSaves: countField(),
+		// Dice a Shoddy/Worthless Item event spent on it (p405): 2 error range a die on what's made with it; 4 is worthless.
+		shoddy: countField({ max: 4 }),
 		// What the item does, as data (module/rules/gear-rules.js), raised in rulesVersion whenever it changes.
 		rules: rulesField(),
 		rulesVersion: countField()
@@ -131,9 +134,20 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return defaultPickCategory(this.parent?.type, this.category);
 	}
 
-	/** Intact, broken or destroyed, from the Damage saves it has failed and its Size (p226). */
+	/** Intact, broken or destroyed, from the Damage saves it has failed and its Size (p226). A worthless item is as good as destroyed (p405). */
 	get condition() {
+		if (this.worthless) return "destroyed";
 		return this.failedSaves ? itemCondition(this.failedSaves, this.sizeCategory || "M") : "intact";
+	}
+
+	/** A Shoddy/Worthless Item event's 4 dice leave it worthless and unusable (p405). */
+	get worthless() {
+		return shoddyItem(this.shoddy ?? 0).worthless;
+	}
+
+	/** What a shoddy item adds to the error range of the attacks and checks made with it (p405). */
+	get shoddyError() {
+		return shoddyError(this.shoddy ?? 0);
 	}
 
 	/** The category this item's pick counts against (p213). */

@@ -52,6 +52,7 @@ import { DISPOSITION_ORDER } from "../module/rules/disposition.js";
 import {
 	ACCOMPLISHMENT, CROSSROADS_ORDER, EXPOSURE, GEAR_RESTRICTIONS, OBJECTIVE_TYPES, SCRIPTED, SECURITY_DEVICES
 } from "../module/rules/mission.js";
+import { EVENT_KEYS, FURY_KINDS, GC_EVENTS, HAZARD_KINDS, NATURES_FURY } from "../module/rules/events.js";
 import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/contacts.js";
 import { SUBPLOT_KINDS } from "../module/rules/subplots.js";
@@ -301,7 +302,16 @@ describe("localization", () => {
 		...under("mission.accomplishment", Object.keys(ACCOMPLISHMENT)),
 		...under("mission.parts", MISSION_PARTS),
 		...under("mission.warnings", MISSION_WARNINGS),
+		// Mission tools for the GC (M32): events, Nature's Fury and security devices.
+		...under("events.names", EVENT_KEYS),
+		...under("events.hints", EVENT_KEYS),
+		...under("events.triggerText", EVENT_KEYS.filter((key) => GC_EVENTS[key].triggers)),
+		...under("events.hazards", HAZARD_KINDS),
+		...under("events.controls", ["applyFury", "worsen", "expose", "placeDevice", "reveal"]),
+		...under("events.fury", FURY_KINDS.map((kind) => `${kind}.name`)),
+		...FURY_KINDS.flatMap((kind) => NATURES_FURY[kind].flatMap((entry) => under(`events.fury.${kind}.${entry.key}`, ["name", "text"]))),
 		...under("exposureFlags.status", ["charged", "half", "dismissed"]),
+		...under("mission.became", ["burned", "targeted"]),
 		// Organizations (M9).
 		...under("organization.tabs", OrganizationSheetTabs),
 		...under("organization.ratings", RATINGS),

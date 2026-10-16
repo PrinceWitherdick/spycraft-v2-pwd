@@ -3,7 +3,7 @@ import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
-import { activeCampaign } from "../actions/campaign.js";
+import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
@@ -23,6 +23,7 @@ import { membershipField } from "./organization.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
+import { reviewCaliber } from "../rules/events.js";
 
 const fields = foundry.data.fields;
 
@@ -288,6 +289,14 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.toolLimits = this.allegiance === "faction" ? (organizationById(this.organization.id)?.system.tools ?? null) : null;
 		// The periods feats' marks last (module/actions/feat-rules.js).
 		const now = epochs();
+		// Table 7.8's restrictions and a review's lower Caliber (p406, p439); burned, no mission gear at all (p442).
+		const { restrictions, review } = missionGearRules();
+		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
+		const key = standingKey(this.allegiance);
+		this.standing = standing(this[key], key);
+		// Burned or targeted alike: no mission gear or resources (p442).
+		this.burned = this.standing !== "good";
+		const shifted = missionCaliber() + activeCampaign().caliberShift;
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
@@ -341,10 +350,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				commonItems: this.gear.commonItems.size,
 				missionItems: this.gear.missionItems.size
 			},
-			// Big budget and shoe string budget move every pick's Caliber (p408, p410).
-			missionCaliber: Math.clamp(missionCaliber() + activeCampaign().caliberShift, Math.min(...CALIBERS), Math.max(...CALIBERS)),
+			// Big budget and shoe string budget move every pick's Caliber (p408, p410), and a review lowers it (p406).
+			missionCaliber: reviewCaliber(Math.clamp(shifted, Math.min(...CALIBERS), Math.max(...CALIBERS)), review.dice),
 			// Past Caliber V a pick brings an extra Caliber I item; below Caliber I it's lost (p408, p410).
-			pickCaliber: missionCaliber() + activeCampaign().caliberShift,
+			pickCaliber: reviewCaliber(shifted, review.dice),
+			restrictions,
+			burned: this.burned,
 			modularFeats: this.modularFeats,
 			purchasedFeats: this.purchasedFeats,
 			missionLevel: this.missionLevel,
@@ -379,9 +390,6 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
-		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
-		const key = standingKey(this.allegiance);
-		this.standing = standing(this[key], key);
 		this.#prepareDossier(ofType);
 	}
 
@@ -433,7 +441,9 @@ function inventoryEntry(item) {
 	const vehicleWeapon = (item.type === "weapon") && (system.category === "vehicle");
 	return {
 		id: item.id,
+		name: item.name,
 		type: item.type,
+		shoddy: system.shoddy ?? 0,
 		// Under historical, an item from after the season's year is a gadget 1 Caliber higher (p409).
 		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10)),
 		category: system.pickCategory,

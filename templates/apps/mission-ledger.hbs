@@ -77,6 +77,14 @@
 		</table>
 	</section>
 
+	{{#if review}}
+	<section class="spycraft-panel spycraft-ledger__review">
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.reviewTitle"}}</h2>
+		<p>{{review}}</p>
+		<button type="button" data-action="endReview"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.mission.endReview"}}</button>
+	</section>
+	{{/if}}
+
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.mission.complications"}}</h2>
 		<fieldset class="spycraft-ledger__exposure">
@@ -98,6 +106,15 @@
 			<label><input type="checkbox" name="gearRestrictions.{{index}}.ignored" {{checked ignored}}> {{localize "spycraft.mission.ignored"}}</label>
 			<span>{{xp}}</span>
 			<a class="spycraft-icon" data-action="deleteRow" data-list="gearRestrictions" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{#each picks}}
+			<select name="gearRestrictions.{{../index}}.categories.{{@index}}" aria-label="{{localize 'spycraft.mission.gcPick'}}" data-tooltip="{{localize 'spycraft.mission.gcPickHint'}}">{{selectOptions @root.categoryOptions selected=this valueAttr="value" labelAttr="label"}}</select>
+			{{/each}}
+			{{#if options}}
+			<p class="spycraft-ledger__options" data-restriction="{{index}}">
+				<input type="text" name="gearRestrictions.{{index}}.options" value="{{options.text}}" placeholder="{{localize 'spycraft.mission.optionsPlaceholder'}}" data-tooltip="{{localize 'spycraft.mission.optionsHint'}}">
+				<span class="spycraft-muted">{{localize "spycraft.mission.optionsCount" count=options.count}}</span>
+			</p>
+			{{/if}}
 		</div>
 		{{/each}}
 

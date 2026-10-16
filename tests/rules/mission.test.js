@@ -11,12 +11,14 @@ import {
 	exposureInPlay,
 	exposurePenalty,
 	failedObjectiveInfraction,
+	gearRestrictionEffects,
 	liquidationTarget,
 	missionXp,
 	scriptedXp,
 	securityDevice,
 	standing,
 	standingReward,
+	standingWorsened,
 	subplotCounts
 } from "../../module/rules/mission.js";
 
@@ -198,6 +200,16 @@ describe("Reputation and Net Worth", () => {
 		expect(liquidationTarget(3)).toBe(7);
 	});
 
+	it("tells when a standing falls (p442)", () => {
+		expect(standingWorsened("good", "burned")).toBe(true);
+		expect(standingWorsened("good", "targeted")).toBe(true);
+		expect(standingWorsened("burned", "targeted")).toBe(true);
+		expect(standingWorsened("burned", "burned")).toBe(false);
+		expect(standingWorsened("targeted", "burned")).toBe(false);
+		expect(standingWorsened("burned", "good")).toBe(false);
+		expect(standingWorsened(undefined, "burned")).toBe(false);
+	});
+
 	it("prices exposure (Table 7.7)", () => {
 		expect(exposurePenalty("noise", "recordedLocalNews")).toEqual({ reputation: 4, netWorth: 200000 });
 		expect(exposurePenalty("honorCode", "harm", { honorExposure: 0.5 })).toEqual({ reputation: 3, netWorth: 150000 });
@@ -210,6 +222,16 @@ describe("Reputation and Net Worth", () => {
 				expect(netWorth, `${group}.${key}`).toBe(reputation * 50000);
 			}
 		}
+	});
+});
+
+describe("gear restrictions (Table 7.8, p439)", () => {
+	it("adds up the picks taken, the GC's by category, and the weapons allowed", () => {
+		expect(gearRestrictionEffects([
+			{ key: "twoPicksPlayer" }, { key: "twoPicksGc", categories: ["W"] }, { key: "weapons", options: ["Service Pistol ", "knife", "Knife"] }
+		])).toEqual({ picks: 3, categories: { W: 1 }, weapons: ["service pistol", "knife"], gadgets: null });
+		expect(gearRestrictionEffects([])).toEqual({ picks: 0, categories: {}, weapons: null, gadgets: null });
+		expect(gearRestrictionEffects([{ key: "gadgets", options: Array.from({ length: 14 }, (_, index) => `m${index}`) }]).gadgets).toHaveLength(12);
 	});
 });
 

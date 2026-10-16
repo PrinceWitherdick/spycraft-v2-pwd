@@ -7,6 +7,7 @@
  */
 
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
+import { WORTHLESS } from "./events.js";
 import { toolLimit } from "./organizations.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
 
@@ -113,20 +114,30 @@ export function bigBudgetPicks(all, high) {
  * @param {Record<string, number>} [input.reserve]   Reserve picks held, per category.
  * @param {string} [input.teamPick]                  The category given to the team pick, if any.
  * @param {Record<string, number>} [input.trades]    Picks traded for upgrades, per category.
+ * @param {{picks?: number, categories?: Record<string, number>}} [input.restricted] Picks a Table 7.8 gear
+ *   restriction takes (p439): `picks` from whichever categories the player likes, as a Charisma penalty does,
+ *   and `categories` from the ones the GC names. A GC's pick from a category the agent has none in comes off
+ *   the total instead.
  * @returns {{
  *   categories: PickCategory[],
  *   charisma: {bonus: number, used: number, penalty: number, categories: readonly string[]},
+ *   restricted: {picks: number, categories: Record<string, number>, taken: number},
  *   total: {allowed: number, spent: number},
  *   over: boolean
  * }}
  */
-export function missionPicks({ classPicks, chaMod, allegiance, used = {}, reserve = {}, teamPick = "", trades = {} }) {
+export function missionPicks({ classPicks, chaMod, allegiance, used = {}, reserve = {}, teamPick = "", trades = {}, restricted = {} }) {
 	const allowed = CHARISMA_PICK_CATEGORIES[allegiance] ?? CHARISMA_PICK_CATEGORIES.faction;
 	const bonus = Math.max(0, chaMod);
-	const penalty = Math.max(0, -chaMod);
+	const gcPicks = restricted.categories ?? {};
+	// A GC's choice from a category with no picks to lose comes off the total, as the player's choice does.
+	const unplaced = CATEGORY_LETTERS.reduce((sum, key) => sum + Math.max(0, (gcPicks[key] ?? 0) - (classPicks[key] ?? 0)), 0);
+	const chosen = Math.max(0, Math.trunc(restricted.picks ?? 0));
+	const lost = chosen + unplaced;
+	const penalty = Math.max(0, -chaMod) + lost;
 	let charismaLeft = bonus;
 	const categories = CATEGORY_LETTERS.map((key) => {
-		const own = classPicks[key] ?? 0;
+		const own = Math.max(0, (classPicks[key] ?? 0) - (gcPicks[key] ?? 0));
 		const spent = (used[key] ?? 0) + (reserve[key] ?? 0) + (teamPick === key ? 1 : 0) + (trades[key] ?? 0);
 		const beyond = Math.max(0, spent - own);
 		const charisma = allowed.includes(key) ? Math.min(beyond, charismaLeft) : 0;
@@ -138,7 +149,9 @@ export function missionPicks({ classPicks, chaMod, allegiance, used = {}, reserv
 	const total = { allowed: Math.max(0, classTotal + bonus - penalty), spent };
 	return {
 		categories,
-		charisma: { bonus, used: bonus - charismaLeft, penalty, categories: allowed },
+		charisma: { bonus, used: bonus - charismaLeft, penalty: Math.max(0, -chaMod), categories: allowed },
+		// `taken` counts each restricted pick once, wherever it comes off.
+		restricted: { picks: lost, categories: gcPicks, taken: chosen + CATEGORY_LETTERS.reduce((sum, key) => sum + Math.max(0, gcPicks[key] ?? 0), 0) },
 		total,
 		over: spent > total.allowed || categories.some((category) => category.over > 0)
 	};
@@ -373,6 +386,23 @@ export function checkGearEffect({ row, kits, choice = "auto" }) {
 		grade = owned.length ? Math.max(...owned) : (names.some((name) => /\bkit$/.test(name)) ? 0 : 1);
 	}
 	return { ...gearTagEffect({ tags, grade }), name: gear.join(" or ") };
+}
+
+/**
+ * The owned kit a check is made with: the best of the kinds its row names
+ * (p215), for what a shoddy kit adds to its error range (p405).
+ * @param {object|null} row                     The check's Table 2.9 row.
+ * @param {Record<string, number>} kits         The best grade of each kit owned (deriveLoadout's).
+ * @param {Record<string, string>} kitItems     Which item is that best kit (deriveLoadout's).
+ * @returns {string|null} The item's id.
+ */
+export function kitFor(row, kits, kitItems) {
+	const names = [row?.gearBonus ?? row?.gear ?? []].flat().map((name) => String(name).toLowerCase());
+	let best = null;
+	for (const [kit, grade] of Object.entries(kits ?? {})) {
+		if (names.includes(kit.toLowerCase()) && (best === null || grade > kits[best])) best = kit;
+	}
+	return best === null ? null : kitItems?.[best] ?? null;
 }
 
 /** Request checks reach only Calibers I–IV, and never above the mission's (p221). */
@@ -686,7 +716,9 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
 /**
  * @typedef {object} OwnedGear   One item an agent owns, as deriveLoadout reads it.
  * @property {string} id
+ * @property {string} [name]     As the GC's restricted weapon and gadget lists compare it (p439).
  * @property {string} type       The item type: weapon, armor, gear, kit, mechanism, upgrade, ammunition or vehicle.
+ * @property {number} [shoddy]   Dice a Shoddy/Worthless Item event spent on it (p405); 4 makes it worthless.
  * @property {number} caliber
  * @property {string} category   The category its pick counts against, or "".
  * @property {string} source     One of PICK_SOURCES, or "".
@@ -737,6 +769,13 @@ export const isPickable = ({ type, system }) => PICKED_TYPES.includes(type) && s
 	&& !(type === "weapon" && system.category === "vehicle");
 
 /**
+ * A name as the GC's restricted weapon and gadget lists compare it (p439): case and spacing don't matter.
+ * @param {string} name
+ * @returns {string}
+ */
+export const restrictedName = (name) => String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
  * Upgrades, ammunition and vehicle weapons cost upgrades rather than picks
  * (p214, p301, p322).
  * @param {OwnedGear} item
@@ -778,10 +817,13 @@ const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolea
  *   Caliber in each category (p221, p396).
  * @param {number} [input.pickCaliber] The mission's Caliber after big budget or shoe string, not held to I–V:
  *   past V each pick brings a Caliber I item too, below I the picks are lost (p408, p410).
+ * @param {object} [input.restrictions] The mission's Table 7.8 gear restrictions (p439), from
+ *   module/rules/mission.js gearRestrictionEffects: picks taken and the only weapons and Mechanisms allowed.
+ * @param {boolean} [input.burned=false] Burned or targeted for liquidation: no mission gear or resources (p442).
  */
 export function deriveLoadout({
 	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
-	toolLimits = null, pickCaliber = missionCaliber
+	toolLimits = null, pickCaliber = missionCaliber, restrictions = null, burned = false
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -797,9 +839,13 @@ export function deriveLoadout({
 		// Big budget past Caliber V: each pick also brings a Caliber I item of its kind (p408).
 		if (pickCaliber > MAX_PICK_CALIBER) used[key] = bigBudgetPicks(used[key], picksUsed(picked.filter((item) => item.category === key && item.caliber > 1)));
 	}
-	// Shoe string below Caliber I: the picks are lost (p410).
-	const picksLost = pickCaliber < 1;
-	if (picksLost) warning("spycraft.warnings.picksLost");
+	// Shoe string below Caliber I: the picks are lost (p410). A burned agent has no mission gear at all (p442).
+	const picksLost = pickCaliber < 1 || burned;
+	if (pickCaliber < 1) warning("spycraft.warnings.picksLost");
+	if (burned) {
+		const held = inventory.filter((item) => MISSION_SOURCES.includes(item.source)).length;
+		warning("spycraft.warnings.burned", { count: held });
+	}
 	const picks = missionPicks({
 		classPicks: picksLost ? {} : classPicks,
 		chaMod: picksLost ? Math.min(0, chaMod) : chaMod,
@@ -807,9 +853,16 @@ export function deriveLoadout({
 		used,
 		reserve: stored.reserve.picks,
 		teamPick: stored.teamPick,
-		trades: stored.upgradeTrades
+		trades: stored.upgradeTrades,
+		restricted: picksLost ? {} : { picks: restrictions?.picks ?? 0, categories: restrictions?.categories ?? {} }
 	});
 	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
+	if (picks.restricted.taken) warning("spycraft.warnings.picksRestricted", { count: picks.restricted.taken });
+	// Only the weapons or Mechanisms the GC allowed may be taken on the mission, however they came (p439).
+	const outside = (type, names) => (names ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.type === type
+		&& !names.includes(restrictedName(item.name))).map((item) => item.id) : []);
+	const restricted = [...outside("weapon", restrictions?.weapons ?? null), ...outside("mechanism", restrictions?.gadgets ?? null)];
+	if (restricted.length) warning("spycraft.warnings.restrictedOptions", { count: restricted.length });
 	// Split picks come only from the tables that list them, and trading down only where there are upgrades (p214, p228).
 	const wrongMode = picked.filter((item) => (item.mode === "split" && !SPLIT_PICK_CATEGORIES.includes(item.category))
 		|| (item.mode === "down" && !UPGRADE_CATEGORIES.includes(item.category))).length;
@@ -938,10 +991,17 @@ export function deriveLoadout({
 	const protection = wornProtection(worn.map((item) => upgradedPiece(piece(item), installed(item).map(piece))), load);
 	if (load !== "light") warning("spycraft.warnings.encumbered", { load });
 
-	// The best kit of each kind (p215).
+	// The best kit of each kind (p215), and which item it is, for a shoddy kit's error range (p405). A worthless one
+	// is no kit at all.
 	const kits = {};
+	const kitItems = {};
 	for (const item of inventory) {
-		if (item.type === "kit" && item.kit) kits[item.kit] = Math.max(kits[item.kit] ?? 0, item.grade ?? 1);
+		if (item.type !== "kit" || !item.kit || (item.shoddy ?? 0) >= WORTHLESS) continue;
+		const grade = item.grade ?? 1;
+		if (grade > (kits[item.kit] ?? 0) || (grade === kits[item.kit] && (item.shoddy ?? 0) < (byId.get(kitItems[item.kit])?.shoddy ?? 0))) {
+			kits[item.kit] = grade;
+			kitItems[item.kit] = item.id;
+		}
 	}
 
 	// Gadget housings and the Mechanisms in them, against Table 4.66 (p280): owned items by id, and
@@ -967,6 +1027,7 @@ export function deriveLoadout({
 		teamCaliber,
 		picks,
 		tooHigh,
+		restricted,
 		possessions: fitted,
 		vehicles,
 		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
@@ -976,6 +1037,7 @@ export function deriveLoadout({
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },
 		protection,
 		kits,
+		kitItems,
 		housings,
 		warnings
 	};

@@ -1,4 +1,4 @@
-import { postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualities.js";
 import {
@@ -14,6 +14,7 @@ import {
 	standing,
 	standingKey,
 	standingReward,
+	standingWorsened,
 	subplotCounts
 } from "../rules/mission.js";
 import { FULL_SPECIAL_XP } from "../rules/npc.js";
@@ -30,9 +31,13 @@ import { subplotPayoutUpdates } from "./dossier.js";
  * them out and files the mission in the log.
  */
 
+/** Flag on the note that an agent is burned, with the button that takes their mission gear back (p442). */
+const BURNED_FLAG = "burned";
+
 /**
- * Save the ledger. GM only. A critical objective newly failed is flagged as
- * exposure for each agent (Table 7.7).
+ * Save the ledger. GM only. An objective newly met or failed moves a review
+ * on (p406), and a critical one failed is flagged as exposure for each agent
+ * (Table 7.7).
  * @param {import("../rules/mission.js").Ledger} ledger
  */
 export async function saveMission(ledger) {
@@ -40,13 +45,91 @@ export async function saveMission(ledger) {
 	const before = new Map(currentMission().objectives.map((objective) => [objective.id, objective]));
 	const next = normalizeMission(ledger);
 	await setSetting(SETTINGS.mission, next);
+	const { reviewObjective } = await import("./events.js");
 	const { flagInfraction } = await import("./exposure-flags.js");
 	for (const objective of next.objectives) {
 		const was = before.get(objective.id);
-		if (!was || !objective.failed || was.failed || !objective.critical) continue;
-		const why = t("spycraft.exposureFlags.failedObjective", { objective: objective.label || t(`spycraft.mission.objectiveTypes.${objective.type}`) });
-		for (const actor of playerAgents()) await flagInfraction(actor, "critical", failedObjectiveInfraction(objective.grade), why);
+		if (!was) continue;
+		if (objective.done && !was.done) await reviewObjective("met");
+		if (objective.failed && !was.failed) {
+			await reviewObjective("failed");
+			if (!objective.critical) continue;
+			const why = t("spycraft.exposureFlags.failedObjective", { objective: objective.label || t(`spycraft.mission.objectiveTypes.${objective.type}`) });
+			for (const actor of playerAgents()) await flagInfraction(actor, "critical", failedObjectiveInfraction(objective.grade), why);
+		}
 	}
+}
+
+/**
+ * The update option holding each agent's standing before an update, by actor id: one
+ * updateDocuments call shares its options among all the agents it changes.
+ */
+const STANDING_BEFORE = "spycraftStandingBefore";
+
+/**
+ * Tell the GC an agent has fallen to burned or targeted for liquidation (p442),
+ * with a button to take their mission gear back, which they lose access to.
+ * @param {Actor} actor
+ */
+async function noteStanding(actor) {
+	const now = actor.system.standing;
+	await postCard(actor, await renderCard("dice-note", { text: t(`spycraft.mission.became.${now}`, { name: actor.name }) }), {
+		mode: "gm", flags: { [BURNED_FLAG]: { actor: actor.uuid } }
+	});
+}
+
+/**
+ * Remember an agent's standing before an update, to tell afterward whether it fell.
+ * @param {Actor} actor
+ * @param {object} _changes
+ * @param {object} options
+ */
+function standingBeforeUpdate(actor, _changes, options) {
+	if (actor.type === "agent") options[STANDING_BEFORE] = { ...options[STANDING_BEFORE], [actor.id]: actor.system.standing };
+}
+
+/**
+ * After an update, on the client that made it only: an agent whose Reputation
+ * or Net Worth fell far enough to burn them or target them for liquidation
+ * gets the GC's note, whatever lowered it (p442).
+ * @param {Actor} actor
+ * @param {object} _changes
+ * @param {object} options
+ * @param {string} userId
+ */
+async function standingAfterUpdate(actor, _changes, options, userId) {
+	if (actor.type !== "agent" || userId !== game.user.id) return;
+	if (!standingWorsened(options[STANDING_BEFORE]?.[actor.id], actor.system.standing)) return;
+	try {
+		await noteStanding(actor);
+	} catch (error) {
+		console.error(error);
+	}
+}
+
+/**
+ * Add the burned note's button for the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateBurned(message, html) {
+	const state = flagState(message, BURNED_FLAG);
+	if (!state || !game.user.isGM) return;
+	appendControls(html, [{ action: "return", icon: "fa-solid fa-box-archive", label: t("spycraft.mission.returnGear") }], "burnedAction", async () => {
+		const actor = fromUuidSync(state.actor);
+		if (!actor) return null;
+		const { returnMissionGear } = await import("./gear.js");
+		const count = await returnMissionGear(actor);
+		ui.notifications.info(t("spycraft.mission.gearReturned", { name: actor.name, count }));
+		return count;
+	});
+}
+
+/** Called during init. */
+export function registerMission() {
+	Hooks.on("renderChatMessageHTML", activateBurned);
+	Hooks.on("preUpdateActor", standingBeforeUpdate);
+	Hooks.on("updateActor", standingAfterUpdate);
 }
 
 /**
@@ -226,6 +309,7 @@ export async function awardMission() {
 	});
 	if (!confirmed) return false;
 
+	// An agent this burns or targets gets the GC's note from the update (standingAfterUpdate).
 	await Actor.implementation.updateDocuments(totals.agents.map(({ actor, xp, reward }) => {
 		const after = actor.system[reward.key] + reward.total;
 		const targeted = standing(after, reward.key) === "targeted";
@@ -266,7 +350,10 @@ export async function awardMission() {
 		base: totals.distributed.earned,
 		caliber: totals.caliber,
 		threatLevel: totals.threat.value,
-		agents: totals.agents.map(({ actor, xp, reward }) => ({ id: actor.id, name: actor.name, xp: xp.total, [reward.key]: reward.total }))
+		// What exposure cost each agent and how their Accomplishment check went, which the next mission's events read (p404–406).
+		agents: totals.agents.map(({ actor, own, xp, reward }) => ({
+			id: actor.id, name: actor.name, xp: xp.total, [reward.key]: reward.total, exposure: own.exposure ?? [], accomplishment: own.accomplishment ?? "none"
+		}))
 	}]);
 	// The GC keeps the way XP is handed out from one mission to the next (p442).
 	await saveMission({ ...emptyMission(), distribution: ledger.distribution });
@@ -324,6 +411,7 @@ export async function chargeExposure(actor, group, key, preventing = false) {
 	if (!penalty) return;
 	const field = standingKey(actor.system.allegiance);
 	const loss = penalty[field];
+	// An agent this burns or targets gets the GC's note from the update (standingAfterUpdate).
 	await actor.update({ [`system.${field}`]: actor.system[field] - loss });
 	await changeMission((ledger) => {
 		const own = ledger.agents[actor.id] ?? {};

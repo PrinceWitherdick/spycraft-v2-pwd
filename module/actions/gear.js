@@ -51,6 +51,18 @@ function controls(actor) {
 }
 
 /**
+ * Whether an agent may draw on mission gear and resources, warning if not: a
+ * burned agent, or one targeted for liquidation, has no access to them (p442).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function hasMissionAccess(actor) {
+	if (!actor.system.burned) return true;
+	warn("spycraft.mission.burnedNoGear", { name: actor.name });
+	return false;
+}
+
+/**
  * Roll a delivery time from Table 4.5 and apply any divisor (p221–222). An
  * organization's Site halves it again (p396).
  * @param {string} location A key of DELIVERY_TIMES.
@@ -75,7 +87,7 @@ async function rollDelivery(location, kind, site = false) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function requestCheck(actor) {
-	if (!controls(actor)) return null;
+	if (!controls(actor) || !hasMissionAccess(actor)) return null;
 	const system = actor.system;
 	const reserve = system.gear.reserve;
 	const missionCaliber = getSetting(SETTINGS.missionCaliber);
@@ -165,7 +177,7 @@ export async function requestCheck(actor) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function gearCheck(actor) {
-	if (!controls(actor)) return null;
+	if (!controls(actor) || !hasMissionAccess(actor)) return null;
 	const reserve = actor.system.gear.reserve;
 	if (reserve.items + reserve.bonusItems <= 0) {
 		warn("spycraft.gearCheck.noItems");
@@ -230,6 +242,23 @@ function missionGearOf(actor) {
 	return { ids: [...ids], detach };
 }
 
+/**
+ * Take an agent's mission gear back (p224), as the end of a mission does, or
+ * when the agent is burned and loses all access to it (p442). Their Possessions
+ * stay, and weapons kept start loaded. GM only.
+ * @param {Actor} actor
+ * @returns {Promise<number>} Items removed.
+ */
+export async function returnMissionGear(actor) {
+	if (!game.user.isGM || actor?.type !== "agent") return 0;
+	const { ids, detach } = missionGearOf(actor);
+	if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+	const updates = new Map();
+	for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
+	if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
+	return ids.length;
+}
+
 /** The Intel Phase leftovers an agent records, reset to their defaults at the end of a mission. */
 const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems"];
 
@@ -254,13 +283,8 @@ export async function endMission() {
 		content: `<p>${t("spycraft.dice.endMissionConfirm", { count })}</p>`
 	});
 	if (!confirmed) return null;
-	await Promise.all(gear.map(async ({ actor, ids, detach }) => {
-		if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
-		// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
-		const updates = new Map();
-		for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
-		if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
-	}));
+	// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
+	await Promise.all(gear.map(({ actor }) => returnMissionGear(actor)));
 	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
 	const healed = healedAttributes();
 	const cleared = { ...clearedGear(), ...healed };
@@ -307,7 +331,14 @@ async function rollLiquidations() {
 	for (const actor of playerAgents().filter((agent) => agent.system.standing === "targeted")) {
 		const target = liquidationTarget(actor.system.liquidationMissions);
 		const roll = await new Roll("1d20").evaluate();
-		const key = roll.total <= target ? "spycraft.mission.markedForDeath" : "spycraft.mission.notMarked";
-		await postNote(actor, t(key, { name: actor.name, roll: roll.total, target }), { rolls: [roll], mode: "gm" });
+		const marked = roll.total <= target;
+		const text = t(marked ? "spycraft.mission.markedForDeath" : "spycraft.mission.notMarked", { name: actor.name, roll: roll.total, target });
+		// The event comes free, prompted by the rule, with their own Faction or network the aggressors (p399, p442).
+		if (marked) {
+			const { postMarkedPrompt } = await import("./events.js");
+			await postMarkedPrompt(actor, text, roll);
+		} else {
+			await postNote(actor, text, { rolls: [roll], mode: "gm" });
+		}
 	}
 }
