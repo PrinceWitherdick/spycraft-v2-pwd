@@ -537,6 +537,22 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	margin-right: -0.75rem;
 	padding: 0.75rem 3px 0 0;
 	scrollbar-gutter: stable;
+	/* The thumb shows only while the tab scrolls, then fades (AgentSheet#onTabScroll). */
+	--spycraft-scroll-thumb: transparent;
+	scrollbar-color: var(--spycraft-scroll-thumb) var(--color-scrollbar-track);
+	transition: --spycraft-scroll-thumb 0.6s ease-out;
+}
+
+.spycraft-agent .spycraft-tab.active.spycraft-scrolling {
+	--spycraft-scroll-thumb: var(--color-scrollbar);
+	transition-duration: 0.1s;
+}
+
+/* Registered so the thumb's color can be eased in and out. */
+@property --spycraft-scroll-thumb {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: transparent;
 }
 
 /* The header is the Front's top lines there, and scrolls with the page, so there's nothing to blur beneath it. */

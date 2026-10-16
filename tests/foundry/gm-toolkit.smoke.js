@@ -126,12 +126,15 @@ describe("gm-toolkit", () => {
 
 	it("Create Actor doesn't offer a second toolkit", async () => {
 		let types = null;
+		let classes = null;
 		answerDialog((_dialog, element) => {
 			types = [...element.querySelectorAll("select[name=type] option")].map((option) => option.value);
+			classes = [...element.classList];
 		});
 		await Actor.implementation.createDialog();
 		expect(types, "the types offered").toContain("agent");
 		expect(types, "the types offered").not.toContain(GM_TOOLKIT_TYPE);
+		for (const name of ["dialog", "spycraft", "spycraft-dialog"]) expect(classes, "the window's classes").toContain(name);
 	});
 
 	it("its main page awards each agent's Crossroads Title", async () => {

@@ -168,6 +168,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** Whether the header's edit switch is on, which shows the point buy and the skill-point spending. */
 	#editMode = false;
 
+	/** The timer that hides a tab's scrollbar once it stops scrolling. */
+	#scrollFade = null;
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
@@ -1010,6 +1013,25 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		for (const type of ["pointerdown", "dblclick", "change"]) toggle.addEventListener(type, (event) => event.stopPropagation());
 		this.window.title.before(toggle);
 		return frame;
+	}
+
+	/** @override */
+	async _onFirstRender(context, options) {
+		await super._onFirstRender(context, options);
+		// Scroll events don't bubble, so one capturing listener hears every tab, whichever is drawn.
+		this.element.addEventListener("scroll", (event) => this.#onTabScroll(event), { capture: true, passive: true });
+	}
+
+	/**
+	 * Show a tab's scrollbar while it scrolls, and let it fade a moment after it stops.
+	 * @param {Event} event
+	 */
+	#onTabScroll(event) {
+		const tab = event.target;
+		if (!tab.classList?.contains("spycraft-tab")) return;
+		tab.classList.add("spycraft-scrolling");
+		clearTimeout(this.#scrollFade);
+		this.#scrollFade = setTimeout(() => tab.classList.remove("spycraft-scrolling"), 800);
 	}
 
 	/** @override */

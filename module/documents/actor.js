@@ -29,10 +29,15 @@ export class SpycraftActor extends foundry.documents.Actor {
 		return Boolean(added);
 	}
 
-	/** @override */
-	static async createDialog(data = {}, createOptions = {}, { types, ...options } = {}) {
+	/**
+	 * Core's Create Actor form, in the system's dialog look. DialogV2 adds `classes` to its own,
+	 * so the window keeps "dialog".
+	 * @override
+	 */
+	static async createDialog(data = {}, createOptions = {}, { types, classes = [], ...options } = {}) {
 		if (!offersGmToolkit()) types = (types ?? this.TYPES).filter((type) => type !== GM_TOOLKIT_TYPE);
-		return super.createDialog(data, createOptions, { types, ...options });
+		classes = ["spycraft", "spycraft-dialog", ...classes];
+		return super.createDialog(data, createOptions, { types, classes, ...options });
 	}
 
 	/** @override */
