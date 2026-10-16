@@ -123,24 +123,34 @@ export function harmOf(harm = {}) {
 }
 
 /**
+ * Hours of fuel as a card or sheet shows them: to the hundredth, since minutes burned leave fractions.
+ * @param {number} hours
+ * @returns {number}
+ */
+export const fuelShown = (hours) => Math.round(hours * 100) / 100;
+
+/**
  * @typedef {object} VehicleState  A vehicle's numbers after its harm.
  * @property {number|null} acceleration
  * @property {number|null} turning
  * @property {number|null} cruise
  * @property {number|null} top
- * @property {number|null} fuelHours Hours of fuel left; null when the vehicle lists none.
+ * @property {number|null} fuelHours Hours of fuel left, in part once rounds have burned minutes of it; null when
+ *   the vehicle lists none.
  * @property {number} liftError
  * @property {boolean} immobilized Harm took Acceleration or Turning to 0: it can't move until repaired.
  * @property {boolean} rotorsShattered
  */
 
 /**
- * A vehicle's numbers once its harm is taken off the printed ones (p292–293).
+ * A vehicle's numbers once its harm is taken off the printed ones (p292–293), and the fuel it has burned: a minute
+ * each combat or chase round (p227, p367).
  * @param {{acceleration: number|null, turning: number|null, cruise: number|null, top: number|null, range?: string}} printed
  * @param {Partial<VehicleHarm>} [harm]
+ * @param {number} [burned=0] Minutes of fuel used.
  * @returns {VehicleState}
  */
-export function harmedVehicle(printed, harm) {
+export function harmedVehicle(printed, harm, burned = 0) {
 	const lost = harmOf(harm);
 	const less = (value, by) => (value === null || value === undefined ? null : Math.max(0, value - by));
 	const mph = (value) => {
@@ -157,7 +167,7 @@ export function harmedVehicle(printed, harm) {
 		turning,
 		cruise: mph(printed.cruise),
 		top: mph(printed.top),
-		fuelHours: range === null ? null : Math.max(0, range - lost.fuel),
+		fuelHours: range === null ? null : Math.max(0, range * 60 - lost.fuel * 60 - Math.max(0, burned || 0)) / 60,
 		liftError: lost.lift,
 		immobilized: (lost.acceleration > 0 && acceleration === 0) || (lost.turning > 0 && turning === 0),
 		rotorsShattered: lost.rotors
@@ -251,7 +261,7 @@ export function vehicleExplosion(fuel, size, hours) {
 	if (!column) return null;
 	const table = VEHICLE_EXPLOSIONS[column];
 	const [formula, blast] = table.sizes[size] ?? table.sizes.S;
-	return { formula, multiplier: Math.max(1, hours ?? 0), blast, ap: table.ap, column };
+	return { formula, multiplier: Math.max(1, Math.floor(hours ?? 0)), blast, ap: table.ap, column };
 }
 
 /**
@@ -348,10 +358,11 @@ export async function planVehicleDamage({
 			lines.push(message("spycraft.vehicleDamage.flooded"));
 			break;
 		case "fuel": {
-			const lost = Math.min(times, vehicle.fuelHours ?? 0);
+			// An hour a failed save; a part-hour left after rounds of burning goes as a whole one.
+			const lost = Math.min(times, Math.ceil(vehicle.fuelHours ?? 0));
 			next.fuel += lost;
 			const left = Math.max(0, (vehicle.fuelHours ?? 0) - lost);
-			lines.push(message("spycraft.vehicleDamage.fuel", { amount: lost, left }));
+			lines.push(message("spycraft.vehicleDamage.fuel", { amount: lost, left: fuelShown(left) }));
 			if (onFire) {
 				explosion = vehicleExplosion(fuel, size, left);
 				lines.push(message(explosion ? "spycraft.vehicleDamage.explodes" : "spycraft.vehicleDamage.noExplosion"));

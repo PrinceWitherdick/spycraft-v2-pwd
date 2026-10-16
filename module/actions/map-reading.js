@@ -3,6 +3,7 @@ import { blastMovement } from "../rules/areas.js";
 import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
+import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
@@ -175,6 +176,20 @@ function regionFlagAt(scene, point, key) {
  */
 export function terrainAtPoint(scene, point) {
 	return regionFlagAt(scene, point, "terrain") || (scene?.getFlag(SYSTEM_ID, "terrain") ?? "");
+}
+
+/**
+ * What Table 4.76 reads where a vehicle is (p294–295): the terrain, the ground's terrain modifier (the first Region
+ * there that names one, else the scene's) and the scene's weather.
+ * @param {Scene|null} scene
+ * @param {{x: number, y: number}|null} point Null for the scene as a whole.
+ * @returns {{terrain: string, ground: string, weather: Record<string, string>}}
+ */
+export function vehicleHazardsAt(scene, point) {
+	const terrain = point ? terrainAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "terrain") ?? "";
+	const ground = (point ? regionFlagAt(scene, point, "vehicleGround") : "") || (scene?.getFlag(SYSTEM_ID, "vehicleGround") ?? "");
+	const weather = Object.fromEntries(WEATHER_GROUPS.map((group) => [group, scene?.getFlag(SYSTEM_ID, `weather.${group}`) ?? ""]).filter(([, level]) => level));
+	return { terrain, ground: ground in HAZARD_GROUND ? ground : "", weather };
 }
 
 /**
@@ -389,20 +404,22 @@ function onPreUpdateWall(wall, changes, _options, userId) {
  * @param {Scene|RegionDocument} target The scene or Region being configured.
  * @param {HTMLElement} html
  * @param {object} field
- * @param {string} field.key     The flag; its select is marked spycraft-<key>-field.
+ * @param {string} field.key     The flag, perhaps nested; its select is marked spycraft-<key>-field.
  * @param {string[]} field.keys  Its choices; "" for none comes first.
  * @param {(key: string) => string} field.label The label of each choice.
  * @param {string} [field.hint]  The hint's localization key, spycraft.mapReading.<key>Hint by default.
  */
 function addFlagSelect(target, html, { key, keys, label, hint = `spycraft.mapReading.${key}Hint` }) {
-	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.spycraft-${key}-field`)) return;
+	// A nested flag ("weather.fog") is marked spycraft-weather-fog-field.
+	const marker = `spycraft-${key.replaceAll(".", "-")}-field`;
+	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.${marker}`)) return;
 	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
 	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
 	if (!anchor) return;
 	const current = target.getFlag(SYSTEM_ID, key) ?? "";
 	const options = ["", ...keys].map((choice) => `<option value="${choice}"${choice === current ? " selected" : ""}>${choice ? label(choice) : "—"}</option>`).join("");
 	const group = document.createElement("div");
-	group.className = `form-group spycraft-${key}-field`;
+	group.className = `form-group ${marker}`;
 	group.innerHTML = `<label>${t(`spycraft.mapReading.${key}`)}</label><div class="form-fields"><select name="flags.${SYSTEM_ID}.${key}">${options}</select></div>`
 		+ `<p class="hint">${t(hint)}</p>`;
 	anchor.after(group);
@@ -436,6 +453,29 @@ const addSceneSurfaceField = (scene, html) => addFlagSelect(scene, html, {
 	key: "surface", keys: Object.keys(SURFACES), label: (key) => t(`spycraft.mapReading.surfaces.${key}`), hint: "spycraft.mapReading.sceneSurfaceHint"
 });
 
+/**
+ * A terrain modifier select for vehicles (Table 4.76, p295), on a Region's or scene's sheet.
+ * @param {Scene|RegionDocument} target
+ * @param {HTMLElement} html
+ */
+const addVehicleGroundField = (target, html) => addFlagSelect(target, html, {
+	key: "vehicleGround", keys: Object.keys(HAZARD_GROUND), label: (key) => t(`spycraft.vehicleHazards.ground.${key}`)
+});
+
+/**
+ * The scene's weather for vehicles, one select for each kind (Table 4.76, p295).
+ * @param {Scene} scene
+ * @param {HTMLElement} html
+ */
+function addWeatherFields(scene, html) {
+	for (const group of WEATHER_GROUPS) {
+		addFlagSelect(scene, html, {
+			key: `weather.${group}`, keys: Object.keys(HAZARD_WEATHER[group].levels),
+			label: (level) => t(`spycraft.vehicleHazards.weather.${group}.${level}`), hint: "spycraft.vehicleHazards.weatherHint"
+		});
+	}
+}
+
 /** Called during init. */
 export function registerMapReading() {
 	for (const feature of MAP_FEATURES) {
@@ -453,9 +493,12 @@ export function registerMapReading() {
 	Hooks.on("renderRegionConfig", (app, html) => {
 		addTerrainField(app.document, html);
 		addSurfaceField(app.document, html);
+		addVehicleGroundField(app.document, html);
 	});
 	Hooks.on("renderSceneConfig", (app, html) => {
 		addTerrainField(app.document, html);
 		addSceneSurfaceField(app.document, html);
+		addVehicleGroundField(app.document, html);
+		addWeatherFields(app.document, html);
 	});
 }

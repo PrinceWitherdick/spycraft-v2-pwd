@@ -19,7 +19,8 @@ import { IMPRECISE_EFFECTS, scopedPenalty } from "../rules/gear-rules.js";
 import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, tracksAmmo } from "./ammo.js";
 import {
-	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, inReach, installedModifiers, sightedRange,
+	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
+	installedModifiers, sightedRange,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
@@ -88,6 +89,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 	// Read before a feat adds qualities, as rollAttack reads it.
 	const guidance = weapon ? selfGuidance(qualityList) : null;
 	if (tooSmallToGuide(guidance, target.actor)) flags.push("tooSmall");
+	if (guidedBlind(guidance, target.actor)) flags.push("guidanceBlind");
 	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
 	const feet = situation.distance ?? 0;
 	// A melee or unarmed attack must reach the target; Large and bigger tokens are measured edge to edge (p329).
@@ -146,7 +148,9 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 		...base,
 		bonus: assembled.bonus,
 		modifiers: assembled.modifiers,
-		defense: defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules }),
+		// A self-guided weapon meets a vehicle's signature Defense (Table 4.75, p302).
+		defense: (guidance ? guidedSignature(guidance, target.actor, situation.chase?.room) : null)
+			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules }),
 		cover: coverDefense(situation.coverStep, { coverStep: effects.coverStep ?? 0 }),
 		range: ranged && increment ? range : null,
 		flags
@@ -168,6 +172,7 @@ export function estimateTargets(actor, from, targets) {
 	const roller = rollerContext(actor);
 	const standing = attackerStanding(actor);
 	return targets.map((target) => {
+		// The distance is the chase's in one (p367), as the attack dialog starts from.
 		const situation = targetSituation(actor, target, from);
 		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;

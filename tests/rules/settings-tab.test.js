@@ -12,6 +12,7 @@ describe("the Settings page's groups", () => {
 		expect(offersSetting("initiativeMode", false)).toBe(false);
 		expect(offersSetting("restoreOpenSheets", false)).toBe(true);
 		expect(offersSetting("targetReadout", false)).toBe(true);
+		expect(offersSetting("vehicleCrewCard", false)).toBe(true);
 		expect(offersSetting("targetReadoutDefense", true)).toBe(true);
 		expect(offersSetting("targetReadoutDefense", false)).toBe(false);
 		// Hidden while the Modern sheet is on hold.

@@ -49,10 +49,12 @@ export function saveParts(actor, key) {
  *   check this save answers, such as a brainwashing Crisis (module/actions/conflict.js).
  * @param {import("./check.js").RollRequest|null} [options.request] The GC's request this save answers.
  * @param {string[]} [options.resists] Conditions failing the save brings, for the bonus against one already held (p342–343).
+ * @param {object|null} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSave(actor, key, {
-	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set()
+	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set(),
+	cardExtra = null
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	// Feats' and abilities' rules: those a dialog asked about apply when ticked; otherwise only the certain ones.
@@ -83,7 +85,8 @@ export async function rollSave(actor, key, {
 		save: { key, reason: reason || request?.reason || "", against, consequence, applied: false },
 		// A save carries the request's reason in save.reason.
 		...(request ? { rollRequest: { message: request.message } } : {}),
-		...(conflict ? { conflict } : {})
+		...(conflict ? { conflict } : {}),
+		...(cardExtra ?? {})
 	}, roll);
 }
 

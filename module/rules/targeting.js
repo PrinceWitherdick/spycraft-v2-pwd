@@ -25,9 +25,12 @@ const SITUATIONAL_LABELS = Object.freeze([
  * - indirectOnly: fires only at a square out of sight (p302);
  * - trainedOnly: the trained only quality forbids an untrained attack (p304);
  * - underwater: only unarmed, melee and explosive attacks can be made underwater (p351);
- * - tooSmall: a self-guided weapon takes on nothing smaller than Large (p302).
+ * - tooSmall: a self-guided weapon takes on nothing smaller than Large (p302);
+ * - guidanceBlind: its guidance can't find the vehicle: radar a ground vehicle, sonar one out of the water (p293).
  */
-export const TARGET_FLAGS = Object.freeze(["outOfRange", "outOfReach", "empty", "lockOn", "indirectOnly", "trainedOnly", "underwater", "tooSmall"]);
+export const TARGET_FLAGS = Object.freeze([
+	"outOfRange", "outOfReach", "empty", "lockOn", "indirectOnly", "trainedOnly", "underwater", "tooSmall", "guidanceBlind"
+]);
 
 /** The flags that keep a weapon from making this attack at all: all but lockOn, which only costs −20. */
 const BLOCKING_FLAGS = Object.freeze(TARGET_FLAGS.filter((flag) => flag !== "lockOn"));

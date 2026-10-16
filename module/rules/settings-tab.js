@@ -40,7 +40,7 @@ export const SETTING_GROUPS = Object.freeze([
 		id: "browser",
 		title: "spycraft.settingsTab.groups.browser",
 		// "agentSheet" goes back first when the Modern sheet comes off hold (module/sheets/agent-sheet-style.js).
-		keys: ["restoreOpenSheets", "combatWindowAuto", "targetReadout"]
+		keys: ["restoreOpenSheets", "combatWindowAuto", "targetReadout", "vehicleCrewCard"]
 	},
 	{
 		id: "testing",

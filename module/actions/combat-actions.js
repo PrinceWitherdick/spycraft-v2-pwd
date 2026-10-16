@@ -118,7 +118,7 @@ export function canAct(actor, options) {
  * @param {"free"|"half"|"full"|"round"} time
  * @returns {object|null}
  */
-function actionUpdate(combatant, time) {
+export function actionUpdate(combatant, time) {
 	if (!combatant?.combat?.started || !time) return null;
 	const result = spendAction({ spent: combatant.system.spent, actions: combatant.system.actions, time, budget: combatantBudget(combatant) });
 	if (result.over) warn("spycraft.combat.overBudget", { name: combatant.name });

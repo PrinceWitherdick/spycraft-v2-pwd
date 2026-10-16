@@ -84,7 +84,7 @@ import { rangeBand } from "../rules/campaign-qualities.js";
 import { stackModifiers } from "../rules/modifiers.js";
 import { askText, chooseMany, chooseOption, coverOptions, formDialog, modifierFields, num, rollQuickCheck, underwaterOf } from "./check.js";
 import { SETTINGS, getSetting } from "../settings.js";
-import { UNDERWATER, attackBlock } from "../rules/conditions.js";
+import { UNDERWATER, attackBlock, conditionModifiers } from "../rules/conditions.js";
 import { addStatus, effectsToward, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
@@ -98,7 +98,9 @@ import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-action
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
 import { IMPRECISE_EFFECTS, gearEntryOf, heatAfter, overheatError, scopedPenalty } from "../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures, hostModifiers, warheadHit } from "../rules/vehicle-qualities.js";
-import { roundKey } from "./vehicle-qualities.js";
+import { roundKey, signatureOf } from "./vehicle-qualities.js";
+import { guidanceFinds, movementOf } from "../rules/vehicles.js";
+import { chaseRange } from "./conflict.js";
 import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
@@ -210,14 +212,17 @@ export function flanking(attacker, target, { melee, reach, hidden = false }) {
 
 /**
  * @typedef {object} TargetSituation
- * @property {number|null} distance  Feet between the tokens, or null off the map.
+ * @property {number|null} distance  Feet between the tokens, or null off the map; in a chase, the chase's range (p367).
  * @property {boolean} aimed         The attacker aimed at this target this round (p356).
  * @property {boolean} hidden        The attacker is hidden from the target (p344).
  * @property {boolean} flankedStatus The target has the flanked status.
  * @property {boolean} intoMelee     The target is engaged in melee (p330).
  * @property {boolean} outOfMelee    The attacker is engaged in melee (p330).
  * @property {number} coverStep      The target's cover in quarters, from a hostage and walls (p344, p347).
- * @property {number|null} edge      Feet from the attacker's nearest square to the target's (edgeDistance), or null.
+ * @property {number|null} edge      Feet from the attacker's nearest square to the target's (edgeDistance), or null,
+ *   as in a chase, where the map doesn't measure it.
+ * @property {{feet: number, lead: number, smash: number, per: number, room: string}|null} chase chaseRange() when the
+ *   two are on opposite sides of an active chase.
  * @property {(input: {melee: boolean, reach: number}) => boolean} flanksWith flanking() for this target, worked out
  *   once for each reach and kind of attack, since it looks at every token on the map.
  */
@@ -236,9 +241,12 @@ export function targetSituation(actor, target, from) {
 	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
 	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
 	const flanks = new Map();
+	// In a chase, the distance is the Lead's, with the target pilot's Smash added (p367).
+	const chase = target ? chaseRange(actor, target.actor) : null;
 	return {
-		distance: distanceBetween(from, target?.token),
-		edge: edgeDistance(from, target?.token),
+		distance: chase ? chase.feet : distanceBetween(from, target?.token),
+		edge: chase ? null : edgeDistance(from, target?.token),
+		chase,
 		aimed: Boolean(target && combatantOf(actor)?.system.aimTarget === target.actor.uuid),
 		// Hidden from the target, a hidden attacker flanks it (p344).
 		hidden,
@@ -375,10 +383,33 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
 			vehicle: { acceleration: system.acceleration, turning: system.turning },
 			// An attacker on foot rates their Str and Dex modifiers (p366).
 			attacker: { acceleration: Math.max(0, attributes.str?.mod ?? 0), turning: Math.max(0, attributes.dex?.mod ?? 0) }
-		});
+		})
+			// Defense its statuses give it, such as a Prey's spent Smash point (p367).
+			+ conditionModifiers(target.statuses).defense;
 	}
 	const defense = target.system.defense;
 	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, extraDodge }) : 10;
+}
+
+/**
+ * Whether a self-guided weapon can't find a vehicle by the signature it tracks (p293).
+ * @param {string|null} guidance selfGuidance's.
+ * @param {Actor|null|undefined} target
+ * @returns {boolean}
+ */
+export const guidedBlind = (guidance, target) => Boolean(guidance) && target?.type === "vehicle" && !guidanceFinds(guidance, movementOf(target.system.vehicleType));
+
+/**
+ * The signature Defense a self-guided weapon meets on a vehicle (Table 4.75, Table 4.78, p293–302), or null when
+ * the weapon or the target doesn't use one.
+ * @param {string|null} guidance selfGuidance's.
+ * @param {Actor|null|undefined} target
+ * @param {string|null} [room] The Maneuvering Room, in a chase.
+ * @returns {number|null}
+ */
+export function guidedSignature(guidance, target, room = null) {
+	const kind = SELF_GUIDANCE[guidance]?.signature;
+	return kind && target?.type === "vehicle" ? signatureOf(target, kind, { room }) : null;
 }
 
 /**
@@ -777,6 +808,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn("spycraft.attack.selfGuidedTooSmall", { name: target.token.name });
 		if (!game.user.isGM) return null;
 	}
+	// Radar can't pick a ground vehicle out of the clutter, and only sonar finds anything by sonar (p293).
+	if (guidedBlind(guidance, target?.actor)) {
+		warn("spycraft.attack.guidanceBlind", { name: target.token.name });
+		if (!game.user.isGM) return null;
+	}
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
 	const from = actorToken(actor)?.object;
 	// An area attack with no one targeted is thrown or fired at a spot on the map, aimed before the check;
@@ -787,7 +823,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const situation = targetSituation(actor, target, from);
 	const aimFeet = aimSpot ? distanceBetween(from, aimSpot) : null;
 	const distance = situation.distance ?? aimFeet;
-	const { aimed } = situation;
+	const { aimed, chase } = situation;
 	// Reach quality adds its feet (p304); flanking needs a teammate opposite, or hiding (p343–344).
 	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
 	const armor = combatOf(target?.actor);
@@ -843,6 +879,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		target: target?.actor.name ?? "",
 		aimedAt: aimSpot ? t("spycraft.attack.aimedAt", { feet: aimFeet ?? "?" }) : "",
 		distance: distance ?? "",
+		chaseRange: chase ? t("spycraft.attack.chaseRange", chase) : "",
 		ranged: kind !== "melee" && kind !== "unarmed",
 		melee: kind === "melee",
 		oneHanded: system?.hands === 1,
@@ -1190,7 +1227,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const defense = purpose !== "attack" ? null : action === "strafe"
 		? Math.min(...strafeHits(-Infinity, strafeTargets, { step: effects.strafeStep ?? undefined }).map((entry) => entry.dc)) - cover
 		// An indirect attack, or an area attack thrown or fired at an empty square, meets the square's Defense of 15 (p302, p331).
-		: indirect ? SQUARE_DEFENSE : lockCheck && guide?.defense ? guide.defense : target ? defenseOf(target.actor) : damage.area?.kind ? SQUARE_DEFENSE : null;
+		: indirect ? SQUARE_DEFENSE : lockCheck && guide?.defense ? guide.defense
+			// A self-guided weapon meets a vehicle's signature Defense (Table 4.75, p302).
+			: target ? (guidedSignature(guidance, target.actor, chase?.room) ?? defenseOf(target.actor)) : damage.area?.kind ? SQUARE_DEFENSE : null;
 	// A Strafe's card offers the critical at the easiest target's range and price; the damage roll then lands it
 	// only on a target whose own range and price it meets.
 	const critical = action === "strafe"

@@ -11,6 +11,7 @@
  */
 
 import { DEFENSE_BOOST } from "./action-dice.js";
+import { SMASH_DEFENSE } from "./vehicles.js";
 
 /**
  * Every condition, by the status id it's registered under.
@@ -129,6 +130,9 @@ export const CONDITIONS = Object.freeze({
 	catchPhrase: { img: "icons/svg/sound.svg", notCondition: true },
 	// Not a condition the book names: an action die spent boosting Defense, +2 for as many rounds as it rolls (p64, p399).
 	defenseBoost: { img: "icons/svg/upgrade.svg", notCondition: true, effects: { defense: DEFENSE_BOOST } },
+	// Not a condition the book names: a chase's Prey spent a Smash point, +4 Defense until the start of their next
+	// Initiative Count (p367). It may be on the Prey's vehicle, whose Defense reads it too.
+	smashDefense: { img: "icons/svg/wing.svg", notCondition: true, effects: { defense: SMASH_DEFENSE } },
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).

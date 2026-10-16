@@ -1,0 +1,545 @@
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { cardState, linkedCheckCards } from "../chat/check-card.js";
+import { postDamageCard } from "../chat/damage-card.js";
+import { t, warn } from "../i18n.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { qualityValue } from "../rules/gear-codes.js";
+import {
+	BAIL_OUT_DC,
+	FOOT_CRASH,
+	FUEL_PER_ROUND,
+	accelerate,
+	collision,
+	crashDamage,
+	crashOccupantDamage,
+	crashSaveDc,
+	diceIn,
+	entryFeet,
+	hazardDamages,
+	lossOfControl,
+	lossOfControlDc,
+	maneuverCheck,
+	movementOf
+} from "../rules/vehicles.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { askNumber, rollSkillCheck } from "./check.js";
+import { actionUpdate } from "./combat-actions.js";
+import { applyDamage, registerSaveConsequence } from "./damage.js";
+import { combatantOf } from "./initiative.js";
+import { rollSave } from "./save.js";
+import { actorsInPlay } from "./scene.js";
+import { hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
+import { vehicleCritical } from "./vehicle-damage.js";
+import { wholeNumber } from "../rules/modifiers.js";
+
+/**
+ * Vehicles outside chases (module/rules/vehicles.js): getting in and out and
+ * bailing out, speeding up and stopping, fuel burned each round, collisions,
+ * and losing control. When a moving vehicle breaks, or an air vehicle is
+ * immobilized or runs dry, a card asks its driver for the Maneuver check that
+ * stops it safely, and the GC settles it; destroyed, or its rotors gone, it
+ * crashes at once. A crash card rolls the vehicle's collision damage and asks
+ * each of those aboard for the Reflex save that spares them half of it (p291–
+ * 295, p336–337, p367).
+ */
+
+/**
+ * Update option holding each vehicle's state before the update, by actor id, to tell whether it lost control. One
+ * update of several actors (burnFuel's) shares its options among them.
+ */
+const BEFORE = "spycraftVehicleBefore";
+
+/** Chat flag on a spin-out or forced landing card. */
+const CONTROL_FLAG = "lossOfControl";
+
+/** Chat flag on a crash card. */
+const CRASH_FLAG = "crash";
+
+/**
+ * The actors aboard a vehicle, its driver first, those that still exist.
+ * @param {Actor} vehicle
+ * @returns {Actor[]}
+ */
+export function aboardOf(vehicle) {
+	const system = vehicle.system;
+	const uuids = [...new Set([system.driver, ...(system.occupants ?? [])].filter(Boolean))];
+	return uuids.map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+}
+
+/**
+ * What decides whether a vehicle loses control, with the speed it was going.
+ * @param {Actor} vehicle
+ * @returns {import("../rules/vehicles.js").VehicleSnapshot & {mph: number}}
+ */
+function snapshotOf(vehicle) {
+	const system = vehicle.system;
+	return {
+		moving: Boolean(system.moving), state: system.state, immobilized: Boolean(system.immobilized),
+		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: system.mph ?? 0
+	};
+}
+
+// ---------- Getting in and out ----------
+
+/**
+ * Charge getting in or out of a vehicle in a fight (p291): a move action that uses 5, 10 or 60 ft. of its movement.
+ * @param {Actor} actor
+ * @param {Actor} vehicle
+ * @param {"board"|"leave"} kind
+ */
+async function chargeEntry(actor, vehicle, kind) {
+	const feet = entryFeet(vehicle.system.vehicleType, vehicle.system.qualityList ?? []);
+	const combatant = combatantOf(actor);
+	if (combatant?.combat?.started && combatant.isOwner) {
+		await combatant.update({ ...actionUpdate(combatant, "half"), "system.travelled": (combatant.system.travelled ?? 0) + feet });
+	}
+	await postNote(actor, t(`spycraft.vehicle.${kind}Note`, { name: actor.name, vehicle: vehicle.name, feet }));
+}
+
+/**
+ * Put a character into a vehicle (p291): its driver if it has none, otherwise aboard. They leave any other vehicle
+ * they were in.
+ * @param {Actor} vehicle
+ * @param {Actor} actor
+ * @returns {Promise<boolean>} Whether they got in.
+ */
+export async function boardVehicle(vehicle, actor) {
+	const system = vehicle.system;
+	if (!vehicle.isOwner || actor.type === "vehicle" || system.driver === actor.uuid || system.occupants.includes(actor.uuid)) return false;
+	const other = vehicleAboard(actor)?.vehicle;
+	if (other && other !== vehicle && other.isOwner) await removeFromVehicle(other, actor.uuid);
+	if (!system.driver) await vehicle.update({ "system.driver": actor.uuid });
+	else await vehicle.update({ "system.occupants": [...system.occupants, actor.uuid] });
+	await chargeEntry(actor, vehicle, "board");
+	return true;
+}
+
+/**
+ * Take someone off a vehicle's driver or occupants, at no cost.
+ * @param {Actor} vehicle
+ * @param {string} uuid
+ */
+async function removeFromVehicle(vehicle, uuid) {
+	const system = vehicle.system;
+	const update = {};
+	if (system.driver === uuid) update["system.driver"] = "";
+	if (system.occupants.includes(uuid)) update["system.occupants"] = system.occupants.filter((entry) => entry !== uuid);
+	if (!foundry.utils.isEmpty(update)) await vehicle.update(update);
+}
+
+/**
+ * A character gets out of a vehicle (p291): a move action and 5, 10 or 60 ft. of movement in a fight.
+ * @param {Actor} vehicle
+ * @param {Actor} actor
+ */
+export async function leaveVehicle(vehicle, actor) {
+	if (!vehicle.isOwner) return;
+	await removeFromVehicle(vehicle, actor.uuid);
+	await chargeEntry(actor, vehicle, "leave");
+}
+
+/**
+ * Bail out of a vehicle (p291): a Reflex save at DC 15, which takes the bailer's bonus 5-ft. step next count either
+ * way. The save card's Apply takes them off the vehicle when it succeeds.
+ * @param {Actor} vehicle
+ * @param {Actor} actor
+ * @returns {Promise<ChatMessage|null>}
+ */
+export function bailOut(vehicle, actor) {
+	return rollSave(actor, "reflex", {
+		dc: BAIL_OUT_DC,
+		reason: t("spycraft.vehicle.bailOutReason", { name: vehicle.name }),
+		consequence: { type: "bailOut", onSuccess: true, vehicle: vehicle.uuid, name: vehicle.name }
+	});
+}
+
+/**
+ * What a bail-out's save does: out of the vehicle on a success, still aboard otherwise.
+ * @param {Actor} actor
+ * @param {{vehicle: string, name: string}} consequence
+ * @param {{message: ChatMessage, lines: string[]}} context
+ */
+async function resolveBailOut(actor, consequence, { message, lines }) {
+	if (cardOutcome(cardState(message)).success !== true) {
+		lines.push(t("spycraft.vehicle.bailOutFailed", { name: actor.name, vehicle: consequence.name }));
+		return;
+	}
+	const vehicle = fromUuidSync(consequence.vehicle);
+	if (vehicle) await removeFromVehicle(vehicle, actor.uuid);
+	lines.push(t("spycraft.vehicle.bailedOut", { name: actor.name, vehicle: consequence.name }));
+}
+
+// ---------- Speed and fuel ----------
+
+/**
+ * Speed a vehicle up for a round (Table 4.74, p293), to no more than its top MPH where it is now.
+ * @param {Actor} vehicle
+ */
+export async function accelerateVehicle(vehicle) {
+	const system = vehicle.system;
+	if (!vehicle.isOwner) return;
+	if (system.immobilized) return warn("spycraft.vehicle.cantMove", { name: vehicle.name });
+	const hazards = hazardsOf(vehicle);
+	if (hazards.impassable) warn("spycraft.vehicleHazards.impassable", { name: vehicle.name });
+	const { top } = speedsOf(vehicle, hazards);
+	if (!(top > 0)) return warn("spycraft.vehicle.noTopSpeed", { name: vehicle.name });
+	const result = accelerate({ speed: system.moving ? system.mph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
+	await vehicle.update({ "system.moving": true, "system.speed": result.speed });
+	await postNote(vehicle, t("spycraft.vehicle.accelerated", { name: vehicle.name, gain: result.gain, speed: result.speed, top }));
+}
+
+/**
+ * Bring a vehicle to a stop.
+ * @param {Actor} vehicle
+ */
+export async function stopVehicle(vehicle) {
+	if (vehicle.isOwner) await vehicle.update({ "system.moving": false, "system.speed": null });
+}
+
+/**
+ * Fill a vehicle's tank: what rounds burned and what fuel hits spilled (p227, p292).
+ * @param {Actor} vehicle
+ */
+export async function refuelVehicle(vehicle) {
+	if (vehicle.isOwner) await vehicle.update({ "system.fuelUsed": 0, "system.harm.fuel": 0 });
+}
+
+/**
+ * Burn fuel in some vehicles: a minute each combat or chase round (p227, p367). One that runs dry says so; an air
+ * vehicle running dry while moving makes a forced landing (the update hook below).
+ * @param {Iterable<Actor>} vehicles
+ * @param {number} [minutes=FUEL_PER_ROUND]
+ */
+export async function burnFuel(vehicles, minutes = FUEL_PER_ROUND) {
+	const burning = [...new Set(vehicles)].filter((vehicle) => vehicle?.isOwner && vehicle.type === "vehicle" && vehicle.system.fuelHours > 0);
+	const burn = (vehicle) => ({ "system.fuelUsed": vehicle.system.fuelUsed + minutes });
+	// World actors in one update; an unlinked token's actor (or a compendium's) updates on its own.
+	const inWorld = (vehicle) => !vehicle.isToken && !vehicle.inCompendium;
+	const world = burning.filter(inWorld);
+	if (world.length) await Actor.implementation.updateDocuments(world.map((vehicle) => ({ _id: vehicle.id, ...burn(vehicle) })));
+	for (const vehicle of burning.filter((vehicle) => !inWorld(vehicle))) await vehicle.update(burn(vehicle));
+	for (const vehicle of burning) {
+		if (vehicle.system.fuelHours <= 0) await postNote(vehicle, t("spycraft.vehicle.outOfFuel", { name: vehicle.name }));
+	}
+}
+
+/**
+ * Whether an actor has a token on a scene.
+ * @param {Actor} actor
+ * @param {Scene} scene
+ * @param {Set<string>} linked The ids of the actors linked to a token on the scene.
+ * @returns {boolean}
+ */
+const onScene = (actor, scene, linked) => actor.token?.parent === scene || linked.has(actor.id);
+
+/**
+ * A new combat round for the vehicles in it (p227, p295): each moving vehicle on the combat's scene, and each
+ * vehicle in a chase run alongside it, burns a minute of fuel; one travelling over †† terrain faster than half its
+ * cruising MPH takes a Vehicle Damage result. Runs on the active GM's client.
+ * @param {Combat} combat
+ * @param {Actor[]} [chasing] Vehicles in chases run alongside this combat.
+ */
+export async function vehicleRound(combat, chasing = []) {
+	const scene = combat.scene ?? canvas.scene;
+	const linked = new Set(scene?.tokens.filter((token) => token.actorLink).map((token) => token.actorId));
+	const moving = scene ? actorsInPlay({ type: "vehicle" }).filter((vehicle) => vehicle.system.moving && onScene(vehicle, scene, linked)) : [];
+	await burnFuel([...moving, ...chasing]);
+	for (const vehicle of moving) {
+		const hazards = hazardsOf(vehicle);
+		if (!hazards.damage || !hazardDamages(vehicle.system.mph, speedsOf(vehicle, hazards).cruise)) continue;
+		await postNote(vehicle, t("spycraft.vehicleHazards.damaged", { name: vehicle.name }));
+		await vehicleCritical(vehicle, { failures: 1, damage: 0, saveBonus: vehicle.system.save ?? 0, hit: { types: ["collision"] } });
+	}
+}
+
+// ---------- Losing control ----------
+
+/**
+ * Post a spin-out or forced landing card (p293): the driver's Maneuver check at DC 20, or 35 faster than cruising.
+ * @param {Actor} vehicle
+ * @param {string} cause lossOfControl's.
+ * @param {number} [mph] The speed it was going.
+ * @returns {Promise<ChatMessage>}
+ */
+async function postLossOfControl(vehicle, cause, mph = vehicle.system.mph) {
+	const system = vehicle.system;
+	const driver = system.driver ? fromUuidSync(system.driver) : null;
+	const state = {
+		vehicle: vehicle.uuid, name: vehicle.name, cause, mph, dc: lossOfControlDc(mph, speedsOf(vehicle).cruise),
+		air: movementOf(system.vehicleType) === "air", driver: driver?.uuid ?? "", driverName: driver?.name ?? "",
+		...maneuverCheck(system.vehicleType, system.qualityList ?? []), settled: ""
+	};
+	return postCard(vehicle, await renderControlCard(state), { flags: { [CONTROL_FLAG]: state } });
+}
+
+/**
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderControlCard(state) {
+	const lines = [
+		t(`spycraft.lossOfControl.cause.${state.cause}`, { name: state.name }),
+		state.driver
+			? t("spycraft.lossOfControl.check", { name: state.driverName, dc: state.dc, mph: state.mph })
+			: t("spycraft.lossOfControl.noDriver", { name: state.name }),
+		...(state.settled ? [t(`spycraft.lossOfControl.${state.settled}`, { name: state.name })] : [])
+	];
+	return renderCard("round-summary", { title: t(`spycraft.lossOfControl.${state.air ? "forcedLanding" : "spinOut"}`, { name: state.name }), lines });
+}
+
+/**
+ * Settle a spin-out or forced landing (GM only): the driver's successful Maneuver check stops the vehicle safely;
+ * anything else crashes it (p293).
+ * @param {ChatMessage} message
+ */
+async function settleControl(message) {
+	const state = foundry.utils.deepClone(flagState(message, CONTROL_FLAG));
+	const vehicle = state ? fromUuidSync(state.vehicle) : null;
+	if (!vehicle || state.settled || !game.user.isGM) return;
+	let stopped = false;
+	if (state.driver) {
+		const card = linkedCheckCards(message.id, CONTROL_FLAG).get(state.driver);
+		if (!card) return warn("spycraft.lossOfControl.waiting", { name: state.driverName });
+		stopped = cardOutcome(cardState(card)).success === true;
+	}
+	state.settled = stopped ? "stopped" : "crashed";
+	await message.update({ content: await renderControlCard(state), [`flags.${SYSTEM_ID}.${CONTROL_FLAG}`]: state });
+	if (stopped) await stopVehicle(vehicle);
+	else await crashVehicle(vehicle, { mph: state.mph });
+}
+
+/**
+ * The spin-out card's buttons: the driver's player rolls the Maneuver check, and the GC settles it.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateControlCard(message, html) {
+	const state = flagState(message, CONTROL_FLAG);
+	if (!state || state.settled) return;
+	const driver = state.driver ? fromUuidSync(state.driver) : null;
+	const controls = [];
+	if (driver?.isOwner && !linkedCheckCards(message.id, CONTROL_FLAG).has(state.driver)) {
+		controls.push({ action: "check", icon: "fa-solid fa-car-burst", label: t("spycraft.lossOfControl.roll", { name: state.driverName, dc: state.dc }) });
+	}
+	if (game.user.isGM) {
+		controls.push({ action: "settle", icon: "fa-solid fa-gavel", label: t(driver ? "spycraft.lossOfControl.settle" : "spycraft.lossOfControl.crash") });
+	}
+	if (!controls.length) return;
+	appendControls(html, controls, "controlAction", async (button) => {
+		if (button.dataset.controlAction === "settle") return settleControl(message);
+		if (driver) await rollSkillCheck(driver, state.skill, { check: state.check, dc: state.dc, cardExtra: { [CONTROL_FLAG]: { message: message.id } } });
+	});
+}
+
+// ---------- Crashes ----------
+
+/**
+ * A vehicle crashes (p367, p293): it stops and takes collision damage for its Size at its speed, and a card asks
+ * each of those aboard for a Reflex save against half that. Advanced passenger protection's DR/— and Bail Out! cut
+ * what a failed save costs; ejection seats help with the save (module/rules/vehicle-qualities.js).
+ * @param {Actor} vehicle
+ * @param {object} [options]
+ * @param {number} [options.mph] Its speed; a chase's speed in a chase (Table 6.1).
+ * @param {string} [options.reason] What the card says caused it.
+ * @returns {Promise<ChatMessage>}
+ */
+export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason = "" } = {}) {
+	const system = vehicle.system;
+	const speed = wholeNumber(mph);
+	const hit = crashDamage(system.sizeCategory || "M", speed);
+	// It stops first, so the damage it takes can't start another crash.
+	if (system.moving || system.speed) await vehicle.update({ "system.moving": false, "system.speed": null });
+	const rolls = [];
+	let damage = 0;
+	if (hit) {
+		const roll = await new Roll(hit.formula).evaluate();
+		rolls.push(roll);
+		damage = roll.total;
+	}
+	const state = {
+		vehicle: vehicle.uuid, name: vehicle.name, reason, mph: speed, damage, formula: hit?.formula ?? "", dice: diceIn(hit?.formula),
+		ap: hit?.ap ?? 0, dc: crashSaveDc(damage), protection: qualityValue(system.qualityList ?? [], "APP") ?? 0,
+		occupants: aboardOf(vehicle).map((actor) => ({ uuid: actor.uuid, name: actor.name }))
+	};
+	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
+	if (damage > 0) await applyDamage(vehicle, { amounts: [damage], types: ["collision"], ap: hit.ap || null, reason: t("spycraft.crash.title", { name: vehicle.name }) });
+	return message;
+}
+
+/**
+ * @param {object} state
+ * @returns {Promise<string>}
+ */
+function renderCrashCard(state) {
+	const lines = [
+		...(state.reason ? [state.reason] : []),
+		state.damage > 0
+			? t("spycraft.crash.damage", { name: state.name, mph: state.mph, formula: state.formula, damage: state.damage, ap: state.ap })
+			: t("spycraft.crash.noDamage", { name: state.name, mph: state.mph }),
+		...(state.damage > 0 && state.occupants.length ? [t("spycraft.crash.save", { dc: state.dc, half: Math.floor(state.damage / 2) })] : []),
+		...(state.damage > 0 && state.protection ? [t("spycraft.crash.protection", { dr: state.protection })] : [])
+	];
+	return renderCard("round-summary", { title: t("spycraft.crash.title", { name: state.name }), lines });
+}
+
+/**
+ * The crash card's buttons: each occupant's player rolls their Reflex save. A failed save's Apply deals the damage.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCrashCard(message, html) {
+	const state = flagState(message, CRASH_FLAG);
+	if (!state || !(state.damage > 0)) return;
+	let saves;
+	const rolled = (uuid) => (saves ??= linkedCheckCards(message.id, CRASH_FLAG)).has(uuid);
+	const controls = state.occupants.flatMap((entry) => {
+		const actor = fromUuidSync(entry.uuid);
+		if (!actor?.isOwner || rolled(entry.uuid)) return [];
+		return [{ action: "save", icon: "fa-solid fa-person-falling-burst", label: t("spycraft.crash.roll", { name: entry.name, dc: state.dc }), data: { uuid: entry.uuid } }];
+	});
+	if (!controls.length) return;
+	appendControls(html, controls, "crashAction", async (button) => {
+		const actor = fromUuidSync(button.dataset.uuid);
+		if (!actor) return;
+		await rollSave(actor, "reflex", {
+			dc: state.dc,
+			reason: t("spycraft.crash.title", { name: state.name }),
+			consequence: { type: "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, name: state.name },
+			cardExtra: { [CRASH_FLAG]: { message: message.id } }
+		});
+	});
+}
+
+/**
+ * What a failed save against a crash costs (p367): half the vehicle's damage, cut by Bail Out! and advanced
+ * passenger protection, as collision damage with the crash's armor-piercing.
+ * @param {Actor} actor
+ * @param {{damage: number, dice: number, ap: number, protection: number, name: string}} consequence
+ * @param {{lines: string[]}} context
+ */
+async function resolveCrash(actor, consequence, { lines }) {
+	const amount = crashOccupantDamage({
+		damage: consequence.damage, saved: false, dice: consequence.dice, bailOut: Boolean(actor.system.featEffects?.bailOut),
+		protection: consequence.protection
+	});
+	lines.push(t("spycraft.crash.hurt", { name: actor.name, amount }));
+	if (amount > 0) {
+		await applyDamage(actor, { amounts: [amount], types: ["collision"], ap: consequence.ap || null, reason: t("spycraft.crash.title", { name: consequence.name }) });
+	}
+}
+
+/**
+ * Someone on foot crashes (p367): 1d4 lethal collision damage, on a card for the GM to apply.
+ * @param {Actor} actor
+ * @param {string} reason
+ * @returns {Promise<ChatMessage>}
+ */
+export async function crashOnFoot(actor, reason) {
+	const roll = await new Roll(FOOT_CRASH).evaluate();
+	return postDamageCard(null, {
+		target: actor.uuid, targetName: actor.name, weapon: reason, formula: FOOT_CRASH, hits: [{ total: roll.total, boosted: true }], types: ["collision"]
+	}, [roll]);
+}
+
+// ---------- Collisions ----------
+
+/**
+ * A vehicle runs into the characters or vehicles the user targets (p336–337): each takes Table 5.6's damage for the
+ * vehicle's Size at the speed between them, and the vehicle takes it for theirs. Damage cards come for the GC or
+ * owners to apply. Hitting something immovable is a crash instead.
+ * @param {Actor} vehicle
+ * @returns {Promise<void>}
+ */
+export async function collideVehicle(vehicle) {
+	const struck = [...game.user.targets].map((token) => token.actor).filter((actor) => actor && actor.uuid !== vehicle.uuid);
+	if (!struck.length) return warn("spycraft.collision.noTargets");
+	const typed = await askNumber({
+		title: t("spycraft.collision.title", { name: vehicle.name }), label: t("spycraft.collision.mph"),
+		hint: `${t("spycraft.collision.who", { name: vehicle.name, targets: struck.map((actor) => actor.name).join(", ") })} ${t("spycraft.collision.mphHint")}`,
+		value: vehicle.system.mph || "", min: 0, icon: "fa-solid fa-car-burst", ok: { label: t("spycraft.collision.ok"), icon: "fa-solid fa-car-burst" }
+	});
+	if (typed === null) return;
+	const mph = Math.max(0, Math.trunc(typed));
+	const mover = { size: vehicle.system.sizeCategory || "M" };
+	for (const actor of struck) {
+		const other = actor.type === "vehicle" ? { size: actor.system.sizeCategory || "M" } : { size: actor.system.size || "M", character: true };
+		const hits = collision(mover, other, mph);
+		const label = t("spycraft.collision.label", { a: vehicle.name, b: actor.name, mph });
+		await postCollisionDamage(actor, hits.struck, label);
+		await postCollisionDamage(vehicle, hits.mover, label);
+	}
+}
+
+/**
+ * Post a collision's damage to one side as a damage card (module/chat/damage-card.js).
+ * @param {Actor} target
+ * @param {ReturnType<typeof collision>["mover"]} hit
+ * @param {string} label
+ */
+async function postCollisionDamage(target, hit, label) {
+	if (!hit) return;
+	const roll = await new Roll(hit.formula).evaluate();
+	await postDamageCard(null, {
+		target: target.uuid, targetName: target.name, weapon: label, formula: hit.formula, hits: [{ total: roll.total, boosted: true }],
+		types: hit.types, ap: hit.ap || null, qualities: hit.takedown ? ["TKD"] : []
+	}, [roll]);
+}
+
+// ---------- Smash Defense ----------
+
+/**
+ * A spent Smash point's +4 Defense ends as its holder's next Initiative Count starts (p367): a character's own, or
+ * that of the vehicle they drive. One given this round stays.
+ * @param {Actor} actor Whose count it is.
+ * @param {number} round
+ */
+export async function expireSmashDefense(actor, round) {
+	const aboard = vehicleAboard(actor);
+	for (const holder of [actor, aboard?.driver ? aboard.vehicle : null].filter(Boolean)) {
+		const stale = holder.effects.filter((effect) => effect.statuses.has("smashDefense") && (effect.getFlag(SYSTEM_ID, "round") ?? 0) < round);
+		if (stale.length && holder.isOwner) await holder.deleteEmbeddedDocuments("ActiveEffect", stale.map((effect) => effect.id));
+	}
+}
+
+// ---------- Watching for trouble ----------
+
+/**
+ * Remember a vehicle's state before an update, to tell afterward whether it lost control.
+ * @param {Actor} actor
+ * @param {object} _changes
+ * @param {object} options
+ */
+function beforeUpdate(actor, _changes, options) {
+	if (actor.type === "vehicle") options[BEFORE] = { ...options[BEFORE], [actor.id]: snapshotOf(actor) };
+}
+
+/**
+ * After an update on the client that made it: a moving vehicle that broke, or an air vehicle immobilized or out of
+ * fuel, loses control; one destroyed, or whose rotors shattered, crashes (p292–293).
+ * @param {Actor} actor
+ * @param {object} _changes
+ * @param {object} options
+ * @param {string} userId
+ */
+async function afterUpdate(actor, _changes, options, userId) {
+	const before = options[BEFORE]?.[actor.id];
+	if (actor.type !== "vehicle" || userId !== game.user.id || !before) return;
+	const lost = lossOfControl(before, snapshotOf(actor), movementOf(actor.system.vehicleType) === "air");
+	if (!lost) return;
+	try {
+		if (lost.crash) await crashVehicle(actor, { mph: before.mph, reason: t(`spycraft.lossOfControl.cause.${lost.cause}`, { name: actor.name }) });
+		else await postLossOfControl(actor, lost.cause, before.mph);
+	} catch (error) {
+		console.error(error);
+	}
+}
+
+/** Called during init. */
+export function registerVehicles() {
+	Hooks.on("preUpdateActor", beforeUpdate);
+	Hooks.on("updateActor", afterUpdate);
+	Hooks.on("renderChatMessageHTML", activateControlCard);
+	Hooks.on("renderChatMessageHTML", activateCrashCard);
+	registerSaveConsequence("crash", resolveCrash);
+	registerSaveConsequence("bailOut", resolveBailOut);
+}

@@ -4072,6 +4072,19 @@ scrolls under its search box. */
 	overflow-y: auto;
 }
 
+/* Speeding up, stopping, refuelling, colliding and crashing: one row of buttons that wraps. */
+.spycraft-vehicle .spycraft-vehicle__motion {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin: 0.35rem 0;
+}
+
+.spycraft-vehicle .spycraft-vehicle__motion > button {
+	flex: 0 1 auto;
+	width: auto;
+}
+
 /* Membership, Structure and Headquarters: each caption above its field, like the sheet's other labels. */
 :is(.spycraft-npc, .spycraft-organization) .spycraft-lines {
 	display: grid;
@@ -7438,6 +7451,96 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 .spycraft-targeting .spycraft-target-readout__tag.is-penalty,
 .spycraft-targeting .spycraft-target-readout__flag {
 	color: #ff8a80;
+}
+
+/* ---------- Vehicle crew card (module/actions/vehicle-crew.js) ---------- */
+
+/* Placed like the targeting readout; the card itself takes clicks, so its names open sheets. */
+.spycraft-vehicle-crew {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__card {
+	position: absolute;
+	top: var(--position-y);
+	left: var(--position-x);
+	transform-origin: top left;
+	transform: scale(var(--ui-scale, 1));
+	width: max-content;
+	max-width: 16rem;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	font-size: var(--font-size-12, 0.8rem);
+	pointer-events: auto;
+	background: rgba(14, 14, 18, 0.92);
+	color: #e8e6e3;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__header {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__caption,
+.spycraft-vehicle-crew .spycraft-vehicle-crew__empty,
+.spycraft-vehicle-crew .spycraft-vehicle-crew__role {
+	opacity: 0.75;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__empty {
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding-left: 0.3rem;
+	border-left: 3px solid transparent;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__row.is-driver {
+	border-left-color: #ffb74d;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__img {
+	width: 24px;
+	height: 24px;
+	flex: none;
+	border: none;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__name {
+	color: #e8e6e3;
+	font-weight: bold;
+}
+
+.spycraft-vehicle-crew a.spycraft-vehicle-crew__name:hover {
+	color: #ffb74d;
+	text-decoration: underline;
+	text-shadow: none;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__role {
+	margin-left: auto;
+	white-space: nowrap;
 }
 
 /* A weapon's draw/holster button: muted while stowed, marked while in hand or on the ground (p358). */

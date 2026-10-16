@@ -1,10 +1,14 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { sourceRules } from "../rules/feat-rules.js";
+import { hasQuality } from "../rules/gear-codes.js";
 import { aboardRules } from "../rules/vehicle-qualities.js";
+import { GUIDANCE_SIGNATURE, hazardSpeeds, maneuverRules, movementOf, signatureDefense, vehicleHazards } from "../rules/vehicles.js";
+import { tokenCenter } from "./area.js";
 import { takeAction } from "./combat-actions.js";
 import { epochs } from "./feat-rules.js";
-import { actorsInPlay } from "./scene.js";
+import { vehicleHazardsAt } from "./map-reading.js";
+import { actorToken, actorsInPlay } from "./scene.js";
 
 /**
  * Vehicle qualities in play (module/rules/vehicle-qualities.js): chaff and
@@ -82,9 +86,80 @@ function aboardIndex() {
 }
 
 /**
- * The rules a character takes from the vehicle they're aboard (p294–297), worked out as a rule source's:
- * camouflage for its driver; ejection seats, hot and luxury for anyone inside. They join an actor's rules as the rules
- * are read (actorRules), not as the actor is prepared, so derivation never sees them: they must stay roll modifiers.
+ * Each vehicle's hazards, kept for the task: a driver's rules are read many times in one roll, and each reading
+ * would otherwise scan every region on the scene.
+ * @type {Map<Actor, import("../rules/vehicles.js").HazardReading>|null}
+ */
+let hazardReadings = null;
+
+/**
+ * What the terrain and weather where a vehicle stands do to it (Table 4.76, p294–295): the scene its token is on,
+ * at the token, or the scene being viewed when it has no token.
+ * @param {Actor} vehicle
+ * @returns {import("../rules/vehicles.js").HazardReading}
+ */
+export function hazardsOf(vehicle) {
+	if (!hazardReadings) {
+		hazardReadings = new Map();
+		queueMicrotask(() => hazardReadings = null);
+	}
+	let reading = hazardReadings.get(vehicle);
+	if (!reading) hazardReadings.set(vehicle, reading = readHazards(vehicle));
+	return reading;
+}
+
+/**
+ * @param {Actor} vehicle
+ * @returns {import("../rules/vehicles.js").HazardReading}
+ */
+function readHazards(vehicle) {
+	const system = vehicle.system;
+	const token = actorToken(vehicle);
+	const scene = token?.parent ?? (globalThis.canvas?.ready ? canvas.scene : null);
+	let point = null;
+	try {
+		point = token ? tokenCenter(token) : null;
+	} catch {
+		// A token with no scene grid to measure by counts as the whole scene.
+	}
+	return vehicleHazards({
+		movement: movementOf(system.vehicleType), qualities: system.qualityList ?? [], size: system.sizeCategory || "M",
+		...vehicleHazardsAt(scene, point)
+	});
+}
+
+/**
+ * A vehicle's cruising and top MPH where it is now, after a hazard that slows it (Table 4.76 ∆, p295).
+ * @param {Actor} vehicle
+ * @param {import("../rules/vehicles.js").HazardReading} [hazards]
+ * @returns {{cruise: number|null, top: number|null}}
+ */
+export const speedsOf = (vehicle, hazards = hazardsOf(vehicle)) => hazardSpeeds({ cruise: vehicle.system.cruise, top: vehicle.system.top }, hazards.slow);
+
+/**
+ * A vehicle's signature Defense and DC against a sensor (Table 4.75, p293–294), by its Size or listed signature Size,
+ * its speed and, in a chase, the Maneuvering Room.
+ * @param {Actor} vehicle
+ * @param {string} kind radar, sonar or thermal; a self-guidance kind (infrared) is read as the signature it tracks.
+ * @param {object} [options]
+ * @param {string|null} [options.room] A Maneuvering Room grade.
+ * @param {{cruise: number|null}} [options.speeds] Its speedsOf, when already worked out.
+ * @returns {number|null} Null for a kind it hasn't.
+ */
+export function signatureOf(vehicle, kind, { room = null, speeds = speedsOf(vehicle) } = {}) {
+	const system = vehicle.system;
+	const { cruise } = speeds;
+	return signatureDefense({
+		kind: GUIDANCE_SIGNATURE[kind] ?? kind, size: system.sizeCategory || "M", movement: movementOf(system.vehicleType),
+		qualities: system.qualityList ?? [], fast: Number.isFinite(cruise) && system.mph > cruise, room
+	});
+}
+
+/**
+ * The rules a character takes from the vehicle they're aboard (p292–297), worked out as a rule source's:
+ * camouflage for its driver, and the terrain, weather, Lift damage and drone control on their Maneuver checks;
+ * ejection seats, hot and luxury for anyone inside. They join an actor's rules as the rules are read (actorRules),
+ * not as the actor is prepared, so derivation never sees them: they must stay roll modifiers.
  * @param {Actor} actor
  * @returns {object[]}
  */
@@ -92,7 +167,11 @@ export function aboardVehicleRules(actor) {
 	const aboard = vehicleAboard(actor);
 	if (!aboard) return [];
 	const { vehicle, driver } = aboard;
-	const rules = aboardRules(vehicle.system.qualityList ?? [], { driver, name: vehicle.name });
+	const qualities = vehicle.system.qualityList ?? [];
+	const rules = [
+		...aboardRules(qualities, { driver, name: vehicle.name }),
+		...(driver ? maneuverRules({ name: vehicle.name, hazards: hazardsOf(vehicle), liftError: vehicle.system.liftError ?? 0, drone: hasQuality(qualities, "DRN") }) : [])
+	];
 	if (!rules.length) return [];
 	return sourceRules([{ ref: `vehicle:${vehicle.id}`, name: vehicle.name, source: "gear", grants: [], rules, options: [], context: {} }]);
 }

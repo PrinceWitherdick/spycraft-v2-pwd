@@ -1,0 +1,22 @@
+<header class="spycraft-vehicle-crew__header">
+	<strong><i class="fa-solid fa-car-side" inert></i> {{name}}</strong>
+	{{#if caption}}<span class="spycraft-vehicle-crew__caption">{{caption}}</span>{{/if}}
+</header>
+{{#if rows.length}}
+<ul class="spycraft-vehicle-crew__rows">
+	{{#each rows}}
+	<li class="spycraft-vehicle-crew__row{{#if driver}} is-driver{{/if}}">
+		<img class="spycraft-vehicle-crew__img" src="{{img}}" alt="">
+		{{#if link}}
+		<a class="spycraft-vehicle-crew__name" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.vehicleCrew.open'}}">{{name}}</a>
+		{{else}}
+		<span class="spycraft-vehicle-crew__name">{{name}}</span>
+		{{/if}}
+		{{#if driver}}<span class="spycraft-vehicle-crew__role"><i class="fa-solid fa-gauge-high" inert></i> {{localize "spycraft.vehicleCrew.driver"}}{{#if dex}} · {{dex}}{{/if}}</span>{{/if}}
+	</li>
+	{{/each}}
+</ul>
+{{#if noDriver}}<p class="spycraft-vehicle-crew__empty">{{localize "spycraft.vehicleCrew.noDriver"}}</p>{{/if}}
+{{else}}
+<p class="spycraft-vehicle-crew__empty">{{localize "spycraft.vehicleCrew.empty"}}</p>
+{{/if}}

@@ -84,6 +84,7 @@
 	<div class="form-group">
 		<label for="spycraft-attack-distance">{{localize "spycraft.attack.distance"}}</label>
 		<div class="form-fields"><input id="spycraft-attack-distance" type="number" name="distance" value="{{distance}}" min="0" step="5"></div>
+		{{#if chaseRange}}<p class="hint">{{chaseRange}}</p>{{/if}}
 	</div>
 
 	{{#if selfGuided}}

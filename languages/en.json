@@ -2819,7 +2819,9 @@
       "adjustFire": "Adjust fire",
       "adjustNoObserver": "Select the forward observer's token first.",
       "adjusted": "{name} adjusts the fire: +{count} morale on the next indirect attack at this target (up to the attacker's Wis modifier).",
-      "adjustedBonus": "Adjusted fire: +{bonus} morale at this target."
+      "adjustedBonus": "Adjusted fire: +{bonus} morale at this target.",
+      "chaseRange": "In the chase: Lead {lead}, plus {smash} Smash, at {per} ft. a point, makes {feet} ft. (p367).",
+      "guidanceBlind": "{name} can't be picked out by this weapon's guidance (radar loses ground vehicles in the clutter; only watercraft have a sonar signature)."
     },
     "contest": {
       "tie": "Tied on results and bonuses: resolving rolls a d20 for each side.",
@@ -3306,7 +3308,8 @@
       "extraction": "Extraction",
       "retreat": "Retreat",
       "rout": "Rout",
-      "surrender": "Surrender"
+      "surrender": "Surrender",
+      "smashDefense": "Smash Defense"
     },
     "cover": {
       "none": "None",
@@ -4142,6 +4145,10 @@
       "targetReadoutDefense": {
         "name": "Show Targets' DC in Attack Estimates",
         "hint": "Players' attack estimates show each target's DC, the roll they'd need and their chance to hit. Turn this off to keep targets' Defense secret: players still see their bonus and what goes into it, but not the DC. The GC always sees everything."
+      },
+      "vehicleCrewCard": {
+        "name": "Show Who's Aboard Selected Vehicles",
+        "hint": "When you select a vehicle's token, a card beside it lists its driver and everyone else aboard. Click a name to open that sheet. It only affects this browser."
       }
     },
     "targeting": {
@@ -4161,8 +4168,18 @@
         "indirectOnly": "Indirect fire only",
         "trainedOnly": "Trained only",
         "underwater": "Can't be used underwater",
-        "tooSmall": "Target too small to guide onto"
+        "tooSmall": "Target too small to guide onto",
+        "guidanceBlind": "Guidance can't find it"
       }
+    },
+    "vehicleCrew": {
+      "aboard": "{count} aboard",
+      "aboardOf": "{count} aboard · seats {occupancy}",
+      "seats": "Seats {occupancy}",
+      "driver": "Driver",
+      "noDriver": "No one is driving",
+      "empty": "No one aboard",
+      "open": "Open the sheet"
     },
     "time": {
       "round": "rounds",
@@ -4215,7 +4232,39 @@
       "gone": "(gone)",
       "cargoAboard": "Cargo aboard",
       "draftAnimals": "Draft animals",
-      "draftAnimalsHint": "How many animals pull it; blank if it doesn't matter (p291)."
+      "draftAnimalsHint": "How many animals pull it; blank if it doesn't matter (p291).",
+      "boardNote": "{name} gets into {vehicle}: a move action and {feet} ft. of movement in a fight.",
+      "leaveNote": "{name} gets out of {vehicle}: a move action and {feet} ft. of movement in a fight.",
+      "entryHint": "Getting in or out takes a move action and {feet} ft. of movement (p291).",
+      "leave": "Get out (a move action)",
+      "bailOut": "Bail out (Reflex save, DC 15)",
+      "bailOutReason": "Bailing out of {name}",
+      "bailedOut": "{name} bails out of {vehicle}. It counts as their bonus 5-ft. step on their next Initiative Count.",
+      "bailOutFailed": "{name} doesn't get out of {vehicle}. The attempt still counts as their bonus 5-ft. step on their next Initiative Count.",
+      "speed": "Speed (MPH)",
+      "speedHint": "How fast it's going while it moves. Left blank, a moving vehicle counts as going at its cruising speed. A crash's damage, a spin-out's DC and its signature read it.",
+      "speedNow": "Going {mph} MPH (cruising {cruise}, top {top} here).",
+      "fuelNow": "Fuel left: {hours} hours ({minutes} min. burned since refuelling).",
+      "accelerate": "Speed up",
+      "accelerateHint": "A round of speeding up (Table 4.74, p293): a share of its top MPH by its Acceleration Rating, a bigger share from a standstill. A drawn vehicle uses its team's Rating less 2.",
+      "accelerated": "{name} speeds up by {gain} MPH, to {speed} MPH (top {top}).",
+      "stop": "Stop",
+      "refuel": "Refuel",
+      "refuelHint": "Fill the tank: the minutes combat and chase rounds burned, and the hours fuel hits spilled.",
+      "outOfFuel": "{name} has run out of fuel.",
+      "collide": "Collide",
+      "collideHint": "Run into the tokens you target. Each side takes Table 5.6's damage for the other's Size at the speed between them (p336–337). To hit something immovable, crash instead.",
+      "crash": "Crash",
+      "crashHint": "The vehicle crashes, as into something immovable: it stops and takes collision damage for its Size at its speed, and everyone aboard makes a Reflex save against half of it (p367).",
+      "cantMove": "{name} is immobilized and can't move until it's repaired.",
+      "noTopSpeed": "{name} has no top speed to speed up toward.",
+      "signature": "Signature Defense and DC: {values}.",
+      "signatureHint": "What a self-guided missile or torpedo must hit, and the DC for finding the vehicle with sensors (Table 4.75, p293–294). It's set by Size or the signature Size the high- or low-observable quality lists, 5 lower above cruising speed, and in a chase by the Maneuvering Room.",
+      "signatureKinds": {
+        "radar": "radar",
+        "sonar": "sonar",
+        "thermal": "thermal"
+      }
     },
     "vehicleDamage": {
       "title": "{name}: vehicle damage",
@@ -6594,6 +6643,14 @@
           "name": "Map reading: doors",
           "hint": "An animal without the open doors quality can't open a door while it's the only token controlled (p450). Release it to open the door yourself."
         }
+      },
+      "vehicleGround": "Ground for vehicles",
+      "vehicleGroundHint": "Terrain that hampers vehicles here (Table 4.76, p295). Off-road and tracked vehicles fare better on some.",
+      "weather": {
+        "fog": "Fog or smoke",
+        "precipitation": "Rain or snow",
+        "storm": "Storm",
+        "wind": "Wind"
       }
     },
     "dramatic": {
@@ -7235,6 +7292,126 @@
       "as": "As a {weapon}",
       "named": "Improvised ({weapon})",
       "broken": "The {weapon} breaks: an error destroys an improvised weapon."
+    },
+    "vehicleHazards": {
+      "hint": "Table 4.76 (p294–295): the terrain and terrain modifier where the vehicle stands, and the scene's weather (Configure Scene; Regions may set the ground). They change the driver's Maneuver checks.",
+      "summary": "Terrain and weather: {parts}. Maneuver checks {modifier}, error range +{error}.",
+      "none": "No terrain or weather affects it here.",
+      "noGo": "It can't travel here.",
+      "slow": "Its cruising and top MPH are cut by 25% here.",
+      "rough": "Above half its cruising MPH, it takes a Vehicle Damage result each round.",
+      "impassable": "{name} can't travel over this ground (Table 4.76).",
+      "damaged": "{name} takes a Vehicle Damage result from the ground it's crossing so fast (Table 4.76).",
+      "weatherHint": "Weather that vehicles' Maneuver checks feel, for every vehicle on the scene (Table 4.76, p295).",
+      "ground": {
+        "broken": "Broken (rocky desert, bombed-out forest)",
+        "rough": "Rough (dirt track, gravel)",
+        "rugged": "Rugged (boulders, shattered asphalt)",
+        "shifting": "Shifting (deep snow, powdery sand)",
+        "slippery": "Slippery (ice, oil)"
+      },
+      "weather": {
+        "fog": {
+          "light": "Light fog or smoke",
+          "moderate": "Moderate fog or smoke",
+          "dense": "Dense fog or smoke"
+        },
+        "precipitation": {
+          "light": "Light rain or snow",
+          "moderate": "Moderate rain or snow",
+          "heavy": "Heavy rain or snow"
+        },
+        "storm": {
+          "blizzard": "Blizzard",
+          "dustStorm": "Dust storm",
+          "hurricane": "Hurricane",
+          "snowstorm": "Snowstorm",
+          "thunderstorm": "Thunderstorm"
+        },
+        "wind": {
+          "light": "Light wind",
+          "moderate": "Moderate wind",
+          "strong": "Strong wind",
+          "severe": "Severe wind",
+          "tornado": "Tornado"
+        }
+      },
+      "parts": {
+        "aquatic": "aquatic",
+        "arctic": "arctic",
+        "desert": "desert",
+        "forest": "forest",
+        "jungle": "jungle",
+        "mountain": "mountain",
+        "plains": "plains",
+        "swamp": "swamp",
+        "broken": "broken ground",
+        "rough": "rough ground",
+        "rugged": "rugged ground",
+        "shifting": "shifting ground",
+        "slippery": "slippery ground",
+        "fog": {
+          "light": "light fog",
+          "moderate": "moderate fog",
+          "dense": "dense fog"
+        },
+        "precipitation": {
+          "light": "light rain",
+          "moderate": "moderate rain",
+          "heavy": "heavy rain"
+        },
+        "storm": {
+          "blizzard": "blizzard",
+          "dustStorm": "dust storm",
+          "hurricane": "hurricane",
+          "snowstorm": "snowstorm",
+          "thunderstorm": "thunderstorm"
+        },
+        "wind": {
+          "light": "light wind",
+          "moderate": "moderate wind",
+          "strong": "strong wind",
+          "severe": "severe wind",
+          "tornado": "tornado"
+        }
+      }
+    },
+    "lossOfControl": {
+      "spinOut": "{name} spins out",
+      "forcedLanding": "{name}: forced landing",
+      "cause": {
+        "destroyed": "{name} is destroyed while moving and crashes.",
+        "rotors": "{name}'s rotors shatter, and it crashes.",
+        "broken": "{name} breaks down while moving.",
+        "immobilized": "{name} can no longer fly properly.",
+        "fuel": "{name} runs out of fuel in the air."
+      },
+      "check": "{name} must make a Maneuver check, DC {dc} at {mph} MPH (35 above cruising speed, 20 otherwise). Success brings it to a safe stop; failure crashes it (p293).",
+      "noDriver": "No one is driving {name}, so it crashes.",
+      "roll": "{name}: Maneuver check (DC {dc})",
+      "settle": "Settle",
+      "crash": "Crash",
+      "waiting": "{name} hasn't rolled the Maneuver check yet.",
+      "stopped": "{name} comes to a safe stop.",
+      "crashed": "{name} crashes."
+    },
+    "crash": {
+      "title": "{name} crashes",
+      "damage": "{name} hits at {mph} MPH: {formula} = {damage} collision damage, armor-piercing {ap}.",
+      "noDamage": "{name} stops at {mph} MPH, too slowly to be damaged.",
+      "save": "Everyone aboard makes a Reflex save (DC {dc}). Anyone who fails takes {half} collision damage (p367).",
+      "protection": "Advanced passenger protection gives each of them DR {dr}/— against it.",
+      "roll": "{name}: Reflex save (DC {dc})",
+      "hurt": "{name} takes {amount} from the crash."
+    },
+    "collision": {
+      "title": "{name} collides",
+      "ok": "Collide",
+      "who": "{name} runs into {targets}.",
+      "mph": "Speed between them (MPH)",
+      "mphHint": "The relative speed: the sum of both speeds head-on, the difference from behind (p336).",
+      "label": "Collision: {a} and {b} at {mph} MPH",
+      "noTargets": "Target the tokens the vehicle runs into first."
     }
   }
 }

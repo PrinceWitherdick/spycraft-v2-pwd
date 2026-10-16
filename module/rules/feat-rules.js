@@ -196,6 +196,8 @@ export const EFFECTS = Object.freeze({
 	autoSucceed: { scope: "check", merge: "sum" },
 	// A Reflex save against damage: none on a success (1), half on a failure (2) (Evasion, p39).
 	evasion: { scope: "actor", merge: "max" },
+	// Crash damage cut by 1 a die on a failed Reflex save, to no less than 1 a die (Bail Out!, p193; module/rules/vehicles.js).
+	bailOut: { scope: "actor", merge: "any" },
 	// The roll is an automatic natural 20 (One in a Million, 10-Second Solution, p43, p51).
 	autoNatural20: { scope: "check", merge: "any" },
 	attackNatural20: { scope: "attack", merge: "any" },

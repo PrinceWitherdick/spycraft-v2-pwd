@@ -253,7 +253,7 @@ function queueDraw() {
  * The part of the canvas the user can see: the screen, short of the sidebar.
  * @returns {{x: number, y: number, width: number, height: number}}
  */
-function visibleCanvas() {
+export function visibleCanvas() {
 	const edge = document.getElementById("sidebar")?.getBoundingClientRect().left || window.innerWidth;
 	const topLeft = canvas.canvasCoordinatesFromClient({ x: 0, y: 0 });
 	const bottomRight = canvas.canvasCoordinatesFromClient({ x: edge, y: window.innerHeight });

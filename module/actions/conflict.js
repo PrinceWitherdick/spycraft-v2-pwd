@@ -37,6 +37,7 @@ import {
 	advantageNumbers,
 	applyAdvantages,
 	brainwashStartingLead,
+	chaseDistance,
 	chaseModeFor,
 	chaseSpeed,
 	chaseStartingLead,
@@ -79,12 +80,14 @@ import {
 	priorBackDoor
 } from "../rules/intel.js";
 import { RATINGS } from "../rules/organizations.js";
+import { chaseRangeFeet } from "../rules/vehicles.js";
 import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { chooseOption, previewCheck, rollSkillCheck } from "./check.js";
+import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { setDisposition } from "./disposition.js";
 import { addEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, writeIntelNote } from "./intel.js";
@@ -93,6 +96,7 @@ import { rollSave } from "./save.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { actorRules } from "./feat-rules.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { burnFuel, crashOnFoot, crashVehicle } from "./vehicles.js";
 
 /**
  * Dramatic Conflicts (Chapter 6): the conflicts in play, kept in a world
@@ -1210,7 +1214,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 			turning: system.turning ?? null,
 			top: system.top ?? null,
 			chaseClass: CHASE_CLASS_BY_VEHICLE[system.vehicleType] ?? "standardGround",
-			mode: chaseModeFor(system.vehicleType, (system.qualityList ?? []).some((quality) => quality.code === "CRW"))
+			// Crewed and capital scale vehicles maneuver with Tactics (p294).
+			mode: chaseModeFor(system.vehicleType, (system.qualityList ?? []).some((quality) => quality.code === "CRW" || quality.code === "CAP"))
 		});
 	} else if (rollerActor?.system.attributes) {
 		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod));
@@ -1648,6 +1653,7 @@ const HANDLERS = {
 			// Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them.
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
+			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
 			await addEffects(lastingEffects(conflict, winnerSide, counts));
 			if (ending) await postEnding(next, ending);
 		}
@@ -1701,6 +1707,7 @@ const HANDLERS = {
 			const lines = [];
 			const effects = [];
 			let winner = null;
+			let crashed = [];
 			const crisis = conflict.prompts.filter((prompt) => prompt.kind === "crisis");
 			if (crisis.length) {
 				const byRole = Object.fromEntries(crisis.map((prompt) => [roleOf(conflict, prompt.side), promptStatus(conflict, prompt)]));
@@ -1709,6 +1716,7 @@ const HANDLERS = {
 				for (const role of settled.failed) {
 					lines.push({ text: t(`spycraft.conflict.crisisFailed.${conflict.type}`, { name: sideName(conflict, sideOf(conflict, role)) }), tone: "bad" });
 				}
+				crashed = conflict.type === "chase" ? settled.failed.map((role) => sideOf(conflict, role)) : [];
 				if (settled.winner === "none") winner = "none";
 				else if (settled.winner) winner = sideOf(conflict, settled.winner);
 				// A threat with a Crisis's Maneuver check moves Smash too (p367).
@@ -1751,6 +1759,7 @@ const HANDLERS = {
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
+			for (const side of crashed) await crashSide(conflict, side);
 			await addEffects(effects);
 			if (ending) await postEnding(conflict, ending);
 		}
@@ -1772,6 +1781,15 @@ const HANDLERS = {
 				if (checked && entry.twist && entry.twist < conflict.round) entry.twist = 0;
 			}
 			if (conflict.type === "manhunt") for (const key of DAILY_MODIFIERS) delete conflict.setup.modifiers?.[key];
+			// A chase round on its own burns a minute of fuel, and ends a Smash Defense bonus; alongside a combat, the
+			// combat's rounds see to both (p367).
+			if (conflict.type === "chase" && !conflict.combat) {
+				await burnFuel(chaseSideVehicles(conflict));
+				for (const side of SIDES) {
+					const holder = smashHolder(conflict.sides[side]);
+					if (holder?.statuses.has("smashDefense")) await removeStatuses(holder, ["smashDefense"]);
+				}
+			}
 			if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
 			Object.assign(conflict, freshRound());
 			conflict.round += 1;
@@ -2019,6 +2037,96 @@ async function dealImpact(conflict, winnerSide, count, chosen = "") {
 			qualities: hit.takedown ? ["TKD"] : []
 		}, rolls);
 	}
+}
+
+// ---------- Chases and vehicles ----------
+
+/**
+ * The vehicles a chase's sides ride in.
+ * @param {object} conflict
+ * @returns {Actor[]}
+ */
+const chaseSideVehicles = (conflict) => SIDES.map((side) => actorOf(conflict.sides[side]?.vehicle)).filter((actor) => actor?.type === "vehicle");
+
+/**
+ * The vehicles in the chases run alongside a combat, which burn fuel with its rounds (p367).
+ * @param {Combat} combat
+ * @returns {Actor[]}
+ */
+export function chaseVehicles(combat) {
+	return Object.values(getSetting(SETTINGS.conflicts) ?? {})
+		.filter((conflict) => conflict.type === "chase" && conflict.status === "active" && conflict.combat === combat.id)
+		.flatMap(chaseSideVehicles);
+}
+
+/**
+ * Who holds a side's Smash Defense: its vehicle, or its roller on foot (p367).
+ * @param {object} side
+ * @returns {Actor|null}
+ */
+const smashHolder = (side) => actorOf(side?.vehicle) ?? actorOf(side?.roller);
+
+/**
+ * A Prey who spends a Smash point gains +4 Defense until the start of their next Initiative Count (p367): on their
+ * vehicle, or themselves on foot. The combat ends it as that count comes round (module/documents/combat.js); a chase
+ * on its own, as its next round begins.
+ * @param {object} conflict
+ * @param {string} sideKey
+ */
+async function grantSmashDefense(conflict, sideKey) {
+	const holder = smashHolder(conflict.sides[sideKey]);
+	const combat = conflict.combat ? game.combats.get(conflict.combat) : null;
+	if (holder) await addStatuses(holder, ["smashDefense"], { flags: { round: combat?.round ?? 0 } });
+}
+
+/**
+ * A side that failed a chase's Crisis check crashes (p367): its vehicle at the chase's speed (Table 6.1), or each
+ * participant on foot for 1d4 lethal collision damage.
+ * @param {object} conflict
+ * @param {string} sideKey
+ */
+async function crashSide(conflict, sideKey) {
+	const side = conflict.sides[sideKey];
+	const vehicle = actorOf(side.vehicle);
+	const reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) });
+	if (vehicle) {
+		const speed = chaseSpeed(conflict.setup.room, SIDES.map((key) => conflict.sides[key].stats?.top)) ?? vehicle.system.mph;
+		await crashVehicle(vehicle, { mph: speed, reason });
+		return;
+	}
+	for (const actor of side.actors.map(actorOf).filter((entry) => entry?.system.isCharacter)) await crashOnFoot(actor, reason);
+}
+
+/**
+ * Everyone a chase side stands for: its actors, its vehicle, and those aboard the vehicle.
+ * @param {object} side
+ * @returns {Set<string>} UUIDs.
+ */
+function sideMembers(side) {
+	const vehicle = actorOf(side.vehicle);
+	return new Set([...(side.actors ?? []), side.roller, side.vehicle, vehicle?.system.driver, ...(vehicle?.system.occupants ?? [])].filter(Boolean));
+}
+
+/**
+ * How far an attack between two sides of an active chase reaches (p367): the Lead in feet, by Table 6.2's shortest
+ * distance a point, with the target pilot's Smash points added to the Lead.
+ * @param {Actor} attacker
+ * @param {Actor} target
+ * @returns {{feet: number, lead: number, smash: number, per: number, room: string}|null} Null when they aren't on
+ *   opposite sides.
+ */
+export function chaseRange(attacker, target) {
+	if (!attacker || !target) return null;
+	for (const conflict of Object.values(getSetting(SETTINGS.conflicts) ?? {})) {
+		if (conflict.type !== "chase" || conflict.status !== "active") continue;
+		const [a, b] = SIDES.map((side) => sideMembers(conflict.sides[side]));
+		const targetSide = a.has(attacker.uuid) && b.has(target.uuid) ? SIDES[1] : b.has(attacker.uuid) && a.has(target.uuid) ? SIDES[0] : null;
+		if (!targetSide) continue;
+		const per = chaseDistance(SIDES.map((side) => conflict.sides[side].stats?.chaseClass)).feet;
+		const smash = conflict.setup?.smash?.side === targetSide ? conflict.setup.smash.points : 0;
+		return { feet: chaseRangeFeet({ lead: conflict.lead, perLead: per, smash }), lead: Math.max(0, conflict.lead), smash, per, room: conflict.setup?.room ?? "open" };
+	}
+	return null;
 }
 
 // ---------- Alongside combat ----------
