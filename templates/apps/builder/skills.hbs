@@ -48,14 +48,12 @@
 		<section class="spycraft-focus-group">
 			<h4 class="spycraft-caption">{{label}} <span class="spycraft-muted">{{count}}</span></h4>
 			{{#if fortesLine}}<p class="spycraft-hint">{{fortesLine}}</p>{{/if}}
-			{{#if typed}}
-			<string-tags name="system.skills.{{key}}.focuses" value="{{typedValue}}" placeholder="{{localize 'spycraft.agent.addFocus'}}"></string-tags>
-			{{/if}}
 			<ul class="spycraft-tick-list spycraft-focus-list">
 				{{#each rows}}
 				<li class="spycraft-focus-row">
 					{{#if ../typed}}
 					<span class="spycraft-focus-row__name">{{name}}</span>
+					<a class="spycraft-icon" data-action="removeEntry" data-path="system.skills.{{../key}}.focuses" data-entry="{{name}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-xmark" inert></i></a>
 					{{else}}
 					<label class="spycraft-focus-row__name"><input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}}> {{name}}</label>
 					{{/if}}
@@ -71,6 +69,11 @@
 				</li>
 				{{/each}}
 			</ul>
+			{{#if typed}}
+			<button type="button" class="spycraft-add-row" data-action="addEntry" data-path="system.skills.{{key}}.focuses" data-title="{{addLabel}}" data-label="{{label}}">
+				<i class="fa-solid fa-plus" inert></i> {{addLabel}}
+			</button>
+			{{/if}}
 		</section>
 		{{/each}}
 	</div>
@@ -92,10 +95,7 @@
 </section>
 
 <section class="spycraft-panel">
-	<h3 class="spycraft-caption">
-		{{localize "spycraft.agent.contacts"}} <span class="spycraft-muted">{{contactLine}}</span>
-		<a class="spycraft-icon" data-action="addContact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>
-	</h3>
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.contacts"}} <span class="spycraft-muted">{{contactLine}}</span></h3>
 	<p class="spycraft-hint">{{localize "spycraft.builder.contactHint"}}</p>
 	{{#if contacts.length}}
 	<table class="spycraft-table spycraft-builder__table">
@@ -123,4 +123,7 @@
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.agent.noContacts"}}</p>
 	{{/if}}
+	<button type="button" class="spycraft-add-row" data-action="addContact">
+		<i class="fa-solid fa-plus" inert></i> {{localize "spycraft.agent.addContact"}}
+	</button>
 </section>

@@ -4,7 +4,7 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, find, redraw, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, redraw, setSetting, setting, sheetOn } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { AgentBuilder, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
@@ -102,6 +102,11 @@ describe("builder", () => {
 		await goTo(builder, "origin");
 		await chooseOrigin(builder, "talent", "Brainy");
 		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
+		// A chosen half can be put back.
+		await redraw(builder, () => find(builder, "[data-name='Soldier of Fortune'] [data-action=removeItem]").click());
+		expect(builder.draft.items.some((item) => item.type === "specialty")).toBe(false);
+		expect(find(builder, "[data-name='Soldier of Fortune'] [data-action=chooseOrigin]").disabled).toBe(false);
+		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
 		expect(find(builder, "[data-action=chooseOrigin][data-type=talent]:disabled").closest("[data-name]").dataset.name).toBe("Brainy");
 		await chooseGrants(builder);
 		expect(builder.draft.items.filter((item) => ["talent", "specialty"].includes(item.type)).length).toBe(2);
@@ -111,7 +116,15 @@ describe("builder", () => {
 
 		// Step 3: the class. A second choice replaces the first.
 		await goTo(builder, "class");
+		// Each card folds out what the class is about, and one left open stays open across a redraw.
+		const about = () => find(builder, ".spycraft-builder__card[data-name='Soldier'] .spycraft-builder__about");
+		expect(about().open).toBe(false);
+		expect(about().textContent).toContain("Core: Accurate");
+		expect(about().textContent).toContain("Tactics");
+		about().open = true;
+		await new Promise((resolve) => setTimeout(resolve, 50));
 		await chooseClass(builder, "Scout");
+		expect(about().open).toBe(true);
 		await chooseClass(builder, "Soldier");
 		const classes = builder.draft.items.filter((item) => item.type === "class");
 		expect(classes.length).toBe(1);
@@ -285,11 +298,16 @@ describe("builder", () => {
 		const open = builder.creationStatus().steps.gear.issues.find((issue) => issue.key === "spycraft.builder.issues.possessionsOpen");
 		expect(open.data.count).toBe(3);
 
-		// Personal Common Items, up to the Wisdom score (p219).
-		const tags = find(builder, "string-tags[name='system.gear.commonItems']");
-		tags.value = ["Rope", "Flashlight"];
-		await redraw(builder, () => tags.dispatchEvent(new Event("change", { bubbles: true })));
+		// Personal Common Items, up to the Wisdom score (p219): named with the dashed button under the list, as on the sheet.
+		const addItem = "[data-action=addEntry][data-path='system.gear.commonItems']";
+		for (const text of ["Rope", "Flashlight", "Duct tape"]) {
+			fillNext({ text });
+			await redraw(builder, () => click(builder, addItem));
+		}
+		expect(builder.draft.system.gear.commonItems).toEqual(["Rope", "Flashlight", "Duct tape"]);
+		await redraw(builder, () => click(builder, "[data-action=removeEntry][data-path='system.gear.commonItems'][data-entry='Duct tape']"));
 		expect(builder.draft.system.gear.commonItems).toEqual(["Rope", "Flashlight"]);
+		expect(find(builder, addItem).classList.contains("spycraft-add-row"), "the dashed button").toBe(true);
 		expectClean(builder.element, "the gear step");
 
 		// Finish writes the gear with its sources.

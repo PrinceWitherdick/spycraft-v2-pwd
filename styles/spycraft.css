@@ -5827,8 +5827,9 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	flex: 1 1 auto;
 }
 
-/* A quiet dashed bar under a list that adds a row to it, such as another Profession. */
-.spycraft-agent .spycraft-add-row {
+/* A quiet dashed bar under a list that adds a row to it, such as another Profession; the builder uses it too. */
+.spycraft-agent .spycraft-add-row,
+.spycraft-builder .spycraft-add-row {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -5849,7 +5850,9 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 }
 
 .spycraft-agent .spycraft-add-row:hover,
-.spycraft-agent .spycraft-add-row:focus-visible {
+.spycraft-agent .spycraft-add-row:focus-visible,
+.spycraft-builder .spycraft-add-row:hover,
+.spycraft-builder .spycraft-add-row:focus-visible {
 	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
 	box-shadow: none;
 }
@@ -6068,6 +6071,22 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	font-size: 0.9rem;
 }
 
+/* Links in the builder's text read as bold words, not core's boxed chips with a type icon. */
+.spycraft-builder a.content-link {
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font-weight: bold;
+	white-space: normal;
+	word-break: normal;
+}
+
+.spycraft-builder a.content-link > i {
+	display: none;
+}
+
 /* The origin step: every Talent and Specialty as a row, with what it gives under its name. */
 .spycraft-builder .spycraft-builder__origins {
 	display: flex;
@@ -6103,6 +6122,7 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 .spycraft-builder .spycraft-builder__origin > header .spycraft-button {
 	flex: none;
 	width: auto;
+	margin-left: auto;
 }
 
 .spycraft-builder .spycraft-builder__origin .spycraft-builder__description ul {
@@ -6125,6 +6145,7 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 
 .spycraft-builder .spycraft-builder__card {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.3rem;
@@ -6145,11 +6166,26 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	flex: none;
 }
 
-.spycraft-builder .spycraft-builder__card div {
+.spycraft-builder .spycraft-builder__card > div {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	min-width: 0;
+}
+
+/* A class card's fold: what the class is about, read before choosing it. */
+.spycraft-builder .spycraft-builder__about {
+	flex-basis: 100%;
+	font-size: 0.9rem;
+}
+
+.spycraft-builder .spycraft-builder__about > summary {
+	opacity: 0.7;
+	font-size: 0.85rem;
+}
+
+.spycraft-builder .spycraft-builder__about p {
+	margin: 0.25rem 0;
 }
 
 /* Level mode: the new level's vitality die, and what the level raised. */

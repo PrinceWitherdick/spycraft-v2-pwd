@@ -10,4 +10,15 @@
 		{{#if chosen}}disabled{{else}}{{#unless allowed}}disabled{{/unless}}{{/if}}>
 		{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
 	</button>
+	{{!-- What the class is about, before it's chosen: open the fold to read it. --}}
+	<details class="spycraft-builder__about" data-keep-open="{{about.key}}">
+		<summary>{{localize "spycraft.builder.aboutClass"}}</summary>
+		{{#if about.description}}<div class="spycraft-builder__description">{{{about.description}}}</div>{{/if}}
+		{{#if about.classSkills}}<p><strong>{{localize "spycraft.builder.classSkills"}}</strong> {{about.classSkills}}</p>{{/if}}
+		{{#if about.coreAbility}}
+		<p><strong>{{localize "spycraft.agent.core" name=about.coreAbility}}</strong></p>
+		{{#if about.coreDescription}}<div class="spycraft-builder__description">{{{about.coreDescription}}}</div>{{/if}}
+		{{/if}}
+		{{#if about.prerequisites}}<p><strong>{{localize "spycraft.builder.classPrerequisites"}}</strong> {{about.prerequisites}}</p>{{/if}}
+	</details>
 </li>

@@ -4,9 +4,10 @@ import {
 import { approveBuild, isPending, returnBuild, reviewOf, sendForReview, withdrawReview } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { rollVitality } from "../actions/campaign-play.js";
+import { askText } from "../actions/check.js";
 import { signed, t, warn } from "../i18n.js";
 import { levelsLeft } from "../rules/campaign-qualities.js";
-import { abilityTitles, canGainLevel, tierRules } from "../rules/classes.js";
+import { abilityKey, abilityTitles, canGainLevel, tierRules } from "../rules/classes.js";
 import { POINT_BUY_COST, pointBuyCost } from "../rules/core-tables.js";
 import {
 	CREATION_STEPS,
@@ -38,6 +39,7 @@ import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.j
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, safeSetting } from "../settings.js";
+import { sheetDialogClasses } from "../sheets/actor-sheets.js";
 import { featStatus, featTreeLabel } from "../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../sheets/grant-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -116,7 +118,8 @@ export const newWindowId = (user) => `${SYSTEM_ID}-builder-new-${user.id}`;
 
 /** The compendium each kind of choice comes from, and the index fields the window reads. */
 const CATALOG_PACKS = Object.freeze({
-	class: { pack: "classes", fields: ["system.tier", "system.vitalityDie", "system.skillPoints", "system.proficiencies", "system.prerequisites"] },
+	class: { pack: "classes", fields: ["system.tier", "system.vitalityDie", "system.skillPoints", "system.proficiencies", "system.prerequisites",
+		"system.description", "system.classSkills", "system.coreAbility", "system.abilities"] },
 	talent: { pack: "talents", fields: ["system.description"] },
 	specialty: { pack: "specialties", fields: ["system.description"] },
 	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites"] }
@@ -218,6 +221,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			viewItem: AgentBuilder.#onViewItem,
 			addContact: AgentBuilder.#onAddContact,
 			addSubplot: AgentBuilder.#onAddSubplot,
+			addEntry: AgentBuilder.#onAddEntry,
+			removeEntry: AgentBuilder.#onRemoveEntry,
 			addForte: AgentBuilder.#onAddForte,
 			removeForte: AgentBuilder.#onRemoveForte,
 			rollAge: AgentBuilder.#onRollAge,
@@ -290,6 +295,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @type {{careerLevel: number, warnings: object[], allowances: object, wealth: object, facts: object, rows: object[]}|null}
 	 */
 	#before = null;
+
+	/** Whether each `<details data-keep-open>` was left open, by its key, so a redraw keeps it that way. */
+	#openDetails = new Map();
 
 	/** The status last worked out, and the preview it was for. */
 	#statusCache = { preview: null, status: null };
@@ -827,6 +835,15 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
+			details.open = this.#openDetails.get(details.dataset.keepOpen) ?? false;
+			details.addEventListener("toggle", () => this.#openDetails.set(details.dataset.keepOpen, details.open));
+		}
+	}
+
+	/** @override */
 	async _onClose(options) {
 		await super._onClose(options);
 		await this.#saveDraft();
@@ -1042,19 +1059,40 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	async #classContext() {
 		const [chosen] = this.#draftItems("class");
 		const source = chosen?._stats?.compendiumSource;
-		const classes = this.#catalog.class.filter((entry) => tierRules(entry.system.tier).canBeFirst).map((entry) => ({
+		const classes = await Promise.all(this.#catalog.class.filter((entry) => tierRules(entry.system.tier).canBeFirst).map(async (entry) => ({
 			...entry,
 			line: t("spycraft.builder.classLine", {
 				die: entry.system.vitalityDie ?? "—",
 				points: entry.system.skillPoints ?? "—",
 				proficiencies: entry.system.proficiencies ?? "—"
 			}),
+			about: await this.#classAbout(entry, entry.uuid),
 			chosen: Boolean(chosen) && (entry.uuid === source || entry.name === chosen.name)
-		}));
+		})));
 		return {
 			levelZero: this.draft.startingLevel < 1,
 			classes,
 			chosen: chosen && await this.#chosenClassContext(chosen._id)
+		};
+	}
+
+	/**
+	 * What a class card's fold tells about the class before it's chosen: its
+	 * description, class skills, core ability (p28) and an expert class's
+	 * prerequisites (p66).
+	 * @param {{system: object}} cls A class item's data, or a catalog entry.
+	 * @param {string} key What the class is known by, for the fold and its enriched texts.
+	 */
+	async #classAbout(cls, key) {
+		const system = cls.system;
+		const core = system.coreAbility ? (system.abilities ?? []).find((ability) => abilityKey(ability.name) === abilityKey(system.coreAbility)) : null;
+		return {
+			key: `class.${key}`,
+			description: await this.#enrich(`${key}.about`, system.description),
+			classSkills: [...(system.classSkills ?? [])].map((skill) => t(`spycraft.skills.${skill}`)).sort().join(", "),
+			coreAbility: system.coreAbility ?? "",
+			coreDescription: await this.#enrich(`${key}.aboutCore`, core?.description),
+			prerequisites: system.prerequisites ?? ""
 		};
 	}
 
@@ -1108,7 +1146,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const held = this.#draftItems("class");
 		const heldSources = new Set(held.flatMap((item) => [item._stats?.compendiumSource, item.name]).filter(Boolean));
 		const before = advancement.slice(0, -1);
-		const card = (cls, action) => {
+		const card = async (cls, action) => {
 			const { allowed, unmet } = this.#classEntry(cls);
 			const classLevel = before.filter((other) => cls._id && other.class === cls._id).length + 1;
 			return {
@@ -1123,16 +1161,17 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 				}),
 				allowed,
 				unmet: unmet.join("; "),
+				about: await this.#classAbout(cls, cls._id ?? cls.uuid),
 				chosen: Boolean(cls._id) && entry.class === cls._id
 			};
 		};
 		// The classes the agent has, then those it may enter at this Career Level: a base class, an expert
 		// class from Level 5 (p67). One the agent has isn't offered again.
-		const heldCards = held.map((item) => card(item, { classId: item._id }));
-		const newCards = this.#catalog.class
+		const heldCards = await Promise.all(held.map((item) => card(item, { classId: item._id })));
+		const newCards = await Promise.all(this.#catalog.class
 			.filter((entry) => !heldSources.has(entry.uuid) && !heldSources.has(entry.name))
 			.filter((entry) => level >= tierRules(entry.system.tier).minCareerLevel && (level > 1 || tierRules(entry.system.tier).canBeFirst))
-			.map((entry) => card(entry, { uuid: entry.uuid }));
+			.map((entry) => card(entry, { uuid: entry.uuid })));
 		const row = this.preview.system.levels[index];
 		const chosen = row && !row.missing ? await this.#chosenClassContext(row.classId, row.classLevel) : null;
 		const fragile = activeCampaign().fragile;
@@ -1270,7 +1309,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 					count: t("spycraft.builder.focusCount", { used: skill.focusesUsed, earned: skill.focusesEarned }),
 					fortesLine: this.#fortesLine(skill),
 					typed: options.length === 0,
-					typedValue: [...known].join(","),
+					addLabel: t(key === "profession" ? "spycraft.agent.addProfession" : "spycraft.agent.addFocus"),
 					rows: [...new Set([...options, ...known])].map((name) => ({
 						name,
 						known: known.has(name),
@@ -1392,7 +1431,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	#interestsContext() {
 		const system = this.preview.system;
 		return {
-			interests: this.draft.system.interests.join(","),
+			interests: this.draft.system.interests,
 			interestLine: t("spycraft.agent.taken", system.allowances.interests)
 		};
 	}
@@ -1518,7 +1557,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			categoryOptions: [{ value: "", label: t("spycraft.builder.allCategories") },
 				...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: t(`spycraft.gearCategories.${letter}`) }))],
 			catalog,
-			commonItems: this.draft.system.gear.commonItems.join(","),
+			commonItems: this.draft.system.gear.commonItems,
 			commonItemsLine: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
 			commonItemsOver: taken.creation > allowed.creation,
 			carryingLine: t("spycraft.loadout.carryingNow", {
@@ -1559,7 +1598,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			value = Number(input.value) || 0;
 			if (input.hasAttribute("min")) value = Math.max(Number(input.min), value);
 			if (input.hasAttribute("max")) value = Math.min(Number(input.max), value);
-		} else if (input.tagName === "STRING-TAGS") value = [...(input.value ?? [])];
+		}
 		const ranks = path.match(RANKS_PATH);
 		await this.#change((draft) => {
 			const [head, id, ...rest] = path.split(".");
@@ -1813,6 +1852,40 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	static async #onAddSubplot() {
 		await this.#change((draft) => {
 			draft.items.push({ _id: newId(), type: "subplot", name: t("spycraft.agent.subplot"), system: { kind: "custom" } });
+		});
+	}
+
+	/**
+	 * Name a free-text entry, such as an Interest, a Common Item or a
+	 * Profession, and add it to its list, as the sheet's add buttons do.
+	 */
+	static async #onAddEntry(_event, target) {
+		const { path, title, label } = target.dataset;
+		const name = await askText({
+			title,
+			label,
+			icon: "fa-solid fa-plus",
+			ok: { label: title, icon: "fa-solid fa-plus" },
+			classes: sheetDialogClasses(this)
+		});
+		if (!name) return;
+		await this.#change((draft) => {
+			const entries = foundry.utils.getProperty(draft, path) ?? [];
+			foundry.utils.setProperty(draft, path, [...new Set([...entries, name])]);
+		});
+	}
+
+	/** Remove a free-text entry; a typed focus takes its fortes with it. */
+	static async #onRemoveEntry(_event, target) {
+		const { path, entry } = target.dataset;
+		await this.#change((draft) => {
+			const entries = foundry.utils.getProperty(draft, path) ?? [];
+			foundry.utils.setProperty(draft, path, entries.filter((name) => name !== entry));
+			const focus = path.match(/^system\.skills\.(\w+)\.focuses$/);
+			if (focus) {
+				const skill = draft.system.skills[focus[1]];
+				skill.fortes = skill.fortes.filter((forte) => forte.focus !== entry);
+			}
 		});
 	}
 

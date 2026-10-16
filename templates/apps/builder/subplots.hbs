@@ -1,8 +1,5 @@
 <section class="spycraft-panel">
-	<h3 class="spycraft-caption">
-		{{localize "spycraft.agent.subplotsTitle"}} <span class="spycraft-muted">{{subplotLine}}</span>
-		<a class="spycraft-icon" data-action="addSubplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>
-	</h3>
+	<h3 class="spycraft-caption">{{localize "spycraft.agent.subplotsTitle"}} <span class="spycraft-muted">{{subplotLine}}</span></h3>
 	{{#each subplots}}
 	<fieldset class="spycraft-builder__subplot" data-item-id="{{id}}">
 		<label>
@@ -22,4 +19,7 @@
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.agent.noSubplots"}}</p>
 	{{/each}}
+	<button type="button" class="spycraft-add-row" data-action="addSubplot">
+		<i class="fa-solid fa-plus" inert></i> {{localize "spycraft.agent.addSubplot"}}
+	</button>
 </section>

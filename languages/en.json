@@ -839,6 +839,8 @@
       "levelZero": "A Level 0 agent has no class yet. Choose Level 1 in the Concept step to pick one.",
       "abilities": "Abilities:",
       "classSkills": "Class skills:",
+      "aboutClass": "About this class",
+      "classPrerequisites": "Prerequisites:",
       "baseClasses": "Base classes",
       "noSkillPoints": "A Level 0 agent has no skill points.",
       "costHint": "Skill points per rank: 1 in a class skill, 2 in any other",

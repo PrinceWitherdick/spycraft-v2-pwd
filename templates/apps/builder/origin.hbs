@@ -10,6 +10,7 @@
 					<button type="button" class="spycraft-button" data-action="chooseOrigin" data-type="{{../type}}" data-uuid="{{uuid}}" {{disabled chosen}}>
 						{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
 					</button>
+					{{#if chosen}}<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
 				</header>
 				{{#if description}}<div class="spycraft-builder__description">{{{description}}}</div>{{/if}}
 				{{#if chosen}}

@@ -1,4 +1,16 @@
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.agent.interests"}} <span class="spycraft-muted">{{interestLine}}</span></h3>
-	<string-tags name="system.interests" value="{{interests}}" placeholder="{{localize 'spycraft.agent.addInterest'}}"></string-tags>
+	{{#if interests.length}}
+	<ul class="spycraft-builder__owned">
+		{{#each interests}}
+		<li>
+			<span>{{this}}</span>
+			<a class="spycraft-icon" data-action="removeEntry" data-path="system.interests" data-entry="{{this}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{this}}"><i class="fa-solid fa-xmark" inert></i></a>
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	<button type="button" class="spycraft-add-row" data-action="addEntry" data-path="system.interests" data-title="{{localize 'spycraft.agent.addInterest'}}" data-label="{{localize 'spycraft.agent.interests'}}">
+		<i class="fa-solid fa-plus" inert></i> {{localize "spycraft.agent.addInterest"}}
+	</button>
 </section>

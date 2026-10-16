@@ -78,7 +78,19 @@
 {{#if creation}}
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.loadout.commonItems"}} <span class="spycraft-muted {{#if commonItemsOver}}spycraft-hint--bad{{/if}}">{{commonItemsLine}}</span></h3>
-	<string-tags class="spycraft-rows" name="system.gear.commonItems" value="{{commonItems}}" placeholder="{{localize 'spycraft.builder.addCommonItem'}}"></string-tags>
+	{{#if commonItems.length}}
+	<ul class="spycraft-builder__owned">
+		{{#each commonItems}}
+		<li>
+			<span>{{this}}</span>
+			<a class="spycraft-icon" data-action="removeEntry" data-path="system.gear.commonItems" data-entry="{{this}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{this}}"><i class="fa-solid fa-xmark" inert></i></a>
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	<button type="button" class="spycraft-add-row" data-action="addEntry" data-path="system.gear.commonItems" data-title="{{localize 'spycraft.builder.addCommonItem'}}" data-label="{{localize 'spycraft.loadout.commonItems'}}">
+		<i class="fa-solid fa-plus" inert></i> {{localize "spycraft.builder.addCommonItem"}}
+	</button>
 	<p class="spycraft-hint">{{localize "spycraft.builder.commonItemsHint"}}</p>
 </section>
 {{/if}}
