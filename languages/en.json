@@ -166,6 +166,16 @@
       "waived": "Prerequisites waived",
       "waivedHint": "Tick this when a class ability or Specialty grants the feat by name, which waives its prerequisites.",
       "waivedShort": "Prerequisites waived",
+      "held": "Held as",
+      "heldHint": "A temporary feat meets only other temporary feats' prerequisites, and a virtual feat's restriction passes to every feat it qualifies. Neither meets an expert class's requirements, or counts against the feat choices.",
+      "holds": {
+        "permanent": "A feat of the agent's own",
+        "temporary": "Temporary feat",
+        "virtual": "Virtual feat"
+      },
+      "lapsed": "Does nothing until its prerequisites are met again: {list}",
+      "duplicate": "The agent already holds this feat, so as a temporary feat it adds nothing.",
+      "restrictedBy": "Qualified through the virtual feat {feats}, whose restriction applies to this feat too.",
       "status": {
         "met": "Met",
         "unmet": "Not met",
@@ -326,6 +336,7 @@
       "gainedAt": "Level {levels}",
       "legacyStage": "Legacy stage {stage}",
       "requirementsUnmet": "Prerequisites not met: {list}",
+      "classLapsed": "Prerequisites lost: {list}. The class keeps its numbers, but its abilities do nothing until they're met again.",
       "origin": "Origin",
       "dropTalent": "Drag a Talent here.",
       "dropSpecialty": "Drag a Specialty here.",
@@ -985,7 +996,7 @@
       "ranksWaiting": "{count} skill rank(s) are recorded for Career Level 1. A Level 0 agent has no skill points, so they count once the agent takes Level 1.",
       "focusesOver": "More focuses and fortes are taken than earned.",
       "proficienciesOver": "More weapon proficiencies are taken than the {allowed} allowed.",
-      "featPrerequisites": "{count} feat(s) have prerequisites the agent doesn't meet. Tick \"Prerequisites waived\" on a feat a class or Specialty granted by name.",
+      "featPrerequisites": "{count} feat(s) have prerequisites the agent doesn't meet, so they do nothing until they're met again. Tick \"Prerequisites waived\" on a feat a class or Specialty granted by name.",
       "classPrerequisites": "{name}'s prerequisites aren't met, so its abilities don't work until they are.",
       "pickCategory": "{count} mission pick(s) need a category to count against. Open the item to choose one.",
       "picksOver": "More mission picks are spent than the {allowed} the classes and Charisma allow.",

@@ -3,6 +3,7 @@ import {
 	checkPrerequisites,
 	featChain,
 	featMatches,
+	featsReferenced,
 	parsePrerequisites,
 	referencedFeats
 } from "../../module/rules/prerequisites.js";
@@ -127,6 +128,20 @@ describe("featMatches", () => {
 describe("referencedFeats", () => {
 	it("finds feats inside choices too", () => {
 		expect(referencedFeats(parsePrerequisites("BAB +3, Rolling Basics, Proficiency (Blunt) or Hard Core"))).toEqual(["Rolling Basics", "Hard Core"]);
+	});
+});
+
+describe("featsReferenced", () => {
+	it("picks the feats a list names or counts the tree of", () => {
+		const feats = [
+			{ name: "Field of Expertise", tree: "basicSkill" },
+			{ name: "Rolling Basics", tree: "unarmedCombat" },
+			{ name: "Hard Core", tree: "style" }
+		];
+		expect(featsReferenced(parsePrerequisites("Rolling Basics, 1 Basic Skill feat"), feats).map(({ name }) => name))
+			.toEqual(["Field of Expertise", "Rolling Basics"]);
+		expect(featsReferenced(parsePrerequisites("Wis 13 or Hard Core"), feats).map(({ name }) => name)).toEqual(["Hard Core"]);
+		expect(featsReferenced(parsePrerequisites("BAB +3"), feats)).toEqual([]);
 	});
 });
 

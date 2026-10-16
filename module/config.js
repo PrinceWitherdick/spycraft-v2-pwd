@@ -145,6 +145,12 @@ export const FEAT_TREES = [
 	"advancedSkill", "style", "terrain", "tradecraft"
 ];
 
+/**
+ * How a feat is held (p173): for good, as a temporary feat a class ability or
+ * resource lends, or as a virtual feat with a restriction of its own.
+ */
+export const FEAT_HOLDS = ["permanent", "temporary", "virtual"];
+
 /** Class tiers (p28, p66, p87). */
 export const CLASS_TIERS = ["base", "expert", "master"];
 

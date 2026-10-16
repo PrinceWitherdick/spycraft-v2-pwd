@@ -3,6 +3,7 @@ import {
 	CALIBERS,
 	CATEGORY_LETTERS,
 	CLASS_TIERS,
+	FEAT_HOLDS,
 	FEAT_TREES,
 	GEAR_TYPES,
 	GRANT_TYPES,
@@ -328,6 +329,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const terms = check?.terms ?? system.requirements.map(({ text }) => ({ text, status: "neutral" }));
 		return {
 			treeOptions: FEAT_TREES.map((tree) => ({ value: tree, label: t(`spycraft.featTrees.${tree}`) })),
+			holdOptions: FEAT_HOLDS.map((held) => ({ value: held, label: t(`spycraft.feat.holds.${held}`) })),
 			chain: system.chain,
 			owned: Boolean(this.item.parent),
 			// Trees campaign qualities open to every feat choice (p408–410).

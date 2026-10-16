@@ -94,7 +94,7 @@ import { addEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settle
 import { organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { ruleEffects } from "../rules/feat-rules.js";
-import { actorRules } from "./feat-rules.js";
+import { actorRules, workingFeatNames } from "./feat-rules.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { burnFuel, crashOnFoot, crashVehicle } from "./vehicles.js";
 
@@ -322,7 +322,8 @@ export function sideFacts(conflict, sideKey) {
 		lifestyle: agent ? agent.system.wealth.lifestyleTotal ?? agent.system.wealth.lifestyle : null
 	};
 	let abilities = null;
-	if (agent) abilities = (agent.system.classes ?? []).flatMap((cls) => (cls.abilities ?? []).map((ability) => ability.key));
+	// A class whose requirements lapsed lends none of its abilities (p67).
+	if (agent) abilities = (agent.system.classes ?? []).filter((cls) => !cls.lapsed).flatMap((cls) => (cls.abilities ?? []).map((ability) => ability.key));
 	else if (actor?.type === "npc") {
 		abilities = (actor.system.qualities ?? []).filter((entry) => entry.key === "classAbility").map((entry) => abilityKey(entry.choice));
 	}
@@ -330,7 +331,7 @@ export function sideFacts(conflict, sideKey) {
 		lead: conflict.lead,
 		approach: setup.approach,
 		stats,
-		feats: actor ? actor.items.filter((item) => item.type === "feat").map((item) => item.name) : null,
+		feats: actor ? workingFeatNames(actor) : null,
 		abilities,
 		software: side.software ?? {}
 	};

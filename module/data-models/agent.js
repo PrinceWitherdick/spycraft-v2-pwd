@@ -319,6 +319,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				tree: item.system.tree,
 				requirements: item.system.requirements,
 				waived: item.system.waived,
+				held: item.system.held,
 				choiceTree: item.system.choiceTree ?? "",
 				grants: item.system.grants,
 				rules: item.system.rules,

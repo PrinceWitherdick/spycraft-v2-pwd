@@ -1,4 +1,4 @@
-import { CLASS_TIERS, FEAT_TREES, GRANT_TYPES, SKILLS, VITALITY_DICE } from "../config.js";
+import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, SKILLS, VITALITY_DICE } from "../config.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
@@ -180,6 +180,8 @@ export class FeatModel extends DescribedModel {
 			prerequisites: textField(),
 			// On an agent: a class ability or Specialty granted this feat by name, which waives its prerequisites (p173).
 			waived: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: held for good, or as a temporary or virtual feat, which meet fewer prerequisites (p173).
+			held: new fields.StringField({ required: true, blank: false, initial: "permanent", choices: FEAT_HOLDS }),
 			// On an agent: the tree the feat choice it fills is limited to, such as a Specialty's "any Style feat";
 			// "" for a free choice. Some campaign qualities open other trees to such choices (p408–410).
 			choiceTree: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...FEAT_TREES] }),

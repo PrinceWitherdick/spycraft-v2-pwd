@@ -1,9 +1,9 @@
 {{#*inline "spycraft-feat-row"}}
 <img src="{{img}}" alt="">
 <a class="spycraft-item__name" data-action="openFeat">{{name}}</a>
-<span class="spycraft-muted">{{treeLabel}}</span>
+<span class="spycraft-muted">{{treeLabel}}{{#if holdLabel}} · {{holdLabel}}{{/if}}</span>
 {{#if unchosen}}<span class="spycraft-warning-text" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
-{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{#if unmet}}fa-triangle-exclamation{{else}}fa-unlock{{/if}}" inert></i></span>{{/if}}
+{{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
 {{#if @root.editable}}
 <a class="spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></a>
 <a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>

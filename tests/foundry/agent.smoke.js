@@ -272,6 +272,47 @@ describe("agent", () => {
 		// Entered at Career Level 5, with its requirements met: nothing to warn about.
 		for (const line of warnings(sheet)) expect(line).not.toContain("Sniper");
 		await checkSheet(actor);
+
+		// Losing a requirement keeps the class's numbers but takes away its abilities, Eagle Eye's action among them (p67).
+		const sniperRules = () => actor.system.rules.filter((rule) => rule.ref.startsWith(`ability:${sniper.id}:`));
+		expect(sniperRules().length, "Eagle Eye's rule").toBeGreaterThan(0);
+		await redraw(sheet, () => actor.update({ "system.attributes.dex.base": 14 }));
+		expect(actor.system.classes.find((cls) => cls.id === sniper.id).lapsed).toBe(true);
+		expect(actor.system.lapsed.classes).toEqual([sniper.id]);
+		expect(sniperRules(), "no Sniper abilities while lapsed").toEqual([]);
+		expect(actor.system.bab, "the class's BAB stays").toBe(4 + sniperBab);
+		row = find(sheet, `li[data-item-id="${sniper.id}"]`);
+		expect(row.querySelector(".spycraft-warning-text")?.innerText ?? "").toContain("Dex 15");
+		await actor.update({ "system.attributes.dex.base": 15 });
+		expect(sniperRules().length, "the abilities back").toBeGreaterThan(0);
+	});
+
+	it("drops a lapsed feat's rules until its prerequisites are met again, and marks temporary feats (p173)", async () => {
+		const actor = await leveledAgent([["Soldier", 1]]);
+		const [charmer] = await giveItems(actor, "feats", "Charmer");
+		const charmerRules = () => actor.system.rules.filter((rule) => rule.ref.startsWith(`feat:${charmer.id}/`));
+		// Charmer needs Cha 13; the agent has 10.
+		expect(actor.system.featChecks[charmer.id].met).toBe(false);
+		expect(actor.system.featChecks[charmer.id].lapsed).toBe(true);
+		expect(actor.system.lapsed.feats).toEqual([charmer.id]);
+		expect(charmerRules(), "no note while lapsed").toEqual([]);
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "career");
+		const row = () => find(sheet, `li[data-item-id="${charmer.id}"]`);
+		expect(row().classList.contains("spycraft-item--unmet")).toBe(true);
+		expect(find(row(), ".spycraft-warning-text").dataset.tooltip).toBe(loc("spycraft.feat.lapsed", { list: "Cha 13" }));
+
+		await redraw(sheet, () => actor.update({ "system.attributes.cha.base": 13 }));
+		expect(actor.system.featChecks[charmer.id].lapsed).toBe(false);
+		expect(charmerRules().length, "Charmer's note back").toBe(1);
+		expect(row().classList.contains("spycraft-item--unmet")).toBe(false);
+
+		// Held as a temporary feat, it takes none of the agent's feat choices.
+		expect(actor.system.allowances.feats.taken).toBe(1);
+		await redraw(sheet, () => charmer.update({ "system.held": "temporary" }));
+		expect(actor.system.allowances.feats.taken).toBe(0);
+		expect(row().innerText).toContain(loc("spycraft.feat.holds.temporary"));
+		await checkSheet(actor);
 	});
 
 	it("warns about an expert class taken too early or without its requirements", async () => {

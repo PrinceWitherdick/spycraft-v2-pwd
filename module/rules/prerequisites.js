@@ -200,6 +200,28 @@ export function referencedFeats(terms) {
 }
 
 /**
+ * The trees a prerequisite list counts feats from ("2 Unarmed Combat feats"), including inside "or" terms.
+ * @param {object[]} terms
+ * @returns {string[]}
+ */
+function countedTrees(terms) {
+	return terms.flatMap((term) => (term.type === "any" ? countedTrees(term.options) : term.type === "featCount" ? [term.key] : []));
+}
+
+/**
+ * The feats among those given that a prerequisite list could rest on: named
+ * by it, or of a tree it counts.
+ * @param {object[]} terms From parsePrerequisites.
+ * @param {{name: string, tree: string}[]} feats
+ * @returns {{name: string, tree: string}[]}
+ */
+export function featsReferenced(terms, feats) {
+	const names = referencedFeats(terms);
+	const trees = countedTrees(terms);
+	return feats.filter((feat) => trees.includes(feat.tree) || names.some((name) => featMatches(name, feat.name)));
+}
+
+/**
  * A feat's chain and its step in it: "Cleave Mastery" is step 2 of Cleave.
  * Combat trees run Basics, then Mastery (Moves in the unarmed tree), then
  * Supremacy (p173).

@@ -217,7 +217,7 @@ export function rollerContext(actor) {
 		statuses: [...(actor?.statuses ?? [])],
 		stance: currentStance(actor)?.key ?? "",
 		marks: activeMarks(actor),
-		feats: actor?.items?.filter((item) => item.type === "feat").map((item) => item.name) ?? [],
+		feats: workingFeatNames(actor),
 		armor: actor?.system?.combat?.armorType || "none",
 		armed: armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? []),
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
@@ -404,6 +404,16 @@ async function onStatusGained(effect, userId) {
  * @returns {string[]}
  */
 export const activeMarks = (actor) => marksInForce(actor?.system?.marks, epochs());
+
+/**
+ * The names of the feats a character holds that work: an agent's lapsed feats (p173) are left out, as deriveAgent
+ * (module/rules/agent.js) works them out. An NPC's feats all work.
+ * @param {Actor} actor
+ * @returns {string[]}
+ */
+export function workingFeatNames(actor) {
+	return actor?.system?.workingFeats ?? actor?.items?.filter((item) => item.type === "feat").map((item) => item.name) ?? [];
+}
 
 /**
  * Take a feat's or class ability's action (module/rules/feat-rules.js): spend

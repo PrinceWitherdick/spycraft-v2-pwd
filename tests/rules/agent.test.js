@@ -344,6 +344,146 @@ describe("deriveAgent: prerequisites (p66, p173)", () => {
 	});
 });
 
+describe("deriveAgent: feats and classes that lapse (p67, p173)", () => {
+	// Str 8 and Con 12 after the Talent; three Operator levels.
+	const feat = (id, name, prerequisites = "", data = {}) => ({
+		id, name, tree: "basicCombat", requirements: parsePrerequisites(prerequisites), waived: false, choiceTree: "", grants: [], rules: [], ...data
+	});
+	const wounds = [{ type: "wounds", value: 3 }];
+	const plain = agent();
+	const keys = (result) => result.warnings.map((warning) => warning.key);
+
+	it("keeps a feat whose prerequisites are lost, but it does nothing", () => {
+		const result = agent({ feats: [feat("tough", "Tough", "Con 15", { grants: wounds })] });
+		expect(result.wounds.max).toBe(plain.wounds.max);
+		expect(result.featChecks.tough).toMatchObject({ met: false, lapsed: true, unmet: ["Con 15"] });
+		expect(result.lapsed.feats).toEqual(["tough"]);
+		expect(keys(result)).toContain("spycraft.warnings.featPrerequisites");
+		expect(agent({ feats: [feat("tough", "Tough", "Con 12", { grants: wounds })] }).wounds.max).toBe(plain.wounds.max + 3);
+	});
+
+	it("keeps a feat granted by name working whatever its prerequisites", () => {
+		const result = agent({ feats: [feat("tough", "Tough", "Con 15", { grants: wounds, waived: true })] });
+		expect(result.wounds.max).toBe(plain.wounds.max + 3);
+		expect(result.featChecks.tough.lapsed).toBe(false);
+	});
+
+	it("takes away what a lapsed feat lent another's prerequisites", () => {
+		const strength = { kind: "modifier", roll: "derived", target: "str", value: 6 };
+		const brawn = (prerequisites) => feat("brawn", "Brawn", prerequisites, { rules: [strength] });
+		const brute = feat("brute", "Brute", "Str 13", { grants: wounds });
+		expect(agent({ feats: [brawn(""), brute] }).wounds.max).toBe(plain.wounds.max + 3);
+		const lapsed = agent({ feats: [brawn("Con 15"), brute] });
+		expect(lapsed.attributes.str.value).toBe(8);
+		expect(lapsed.lapsed.feats).toEqual(["brawn", "brute"]);
+		expect(lapsed.wounds.max).toBe(plain.wounds.max);
+	});
+
+	it("drops a lapsed feat's rules that are only for the rolls", () => {
+		const rules = [{ kind: "note", text: "A reminder." }, { kind: "modifier", roll: "attack", value: 1 }];
+		const result = agent({ feats: [feat("a", "Sharp", "Con 15", { rules }), feat("b", "Steady")] });
+		expect(result.lapsed.feats).toEqual(["a"]);
+		expect(result.featChecks.a).toMatchObject({ met: false, lapsed: true });
+		expect(result.rules).toEqual([]);
+		expect(result.workingFeats).toEqual(["Steady"]);
+		expect(result.attributes).toEqual(plain.attributes);
+		expect(agent({ feats: [feat("a", "Sharp", "Con 12", { rules })] }).rules.map((rule) => rule.ref)).toEqual(["feat:a/0", "feat:a/1"]);
+	});
+
+	it("gives a lesser feat's rule back when the greater one lapses", () => {
+		const greater = (prerequisites) => feat("g", "Greater Pace", prerequisites, { rules: [{ kind: "note", text: "Faster." }] });
+		const lesser = feat("l", "Pace", "", { rules: [{ kind: "modifier", roll: "derived", target: "speed", value: 10, when: { withoutFeat: "Greater Pace" } }] });
+		expect(agent({ feats: [greater(""), lesser] }).speed).toBe(plain.speed);
+		const lapsed = agent({ feats: [greater("Con 15"), lesser] });
+		expect(lapsed.speed).toBe(plain.speed + 10);
+		expect(lapsed.rules.map((rule) => rule.ref)).toEqual(["feat:l/0"]);
+	});
+
+	it("follows a chain of lapses to a feat that's only for the rolls", () => {
+		const strength = { kind: "modifier", roll: "derived", target: "str", value: 6 };
+		const result = agent({
+			feats: [feat("brawn", "Brawn", "Con 15", { rules: [strength] }), feat("brute", "Brute", "Str 13", { rules: [{ kind: "note", text: "Big." }] })]
+		});
+		expect(result.lapsed.feats).toEqual(["brawn", "brute"]);
+		expect(result.attributes.str.value).toBe(8);
+		expect(result.rules).toEqual([]);
+		expect(result.workingFeats).toEqual([]);
+	});
+
+	it("still counts a lapsed feat as held for others' prerequisites", () => {
+		const result = agent({ feats: [feat("a", "Opening Basics", "Con 15"), feat("b", "Opening Mastery", "Opening Basics", { grants: wounds })] });
+		expect(result.featChecks.b).toMatchObject({ met: true, lapsed: false });
+		expect(result.wounds.max).toBe(plain.wounds.max + 3);
+	});
+
+	it("lets a temporary feat meet only another temporary feat's prerequisites", () => {
+		const basics = feat("a", "Opening Basics", "", { held: "temporary" });
+		const mastery = (held) => feat("b", "Opening Mastery", "Opening Basics", { held });
+		expect(agent({ feats: [basics, mastery("permanent")] }).featChecks.b).toMatchObject({ met: false, lapsed: true });
+		expect(agent({ feats: [basics, mastery("virtual")] }).featChecks.b.met).toBe(false);
+		expect(agent({ feats: [basics, mastery("temporary")] }).featChecks.b.met).toBe(true);
+	});
+
+	it("passes a virtual feat's restriction to the feats it qualifies", () => {
+		const result = agent({ feats: [feat("a", "Opening Basics", "", { held: "virtual" }), feat("b", "Opening Mastery", "Opening Basics")] });
+		expect(result.featChecks.b).toMatchObject({ met: true, restrictedBy: ["Opening Basics"] });
+		expect(result.featChecks.a.restrictedBy).toEqual([]);
+	});
+
+	it("gives a temporary feat already held nothing more", () => {
+		const result = agent({ feats: [feat("own", "Tough", "", { grants: wounds }), feat("lent", "Tough", "", { grants: wounds, held: "temporary" })] });
+		expect(result.wounds.max).toBe(plain.wounds.max + 3);
+		expect(result.featChecks.lent.duplicate).toBe(true);
+		expect(result.featChecks.own.duplicate).toBe(false);
+	});
+
+	it("counts neither temporary nor virtual feats against the feat choices", () => {
+		const taken = (held) => agent({ feats: [feat("a", "Tough", "", { held })] }).allowances.feats.taken;
+		expect(taken("permanent")).toBe(1);
+		expect(taken("temporary")).toBe(0);
+		expect(taken("virtual")).toBe(0);
+	});
+
+	describe("expert classes", () => {
+		const advancement = [
+			...Array.from({ length: 4 }, () => ({ class: "operator", vitality: 4, attribute: "" })),
+			{ class: "specialist", vitality: 4, attribute: "" }
+		];
+		const speed = [{ name: "Opening Move", rules: [{ id: "fast", kind: "modifier", roll: "derived", target: "speed", value: 10 }] }];
+		const specialist = (requirements, feats = []) => agent({
+			advancement, feats,
+			classes: { ...CLASSES, specialist: { ...CLASSES.specialist, requirements: parsePrerequisites(requirements), abilities: speed } }
+		});
+
+		it("keep their numbers but lose their abilities when a requirement is lost", () => {
+			const met = specialist("Con 12");
+			const lost = specialist("Con 15");
+			expect(met.speed).toBe(lost.speed + 10);
+			expect(lost.classes.find((cls) => cls.id === "specialist")).toMatchObject({ lapsed: true, level: 1 });
+			expect(lost.lapsed.classes).toEqual(["specialist"]);
+			expect(lost.bab).toBe(met.bab);
+			expect(keys(lost)).toContain("spycraft.warnings.classPrerequisites");
+		});
+
+		it("lose abilities that are only for the rolls from the rules", () => {
+			const note = [{ name: "Opening Move", rules: [{ kind: "note", text: "First." }] }];
+			const classes = (requirements) => ({ ...CLASSES, specialist: { ...CLASSES.specialist, requirements: parsePrerequisites(requirements), abilities: note } });
+			expect(agent({ advancement, classes: classes("Con 12") }).rules.map((rule) => rule.ref)).toEqual(["ability:specialist:opening move/0"]);
+			const lost = agent({ advancement, classes: classes("Con 15") });
+			expect(lost.lapsed.classes).toEqual(["specialist"]);
+			expect(lost.rules).toEqual([]);
+		});
+
+		it("can't be entered on temporary or virtual feats", () => {
+			for (const held of ["temporary", "virtual"]) {
+				const result = specialist("Opening Basics", [feat("a", "Opening Basics", "", { held })]);
+				expect(result.classes.find((cls) => cls.id === "specialist").requirements.unmet).toEqual(["Opening Basics"]);
+			}
+			expect(specialist("Opening Basics", [feat("a", "Opening Basics")]).lapsed.classes).toEqual([]);
+		});
+	});
+});
+
 describe("deriveAgent: origin bonuses (p20–28)", () => {
 	it("stacks untyped bonuses on top of the best insight bonus", () => {
 		const grants = [

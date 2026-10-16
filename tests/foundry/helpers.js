@@ -8,6 +8,19 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
 
+/**
+ * Give an agent compendium feats as granted by name, so prerequisites the test doesn't set up don't make them
+ * lapse (p173).
+ * @param {Actor} actor
+ * @param {string|string[]} names
+ * @returns {Promise<Item[]>}
+ */
+export async function giveFeats(actor, names) {
+	const feats = await giveItems(actor, "feats", names);
+	await actor.updateEmbeddedDocuments("Item", feats.map((feat) => ({ _id: feat.id, "system.waived": true })));
+	return feats.map((feat) => actor.items.get(feat.id));
+}
+
 /** Options for a test that needs more than the harness's 60 seconds, e.g. while other smoke runs share the machine. */
 export const SLOW = { timeout: 90_000 };
 

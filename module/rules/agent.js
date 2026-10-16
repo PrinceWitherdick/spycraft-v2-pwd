@@ -39,11 +39,22 @@ import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
-import { classFeatCounts, derivedModifiers, doubledDiceOf, heldAbilities, heldFeats, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
+import {
+	EFFECTS,
+	classFeatCounts,
+	derivedModifiers,
+	doubledDiceOf,
+	heldAbilities,
+	heldFeats,
+	ruleEffects,
+	sourceGrants,
+	sourceRules,
+	withRuleResistances
+} from "./feat-rules.js";
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
-import { checkPrerequisites } from "./prerequisites.js";
+import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
 import {
 	APPEARANCE_SKILLS,
 	ORIGIN_RESULT_CAP_LIMIT,
@@ -98,8 +109,8 @@ export const BASE_INTERESTS = 2;
  * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated?: number}} wealth
  *   `liquidated` is the Wealth points given up in the field (p222), which no longer count as unspent.
  * @property {number} interestsTaken
- * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean}[]} [feats]
- *   The agent's feats, with their prerequisites as parsePrerequisites returns them.
+ * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean, held?: string}[]} [feats]
+ *   The agent's feats, with their prerequisites as parsePrerequisites returns them, and how each is held (FEAT_HOLDS).
  * @property {string[]} [proficiencies]      Weapon proficiencies held.
  * @property {object[]} [gearItems]          Owned gear (gear-rules.js gearEntryOf), whose rules join the feats'.
  * @property {string[]} [proficiencyFortes]  Proficiency fortes held; they count against the same allowance.
@@ -150,9 +161,95 @@ const halveIf = (half, value) => (half ? Math.floor(value / 2) : value);
 
 /**
  * Work out an agent's derived values.
+ *
+ * A feat whose prerequisites are lost, or an expert class whose requirements
+ * are, is kept but does nothing until they're met again (p67, p173). What it
+ * no longer adds may cost another its prerequisites in turn, so the agent is
+ * worked out again without them until nothing more lapses.
  * @param {AgentInput} input
  */
 export function deriveAgent(input) {
+	let lapsed = { feats: new Set(), classes: new Set() };
+	for (;;) {
+		const { derived, featSources, classSources } = deriveOnce(input, lapsed);
+		const feats = derived.lapsed.feats.filter((id) => !lapsed.feats.has(id));
+		const classes = derived.lapsed.classes.filter((id) => !lapsed.classes.has(id));
+		if (!feats.length && !classes.length) return derived;
+		// When what the newly lapsed bring is only for the rolls, working the agent out again would give the
+		// same numbers and checks, and only their rules would be gone from the list.
+		const refs = new Set(feats.map((id) => `feat:${id}`));
+		const dropped = [...featSources.filter((source) => refs.has(source.ref)), ...classes.flatMap((id) => classSources.get(id) ?? [])];
+		const everything = [...featSources, ...[...classSources.values()].flat()];
+		if (onlyForRolls(dropped, derived.rules, everything)) return withoutRulesOf(derived, dropped);
+		// The sets only grow, and are no bigger than the feats and classes held, so this ends.
+		lapsed = { feats: new Set([...lapsed.feats, ...feats]), classes: new Set([...lapsed.classes, ...classes]) };
+	}
+}
+
+/** The rule source a rule came from, by the ref sourceRules gives it (its source's ref, a slash and its id). */
+const fromSource = (rule, source) => rule.ref.startsWith(`${source.ref}/`);
+
+/**
+ * Whether a rule goes into the numbers deriveOnce works out, rather than only
+ * the rolls: a derived modifier, or an effect on the character (feat
+ * allowances and doubled dice among them).
+ * @param {object} rule As sourceRules gives it.
+ * @returns {boolean}
+ */
+const touchesNumbers = (rule) => (rule.kind === "modifier" && rule.roll === "derived")
+	|| (rule.kind === "effect" && (EFFECTS[rule.key]?.scope === "actor" || rule.key === "doubledDice"));
+
+/**
+ * Whether taking some rule sources away changes nothing deriveOnce works out
+ * but the list of rules: they bring no grants and no rule that touches the
+ * numbers, and no rule anywhere gives way to them by name (`when.withoutFeat`,
+ * the only circumstance that reads the feats held).
+ * @param {import("./feat-rules.js").RuleSource[]} dropped
+ * @param {object[]} rules           The pass's, from sourceRules.
+ * @param {import("./feat-rules.js").RuleSource[]} everything Every source the pass could count.
+ * @returns {boolean}
+ */
+function onlyForRolls(dropped, rules, everything) {
+	if (dropped.some((source) => source.grants.length)) return false;
+	if (rules.some((rule) => touchesNumbers(rule) && dropped.some((source) => fromSource(rule, source)))) return false;
+	const names = new Set(dropped.map((source) => String(source.name ?? "").toLowerCase()));
+	return !everything.some((source) => source.rules.some((rule) =>
+		[rule.when?.withoutFeat ?? []].flat().some((name) => names.has(String(name).toLowerCase()))));
+}
+
+/**
+ * deriveAgent's result with the rules of some sources taken off its list.
+ * @param {object} derived
+ * @param {import("./feat-rules.js").RuleSource[]} dropped
+ * @returns {object}
+ */
+function withoutRulesOf(derived, dropped) {
+	return { ...derived, rules: derived.rules.filter((rule) => !dropped.some((source) => fromSource(rule, source))) };
+}
+
+/** How a feat is held (FEAT_HOLDS); feats from before the field are held for good. */
+const heldAs = (feat) => feat.held || "permanent";
+
+/**
+ * Temporary feats the agent already holds otherwise, which add nothing (p173).
+ * @param {{id: string, name: string, held?: string}[]} feats
+ * @returns {Set<string>} Their ids.
+ */
+function duplicateTemporaryFeats(feats) {
+	const same = (a, b) => a.name.toLowerCase() === b.name.toLowerCase();
+	return new Set(feats.filter((feat, index) => heldAs(feat) === "temporary"
+		&& feats.some((other, at) => other !== feat && same(other, feat) && (heldAs(other) !== "temporary" || at < index)))
+		.map((feat) => feat.id));
+}
+
+/**
+ * deriveAgent with some feats and classes known to have lapsed.
+ * @param {AgentInput} input
+ * @param {{feats: Set<string>, classes: Set<string>}} lapsed Their ids.
+ * @returns {{derived: object, featSources: import("./feat-rules.js").RuleSource[], classSources: Map<string, import("./feat-rules.js").RuleSource[]>}}
+ *   deriveAgent's result, and the rule sources it counted: the feats' and gear's, and each class's abilities, lapsed or not.
+ */
+function deriveOnce(input, lapsed) {
 	const warnings = [];
 	const campaign = input.campaign ?? NO_CAMPAIGN;
 	const increaseLevels = campaign.levels.attributes;
@@ -184,8 +281,15 @@ export function deriveAgent(input) {
 		};
 	});
 	const legacy = legacyAbilities(classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })));
-	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js).
-	const sources = ruleSources(input, classes, legacy);
+	const owned = input.feats ?? [];
+	const duplicates = duplicateTemporaryFeats(owned);
+	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
+	// have lapsed or a temporary feat already held.
+	const idle = new Set([...lapsed.feats, ...duplicates]);
+	const featSources = ruleSources(input, idle);
+	const classSources = new Map(classes.map((cls) => [cls.id, classAbilitySources(input, cls, legacy)]));
+	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
+	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
 	const levelRules = sourceRules(sources, { careerLevel });
@@ -419,16 +523,18 @@ export function deriveAgent(input) {
 	if (input.interestsTaken > interests) warnings.push(warning("spycraft.warnings.interestsOver", { allowed: interests }));
 	// Modular's feats bought or given up at creation, and feat purchase's bought after missions (p409–410).
 	// Class abilities give bonus feats, and lend temporary ones for a mission on top (p35, p37, p50).
-	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules.
-	const fromClasses = classFeatCounts(levelRules);
+	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules. A class
+	// whose requirements lapse keeps the feats it gave (p67), so they still count.
+	const fromClasses = classFeatCounts(lapsed.classes.size ? sourceRules(sourcesOf(classes), { careerLevel }) : levelRules);
 	const feats = Math.max(0, reached(campaign.levels.feats) + grants.feats.length + fromClasses.bonus + modular.feats
 		+ (input.purchasedFeats ?? 0));
-	const owned = input.feats ?? [];
 	// A Specialty's feat granted by name is the agent's whatever its prerequisites (p23).
 	const namedOriginFeats = grants.feats.filter((text) => !/^any /i.test(text));
 	const originFeats = new Set(namedOriginFeats.map((text) => text.toLowerCase()));
 	// A feat a class ability names comes on top of the agent's choices; the origin's are counted in `feats` already.
-	const featsTaken = owned.filter((feat) => !feat.waived || originFeats.has(feat.name.toLowerCase())).length;
+	// Temporary and virtual feats marked as such come from abilities and resources, not the choices (p173).
+	const featsTaken = owned.filter((feat) => heldAs(feat) === "permanent"
+		&& (!feat.waived || originFeats.has(feat.name.toLowerCase()))).length;
 	if (featsTaken > feats + fromClasses.temporary) {
 		warnings.push(warning("spycraft.warnings.featsOver", { taken: featsTaken, allowed: feats + fromClasses.temporary }));
 	}
@@ -473,8 +579,9 @@ export function deriveAgent(input) {
 		appearance: lifestyle.appearance,
 		actionDice: input.actionDiceHeld ?? 0
 	});
+	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
 	const derivedContext = {
-		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: (input.feats ?? []).map((feat) => feat.name),
+		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: activeFeats.map((feat) => feat.name),
 		armed: input.armed ?? []
 	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
@@ -489,8 +596,8 @@ export function deriveAgent(input) {
 	const resistances = withRuleResistances(protection.resistances, derivedBy);
 	const ruleInsight = (target) => insight(target) + fromRules(target);
 
-	// Prerequisites (p66, p173), against the agent as it stands now: a feat or
-	// class whose prerequisites lapse keeps working only once they're met again.
+	// Prerequisites (p67, p173), against the agent as it stands now: a feat or
+	// class whose prerequisites lapse works again only once they're met.
 	const facts = {
 		attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
 		bab: totals.bab,
@@ -503,7 +610,8 @@ export function deriveAgent(input) {
 		}])),
 		proficiencies: input.proficiencies ?? [],
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
-		feats: owned.map(({ name, tree }) => ({ name, tree })),
+		// A feat that lapsed is still held, so it still counts for others' prerequisites.
+		feats: owned.map((feat) => ({ name: feat.name, tree: feat.tree, held: heldAs(feat) })),
 		sneakAttack: fromRules("sneakAttack")
 	};
 	// The Mark feats read a tree's prerequisites 3 levels and base attack bonus higher (p192).
@@ -511,13 +619,22 @@ export function deriveAgent(input) {
 		.reduce((sum, boost) => sum + (Number(boost.value) || 0), 0);
 	const featChecks = Object.fromEntries(owned.map((feat, index) => {
 		const boost = prereqBoost(feat.tree);
-		const others = { ...facts, bab: facts.bab + boost, careerLevel: facts.careerLevel + boost, feats: facts.feats.filter((_, other) => other !== index) };
+		// A temporary feat meets only another temporary feat's prerequisites (p173).
+		const counted = facts.feats.filter((other, at) => at !== index && (heldAs(feat) === "temporary" || other.held !== "temporary"));
+		const others = { ...facts, bab: facts.bab + boost, careerLevel: facts.careerLevel + boost, feats: counted };
 		const result = checkPrerequisites(feat.requirements, others);
+		// A virtual feat meets prerequisites, but its restriction passes to the feat it qualifies (p173).
+		const virtual = counted.filter((other) => other.held === "virtual");
+		const without = virtual.length && result.met ? checkPrerequisites(feat.requirements, { ...others, feats: counted.filter((other) => other.held !== "virtual") }) : null;
+		const restrictedBy = without && !without.met ? featsReferenced(feat.requirements, virtual).map(({ name }) => name) : [];
 		// A feat choice limited to a tree takes that tree's feats, or those of a tree a quality opens (p408–410).
 		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
-		return [feat.id, { ...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? "") }];
+		return [feat.id, {
+			...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? ""),
+			lapsed: lapsed.feats.has(feat.id) || (!waived && !result.met), duplicate: duplicates.has(feat.id), restrictedBy
+		}];
 	}));
-	const unmetFeats = Object.values(featChecks).filter((check) => !check.met && !check.waived).length;
+	const unmetFeats = Object.values(featChecks).filter((check) => check.lapsed).length;
 	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
 	const unchosen = owned.filter((feat) => feat.unchosen).length;
 	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
@@ -527,15 +644,18 @@ export function deriveAgent(input) {
 	for (const cls of classes) {
 		const source = classOf(cls.id);
 		if (!tierRules(cls.tier).hasPrerequisites || !source.requirements?.length) continue;
-		// What the class itself adds can't count toward entering it (p66).
+		// What the class itself adds can't count toward entering it (p66), nor can temporary or virtual feats (p173).
 		const own = classTotals([{ table: source.table, level: cls.level }]);
 		cls.requirements = checkPrerequisites(source.requirements, {
-			...facts, bab: facts.bab - own.bab, defense: facts.defense - own.defense
+			...facts, bab: facts.bab - own.bab, defense: facts.defense - own.defense,
+			feats: facts.feats.filter((feat) => feat.held === "permanent")
 		});
-		if (cls.level > 0 && !cls.requirements.met) warnings.push(warning("spycraft.warnings.classPrerequisites", { name: cls.name }));
+		// Once in the class, losing a requirement costs its abilities but not its numbers (p67).
+		cls.lapsed = cls.level > 0 && (lapsed.classes.has(cls.id) || !cls.requirements.met);
+		if (cls.lapsed) warnings.push(warning("spycraft.warnings.classPrerequisites", { name: cls.name }));
 	}
 
-	return {
+	const derived = {
 		careerLevel,
 		attributes,
 		pointBuy,
@@ -615,6 +735,13 @@ export function deriveAgent(input) {
 		rules,
 		featEffects,
 		featChecks,
+		// The feats and classes that do nothing until their prerequisites are met again (p67, p173), by id.
+		lapsed: {
+			feats: owned.filter((feat) => featChecks[feat.id].lapsed).map((feat) => feat.id),
+			classes: classes.filter((cls) => cls.lapsed).map((cls) => cls.id)
+		},
+		// The names of the feats that work, in the order held, for the rolls' circumstances (module/actions/feat-rules.js).
+		workingFeats: owned.filter((feat) => !featChecks[feat.id].lapsed).map((feat) => feat.name),
 		// What the agent brings to a prerequisite (module/rules/prerequisites.js), for feats not yet taken.
 		prerequisiteFacts: facts,
 		loadout,
@@ -629,31 +756,39 @@ export function deriveAgent(input) {
 		},
 		warnings
 	};
+	return { derived, featSources, classSources };
 }
 
 /**
- * The feats and class abilities an agent holds, as rule sources
- * (module/rules/feat-rules.js): each class's abilities up to its level, with
- * their legacy stage (p31) and the options picked.
+ * The feats and gear an agent holds, as rule sources (module/rules/feat-rules.js).
  * @param {object} input deriveAgent's.
- * @param {object[]} classes deriveAgent's, each with its abilities held.
+ * @param {Set<string>} idle Feats that bring nothing, by id.
+ * @returns {import("./feat-rules.js").RuleSource[]}
+ */
+function ruleSources(input, idle) {
+	return [
+		...heldFeats((input.feats ?? []).filter((feat) => !idle.has(feat.id))),
+		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
+		...heldGear(input.gearItems ?? [], { proficiencies: input.proficiencies ?? [] })
+	];
+}
+
+/**
+ * A class's abilities as rule sources (module/rules/feat-rules.js): each
+ * ability up to its level, with its legacy stage (p31) and the options picked.
+ * @param {object} input deriveAgent's.
+ * @param {{id: string, name: string, level: number, core: boolean, abilities: object[]}} cls deriveAgent's, with its abilities held.
  * @param {object} legacy legacyAbilities's.
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function ruleSources(input, classes, legacy) {
-	return [
-		...heldFeats(input.feats ?? []),
-		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
-		...heldGear(input.gearItems ?? [], { proficiencies: input.proficiencies ?? [] }),
-		...heldAbilities({
-			// A class's core ability counts only from the first base class and the first expert class taken (p30).
-			classes: classes.map(({ id, name, level, core, abilities }) => {
-				const coreKey = abilityKey(input.classes[id].coreAbility ?? "");
-				return { id, name, level, table: input.classes[id].table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) };
-			}),
-			sources: Object.fromEntries(Object.entries(input.classes).map(([id, cls]) => [id, cls.abilities ?? []])),
-			legacy,
-			picks: Object.fromEntries(Object.entries(input.classes).map(([id, cls]) => [id, cls.picks ?? []]))
-		})
-	];
+function classAbilitySources(input, { id, name, level, core, abilities }, legacy) {
+	const source = input.classes[id];
+	// A class's core ability counts only from the first base class and the first expert class taken (p30).
+	const coreKey = abilityKey(source.coreAbility ?? "");
+	return heldAbilities({
+		classes: [{ id, name, level, table: source.table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) }],
+		sources: { [id]: source.abilities ?? [] },
+		legacy,
+		picks: { [id]: source.picks ?? [] }
+	});
 }

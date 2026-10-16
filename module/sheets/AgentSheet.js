@@ -10,7 +10,7 @@ import { AgentBuilder } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
-import { featStatus, featTreeLabel } from "./feat-labels.js";
+import { featHoldLabel, featStatus, featTreeLabel } from "./feat-labels.js";
 import { gearCheck, requestCheck } from "../actions/gear.js";
 import { postItemCard } from "../actions/item-card.js";
 import { callContact, directPerson } from "../actions/contacts.js";
@@ -295,8 +295,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				tierLabel: t(`spycraft.tiers.${cls.tier}`),
 				coreAbility: item?.system.coreAbility,
 				full: !canGainLevel(system.advancement, cls.id, cls.tier).allowed,
+				// Before the class is entered, what's missing; once in it, that its abilities have lapsed (p67).
 				requirementsUnmet: cls.requirements && !cls.requirements.met
-					? t("spycraft.agent.requirementsUnmet", { list: cls.requirements.unmet.join(", ") })
+					? t(cls.lapsed ? "spycraft.agent.classLapsed" : "spycraft.agent.requirementsUnmet", { list: cls.requirements.unmet.join(", ") })
 					: "",
 				abilities
 			};
@@ -825,6 +826,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			buttons,
 			unchosen: feat.system.unchosen,
 			treeLabel: featTreeLabel(feat.system.tree),
+			holdLabel: featHoldLabel(feat.system.held),
 			...featStatus(this.actor.system.featChecks[feat.id]),
 			open: this.#openDetails.get(`feat.${feat.id}`) ?? false,
 			description: description && await this.#enrich(feat, description)

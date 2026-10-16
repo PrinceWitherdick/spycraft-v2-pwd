@@ -12,7 +12,7 @@ import { suggestedLead } from "../../module/actions/conflict.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
-import { agentWithGear, everyDie, fill, fillNext, newMessage, pause, rendered, setSetting, tokenOf, viewScene, withDice } from "./helpers.js";
+import { agentWithGear, everyDie, fill, fillNext, giveFeats, newMessage, pause, rendered, setSetting, tokenOf, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** An agent with ranks in Bluff, so its checks are trained. */
@@ -22,7 +22,7 @@ describe("feats", () => {
 	it("a compendium feat brings its grants and rules to the agent (Actor, p200)", async () => {
 		const agent = await makeAgent();
 		const plain = agent.system.skills.bluff.insight;
-		await giveItems(agent, "feats", ["Actor"]);
+		await giveFeats(agent, ["Actor"]);
 		await waitFor(() => agent.system.skills.bluff.insight === plain + 2, { message: "Actor's insight" });
 		expect(agent.system.skills.bluff.threatIncrease).toBe(1);
 		expect(agent.system.rules.some((rule) => rule.ref.endsWith("/knowledge"))).toBe(true);
@@ -82,7 +82,7 @@ describe("feats", () => {
 
 	it("shows a feat's rules and its option on its sheet (Armor Basics, p174)", async () => {
 		const agent = await makeAgent();
-		const [feat] = await giveItems(agent, "feats", ["Armor Basics"]);
+		const [feat] = await giveFeats(agent, ["Armor Basics"]);
 		await waitFor(() => agent.system.warnings.some((warning) => warning.key === "spycraft.warnings.featChoice"), { message: "the choice warning" });
 		const sheet = await renderSheet(feat);
 		expect(sheet.element.querySelectorAll(".spycraft-feat-rules li").length).toBeGreaterThan(0);
@@ -97,7 +97,7 @@ describe("feats", () => {
 describe("feat stances, tricks, hits, reactions and actions", () => {
 	it("enters a feat's stance, and flat-footed drops it (Boxing Basics, p178, p186)", async () => {
 		const agent = await makeAgent();
-		await giveItems(agent, "feats", ["Boxing Basics"]);
+		await giveFeats(agent, ["Boxing Basics"]);
 		const stance = await waitFor(() => agent.system.rules.find((rule) => rule.kind === "stance"), { message: "the stance rule" });
 		await enterStance(agent, stance.ref);
 		await waitFor(() => agent.system.stance === stance.ref, { message: "the stance taken" });
@@ -108,7 +108,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 
 	it("a trick of two attacks posts two cards with its penalty (Double Jab, p186)", async () => {
 		const agent = await makeAgent();
-		await giveItems(agent, "feats", ["Boxing Basics"]);
+		await giveFeats(agent, ["Boxing Basics"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.kind === "trick"), { message: "the trick" });
 		const count = game.messages.size;
 		fillNext({ action: "standardAttack", trick: "doubleJab" });
@@ -135,7 +135,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 
 	it("offers the target's reaction on an attack that misses it by 5 (Combat Instincts, p174)", async () => {
 		const agent = await makeAgent();
-		await giveItems(agent, "feats", ["Combat Instincts"]);
+		await giveFeats(agent, ["Combat Instincts"]);
 		const npc = await importFromPack("npcs", "Thug");
 		await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 		const agentToken = tokenOf(agent);
@@ -153,7 +153,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 
 	it("takes an action for its use and sets its status and mark (Berserker Basics, p185)", async () => {
 		const agent = await makeAgent();
-		await giveItems(agent, "feats", ["Berserker Basics"]);
+		await giveFeats(agent, ["Berserker Basics"]);
 		const action = await waitFor(() => agent.system.rules.find((rule) => rule.kind === "action"), { message: "the action" });
 		const str = agent.system.attributes.str.value;
 		expect(await useFeatAction(agent, action.ref)).toBe(true);
@@ -166,7 +166,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 describe("combat feats as data", () => {
 	it("Berserker Mastery's free rage takes Basics' place, at +5, from the same count (p185)", async () => {
 		const agent = await makeAgent();
-		await giveItems(agent, "feats", ["Berserker Basics", "Berserker Mastery"]);
+		await giveFeats(agent, ["Berserker Basics", "Berserker Mastery"]);
 		const action = await waitFor(() => {
 			const actions = agent.system.rules.filter((rule) => rule.kind === "action");
 			return actions.length === 1 && actions[0].time === "free" ? actions[0] : null;
@@ -179,7 +179,7 @@ describe("combat feats as data", () => {
 
 	it("Two-Shot Burst fires 1 extra shot from a pistol, and Lightning Reflexes is on (p176, p182)", async () => {
 		const agent = await agentWithGear(["Beretta 92, 9mm P"]);
-		await giveItems(agent, "feats", ["Autofire Basics", "Lightning Reflexes"]);
+		await giveFeats(agent, ["Autofire Basics", "Lightning Reflexes"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "twoShotBurst"), { message: "the trick" });
 		expect(rollRules(agent, "initiative", rollerContext(agent), { scope: "actor" }).effects.initiativeTwice).toBe(true);
 		const pistol = agent.items.getName("Beretta 92, 9mm P");
@@ -195,7 +195,7 @@ describe("combat feats as data", () => {
 
 	it("Hammer Basics' Crush! adds +2 and the hammer's armor-piercing (p181)", async () => {
 		const agent = await agentWithGear(["Hammer, tool"]);
-		await giveItems(agent, "feats", ["Hammer Basics"]);
+		await giveFeats(agent, ["Hammer Basics"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "crush"), { message: "the trick" });
 		const hammer = agent.items.getName("Hammer, tool");
 		const count = game.messages.size;
@@ -212,7 +212,7 @@ describe("combat feats as data", () => {
 		const agent = await agentWithGear([]);
 		// Martial Arts builds on the Unarmed proficiency's 1d4 (p331).
 		await agent.update({ "system.proficiencies": ["unarmed"] });
-		const [feat] = await giveItems(agent, "feats", ["Martial Arts"]);
+		const [feat] = await giveFeats(agent, ["Martial Arts"]);
 		await feat.update({ "system.choice": "dex" });
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "unarmedDamage"), { message: "the rule" });
 		const count = game.messages.size;
@@ -227,14 +227,14 @@ describe("Style, Chance, Covert and Gear feats as data", () => {
 	it("Lady Luck's Smile widens the explosion and Fortune Favors the Bold steps the die up (p191–192)", async () => {
 		const agent = await agentWithGear([]);
 		const die = agent.system.actionDice.die;
-		await giveItems(agent, "feats", ["Lady Luck's Smile", "Fortune Favors the Bold"]);
+		await giveFeats(agent, ["Lady Luck's Smile", "Fortune Favors the Bold"]);
 		await waitFor(() => agent.system.actionDice.explode === "wide", { message: "the wide explosion" });
 		expect(agent.system.actionDice.die).toBe(Math.min(12, die + 2));
 	});
 
 	it("Better Luck Next Time gives back a lone boosting die that shows a 1 (p191)", async () => {
 		const agent = await agentWithGear([]);
-		await giveItems(agent, "feats", ["Better Luck Next Time"]);
+		await giveFeats(agent, ["Better Luck Next Time"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "refundOnOne"), { message: "the rule" });
 		const count = game.messages.size;
 		fillNext({});
@@ -248,7 +248,7 @@ describe("Style, Chance, Covert and Gear feats as data", () => {
 
 	it("Ambush Basics and Supremacy give the agent 2 sneak attack dice (p195)", async () => {
 		const agent = await agentWithGear([]);
-		await giveItems(agent, "feats", ["Ambush Basics", "Ambush Supremacy"]);
+		await giveFeats(agent, ["Ambush Basics", "Ambush Supremacy"]);
 		await waitFor(() => agent.system.sneakAttack === 2, { message: "2 sneak attack dice" });
 	});
 });
@@ -257,7 +257,7 @@ describe("Advanced Skill, Tradecraft, Chase and Terrain feats as data", () => {
 	it("Jackrabbit Start moves a manhunt's starting Lead 2 toward its Prey (p194)", async () => {
 		const predator = await makeAgent();
 		const prey = await makeAgent();
-		await giveItems(prey, "feats", ["Jackrabbit Start"]);
+		await giveFeats(prey, ["Jackrabbit Start"]);
 		await waitFor(() => prey.system.rules.some((rule) => rule.key === "leadShift"), { message: "the rule" });
 		const conflict = {
 			type: "manhunt", predator: "a", lead: 5, setup: { radius: "city" },
@@ -268,7 +268,7 @@ describe("Advanced Skill, Tradecraft, Chase and Terrain feats as data", () => {
 
 	it("Practice Makes Perfect counts a low roll as 10 with its feat's skills (p202)", async () => {
 		const agent = await makeAgent();
-		const [feat] = await giveItems(agent, "feats", ["Practice Makes Perfect"]);
+		const [feat] = await giveFeats(agent, ["Practice Makes Perfect"]);
 		await feat.update({ "system.choice": "observer" });
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "naturalFloor"), { message: "the rule" });
 		const count = game.messages.size;
@@ -323,7 +323,14 @@ describe("expert class abilities and NPCs' class ability quality", () => {
 	});
 
 	it("a Counter-Terrorist's Shoot First doubles attack boosts in a combat's first round only (p71)", async () => {
-		const agent = await classAgent("Counter-Terrorist", 1);
+		// Its requirements: BAB +3 from other classes, Ambush Basics and CQB Basics, or its abilities lapse (p67, p71).
+		// Explorer 4 gives the BAB without a core ability that doubles boosts.
+		const agent = await makeAgent();
+		const [explorer, counter] = await giveItems(agent, "classes", ["Explorer", "Counter-Terrorist"]);
+		await giveFeats(agent, ["Ambush Basics", "CQB Basics"]);
+		const level = (cls, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" });
+		await agent.update({ "system.advancement": [...[0, 1, 2, 3].map((index) => level(explorer, index)), level(counter, 4)] });
+		expect(agent.system.lapsed.classes).toEqual([]);
 		await waitFor(() => agent.system.doubledDice.firstRound === true, { message: "Shoot First" });
 		expect(agent.system.doubledDice.attack).toBe(false);
 	});
