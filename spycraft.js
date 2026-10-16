@@ -8,6 +8,7 @@ import { awardMission, chargeExposure, registerMission } from "./module/actions/
 import { setDisposition } from "./module/actions/disposition.js";
 import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
+import { placeDevice, registerSecurity } from "./module/actions/security.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
@@ -255,9 +256,10 @@ Hooks.once("init", () => {
 	registerIntelApp();
 	registerCampaign();
 	registerCampaignPlay();
-	// Mission tools for the GC (M32): events and exposure as it happens.
+	// Mission tools for the GC (M32): events, security devices and exposure as it happens.
 	registerMission();
 	registerEvents();
+	registerSecurity();
 	registerExposureFlags();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
@@ -330,6 +332,7 @@ Hooks.once("init", () => {
 		importStatBlock,
 		openGcDice: () => GcDicePanel.open(),
 		promptEvent,
+		placeDevice,
 		openGroupCheck: () => GroupCheckApp.open(),
 		// Ask agents for a roll, optionally naming them: game.system.api.openRollRequest({ agents: [actor] }).
 		openRollRequest: (options) => RollRequestApp.open(options),

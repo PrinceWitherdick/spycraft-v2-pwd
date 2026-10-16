@@ -8,6 +8,7 @@
 import { awardedDiceXp } from "./action-dice.js";
 import { attackKind } from "./combat.js";
 import { bundleXpCost, restrictedName } from "./gear.js";
+import { deviceNumbers } from "./security.js";
 import { wholeNumber } from "./modifiers.js";
 
 /** XP per objective grade (Table 7.6, p433). */
@@ -299,115 +300,6 @@ export const exposureInPlay = (ledger, group) => (group === "critical"
 export const failedObjectiveInfraction = (grade) => `failedGrade${objectiveGrade(grade)}`;
 
 /**
- * Table 7.9: Security Options (p440–441). Each device's Detect DC, Disable DC
- * and, for locks, Open DC is 10 + PR × the listed multiplier (null for a
- * sensor found automatically); its XP is PR × `xp`. A lock's Damage save is
- * +PR × `save`; a sensor's Awareness bonus +PR × `awareness`. Traps' other
- * columns vary too much to be worth the GC's while here.
- */
-export const SECURITY_DEVICES = Object.freeze({
-	locks: {
-		badgeReader: { save: 1, open: 2, xp: 2 },
-		carDoorLock: { save: 2, open: 2, xp: 3 },
-		combinationLock: { save: 2, open: 2, xp: 2 },
-		deadBolt: { save: 3, open: 3, xp: 6 },
-		doorHinge: { save: 2, open: 1, xp: 1 },
-		keypadLock: { save: 1, open: 2, xp: 2 },
-		printScanner: { save: 1, open: 3, xp: 4 },
-		maglock: { save: 3, open: 3, xp: 7 },
-		padlock: { save: 2, open: 1, xp: 1 },
-		puzzleBox: { save: 2, open: 4, xp: 6 },
-		retinalScanner: { save: 1, open: 5, xp: 8 },
-		safeLock: { save: 4, open: 3, xp: 7 },
-		signatureAnalyzer: { save: 1, open: 3, xp: 6 },
-		tumblerLock: { save: 3, open: 2, xp: 3 },
-		vaultLock: { save: 5, open: 5, xp: 10 },
-		voicePrintScanner: { save: 1, open: 4, xp: 6 }
-	},
-	sensors: {
-		chemicalSniffer: { awareness: null, detect: 3, disable: 3, xp: 8 },
-		circuitWires: { awareness: null, detect: 2, disable: 4, xp: 8 },
-		contactPlate: { awareness: null, detect: 2, disable: 2, xp: 4 },
-		heatSensor: { awareness: null, detect: 4, disable: 3, xp: 10 },
-		metalDetector: { awareness: null, detect: null, disable: 3, xp: 6 },
-		motionSensor: { awareness: 2, detect: 4, disable: 3, xp: 8 },
-		noiseSensor: { awareness: 3, detect: 4, disable: 3, xp: 8 },
-		pressurePlate: { awareness: null, detect: 3, disable: 4, xp: 8 },
-		tripwire: { awareness: null, detect: 2, disable: 2, xp: 4 },
-		laserTripwire: { awareness: null, detect: 3, disable: 3, xp: 6 },
-		vibrationSensor: { awareness: 4, detect: 4, disable: 3, xp: 8 },
-		videoCamera: { awareness: 2, detect: 2, disable: 3, xp: 6 },
-		xRayCheckpoint: { awareness: null, detect: null, disable: 3, xp: 6 }
-	},
-	traps: {
-		acidJet: { detect: 4, disable: 2, xp: 10 },
-		explosive: { detect: 3, disable: 3, xp: 8, perDie: true },
-		handgun: { detect: 4, disable: 3, xp: 5 },
-		rifle: { detect: 3, disable: 3, xp: 8 },
-		tactical: { detect: 2, disable: 3, xp: 10 },
-		bearTrap: { detect: 2, disable: 2, xp: 6 },
-		cageTrap: { detect: 2, disable: 2, xp: 4 },
-		crushingWall: { detect: 3, disable: 2, xp: 4 },
-		spikedCrushingWall: { detect: 3, disable: 2, xp: 4 },
-		electrifiedSurface: { detect: 3, disable: 3, xp: 4 },
-		fireJet: { detect: 4, disable: 2, xp: 10 },
-		floodingChamber: { detect: 2, disable: 2, xp: 4 },
-		gasVent: { detect: 4, disable: 2, xp: 4 },
-		buzzSaw: { detect: 3, disable: 3, xp: 6 },
-		klaxon: { detect: 3, disable: 2, xp: 6 },
-		laserMesh: { detect: 3, disable: 3, xp: 10 },
-		laserTurret: { detect: 3, disable: 4, xp: 10 },
-		netGun: { detect: 2, disable: 3, xp: 6 },
-		pit: { detect: 3, disable: 3, xp: 4 },
-		spikedPit: { detect: 3, disable: 3, xp: 4 },
-		poisonDart: { detect: 3, disable: 2, xp: 6 },
-		springBlade: { detect: 2, disable: 2, xp: 4 },
-		springRam: { detect: 2, disable: 2, xp: 4 },
-		steamJet: { detect: 4, disable: 2, xp: 6 },
-		strobeFlash: { detect: 2, disable: 3, xp: 8 },
-		ultrasonicSiren: { detect: 2, disable: 3, xp: 8 }
-	}
-});
-
-/** The most an automated explosive's XP grows by its dice (Table 7.9 §§). */
-export const EXPLOSIVE_DICE_LIMIT = 10;
-
-/**
- * @param {string} key A device key in any SECURITY_DEVICES group.
- * @returns {{group: string, device: object}|null}
- */
-export function findDevice(key) {
-	for (const [group, devices] of Object.entries(SECURITY_DEVICES)) {
-		if (Object.hasOwn(devices, key)) return { group, device: devices[key] };
-	}
-	return null;
-}
-
-/**
- * A security device's numbers at a Power Rating (Table 7.9).
- * @param {string} key
- * @param {number} pr
- * @param {object} [options]
- * @param {number} [options.dice=1] An automated explosive's damage dice, which multiply its XP (at most 10).
- * @returns {{group: string, xp: number, detect: number|null, disable: number|null, open?: number, save?: number, awareness?: number|null}|null}
- */
-export function securityDevice(key, pr, { dice = 1 } = {}) {
-	const found = findDevice(key);
-	if (!found) return null;
-	const { group, device } = found;
-	const rating = Math.max(0, Math.trunc(pr) || 0);
-	const dc = (multiplier) => (multiplier == null ? null : 10 + rating * multiplier);
-	const perDie = device.perDie ? Math.min(EXPLOSIVE_DICE_LIMIT, Math.max(1, Math.trunc(dice) || 1)) : 1;
-	const result = { group, xp: rating * device.xp * perDie, detect: dc(device.detect), disable: dc(device.disable) };
-	if (group === "locks") {
-		// A lock is found with its door, so its only DC to beat is opening it.
-		Object.assign(result, { open: dc(device.open), save: rating * device.save, detect: null, disable: null });
-	}
-	if (group === "sensors") result.awareness = device.awareness == null ? null : rating * device.awareness;
-	return result;
-}
-
-/**
  * A complication the characters ignored or found a way around counts half,
  * rounded up (p437). Only rewards are halved; a cut stays whole.
  * @param {number} xp
@@ -462,7 +354,7 @@ export function missionXp(input) {
 	}
 
 	const security = (input.security ?? []).reduce((sum, entry) => {
-		const device = securityDevice(entry.key, entry.pr, { dice: entry.dice });
+		const device = deviceNumbers(entry.key, entry.pr, { dice: entry.dice });
 		const xp = complicationXp(device?.xp ?? 0, entry.ignored);
 		addToScene(entry.scene, xp);
 		return sum + xp;

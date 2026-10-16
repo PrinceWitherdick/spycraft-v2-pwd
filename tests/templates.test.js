@@ -50,8 +50,9 @@ import {
 import { CAMPAIGN_QUALITIES, GENRES } from "../module/rules/campaign-qualities.js";
 import { DISPOSITION_ORDER } from "../module/rules/disposition.js";
 import {
-	ACCOMPLISHMENT, CROSSROADS_ORDER, EXPOSURE, GEAR_RESTRICTIONS, OBJECTIVE_TYPES, SCRIPTED, SECURITY_DEVICES
+	ACCOMPLISHMENT, CROSSROADS_ORDER, EXPOSURE, GEAR_RESTRICTIONS, OBJECTIVE_TYPES, SCRIPTED
 } from "../module/rules/mission.js";
+import { SECURITY_DEVICES } from "../module/rules/security.js";
 import { EVENT_KEYS, FURY_KINDS, GC_EVENTS, HAZARD_KINDS, NATURES_FURY } from "../module/rules/events.js";
 import { AGENCY_POOLS, GOALS, IMAGE_FACETS, IMAGE_LEVELS, RATINGS, SITES, TURNING_POINTS } from "../module/rules/organizations.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS } from "../module/rules/contacts.js";
@@ -310,6 +311,10 @@ describe("localization", () => {
 		...under("events.controls", ["applyFury", "worsen", "expose", "placeDevice", "reveal"]),
 		...under("events.fury", FURY_KINDS.map((kind) => `${kind}.name`)),
 		...FURY_KINDS.flatMap((kind) => NATURES_FURY[kind].flatMap((entry) => under(`events.fury.${kind}.${entry.key}`, ["name", "text"]))),
+		...under("security.tags", ["detect", "disable", "open", "save", "awareness", "reflex", "attack", "damage", "shots"]),
+		...under("security.status", ["armed", "triggered", "disabled", "open", "broken"]),
+		...under("security.trips", ["auto", "opposed", "save"]),
+		...under("security.controls", ["trip", "spring", "open", "damage", "watch", "disable", "rearm", "show", "remove"]),
 		...under("exposureFlags.status", ["charged", "half", "dismissed"]),
 		...under("mission.became", ["burned", "targeted"]),
 		// Organizations (M9).

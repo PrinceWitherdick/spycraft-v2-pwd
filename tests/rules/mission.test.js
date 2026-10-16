@@ -15,12 +15,12 @@ import {
 	liquidationTarget,
 	missionXp,
 	scriptedXp,
-	securityDevice,
 	standing,
 	standingReward,
 	standingWorsened,
 	subplotCounts
 } from "../../module/rules/mission.js";
+import { deviceNumbers } from "../../module/rules/security.js";
 
 describe("subplotCounts (p55)", () => {
 	const subplots = [
@@ -78,12 +78,12 @@ describe("objectives and complications (p433–441)", () => {
 	});
 
 	it("reads Table 7.9 at a Power Rating", () => {
-		expect(securityDevice("vaultLock", 4)).toMatchObject({ group: "locks", xp: 40, open: 30, save: 20, detect: null });
-		expect(securityDevice("motionSensor", 3)).toMatchObject({ group: "sensors", xp: 24, detect: 22, disable: 19, awareness: 6 });
-		expect(securityDevice("metalDetector", 2)).toMatchObject({ detect: null, disable: 16, awareness: null });
-		expect(securityDevice("laserTurret", 5)).toMatchObject({ group: "traps", xp: 50, detect: 25, disable: 30 });
-		expect(securityDevice("explosive", 2, { dice: 14 }).xp).toBe(160);
-		expect(securityDevice("nothing", 2)).toBeNull();
+		expect(deviceNumbers("vaultLock", 4)).toMatchObject({ group: "locks", xp: 40, open: 30, save: 20, detect: null });
+		expect(deviceNumbers("motionSensor", 3)).toMatchObject({ group: "sensors", xp: 24, detect: 22, disable: 19, awareness: 6 });
+		expect(deviceNumbers("metalDetector", 2)).toMatchObject({ detect: null, disable: 16, awareness: null });
+		expect(deviceNumbers("laserTurret", 5)).toMatchObject({ group: "traps", xp: 50, detect: 25, disable: 30 });
+		expect(deviceNumbers("explosive", 2, { dice: 14 }).xp).toBe(160);
+		expect(deviceNumbers("nothing", 2)).toBeNull();
 	});
 });
 

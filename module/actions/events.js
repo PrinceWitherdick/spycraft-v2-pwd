@@ -670,6 +670,10 @@ function activateEventCard(message, html) {
 			case "applyFury": return applyFury(now);
 			case "worsen": return rollWorsen(current, now);
 			case "expose": return exposeChosen(now);
+			case "placeDevice": {
+				const { placeDevice } = await import("./security.js");
+				return placeDevice({ pr: now.pr });
+			}
 			case "reveal": return current.update({ whisper: [], blind: false });
 			default: return null;
 		}

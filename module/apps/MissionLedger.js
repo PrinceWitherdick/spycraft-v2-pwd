@@ -1,5 +1,6 @@
 import { currentMission, currentReview, seasonCampaign } from "../actions/campaign.js";
 import { endReview } from "../actions/events.js";
+import { placeDevice } from "../actions/security.js";
 import {
 	addMissionQuality,
 	addNpc,
@@ -28,15 +29,14 @@ import {
 	RESTRICTED_OPTIONS,
 	RESTRICTION_EFFECTS,
 	SCENE_XP_LIMIT,
-	SECURITY_DEVICES,
 	XP_DISTRIBUTIONS,
 	accomplishmentDc,
 	complicationXp,
 	emptyMission,
 	objectiveGrade,
-	securityDevice,
 	subplotCounts
 } from "../rules/mission.js";
+import { SECURITY_DEVICES, deviceNumbers } from "../rules/security.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber } from "../rules/events.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -103,7 +103,8 @@ export class MissionLedger extends SingletonApp {
 			award: MissionLedger.#onAward,
 			clear: MissionLedger.#onClear,
 			openNpc: MissionLedger.#onOpenNpc,
-			endReview: () => endReview()
+			endReview: () => endReview(),
+			placeDevice: MissionLedger.#onPlaceDevice
 		}
 	};
 
@@ -162,7 +163,7 @@ export class MissionLedger extends SingletonApp {
 				value: key, label: t(`spycraft.mission.devices.${key}`), group: t(`spycraft.mission.deviceGroups.${group}`)
 			}))),
 			security: ledger.security.map((entry, index) => {
-				const device = securityDevice(entry.key, entry.pr, { dice: entry.dice });
+				const device = deviceNumbers(entry.key, entry.pr, { dice: entry.dice });
 				const numbers = [
 					device?.open != null ? t("spycraft.mission.openDc", { dc: device.open }) : "",
 					device?.save ? t("spycraft.mission.damageSave", { bonus: signed(device.save) }) : "",
@@ -372,6 +373,12 @@ export class MissionLedger extends SingletonApp {
 			content: `<p>${t("spycraft.mission.clearConfirm")}</p>`
 		});
 		if (confirmed) await saveMission(emptyMission());
+	}
+
+	/** Place a ledger row's security device on the map (Table 7.9). */
+	static async #onPlaceDevice(_event, target) {
+		const entry = currentMission().security[Number(target.closest("[data-index]")?.dataset.index)];
+		if (entry) await placeDevice({ key: entry.key, pr: entry.pr, dice: entry.dice });
 	}
 
 	static async #onOpenNpc(_event, target) {

@@ -28,6 +28,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { startComplexTask } from "../chat/task-card.js";
 import { promptEvent } from "../actions/events.js";
+import { placeDevice } from "../actions/security.js";
 import { TERMINAL } from "../rules/combat.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -65,6 +66,7 @@ export class GcDicePanel extends SingletonApp {
 			ledger: () => MissionLedger.open(),
 			complexTask: () => startComplexTask(),
 			event: () => promptEvent(),
+			securityDevice: () => placeDevice(),
 			terminal: GcDicePanel.#onTerminal
 		}
 	};

@@ -1,0 +1,46 @@
+<div class="spycraft-check-dialog spycraft-security-dialog">
+	<p class="hint">{{localize "spycraft.security.placeDialogHint"}}</p>
+	<div class="form-group">
+		<label for="spycraft-security-key">{{localize "spycraft.security.device"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-security-key" name="key" autofocus>
+				{{#each groups}}
+				<optgroup label="{{label}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</optgroup>
+				{{/each}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-security-pr">{{localize "spycraft.security.powerRating"}}</label>
+		<div class="form-fields"><input id="spycraft-security-pr" type="number" name="pr" value="{{pr}}" min="0" step="1"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-security-label">{{localize "spycraft.security.label"}}</label>
+		<div class="form-fields"><input id="spycraft-security-label" type="text" name="label" placeholder="{{localize 'spycraft.security.labelPlaceholder'}}"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-security-hidden">{{localize "spycraft.security.hidden"}}</label>
+		<div class="form-fields"><input id="spycraft-security-hidden" type="number" name="hidden" step="1"></div>
+		<p class="hint">{{localize "spycraft.security.hiddenHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-security-rotation">{{localize "spycraft.security.rotation"}}</label>
+		<div class="form-fields"><input id="spycraft-security-rotation" type="number" name="rotation" value="0" step="15"></div>
+		<p class="hint">{{localize "spycraft.security.rotationHint"}}</p>
+	</div>
+	<fieldset class="spycraft-check-dialog__modifiers">
+		<legend>{{localize "spycraft.security.trapDetails"}}</legend>
+		<label data-tooltip="{{localize 'spycraft.security.damageHint'}}">{{localize "spycraft.security.damage"}} <input type="text" name="damage" size="8" placeholder="2d6"></label>
+		<label data-tooltip="{{localize 'spycraft.security.diceHint'}}">{{localize "spycraft.security.dice"}} <input type="number" name="dice" value="{{dice}}" min="1" max="10" step="1"></label>
+		<label data-tooltip="{{localize 'spycraft.security.incrementHint'}}">{{localize "spycraft.security.increment"}} <input type="number" name="increment" value="1" min="1" step="1"></label>
+		<label data-tooltip="{{localize 'spycraft.security.contagionHint'}}">{{localize "spycraft.security.contagionLabel"}}
+			<select name="contagion"><option value="">—</option>{{selectOptions contagionOptions valueAttr="value" labelAttr="label"}}</select>
+		</label>
+	</fieldset>
+	{{#if others.length}}
+	<fieldset class="spycraft-attack-dialog__options">
+		<legend data-tooltip="{{localize 'spycraft.security.linksHint'}}">{{localize "spycraft.security.linksLegend"}}</legend>
+		{{#each others}}<label><input type="checkbox" name="link-{{id}}"> {{label}}</label>{{/each}}
+	</fieldset>
+	{{/if}}
+</div>

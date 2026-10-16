@@ -130,6 +130,7 @@
 			<select name="security.{{index}}.scene" aria-label="{{localize 'spycraft.mission.scene'}}">{{selectOptions @root.sceneOptions selected=scene}}</select>
 			<label><input type="checkbox" name="security.{{index}}.ignored" {{checked ignored}}> {{localize "spycraft.mission.ignored"}}</label>
 			<span>{{xp}}</span>
+			<a class="spycraft-icon" data-action="placeDevice" data-tooltip="{{localize 'spycraft.security.placeFromLedger'}}" aria-label="{{localize 'spycraft.security.placeFromLedger'}}"><i class="fa-solid fa-location-dot" inert></i></a>
 			<a class="spycraft-icon" data-action="deleteRow" data-list="security" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
 			<p class="spycraft-muted spycraft-ledger__numbers">{{numbers}}</p>
 		</div>
