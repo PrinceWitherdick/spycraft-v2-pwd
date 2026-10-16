@@ -39,6 +39,23 @@ export function actorsInPlay({ allScenes = false, type = null } = {}) {
 export const actorToken = (actor) => actor?.token ?? actor?.getActiveTokens?.(false, true)[0] ?? null;
 
 /**
+ * The distance in feet, by the grid, between two tokens' centers, or a token
+ * and a point (an area attack's aim).
+ * @param {Token|{x: number, y: number}|null|undefined} from
+ * @param {Token|{x: number, y: number}|null|undefined} to
+ * @returns {number|null}
+ */
+export function distanceBetween(from, to) {
+	if (!from || !to || !canvas.ready) return null;
+	const at = (place) => place.center ?? { x: place.x, y: place.y };
+	try {
+		return Math.round(canvas.grid.measurePath([at(from), at(to)]).distance);
+	} catch {
+		return null;
+	}
+}
+
+/**
  * The tokens this user targets, with their actors. The first is the target
  * of an attack (all of them for a Strafe), an Aim, an Anticipate or a Diversion.
  * @returns {{token: Token, actor: Actor}[]}

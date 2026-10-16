@@ -12,6 +12,7 @@
  */
 
 import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strategies.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** The Lead runs from 0 (the Predator wins) to 10 (the Prey wins) (p365). */
 export const LEAD_MIN = 0;
@@ -1180,12 +1181,12 @@ export function applyAdvantages(conflict, { winner, choices, spendSmash = false,
 	if (count("fade")) next.sides[winnerSide].covers = fadeCovers(next.sides[winnerSide].covers ?? [], count("fade"));
 	// Each Back Door or Silhouette either wipes out one of the opponent's, or adds the winner's own (p375).
 	if (count("backDoor")) {
-		const wiped = Math.min(Math.max(0, Math.trunc(wipes) || 0), count("backDoor"), hackWipes(setup, "backDoor"));
+		const wiped = Math.min(wholeNumber(wipes), count("backDoor"), hackWipes(setup, "backDoor"));
 		setup.silhouettes = (setup.silhouettes ?? 0) - wiped;
 		if (count("backDoor") > wiped) setup.backDoor = next.lead;
 	}
 	if (count("silhouette")) {
-		const wiped = Math.min(Math.max(0, Math.trunc(wipes) || 0), count("silhouette"), hackWipes(setup, "silhouette"));
+		const wiped = Math.min(wholeNumber(wipes), count("silhouette"), hackWipes(setup, "silhouette"));
 		// This hack's back door goes first, then one left by an earlier hack.
 		for (let index = 0; index < wiped; index++) {
 			if (Number.isFinite(setup.backDoor)) setup.backDoor = null;

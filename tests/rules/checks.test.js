@@ -28,7 +28,7 @@ import {
 	takeTimeMultiplier,
 	teamRollers
 } from "../../module/rules/checks.js";
-import { stackModifiers, synergyBonus } from "../../module/rules/modifiers.js";
+import { stackModifiers, synergyBonus, wholeNumber } from "../../module/rules/modifiers.js";
 
 describe("stackModifiers (p94, p98)", () => {
 	it("keeps only the best bonus and worst penalty of a named type", () => {
@@ -65,6 +65,17 @@ describe("stackModifiers (p94, p98)", () => {
 		const { byType, modifiers } = stackModifiers([{ type: "morale", value: 2 }, { type: "morale", value: -1 }, { value: 0 }]);
 		expect(byType).toEqual({ morale: 1 });
 		expect(modifiers).toHaveLength(2);
+	});
+});
+
+describe("wholeNumber", () => {
+	it("cuts to a whole number within bounds, anything else counting as 0", () => {
+		expect(wholeNumber(3.9)).toBe(3);
+		expect(wholeNumber("4")).toBe(4);
+		expect(wholeNumber(-2)).toBe(0);
+		expect(wholeNumber("x")).toBe(0);
+		expect(wholeNumber(undefined, { min: 1 })).toBe(1);
+		expect(wholeNumber(9, { max: 4 })).toBe(4);
 	});
 });
 

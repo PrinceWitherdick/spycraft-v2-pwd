@@ -30,9 +30,11 @@ import {
 	accomplishmentDc,
 	complicationXp,
 	emptyMission,
+	objectiveGrade,
 	securityDevice,
 	subplotCounts
 } from "../rules/mission.js";
+import { wholeNumber } from "../rules/modifiers.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -52,9 +54,6 @@ const ROW_LISTS = Object.freeze([...Object.keys(NEW_ROWS), "npcs", "qualities"])
  * @returns {object[]} In order.
  */
 const rowsOf = (indexed) => Object.entries(indexed ?? {}).sort(([a], [b]) => Number(a) - Number(b)).map(([, row]) => row);
-
-/** @param {unknown} value @param {number} [min=0] @returns {number} */
-const whole = (value, min = 0) => Math.max(min, Math.trunc(Number(value)) || 0);
 
 /** A count the GC may leave blank to take it from the agent's sheet: null when blank. */
 const wholeOrBlank = (value) => {
@@ -113,7 +112,7 @@ export class MissionLedger extends SingletonApp {
 			objectiveTypes: Object.fromEntries(OBJECTIVE_TYPES.map((key) => [key, `spycraft.mission.objectiveTypes.${key}`])),
 			gradeOptions: Object.fromEntries(OBJECTIVE_GRADES.map((grade) => [grade, caliberNumeral(grade)])),
 			objectives: ledger.objectives.map((objective, index) => ({
-				...objective, index, xp: whole(objective.grade, 1) * OBJECTIVE_XP_PER_GRADE,
+				...objective, index, xp: objectiveGrade(objective.grade) * OBJECTIVE_XP_PER_GRADE,
 				done: Boolean(objective.done), share: objective.share ?? "", shareXp: totals.distributed.shares.objectives[index]
 			})),
 			exposure: EXPOSURE_OBJECTIVES.map((key) => ({
@@ -237,8 +236,8 @@ export class MissionLedger extends SingletonApp {
 		const data = foundry.utils.expandObject(formData.object);
 		const ledger = foundry.utils.deepClone(currentMission());
 		ledger.name = String(data.name ?? "").trim();
-		ledger.scenes = whole(data.scenes, 1);
-		ledger.dramaticScenes = whole(data.dramaticScenes);
+		ledger.scenes = wholeNumber(data.scenes, { min: 1 });
+		ledger.dramaticScenes = wholeNumber(data.dramaticScenes);
 		ledger.triumph = Boolean(data.triumph);
 		if (XP_DISTRIBUTIONS.includes(data.distribution)) ledger.distribution = data.distribution;
 		const merge = (list, rows) => list.map((entry, index) => ({ ...entry, ...(rows[index] ?? {}) }));
@@ -249,21 +248,21 @@ export class MissionLedger extends SingletonApp {
 		});
 		const npcRows = rowsOf(data.npcs);
 		const objectiveRows = rowsOf(data.objectives);
-		ledger.npcs = merge(ledger.npcs, npcRows).map((npc, index) => ({ ...npc, scene: whole(npc.scene, 1), ...progress(ledger.npcs[index], npcRows[index]) }));
+		ledger.npcs = merge(ledger.npcs, npcRows).map((npc, index) => ({ ...npc, scene: wholeNumber(npc.scene, { min: 1 }), ...progress(ledger.npcs[index], npcRows[index]) }));
 		ledger.objectives = merge(ledger.objectives, objectiveRows).map((objective, index) => ({
 			...objective, ...progress(ledger.objectives[index], objectiveRows[index]),
-			grade: Math.min(5, whole(objective.grade, 1)), scene: whole(objective.scene, 1),
+			grade: objectiveGrade(objective.grade), scene: wholeNumber(objective.scene, { min: 1 }),
 			critical: Boolean(objective.critical), secondary: Boolean(objective.secondary), label: String(objective.label ?? "")
 		}));
 		ledger.exposure = Object.entries(data.exposure ?? {}).filter(([, on]) => on).map(([key]) => key);
 		ledger.gearRestrictions = merge(ledger.gearRestrictions, rowsOf(data.gearRestrictions)).map((entry) => ({ ...entry, ignored: Boolean(entry.ignored) }));
 		ledger.security = merge(ledger.security, rowsOf(data.security)).map((entry) => ({
-			...entry, pr: whole(entry.pr), dice: whole(entry.dice, 1), scene: whole(entry.scene, 1), ignored: Boolean(entry.ignored)
+			...entry, pr: wholeNumber(entry.pr), dice: wholeNumber(entry.dice, { min: 1 }), scene: wholeNumber(entry.scene, { min: 1 }), ignored: Boolean(entry.ignored)
 		}));
-		ledger.timeLimit = data.timeLimit?.on ? { scene: whole(data.timeLimit.scene, 1), ignored: Boolean(data.timeLimit.ignored) } : null;
+		ledger.timeLimit = data.timeLimit?.on ? { scene: wholeNumber(data.timeLimit.scene, { min: 1 }), ignored: Boolean(data.timeLimit.ignored) } : null;
 		ledger.bundle = {
-			calibers: CALIBERS.flatMap((caliber) => Array(whole(data.bundle?.[`c${caliber}`])).fill(caliber)),
-			commonItems: whole(data.bundle?.commonItems)
+			calibers: CALIBERS.flatMap((caliber) => Array(wholeNumber(data.bundle?.[`c${caliber}`])).fill(caliber)),
+			commonItems: wholeNumber(data.bundle?.commonItems)
 		};
 		for (const [id, row] of Object.entries(data.agents ?? {})) {
 			ledger.agents[id] = {

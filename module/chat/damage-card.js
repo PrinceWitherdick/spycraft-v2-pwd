@@ -8,6 +8,7 @@ import { injuryPrice } from "../rules/combat.js";
 import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
+import { wholeNumber } from "../rules/modifiers.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -413,9 +414,9 @@ export async function dealDamage(form) {
 		formula,
 		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true })),
 		types: [...new Set(types.length ? types : spec.types)],
-		ap: form.ap === "all" ? "all" : Math.max(0, Math.trunc(Number(form.ap)) || 0) || null,
+		ap: form.ap === "all" ? "all" : wholeNumber(Number(form.ap)) || null,
 		against: form.against === "melee" ? "melee" : "ranged",
-		criticalDice: Math.max(0, Math.trunc(Number(form.critical)) || 0),
+		criticalDice: wholeNumber(Number(form.critical)),
 		ignoreDr: Boolean(form.ignoreDr),
 		blast: Boolean(form.blast)
 	}, rolls);

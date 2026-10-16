@@ -14,6 +14,7 @@ import { SHAKEN } from "./conditions.js";
 import { TIME_UNITS } from "./contagions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, thresholdsExceeded } from "./damage.js";
 import { INTEREST_STRESS_RATE } from "./interests.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** Seconds in each of the tables' healing intervals. */
 export const HEALING_SECONDS = Object.freeze({ ...TIME_UNITS, tenMinutes: 10 * TIME_UNITS.minute });
@@ -68,7 +69,7 @@ export function wearOffRow(level, held = -1) {
  */
 export function wearOff({ total, score, seconds, track, held = -1, rate = 1 }) {
 	const rows = track === "stress" ? STRESS_THRESHOLDS : SUBDUAL_THRESHOLDS;
-	let left = Math.max(0, Math.trunc(total) || 0);
+	let left = wholeNumber(total);
 	let time = Math.max(0, seconds);
 	let condition = track === "stress" ? held : -1;
 	while (left > 0) {
@@ -80,7 +81,7 @@ export function wearOff({ total, score, seconds, track, held = -1, rate = 1 }) {
 		// Shaken's numeral (row + 1) and drained (row 4) need as many thresholds still exceeded.
 		if (condition >= 0) condition = Math.min(condition, thresholdsExceeded(left, score) - 1);
 	}
-	return { total: left, healed: Math.max(0, Math.trunc(total) || 0) - left, held: Math.max(-1, condition) };
+	return { total: left, healed: wholeNumber(total) - left, held: Math.max(-1, condition) };
 }
 
 /**

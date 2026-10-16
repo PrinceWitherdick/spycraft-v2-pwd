@@ -9,6 +9,7 @@
 
 import { succeeded } from "./check-card.js";
 import { TIME_UNITS } from "./contagions.js";
+import { wholeNumber } from "./modifiers.js";
 
 /* -------------------------------------------- */
 /*  Bind and Escape (p115–116)                   */
@@ -137,7 +138,7 @@ export function exertionEffect(kind, tier, { result, dc, steps = 0 }) {
 	if (tier === "criticalFailure") return { harm: { subdual: "1d6", lethal: "1d6" } };
 	if (!succeeded(tier)) return {};
 	const picks = exertionPicks(result, dc);
-	const more = Math.min(picks, Math.max(0, Math.trunc(steps) || 0));
+	const more = Math.min(picks, wholeNumber(steps));
 	const critical = tier === "criticalSuccess";
 	const base = critical ? row.criticalBase : row.base;
 	// The critical base costs nothing; every other step costs a die each period.

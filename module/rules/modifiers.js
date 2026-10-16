@@ -41,6 +41,15 @@ export const MODIFIER_TYPES = Object.freeze({
 export const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
 
 /**
+ * A count from what was typed or stored: cut to a whole number, anything that
+ * isn't a number counted as 0, and kept within bounds.
+ * @param {unknown} value
+ * @param {{min?: number, max?: number}} [range]
+ * @returns {number}
+ */
+export const wholeNumber = (value, { min = 0, max = Infinity } = {}) => clamp(Math.trunc(Number(value)) || 0, { min, max });
+
+/**
  * Combine modifiers the book's way.
  * @param {Modifier[]} modifiers Zeroes are dropped.
  * @returns {{total: number, modifiers: StackedModifier[], byType: Record<string, number>}}

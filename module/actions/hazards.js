@@ -36,6 +36,7 @@ import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
+import { wholeNumber } from "../rules/modifiers.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -290,7 +291,7 @@ export async function afterHit(actor, hit, landed) {
 		await saveHazards(actor, hazards);
 		if (acid >= SCARRING.threshold) await scarSave(actor, "acid");
 	}
-	const fire = hit.amounts.reduce((sum, raw) => sum + Math.max(0, Math.trunc(raw) || 0), 0);
+	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
 		await catchFire(actor, fire, hit.reason ?? "");
 	}

@@ -9,7 +9,7 @@ import {
 	summarizeOpposed
 } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, postNote, renderCard } from "./cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "./cards.js";
 import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 
 /**
@@ -151,7 +151,7 @@ function summarize(state, participants) {
  */
 function renderGroupCard(state, participants, summary = summarize(state, participants)) {
 	const lines = [];
-	const line = (text, tone) => lines.push({ text, good: tone === "good", bad: tone === "bad" });
+	const line = (text, tone) => lines.push(toneLine(text, tone));
 	MODE_VIEWS[state.mode]?.lines({ state, participants, summary, line });
 
 	return renderCard("group-card", {

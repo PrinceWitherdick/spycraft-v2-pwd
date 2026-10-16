@@ -91,6 +91,14 @@ export async function postNote(actor, text, options) {
 }
 
 /**
+ * A line for a card's outcome list, marked good or bad.
+ * @param {string} text
+ * @param {"good"|"bad"|null} [tone]
+ * @returns {{text: string, good: boolean, bad: boolean}}
+ */
+export const toneLine = (text, tone = null) => ({ text, good: tone === "good", bad: tone === "bad" });
+
+/**
  * Handle clicks on a card's buttons, holding each button disabled until its
  * handler finishes so a double click doesn't act twice.
  * @param {HTMLElement} element

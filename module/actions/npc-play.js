@@ -14,7 +14,7 @@ import {
 	swarmMultiplier
 } from "../rules/npc-qualities.js";
 import { playerAgents, spendGcDice } from "./action-dice.js";
-import { distanceBetween, rollAttack, standardDamage, weaponsOf } from "./attack.js";
+import { rollAttack, standardDamage, weaponsOf } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
 import { chooseOption, formDialog, rollSkillCheck } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
@@ -23,7 +23,7 @@ import { combatantOf } from "./initiative.js";
 import { diedInDramaticScene } from "./dramatic.js";
 import { markNpcDefeated } from "./mission.js";
 import { rollSave } from "./save.js";
-import { actorToken, actorsInPlay } from "./scene.js";
+import { actorToken, actorsInPlay, distanceBetween } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**

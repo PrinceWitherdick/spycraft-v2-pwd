@@ -7,12 +7,20 @@
 
 import { awardedDiceXp } from "./action-dice.js";
 import { bundleXpCost } from "./gear.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** XP per objective grade (Table 7.6, p433). */
 export const OBJECTIVE_XP_PER_GRADE = 25;
 
 /** Objective grades run 1 to 5 (p433). */
 export const OBJECTIVE_GRADES = Object.freeze([1, 2, 3, 4, 5]);
+
+/**
+ * An objective's grade as entered, held to 1–5.
+ * @param {unknown} grade
+ * @returns {number}
+ */
+export const objectiveGrade = (grade) => wholeNumber(grade, { min: OBJECTIVE_GRADES[0], max: OBJECTIVE_GRADES.at(-1) });
 
 /** Table 7.6's objective types (p433–435). */
 export const OBJECTIVE_TYPES = Object.freeze([
@@ -45,7 +53,7 @@ export const SCRIPTED = Object.freeze({
  */
 export function scriptedXp(kind, count) {
 	const rule = SCRIPTED[kind];
-	const n = Math.max(0, Math.trunc(count) || 0);
+	const n = wholeNumber(count);
 	return n === 0 ? rule.none : rule.each * (n - 1);
 }
 
@@ -342,7 +350,7 @@ export function missionXp(input) {
 
 	let npcs = 0;
 	for (const npc of input.npcs ?? []) {
-		const xp = Math.max(0, Math.trunc(npc.xp) || 0);
+		const xp = wholeNumber(npc.xp);
 		npcs += xp;
 		addToScene(npc.scene, xp);
 	}
@@ -351,8 +359,7 @@ export function missionXp(input) {
 	let secondary = 0;
 	let critical = 0;
 	for (const objective of input.objectives ?? []) {
-		const grade = Math.min(5, Math.max(1, Math.trunc(objective.grade) || 1));
-		const xp = grade * OBJECTIVE_XP_PER_GRADE;
+		const xp = objectiveGrade(objective.grade) * OBJECTIVE_XP_PER_GRADE;
 		objectives += xp;
 		if (objective.secondary) secondary += xp;
 		if (objective.critical) critical++;
@@ -452,8 +459,8 @@ export function xpShares(total, entries) {
  * @returns {{earned: number, shares: {npcs: number[], objectives: number[]}}} The shares each NPC and objective carries.
  */
 export function distributedXp(xp, { distribution = "lump", npcs = [], objectives = [] }) {
-	const npcXp = npcs.map((npc) => Math.max(0, Math.trunc(npc.xp) || 0));
-	const objectiveXp = objectives.map((objective) => Math.min(5, Math.max(1, Math.trunc(objective.grade) || 1)) * OBJECTIVE_XP_PER_GRADE);
+	const npcXp = npcs.map((npc) => wholeNumber(npc.xp));
+	const objectiveXp = objectives.map((objective) => objectiveGrade(objective.grade) * OBJECTIVE_XP_PER_GRADE);
 	if (distribution === "split") {
 		const all = [...npcs.map((npc, index) => ({ xp: npcXp[index], share: npc.share })),
 			...objectives.map((objective, index) => ({ xp: objectiveXp[index], share: objective.share }))];

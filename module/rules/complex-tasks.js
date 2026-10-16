@@ -1,3 +1,4 @@
+import { wholeNumber } from "./modifiers.js";
 /**
  * Complex Tasks (p101–102): a long job broken into 2–10 Challenges, each one
  * skill check, done in order. A success completes 1 Challenge and a critical
@@ -72,7 +73,7 @@ export function taskProgress({ need, pressure = false, errorRise = 0 }, results)
 			continue;
 		}
 		progress.done += challengeDelta(result);
-		if (!result.success) progress.errorIncrease += Math.max(0, Math.trunc(errorRise) || 0);
+		if (!result.success) progress.errorIncrease += wholeNumber(errorRise);
 		cleared = false;
 		if (progress.done < 0) progress.failed = true;
 		else if (progress.done >= total) progress.complete = true;

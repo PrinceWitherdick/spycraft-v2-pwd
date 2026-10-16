@@ -103,7 +103,7 @@ import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescrip
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
-import { actorToken, currentTargets } from "./scene.js";
+import { actorToken, currentTargets, distanceBetween } from "./scene.js";
 import { isCornered, lightDefense, wallCover } from "./map-reading.js";
 
 /**
@@ -123,21 +123,6 @@ const SUPPRESSED_FLAG = "suppressed";
 
 /** A 5-ft. square; a Medium character's Reach (p329). */
 const SQUARE = 5;
-
-/**
- * The distance between two tokens in feet, by the grid.
- * @param {Token|undefined} from
- * @param {Token|undefined} to
- * @returns {number|null}
- */
-export function distanceBetween(from, to) {
-	if (!from || !to || !canvas.ready) return null;
-	try {
-		return Math.round(canvas.grid.measurePath([from.center, to.center]).distance);
-	} catch {
-		return null;
-	}
-}
 
 /**
  * A token's footprint in grid squares.

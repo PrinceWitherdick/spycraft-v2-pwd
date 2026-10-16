@@ -1,4 +1,4 @@
-import { postCard, postNote, renderCard } from "../chat/cards.js";
+import { postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
 import { cardState, checkCardUpdate, registerDiceReserve } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { SKILLS } from "../config.js";
@@ -717,7 +717,7 @@ async function postConflictCard(conflict, { title, lines = [], advantages = [] }
 		name: conflict.name,
 		type: t(`spycraft.conflict.types.${conflict.type}`),
 		title,
-		lines: lines.map(({ text, tone }) => ({ text, good: tone === "good", bad: tone === "bad" })),
+		lines: lines.map(({ text, tone }) => toneLine(text, tone)),
 		advantages
 	});
 	return postCard(null, content, { mode: "public", flags: { conflictCard: { id: conflict.id } } });

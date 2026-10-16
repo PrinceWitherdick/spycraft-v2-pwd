@@ -5,6 +5,7 @@
  */
 
 import { maxSkillRank } from "./core-tables.js";
+import { wholeNumber } from "./modifiers.js";
 
 /**
  * Skill points per rank (p89): 1 in a class skill, 2 cross-class. Which
@@ -147,7 +148,7 @@ export function levelSpending({ levels, bought, index }) {
  */
 export function setRanksAt(perLevel, index, ranks) {
 	const result = Array.from({ length: Math.max(perLevel.length, index + 1) }, (_, other) => perLevel[other] || 0);
-	result[index] = Math.max(0, Math.trunc(ranks) || 0);
+	result[index] = wholeNumber(ranks);
 	return trimmed(result);
 }
 
@@ -173,7 +174,7 @@ function trimmed(perLevel) {
 export function spreadRanks(ranks, careerLevel) {
 	const levels = Math.max(1, careerLevel);
 	const result = [];
-	let left = Math.max(0, Math.trunc(ranks) || 0);
+	let left = wholeNumber(ranks);
 	for (let index = 0; index < levels; index++) {
 		const room = maxSkillRank(index + 1) - result.reduce((sum, count) => sum + count, 0);
 		const placed = index === levels - 1 ? left : Math.min(left, Math.max(0, room));

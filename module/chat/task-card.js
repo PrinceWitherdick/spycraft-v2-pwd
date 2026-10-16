@@ -8,7 +8,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { CHALLENGES, ERROR_RISES, challengeDelta, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, renderCard } from "./cards.js";
+import { appendControls, flagState, postCard, renderCard, toneLine } from "./cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
 
 /**
@@ -72,7 +72,7 @@ function progressOf(message, state = taskState(message)) {
  */
 function renderTaskCard(state, progress) {
 	const lines = [];
-	const line = (text, tone) => lines.push({ text, good: tone === "good", bad: tone === "bad" });
+	const line = (text, tone) => lines.push(toneLine(text, tone));
 	if (progress.complete) line(t("spycraft.complex.complete"), "good");
 	else if (progress.failed) line(t("spycraft.complex.failed"), "bad");
 	else line(t(progress.next === "pressure" ? "spycraft.complex.nextPressure" : "spycraft.complex.nextChallenge"));

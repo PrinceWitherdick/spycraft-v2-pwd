@@ -1,3 +1,4 @@
+import { wholeNumber } from "./modifiers.js";
 /**
  * Interests in play (p55). When the GC agrees an Interest relates to what a
  * character is doing, it gives +1 with a Knowledge check, +1 with each action
@@ -30,7 +31,7 @@ export const INTEREST_STRESS_RATE = 2;
  *   (per die when boosting), the session's new tally, and whether the limits cut the claim down.
  */
 export function applyInterests({ count, used, limit }) {
-	const claimed = Math.max(0, Math.trunc(count) || 0);
+	const claimed = wholeNumber(count);
 	const left = Math.max(0, limit - used);
 	const applied = Math.min(claimed, INTEREST_CHECK_LIMIT / INTEREST_BONUS, left);
 	return { count: applied, bonus: applied * INTEREST_BONUS, used: used + applied, short: applied < claimed };
