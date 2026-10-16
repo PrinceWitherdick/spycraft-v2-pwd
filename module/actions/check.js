@@ -1,7 +1,8 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
-import { parseDc, signed, t, warn } from "../i18n.js";
+import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
 import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, checkMode, checkTime } from "../rules/checks.js";
+import { BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckable, projectInvestment, retryCheck } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS } from "../rules/combat.js";
@@ -29,6 +30,7 @@ import { lightCheck } from "./map-reading.js";
 import { effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
+import { attemptsAt, lastFailure } from "./check-fields.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -50,6 +52,7 @@ const NO_FOCUS = "";
  * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27).
  * @property {string} [reason]    A line for the card saying where the DC came from.
  * @property {object} [state]     More for the card's state, such as its `apply` part.
+ * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
  */
 
 /**
@@ -685,11 +688,13 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id, or the Subplot item's
  *   UUID whose task it is, and what its failures have added to the error range.
  * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
+ * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
+ *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask,
-	cardExtra = null
+	cardExtra = null, insteadOf = null
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -747,6 +752,13 @@ export async function rollSkillCheck(actor, skill, {
 	const checkOptions = checkChoices(skill, "", { only, extraAttribute });
 	// The GC's request names the one check to make, if this character may make it.
 	const requested = request ? checkOptions.filter((option) => option.value === checkChoice) : [];
+	// The skill checks table's fields (p103–104): a retry of this scene's failed try, a Bribe in place of a
+	// Bribe-tagged check, a Cross-Check made actively, and the Size of what a Project Investment builds.
+	const aimedUuid = aimedAt && aimedAt !== actor ? aimedAt.uuid : "";
+	const failed = lastFailure(actor, skill);
+	const offered = checks.filter((row) => !request || row.key === preselected?.key);
+	const bribeable = !request && !group && !conflict && !insteadOf && offered.some((row) => row.tags.includes("BRB"));
+	const building = offered.some((row) => ["low", "medium", "high"].includes(row.pji));
 
 	const form = await formDialog("check", {
 		request: requestNote(request),
@@ -784,7 +796,20 @@ export async function rollSkillCheck(actor, skill, {
 		interests: interestDialog(actor, { shared }),
 		// An opposed check rolled on its own, for goal dice that serve opposed checks (megalomania, p391).
 		opposedBox: !group && !conflict && heldGoalDice(actor).length > 0,
-		featToggles
+		featToggles,
+		// Ticked when the last failure was this check against this target; the count is the chosen check's.
+		retry: failed ? {
+			checked: failed.target === aimedUuid && (!preselected || failed.check === preselected.key),
+			hint: t("spycraft.check.retry.hint", { check: checkTitle(skill, failed.check), tier: t(`spycraft.check.retry.tiers.${failed.tier}`) })
+		} : null,
+		bribeOptions: bribeable ? [
+			{ value: "", label: t("spycraft.check.bribeInsteadNone") },
+			...BRIBE_SKILLS.map((key) => ({ value: key, label: t("spycraft.check.bribeInsteadWith", { skill: t(`spycraft.skills.${key}`) }) }))
+		] : null,
+		crossCheck: !forceMode && offered.some(crossCheckable),
+		sizeOptions: building ? ["M", ...Object.keys(INVESTMENT_SIZE_MULTIPLIERS)].map((size) => ({
+			value: size, label: size === "M" ? t("spycraft.investment.sizeNone") : t(`spycraft.sizes.${size}`)
+		})) : null
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
 	if (!form || requestClosed(request)) return null;
 
@@ -795,7 +820,29 @@ export async function rollSkillCheck(actor, skill, {
 	if (row?.key === "morale" && actor.system.noMorale) return warn("spycraft.npc.constructMorale", { name: actor.name });
 	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389).
 	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : null);
-	const mode = forceMode ?? checkMode(row, form.mode);
+	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
+	if (form.bribeInstead && BRIBE_SKILLS.includes(form.bribeInstead)) {
+		if (!row?.tags.includes("BRB")) {
+			warn("spycraft.check.bribeInsteadUntagged", { check: checkTitle(skill, row?.key ?? null) });
+			return null;
+		}
+		return rollSkillCheck(actor, form.bribeInstead, { check: "bribe", insteadOf: { skill, check: row.key, dc: parseDc(form.dc) }, cardExtra });
+	}
+	// Only a Crowd-tagged check targets a crowd as one (p103); any other reaches one person in it.
+	if (row && aimedUuid && aimedAt.system?.crowdRow && !row.tags.includes("CWD")) {
+		ui.notifications.info(t("spycraft.crowd.notTagged", { name: aimedAt.name, check: checkTitle(skill, row.key) }));
+	}
+	// A retry of this scene's failed tries at the check, against the same target (p104).
+	const attempts = form.retry && row ? attemptsAt(actor, skill, row.key, aimedUuid) : { failures: 0, criticalFailure: false };
+	const refused = retryCheck(row, attempts);
+	if (!refused.allowed) {
+		warn(`spycraft.check.retry.${refused.reason}`, { check: checkTitle(skill, row.key) });
+		return null;
+	}
+	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
+	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
+	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckable(row) && !row.modes.includes("active");
+	const mode = forceMode ?? (crossCheck ? "active" : checkMode(row, form.mode));
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
 	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [] },
@@ -818,9 +865,11 @@ export async function rollSkillCheck(actor, skill, {
 	// The patient, restraint or load may set the DC and add error range (M26). A helper or a conflict's roll keeps its own.
 	const situationOf = row && !conflict && (!group || ["leader", "member"].includes(group.role)) ? SITUATIONS.get(`${skill}.${row.key}`) : null;
 	const situation = situationOf ? await situationOf(actor, {
-		aimedAt, patient: aimedAt ?? actor, typedDc: requestDc(request, form.dc)
+		aimedAt, patient: aimedAt ?? actor, typedDc: requestDc(request, form.dc), insteadOf
 	}) : null;
 	if (situation === false) return null;
+	// A situation that counts the check's retries itself (a social check's, Therapy's) adds their error range.
+	const retry = situation?.retryHandled ? { ...refused, errorIncrease: 0 } : refused;
 	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
@@ -837,6 +886,9 @@ export async function rollSkillCheck(actor, skill, {
 	// The GC's DC stands whatever the dialog says; with none typed, the situation's.
 	let dc = requestDc(request, form.dc) ?? (request ? null : situation?.dc ?? null);
 	const dcTyped = dc;
+	// A Project Investment's time and money (Table 2.8), and building a Large or bigger item multiplies them and the DC (p103).
+	const investment = row?.pji ? { level: row.pji, size: form.buildSize || "M", base: dc, complex: Boolean(row.complex) } : null;
+	if (investment && dc !== null) dc = projectInvestment({ dc, level: investment.level, size: investment.size })?.dc ?? dc;
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
 	else if (image && dc !== null) dc += image.dc;
@@ -872,7 +924,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error + (situation?.error ?? 0)
+			+ featRules.error + (situation?.error ?? 0) + retry.errorIncrease
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
@@ -937,8 +989,18 @@ export async function rollSkillCheck(actor, skill, {
 		time: checkTime(row?.time, {
 			take, forte: Boolean(form.forte), take10Time: fromCampaign.take10Time,
 			priority: disposition?.time ?? (row?.tags.includes("DSP") && npc && !npc.system.dispositionImmune
-				? DISPOSITIONS[npc.system.dispositionToward(actor.id)].priority : 1)
+				? DISPOSITIONS[npc.system.dispositionToward(actor.id)].priority : 1),
+			factor: crossCheck ? CROSS_CHECK_TIME : 1
 		}),
+		...(attempts.failures ? {
+			retry: {
+				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
+				special: retry.special, page: row.page
+			}
+		} : {}),
+		...(crossCheck ? { crossCheck: true } : {}),
+		...(investment ? { investment } : {}),
+		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		...(catchPhrase ? { catchPhrase } : {}),
 		...(aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? { target: { uuid: aimedAt.uuid, name: aimedAt.name } } : {}),
 		...(honorable ? { honorable } : {}),

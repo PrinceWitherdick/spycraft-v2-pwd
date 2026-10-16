@@ -200,12 +200,13 @@ export function takeTimeMultiplier(take, forte = false, take10Time = 2) {
  * @param {boolean} [options.forte=false]
  * @param {number} [options.take10Time=2]
  * @param {number} [options.priority=1] The disposition's time multiplier (Table 7.14, p460).
+ * @param {number} [options.factor=1] Anything else that multiplies it, such as a Cross-Check made actively (×3, p103).
  * @returns {{count: number|null, unit: string, multiplier: number}|null} Null with no time listed. A time that
  *   varies has no count, only the multiplier on whatever it turns out to be.
  */
-export function checkTime(time, { take = 0, forte = false, take10Time = 2, priority = 1 } = {}) {
+export function checkTime(time, { take = 0, forte = false, take10Time = 2, priority = 1, factor = 1 } = {}) {
 	if (!time?.unit) return null;
-	const multiplier = takeTimeMultiplier(take, forte, take10Time) * priority;
+	const multiplier = takeTimeMultiplier(take, forte, take10Time) * priority * factor;
 	const count = time.count == null ? null : Math.ceil(time.count * multiplier);
 	return { count, unit: time.unit, multiplier };
 }

@@ -204,7 +204,7 @@ const PROMPTS = {
 	async harassment() {
 		return {};
 	},
-	async bribe(actor, target, { typedDc }) {
+	async bribe(actor, target, { typedDc, insteadOf }) {
 		const record = recordToward(actor, target);
 		const count = Math.max(1, game.user.targets.size);
 		const minimum = bribeMinimum({
@@ -216,7 +216,8 @@ const PROMPTS = {
 			icon: "fa-solid fa-sack-dollar",
 			hint: t("spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe }),
 			fields: [
-				...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: 15, min: 0 }] : []),
+				// A Bribe made in place of another check starts from that check's DC (p103, p123).
+				...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: insteadOf?.dc ?? 15, min: 0 }] : []),
 				{ name: "offer", label: t("spycraft.social.bribe.offer"), value: minimum, min: 0 }
 			],
 			ok: t("spycraft.check.roll")
@@ -312,7 +313,7 @@ function recruitSituation(actor, npc) {
  * @param {string} kind
  */
 function socialSituation(kind) {
-	return async (actor, { aimedAt, typedDc }) => {
+	return async (actor, { aimedAt, typedDc, insteadOf }) => {
 		const target = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
 		// Aimed at no one, the check is the GC's to settle, as before.
 		if (!target) return null;
@@ -322,7 +323,7 @@ function socialSituation(kind) {
 			return refuse(`spycraft.social.barred.${barred(record, kind) ? kind : "coercion"}`, { name: target.name });
 		}
 		if (kind === "slander" && targetRecord(target).slander === missionEpoch()) return refuse("spycraft.social.barred.slander", { name: target.name });
-		const extra = await PROMPTS[kind](actor, target, { typedDc });
+		const extra = await PROMPTS[kind](actor, target, { typedDc, insteadOf });
 		if (!extra) return false;
 		const retries = (RETRY_ERROR[kind] ?? 0) * (record.fails[kind] ?? 0);
 		const range = rangeOf(record, kind);
@@ -342,6 +343,8 @@ function socialSituation(kind) {
 			modifier: extra.modifier ?? 0,
 			error: (extra.error ?? 0) + retries + range,
 			reason: reasons.join(" · "),
+			// The target's record counts this check's failures, so the roll adds no retry error of its own.
+			retryHandled: true,
 			state: {
 				apply: {
 					kind: "social", by: "gm", social: kind, patient: actorRef(target),

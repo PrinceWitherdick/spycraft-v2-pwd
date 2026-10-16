@@ -7,6 +7,7 @@ import {
 	spendRollerDice,
 	surchargedCost
 } from "../actions/action-dice.js";
+import { sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
@@ -343,7 +344,8 @@ function renderCheckCard(state) {
  * @returns {Promise<ChatMessage>}
  */
 export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
-	const card = { ...state, boosts: [], threatDice: 0, errorDice: 0 };
+	// The number of the story's scene it was rolled in, which a retry's count reads back (module/actions/check-fields.js).
+	const card = { sceneCount: sceneEpoch(), ...state, boosts: [], threatDice: 0, errorDice: 0 };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],

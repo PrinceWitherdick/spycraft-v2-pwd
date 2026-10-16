@@ -1162,6 +1162,32 @@
       "forte": "A forte applies (+1)",
       "mode": "Check type",
       "modeHint": "Secret and passive checks are rolled blind, so only the GC sees the result. A scripted check keeps its own type unless it allows this one.",
+      "crossCheck": "Make a Cross-Check active",
+      "crossCheckHint": "A check with the Cross-Check tag is usually secret, but the character may take triple the time to make it active (p103).",
+      "crossCheckLine": "Made as an active check by taking triple the time (Cross-Check, p103).",
+      "bribeInstead": "Bribe instead",
+      "bribeInsteadHint": "A check with the Bribe tag can be replaced by a Bribe check to the same end: Bureaucracy in a corporate or government setting, otherwise Streetwise (p103). Its DC starts from this check's.",
+      "bribeInsteadNone": "No, make this check",
+      "bribeInsteadWith": "A Bribe check with {skill}",
+      "bribeInsteadUntagged": "{check} has no Bribe tag, so a Bribe check can't stand in for it.",
+      "bribeInsteadLine": "A Bribe in place of {check} (p103).",
+      "retry": {
+        "label": "A retry of a failed try",
+        "hint": "Last failed this scene: {check} ({tier}). Untick this for a different task with the same check.",
+        "tiers": {
+          "failure": "failure",
+          "error": "error",
+          "criticalFailure": "critical failure"
+        },
+        "never": "{check} can't be retried once failed (p104).",
+        "criticalFailure": "{check} can't be tried again after a critical failure (p104).",
+        "needsApproval": "This check may be retried only with the GC's approval.",
+        "line": "Retry after {count} failed try(s)",
+        "error": "{error} error range",
+        "approval": "needs the GC's approval",
+        "payAgain": "its costs are paid again",
+        "special": "its Retry entry sets the terms (p{page})"
+      },
       "modes": {
         "active": "Active",
         "secret": "Secret",
@@ -6903,7 +6929,25 @@
     "crowd": {
       "size": "Crowd of",
       "sizeHint": "How many people this standard NPC stands for. 10 or more are a crowd: one skill bonus for every check, and an error range modifier with checks it makes and Crowd-tagged checks aimed at it (Table 2.7, p104). 0 for one person.",
-      "summary": "Crowd: +{bonus} with every check, +{error} error range"
+      "summary": "Crowd: +{bonus} with every check, +{error} error range",
+      "notTagged": "{check} has no Crowd tag, so it can't target {name} as a crowd, only one person in it (p103)."
+    },
+    "investment": {
+      "size": "Building something",
+      "sizeHint": "For a Project Investment check that builds an item: Large or bigger multiplies the DC, time and money by 2 for each Size above Medium (p103).",
+      "sizeNone": "Medium or smaller, or not building",
+      "line": "Project investment (Table 2.8): {time} and {cost}, lost unless the result says otherwise.",
+      "linePerChallenge": "Project investment (Table 2.8): {time} and {cost} for each Challenge, lost unless the result says otherwise.",
+      "special": "Project investment: this check's own entry sets the time and money.",
+      "noDc": "Project investment: set the DC to see the time and money (Table 2.8).",
+      "units": {
+        "round": "rounds",
+        "minute": "minutes",
+        "hour": "hours",
+        "day": "days",
+        "week": "weeks",
+        "month": "months"
+      }
     },
     "social": {
       "apply": "Apply the result",

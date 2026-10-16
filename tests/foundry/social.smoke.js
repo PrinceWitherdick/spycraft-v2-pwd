@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
-import { applyResult, clickCard, fight, fillNext, linked, newMessage, pause, rollGcCheck, setDc, tokenOf, withDice } from "./helpers.js";
+import { applyResult, cardWith, clickCard, fight, fillNext, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, withDice } from "./helpers.js";
 
 /** An agent and an NPC on a scene, the NPC targeted. */
 async function agentAndMark(npcData = {}) {
@@ -81,6 +81,8 @@ describe("social", () => {
 		await setDc(card, 99);
 		await applyResult(card);
 		await waitFor(() => agent.getFlag(SYSTEM_ID, "social")?.[npc.uuid.replaceAll(".", "_")]?.bribe === 5, { message: "the minimum ×5" });
+		// The report posts after the flag is written, so wait for it before counting.
+		await cardWith(loc("spycraft.social.bribe.multiplied", { name: npc.name, multiplier: 5 }));
 		const count = game.messages.size;
 		fillNext({});
 		fillNext({ dc: 20, offer: minimum * 2 });

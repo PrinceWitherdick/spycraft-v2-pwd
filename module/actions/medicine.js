@@ -207,6 +207,8 @@ async function therapySituation(actor, { patient }) {
 	const tries = therapy?.scene === sceneEpoch() ? therapy.tries?.[keyOf(actor.uuid)] ?? 0 : 0;
 	return {
 		dc: table.dc, error: table.error + THERAPY_RETRY_ERROR * tries,
+		// The patient's record counts this healer's tries, so the roll adds no retry error of its own.
+		retryHandled: true,
 		reason: t("spycraft.medicine.reasons.therapy", { name: patient.name }),
 		state: { apply: { kind: "therapy", by: "gm", patient: actorRef(patient), subject: { type: choice, row } } }
 	};

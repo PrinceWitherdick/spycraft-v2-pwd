@@ -33,6 +33,7 @@ import { registerCombatActions } from "./module/actions/combat-actions.js";
 import { registerCheckResults } from "./module/actions/check-results.js";
 import { registerMedicine } from "./module/actions/medicine.js";
 import { registerBodyChecks } from "./module/actions/body-checks.js";
+import { registerCheckFields } from "./module/actions/check-fields.js";
 import { registerFalling } from "./module/actions/falling.js";
 import { registerVehicles } from "./module/actions/vehicles.js";
 import { registerConcentration } from "./module/actions/concentration.js";
@@ -225,6 +226,8 @@ Hooks.once("init", () => {
 	registerCheckResults();
 	registerMedicine();
 	registerBodyChecks();
+	// Retries, Bribes in place of a check, Cross-Checks and Project Investments on the check card (M31).
+	registerCheckFields();
 	registerFalling();
 	registerVehicles();
 	registerConcentration();

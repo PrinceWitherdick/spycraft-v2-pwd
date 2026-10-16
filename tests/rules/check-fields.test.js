@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import {
+	CROSS_CHECK_TIME,
+	PROJECT_INVESTMENTS,
+	RETRY_ERROR_GROWTH,
+	crossCheckable,
+	failedAttempts,
+	projectInvestment,
+	retryCheck
+} from "../../module/rules/check-fields.js";
+import { checkMode, checkTime } from "../../module/rules/checks.js";
+import { CHECKS, findCheck } from "../../module/rules/checks-table.js";
+
+describe("failedAttempts (p104)", () => {
+	it("counts the failures since the last success", () => {
+		expect(failedAttempts([])).toEqual({ failures: 0, criticalFailure: false });
+		expect(failedAttempts(["failure", "error"])).toEqual({ failures: 2, criticalFailure: false });
+		expect(failedAttempts(["failure", "success", "failure"])).toEqual({ failures: 1, criticalFailure: false });
+		expect(failedAttempts(["failure", "threat"]).failures).toBe(0);
+	});
+
+	it("skips cards not yet settled, and remembers whether the last failure was critical", () => {
+		expect(failedAttempts(["criticalFailure", null])).toEqual({ failures: 1, criticalFailure: true });
+		expect(failedAttempts(["criticalFailure", "failure"]).criticalFailure).toBe(false);
+	});
+});
+
+describe("retryCheck (p104, Table 2.9)", () => {
+	const once = { failures: 1, criticalFailure: false };
+
+	it("allows a first try whatever the check", () => {
+		expect(retryCheck({ retry: false }, { failures: 0 })).toMatchObject({ allowed: true, errorIncrease: 0 });
+		expect(retryCheck(null, once).allowed).toBe(true);
+	});
+
+	it("refuses a check that can't be retried, or not after a critical failure", () => {
+		expect(retryCheck(findCheck("bluff", "deception"), once)).toMatchObject({ allowed: false, reason: "never" });
+		const disable = findCheck("security", "disable");
+		expect(retryCheck(disable, once).allowed).toBe(true);
+		expect(retryCheck(disable, { failures: 1, criticalFailure: true })).toMatchObject({ allowed: false, reason: "criticalFailure" });
+	});
+
+	it("widens the error range by 2 a failed try where the check grows harder", () => {
+		const genetics = findCheck("science", "genetics");
+		expect(retryCheck(genetics, { failures: 2 }).errorIncrease).toBe(2 * RETRY_ERROR_GROWTH);
+	});
+
+	it("flags the GC's approval, costs paid again and a Retry entry with terms of its own", () => {
+		expect(retryCheck(findCheck("acrobatics", "jump"), once).needsApproval).toBe(true);
+		expect(retryCheck(findCheck("mechanics", "build"), once).payAgain).toBe(true);
+		expect(retryCheck(findCheck("survival", "tracking"), once).special).toBe(true);
+	});
+});
+
+describe("Cross-Check (p103)", () => {
+	const disguise = findCheck("falsify", "disguise");
+
+	it("marks a secret check that may be made actively, which otherwise stays secret", () => {
+		expect(crossCheckable(disguise)).toBe(true);
+		expect(checkMode(disguise, "active")).toBe("secret");
+		expect(crossCheckable(findCheck("survival", "tracking"))).toBe(false);
+	});
+
+	it("takes triple the time", () => {
+		expect(checkTime({ count: 1, unit: "minute" }, { factor: CROSS_CHECK_TIME })).toEqual({ count: 3, unit: "minute", multiplier: 3 });
+	});
+
+	it("marks only secret checks", () => {
+		expect(CHECKS.filter(crossCheckable).every((row) => row.modes.includes("secret"))).toBe(true);
+	});
+});
+
+describe("projectInvestment (Table 2.8, p103–104)", () => {
+	it("reads the row for the DC, taking the one below between rows", () => {
+		expect(projectInvestment({ dc: 25, level: "medium" })).toEqual({ dc: 25, multiplier: 1, time: { formula: "2d4", unit: "hour" }, cost: 1000 });
+		expect(projectInvestment({ dc: 35, level: "low" })).toMatchObject({ time: { formula: "3d4", unit: "round" }, cost: 50 });
+		expect(projectInvestment({ dc: 10, level: "high" })).toMatchObject({ time: { formula: "1", unit: "week" }, cost: 2500 });
+		expect(projectInvestment({ dc: 75, level: "high" })).toMatchObject({ time: { formula: "4d4", unit: "month" }, cost: 500000 });
+	});
+
+	it("multiplies the DC, time and money for a Large or bigger item", () => {
+		expect(projectInvestment({ dc: 20, level: "medium", size: "L" })).toEqual({ dc: 40, multiplier: 2, time: { formula: "(1d4) * 2", unit: "hour" }, cost: 500 });
+		expect(projectInvestment({ dc: 20, level: "low", size: "V" })).toMatchObject({ dc: 1280, multiplier: 64, cost: 640 });
+		expect(projectInvestment({ dc: 20, level: "low", size: "S" }).multiplier).toBe(1);
+	});
+
+	it("needs a DC and a level the table covers", () => {
+		expect(projectInvestment({ dc: null, level: "low" })).toBeNull();
+		expect(projectInvestment({ dc: 20, level: "special" })).toBeNull();
+	});
+
+	it("covers every Project Investment check's level", () => {
+		const levels = CHECKS.filter((row) => row.tags.includes("PJI")).map((row) => row.pji);
+		expect(levels.every((level) => ["low", "medium", "high", "special"].includes(level))).toBe(true);
+		expect(PROJECT_INVESTMENTS.map((row) => row.dc)).toEqual([15, 20, 25, 30, 40, 45, 50, 60]);
+	});
+});

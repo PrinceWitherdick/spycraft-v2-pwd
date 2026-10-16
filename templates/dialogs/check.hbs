@@ -43,6 +43,32 @@
 	</div>
 	{{/if}}
 
+	{{#if crossCheck}}
+	<div class="form-group">
+		<label for="spycraft-check-cross">{{localize "spycraft.check.crossCheck"}}</label>
+		<div class="form-fields"><input id="spycraft-check-cross" type="checkbox" name="crossCheck"></div>
+		<p class="hint">{{localize "spycraft.check.crossCheckHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if bribeOptions}}
+	<div class="form-group">
+		<label for="spycraft-check-bribe">{{localize "spycraft.check.bribeInstead"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-bribe" name="bribeInstead">{{selectOptions bribeOptions valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.check.bribeInsteadHint"}}</p>
+	</div>
+	{{/if}}
+
+	{{#if retry}}
+	<div class="form-group">
+		<label for="spycraft-check-retry">{{localize "spycraft.check.retry.label"}}</label>
+		<div class="form-fields"><input id="spycraft-check-retry" type="checkbox" name="retry"{{#if retry.checked}} checked{{/if}}></div>
+		<p class="hint">{{retry.hint}}</p>
+	</div>
+	{{/if}}
+
 	<div class="form-group">
 		<label for="spycraft-check-synergy">{{localize "spycraft.check.synergy"}}</label>
 		<div class="form-fields">
@@ -123,6 +149,16 @@
 		{{/if}}
 		{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
 	</div>
+
+	{{#if sizeOptions}}
+	<div class="form-group">
+		<label for="spycraft-check-size">{{localize "spycraft.investment.size"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-size" name="buildSize">{{selectOptions sizeOptions selected="M" valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.investment.sizeHint"}}</p>
+	</div>
+	{{/if}}
 
 	{{#unless noTake}}
 	<div class="form-group">
