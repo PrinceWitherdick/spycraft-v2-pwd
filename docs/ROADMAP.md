@@ -382,7 +382,7 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 ## Planned: what the system still leaves to the GC
 An audit in October 2026 checked each chapter in `docs/rules/` against the code. Checks roll and resolve
 correctly, but often what a successful check *does* is still the GC's to apply, and so are most gear and vehicle
-effects. The milestones below cover those gaps, in the suggested order. M25 to M28 are built. Check every number on its page
+effects. The milestones below cover those gaps, in the suggested order. M25 to M32 are built. Check every number on its page
 before encoding it.
 
 ## M25: GC action dice and dramatic scenes (built; smoke-tested in Foundry)
@@ -479,33 +479,79 @@ before encoding it.
   - ejection seats, camouflage, hot and luxury for the people aboard.
 - A Reload now takes its half action in combat.
 
-## M29: Explosives, Disarm and drawn weapons (planned)
-- Setting a charge (p314):
-  - its check, and a disarm DC of its result + 4;
-  - building one from units;
-  - detonators and blasting caps;
-  - setting off a planted charge, mine or booby trap later.
-- Disarm as an attack action (p358).
-- Drawn and holstered weapons, so drawing, holstering and dropping cost their actions. Finding an improvised weapon
-  (Table 5.12, p349).
+## M29: Explosives, Disarm and drawn weapons (built; smoke-tested in Foundry)
+- Setting a charge, mine or bomb (p314):
+  - a 1-minute attack check placed on the map, −4 without a demolitions kit;
+  - a charge card with the disarm DC (result + 4) and the time its threat, critical or error gives;
+  - a critical miss sets it off on the setter.
+- Charges go off by remote, timer, a token crossing their Region, or the GC. Detonating places the blast; a
+  directional mine fires a cone.
+- Disarming: Security/Disable at the DC, or free for the setter. A critical failure sets it off.
+- Bombs built from raw explosives as a Science/Chemistry Complex Task (p315, p141). Damage and blast grow with the
+  units, and the detonators and caps are installed in the bomb.
+- Carried blasting caps and susceptible explosives save against the damage that sets them off (p304, p315).
+- Disarm as an attack action: opposed attack checks on a contest card, with Table 5.15's +2 error range, the two-hands
+  and Size bonuses, and the outcome applied (p358).
+- Weapons are stowed, drawn or dropped. Drawing, holstering and picking up cost the Incidental half action; dropping
+  is free. Two hands hold two weapons, and attacking draws first (p349, p354, p358). Guard, tripping, hook, sure grip
+  and feats' "armed" conditions need the weapon in hand.
+- Finding an improvised weapon (Table 5.12, p349): 1 action die and a Gear check. An error destroys it.
 
-## M30: Vehicles outside chases (planned)
-- Getting in and out, and the save to bail out. Spin-outs and forced landings. Crashes and collisions outside
-  Dramatic Conflicts (p291–293, p336).
-- Tables 4.74–4.76.
-- Chase leftovers (p367–369): Smash on attack range and Defense, and fuel spent each round.
+## M30: Vehicles outside chases (built; smoke-tested in Foundry)
+- Getting in and out costs a move action and 5, 10 or 60 ft. of movement. Bailing out is a DC 15 Reflex save
+  (p291).
+- Vehicles record their speed. The sheet speeds up by Table 4.74, stops, refuels and collides.
+- A moving vehicle that breaks spins out, and an air vehicle immobilized or out of fuel makes a forced landing.
+  Either way the driver makes a Maneuver check, DC 20 (35 above cruising), to stop safely or crash (p293). A
+  vehicle destroyed, or a helicopter losing its rotors, crashes at once.
+- Crashes deal collision damage for the vehicle's Size and speed. Those aboard save against half of it, with
+  advanced passenger protection, ejection seats and Bail Out! applied (p367). Collisions deal Table 5.6's damage
+  to both sides (p336).
+- Table 4.75: self-guided weapons meet a vehicle's signature Defense, and radar can't find a ground vehicle.
+- Table 4.76: terrain, ground and weather set on the scene and its Regions change the driver's Maneuver checks
+  and error range. They can slow the vehicle, bar it, or damage it each round. Lift damage and drones widen the
+  error range too.
+- Every combat or chase round burns a minute of fuel (p227, p367).
+- In chases (p367):
+  - Smash adds to an attack's range across the chase.
+  - Spending Smash as the Prey gives +4 Defense until their next count.
+  - Failing a Crisis check crashes the side.
 
-## M31: Feats that lapse, and the skill table's unused fields (planned)
-- A feat or expert class whose prerequisites are lost stops working until they're met again (p66, p173).
-- Temporary feats can't meet a permanent feat's prerequisites. Virtual feats pass their limits on (p173).
-- The skill checks table's retry limits, bribe, cross-check, crowd and project investment fields applied (p99–104).
+## M31: Feats that lapse, and the skill table's unused fields (built; smoke-tested in Foundry)
+- A feat whose prerequisites are lost does nothing until they're met again. An expert class keeps its numbers but
+  loses its abilities (p67, p173). What a lapsed feat lent another's prerequisites goes too.
+- Feats are held as permanent, temporary or virtual:
+  - A temporary feat meets only another temporary feat's prerequisites, and one already held adds nothing.
+  - A virtual feat's restriction is shown on each feat it qualifies.
+  - Neither meets an expert class's requirements or takes a feat choice (p173).
+- Retries (p104):
+  - The roll dialog counts this scene's failed tries at the check against the same target.
+  - It refuses a check that can't be retried, or can't be after a critical failure.
+  - A check that grows harder takes 2 more error range a try. The card notes GC approval, costs paid again and
+    special terms.
+- A Bribe check with Bureaucracy or Streetwise in place of a Bribe-tagged check (p103).
+- A Cross-Check made actively takes triple the time (p103).
+- A Project Investment's time and money (Table 2.8), multiplied with the DC for a Large or bigger item (p103–104).
+- A check without the Crowd tag aimed at a crowd reaches one person in it (p103).
 
-## M32: Mission tools for the GC (planned)
-- GC Events (Tables 7.2–7.3, p401–405), such as Shoddy Item, Under Review and Marked for Death.
-- Table 7.8's gear restrictions taken off the pick budget. Burned and targeted agents losing mission gear (p442).
-- Security devices in play: sensors, traps that attack, and locks (Table 7.9, p438–440).
-- Exposure infractions flagged when they happen (Table 7.7).
-- Dispositions between NPCs, and an NPC's one automatic shift a mission (p459).
+## M32: Mission tools for the GC (built; smoke-tested in Foundry)
+- GC events (Tables 7.2–7.3, p401–406) from the GC dice panel's Event button:
+  - each event's cost from its dice, 1 off when a trigger has happened (the system spots errors, objectives and
+    exposure), free when another rule brings it;
+  - a shoddy item's 2 error range a die on attacks and checks with it, or worthless at 4;
+  - Under Review's lower pick Caliber and Accomplishment penalty, until enough objectives are met in a row;
+  - an explosion's blast, random fire's attack, a contagion, a security device, a runaway vehicle;
+  - Nature's Fury on the selected characters, and its halfway worsening;
+  - Mistaken Identity's and Undesired Attention's Complex Tasks, with rising DCs, team rolls and the fallout;
+  - Marked for Death offered free by liquidation's roll; the rest post their numbers.
+- Table 7.8's gear restrictions take picks from each agent, the GC's from a named category, or limit weapons and
+  Mechanisms to a list. Burned and targeted agents have no mission picks, Request or Gear checks, and the GC may take
+  their mission gear back (p442).
+- Security devices on the map (Table 7.9, p438–440): sensors trip as agents walk in, set off connected traps that
+  attack or call for saves, locks seal doors until opened or broken, and checks find and disable them.
+- Exposure infractions flagged to the GC as they happen (Table 7.7): weapons drawn and used, harm to bystanders,
+  attacks on teammates, failed critical objectives, becoming wanted. A new world setting, `exposureFlags`.
+- Dispositions between NPCs, Loyalty rolls between sides, and an NPC's one automatic shift a mission (p459).
 
 ## M33: Electronics and the environment (planned)
 - Batteries running down and recharging (p225).

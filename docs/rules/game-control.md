@@ -159,3 +159,6 @@ designation, but give them generic names if they're ever shipped.
 - **Mission ledger:** bundle deductions, complications halved when ignored, the 750-per-scene cap,
   and the per-character multiplier.
 - **GC action-die pool:** its size and die type vary by NPC type.
+- **Events, security, exposure (M32):** the GC events and Tables 7.2–7.3 are `module/rules/events.js`, Table 7.9
+  is `module/rules/security.js`, and the architecture notes say what the system carries out and what it flags.
+  Events cost 1–4 dice (contagion up to 8), 1 fewer after a trigger, nothing when another rule prompts them.

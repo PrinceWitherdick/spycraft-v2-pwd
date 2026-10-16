@@ -62,8 +62,17 @@ For each of these, the feat's own entry is followed over the tree's summary side
   its place in the chain so the sheet can show progress.
 - **Stances:** melee and unarmed feats grant stances, and only one stance can be active at a time.
   **Tricks** are special actions the feats unlock.
-- **Temporary feats** can't meet prerequisites for permanent feats or classes.
-- **Virtual feats** keep their restrictions and can't meet class requirements.
+- **Lost prerequisites** (p173): the character keeps the feat but gets nothing from it until they're met again. An
+  expert class whose requirements are lost keeps its numbers but loses its abilities (p67).
+- **Temporary feats** can't meet prerequisites for permanent or virtual feats, or expert class requirements. One the
+  character already holds gives nothing more (p173).
+- **Virtual feats** pass their restrictions to every feat they qualify, and can't meet class requirements.
+- How the system reads these (M31):
+  - A lapsed feat still counts as held for other feats' prerequisites, since the character keeps it.
+  - What a lapsed feat added (a rage's Strength, say) is gone when the others are checked.
+  - Each owned feat says how it's held (permanent, temporary or virtual). Temporary and virtual feats take no feat
+    choice. A temporary feat's own prerequisites still apply.
+  - A virtual feat's restriction isn't applied. The sheet names it on each feat it qualifies.
 - **Duplicates:** if a class grants a feat the character already has, the character picks another
   feat from the same tree.
 - **Prerequisites** are stored as text in the book's shorthand, e.g. `"BAB +3, Intimidate 6,

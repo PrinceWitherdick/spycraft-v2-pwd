@@ -101,6 +101,19 @@ Failure effects.
     with checks it makes and with checks aimed at it.
   - A crowd also has a minimum bribe per average Career Level.
   - In the system: an NPC's `crowd` count ("What social checks do (M27)" in `docs/design/architecture.md`).
+- **Retries (p104):** each check's Retry entry says whether a failed check may be tried again. Unless it says
+  otherwise, a retry waits until the previous try's time is up. Many grow harder after a failure, and many can't be
+  tried again after a critical failure.
+  - In the system (M31): the roll dialog counts this scene's failed tries at the check against the same target.
+    "Grows harder" is +2 error range a try (`retryRules: ["errorGrows"]`). Waiting out the time is the GC's.
+- **Bribe tag (BRB, p103):** a Bribe check may stand in for the check, with Bureaucracy in a corporate or government
+  setting, otherwise Streetwise.
+- **Cross-Check tag (XCK, p103):** usually secret, but active if the character takes triple the time.
+- **Project Investment tag (PJI, Table 2.8, p103–104):** time and money by the check's DC, at the check's low,
+  medium or high investment. A Large or bigger item multiplies the DC, time and money by 2 for each Size step past
+  Medium (×64 for Vast). A Complex Task spends them for each Challenge. They're lost unless the result says
+  otherwise.
+  - In the system: a DC between the table's rows reads the row below it.
 - **Social checks and morale (p121–171):**
   - Deception, Influence, Performance, Persuasion, Coercion, Domination and Slander shift dispositions for a
     scene, a mission or for good. Harassment deals stress. Bribes have minimums (p123).

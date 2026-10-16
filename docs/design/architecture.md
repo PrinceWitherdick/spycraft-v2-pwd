@@ -99,7 +99,8 @@ seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
 - `npc`: a Game Control character: a standard NPC, special NPC or animal, built from grades I–X
   read at the Threat Level, with qualities and an XP reward (M6).
 - `vehicle`: a vehicle on the map, with the vehicle item's columns, a driver (an actor dropped on
-  its sheet), whether it's moving, and the Damage saves it has failed (M5).
+  its sheet), whether it's moving and how fast, the fuel it has burned, and the Damage saves it has
+  failed (M5, M30).
 - `gmToolkit`: the GC's own sheet, one per world. See "The GC Toolkit" below.
 - `organization`: a Faction, the Agency or any other organization, with its five Power Ratings and
   what they unfold into. Agents and NPCs name the one they belong to (M9). The GC's mission ledger is
@@ -464,6 +465,8 @@ with it. It reopens after a reload like the other windows.
   penalty against heat and the exposure that may cost a permanent point.
 - `vehicle-damage.js`: Table 4.72 by vehicle category, each result's effect per failed save, the
   numbers a vehicle's harm leaves, and Table 4.73's fuel explosions (p291–293).
+- `vehicles.js`: vehicles outside chases (M30): getting in and out, speed and Table 4.74, losing
+  control, crashes and collisions, Tables 4.75–4.76, and a chase's range (p291–295, p336, p367).
 
 **Conditions are statuses.** `CONFIG.statusEffects` holds the book's conditions instead of
 Foundry's, so the token HUD and the sheets toggle them. The effects carry no changes of their own:
@@ -768,7 +771,14 @@ gone.
   increment (the BLS quality's feet in squares, tripled by blockbuster, doubled underwater), the
   kind, and whether its misses deviate. A hit's damage card offers "Place the blast": the Region
   follows the mouse and snaps to Ground Zero (the square it lands in, or the increment × increment
-  block nearest the point), reaching as many rings as the damage lasts. An area card lists each
+  block nearest the point), reaching as many rings as the damage lasts. The Region is a polygon
+  along the grid lines around every square the blast reaches (`blastSquares`, `squaresOutline`),
+  the stepped shape of the radius diagrams (p346) rather than a true circle; its `origin` is the
+  middle of Ground Zero, so it moves with the Region. `module/actions/area-rings.js` shades each
+  ring as the diagrams do, palest at Ground Zero to deep orange at the last ring, in place of the
+  Region's flat tint, and prints the damage in every square once it's rolled. It draws on the placement
+  preview and the placed Region alike (the `rings` flag holds the increment, the last ring and the
+  damage, null while aiming before the roll). Each number is rendered once and shared by its squares. An area card lists each
   token caught with the damage in its ring: full at Ground Zero, halved (rounded down) each
   increment out, rings counted 5/10/5 as the book's diagrams do. An object across several squares
   takes the worst. A dialog adds a contained blast's 2d6 per increment cut off and a harder Reflex
@@ -785,7 +795,17 @@ gone.
   hurled explosive or caltrops gets "Deviate the miss": the distance die by range increments
   (Table 5.11, doubled for mortars and rocket launchers), a d8 on the diagram (1 carries on past
   the target, clockwise from there), stopping short of the first wall, and the damage rolled where
-  it lands. With no target, the attack meets a square's Defense of 15 and the user picks the square.
+  it lands. With no target, the attack meets a square's Defense of 15. The deviation carries the
+  aimed point itself, so a 2 × 2 Ground Zero aimed on a grid corner lands on one too.
+- *Aiming at a square* (p331, p345, p348). An area attack with no token targeted is aimed on the
+  map before its dialog opens (`aimArea`): the blast's squares and rings out to its farthest reach
+  (its dice at their highest) follow the mouse, the spot is pinged for the table, and its distance
+  fills the dialog. The spot rides on the attack card (`attack.aim`, with the scene) and its damage
+  card. A hit goes off there without asking, and a miss deviates from there. Right-click skips
+  aiming, and the user types the distance and picks the square after the roll, as before. A
+  deviated area's Region keeps the aimed point (the `aimed` flag), and `module/actions/area-trail.js`
+  draws a crosshair there and a dashed line to where it landed on every client, until the Region
+  goes. The landing spot is pinged too.
 - *Beehive* rounds fire a 90-degree cone from the weapon toward the target, starting in front of
   it. *Cluster* rounds attack each token in the radius with a fragmentation grenade at the attack's
   bonus against Defense 15; one who saves still takes the full 4d10 on 8 or less on the GC's d20.
@@ -1026,7 +1046,8 @@ The best usable row is starred. Nothing is synced, and a client setting
 With it off, players' rows show the bonus and its modifiers but no DC, roll needed or chance, and the best row goes
 by bonus. The GC always sees everything. Targets the user can't see are left out.
 - *Sharing with the attack:* `rollAttack` and the estimate read the same `targetSituation`/`weaponSituation`
-  (distance, aim, hiding, melee, cover from a hostage and walls, Reach, flanking), the same `inReach` (Melee Range
+  (distance, a chase's range in place of the map's, aim, hiding, melee, cover from a hostage and walls, Reach,
+  flanking), the same `inReach` (Melee Range
   measured edge to edge, so a Large target next to the attacker is in it), the same refusals (`tooSmallToGuide`,
   `barredUnderwater`), the same `defenseFor`, and the same `attackOptions`, which builds every `assembleAttack`
   option that doesn't come from a dialog-only choice; `rollAttack` spreads it and adds its own. `targetSituation`
@@ -1041,6 +1062,15 @@ by bonus. The GC always sees everything. Targets the user can't see are left out
   melee or flanks), walls, or the combat.
 - *Left out:* dialog choices (tricks, called shots, tradeoffs, the GC's modifiers, feats that need a box), Autofire
   and Strafe, and thrown melee weapons (a melee weapon beyond Reach is marked out of reach).
+
+**Vehicle crew card:** `module/actions/vehicle-crew.js`, template `templates/hud/vehicle-crew.hbs`. When a user selects
+a vehicle's token, their own canvas shows a card beside it with the vehicle's seats and everyone aboard (`aboardOf`,
+driver first and marked, with their Dex). Clicking a name opens that actor's sheet, if the user may see it. Getting in
+and out stays on the vehicle sheet. It's drawn the way the targeting readout's labels are: HTML in `#hud #measurement`,
+placed by `placeReadout` and kept to the screen by `visibleCanvas`. The card takes pointer events, but its container
+doesn't. It's rebuilt (debounced) on a control change, or a change to the vehicle or anyone on the card, and moved
+on pan or a token move. Nothing is synced. A client setting, `vehicleCrewCard` (on by default, on the GC Toolkit's
+Settings page), turns it off.
 
 **Known simplifications:**
 - A blast's saves dialog starts from the map (see "Blast saves" above), but whether a target can move into the next
@@ -2121,6 +2151,300 @@ damage reduction mechanism's DR, and notes for the rest. `tests/rules/gear/` spo
 - Who a medical shot was given to.
 - A dossier's conflict role.
 
+## Explosives, Disarm and drawn weapons (M29)
+
+**Weapons in hand** (`module/rules/readiness.js` pure, `module/actions/readiness.js`, p349, p354, p358):
+- A weapon's `system.ready` is `stowed`, `drawn` or `dropped`. Only weapons held in the hands count
+  (`heldInHand`): not explosives, vehicle weapons, natural attacks or installed weapons.
+- Drawing, holstering and picking up are the Draw/Holster/Pick Up action. In a started fight it's a half action, or
+  free once a round when the combatant has moved this round (Incidental, the combatant's `incidental` flag, reset as
+  the round ends). Dropping is a free action. A dropped weapon isn't carried, so it weighs nothing.
+- Hands hold two weapons. A 2-handed weapon takes both only below Medium Size (`handsFilled`). Held beside another
+  weapon, a 2-handed one is used one-handed: the attack dialog ticks One hand (−4) to start with.
+- Attacking with a weapon not drawn draws it first, charging its action (`readyForAttack`). Full hands stop the
+  attack with a warning.
+- The sheets' attack buttons (`templates/actor/attack-button.hbs`, `weaponRow`) carry a draw/holster/pick-up
+  button and, while drawn, a drop button (`templates/actor/ready-buttons.hbs`, `readyControl`). The Classic
+  sheet's Primary and Secondary Weapon boxes leave them out; its Mission Gear and Possessions lines carry them
+  instead, which between them list every weapon an agent owns by its pick source.
+- Only ready weapons count for feats' `armed` condition (`armedWith`). Guard, tripping, hook and sure grip need the
+  weapon drawn ("holds this weapon ready", p303–304). Hook adds to both sides of a Disarm, and sure grip to resisting
+  one (`disarmResist`).
+- A grapple's Disarm benefit drops a drawn weapon; its Draw benefit drops what the winner holds and draws a stowed
+  1-handed weapon (p359).
+- **Improvised weapons** (Table 5.12, `IMPROVISED_WEAPONS`): the sheet header's Find an improvised weapon spends 1
+  action die and rolls a Gear check. The player picks a weapon from the result's line or a lower one, and a copy of
+  it lies dropped within 4 squares, flagged `improvised`. Attacks with it start with Improvised ticked, and an
+  error destroys it.
+
+**Disarm** (`module/rules/disarm.js` pure, `module/actions/disarm.js`, p358):
+- Choosing Disarm in the attack dialog checks the target holds a weapon (an unarmed character can't be disarmed)
+  and is in Reach, or in CQB Range with a ranged weapon. It then posts a `disarm` contest card, and the attack card
+  that follows is the acting side's check.
+- Each side's check is a Standard Attack (`rollAttack`'s `opposed` option): no target or Defense, and no damage. The
+  acting side carries Disarm's +2 error range and its 1 shot. The opponent's check is `disarmResist` to feats, uses
+  no shots, and takes no action. Contest kinds may now roll their own way (`ContestKind.roll`) and label a side's
+  check (`check().label`). The card passes each side's threat and error to `resolve`.
+- `disarmModifiers`: +4 for two hands, and +4 per Size category the weapon is bigger, with an unarmed side's
+  "weapon" 2 Sizes smaller. None of this applies with a ranged weapon.
+- `disarmOutcome` and the resolve:
+  - the opponent's weapon is dropped;
+  - a threat (or the loser's error) rolls 1d4+1 squares and a direction for the winner's choice;
+  - a critical moves the weapon to the acting character, drawn, if they have a hand free;
+  - a loss leaves the acting character flat-footed, and the card says when the opponent gets a free Disarm or a
+    final attack.
+- A trained animal's disarm command is now this action (`command: "disarm"`).
+
+**Explosives** (`module/rules/explosives.js` pure, `module/actions/explosives.js`, p314–315):
+- An explosive's form is `charge` (a charge or mine, used as is), `raw` or `bomb`: the weapon's `explosive` field
+  if set, else its name (`explosiveForm`, derived as `explosiveForm`).
+- **Setting.** An explosive's attack button sets it (`setCharge`); a raw explosive's builds a bomb instead. The user
+  places it on the map, and the setting check is an attack with `rollAttack`'s `charge` option:
+  - no target, no DC, no shots, and a whole round in a fight;
+  - −4 gear without a demolitions kit (`hasDemolitionsKit`);
+  - the dialog asks what sets it off (`triggersOf`: a charge's own detonator, or a bomb's installed detonators,
+    each with a cap of its kind), a timer's rounds, and a directional mine's facing.
+- **The charge card** (`templates/chat/charge-card.hbs`, flag `charge`) goes to the GC and the setter until the GC
+  shows it to everyone. It holds where the charge is, its Region (GC-only), its trigger and timer, its damage and its
+  status: `armed`, `triggered`, `disarmed` or `detonated`.
+  - The setting card names it (`check.charge`), so `watchLinkedChecks` redraws it as the setting check changes: the
+    disarm DC (result + 4) and the time (`settingTime`).
+  - A critical miss triggers it at the setter.
+- **Detonating** rolls the damage and places the blast (`placeArea`) where it was set, or on the carrier or setter.
+  A directional mine's blast is a cone from where it stands (`placeArea`'s new `origin`). The GC may always
+  detonate; the setter may with a remote trigger, or once it's triggered.
+- **Disarming** (`disarmCharge`): the setter needs no check. Anyone else rolls Security/Disable at the DC, linked to
+  the card (`check.charge.kind: "disarm"`). A success disarms it; a critical failure (the setter's activated error)
+  triggers it.
+- **Triggers.** A timer triggers when its combat reaches the round (`updateCombat`). A contact charge triggers when
+  a token other than the setter's moves through its Region (`moveToken`, `pathSteps` from suppression), so the GC can
+  redraw the Region along a tripwire's run. Removal is the GC's call. A triggered charge whispers the GC, who
+  detonates it from its card.
+- **Bombs** (`buildBomb`, `makeBomb`): the builder picks units and uninstalled detonators and caps (each detonator
+  needs a cap of its kind). `postTaskCard` (players may post a bomb's) runs the Science/Chemistry Complex Task:
+  `bombBuild`'s DC and Challenges, and its error range on every Challenge. Once complete, the active GC's client
+  makes the bomb: `bombDamage` and `bombBlastFeet` grow its columns, and the parts are installed in it.
+- **Carried caps and susceptible explosives** (`onHitLanded`, a new listener in `applyDamage`). After each hit,
+  every blasting cap a character carries saves as an explosive (+2) when `capExposure` says it must. So does every
+  explosive whose SUS types the hit has. One that fails posts a triggered charge card on the carrier. A susceptible
+  explosive's carrier gets no Reflex save against it (`placeArea`'s `noReflex`).
+- The explosive pack entries' M28 reminder rules for setting, disarming and building are gone (rulesVersion 2).
+
+**Readings:** see `docs/rules/gear.md` ("Explosives") and `docs/rules/combat.md` ("Actions").
+
+**Still left to the GC:** where a dropped weapon lies; units of raw explosive used up by a build; a pressure
+plate's weight threshold; a fuse's length in seconds; and whether a location is barren for improvised weapons.
+
+## Vehicles outside chases (M30)
+
+**Rules** (`module/rules/vehicles.js`, pure, p291–295, p336–337, p367):
+- `movementOf` sorts the categories into ground, air and water. `entryFeet` is the movement getting in or out
+  costs. `maneuverCheck` is the driver's Maneuver check by Table 4.71, with Tactics for crew and capital scale.
+- `currentSpeed` reads a moving vehicle with no speed recorded as cruising, never past its top. `accelerate` is
+  Table 4.74: a share of top MPH by Acceleration Rating, a bigger one from a standstill, the team's Rating − 2 for a
+  drawn vehicle.
+- `lossOfControl(before, after, air)` compares two snapshots. Destroyed or rotors shattered while moving: a crash.
+  Broken, or for an air vehicle immobilized or out of fuel: a Maneuver check at `lossOfControlDc` (20, or 35 above
+  cruising).
+- `crashDamage` is Table 5.6 for the vehicle's own Size at its speed. `crashOccupantDamage` is the occupant's share:
+  none on a save, half on a failure, with Bail Out! and advanced passenger protection taken off. `collision` gives
+  each side the other's row; something immovable hits back at the mover's Size.
+- `signatureDefense` is Table 4.75: the listed HOB/LOB signature Size (`listedSignatures`) or the actual one, −5
+  above cruising, and the Maneuvering Room. `guidanceFinds` rules out radar against ground vehicles and sonar out of
+  the water.
+- `vehicleHazards` is Table 4.76. Its cells are written as printed (`hazardCell`: "**", "D" for ††, "S" for ∆). A
+  ground vehicle reads its column by ORD and TRK, ENV drops the row it names, and rain and wind ease above Large.
+  It returns the modifier, a third of a penalty as error range (ground and air), and the impassable, damaging and
+  slowing marks. `maneuverRules` turns it, Lift damage and a drone's +1 into rules for the driver's Maneuver checks.
+- `chaseRangeFeet` adds the target's Smash to the Lead. `SMASH_DEFENSE` is the Prey's +4.
+
+**The vehicle** (`module/data-models/vehicle.js`): `speed` (MPH, null for cruising) and `fuelUsed` (minutes) are
+stored. `harmedVehicle` now takes the burned minutes, so `fuelHours` may be a fraction; a fuel hit takes a whole
+hour, and an explosion multiplies by whole hours (at least 1). `mph` is derived.
+
+**In play** (`module/actions/vehicles.js`):
+- **Losing control.** `preUpdateActor` snapshots a vehicle into the update's options. `updateActor`, on the client
+  that made the update, calls `lossOfControl`. A crash posts at once; otherwise a `lossOfControl` card asks the
+  driver for the Maneuver check, linked back to the card (`check.lossOfControl`). The GC's Settle stops the vehicle
+  on a success and crashes it on anything else, and with no driver it simply crashes.
+- **Crashes** (`crashVehicle`) stop the vehicle first, so its damage can't start another crash. The crash then
+  rolls its collision damage, applies it to the vehicle, and posts a `crash` card. Each occupant's owner rolls the
+  Reflex save from the card. `rollSave` now takes `cardExtra`, which links the save back to the card. The save's
+  `crash` consequence deals the failure's damage, reading `featEffects.bailOut` (a new actor effect, on the Bail
+  Out! feat, rulesVersion 3). Someone on foot who crashes gets a 1d4 damage card (`crashOnFoot`).
+- **Getting in and out** (`boardVehicle`, `leaveVehicle`): dropping an actor on the sheet, or the Get out button,
+  charges a half action and the feet to `travelled` in a started fight. **Bail out** is a DC 15 Reflex save whose
+  `bailOut` consequence (`onSuccess`) takes them off the vehicle on a success.
+- **Speed and fuel.** The sheet speeds up (`accelerateVehicle`, to the top MPH where it stands), stops and refuels.
+  `vehicleRound`, from `Combat._onStartRound`, burns a minute (`burnFuel`) for each moving vehicle on the combat's
+  scene and each vehicle in a chase run alongside it (`chaseVehicles`). A moving vehicle over †† ground faster than
+  half its cruising MPH takes a Table 4.72 result (`vehicleCritical`, 1 failure, no damage). A chase on its own burns
+  fuel at `nextRound`.
+- **Collisions** (`collideVehicle`): the sheet's Collide asks the relative MPH and posts damage cards for each
+  targeted token and for the vehicle.
+- **Hazards** (`hazardsOf`, in `vehicle-qualities.js`): `vehicleHazardsAt` (map-reading) reads the terrain where the
+  token stands, a `vehicleGround` flag (Regions, then the scene) and the scene's `weather.<group>` flags, added to
+  the scene and Region config sheets. `aboardVehicleRules` adds `maneuverRules` for the driver, and `speedsOf` cuts
+  the MPH a ∆ hazard slows.
+- **Signature** (`signatureOf`): the attack's DC for a self-guided weapon at a vehicle (`guidedSignature`, with a
+  chase's room), in the attack and the targeting estimate. `guidedBlind` warns, and flags the estimate, when the
+  guidance can't find the vehicle at all.
+- **Chases** (`module/actions/conflict.js`): `chaseRange(attacker, target)`, read through `targetSituation`, sets the attack's and the
+  targeting estimate's distance between opposite sides, with the target's Smash added and a hint. Spending Smash as the Prey gives the side's
+  vehicle (or its roller on foot) the `smashDefense` status (+4; vehicle Defense now adds its statuses' Defense).
+  `expireSmashDefense` removes it as the holder's or driver's next count starts, and a chase on its own removes it at
+  `nextRound`. A failed Crisis check crashes the side's vehicle at the chase's speed, or each participant on foot
+  (`crashSide`). Capital scale vehicles maneuver with Tactics in chases too.
+
+**Readings:** see `docs/rules/gear.md` ("Vehicles outside chases").
+
+**Still left to the GC:** a ground vehicle out of fuel (the card says so), jumping from a moving vehicle, what a
+bail-out lands on, collisions' effect on those aboard, a submarine's dive hiding its radar and thermal signature,
+and searching for a vehicle with sensors (the sheet shows its signature DC).
+
+## Feats that lapse, and the skill table's unused fields (M31)
+
+**Lapsed feats and classes** (`module/rules/agent.js`, p67, p173):
+- `deriveAgent` works the agent out, then again without each feat whose prerequisites aren't met (and not waived)
+  and each expert class the agent is in whose requirements aren't. Repeat until nothing more lapses. The sets only
+  grow, so it ends. Usually there's one pass.
+- A lapsed feat brings no grants or rules (`ruleSources`'s `idle`). It still counts as held for other feats'
+  prerequisites, since the agent keeps it.
+- A lapsed class keeps its table's numbers, but its abilities bring nothing. The feats it gave still count toward the
+  allowance (`fromClasses` from the sources without the class lapse).
+- The result carries `lapsed: {feats, classes}` (ids), `featChecks[id].lapsed`, `.duplicate` and `.restrictedBy`, and
+  `classes[].lapsed`. Rolls' feat lists (`workingFeatNames`) and a conflict's abilities leave them out.
+- **How a feat is held** (`FeatModel.held`, `FEAT_HOLDS`):
+  - Permanent, the default.
+  - Temporary: meets only other temporary feats' prerequisites. A temporary feat the agent already holds otherwise
+    is a `duplicate` and adds nothing.
+  - Virtual: meets prerequisites, but `restrictedBy` names the virtual feats a feat's check rests on, since their
+    restriction passes on (`featsReferenced`).
+  - Neither temporary nor virtual feats meet an expert class's requirements, and neither counts against the feat
+    choices.
+
+**The skill checks table's fields** (`module/rules/check-fields.js`, pure, p103–104; `module/actions/check-fields.js`):
+- *Retries:*
+  - A check card records `sceneCount`, the scene's number. `attemptsAt` reads this scene's cards for the same actor,
+    check and target back through `failedAttempts`.
+  - The roll dialog's retry box is ticked when the last failure was this check against this target. The player
+    unticks it for a different task.
+  - `retryCheck` refuses a check that can't be retried, or one with `noRetryAfterCriticalFailure` after a critical
+    failure. It adds 2 error range a failed try for `errorGrows`, unless the situation counts retries itself
+    (`retryHandled`: the social checks' records, Therapy's). It flags "gc", "special" and `payAgain` for the card.
+- *Bribe instead (BRB):* the dialog offers a Bribe check with Bureaucracy or Streetwise. The roll goes to that
+  skill's Bribe check with `insteadOf`, whose DC fills the Bribe prompt's original DC.
+- *Cross-Check (XCK):* the dialog's Cross-Check box makes such a check active (the mode select alone leaves it
+  secret), and `checkTime`'s `factor` triples its time.
+- *Project Investment (PJI):* `projectInvestment` is Table 2.8 by DC (the row below between rows), with Size's
+  multiplier on the DC, time and money for a Large or bigger item (the dialog's Size choice). The card's line gives
+  the time and money, per Challenge for a Complex Task.
+- *Crowds (CWD):* a check without the tag aimed at a crowd says it reaches one person, not the crowd.
+
+**Still left to the GC:** waiting out the previous try's time before a retry, Knowledge checks' retry limits,
+spending the investment's money, and the restriction a virtual feat passes on.
+
+## Mission tools for the GC (M32)
+
+**Rules** (pure, in `module/rules/`):
+- `events.js`: the GC events (p401–406) with their pages, dice and whether they have triggers; `eventCost` (1 die
+  off for a trigger, never below 0, free when another rule prompts it); Table 7.2 (`HAZARDS`, `hazardContagions`
+  picking Table 4.70's contagions by level); Table 7.3 (`NATURES_FURY`: duration, save, damage, condition and the
+  halfway worsening, `furyOutcome`, `furyWorsens`); each event's numbers (bystanders, assassin, `eventTask` for
+  Mistaken Identity and Undesired Attention, responsibility, rival, `shoddyItem`, `surprise`, `thief`,
+  `reviewCaliber`/`reviewAccomplishment`/`reviewProgress`, `wantedWave`, `springPrice`, `wantedIncident`); and the
+  triggers the system can see (`ERROR_TRIGGERS`, `EXPOSURE_TRIGGERS`, `exposureTotal`).
+- `security.js`: Table 7.9 in full (`SECURITY_DEVICES`): each lock's Damage save, Open DC, opening checks and
+  whether breaking it opens it (†); each sensor's target area, Awareness and how it trips (∆∆, ΩΩ, opposed); each
+  trap's area, attack or save, damage, shots (§), delay (∞), range-increment threat (∞∞), cage (◊◊).
+  `deviceNumbers` works one out at a Power Rating, with a hider's Stash Item result as its Detect DC (∆);
+  `sensorContest`, `trapAttack`, `trapSaveDamage` and `lockDamage` settle what happens. `mission.js` re-exports the
+  table and `securityDevice` for the ledger's XP.
+- `mission.js`: `RESTRICTION_EFFECTS` and `gearRestrictionEffects` (Table 7.8 as picks and lists),
+  `drawInfraction`, `attackInfraction`, `exposureInPlay` and `failedObjectiveInfraction` (Table 7.7 as it happens).
+- `gear.js`: `missionPicks`' `restricted` (the player's picks off the total, the GC's from the category named) and
+  `deriveLoadout`'s `restrictions`, `burned`, `restricted` (items outside the GC's list), `kitItems` and `kitFor`.
+- `disposition.js`: `automaticShiftAllowed`, one ability's shift a mission (p459).
+
+**GC events** (`module/actions/events.js`): the GC dice panel's Event button picks an event, then its details in
+`templates/dialogs/gc-event.hbs`. The trigger box comes ticked when `detectTrigger` sees one: errors recorded on the
+agent this mission (each check card with an error writes `flags.missionErrors`: check, item, ranged, Knowledge,
+mission, scene), the ledger's objectives, or the exposure the ledger and the mission log hold (Award now logs each
+agent's charges and Accomplishment result). `bringEvent` checks the dice, spends the cost and posts an event card
+to the GC, with a button to show it to players. What each does:
+- *Shoddy/Worthless Item* sets the item's `system.shoddy` (dice). Attacks with the weapon and checks with the kit
+  (`kitFor`; the card keeps `kitItem`) take 2 error range a die; at 4 the item's `condition` is destroyed, it gives
+  no kit, and `readyForAttack` refuses it.
+- *Under Review* writes the `review` world setting ({dice, streak, mission}), which outlasts the ledger. Agents pick at
+  `reviewCaliber` (`missionGearRules` in `module/actions/campaign.js`, worked out again when the ledger or review
+  changes). A Profession/Accomplishment check takes its DC from the Threat Level and the review's −2 and +1 error
+  range a die (a check situation). Each objective the ledger marks met adds to the streak, a failed one resets it,
+  and the review ends at its dice. The ledger shows it, with a button to end it.
+- *Hazards:* an explosion rolls Ground Zero's distance, asks for the point (or uses the character for 4 dice) and
+  places the blast; random fire rolls a grade's attack at the Threat Level against the character's Defense and posts
+  the damage given; a contagion picks from its level and exposes the selected characters; security offers to place
+  a device of its Power Rating; a runaway vehicle rolls its targets.
+- *Nature's Fury* rolls the duration and describes the intensity. "Apply to selected" rolls each selected
+  character's save and deals the damage and condition `furyOutcome` gives; "Halfway roll" rolls the d10 and posts
+  the worse intensity's card.
+- *Mistaken Identity* and *Undesired Attention* post task cards (`postTaskCard`'s `dcStep`, and for the latter
+  `team` and `anyCheck`). A team task's Challenge is rolled by any player's agent; an any-check task asks for the
+  check and refuses the last one or one used for half the Challenges (`attentionLimits`). When the task fails for
+  good, `eventTaskFailed` charges each agent Undesired Attention's exposure, or notes Mistaken Identity's retry.
+- *Wanted* flags becoming wanted as an incident for every agent. *Marked for Death* is offered free by liquidation's
+  roll at New Mission. The other events post their numbers.
+
+**Gear restrictions and burned agents:** the ledger's GC's-choice rows have a category select for each pick taken
+(unnamed comes off the total), and the restricted-options rows a list of names, typed or dropped as items. Agents
+read `missionGearRules().restrictions`: fewer picks (`spycraft.warnings.picksRestricted`) and mission weapons or
+Mechanisms off the list (`restrictedOptions`). A burned or targeted agent (`standing` not "good") has no mission
+picks (`spycraft.warnings.burned`), and the Request and Gear checks refuse them. Falling to burned from an exposure
+charge or the Award posts a GC note whose button takes their mission gear back (`returnMissionGear`, which End
+Mission now uses too).
+
+**Exposure as it happens** (`module/actions/exposure-flags.js`): with the `exposureFlags` world setting on (the
+default), the active GC's client watches for infractions an agent commits against an objective the ledger has, and
+whispers a flag card: Charge, Charge half (to stop something as bad) or Let it go. It sees a weapon drawn (`updateItem`,
+noise by Size), an attack card (noise by weapon; an attack on a teammate), a charge set off, a hit that hurts or kills
+a neutral token (honor code), a critical objective marked failed, and Wanted. A player's client hands its flags to
+the GC by query.
+
+**Security devices** (`module/actions/security.js`): `placeDevice` asks for the device, Power Rating, a name, a
+hidden Detect DC, facing, an automated weapon's damage or explosive's dice and increment, a contagion and the devices
+it's connected to, then a point. It makes a Region the GC alone sees, shaped by the device's area (circle, cone, line
+or block of squares), locks the nearest door for a lock, and posts a device card (flag `securityDevice`) to the GC.
+- A player's agent moving into an armed sensor's Region (`moveToken`) trips it: automatically, on a failed Reflex
+  save, or when the sensor's Awareness (a watcher's, if the GC names one for a camera) beats the character's best
+  opposing skill bonus with the Armor Check Penalty. A contact plate trips when its door opens.
+- A tripped sensor springs every trap connected to it either way. A trap rolls its attack against Defense, or the
+  character's Reflex save for half, or hits, and posts a damage card at them; a repeating trap counts its shots, a
+  delayed one waits its 1d4+1 rounds in combat, a cage or net applies, a gas vent exposes, an explosive places its
+  blast. The GC's buttons trip, spring (at the targeted character), open or damage a lock, name a watcher, disable,
+  rearm, show and remove.
+- An agent's Notice/Awareness or Search/Perception check finds hidden devices within 30 ft. whose Detect DC it meets
+  (the Region shows to everyone); a Security/Disable check disables the nearest found device within 10 ft.; a lock's
+  own check at its Open DC opens the nearest lock and unlocks its door. Damage the GC enters makes a lock save;
+  breaking it opens the door unless it's a † lock.
+
+**Dispositions between NPCs:** an NPC's `system.dispositions` may name any actor. Dropping an NPC on the sheet adds
+it to the Disposition tab at Neutral; the tab's checkboxes and "Choose a side" roll `loyaltyChoice` among the ticked;
+joining a fight considers the combatants, NPCs included. An action rule's `shift` (Advocate's Charm) shifts the
+targeted NPC with no check through `automaticShift`, which keeps `system.automaticShift` to one a mission and refuses
+villains; the use isn't spent when it's refused.
+
+**Readings of the book to know about:**
+- Volcanic eruption's moderate and major rows run together in print: the moderate bomb is read as 3 dice, and the
+  major row's sight change and deafening save are left to the GC.
+- Under Review can only start at the Intel Phase; the system doesn't know when that is, so the dialog says so.
+- A bystander is a character whose token is neutral. Only the players' agents trip sensors; traps act only when a
+  sensor or the GC sets them off (p439).
+- "Computers/Access System" isn't a check in the table, so any Computers error triggers Marked for Death.
+- The reach of a search (30 ft.) and of a disabling or opening check (10 ft.) is the system's.
+
+**Still left to the GC:** whether an infraction was public or intended, who escaped (the chase and combat
+triggers), felonies, the team's gear brought home, the lightning strike on one character, a pushed character's fall,
+vision and hearing changes, the observer, the assassin, pursuers and thief themselves, and the Wanted manhunt.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):
@@ -2364,7 +2688,8 @@ also gets NPCs and agencies. It opens from a Token tool, a button on the Compend
   come back as `unknown` rather than failing.
 - **Feats:** a feat that a class or Specialty grants by name has its prerequisites waived (p173).
   One the Specialty names counts as waived on its own (M10). For one a class names, the player
-  ticks `waived` on the owned feat, and the sheet stops warning about it.
+  ticks `waived` on the owned feat, and the sheet stops warning about it. Since M31 an unmet feat
+  does nothing until it's met again (see "Feats that lapse").
 - **Expert classes:** checked without the class's own BAB and Defense, since bonuses gained inside
   a class can't qualify for it (p66). The class's own skill ranks can't be told apart and still
   count. The Virtuoso's key skill depends on a choice made inside the class, so its description

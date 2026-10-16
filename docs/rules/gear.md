@@ -177,3 +177,62 @@ as data"). These are how the system reads the book:
   offered to everyone aboard as a box in the roll dialog, which a passenger leaves off (p294–295).
 - **Not applied:** weight changes from upgrades, the "anyone else using it" penalties of fitted grips and stocks,
   and an activated mechanism's on/off state. They're reminders.
+
+## Vehicles outside chases (p291–295, p336, p367, M30)
+
+- **Getting in or out** is a move action using 5 ft. (personal), 60 ft. (capital scale) or 10 ft. of movement.
+  **Bailing out** is a Reflex save (DC 15) that takes the bonus 5-ft. step next count either way.
+- **Losing control:** outside a chase, a moving vehicle that breaks, or a moving air vehicle immobilized or out of
+  its last hour of fuel, needs a Maneuver check: DC 20 at or below cruising MPH, 35 above. Success stops it safely;
+  failure crashes it. Destroyed while moving, it crashes outright.
+- **Crashes:** the vehicle takes collision damage for its Size at its speed (a chase's speed in a chase). Everyone
+  aboard makes a Reflex save, DC half that damage, and takes half on a failure. Someone on foot takes 1d4.
+- **Signature (Table 4.75):** 50 for Fine down to 5 for Vast, by the HOB/LOB signature Size if listed. −5 above
+  cruising; +5 Open, −5 Crowded, −10 Tight Room. Self-guided weapons attack it instead of Defense.
+- **Hazards (Table 4.76):** all cumulative. Ground and air vehicles widen their error range by a third of the
+  total penalty.
+- **Fuel:** each combat or chase round burns a minute.
+
+How the system reads these:
+- **Table 4.74** lists fractions of top MPH. The system reads them as the speed gained that round, from a
+  standstill in the first round and after it in later ones.
+- **Bail Out! (p193)** says a successful crash save leaves 1 point a die. The crash rule already leaves nothing on
+  a success, so the feat only helps a failure: 1 off each die, to no less than 1 a die, and never more than the
+  half it replaces.
+- **Advanced passenger protection's** DR/— comes off the occupant's share before their own armor.
+- **"1 Damage result"** in †† terrain is read as a Table 4.72 result with one failed save. The hazards follow where
+  the vehicle's token stands: the map's terrain, a Region's or the scene's ground, and the scene's weather (Configure
+  Scene).
+- **Rain, snow and wind (∆∆)** ease by 1 a Size above Large, counting Colossal before Gargantuan as the vehicle
+  chapter does. Only penalties ease.
+- **Environmental tolerance** drops the row its parameter names: a terrain, ground or kind of weather.
+- **Table 4.75** has no Diminutive row: Diminutive reads as Tiny.
+- **Out of the water,** a vehicle has no sonar signature. Radar-guided weapons can't target ground vehicles; the
+  attack warns (the GC may go on).
+- **Smash and range:** an attack between opposite sides of an active chase starts at the Lead's distance (Table
+  6.2's shortest per point), with the target's Smash points added to the Lead.
+
+## Explosives (p314–315, M29)
+
+- **Setting** a charge, mine or bomb is a 1-minute attack check against no target, with Int and Explosives; −4
+  gear without a demolitions kit. A threat halves the time, a critical hit makes it 2 rounds, an error doubles it,
+  and a critical miss sets it off at once with the setter at Ground Zero.
+- **Disarming** it is a Security/Disable check against the setting result + 4. If the disarmer suffers an error,
+  the setter may spend 1 action die to make it a critical failure, even when absent. A character may always disarm
+  their own explosives without a check.
+- **Bombs:** at least 1 detonator, 1 blasting cap and 1 unit of raw explosive. Each detonator/cap pair is electric
+  or non-electric. Building one is a Science/Chemistry check run as the Mechanics Build check (p141, p151): a
+  Complex Task with twice the highest Caliber in Challenges, at the parts' highest Complexity DC and error range,
+  the DC 1 higher per detonator, cap and unit. Each unit after the first adds a damage die (to 10), then steps the
+  die up (to d12), then adds +2. Every 3 full extra units add a square of blast increment.
+- **Blasting caps** someone carries save against electrical damage (electric caps), or fire and half of any
+  collision or falling damage (non-electric), and go off on the carrier when they fail.
+- **Susceptible (SUS, p304):** an explosive exposed to a listed damage type makes a Damage save or goes off, and
+  its carrier gets no Reflex save against it.
+
+How the system reads these:
+- The book's second bomb example puts the 5th square "at 6 units"; the rule says every 3 full extra units, which
+  gives it at 7. The rule is followed, and both agree an 8-unit bomb has 5 squares.
+- "A character may always disarm his own explosives" sits under bombs; it's applied to every charge.
+- A blasting cap has no Damage save of its own on its table row, so it saves as an explosive does (+2, Table 4.77).
+- Raw explosives must be built into a bomb before they're set, as the text requires.

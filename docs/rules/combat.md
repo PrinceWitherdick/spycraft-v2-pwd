@@ -70,6 +70,24 @@ what they do.
 
 - Four groups: Attack, Initiative, Movement, Tricks.
 - Each action lists its Time, Shots, Fire Modes, error-range modifier and tags (IDL, PRF).
+- **Incidental (IDL, p354):** once a round, a character also taking a movement action may take one IDL action as a
+  free action.
+- **Draw/Holster/Pick Up a Weapon (p358):** a half action, IDL, for one 2-handed weapon or two 1-handed ones. A
+  weapon must be in the character's square to pick it up. **Drop a Ready Item** is a free action.
+- **One and two hands (p349):** a 1-handed weapon in each hand gives no extra attacks. A Medium or bigger character
+  may hold a 2-handed weapon in one hand at −4 to attack.
+- **Disarm (p358):** an attack action, 1 half action and 1 shot, error range +2, proficient. The opponent must be in
+  Reach (unarmed or melee) or CQB Range (otherwise). Both make opposed Standard Attack checks:
+  - +4 for holding the weapon in both hands;
+  - +4 per Size category the weapon is bigger, except when the acting character uses a ranged weapon;
+  - an unarmed character's "weapon" counts as 2 Sizes smaller, and an unarmed character can't be disarmed.
+
+  Winning drops the weapon in an adjacent square. A threat, or the opponent's error, lets the winner pick the
+  square or send it 1d4+1 squares. A critical lets the winner, or an adjacent ally with a free hand, take it.
+  Losing leaves the acting character flat-footed. The opponent's threat (or the actor's error) gives the opponent
+  a free Disarm, and a critical gives them a final attack.
+- **Improvised weapons (p349, Table 5.12):** 1 action die and a Gear check finds one within 4 squares; −2 gear to
+  attack and damage, +1 error range, no Str to damage, and an error destroys it.
 
 ## Attacks (p329–332)
 
@@ -216,7 +234,8 @@ Points that are easy to miss:
     attacker.
   - A critical hit rolls d20 on Table 4.72 by vehicle class (Controls, Engine, Fuel, Occupant,
     Traction, …).
-  - Vehicles have a signature Defense against guided weapons.
+  - Vehicles have a signature Defense against guided weapons (Table 4.75; see `gear.md`, "Vehicles outside
+    chases").
 
 ## In the system
 
