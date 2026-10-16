@@ -4186,6 +4186,10 @@
       "vehicleCrewCard": {
         "name": "Show Who's Aboard Selected Vehicles",
         "hint": "When you select a vehicle's token, a card beside it lists its driver and everyone else aboard. Click a name to open that sheet. It only affects this browser."
+      },
+      "exposureFlags": {
+        "name": "Flag exposure as it happens",
+        "hint": "When an agent draws or uses a weapon, hurts a bystander (a neutral token), attacks a teammate or fails a critical objective, and the mission has the exposure objective it breaks, whisper the GC a card to charge it (Table 7.7)."
       }
     },
     "targeting": {
@@ -6002,7 +6006,9 @@
       "defeated": "Defeated",
       "defeatedHint": "Beaten or thwarted: its XP counts.",
       "met": "Met",
-      "metHint": "Accomplished: its XP counts."
+      "metHint": "Accomplished: its XP counts.",
+      "failed": "Failed",
+      "failedHint": "Failed: a review's run of objectives starts again, and a critical objective is flagged as exposure."
     },
     "importer": {
       "title": "Rulebook Importer",
@@ -7467,6 +7473,24 @@
       "mphHint": "The relative speed: the sum of both speeds head-on, the difference from behind (p336).",
       "label": "Collision: {a} and {b} at {mph} MPH",
       "noTargets": "Target the tokens the vehicle runs into first."
+    },
+    "exposureFlags": {
+      "title": "Exposure? {name}",
+      "charge": "Charge",
+      "half": "Charge half",
+      "dismiss": "Let it go",
+      "status": {
+        "charged": "Charged.",
+        "half": "Charged at half.",
+        "dismissed": "Let go."
+      },
+      "drew": "{name} drew the {weapon}.",
+      "attacked": "{name} attacked with the {weapon}.",
+      "detonated": "{name}'s {weapon} went off.",
+      "teammate": "{name} attacked {target}, a teammate.",
+      "hurt": "{name} hurt {target}, who looks like a bystander.",
+      "killed": "{name} killed {target}, who looks like a bystander.",
+      "failedObjective": "The critical objective \"{objective}\" was failed."
     }
   }
 }

@@ -1044,7 +1044,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		opposed = { contest: { message: started.message.id, side: "a", round: 1 }, action: "disarm", modifiers: started.modifiers };
 	}
 	// What the check is for, now any Disarm's contest has started: a Disarm's and a charge's meet no Defense, offer no
-	// stand off, and their cards say so.
+	// stand off, and their cards say so (module/actions/exposure-flags.js).
 	const purpose = opposed ? "disarm" : charge ? "charge" : "attack";
 	// The feats' and abilities' rules now the action, trick and range are known; their effects join the round's.
 	const ticked = tickedRules(form, featToggles);

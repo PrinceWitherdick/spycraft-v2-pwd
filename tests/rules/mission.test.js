@@ -3,10 +3,14 @@ import {
 	EXPOSURE,
 	OBJECTIVE_TYPES,
 	accomplishmentDc,
+	attackInfraction,
 	characterXp,
 	complicationXp,
 	crossroadsBenefits,
+	drawInfraction,
+	exposureInPlay,
 	exposurePenalty,
+	failedObjectiveInfraction,
 	liquidationTarget,
 	missionXp,
 	scriptedXp,
@@ -206,5 +210,31 @@ describe("Reputation and Net Worth", () => {
 				expect(netWorth, `${group}.${key}`).toBe(reputation * 50000);
 			}
 		}
+	});
+});
+
+describe("exposure as it happens (Table 7.7)", () => {
+	const order = ["F", "D", "T", "S", "M", "L", "H", "G", "C"];
+
+	it("knows drawing and attacking infractions", () => {
+		expect(drawInfraction("T", order)).toBe("drawSmall");
+		expect(drawInfraction("M", order)).toBe("drawMedium");
+		expect(drawInfraction("L", order)).toBe("drawLarge");
+		expect(drawInfraction("", order)).toBe("drawMedium");
+		expect(attackInfraction({ category: "edged", hands: 1 })).toBe("attackOneHanded");
+		expect(attackInfraction({ category: "blunt", hands: 2 })).toBe("attackTwoHandedOrRanged");
+		expect(attackInfraction({ category: "servicePistol", proficiency: "handgun" })).toBe("attackTwoHandedOrRanged");
+		expect(attackInfraction({ category: "rocketLauncher", proficiency: "tactical" })).toBe("attackExplosive");
+		expect(attackInfraction({ category: "explosive", proficiency: "explosives" })).toBe("attackExplosive");
+		expect(attackInfraction(null)).toBe("attackOneHanded");
+	});
+
+	it("flags only the objectives the mission has", () => {
+		const ledger = { exposure: ["noise"], objectives: [{ critical: false }] };
+		expect(exposureInPlay(ledger, "noise")).toBe(true);
+		expect(exposureInPlay(ledger, "honorCode")).toBe(false);
+		expect(exposureInPlay(ledger, "critical")).toBe(false);
+		expect(exposureInPlay({ ...ledger, objectives: [{ critical: true }] }, "critical")).toBe(true);
+		expect(failedObjectiveInfraction(3)).toBe("failedGrade3");
 	});
 });

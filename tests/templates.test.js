@@ -301,6 +301,7 @@ describe("localization", () => {
 		...under("mission.accomplishment", Object.keys(ACCOMPLISHMENT)),
 		...under("mission.parts", MISSION_PARTS),
 		...under("mission.warnings", MISSION_WARNINGS),
+		...under("exposureFlags.status", ["charged", "half", "dismissed"]),
 		// Organizations (M9).
 		...under("organization.tabs", OrganizationSheetTabs),
 		...under("organization.ratings", RATINGS),

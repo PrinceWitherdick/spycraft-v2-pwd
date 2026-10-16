@@ -6,6 +6,7 @@ import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
 import { awardMission, chargeExposure } from "./module/actions/mission.js";
 import { setDisposition } from "./module/actions/disposition.js";
+import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
@@ -253,6 +254,8 @@ Hooks.once("init", () => {
 	registerIntelApp();
 	registerCampaign();
 	registerCampaignPlay();
+	// Mission tools for the GC (M32): exposure as it happens.
+	registerExposureFlags();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

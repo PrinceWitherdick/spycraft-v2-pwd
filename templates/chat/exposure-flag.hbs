@@ -1,0 +1,15 @@
+<div class="spycraft spycraft-card spycraft-exposure-flag">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-user-secret" inert></i> {{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{objective}}</span>
+			<span class="spycraft-tag">{{penalty}}</span>
+		</p>
+	</header>
+
+	<ul class="spycraft-card__outcome">
+		<li>{{text}}</li>
+		{{#if why}}<li class="spycraft-muted">{{why}}</li>{{/if}}
+		{{#if status}}<li class="{{#if charged}}spycraft-outcome--bad{{/if}}">{{status}}</li>{{/if}}
+	</ul>
+</div>

@@ -25,7 +25,7 @@ export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "table",
 		title: "spycraft.settingsTab.groups.table",
-		keys: ["initiativeMode", "startingLevel", "targetReadoutDefense"],
+		keys: ["initiativeMode", "startingLevel", "targetReadoutDefense", "exposureFlags"],
 		menus: ["campaignMenu"],
 		gmOnly: true
 	},

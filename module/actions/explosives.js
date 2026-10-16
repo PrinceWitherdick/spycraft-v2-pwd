@@ -308,6 +308,11 @@ export async function detonateCharge(message) {
 		origin: cone ? point : null, noReflex: state.noReflex ?? []
 	});
 	if (posted) await updateCharge(message, { status: "detonated" });
+	// An agent setting off an explosive in the public's sight or hearing makes noise (Table 7.7).
+	if (posted && actor) {
+		const { flagInfraction } = await import("./exposure-flags.js");
+		await flagInfraction(actor, "noise", "attackExplosive", t("spycraft.exposureFlags.detonated", { name: actor.name, weapon: state.weapon?.name ?? "" }));
+	}
 	return posted;
 }
 

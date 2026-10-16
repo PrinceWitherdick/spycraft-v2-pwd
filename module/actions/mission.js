@@ -7,6 +7,7 @@ import {
 	distributedXp,
 	emptyMission,
 	exposurePenalty,
+	failedObjectiveInfraction,
 	ledgerInput,
 	missionXp,
 	normalizeMission,
@@ -30,12 +31,22 @@ import { subplotPayoutUpdates } from "./dossier.js";
  */
 
 /**
- * Save the ledger. GM only.
+ * Save the ledger. GM only. A critical objective newly failed is flagged as
+ * exposure for each agent (Table 7.7).
  * @param {import("../rules/mission.js").Ledger} ledger
  */
 export async function saveMission(ledger) {
 	if (!game.user.isGM) return;
-	await setSetting(SETTINGS.mission, normalizeMission(ledger));
+	const before = new Map(currentMission().objectives.map((objective) => [objective.id, objective]));
+	const next = normalizeMission(ledger);
+	await setSetting(SETTINGS.mission, next);
+	const { flagInfraction } = await import("./exposure-flags.js");
+	for (const objective of next.objectives) {
+		const was = before.get(objective.id);
+		if (!was || !objective.failed || was.failed || !objective.critical) continue;
+		const why = t("spycraft.exposureFlags.failedObjective", { objective: objective.label || t(`spycraft.mission.objectiveTypes.${objective.type}`) });
+		for (const actor of playerAgents()) await flagInfraction(actor, "critical", failedObjectiveInfraction(objective.grade), why);
+	}
 }
 
 /**

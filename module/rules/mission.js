@@ -6,6 +6,7 @@
  */
 
 import { awardedDiceXp } from "./action-dice.js";
+import { attackKind } from "./combat.js";
 import { bundleXpCost } from "./gear.js";
 import { wholeNumber } from "./modifiers.js";
 
@@ -202,6 +203,55 @@ export function exposurePenalty(group, key, { honorExposure = 1, preventing = fa
 	};
 	return { reputation: scale(row[0]), netWorth: Math.round(scale(row[1]) * money) };
 }
+
+/** The proficiencies of tactical weapons (p298), which the noise objective counts with explosives. */
+const TACTICAL_PROFICIENCIES = Object.freeze(["tactical", "guided", "indirectFire", "explosives"]);
+
+/**
+ * The noise infraction drawing a weapon in public is (Table 7.7): Small or
+ * smaller, Medium, or Large or bigger.
+ * @param {string} size A Size letter (module/rules/gear-codes.js).
+ * @param {string[]} order The Size letters from smallest to biggest.
+ * @returns {"drawSmall"|"drawMedium"|"drawLarge"}
+ */
+export function drawInfraction(size, order) {
+	const index = order.indexOf(size || "M");
+	const medium = order.indexOf("M");
+	if (index < 0 || index === medium) return "drawMedium";
+	return index < medium ? "drawSmall" : "drawLarge";
+}
+
+/**
+ * The noise infraction attacking within the public's sight or hearing is
+ * (Table 7.7): a 1-handed melee weapon (no penalty); a 2-handed melee weapon
+ * or any ranged one; an explosive or tactical weapon.
+ * @param {{category?: string, proficiency?: string, hands?: number}} weapon Null for an unarmed attack.
+ * @returns {"attackOneHanded"|"attackTwoHandedOrRanged"|"attackExplosive"}
+ */
+export function attackInfraction(weapon) {
+	if (!weapon) return "attackOneHanded";
+	if (weapon.category === "explosive" || TACTICAL_PROFICIENCIES.includes(weapon.proficiency)) return "attackExplosive";
+	if (["unarmed", "melee"].includes(attackKind(weapon.category)) && (weapon.hands ?? 1) < 2) return "attackOneHanded";
+	return "attackTwoHandedOrRanged";
+}
+
+/**
+ * Whether the ledger has the objective an infraction breaks (Table 7.7): one
+ * the GC chose, or for a failed critical objective, any critical objective.
+ * @param {{exposure: string[], objectives: {critical?: boolean}[]}} ledger
+ * @param {string} group
+ * @returns {boolean}
+ */
+export const exposureInPlay = (ledger, group) => (group === "critical"
+	? (ledger.objectives ?? []).some((objective) => objective.critical)
+	: (ledger.exposure ?? []).includes(group));
+
+/**
+ * The infraction failing a critical objective is, by its grade (Table 7.7).
+ * @param {number} grade
+ * @returns {string}
+ */
+export const failedObjectiveInfraction = (grade) => `failedGrade${objectiveGrade(grade)}`;
 
 /**
  * Table 7.9: Security Options (p440–441). Each device's Detect DC, Disable DC

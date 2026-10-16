@@ -252,7 +252,8 @@ export class MissionLedger extends SingletonApp {
 		ledger.objectives = merge(ledger.objectives, objectiveRows).map((objective, index) => ({
 			...objective, ...progress(ledger.objectives[index], objectiveRows[index]),
 			grade: objectiveGrade(objective.grade), scene: wholeNumber(objective.scene, { min: 1 }),
-			critical: Boolean(objective.critical), secondary: Boolean(objective.secondary), label: String(objective.label ?? "")
+			critical: Boolean(objective.critical), secondary: Boolean(objective.secondary), label: String(objective.label ?? ""),
+			failed: "failed" in (objectiveRows[index] ?? {}) ? Boolean(objectiveRows[index].failed) : Boolean(ledger.objectives[index]?.failed)
 		}));
 		ledger.exposure = Object.entries(data.exposure ?? {}).filter(([, on]) => on).map(([key]) => key);
 		ledger.gearRestrictions = merge(ledger.gearRestrictions, rowsOf(data.gearRestrictions)).map((entry) => ({ ...entry, ignored: Boolean(entry.ignored) }));
