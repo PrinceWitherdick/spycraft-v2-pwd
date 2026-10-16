@@ -35,6 +35,15 @@ export const DEFAULT_DISPOSITION = "neutral";
 export const MISSION_SHIFT_LIMIT = 2;
 
 /**
+ * Whether an ability may shift an NPC's disposition without a check (p459):
+ * no NPC is the target of more than 1 such ability a mission.
+ * @param {number|string} last The mission count it last took one in; 0 for never.
+ * @param {number|string} mission The mission count now.
+ * @returns {boolean}
+ */
+export const automaticShiftAllowed = (last, mission) => !Number(last) || Number(last) !== Number(mission);
+
+/**
  * Checks whose result and error range the target's disposition changes
  * ("Intimacy", p459), and those whose result and threat or error range it
  * changes ("Fondness"), as `skill.check` keys of Table 2.9.

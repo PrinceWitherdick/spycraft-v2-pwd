@@ -7,7 +7,8 @@
 		<table class="spycraft-table spycraft-disposition">
 			<thead>
 				<tr>
-					<th>{{localize "spycraft.disposition.agent"}}</th>
+					{{#if @root.isGM}}<th data-tooltip="{{localize 'spycraft.disposition.sideHint'}}"><i class="fa-solid fa-scale-unbalanced" inert></i></th>{{/if}}
+					<th>{{localize "spycraft.disposition.character"}}</th>
 					<th>{{localize "spycraft.disposition.grade"}}</th>
 					<th data-tooltip="{{localize 'spycraft.disposition.intimacyHint'}}">{{localize "spycraft.disposition.intimacy"}}</th>
 					<th data-tooltip="{{localize 'spycraft.disposition.fondnessHint'}}">{{localize "spycraft.disposition.fondness"}}</th>
@@ -19,7 +20,10 @@
 			<tbody>
 				{{#each disposition.rows}}
 				<tr data-agent-id="{{id}}">
-					<td><img src="{{img}}" alt="" width="24" height="24"> {{name}}</td>
+					{{#if @root.isGM}}<td><input type="checkbox" data-loyalty aria-label="{{localize 'spycraft.disposition.sideHint'}}"></td>{{/if}}
+					<td><img src="{{img}}" alt="" width="24" height="24"> {{name}}
+						{{#if npc}}{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="removeDisposition" aria-label="{{localize 'spycraft.disposition.remove'}}" data-tooltip="{{localize 'spycraft.disposition.remove'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/if}}
+					</td>
 					<td>
 						<select data-disposition aria-label="{{localize 'spycraft.disposition.grade'}}" {{#unless @root.editable}}disabled{{/unless}}>
 							{{selectOptions @root.disposition.gradeOptions selected=grade}}
@@ -35,9 +39,10 @@
 				{{/each}}
 			</tbody>
 		</table>
-		<p class="hint">{{localize "spycraft.disposition.limitHint"}}</p>
+		<p class="hint">{{localize "spycraft.disposition.limitHint"}} {{localize "spycraft.disposition.dropHint"}}</p>
 		{{#if @root.isGM}}
 		<button type="button" data-action="joinCombat"><i class="fa-solid fa-hand-fist" inert></i> {{localize "spycraft.disposition.rollJoin"}}</button>
+		<button type="button" data-action="loyalty" data-tooltip="{{localize 'spycraft.disposition.loyaltyButtonHint'}}"><i class="fa-solid fa-scale-unbalanced" inert></i> {{localize "spycraft.disposition.loyaltyButton"}}</button>
 		{{/if}}
 		{{else}}
 		<p class="spycraft-placeholder">{{localize "spycraft.disposition.noAgents"}}</p>

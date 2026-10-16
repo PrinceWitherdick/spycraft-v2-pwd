@@ -970,7 +970,8 @@
 							"per": "session",
 							"max": 1
 						},
-						"option": "charm"
+						"option": "charm",
+						"shift": 1
 					},
 					{
 						"id": "coverUp",

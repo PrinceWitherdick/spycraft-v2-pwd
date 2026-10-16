@@ -3,6 +3,7 @@ import { SKILLS } from "../../module/config.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 import {
 	DISPOSITION_ORDER,
+	automaticShiftAllowed,
 	FONDNESS_CHECKS,
 	INTIMACY_CHECKS,
 	dispositionCheck,
@@ -113,5 +114,13 @@ describe("a social check's holds (M27)", () => {
 	it("ends the rest with the mission, Domination's worse grade for good", () => {
 		// Neutral, raised to Intrigued by the Domination, then Friendly by the Deception.
 		expect(newMissionDisposition({ grade: "friendly", start: "neutral", holds }).grade).toBe("unfriendly");
+	});
+});
+
+describe("automatic shifts (p459)", () => {
+	it("allows one ability's shift a mission", () => {
+		expect(automaticShiftAllowed(0, "3")).toBe(true);
+		expect(automaticShiftAllowed(3, "3")).toBe(false);
+		expect(automaticShiftAllowed(2, 3)).toBe(true);
 	});
 });

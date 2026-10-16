@@ -430,6 +430,17 @@ export async function useFeatAction(actor, ref) {
 		ui.notifications.warn(t("spycraft.featRules.noUses", { name: rule.text }));
 		return false;
 	}
+	// An action that shifts the targeted NPC's disposition with no check, as Charm does: no NPC takes more than one a
+	// mission, and a villain none (p459). Checked first, so a refused shift spends nothing.
+	const shifted = rule.shift ? game.user.targets.first()?.actor ?? null : null;
+	if (rule.shift) {
+		const { shiftRefusal } = await import("./disposition.js");
+		const refusal = shifted?.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.targetNpc" };
+		if (refusal) {
+			ui.notifications.warn(t(refusal.key, refusal.data));
+			return false;
+		}
+	}
 	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit: asked first, so closing
 	// the prompt spends nothing.
 	let value = 0;
@@ -466,6 +477,10 @@ export async function useFeatAction(actor, ref) {
 		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value }] });
 	}
 	await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	if (shifted) {
+		const { automaticShift } = await import("./disposition.js");
+		await automaticShift(shifted, actor, rule.shift);
+	}
 	return true;
 }
 

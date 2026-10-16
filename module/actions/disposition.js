@@ -1,12 +1,15 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
+	DEFAULT_DISPOSITION,
 	DISPOSITIONS,
+	automaticShiftAllowed,
 	dispositionCheck,
 	dispositionOrNeutral,
 	dispositionSteps,
 	endSceneDisposition,
 	joinsCombat,
+	loyaltyChoice,
 	moveDisposition,
 	newMissionDisposition,
 	snitchKnowledge,
@@ -14,11 +17,17 @@ import {
 } from "../rules/disposition.js";
 import { playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
+import { missionEpoch } from "./check-results.js";
+import { SYSTEM_ID } from "../system-id.js";
+
+/** GM query that makes an automatic shift for a player who doesn't own the NPC. */
+const SHIFT_QUERY = `${SYSTEM_ID}.automaticShift`;
 
 /**
- * Disposition in play (p459–460): each NPC's feeling toward each agent lives
- * on the NPC (`system.dispositions`), and checks an agent aims at a targeted
- * NPC pick up its Intimacy or Fondness modifiers.
+ * Disposition in play (p459–460): each NPC's feeling toward each agent, and
+ * toward the other NPCs the GC adds, lives on the NPC (`system.dispositions`),
+ * and checks an agent aims at a targeted NPC pick up its Intimacy or Fondness
+ * modifiers.
  */
 
 /**
@@ -49,17 +58,18 @@ export async function setDisposition(npc, agentId, grade, { force = false, lasts
  * @param {Actor} npc
  * @param {string} actorId
  * @param {(entry: object) => object|null} change Given a copy of the entry, returns the entry to write, or null for none.
+ * @param {object} [also] Other changes to the NPC, written in the same update whether or not the entry changes.
  * @returns {Promise<object|null>} The entry written.
  */
-export async function changeDisposition(npc, actorId, change) {
+export async function changeDisposition(npc, actorId, change, also = {}) {
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
 	const index = entries.findIndex((entry) => entry.actor === actorId);
 	const next = change(index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" });
-	if (!next) return null;
-	if (index >= 0) entries[index] = next;
-	else entries.push(next);
-	await npc.update({ "system.dispositions": entries });
-	return next;
+	if (next && index >= 0) entries[index] = next;
+	else if (next) entries.push(next);
+	const update = next ? { "system.dispositions": entries, ...also } : also;
+	if (!foundry.utils.isEmpty(update)) await npc.update(update);
+	return next ?? null;
 }
 
 /**
@@ -124,16 +134,135 @@ export function dispositionFor(roller, npc, skill, check) {
 }
 
 /**
- * Roll whether an NPC joins a fight on its own (p459), toward whichever agent
- * it feels most strongly about. GM only; the card is whispered.
+ * Start an NPC's feeling toward another NPC, at Neutral, so it shows on its
+ * Disposition tab (p459): every NPC has a disposition toward every other.
+ * @param {Actor} npc
+ * @param {Actor} other
+ * @returns {Promise<boolean>}
+ */
+export async function addDispositionToward(npc, other) {
+	if (!npc?.isOwner || npc.type !== "npc" || !other || other.id === npc.id || !["npc", "agent"].includes(other.type)) return false;
+	if (npc.system.dispositions.some((entry) => entry.actor === other.id)) return false;
+	await npc.update({ "system.dispositions": [...npc.system._source.dispositions, { actor: other.id, grade: DEFAULT_DISPOSITION, start: "" }] });
+	return true;
+}
+
+/**
+ * Stop tracking an NPC's feeling toward another, which goes back to Neutral (p459).
+ * @param {Actor} npc
+ * @param {string} actorId
+ */
+export async function removeDispositionToward(npc, actorId) {
+	if (!npc?.isOwner || npc.type !== "npc") return;
+	await npc.update({ "system.dispositions": npc.system._source.dispositions.filter((entry) => entry.actor !== actorId) });
+}
+
+/**
+ * The characters an NPC has a feeling about: the players' agents, and the
+ * other NPCs the GC added to its list.
+ * @param {Actor} npc
+ * @returns {Actor[]}
+ */
+export function dispositionTargets(npc) {
+	const agents = playerAgents();
+	const others = (npc.system.dispositions ?? []).map((entry) => game.actors.get(entry.actor))
+		.filter((actor) => actor && actor.id !== npc.id && !agents.includes(actor));
+	return [...agents, ...others];
+}
+
+/**
+ * An NPC chooses a side outside combat (p459): the sides the GC names, the one
+ * it feels strongest about first, a d20 against each one's Loyalty until it
+ * sides with one or settles for the last. GM only; the card is whispered.
+ * @param {Actor} npc
+ * @param {string[]} actorIds The sides, by actor id.
+ */
+export async function rollLoyalty(npc, actorIds) {
+	if (!game.user.isGM || npc?.type !== "npc") return null;
+	if (npc.system.dispositionImmune) return warn("spycraft.disposition.villain", { name: npc.name });
+	const sides = actorIds.map((id) => game.actors.get(id)).filter(Boolean).map((actor) => ({ id: actor.id, grade: npc.system.dispositionToward(actor.id) }));
+	if (!sides.length) return warn("spycraft.disposition.pickSides");
+	const rolls = [];
+	for (let index = 0; index < sides.length; index++) rolls.push(await new Roll("1d20").evaluate());
+	// A foil's decision rolls take its modifier, −5 to +5 (p449).
+	const choice = loyaltyChoice(sides, rolls.map((roll) => roll.total + (npc.system.foil ?? 0)));
+	const name = (id) => game.actors.get(id)?.name ?? "—";
+	const steps = choice.rolls.map((entry) => (entry.roll == null
+		? t("spycraft.disposition.loyaltySettles", { name: name(entry.id) })
+		: t("spycraft.disposition.loyaltyRoll", { name: name(entry.id), roll: entry.roll, target: entry.target })));
+	const text = choice.id ? t("spycraft.disposition.loyaltySides", { npc: npc.name, name: name(choice.id) }) : t("spycraft.disposition.loyaltyAgainst", { npc: npc.name, name: name(sides[0].id) });
+	return postNote(npc, `${text} ${steps.join("; ")}`, { rolls: rolls.slice(0, choice.rolls.filter((entry) => entry.roll != null).length), mode: "gm" });
+}
+
+/**
+ * Why an NPC can't take an automatic shift now (p459): it isn't an NPC, it's a
+ * villain, or it has had one this mission.
+ * @param {Actor|null} npc
+ * @returns {{key: string, data?: object}|null} The warning to show, or null when it can.
+ */
+export function shiftRefusal(npc) {
+	if (npc?.type !== "npc") return { key: "spycraft.disposition.onlyNpcs" };
+	if (npc.system.dispositionImmune) return { key: "spycraft.disposition.villain", data: { name: npc.name } };
+	if (!automaticShiftAllowed(npc.system.automaticShift, Number(missionEpoch()))) return { key: "spycraft.disposition.automaticUsed", data: { name: npc.name } };
+	return null;
+}
+
+/**
+ * An ability that shifts an NPC's disposition with no check (p459): no NPC
+ * takes more than one a mission, and a villain none; the shift stays within
+ * the 2-grade limit. GM or the NPC's owner.
+ * @param {Actor} npc
+ * @param {Actor} toward Whose standing it improves or worsens.
+ * @param {number} steps Positive is better.
+ * @returns {Promise<boolean>}
+ */
+export async function automaticShift(npc, toward, steps) {
+	const refusal = shiftRefusal(npc);
+	if (refusal) return warn(refusal.key, refusal.data);
+	const mission = Number(missionEpoch());
+	if (!npc.isOwner) {
+		const { askActiveGm } = await import("../queries.js");
+		return Boolean(await askActiveGm(SHIFT_QUERY, { npc: npc.uuid, toward: toward.uuid, steps }));
+	}
+	const written = await changeDisposition(npc, toward.id, (entry) => {
+		const result = moveDisposition(entry, { steps });
+		if (result.limited) warn("spycraft.disposition.limited", { name: npc.name });
+		return result.moved ? result.entry : null;
+	}, { "system.automaticShift": mission });
+	if (written) await postNote(npc, t("spycraft.disposition.automaticShifted", { npc: npc.name, name: toward.name, grade: t(`spycraft.disposition.grades.${written.grade}`) }));
+	return Boolean(written);
+}
+
+/**
+ * The GM's side of automaticShift.
+ * @param {{npc: string, toward: string, steps: number}} data
+ * @returns {Promise<boolean>}
+ */
+async function onShiftQuery({ npc, toward, steps }) {
+	const target = fromUuidSync(npc);
+	const actor = fromUuidSync(toward);
+	if (!target || !actor) return false;
+	return automaticShift(target, actor, Math.max(-2, Math.min(2, Math.trunc(steps) || 0)));
+}
+
+/** Called during init. */
+export function registerDisposition() {
+	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
+}
+
+/**
+ * Roll whether an NPC joins a fight on its own (p459), toward whichever side
+ * it feels most strongly about: the fight's combatants, or with none the
+ * agents and the NPCs on its list. GM only; the card is whispered.
  * @param {Actor} npc
  */
 export async function rollJoinCombat(npc) {
 	if (!game.user.isGM || npc?.type !== "npc") return;
 	if (npc.system.dispositionImmune) return warn("spycraft.disposition.villain", { name: npc.name });
-	const agents = playerAgents();
-	const grade = strongestDisposition(agents.map((agent) => npc.system.dispositionToward(agent.id)));
-	const toward = agents.filter((agent) => npc.system.dispositionToward(agent.id) === grade).map((agent) => agent.name).join(", ");
+	const fighting = game.combat?.combatants.map((combatant) => combatant.actor).filter((actor) => actor && actor.id !== npc.id) ?? [];
+	const candidates = fighting.length ? [...new Map(fighting.map((actor) => [actor.id, actor])).values()] : dispositionTargets(npc);
+	const grade = strongestDisposition(candidates.map((actor) => npc.system.dispositionToward(actor.id)));
+	const toward = candidates.filter((actor) => npc.system.dispositionToward(actor.id) === grade).map((actor) => actor.name).join(", ");
 	const roll = await new Roll("1d20").evaluate();
 	// A foil's decision rolls take its modifier, −5 to +5 (p449).
 	const result = roll.total + (npc.system.foil ?? 0);

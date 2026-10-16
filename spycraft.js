@@ -5,7 +5,7 @@ import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
 import { awardMission, chargeExposure, registerMission } from "./module/actions/mission.js";
-import { setDisposition } from "./module/actions/disposition.js";
+import { registerDisposition, setDisposition } from "./module/actions/disposition.js";
 import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
@@ -256,11 +256,12 @@ Hooks.once("init", () => {
 	registerIntelApp();
 	registerCampaign();
 	registerCampaignPlay();
-	// Mission tools for the GC (M32): events, security devices and exposure as it happens.
+	// Mission tools for the GC (M32): events, security devices, exposure as it happens, and dispositions.
 	registerMission();
 	registerEvents();
 	registerSecurity();
 	registerExposureFlags();
+	registerDisposition();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

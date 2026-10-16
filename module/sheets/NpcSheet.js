@@ -1,6 +1,8 @@
 import { ruleButtons } from "../actions/feat-rules.js";
 import { playerAgents } from "../actions/action-dice.js";
-import { questionNpc, rollJoinCombat, setDisposition } from "../actions/disposition.js";
+import {
+	addDispositionToward, dispositionTargets, questionNpc, removeDispositionToward, rollJoinCombat, rollLoyalty, setDisposition
+} from "../actions/disposition.js";
 import { campaignRecordContext } from "./campaign-context.js";
 import { combatantOf } from "../actions/initiative.js";
 import { importStatBlock, makeNaturalWeapon } from "../actions/npc.js";
@@ -138,6 +140,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			copyStatBlock: NpcSheet.#onCopyStatBlock,
 			importStatBlock: NpcSheet.#onImportStatBlock,
 			joinCombat: NpcSheet.#onJoinCombat,
+			loyalty: NpcSheet.#onLoyalty,
+			removeDisposition: NpcSheet.#onRemoveDisposition,
 			question: NpcSheet.#onQuestion,
 			rollPresence: NpcSheet.#onRollPresence,
 			captivate: NpcSheet.#onCaptivate,
@@ -259,6 +263,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const grade = (key) => t(`spycraft.disposition.grades.${key}`);
 		const range = (entry, kind) => (entry[kind] ? t(`spycraft.disposition.${kind}Range`, { value: entry[kind] }) : "");
 		const cell = (entry, kind) => [signed(entry.modifier), range(entry, kind)].filter(Boolean).join(" · ");
+		const party = new Set(playerAgents());
 		return {
 			immune: system.dispositionImmune,
 			// A villain's shifts toward characters this scene, instead of a disposition (p460).
@@ -270,7 +275,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			honorable: system.honorable,
 			interests: [...(system.interests ?? [])].join(", "),
 			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
-			rows: playerAgents().map((agent) => {
+			// The agents, then the other NPCs the GC added: every NPC feels something toward each character (p459).
+			rows: dispositionTargets(this.actor).map((agent) => {
 				const key = system.dispositionToward(agent.id);
 				const row = DISPOSITIONS[key];
 				const start = system.dispositions.find((entry) => entry.actor === agent.id)?.start;
@@ -278,6 +284,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 					id: agent.id,
 					name: agent.name,
 					img: agent.img,
+					npc: !party.has(agent),
 					grade: key,
 					start: start && start !== key ? t("spycraft.disposition.startedAt", { grade: grade(start) }) : "",
 					intimacy: cell(row.intimacy, "error"),
@@ -616,6 +623,27 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onJoinCombat() {
 		await rollJoinCombat(this.actor);
+	}
+
+	/** The NPC picks a side among the characters ticked on its Disposition tab (p459). */
+	static async #onLoyalty() {
+		const ids = [...this.element.querySelectorAll("[data-loyalty]:checked")].map((box) => box.closest("[data-agent-id]")?.dataset.agentId).filter(Boolean);
+		await rollLoyalty(this.actor, ids);
+	}
+
+	static async #onRemoveDisposition(_event, target) {
+		const id = target.closest("[data-agent-id]")?.dataset.agentId;
+		if (id) await removeDispositionToward(this.actor, id);
+	}
+
+	/**
+	 * An NPC or agent dropped on the sheet joins the characters this NPC has a disposition toward (p459).
+	 * @override
+	 */
+	async _onDropActor(event, actor) {
+		if (!this.actor.isOwner || !actor || actor.id === this.actor.id) return false;
+		if (await addDispositionToward(this.actor, actor)) this.changeTab("disposition", "primary", { force: true });
+		return true;
 	}
 
 	static async #onRollPresence(_event, target) {

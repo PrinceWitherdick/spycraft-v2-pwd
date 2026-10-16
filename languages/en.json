@@ -5707,7 +5707,22 @@
       "triumphAgentsOnly": "Only an agent's Triumph moves dispositions.",
       "selectWitnesses": "Select the tokens of the NPCs who saw the Triumph first.",
       "triumphShifted": "{name}'s Triumph moves the witnesses: {witnesses}.",
-      "cardTarget": "Aimed at {name}"
+      "cardTarget": "Aimed at {name}",
+      "character": "Character",
+      "dropHint": "Drag another NPC here to track how this one feels about it.",
+      "remove": "Stop tracking",
+      "sideHint": "Tick the sides for a Loyalty roll",
+      "loyaltyButton": "Choose a side",
+      "loyaltyButtonHint": "The NPC picks between the ticked characters: a d20 against each one's Loyalty, strongest feeling first, settling for the last (p459).",
+      "pickSides": "Tick the sides it's choosing between.",
+      "loyaltyRoll": "{name}: {roll} against {target}",
+      "loyaltySettles": "settles for {name}",
+      "loyaltySides": "{npc} sides with {name}.",
+      "loyaltyAgainst": "{npc} sides against {name}.",
+      "targetNpc": "Target the NPC first.",
+      "onlyNpcs": "Only an NPC has a disposition to shift.",
+      "automaticUsed": "{name} has already been shifted by an ability this mission (p459).",
+      "automaticShifted": "{npc} is now {grade} toward {name}."
     },
     "mission": {
       "appTitle": "Mission Ledger",

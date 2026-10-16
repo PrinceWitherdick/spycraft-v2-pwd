@@ -132,7 +132,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Attribute damage (p19), and the cold and heat still being endured, which deal it (p336, p339).
 			attributeDamage: attributeDamageField(),
 			exposure: exposureField(),
-			// How it feels about each agent, by actor id (p459); `start` is where the mission began, which
+			// How it feels about each agent and each other NPC, by actor id (p459); `start` is where the mission began, which
 			// no shift may move more than 2 grades from.
 			dispositions: new fields.ArrayField(new fields.SchemaField({
 				actor: new fields.StringField({ required: true, blank: false }),
@@ -155,6 +155,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 					after: signedField()
 				}))
 			})),
+			// The mission count in which an ability last shifted its disposition without a check; once a mission (p459).
+			automaticShift: countField(),
 			// A villain has no disposition; shifts give others bonuses against it instead, until the scene ends (p460).
 			personalShifts: personalShiftsField(),
 			// Black and white's nature (p408), and whether the GC has made it immune to bribes (p123).
@@ -219,7 +221,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 	}
 
 	/**
-	 * @param {string} actorId An agent's id.
+	 * @param {string} actorId An agent's id, or another NPC's: every NPC feels something toward each character (p459).
 	 * @returns {string} This NPC's disposition toward them; neutral until something shifts it (p459).
 	 */
 	dispositionToward(actorId) {
