@@ -4,5 +4,6 @@
 </span>
 {{!-- Money raised in the field from the agent's own Wealth (p222), pinned to the banner's right end. --}}
 {{#if editable}}
+<a class="spycraft-icon" data-action="openCashLedger" role="button" aria-label="{{localize 'spycraft.cash.button'}}" data-tooltip="{{localize 'spycraft.cash.hintButton'}}"><i class="fa-solid fa-wallet" inert></i></a>
 <a class="spycraft-icon" data-action="liquidateWealth" role="button" aria-label="{{localize 'spycraft.liquidate.button'}}" data-tooltip="{{localize 'spycraft.liquidate.hint'}}"><i class="fa-solid fa-sack-dollar" inert></i></a>
 {{/if}}

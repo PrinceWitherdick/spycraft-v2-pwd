@@ -22,6 +22,7 @@ import { agentDice, playerAgents, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
+import { recordCash } from "./cash.js";
 import { formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
@@ -154,6 +155,8 @@ export async function requestCheck(actor) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
 		delivery = await rollDelivery(String(form.location), kind, Boolean(site));
 	}
+	// Money asked for joins the agent's cash on hand (p222).
+	if (cash && success) await recordCash(actor, roll.total * REQUEST_CASH_PER_POINT, t("spycraft.cash.reasons.request"));
 	const outcome = !success ? t("spycraft.request.denied")
 		: cash ? t("spycraft.request.cashGranted", { amount: (roll.total * REQUEST_CASH_PER_POINT).toLocaleString(game.i18n.lang), time: delivery.text })
 			: t("spycraft.request.granted", { time: delivery.text });

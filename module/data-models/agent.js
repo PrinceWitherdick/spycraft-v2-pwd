@@ -24,6 +24,7 @@ import { natureField, personalShiftsField } from "./campaign-fields.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber } from "../rules/events.js";
+import { missionLedger } from "../rules/cash.js";
 
 const fields = foundry.data.fields;
 
@@ -180,6 +181,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				// Wealth points liquidated in the field (p222), which stay lost until earned again with levels.
 				liquidated: countField()
 			}),
+			// Money in and out on top of the mission's Spending Cash (p219–222): purchases, bribes, winnings, assets
+			// liquidated. Only the mission's own entries count (module/rules/cash.js); a new mission starts afresh.
+			cashLedger: new fields.ArrayField(new fields.SchemaField({
+				mission: new fields.StringField({ required: true, blank: false }),
+				amount: new fields.NumberField({ required: true, integer: true, initial: 0 }),
+				reason: textField()
+			})),
 			// What the player records about gear in the Intel Phase (p219–221); the items
 			// themselves are owned Items, each noting the pick it came from.
 			gear: new fields.SchemaField({
@@ -389,6 +397,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		for (const key of ATTRIBUTES) Object.assign(this.attributes[key], attributes[key]);
 		for (const key of Object.keys(SKILLS)) Object.assign(this.skills[key], skills[key]);
 		Object.assign(this.wealth, wealth);
+		// Cash on hand this mission: its Spending Cash and the ledger's entries written this mission (p219–222).
+		const cash = missionLedger(this.wealth.cash ?? 0, this.cashLedger, now.mission);
+		this.cashOnHand = cash.onHand;
+		this.cashEntries = cash.entries;
 		Object.assign(this.actionDice, actionDice);
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });

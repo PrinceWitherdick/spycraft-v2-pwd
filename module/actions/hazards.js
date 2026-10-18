@@ -26,7 +26,7 @@ import {
 	suffocation
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { CONTAGIONS, contagion, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
+import { contagion, contagionIds, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
 import { shotAmount } from "../rules/hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
@@ -172,7 +172,7 @@ export async function startGas({ scene, name, point, increment, smoke, contagion
 		choose: carried === "any",
 		densityOptions: Object.keys(SMOKE_DENSITY).map((value) => ({ value, label: t(`spycraft.area.density.${value}`) })),
 		windOptions: Object.keys(WIND).map((value) => ({ value, label: t(`spycraft.area.wind.${value}`) })),
-		contagionOptions: Object.keys(CONTAGIONS).map((value) => ({ value, label: contagionName(value) }))
+		contagionOptions: contagionIds().map((value) => ({ value, label: contagionName(value) }))
 	}, t("spycraft.area.gasTitle", { name }), { label: t("spycraft.area.release"), icon: "fa-solid fa-smog", okIcon: "fa-solid fa-smog", width: 440 });
 	if (!form) return;
 	const linger = await new Roll(GAS_LINGER).evaluate();
@@ -185,7 +185,7 @@ export async function startGas({ scene, name, point, increment, smoke, contagion
 		linger: linger.total,
 		smoke: smoke ? (form.density in SMOKE_DENSITY ? form.density : "moderate") : "",
 		inhale: Boolean(form.inhale),
-		contagion: carried === "any" ? (CONTAGIONS[form.contagion] ? form.contagion : null) : carried,
+		contagion: carried === "any" ? (contagion(form.contagion) ? form.contagion : null) : carried,
 		exposed: [],
 		inhaled: {}
 	};
@@ -457,9 +457,12 @@ async function airborneSpread(scene) {
  * @returns {string}
  */
 export function contagionName(id) {
-	const [group, key] = id.split(".");
-	const name = t(`spycraft.area.contagions.${key}`);
-	return group === "disease" ? name : t("spycraft.area.contagionGrade", { name, grade: t(`spycraft.area.contagionGroups.${group === "gas" ? "basic" : group}`) });
+	const entry = contagion(id);
+	if (!entry) return String(id);
+	// An invented contagion keeps the name its inventor gave it (Table 2.41).
+	if (entry.name) return entry.name;
+	const name = t(`spycraft.area.contagions.${entry.key}`);
+	return entry.group === "disease" ? name : t("spycraft.area.contagionGrade", { name, grade: t(`spycraft.area.contagionGroups.${entry.group}`) });
 }
 
 /* -------------------------------------------- */
@@ -556,11 +559,17 @@ async function contagionEffect(actor, effect, reason) {
 		lost += amount;
 	}
 	if (lost) await applyDamage(actor, { amounts: [lost], types: ["stress"], ignoreDr: true, reason });
-	if (effect.condition) {
-		const count = (await new Roll(effect.condition.duration).evaluate()).total;
-		const rounds = Math.max(1, Math.round(toSeconds(count, effect.condition.unit) / toSeconds(1, "round")));
-		await addStatus(actor, effect.condition.id, { rounds });
-		lines.push(t("spycraft.area.conditionFor", { condition: t(`spycraft.conditions.${effect.condition.id}`), count, unit: t(`spycraft.time.${effect.condition.unit}`) }));
+	// An invented contagion may bring several conditions, some lasting until they're lost as usual (Table 2.41).
+	for (const condition of [effect.condition, ...(effect.conditions ?? [])].filter(Boolean)) {
+		if (!condition.duration) {
+			await addStatus(actor, condition.id);
+			lines.push(t(`spycraft.conditions.${condition.id}`));
+			continue;
+		}
+		const count = (await new Roll(condition.duration).evaluate()).total;
+		const rounds = Math.max(1, Math.round(toSeconds(count, condition.unit) / toSeconds(1, "round")));
+		await addStatus(actor, condition.id, { rounds });
+		lines.push(t("spycraft.area.conditionFor", { condition: t(`spycraft.conditions.${condition.id}`), count, unit: t(`spycraft.time.${condition.unit}`) }));
 	}
 	if (effect.lethal) await applyDamage(actor, { amounts: [(await new Roll(effect.lethal).evaluate()).total], types: ["lethal"], ignoreDr: true, reason });
 	return lines;

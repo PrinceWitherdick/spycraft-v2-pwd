@@ -8453,6 +8453,242 @@
         }
       }
     },
+    "cash": {
+      "title": "{name}: cash on hand",
+      "button": "Cash on hand",
+      "hintButton": "This mission's cash: the Spending Cash it started with, and what's come in and gone out since.",
+      "start": "Spending Cash this mission",
+      "onHand": "Cash on hand",
+      "onHandLine": "On hand: {amount}",
+      "onHandHint": "This mission's Spending Cash, after what's been spent and gained (see the wallet).",
+      "empty": "Nothing spent or gained yet this mission.",
+      "amount": "Amount",
+      "direction": "Money out or in",
+      "spend": "Spent",
+      "gain": "Gained",
+      "reason": "For",
+      "hint": "Bribes, Black Market searches, haggling, gambling, liquidations and Requests for money are written here as they happen.",
+      "write": "Write it down",
+      "noReason": "No reason given",
+      "short": "{name} has only {onHand} on hand, not {amount}.",
+      "bribePaid": "{name} pays the {amount} bribe.",
+      "reasons": {
+        "bribe": "Bribe to {name}",
+        "liquidated": "Liquidated {stat}",
+        "request": "Request for money"
+      }
+    },
+    "haggle": {
+      "title": "Haggle",
+      "hint": "Buying or selling, the item's street value, and how many items in the lot. The GC sets the other side's Haggle result as the DC.",
+      "hintTarget": "Buying from or selling to {name}: the item's street value, and how many items in the lot.",
+      "side": "You are",
+      "buyer": "Buying",
+      "seller": "Selling",
+      "value": "Street value ($)",
+      "items": "Items in the lot",
+      "noValue": "Something without a street value can't be haggled over; it has to be bartered.",
+      "reason": {
+        "buyer": "Buying {items} item(s) worth {value}",
+        "seller": "Selling {items} item(s) worth {value}"
+      },
+      "rollOther": "Roll {name}'s {check}",
+      "opposing": "Haggling with {name}",
+      "apply": "Settle the price",
+      "price": {
+        "buyer": "The price comes to {price} ({percent}% of {value}).",
+        "seller": "The price comes to {price} ({percent}% of {value})."
+      },
+      "dealTitle": "Make the deal?",
+      "deal": {
+        "buyer": "{name} can buy for {price}. Pay it?",
+        "seller": "{name} can sell for {price}. Take it?"
+      },
+      "ledger": {
+        "buyer": "Bought {items} item(s)",
+        "seller": "Sold {items} item(s)"
+      },
+      "done": {
+        "buyer": "{name} pays {price}.",
+        "seller": "{name} gets {price}."
+      },
+      "notPaid": "The deal falls through: not enough cash on hand.",
+      "walkedAway": "{name} walks away from the deal.",
+      "resultTitle": "Haggle: {name}"
+    },
+    "gambling": {
+      "title": "Gambling",
+      "hint": "One round of play. House games set the House against you; at other tables the GC sets the best opponent's result + 1 as the DC.",
+      "game": "Game",
+      "bet": "Bet ($)",
+      "players": "Other players at the table (poker)",
+      "noLimit": "Stakes (poker)",
+      "limit": "Limit",
+      "noLimitYes": "No limit (cap +20, error range +4)",
+      "attribute": "{game} is played with {attribute}.",
+      "reasonHouse": "{game} against the House, betting {bet} ({time} a round)",
+      "reasonTable": "{game}, betting {bet} ({time} a round)",
+      "rollHouse": "Roll the House",
+      "house": "The House",
+      "houseFlavor": "The House's Gambling: +{bonus}, result cap {cap}. Result {result}.",
+      "apply": "Pay out",
+      "won": "{name} wins {amount} at {game}, and keeps the bet.",
+      "jackpot": "Jackpot! {name} wins {amount} at {game}, and keeps the bet.",
+      "lost": "{name} loses {amount} at {game}.",
+      "owes": "{name} owes more than they have on hand.",
+      "hot": "Hot streak: error range −1 at this table this scene, until a loss.",
+      "cold": "Cold streak: error range +2 at this table this scene, until a win.",
+      "ledgerWon": "Won at {game}",
+      "ledgerLost": "Lost at {game}",
+      "resultTitle": "Gambling: {name}",
+      "games": {
+        "billiards": "Billiards",
+        "cheminDeFer": "Chemin de fer",
+        "poker": "Poker",
+        "baccarat": "Baccarat",
+        "blackjack": "Blackjack",
+        "boule": "Boule",
+        "craps": "Craps",
+        "horseRacing": "Horse racing",
+        "roulette": "Roulette"
+      }
+    },
+    "blackMarket": {
+      "apply": "Pay and report",
+      "costTitle": "Black Market search",
+      "cost": "What the search cost ($)",
+      "ledger": "Black Market search",
+      "paid": "{name} spends {cost} on the search.",
+      "unpaid": "{name} can't cover the {cost} the search costs.",
+      "dealer": "A dealer is found.",
+      "dealerCaliber": "A dealer is found, trading in gear up to Caliber {caliber}.",
+      "haggle": "Buying or selling is a Haggle check.",
+      "none": "No dealer turns up.",
+      "resultTitle": "Black Market: {name}",
+      "tiers": {
+        "threat": "Threat: error range −1 on Black Market checks in this area this mission, until one fails.",
+        "criticalSuccess": "Critical success: the dealer turns up in half the time.",
+        "error": "Error: error range +2 on Black Market checks in this area this mission, until one succeeds.",
+        "criticalFailure": "Critical failure: no more Black Market checks within 100 miles this mission."
+      }
+    },
+    "invention": {
+      "offer": "What are you doing?",
+      "offerTitles": {
+        "engineering": "Science (Engineering)",
+        "genetics": "Science (Genetics)",
+        "pharmacology": "Science (Pharmacology)"
+      },
+      "offers": {
+        "structure": "Build a structure (Complex Task)",
+        "new": {
+          "disease": "Invent a new disease (Complex Task)",
+          "poison": "Invent a new poison (Complex Task)"
+        },
+        "known": {
+          "disease": "Culture a known disease (Complex Task)",
+          "poison": "Brew a known poison (Complex Task)"
+        },
+        "roll": "Just roll the check"
+      },
+      "titles": {
+        "structure": "Build a structure",
+        "disease": "Invent a disease",
+        "poison": "Invent a poison"
+      },
+      "knownTitles": {
+        "disease": "Culture a disease",
+        "poison": "Brew a poison"
+      },
+      "known": "Which",
+      "start": "Start the task",
+      "name": "Name",
+      "unnamed": {
+        "structure": "Structure",
+        "disease": "New disease",
+        "poison": "New poison"
+      },
+      "taskName": "Making {name}",
+      "structureHint": "Count the 5-ft. squares on every floor, leaving out stairs. Quick building is free but gone when the mission ends; slow building is permanent and costs $1,000 a square, paid now.",
+      "squares": "Floor squares",
+      "material": "Material",
+      "materials": {
+        "ice": "Ice",
+        "dirt": "Dirt",
+        "clay": "Clay",
+        "glass": "Glass",
+        "drywall": "Drywall",
+        "wood": "Wood",
+        "concrete": "Concrete",
+        "stone": "Stone",
+        "iron": "Iron",
+        "reinforcedConcrete": "Reinforced concrete",
+        "steel": "Steel"
+      },
+      "pace": "Pace",
+      "quick": "Quick (temporary, a minute a square)",
+      "slow": "Slow (permanent, a week a Challenge)",
+      "ledger": "Materials for {name}",
+      "quickLine": "{squares} squares of {material}, built quickly: {minutes} minute(s), gone when the mission ends.",
+      "slowLine": "{squares} squares of {material}, built slowly: {cost} paid, {weeks} week(s).",
+      "structureTiers": "A threat saves {refund}; an error costs another {cost} in materials.",
+      "permanent": "How much is permanent",
+      "temporary": "The structure stands until the mission ends.",
+      "onset": "Primary onset",
+      "save": "Primary save",
+      "phases": {
+        "primary": "Primary phase",
+        "secondary": "Secondary phase"
+      },
+      "effectType": "Effect",
+      "grade": "Grade",
+      "attribute": "Attribute",
+      "condition": "Condition",
+      "duration": "How long",
+      "types": {
+        "none": "—",
+        "attribute": "Attribute damage",
+        "lethal": "Lethal damage",
+        "condition": "Condition"
+      },
+      "permanence": {
+        "none": "None permanent",
+        "half": "Half permanent",
+        "all": "All permanent"
+      },
+      "durations": {
+        "base": "1d6 {unit}",
+        "longer": "1d6 {unit} (+2 Challenges, DC +15)",
+        "longest": "1d6 {unit} (+4 Challenges, DC +30)"
+      },
+      "onsetCut": "Slow the secondary onset by (grades)",
+      "saveCut": "Ease the secondary save by (grades)",
+      "steps": "Extra time and money (steps)",
+      "stepsHint": "Each step adds the minimum time and money again for 5 off the DC and 1 off the error range, not below DC 20 or 1–2.",
+      "contagious": "Contagious",
+      "immunity": "Earned immunity (affects a character only once)",
+      "summary": "Each Challenge: DC {dc}, error range 1–{error}. {challenges} Challenges. Caliber {caliber} gear.",
+      "refused": {
+        "kind": "Pick a disease or a poison.",
+        "grade": "Pick the onset and save grades.",
+        "effects": "Each phase needs at least one effect.",
+        "effect": "Unconsciousness and drain can only be secondary effects.",
+        "tooMany": "More than 10 Challenges: that can't be made.",
+        "slowOnly": "Anything over 10 squares has to be built slowly.",
+        "noSquares": "Give the structure at least one square.",
+        "material": "Pick a material."
+      },
+      "caliberLine": "Caliber {caliber} once made.",
+      "timeFactor": "Time and money each Challenge × {factor}.",
+      "done": {
+        "structure": "{name} is built.",
+        "contagion": "{name} is ready, and joins the Tradecraft gear.",
+        "known": "{name} is ready."
+      },
+      "knownDone": "It's ready to use.",
+      "phaseLine": "{phase}: onset {onset}, Fortitude DC {dc}, {effect}.",
+      "source": "Invented (Spycraft 2.0 Rulebook p154–156)"
+    },
     "encounter": {
       "button": "Encounter",
       "buttonHint": "Roll how far apart groups are when they meet (Table 5.1).",

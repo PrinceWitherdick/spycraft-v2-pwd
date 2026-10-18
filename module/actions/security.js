@@ -4,7 +4,7 @@ import { postDamageCard } from "../chat/damage-card.js";
 import { checkTitle, signed, skillLabel, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { attackDefense } from "../rules/combat.js";
-import { CONTAGIONS } from "../rules/contagions.js";
+import { contagion, contagionIds } from "../rules/contagions.js";
 import { damageSaveDc } from "../rules/damage.js";
 import { DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceNumbers, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage } from "../rules/security.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -98,7 +98,7 @@ export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values 
 		pr,
 		dice,
 		others,
-		contagionOptions: Object.keys(CONTAGIONS).map((value) => ({ value, label: contagionName(value) }))
+		contagionOptions: contagionIds().map((value) => ({ value, label: contagionName(value) }))
 	}, t("spycraft.security.placeTitle"), { label: t("spycraft.security.place"), icon: "fa-solid fa-shield-halved", okIcon: "fa-solid fa-shield-halved", width: 500 });
 	if (!form || !findDevice(form.key)) return null;
 	const state = {
@@ -109,7 +109,7 @@ export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values 
 		label: String(form.label ?? "").trim(),
 		damage: String(form.damage ?? "").trim(),
 		increment: Math.max(1, Math.trunc(Number(form.increment)) || 1),
-		contagion: CONTAGIONS[form.contagion] ? form.contagion : null,
+		contagion: contagion(form.contagion) ? form.contagion : null,
 		rotation: Math.trunc(Number(form.rotation)) || 0,
 		links: Array.isArray(form.links) ? form.links : others.filter((other) => form[`link-${other.id}`]).map((other) => other.id),
 		scene: scene.id, point: null, region: null, door: null,

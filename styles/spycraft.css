@@ -3158,6 +3158,25 @@ list doesn't push the combat numbers down the tab. */
 	font-weight: bold;
 }
 
+/* A new contagion's effects, one row of choices each (module/actions/inventions.js). */
+.spycraft-invention__effect {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.25rem;
+	margin-block: 0.25rem;
+}
+
+/* Cash on hand's ledger (module/actions/cash.js). */
+.spycraft-cash-ledger__entries {
+	max-height: 12rem;
+	overflow-y: auto;
+	padding-inline-start: 1rem;
+}
+
+.spycraft-cash-ledger__out span {
+	color: var(--spycraft-bad);
+}
+
 .spycraft-check-dialog__hail-mary {
 	flex-direction: column;
 }

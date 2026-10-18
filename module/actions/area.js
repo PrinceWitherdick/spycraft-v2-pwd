@@ -29,7 +29,7 @@ import {
 	squaresOutline
 } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { CONTAGIONS } from "../rules/contagions.js";
+import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -1184,9 +1184,9 @@ async function exposeFromDamage(message) {
 	const actors = selected.length ? selected : target ? [target] : [];
 	if (!actors.length) return warn("spycraft.damage.noTargets");
 	const form = await formDialog("contagion", {
-		contagionOptions: Object.keys(CONTAGIONS).map((value) => ({ value, label: contagionName(value) }))
+		contagionOptions: contagionIds().map((value) => ({ value, label: contagionName(value) }))
 	}, t("spycraft.area.exposeButton"), { label: t("spycraft.area.exposeButton"), icon: "fa-solid fa-biohazard", okIcon: "fa-solid fa-biohazard", width: 400 });
-	if (!form || !CONTAGIONS[form.contagion]) return;
+	if (!form || !contagion(form.contagion)) return;
 	const lines = [];
 	for (const actor of actors) {
 		const line = await exposeTo(actor, form.contagion, state.weapon, "contact");

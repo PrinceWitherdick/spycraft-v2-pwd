@@ -13,9 +13,9 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import { applyResult, cardWith, clickCard, fight, fillNext, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, withDice } from "./helpers.js";
 
-/** An agent and an NPC on a scene, the NPC targeted. */
+/** An agent with $2,500 on hand for bribes (p219), and an NPC on a scene, the NPC targeted. */
 async function agentAndMark(npcData = {}) {
-	const agent = await makeActor("agent", linked);
+	const agent = await makeActor("agent", { ...linked, system: { wealth: { spendingCash: 5 } } });
 	const npc = await makeActor("npc", { name: "Smoke Mark", ...linked, ...npcData });
 	await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 3, y: 2 }]);
 	// Core can fail drawing target arrows on a canvas still settling, so give it a moment.

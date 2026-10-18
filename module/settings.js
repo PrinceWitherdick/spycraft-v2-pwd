@@ -1,6 +1,7 @@
 import { CALIBERS } from "./config.js";
 import { MAX_THREAT_LEVEL } from "./rules/action-dice.js";
 import { MAX_LEVEL } from "./rules/core-tables.js";
+import { setInventedContagions } from "./rules/contagions.js";
 import { INITIATIVE_MODES } from "./rules/initiative.js";
 import { SYSTEM_ID } from "./system-id.js";
 
@@ -60,7 +61,9 @@ export const SETTINGS = Object.freeze({
 	// The version of the weapon animations last added to Automated Animations' menus (module/actions/animations.js).
 	animationPreset: "animationPreset",
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
-	welcomePosted: "welcomePosted"
+	welcomePosted: "welcomePosted",
+	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
+	inventions: "inventions"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -194,6 +197,10 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
+	game.settings.register(SYSTEM_ID, SETTINGS.inventions, {
+		scope: "world", config: false, type: Object, default: { contagions: {} },
+		onChange: (value) => setInventedContagions(value?.contagions)
+	});
 }
 
 /**

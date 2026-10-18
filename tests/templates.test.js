@@ -30,7 +30,7 @@ import { AMMO_PAYMENTS, ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_MOD
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { GEAR_FLAGS, GEAR_LINKS, gearColumnLabels } from "../module/sheets/gear-columns.js";
-import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, FINAL_ATTACK } from "../module/rules/combat.js";
+import { ATTACK_ACTIONS, ATTACK_MODIFIER_LABELS, ATTACK_TRICKS, COVER_LEVELS, CRITICAL_MISSES, ENCOUNTER_DISTANCES, FINAL_ATTACK } from "../module/rules/combat.js";
 import { AMMO_KINDS, AMMO_LOADS } from "../module/rules/ammo.js";
 import { CONDITIONS } from "../module/rules/conditions.js";
 import { DAMAGE_KINDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../module/rules/damage.js";
@@ -63,6 +63,11 @@ import { DECEPTION, MORALE_ORDER, MORALE_TRIGGERS, REQUEST, SOCIAL_CHECKS, socia
 import { AGE_CATEGORIES, CREATION_STEPS, HEIGHT_WEIGHT, LEVEL_REFUSALS, LEVEL_STEPS, RANDOM_AGE, STARTING_LEVELS } from "../module/rules/creation.js";
 import { RECOMMENDED_FEATURES } from "../module/rules/recommended-modules.js";
 import { TARGET_FLAGS } from "../module/rules/targeting.js";
+import { DC_TABLES } from "../module/rules/dc-tables.js";
+import { CHARACTER_DETECTION, ITEM_DETECTION, OBSERVER_CHECKS } from "../module/rules/detection.js";
+import { GAMES } from "../module/rules/cash.js";
+import { POSSESSION_KINDS, POSSESSION_ROWS } from "../module/rules/possessions.js";
+import { CONDITION_DURATIONS, CONTAGION_CONDITIONS, PERMANENCE, STRUCTURE_MATERIALS } from "../module/rules/inventions.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
 const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
@@ -374,7 +379,46 @@ describe("localization", () => {
 		...under("morale.recent", ["none", "success", ...MORALE_ORDER]),
 		...under("morale.effects", MORALE_ORDER),
 		...under("morale.steady", ["success", "threat", "criticalSuccess"]),
-		...under("social.time", ["fullActions", "minutes", "fullActionsUnit", "minutesUnit"])
+		...under("social.time", ["fullActions", "minutes", "fullActionsUnit", "minutesUnit"]),
+		// M34: Chapter 2's tables, hiding, money and inventions.
+		...Object.entries(DC_TABLES).flatMap(([name, table]) => [
+			`spycraft.dcTables.${name}.title`,
+			...table.groups.flatMap((group) => [
+				`spycraft.dcTables.${name}.groups.${group.key}.label`,
+				// The quarry's Size reads Table 5.13's names.
+				...(group.key === "size" ? group.rows.map((row) => `spycraft.sizes.${row.key}`)
+					: group.rows.map((row) => `spycraft.dcTables.${name}.groups.${group.key}.rows.${row.key}`)),
+				...group.rows.filter((row) => row.note).map((row) => `spycraft.dcTables.${name}.notes.${row.key}`),
+				...group.rows.filter((row) => row.time).map((row) => `spycraft.dcTables.${name}.times.${row.key}`)
+			])
+		]),
+		...[CHARACTER_DETECTION, ITEM_DETECTION].flatMap((table) => table.groups.flatMap((group) => [
+			`spycraft.detection.groups.${group.key}`,
+			...under(`detection.rows.${group.key}`, group.rows.map((row) => row.key))
+		])),
+		...under("detection.looks", Object.keys(OBSERVER_CHECKS)),
+		...under("detection.auto", ["detect", "escape"]),
+		...under("detection.lingering", ["threat", "error"]),
+		...under("detection.tiers", ["threat", "criticalSuccess", "error", "criticalFailure"]),
+		...under("blackMarket.tiers", ["threat", "criticalSuccess", "error", "criticalFailure"]),
+		...["reason", "price", "deal", "ledger", "done"].flatMap((part) => under(`haggle.${part}`, ["buyer", "seller"])),
+		...under("gambling.games", Object.keys(GAMES)),
+		...under("encounter.locations", Object.keys(ENCOUNTER_DISTANCES)),
+		...under("invention.materials", Object.keys(STRUCTURE_MATERIALS)),
+		...under("invention.offerTitles", ["engineering", "genetics", "pharmacology"]),
+		...under("invention.offers", ["structure", "roll", "new.disease", "new.poison", "known.disease", "known.poison"]),
+		...under("invention.titles", ["structure", "disease", "poison"]),
+		...under("invention.knownTitles", ["disease", "poison"]),
+		...under("invention.unnamed", ["structure", "disease", "poison"]),
+		...under("invention.types", ["none", "attribute", "lethal", "condition"]),
+		...under("invention.permanence", Object.keys(PERMANENCE)),
+		...under("invention.durations", Object.keys(CONDITION_DURATIONS)),
+		...under("invention.phases", ["primary", "secondary"]),
+		...under("invention.done", ["structure", "contagion", "known"]),
+		...under("invention.refused", ["kind", "grade", "effects", "effect", "tooMany", "slowOnly", "noSquares", "material"]),
+		...under("conditions", Object.keys(CONTAGION_CONDITIONS)),
+		...under("possessions.kinds", POSSESSION_KINDS),
+		...under("possessions.rolls", [...new Set(Object.values(POSSESSION_ROWS).flat().flatMap((row) => Object.keys(row.rolls ?? {})))])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

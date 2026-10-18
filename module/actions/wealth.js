@@ -2,6 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { LIQUIDATION, liquidateWealth } from "../rules/gear.js";
 import { WEALTH_STATS, WEALTH_STAT_MIN } from "../rules/wealth.js";
+import { cashUpdate } from "./cash.js";
 import { formDialog } from "./check.js";
 
 /**
@@ -45,7 +46,8 @@ export async function liquidateAgentWealth(actor) {
 	if (!result.points) return null;
 	await actor.update({
 		[`system.wealth.${key}`]: result.score,
-		"system.wealth.liquidated": actor.system._source.wealth.liquidated + result.points
+		"system.wealth.liquidated": actor.system._source.wealth.liquidated + result.points,
+		...cashUpdate(actor, result.cash, t("spycraft.cash.reasons.liquidated", { stat: t(`spycraft.wealth.${key}`) }))
 	});
 	return postNote(actor, t("spycraft.liquidate.card", {
 		name: actor.name,

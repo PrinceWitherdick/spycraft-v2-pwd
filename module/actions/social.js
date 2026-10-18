@@ -30,6 +30,7 @@ import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.j
 import { changeDisposition } from "./disposition.js";
 import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { actorRef, missionEpoch, postResult, refuse, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
+import { hasCash, recordCash } from "./cash.js";
 import { applyDamage } from "./damage.js";
 import { actorSize } from "./grapple.js";
 import { keyOf } from "./hazards.js";
@@ -227,6 +228,8 @@ const PROMPTS = {
 		const result = bribeDc({ dc: Number(form.dc) || 0, offer, minimum });
 		// Below the minimum the bribe fails at once, and the time is wasted (p123).
 		if (result.short) return refuse("spycraft.social.bribe.short", { minimum: money(minimum) });
+		// An agent pays from cash on hand (p219).
+		if (!hasCash(actor, offer)) return false;
 		return {
 			dc: typedDc == null ? result.dc : null,
 			reasonData: { offer: money(offer), minimum: money(minimum), cut: result.cut },
@@ -570,6 +573,10 @@ async function applySocial(message, state, tier) {
 	if (kind === "bribe") {
 		const multiplier = recordToward(roller, target).bribe;
 		if (multiplier > 1) lines.push(t("spycraft.social.bribe.multiplied", { name: target.name, multiplier }));
+		// An accepted bribe is paid (p123).
+		if (won && apply.offer && (await recordCash(roller, -apply.offer, t("spycraft.cash.reasons.bribe", { name: target.name })))) {
+			lines.push(t("spycraft.cash.bribePaid", { name: roller.name, amount: money(apply.offer) }));
+		}
 	}
 	if (effect.range) lines.push(t("spycraft.social.rangeSet", { error: signed(effect.range.value) }));
 	if (effect.bar) lines.push(t(`spycraft.social.bars.${kind === "slander" ? "slander" : effect.bar}`, { name: target.name }));

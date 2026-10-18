@@ -116,6 +116,8 @@ export const DOSE_PENALTY = Object.freeze({ per: -1, max: -10 });
  * @property {{attribute: string, amount: string, permanent: "none"|"half"|"all"}[]} attributes
  * @property {{id: string, duration: string, unit: string}|null} condition
  * @property {string|null} lethal A dice formula of lethal damage.
+ * @property {{id: string, duration: string|null, unit: string|null}[]} [conditions] More conditions, as an invented
+ *   contagion may have; one with no duration lasts until it's lost as usual.
  */
 
 /**
@@ -206,8 +208,33 @@ export function blindingBlister() {
  */
 export function contagion(id) {
 	if (id === "gas.blisterAgent") return blindingBlister();
-	return CONTAGIONS[id] ?? null;
+	return CONTAGIONS[id] ?? INVENTED.get(id) ?? null;
 }
+
+/**
+ * Contagions the agents have invented (Table 2.41, p154–156), by id `invented.<key>`, each shaped as Table 4.70's
+ * rows are (module/rules/inventions.js inventedContagion), with its `name`. The world keeps them and hands them
+ * here as they change.
+ * @type {Map<string, object>}
+ */
+const INVENTED = new Map();
+
+/**
+ * Replace the invented contagions.
+ * @param {Record<string, object>} [records] By key.
+ */
+export function setInventedContagions(records = {}) {
+	INVENTED.clear();
+	for (const [key, record] of Object.entries(records ?? {})) {
+		if (record?.primary && record?.secondary) INVENTED.set(`invented.${key}`, Object.freeze({ ...record, key }));
+	}
+}
+
+/**
+ * Every contagion's id: Table 4.70's, then the invented ones.
+ * @returns {string[]}
+ */
+export const contagionIds = () => [...Object.keys(CONTAGIONS), ...INVENTED.keys()];
 
 /**
  * A save's penalty for extra doses of the same contagion (p337).
@@ -237,7 +264,7 @@ export function contagionSave(entry, stage, doses = 1, shift = 0) {
  * @param {string} id
  * @returns {boolean}
  */
-export const isDisease = (id) => String(id).startsWith("disease.");
+export const isDisease = (id) => contagion(id)?.group === "disease";
 
 /**
  * What comes after a contagion's save (p337): success shrugs it off; failure
@@ -304,6 +331,6 @@ export const SPREAD = Object.freeze({ feet: 100, rounds: 10 });
  * @returns {"air"|"touch"|null} Null when it doesn't spread.
  */
 export function spreadsBy(record) {
-	if (!CONTAGIONS[record?.contagion]?.contagious) return null;
+	if (!contagion(record?.contagion ?? "")?.contagious) return null;
 	return record.delivery === "inhalation" ? "air" : "touch";
 }

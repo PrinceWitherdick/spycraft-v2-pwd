@@ -17,6 +17,9 @@ import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
 import { registerDetection } from "./module/actions/detection.js";
+import { registerInventions } from "./module/actions/inventions.js";
+import { registerCash } from "./module/actions/cash.js";
+import { setInventedContagions } from "./module/rules/contagions.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
@@ -98,7 +101,7 @@ import * as initiativeRules from "./module/rules/initiative.js";
 import { deriveNpc, npcXp } from "./module/rules/npc.js";
 import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
-import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, registerSettings } from "./module/settings.js";
+import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, getSetting, registerSettings } from "./module/settings.js";
 import { ClassicAgentSheet } from "./module/sheets/ClassicAgentSheet.js";
 import { ModernAgentSheet } from "./module/sheets/ModernAgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
@@ -281,6 +284,8 @@ Hooks.once("init", () => {
 	// M34: Chapter 2's DC tables, hiding, inventions and money.
 	registerDcTables();
 	registerDetection();
+	registerInventions();
+	registerCash();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());
@@ -395,6 +400,8 @@ Hooks.once("ready", async () => {
 	await ensureToolkitHotbar();
 	await ensureRequestHotbar();
 });
+// The contagions the agents have invented join the system's (module/actions/inventions.js).
+Hooks.once("setup", () => setInventedContagions(getSetting(SETTINGS.inventions)?.contagions));
 // Subplots and contacts became items; the GM's client moves any Dossier rows from before (module/actions/dossier.js).
 Hooks.once("ready", () => migrateDossiers());
 // Owned feats and classes take the compendium's rules when they've changed (module/actions/feat-rules.js).

@@ -1,0 +1,33 @@
+{{!-- An agent's cash on hand this mission (p219–222, module/actions/cash.js): the mission's Spending Cash, what came
+in and went out, and a line to write more. --}}
+<div class="spycraft-cash-ledger">
+	<dl class="spycraft-facts">
+		<dt>{{localize "spycraft.cash.start"}}</dt>
+		<dd>{{start}}</dd>
+		<dt>{{localize "spycraft.cash.onHand"}}</dt>
+		<dd><strong>{{onHand}}</strong></dd>
+	</dl>
+	{{#if entries.length}}
+	<ul class="spycraft-cash-ledger__entries">
+		{{#each entries}}
+		<li class="{{#if out}}spycraft-cash-ledger__out{{else}}spycraft-cash-ledger__in{{/if}}"><span>{{amount}}</span> {{reason}}</li>
+		{{/each}}
+	</ul>
+	{{else}}
+	<p class="hint">{{localize "spycraft.cash.empty"}}</p>
+	{{/if}}
+	{{#if editable}}
+	<div class="form-group">
+		<label for="spycraft-cash-amount">{{localize "spycraft.cash.amount"}}</label>
+		<div class="form-fields">
+			<select name="direction" aria-label="{{localize 'spycraft.cash.direction'}}">{{selectOptions directionOptions selected="out" localize=true}}</select>
+			<input id="spycraft-cash-amount" type="number" name="amount" value="" min="0" step="1">
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-cash-reason">{{localize "spycraft.cash.reason"}}</label>
+		<div class="form-fields"><input id="spycraft-cash-reason" type="text" name="reason" autocomplete="off"></div>
+	</div>
+	<p class="hint">{{localize "spycraft.cash.hint"}}</p>
+	{{/if}}
+</div>

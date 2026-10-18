@@ -6,6 +6,7 @@ import { askText } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
 import { liquidateAgentWealth } from "../actions/wealth.js";
+import { openLedger } from "../actions/cash.js";
 import { AgentBuilder } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
@@ -16,7 +17,7 @@ import { postItemCard } from "../actions/item-card.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
-import { qualityName, signed, t, warn } from "../i18n.js";
+import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
@@ -149,6 +150,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			openBuilder: AgentSheet.#onOpenBuilder,
 			levelUp: AgentSheet.#onLevelUp,
 			liquidateWealth: AgentSheet.#onLiquidateWealth,
+			openCashLedger: AgentSheet.#onOpenCashLedger,
 			respecRanks: AgentSheet.#onRespecRanks,
 			openGearPicks: AgentSheet.#onOpenGearPicks,
 			...actorSheetActions,
@@ -231,6 +233,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			appearanceLabel: signed(system.wealth.appearance),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
+			// Cash on hand this mission, after the ledger's entries (p219–222), as the agent worked it out.
+			onHandLabel: money(system.cashOnHand ?? 0),
 			possessionItems: actor.items.filter((item) => WEALTH_SOURCES.includes(item.system.pick?.source))
 				.sort((a, b) => a.sort - b.sort)
 				.map((item) => ({
@@ -1268,6 +1272,11 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** The picks by category, in their own window (module/apps/GearPicksApp.js), for the Classic sheet's Mission Gear. */
 	static #onOpenGearPicks() {
 		GearPicksApp.openFor(this.actor);
+	}
+
+	/** This mission's cash on hand and its ledger (p219–222). */
+	static async #onOpenCashLedger() {
+		await openLedger(this.actor);
 	}
 
 	/** Liquidate Wealth points in the field for money (p222). */
