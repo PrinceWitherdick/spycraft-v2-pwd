@@ -1,11 +1,14 @@
 import {
 	AGENT_LOOKS, ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS
 } from "../config.js";
+import { ARCHETYPE_FLAG, archetypeCards, fillCreation, fillLevel } from "../actions/archetypes.js";
+import { archetypeByKey } from "../archetypes/index.js";
 import { approveBuild, isPending, returnBuild, reviewOf, sendForReview, withdrawReview } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { rollVitality } from "../actions/campaign-play.js";
 import { askText } from "../actions/check.js";
 import { signed, t, warn } from "../i18n.js";
+import { ARCHETYPE_LEVELS } from "../rules/archetypes.js";
 import { levelsLeft } from "../rules/campaign-qualities.js";
 import { abilityKey, abilityTitles, canGainLevel, tierRules } from "../rules/classes.js";
 import { POINT_BUY_COST, pointBuyCost } from "../rules/core-tables.js";
@@ -31,7 +34,7 @@ import {
 	sizeForAge,
 	startingXp
 } from "../rules/creation.js";
-import { PERSONAL_SOURCES, PICKED_TYPES, defaultPickCategory, isPickable, possessionRoom } from "../rules/gear.js";
+import { PERSONAL_SOURCES, PICKED_TYPES, possessionRoom } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { isOpenGrant } from "../rules/grants.js";
 import { standingKey } from "../rules/mission.js";
@@ -43,7 +46,7 @@ import { sheetDialogClasses } from "../sheets/actor-sheets.js";
 import { featStatus, featTreeLabel } from "../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../sheets/grant-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { packEntries } from "./pack-entries.js";
+import { packEntries, pickCatalog } from "./pack-entries.js";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -65,6 +68,9 @@ const DRAFT_VERSION = 2;
  * Career Level (p15, p29).
  */
 export const BUILDER_MODES = Object.freeze(["create", "level"]);
+
+/** Called with the agent once "Apply levels" is done, whether it reached the starting level or stopped at a level to fix. */
+export const LEVELS_APPLIED_HOOK = `${SYSTEM_ID}.levelsApplied`;
 
 /** The steps whose level mode partial differs from creation's. */
 const LEVEL_PARTIALS = Object.freeze({ class: "level-class", attributes: "level-attributes" });
@@ -125,13 +131,6 @@ const CATALOG_PACKS = Object.freeze({
 	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites"] }
 });
 
-/**
- * The compendiums Possessions and personal vehicles come from, and the index
- * fields the gear step reads. Upgrades and ammunition cost upgrades, not
- * picks (p214), so their compendium isn't offered.
- */
-const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
-const GEAR_FIELDS = Object.freeze(["system.caliber", "system.category"]);
 
 /**
  * A new random id for an item in the draft, so Finish can keep it.
@@ -209,6 +208,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			goStep: AgentBuilder.#onGoStep,
 			next: AgentBuilder.#onNext,
 			back: AgentBuilder.#onBack,
+			chooseArchetype: AgentBuilder.#onChooseArchetype,
+			finishLevels: AgentBuilder.#onFinishLevels,
 			chooseOrigin: AgentBuilder.#onChooseOrigin,
 			chooseClass: AgentBuilder.#onChooseClass,
 			chooseLevelClass: AgentBuilder.#onChooseLevelClass,
@@ -301,6 +302,12 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** The status last worked out, and the preview it was for. */
 	#statusCache = { preview: null, status: null };
+
+	/** What the archetype last filled in couldn't make as planned, as localization keys and data. */
+	#archetypeNotes = [];
+
+	/** Level mode: a new level the agent's archetype plans, to fill once the draft and catalog are read. */
+	#pendingFill = false;
 
 	/**
 	 * Open the builder for an agent, or bring it forward.
@@ -491,7 +498,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			startingLevel: kept?.startingLevel ?? Math.min(1, startingLevelSetting()),
 			step: kept?.step ?? (this.mode === "level" ? LEVEL_STEPS[0] : CREATION_STEPS[0]),
 			system: applyDraftChanges(source.system, kept?.system),
-			items
+			items,
+			// The archetype the build follows (module/actions/archetypes.js): the draft's, or the one the agent was built from.
+			archetype: kept?.archetype ?? (this.user ? "" : this.actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")
 		};
 		if (this.mode === "level") this.#startLevel(level, Boolean(kept));
 	}
@@ -520,6 +529,57 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const room = last && canGainLevel(advancement, last._id, last.system.tier).allowed;
 		// Kept with the first change, so a level only looked at leaves nothing behind.
 		advancement.push({ class: room ? last._id : "", vitality: 0, attribute: "" });
+		// An archetype's plan fills the level in, once the catalog is read too (_prepareContext).
+		this.#pendingFill = Boolean(archetypeByKey(this.draft.archetype)) && level <= ARCHETYPE_LEVELS;
+	}
+
+	/**
+	 * What an archetype's fill needs from the window (module/actions/archetypes.js): the draft, its derived
+	 * values worked out again, items fetched as the window fetches them, and the window's checks.
+	 * @returns {import("../actions/archetypes.js").FillContext}
+	 */
+	#fillContext() {
+		return {
+			draft: this.draft,
+			derive: () => {
+				this.#preview = null;
+				return this.preview.system;
+			},
+			sourceItem: (uuid) => this.#sourceItem(uuid),
+			catalog: this.#catalog,
+			gear: () => this.#gearCatalog(),
+			canTake: (cls) => this.#classEntry(cls),
+			rollVitality: (item) => rollVitality(this.actor, item, this.draft.system.advancement.length),
+			campaign: activeCampaign(),
+			newId
+		};
+	}
+
+	/**
+	 * Fill the draft from an archetype, undoing it all if the data models refuse
+	 * what it made.
+	 * @param {(archetype: object, context: object) => Promise<object[]>} fill fillCreation or fillLevel.
+	 * @returns {Promise<boolean>} Whether it was filled.
+	 */
+	async #fillFromArchetype(fill) {
+		const archetype = archetypeByKey(this.draft.archetype);
+		if (!archetype) return false;
+		const before = foundry.utils.deepClone(this.draft);
+		try {
+			this.#archetypeNotes = await fill(archetype, this.#fillContext());
+			void this.preview;
+		} catch (error) {
+			console.error(error);
+			this.draft = before;
+			this.#archetypeNotes = [];
+			warn("spycraft.builder.invalid");
+			return false;
+		} finally {
+			this.#preview = null;
+		}
+		this.#dirty = true;
+		this.#saveSoon();
+		return true;
 	}
 
 	/**
@@ -529,10 +589,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @returns {object}
 	 */
 	#serialize() {
-		const { name, startingLevel, level, step, system, items } = this.draft;
+		const { name, startingLevel, level, step, system, items, archetype } = this.draft;
 		const saved = {
 			version: DRAFT_VERSION,
 			...(this.mode === "level" ? { level } : { startingLevel }),
+			...(archetype ? { archetype } : {}),
 			step,
 			base: [...this.#base],
 			system: draftChanges(this.#snapshot.system, system),
@@ -767,27 +828,13 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 *   category: string, categoryLabel: string}[]>}
 	 */
 	#gearCatalog() {
-		this.#gear ??= (async () => {
-			const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, GEAR_FIELDS, PICKED_TYPES)));
-			const world = game.items.filter((item) => PICKED_TYPES.includes(item.type) && item.visible)
-				.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }));
-			return [...packs.flat(), ...world]
-				.filter(isPickable)
-				.map((entry) => {
-					const category = defaultPickCategory(entry.type, entry.system.category);
-					return {
-						uuid: entry.uuid,
-						name: entry.name,
-						type: entry.type,
-						vehicle: entry.type === "vehicle",
-						caliber: entry.system.caliber,
-						caliberLabel: caliberNumeral(entry.system.caliber),
-						category,
-						categoryLabel: category ? t(`spycraft.gearCategories.${category}`) : t("spycraft.builder.anyCategory")
-					};
-				})
-				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
-		})();
+		this.#gear ??= pickCatalog({ world: true }).then((catalog) => catalog
+			.map((entry) => ({
+				...entry,
+				caliberLabel: caliberNumeral(entry.caliber),
+				categoryLabel: entry.category ? t(`spycraft.gearCategories.${entry.category}`) : t("spycraft.builder.anyCategory")
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)));
 		return this.#gear;
 	}
 
@@ -849,11 +896,24 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		await this.#saveDraft();
 	}
 
+	/**
+	 * Read the draft and what the window offers, once, and fill a new level
+	 * from the archetype's plan. The first render waits for this; "Apply
+	 * levels" does it for each level after without drawing anything.
+	 */
+	async #prepare() {
+		this.#loading ??= Promise.all([this.#loadDraft(), this.#loadCatalog()]);
+		await this.#loading;
+		if (this.#pendingFill) {
+			this.#pendingFill = false;
+			await this.#fillFromArchetype(fillLevel);
+		}
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		// The draft and what the window offers are read once, before anything is drawn.
-		this.#loading ??= Promise.all([this.#loadDraft(), this.#loadCatalog()]);
-		await this.#loading;
+		await this.#prepare();
 		const context = await super._prepareContext(options);
 		const status = this.status();
 		const steps = this.steps;
@@ -905,6 +965,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 					: t("spycraft.builder.ready"),
 			canFinish: !status.blocking || game.user.isGM,
 			isGM: game.user.isGM,
+			archetype: this.#archetypeContext(),
+			finishLevels: this.#finishLevelsContext(),
 			...this.#approvalContext(),
 			...await this.#stepContext(step)
 		});
@@ -935,6 +997,34 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			banner,
 			finishLabel: finish.label,
 			finishIcon: finish.icon
+		};
+	}
+
+	/** The archetype the draft follows, and what it couldn't make as planned, for the banner over each step. */
+	#archetypeContext() {
+		const archetype = archetypeByKey(this.draft.archetype);
+		if (!archetype) return null;
+		const name = t(`spycraft.archetypes.${archetype.key}.name`);
+		return {
+			icon: archetype.icon,
+			line: t(this.mode === "level" ? "spycraft.archetypes.followingLevel" : "spycraft.archetypes.following", { name }),
+			notes: this.#archetypeNotes.map((entry) => t(entry.key, entry.data))
+		};
+	}
+
+	/**
+	 * Level mode's "Apply remaining levels": shown while the archetype plans
+	 * more levels before the one the game starts at (p29). Each is gained in
+	 * turn and checked as any level is; the first that blocks stops it.
+	 * @returns {{label: string, hint: string}|null}
+	 */
+	#finishLevelsContext() {
+		if (this.mode !== "level" || !archetypeByKey(this.draft.archetype)) return null;
+		const target = Math.min(startingLevelSetting(), ARCHETYPE_LEVELS);
+		if (this.actor.system.missionLevel != null || (this.draft.level ?? 0) >= target) return null;
+		return {
+			label: t("spycraft.archetypes.finishLevels", { level: target }),
+			hint: t("spycraft.archetypes.finishLevelsHint", { level: target })
 		};
 	}
 
@@ -987,7 +1077,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			levelOptions: STARTING_LEVELS.map((level) => ({ value: level, label: t(`spycraft.builder.startingLevels.${level}`) })),
 			// The level a game starts at is the GC's (p29).
 			levelLocked: !game.user.isGM,
-			startingLevelLine: startingLevelSetting() > 1 ? t("spycraft.builder.startingAbove", { level: startingLevelSetting() }) : ""
+			startingLevelLine: startingLevelSetting() > 1 ? t("spycraft.builder.startingAbove", { level: startingLevelSetting() }) : "",
+			archetypes: archetypeCards(this.draft.archetype),
+			archetypeLevels: ARCHETYPE_LEVELS
 		};
 	}
 
@@ -1681,6 +1773,28 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		});
 	}
 
+	/**
+	 * Build from an archetype: every step filled in its way, over the Chapter 1
+	 * choices made so far, which a confirmation keeps from being lost by a slip.
+	 */
+	static async #onChooseArchetype(_event, target) {
+		if (this.locked) return warn("spycraft.builder.review.locked");
+		const archetype = archetypeByKey(target.dataset.archetype);
+		if (!archetype) return;
+		const made = this.draft.items.some((item) => ["class", "talent", "specialty", "feat"].includes(item.type));
+		if (made) {
+			const confirmed = await DialogV2.confirm({
+				window: { title: t("spycraft.archetypes.heading") },
+				content: `<p>${t("spycraft.archetypes.replaceConfirm", { name: t(`spycraft.archetypes.${archetype.key}.name`) })}</p>`
+			});
+			if (!confirmed) return;
+		}
+		const previous = this.draft.archetype;
+		this.draft.archetype = archetype.key;
+		if (!await this.#fillFromArchetype(fillCreation)) this.draft.archetype = previous;
+		await this.render();
+	}
+
 	/** Take a Talent or Specialty, replacing the one held (p19). */
 	static async #onChooseOrigin(_event, target) {
 		const { type, uuid } = target.dataset;
@@ -1931,10 +2045,83 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * then goes to the GM, whose Finish approves it (p55, p62–63).
 	 */
 	static async #onFinish() {
+		return this.#finish();
+	}
+
+	/**
+	 * Level mode: gain this level and each after it the archetype plans, up to
+	 * the level the game starts at (p29), one at a time. Each is checked as any
+	 * level is, and the first with anything blocking stops there to be fixed.
+	 */
+	static async #onFinishLevels() {
+		try {
+			const actor = await this.#finishPlannedLevel();
+			if (!actor) return;
+			await this.close();
+			actor.sheet.render(true);
+			await AgentBuilder.#gainPlannedLevels(actor);
+		} finally {
+			Hooks.callAll(LEVELS_APPLIED_HOOK, this.actor);
+		}
+	}
+
+	/**
+	 * "Apply levels" after the level showing: each level after it is read,
+	 * filled from the archetype's plan and written as its window would be,
+	 * without drawing one. The first that blocks opens, filled in, to be fixed;
+	 * past the plan's last level (ARCHETYPE_LEVELS), the next level opens for
+	 * the player as after any Finish.
+	 * @param {Actor} actor
+	 */
+	static async #gainPlannedLevels(actor) {
+		while (AgentBuilder.belowStartingLevel(actor)) {
+			// A level window already open is brought forward as it stands.
+			if (actor.system.careerLevel >= ARCHETYPE_LEVELS || foundry.applications.instances.has(windowId(actor, "level"))) {
+				return AgentBuilder.open(actor, { mode: "level" });
+			}
+			const builder = new AgentBuilder(actor, { mode: "level" });
+			let next;
+			try {
+				await builder.#prepare();
+				next = await builder.#finishPlannedLevel();
+			} catch (error) {
+				// A level the data models refuse to write stays open with its draft, as a window's Finish leaves it.
+				if (builder.draft) builder.render({ force: true });
+				throw error;
+			}
+			if (!next) return builder.render({ force: true });
+			actor = next;
+		}
+	}
+
+	/**
+	 * Level mode, gaining levels in a row: nothing left unspent is asked
+	 * about, and a level with anything blocking stops the run.
+	 * @returns {Promise<Actor|null>} The agent written, or null when the level stops here.
+	 */
+	async #finishPlannedLevel() {
+		if (this.#stale) {
+			warn("spycraft.builder.levelStale");
+			return null;
+		}
+		const { blocking } = this.status();
+		if (blocking) {
+			warn("spycraft.archetypes.autoStopped", { level: this.draft.level, count: blocking });
+			return null;
+		}
+		return this.#commit();
+	}
+
+	/** @returns {boolean} Level mode: whether a level was gained or lost on the sheet since the draft was read; reopening starts it again. */
+	get #stale() {
+		return this.mode === "level" && this.actor.system._source.advancement.length !== this.draft.level - 1;
+	}
+
+	/** Finish the build or level. */
+	async #finish() {
 		if (this.locked) return;
 		const levelMode = this.mode === "level";
-		// A level gained or lost on the sheet meanwhile leaves this one out of date; reopening starts it again.
-		if (levelMode && this.actor.system._source.advancement.length !== this.draft.level - 1) return warn("spycraft.builder.levelStale");
+		if (this.#stale) return warn("spycraft.builder.levelStale");
 		const status = this.status();
 		if (status.blocking) {
 			if (!game.user.isGM) return warn("spycraft.builder.blocked", { count: status.blocking });
@@ -1954,23 +2141,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 		// The GC approves every player's build (p55, p62–63). A level goes straight to the agent.
 		if (!levelMode && !game.user.isGM) return this.#submit();
-		// A new agent starts with the XP of the level the game starts at (p29): 1,000 at Level 1.
-		if (!levelMode) {
-			const xp = startingXp(this.draft.startingLevel < 1 ? 0 : Math.max(1, startingLevelSetting()), activeCampaign().xpScale);
-			this.draft.system.xp = Math.max(this.draft.system.xp, xp);
-		}
 		const review = this.review;
-		// Nothing saves the draft from here on, and a save already under way lands first.
-		this.#finished = true;
-		await this.#saving;
-		let actor;
-		try {
-			actor = await this.#writeBuild();
-		} catch (error) {
-			this.#finished = false;
-			this.#dirty = true;
-			throw error;
-		}
+		const actor = await this.#commit();
 		await this.close();
 		actor.sheet.render(true);
 		const below = AgentBuilder.belowStartingLevel(actor);
@@ -1978,6 +2150,29 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (review) return approveBuild(review, this.holder, actor, below ? startingLevelSetting() : 0);
 		// A game the GC starts above Level 1 goes on to the next level at once, one at a time (p15, p29).
 		if (below) AgentBuilder.open(actor, { mode: "level" });
+	}
+
+	/**
+	 * Write the finished build or level to the agent, once it's been checked:
+	 * from a window's Finish, or from "Apply levels" with no window drawn.
+	 * @returns {Promise<Actor>} The agent written.
+	 */
+	async #commit() {
+		// A new agent starts with the XP of the level the game starts at (p29): 1,000 at Level 1.
+		if (this.mode !== "level") {
+			const xp = startingXp(this.draft.startingLevel < 1 ? 0 : Math.max(1, startingLevelSetting()), activeCampaign().xpScale);
+			this.draft.system.xp = Math.max(this.draft.system.xp, xp);
+		}
+		// Nothing saves the draft from here on, and a save already under way lands first.
+		this.#finished = true;
+		await this.#saving;
+		try {
+			return await this.#writeBuild();
+		} catch (error) {
+			this.#finished = false;
+			this.#dirty = true;
+			throw error;
+		}
 	}
 
 	/**
@@ -2031,6 +2226,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const changes = {};
 		if ("name" in saved) changes.name = saved.name;
 		if (saved.system.length) changes.system = applyDraftChanges({}, saved.system);
+		// Later levels and mission picks follow the archetype the agent was built from.
+		const archetype = this.draft.archetype ?? "";
+		if (archetype !== (actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "")) changes[`flags.${SYSTEM_ID}.${ARCHETYPE_FLAG}`] = archetype;
 		if (Object.keys(changes).length) await actor.update(changes);
 		const ids = new Set(items.map((item) => item._id));
 		const gone = [...this.#base].filter((id) => !ids.has(id) && actor.items.has(id));
@@ -2057,6 +2255,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const user = this.user;
 		const { NONE, OWNER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
 		const data = { name: name || t("spycraft.builder.unnamed"), type: "agent", system, items };
+		if (this.draft.archetype) data.flags = { [SYSTEM_ID]: { [ARCHETYPE_FLAG]: this.draft.archetype } };
 		if (!user.isGM) data.ownership = { default: NONE, [user.id]: OWNER };
 		const actor = await Actor.implementation.create(data);
 		await user.unsetFlag(SYSTEM_ID, DRAFT_FLAG);

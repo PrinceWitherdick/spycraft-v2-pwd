@@ -12,6 +12,17 @@
 		{{/if}}
 	</div>
 	{{/if}}
+	{{#if archetype}}
+	{{!-- The archetype the draft follows, and what it couldn't make as planned (module/actions/archetypes.js). --}}
+	<div class="spycraft-builder__review" role="status">
+		<p><i class="fa-solid {{archetype.icon}}" inert></i> {{archetype.line}}</p>
+		{{#if archetype.notes.length}}
+		<ul aria-label="{{localize 'spycraft.archetypes.notesLabel'}}">
+			{{#each archetype.notes}}<li>{{this}}</li>{{/each}}
+		</ul>
+		{{/if}}
+	</div>
+	{{/if}}
 	{{#if issues.length}}
 	<ul class="spycraft-builder__issues" aria-label="{{localize 'spycraft.builder.issuesLabel'}}">
 		{{#each issues}}

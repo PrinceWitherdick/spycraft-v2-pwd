@@ -1,0 +1,160 @@
+/**
+ * Archetypes (M35): the builder's Concept step fills a whole build from one,
+ * level mode fills each later level from its plan, "Apply levels" takes the
+ * agent on to the game's starting level, and the gear picks panel takes the
+ * archetype's signature mission gear. Every archetype is built to Level 10
+ * and must pass the builder's own checks at each level, with every class
+ * level where its plan puts it.
+ */
+import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { BUILDING, builderWindow, change, click, find, redraw, setSetting, setting } from "./helpers.js";
+import { expectClean } from "./sheet-checks.js";
+import { ARCHETYPE_FLAG, applyMissionKit } from "../../module/actions/archetypes.js";
+import { LEVELS_APPLIED_HOOK, windowId } from "../../module/apps/AgentBuilder.js";
+import { ARCHETYPES, archetypeByKey } from "../../module/archetypes/index.js";
+import { WARNING_STEPS } from "../../module/rules/creation.js";
+import { SETTINGS } from "../../module/settings.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+
+/** Building and checking ten levels takes a while. */
+const TEN_LEVELS = { timeout: 600_000 };
+
+/** A new agent's builder, opened from its sheet's Build button. */
+async function openBuilder(actor) {
+	const sheet = await renderSheet(actor);
+	await click(sheet, "[data-action=openBuilder]");
+	return builderWindow(windowId(actor));
+}
+
+/** The blocking issues of a build or level, as their keys. */
+const blocking = (status) => Object.values(status.steps).flatMap((step) => step.issues).filter((issue) => issue.blocking).map((issue) => issue.key);
+
+/** The agent's warnings of the kinds the builder blocks on. */
+const creationWarnings = (actor) => actor.system.warnings.map((warning) => warning.key.split(".").at(-1)).filter((key) => key in WARNING_STEPS);
+
+/**
+ * Fill a new agent's build from an archetype on the Concept step, name it and
+ * finish it as the GM.
+ * @param {string} key
+ * @returns {Promise<{actor: Actor, builder: AgentBuilder}>}
+ */
+async function buildFrom(key) {
+	const actor = await makeActor("agent");
+	const builder = await openBuilder(actor);
+	await redraw(builder, () => change(find(builder, "[name=name]"), `Smoke ${key}`));
+	await redraw(builder, () => click(builder, `[data-action=chooseArchetype][data-archetype="${key}"]`));
+	return { actor, builder };
+}
+
+/**
+ * Click "Apply levels" and wait until it's done, counting the agent's builder
+ * windows drawn meanwhile. A level that blocks opens with what blocks it: then
+ * fail, saying what that is.
+ * @param {AgentBuilder} level The level window showing.
+ * @param {number} target The level it should reach.
+ * @returns {Promise<number>} How many times a builder window was drawn for the agent.
+ */
+async function applyLevels(level, target) {
+	const { actor } = level;
+	let done = false;
+	let drawn = 0;
+	const hooks = {
+		[LEVELS_APPLIED_HOOK]: Hooks.on(LEVELS_APPLIED_HOOK, (who) => {
+			if (who === actor) done = true;
+		}),
+		renderAgentBuilder: Hooks.on("renderAgentBuilder", (app) => {
+			if (app.actor === actor) drawn++;
+		})
+	};
+	try {
+		await click(level, "[data-action=finishLevels]");
+		await waitFor(() => done, { timeout: 540_000, message: `Level ${target}` });
+	} finally {
+		for (const [name, id] of Object.entries(hooks)) Hooks.off(name, id);
+	}
+	const open = foundry.applications.instances.get(windowId(actor, "level"));
+	if (actor.system.careerLevel < target) {
+		throw new Error(`stopped at Level ${open?.draft?.level ?? actor.system.careerLevel + 1}: ${open ? JSON.stringify(blocking(open.status())) : "no window"}`);
+	}
+	return drawn;
+}
+
+/** Finish a build or level, saying yes to what's left unspent. */
+async function finish(builder) {
+	if (builder.status().confirm.length) answerDialog(() => "yes");
+	await click(builder, "[data-action=finish]");
+}
+
+describe("archetypes", () => {
+	it("are offered on the Concept step, and fill every step without broken text", async () => {
+		const actor = await makeActor("agent");
+		const builder = await openBuilder(actor);
+		const cards = builder.element.querySelectorAll("[data-action=chooseArchetype]");
+		expect(cards.length).toBe(ARCHETYPES.length);
+		await redraw(builder, () => click(builder, "[data-action=chooseArchetype][data-archetype=gentlemanSpy]"));
+		expect(builder.draft.archetype).toBe("gentlemanSpy");
+		for (const step of builder.steps) {
+			await redraw(builder, () => click(builder, `[data-action=goStep][data-step="${step}"]`));
+			expectClean(builder.element, `the ${step} step`);
+		}
+		// Filling again over the choices made asks first; the default answer keeps them.
+		const talent = builder.draft.items.find((item) => item.type === "talent")._id;
+		await click(builder, "[data-action=goStep][data-step=concept]");
+		await click(builder, "[data-action=chooseArchetype][data-archetype=spymaster]");
+		await waitFor(() => builder.rendered);
+		expect(builder.draft.archetype).toBe("gentlemanSpy");
+		expect(builder.draft.items.find((item) => item.type === "talent")._id).toBe(talent);
+	}, BUILDING);
+
+	it("take an agent's signature mission gear with the picks left (p220–221)", async () => {
+		const before = setting(SETTINGS.startingLevel);
+		await setSetting(SETTINGS.startingLevel, 1);
+		try {
+			const { actor, builder } = await buildFrom("gentlemanSpy");
+			await finish(builder);
+			await waitFor(() => !builder.rendered && actor.system.careerLevel === 1, { message: "the build to be written", timeout: 45_000 });
+			expect(actor.getFlag(SYSTEM_ID, ARCHETYPE_FLAG)).toBe("gentlemanSpy");
+			const taken = await applyMissionKit(actor);
+			expect(taken.length).toBeGreaterThan(0);
+			expect(taken.every((item) => item.system.pick.source === "mission")).toBe(true);
+			expect(actor.system.loadout.picks.over).toBe(false);
+			// Nothing is taken twice.
+			const again = await applyMissionKit(actor);
+			expect(again.some((item) => taken.some((other) => other.name === item.name))).toBe(false);
+		} finally {
+			await setSetting(SETTINGS.startingLevel, before);
+		}
+	}, BUILDING);
+
+	for (const { key } of ARCHETYPES) {
+		it(`build ${key} to Level 10 by its plan and the rules`, async () => {
+			const archetype = archetypeByKey(key);
+			const before = setting(SETTINGS.startingLevel);
+			await setSetting(SETTINGS.startingLevel, 10);
+			try {
+				const { actor, builder } = await buildFrom(key);
+				expect(blocking(builder.status())).toEqual([]);
+				await finish(builder);
+				await waitFor(() => !builder.rendered && actor.system.careerLevel === 1, { message: "Level 1 to be written", timeout: 45_000 });
+
+				// Level 2 opens filled in from the plan; "Apply levels" takes the rest without drawing a window for each.
+				const level = await builderWindow(windowId(actor, "level"));
+				expect(level.draft.level).toBe(2);
+				expect(blocking(level.status())).toEqual([]);
+				expect(await applyLevels(level, 10)).toBe(0);
+				expect(actor.system.careerLevel).toBe(10);
+				expect(foundry.applications.instances.has(windowId(actor, "level"))).toBe(false);
+
+				const classes = actor.system.advancement.map((entry) => actor.items.get(entry.class)?.name);
+				expect(classes).toEqual(archetype.classes);
+				expect(creationWarnings(actor)).toEqual([]);
+				const { feats, proficiencies } = actor.system.allowances;
+				expect(feats.taken).toBe(feats.allowed);
+				expect(proficiencies.taken).toBe(proficiencies.allowed);
+				expect(actor.items.some((item) => item.system.pick?.source === "possession")).toBe(true);
+			} finally {
+				await setSetting(SETTINGS.startingLevel, before);
+			}
+		}, TEN_LEVELS);
+	}
+});

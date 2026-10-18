@@ -1,6 +1,7 @@
 import { ruleButtons } from "../actions/feat-rules.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
+import { missionKitAction } from "../actions/archetypes.js";
 import { isPending } from "../actions/build-review.js";
 import { askText } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
@@ -153,6 +154,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			openCashLedger: AgentSheet.#onOpenCashLedger,
 			respecRanks: AgentSheet.#onRespecRanks,
 			openGearPicks: AgentSheet.#onOpenGearPicks,
+			missionKit: missionKitAction,
 			...actorSheetActions,
 			...combatActions
 		}

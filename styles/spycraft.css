@@ -7631,3 +7631,26 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 .spycraft-ready--dropped {
 	color: var(--spycraft-bad);
 }
+
+/* The builder's archetypes (module/actions/archetypes.js): a card for each ready-made concept on the Concept step. */
+.spycraft-builder .spycraft-builder__archetypes {
+	margin-top: 0.5rem;
+}
+
+.spycraft-builder .spycraft-builder__archetype-icon {
+	width: 40px;
+	flex: none;
+	font-size: 1.6rem;
+	text-align: center;
+}
+
+.spycraft-builder .spycraft-builder__archetype-summary {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 0.9rem;
+}
+
+/* The gear picks panel's Signature kit button, for an agent built from an archetype. */
+.spycraft-gear-picks .spycraft-gear-picks__kit {
+	margin: 0 0 0.4rem;
+}

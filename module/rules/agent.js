@@ -742,7 +742,8 @@ function deriveOnce(input, lapsed) {
 			proficiencies: { allowed: proficiencies, taken: proficienciesTaken },
 			interests: { allowed: interests, taken: input.interestsTaken },
 			// `classes` of the allowed feats come from class abilities; `temporary` ones may be held beyond it for a mission.
-			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary },
+			// `named` are those the origin and class abilities give by name, which the agent must take (p23, p31).
+			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats },
 			subplots: subplotLimit(careerLevel) + campaign.subplots
 		},
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },

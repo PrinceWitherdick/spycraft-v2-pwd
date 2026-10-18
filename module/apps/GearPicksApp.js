@@ -1,3 +1,4 @@
+import { missionKitAction } from "../actions/archetypes.js";
 import { t } from "../i18n.js";
 import { gearPicksContext } from "../sheets/gear-picks-context.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -20,7 +21,8 @@ export class GearPicksApp extends HandlebarsApplicationMixin(DocumentSheetV2) {
 		window: { icon: "fa-solid fa-list-check", resizable: true },
 		sheetConfig: false,
 		ownershipConfig: false,
-		form: { submitOnChange: true }
+		form: { submitOnChange: true },
+		actions: { missionKit: missionKitAction }
 	};
 
 	static PARTS = {

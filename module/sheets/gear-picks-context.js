@@ -1,3 +1,4 @@
+import { archetypeOf } from "../actions/archetypes.js";
 import { t } from "../i18n.js";
 import { UPGRADE_CATEGORIES } from "../rules/gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -17,7 +18,10 @@ export function gearPicksContext(actor) {
 	const loadout = system.loadout;
 	const { picks } = loadout;
 	const charisma = picks.charisma;
+	// An agent built from an archetype can take its signature mission gear with the picks left (module/actions/archetypes.js).
+	const archetype = actor.isOwner ? archetypeOf(actor) : null;
 	return {
+		kit: archetype ? { hint: t("spycraft.archetypes.kitHint", { name: t(`spycraft.archetypes.${archetype.key}.name`) }) } : null,
 		picks,
 		categories: picks.categories.map((entry) => ({
 			...entry,

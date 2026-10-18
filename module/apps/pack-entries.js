@@ -1,3 +1,4 @@
+import { PICKED_TYPES, defaultPickCategory, isPickable } from "../rules/gear.js";
 import { packId } from "../system-id.js";
 
 /**
@@ -26,6 +27,34 @@ export function packEntries(name, fields, types) {
 		})() });
 	}
 	return packCache.get(key).entries;
+}
+
+/**
+ * The compendiums gear picks come from. Upgrades and ammunition cost upgrades,
+ * not picks (p214), so their compendium isn't one.
+ */
+const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
+
+/**
+ * What a gear pick may take: the gear compendiums' items, and with `world`, the world's own the user can see.
+ * @param {object} [options]
+ * @param {boolean} [options.world=false]
+ * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, category: string}[]>}
+ */
+export async function pickCatalog({ world = false } = {}) {
+	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, ["system.caliber", "system.category"], PICKED_TYPES)));
+	const own = world
+		? game.items.filter((item) => PICKED_TYPES.includes(item.type) && item.visible)
+			.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }))
+		: [];
+	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
+		uuid: entry.uuid,
+		name: entry.name,
+		type: entry.type,
+		vehicle: entry.type === "vehicle",
+		caliber: entry.system.caliber,
+		category: defaultPickCategory(entry.type, entry.system.category)
+	}));
 }
 
 /** Called during init: forget a compendium's entries when one of its items changes. */

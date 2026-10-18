@@ -30,3 +30,24 @@
 	<p class="spycraft-hint">{{localize "spycraft.builder.startingLevelHint"}}</p>
 	{{#if startingLevelLine}}<p class="spycraft-hint">{{startingLevelLine}}</p>{{/if}}
 </section>
+{{!-- A quicker start: an archetype fills every step, and each level after it, the way the rules allow (module/actions/archetypes.js). --}}
+<section class="spycraft-panel spycraft-builder__archetypes">
+	<h3 class="spycraft-caption">{{localize "spycraft.archetypes.heading"}}</h3>
+	<p class="spycraft-hint">{{localize "spycraft.archetypes.hint" levels=archetypeLevels}}</p>
+	<ul class="spycraft-builder__cards">
+		{{#each archetypes}}
+		<li class="spycraft-builder__card spycraft-builder__archetype{{#if chosen}} spycraft-builder__card--chosen{{/if}}" data-archetype="{{key}}">
+			<i class="fa-solid {{icon}} spycraft-builder__archetype-icon" inert></i>
+			<div>
+				<strong>{{name}}</strong>
+				<small class="spycraft-muted">{{inspiredBy}}</small>
+				<small>{{path}} · {{origin}}</small>
+			</div>
+			<button type="button" class="spycraft-button" data-action="chooseArchetype" data-archetype="{{key}}">
+				{{#if chosen}}{{localize "spycraft.archetypes.again"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
+			</button>
+			<p class="spycraft-builder__archetype-summary">{{summary}}</p>
+		</li>
+		{{/each}}
+	</ul>
+</section>

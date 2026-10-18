@@ -9554,6 +9554,100 @@
       "wanted": "If the agents are tied to violence against this person, they become wanted (p404).",
       "markedForDeath": "Each name is Marked for Death (p399).",
       "clue": "A clue: the GC decides where it leads."
+    },
+    "archetypes": {
+      "heading": "Start from an archetype",
+      "hint": "Pick a ready-made concept and every step is filled in for you, by the same rules a hand-made agent follows. Change anything you like afterwards. Each Level up to {levels} fills itself in from the archetype's plan too.",
+      "again": "Fill again",
+      "following": "Built from the {name} archetype. Every step can still be changed.",
+      "followingLevel": "This level follows the {name} archetype's plan. Change anything you like before finishing it.",
+      "notesLabel": "What the archetype couldn't do as planned",
+      "replaceConfirm": "Fill this build from the {name} archetype? Its attributes, origin, class, skills, feats, Interests, Subplots, contacts and personal gear replace the ones chosen so far. The name and description stay.",
+      "finishLevels": "Apply levels to {level}",
+      "finishLevelsHint": "Gain this level and each one after it up to Level {level}, as the archetype plans them. Vitality dice are rolled in the chat log. The first level with anything blocking stops so you can fix it.",
+      "autoStopped": "Stopped at Level {level}: {count} thing(s) to fix before it can be gained.",
+      "kit": "Signature kit",
+      "kitHint": "Take the {name} archetype's favorite mission gear with the picks you have left, at the best Caliber the mission allows.",
+      "kitTaken": "Took {count} item(s): {names}.",
+      "kitNone": "Nothing from the signature kit fits the picks you have left.",
+      "notes": {
+        "missing": "{name} isn't in the compendiums or the world, so it was left out.",
+        "classInstead": "This level couldn't go to {planned} yet, so it went to {name}.",
+        "noClass": "No class could take this level. Choose one on the Class step.",
+        "featInstead": "Took {name} in place of a feat whose prerequisites aren't met yet.",
+        "featsOpen": "No feat with its prerequisites met was left to take. Choose one on the Feats step.",
+        "treeOpen": "No feat for \"{feat}\" has its prerequisites met yet, so that choice is left open. Choose one on the Feats step."
+      },
+      "gentlemanSpy": {
+        "name": "Gentleman Spy",
+        "inspiredBy": "In the vein of James Bond (the 007 films, such as Casino Royale)",
+        "summary": "A polished operative who wins on charm, nerve and a well-tailored sidearm. Starts as a Faceman with a Soldier's training, and grows into a Con Artist."
+      },
+      "amnesiacOperative": {
+        "name": "Amnesiac Operative",
+        "inspiredBy": "In the vein of Jason Bourne (The Bourne Identity)",
+        "summary": "A trained killer with no memory of who trained them, who fights with whatever is at hand. A Soldier who becomes a Brawler, with an Amnesia Subplot."
+      },
+      "impossibleOperative": {
+        "name": "Impossible Operative",
+        "inspiredBy": "In the vein of Ethan Hunt (Mission: Impossible)",
+        "summary": "The team's infiltrator, who climbs, leaps and hangs off things nobody else would. An Intruder who becomes a Stuntman."
+      },
+      "deepCoverAgent": {
+        "name": "Deep Cover Agent",
+        "inspiredBy": "In the vein of Sydney Bristow (the TV series Alias)",
+        "summary": "A double agent with a wig for every mission and a second life nobody at home suspects. A Faceman who becomes an Illuminatus."
+      },
+      "retiredHitman": {
+        "name": "Retired Hitman",
+        "inspiredBy": "In the vein of John Wick (John Wick)",
+        "summary": "A legendary killer pulled back out of retirement, two pistols at a time. A Soldier who becomes a Triggerman."
+      },
+      "digitalGhost": {
+        "name": "Digital Ghost",
+        "inspiredBy": "In the vein of Lisbeth Salander (The Girl with the Dragon Tattoo)",
+        "summary": "A loner hacker who lives in other people's computers and settles scores. A Hacker all the way."
+      },
+      "fieldGadgeteer": {
+        "name": "Field Gadgeteer",
+        "inspiredBy": "In the vein of MacGyver (the TV series MacGyver)",
+        "summary": "A resourceful problem-solver who builds a way out of anything from what's lying around. A Scientist who becomes an Inventor."
+      },
+      "wheelmanCourier": {
+        "name": "Wheelman Courier",
+        "inspiredBy": "In the vein of Frank Martin (The Transporter)",
+        "summary": "A professional driver who moves packages, asks nothing and keeps to the rules until someone breaks them. A Wheelman who becomes a Transporter."
+      },
+      "spymaster": {
+        "name": "Spymaster",
+        "inspiredBy": "In the vein of George Smiley (Tinker Tailor Soldier Spy)",
+        "summary": "A quiet, rumpled intelligence officer who reads people like files and never forgets a detail. A Sleuth who becomes a Field Analyst."
+      },
+      "surveillanceExpert": {
+        "name": "Surveillance Expert",
+        "inspiredBy": "In the vein of Harry Caul (The Conversation)",
+        "summary": "A meticulous eavesdropper who can bug a room, trace a call and hear a whisper across a square. A Snoop all the way."
+      },
+      "teamLeader": {
+        "name": "Team Leader",
+        "inspiredBy": "In the vein of Hannibal Smith (the TV series The A-Team)",
+        "summary": "A cigar-chewing planner who loves it when a plan comes together, and keeps the team alive while it does. A Pointman who becomes a Tactician."
+      },
+      "adventurerArchaeologist": {
+        "name": "Adventurer Archaeologist",
+        "inspiredBy": "In the vein of Indiana Jones (Raiders of the Lost Ark)",
+        "summary": "A professor in a battered hat who chases relics across the world and gets out of trouble with a whip and a grin. An Explorer who becomes a Guide."
+      },
+      "jungleCommando": {
+        "name": "Jungle Commando",
+        "inspiredBy": "In the vein of John Rambo (First Blood)",
+        "summary": "A haunted veteran of jungle wars who disappears into the trees and comes out with a bow and a knife. A Scout all the way."
+      },
+      "crusadingAnalyst": {
+        "name": "Crusading Analyst",
+        "inspiredBy": "In the vein of Jack Ryan (The Hunt for Red October)",
+        "summary": "A desk analyst with a conscience who keeps getting pulled into the field, and into the halls of power. An Advocate who becomes a Politico."
+      }
     }
   }
 }
