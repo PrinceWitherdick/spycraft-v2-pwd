@@ -1738,6 +1738,7 @@
         "recoilPercent": "Recoil +{value}% (at least 1)",
         "recoilScale": "Recoil ×{value}",
         "errorChange": "error range +{value}",
+        "airSupply": "{value} minutes of air",
         "addFireModes": "fire modes {value}",
         "extraRail": "+{value} rail location",
         "extraOptics": "+{value} optics location",

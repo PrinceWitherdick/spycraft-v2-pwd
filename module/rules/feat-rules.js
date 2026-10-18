@@ -198,6 +198,8 @@ export const EFFECTS = Object.freeze({
 	evasion: { scope: "actor", merge: "max" },
 	// Crash damage cut by 1 a die on a failed Reflex save, to no less than 1 a die (Bail Out!, p193; module/rules/vehicles.js).
 	bailOut: { scope: "actor", merge: "any" },
+	// Minutes of air an item holds: a sealed suit's or a SCUBA tank's (module/rules/sealed.js, p286–287).
+	airSupply: { scope: "item", merge: "max" },
 	// The roll is an automatic natural 20 (One in a Million, 10-Second Solution, p43, p51).
 	autoNatural20: { scope: "check", merge: "any" },
 	attackNatural20: { scope: "attack", merge: "any" },

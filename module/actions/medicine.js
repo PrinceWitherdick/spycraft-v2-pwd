@@ -1,7 +1,8 @@
 import { cardState } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { TIME_UNITS, isDisease } from "../rules/contagions.js";
+import { isDisease } from "../rules/contagions.js";
+import { TIME_UNITS } from "../rules/time.js";
 import { TABLE_OF_OUCH } from "../rules/damage.js";
 import {
 	COMBAT_ERROR,

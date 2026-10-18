@@ -529,7 +529,8 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	const GEAR_PACKS = ["weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"];
 	const withRules = GEAR_PACKS.flatMap((pack) => items(pack)).filter((doc) => doc.system.rules?.length);
 	const checkKeys = new Set(CHECKS.map((check) => `${check.skill}.${check.key}`));
-	const itemScoped = new Set(Object.entries(EFFECTS).filter(([, effect]) => effect.scope === "item").map(([key]) => key));
+	// What changes a weapon. An item's air supply is its own number, held by suits and tanks (module/rules/sealed.js).
+	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && key !== "airSupply").map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);
 

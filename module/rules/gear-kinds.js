@@ -1,0 +1,48 @@
+/**
+ * What a gear pick works as, for the rules that single some out: computers,
+ * software and jammers (p278–279), and the resource picks (p283–284, p288,
+ * p290). The owner may say so on the item (`system.gearKind`); left blank, it's
+ * read from the name as the packs print it, so items made before the field
+ * existed keep working. Pure functions with no Foundry dependency. Page numbers
+ * are PDF page indexes (printed page + 2).
+ */
+
+import { PROGRAM_KINDS, isComputer, isJammer, isSoftware, programKind } from "./electronics.js";
+import { RESOURCE_KINDS, resourceKind } from "./resources.js";
+
+/** The kinds a gear pick may be set to. Software that fights over a computer is a program kind of its own (p279). */
+export const GEAR_KINDS = Object.freeze(["computer", "software", ...PROGRAM_KINDS, "jammer", ...RESOURCE_KINDS]);
+
+/** The stored choices: blank reads the name, and "none" says it's none of them whatever its name. */
+export const GEAR_KIND_CHOICES = Object.freeze(["", "none", ...GEAR_KINDS]);
+
+/**
+ * What a pick's name says it is (Table 4.9, p278–279, p283–290).
+ * @param {string} name
+ * @returns {string|null} One of GEAR_KINDS.
+ */
+export function kindFromName(name) {
+	if (isComputer(name)) return "computer";
+	if (isSoftware(name)) return programKind(name) ?? "software";
+	if (isJammer(name)) return "jammer";
+	return resourceKind(name);
+}
+
+/**
+ * What a gear pick works as: the kind entered, or else what its name says.
+ * @param {string} stored The item's `gearKind`: "" reads the name.
+ * @param {string} name
+ * @returns {{itemKind: string, computer: boolean, software: boolean, programKind: string|null, jammer: boolean,
+ *   resourceKind: string|null}} `itemKind` is "" for none.
+ */
+export function gearKindOf(stored, name) {
+	const kind = stored === "none" ? null : (GEAR_KINDS.includes(stored) ? stored : kindFromName(name));
+	return {
+		itemKind: kind ?? "",
+		computer: kind === "computer",
+		software: kind === "software" || PROGRAM_KINDS.includes(kind),
+		programKind: PROGRAM_KINDS.includes(kind) ? kind : null,
+		jammer: kind === "jammer",
+		resourceKind: RESOURCE_KINDS.includes(kind) ? kind : null
+	};
+}

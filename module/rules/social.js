@@ -8,7 +8,7 @@
  */
 
 import { succeeded } from "./check-card.js";
-import { TIME_UNITS } from "./contagions.js";
+import { TIME_UNITS } from "./time.js";
 import { DISPOSITION_ORDER, dispositionOrNeutral } from "./disposition.js";
 import { tierStress } from "./medicine.js";
 

@@ -55,12 +55,18 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "airSupply",
+				"kind": "effect",
+				"key": "airSupply",
+				"value": 90
+			},
+			{
 				"id": "air",
 				"kind": "note",
 				"text": "90 minutes of air underwater; includes a swim mask and fins."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

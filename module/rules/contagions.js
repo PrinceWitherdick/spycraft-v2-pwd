@@ -8,6 +8,8 @@
  * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { TIME_UNITS } from "./time.js";
+
 /**
  * Table 4.70, row by row: complexity, then each phase's onset, Fortitude DC
  * and effect as the table prints them. `contagious` marks the diseases that
@@ -96,11 +98,6 @@ const ROWS = {
 		weakeningPoison: ["65/+8", ["1d4 rounds", 20, "1d3 Str"], ["1d4 rounds", 22, "1d6 Str"]]
 	}
 };
-
-/** Seconds in each unit an onset or effect is timed in; a round is 6 seconds. */
-export const TIME_UNITS = Object.freeze({
-	round: 6, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2592000, year: 31536000
-});
 
 /** Words the table uses for conditions, and the status each is. */
 const CONDITION_WORDS = Object.freeze({

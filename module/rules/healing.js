@@ -11,7 +11,7 @@
  */
 
 import { SHAKEN } from "./conditions.js";
-import { TIME_UNITS } from "./contagions.js";
+import { TIME_UNITS } from "./time.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, thresholdsExceeded } from "./damage.js";
 import { INTEREST_STRESS_RATE } from "./interests.js";
 import { wholeNumber } from "./modifiers.js";

@@ -31,6 +31,12 @@
 		"worn": false,
 		"rules": [
 			{
+				"id": "airSupply",
+				"kind": "effect",
+				"key": "airSupply",
+				"value": 120
+			},
+			{
 				"id": "primaryPhase",
 				"kind": "modifier",
 				"roll": "save",
@@ -52,7 +58,7 @@
 				"text": "Sealed: while it's intact you're immune to the damage types its resistances mark \"all\". Losing vitality or wounds to a physical attack breaches it: it loses 1d8 minutes of air each round, and until re-sealed its DR counts for nothing against bang, contagion, electric or vacuum damage, and for half (round down) against anything else. Re-sealing: a full action and a Resolve (Wis) check against the damage dealt (Concentration, Flat-Footed, Gear Only, Grasp, Hands-On)."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a69f63472a080b1e",
