@@ -128,6 +128,16 @@ describe("deriveAgent: a Level 3 Operator", () => {
 		expect(focused.untrained).toBe(false);
 	});
 
+	it("lends Skill training's ranks for the mission, none past 4 (p284)", () => {
+		const trained = agent({ training: { allocation: { bluff: 3, drive: 1 }, power: 4, count: 1 } });
+		// Bluff holds 2 already, so only 2 of the 3 fit under 4.
+		expect(trained.skills.bluff).toMatchObject({ ranks: 4, trained: 2 });
+		expect(trained.skills.drive.trained).toBe(1);
+		expect(trained.warnings.map((warning) => warning.key)).toContain("spycraft.training.pastCap");
+		const two = agent({ training: { allocation: { drive: 1 }, power: 4, count: 2 } });
+		expect(two.warnings.map((warning) => warning.key)).toContain("spycraft.training.oneAtATime");
+	});
+
 	it("counts focuses against what each skill earns, then the shared pool (p100)", () => {
 		expect(result.skills.cultures).toMatchObject({ focusesEarned: 2, focusesUsed: 2 });
 		expect(result.skills.drive).toMatchObject({ focusesEarned: 1, focusesUsed: 2 });

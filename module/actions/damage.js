@@ -184,14 +184,15 @@ export function onDamaged(listener) {
 
 /**
  * What hears about every hit that lands on a character, with its damage types and amounts, such as the blasting caps
- * and susceptible explosives they carry (module/actions/explosives.js).
- * @type {Set<(actor: Actor, hit: Hit) => Promise<unknown>>}
+ * and susceptible explosives they carry (module/actions/explosives.js), and the vitality and wounds it cost them, such as
+ * a sealed suit it breaches (module/actions/sealed.js).
+ * @type {Set<(actor: Actor, hit: Hit, lost: {vitality: number, wounds: number}) => Promise<unknown>>}
  */
 const HIT_LISTENERS = new Set();
 
 /**
  * Hear about the hits that land on characters.
- * @param {(actor: Actor, hit: Hit) => Promise<unknown>} listener
+ * @param {(actor: Actor, hit: Hit, lost: {vitality: number, wounds: number}) => Promise<unknown>} listener
  */
 export function onHitLanded(listener) {
 	HIT_LISTENERS.add(listener);
@@ -235,7 +236,7 @@ export async function applyDamage(actor, hit) {
 	// The damage is dealt already: one listener failing mustn't stop the rest, nor its caller.
 	for (const listener of HIT_LISTENERS) {
 		try {
-			await listener(actor, landed);
+			await listener(actor, landed, lost);
 		} catch (error) {
 			console.error(error);
 		}
@@ -357,7 +358,8 @@ const SAVE_CONSEQUENCES = new Map();
 /**
  * Add a consequence the save card's "Apply" button carries out.
  * @param {string} type
- * @param {(actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[]}) => Promise<void>} handler
+ * @param {(actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[], rolls: Roll[]}) => Promise<void>} handler
+ *   Rolls it makes go in `rolls`, for the report.
  */
 export function registerSaveConsequence(type, handler) {
 	SAVE_CONSEQUENCES.set(type, handler);
@@ -377,6 +379,7 @@ async function resolveSave(message, state) {
 	const consequence = state.save.consequence;
 	const margin = Math.max(1, (state.dc ?? 0) - outcome.result);
 	const lines = [];
+	const rolls = [];
 	switch (consequence.type) {
 		case "presence":
 			await resolvePresence(message, actor, consequence, outcome.success === true, lines);
@@ -433,10 +436,10 @@ async function resolveSave(message, state) {
 		}
 		default:
 			// Consequences other modules add, such as area effects' (module/actions/area.js, hazards.js).
-			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { margin, message, lines });
+			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { margin, message, lines, rolls });
 	}
 	await commitCheckChange(message, { type: "resolve" });
-	await postReport(actor, { title: actor.name, lines });
+	await postReport(actor, { title: actor.name, lines, rolls });
 }
 
 /** Called during init. */

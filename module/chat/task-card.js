@@ -162,15 +162,19 @@ const challengeDc = (state, progress) => (state.dc == null ? null : state.dc + (
  *   one already made for half the Challenges (Undesired Attention, p406).
  * @param {{key: string, dice: number}|null} [input.event] The GC event it comes from (module/actions/events.js), whose
  *   fallout comes if it fails.
+ * @param {string|null} [input.kind] Another kind of task registered with registerTaskKind, such as networking
+ *   computers (module/actions/electronics.js), with what it keeps in `data`.
+ * @param {object|null} [input.data] The kind's own state, kept on the card under the kind's name.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function postTaskCard({
 	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null, dcStep = 0, team = false,
-	anyCheck = false, event = null
+	anyCheck = false, event = null, kind: named = null, data = null
 }) {
-	const kind = bomb ? "bomb" : event ? "event" : null;
+	const kind = named ?? (bomb ? "bomb" : event ? "event" : null);
 	const state = {
 		...(kind ? { kind } : {}),
+		...(named && data ? { [named]: data } : {}),
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,

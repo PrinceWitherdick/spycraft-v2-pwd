@@ -877,7 +877,7 @@ describe("queries", () => {
 			mode: "", reason: "Keep your nerve",
 			participants: [{ actor: agent.uuid, name: agent.name }, { actor: gcAgent.uuid, name: gcAgent.name }]
 		});
-		await waitFor(async () => (await playerLog()).dialogs.length > 0, { message: "the pop-up on the player's page" });
+		await waitFor(async () => (await playerLog()).dialogs[0]?.answered, { message: "the pop-up on the player's page" });
 		expect((await playerLog()).dialogs[0].answered, "the player chose Later").toBe("no");
 		expect(messagesSince(before).some((message) => cardState(message)?.rollRequest), "no roll yet").toBe(false);
 		expect(await playerHas(card(request, `[data-request-action=roll][data-actor="${gcAgent.uuid}"]`)), "a button for the GC's agent").toBe(false);

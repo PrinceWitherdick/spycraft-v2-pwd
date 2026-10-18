@@ -34,9 +34,27 @@ import { strategiesFor } from "../rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../rules/conflicts.js";
 import { qualityTags } from "./quality-tags.js";
 import { listFormData } from "./actor-sheets.js";
+import { gearPlayContext, runGearPlay } from "./gear-play.js";
+import { GEAR_KIND_CHOICES, kindFromName } from "../rules/gear-kinds.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
+
+/** Each gear kind's label (module/rules/gear-kinds.js); "none" is none of them. */
+const GEAR_KIND_LABELS = {
+	none: "spycraft.gearKinds.none",
+	computer: "spycraft.gearKinds.computer",
+	software: "spycraft.gearKinds.software",
+	virus: "spycraft.gearKinds.virus",
+	antiVirus: "spycraft.gearKinds.antiVirus",
+	jammer: "spycraft.gearKinds.jammer",
+	skillTraining: "spycraft.gearKinds.skillTraining",
+	featTraining: "spycraft.gearKinds.featTraining",
+	bagOfGuns: "spycraft.gearKinds.bagOfGuns",
+	strike: "spycraft.gearKinds.strike",
+	pardon: "spycraft.gearKinds.pardon",
+	immunity: "spycraft.gearKinds.immunity"
+};
 
 /** What the add buttons put in each editable list. */
 const NEW_ENTRIES = {
@@ -58,7 +76,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		form: { submitOnChange: true },
 		actions: {
 			addEntry: SpycraftItemSheet.#onAddEntry,
-			removeEntry: SpycraftItemSheet.#onRemoveEntry
+			removeEntry: SpycraftItemSheet.#onRemoveEntry,
+			gearPlay: SpycraftItemSheet.#onGearPlay
 		}
 	};
 
@@ -128,6 +147,20 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		return context;
 	}
 
+	/**
+	 * A gear item's play button: switch it on, spend a use, run software, re-seal a suit and so on (gear-play.js).
+	 * An action that changes the item redraws the sheet as the change comes back; one that changes only something else
+	 * (another item, a chat card) is redrawn here.
+	 * @this {SpycraftItemSheet}
+	 * @param {PointerEvent} _event
+	 * @param {HTMLElement} target
+	 */
+	static async #onGearPlay(_event, target) {
+		const before = this.item._stats?.modifiedTime;
+		await runGearPlay(this.item, target.dataset.play, target.dataset.value ?? "");
+		if (this.item._stats?.modifiedTime === before) this.render();
+	}
+
 	/** A Strategy's card, read from the rules row it names, and the choices that link it to one. */
 	#strategyContext() {
 		const system = this.item.system;
@@ -155,7 +188,10 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			name: `system.${key}`, label: `spycraft.gearColumns.${label}`, value: system[key], number, options: options(values, optionLabel)
 		});
 		const selects = [select("caliber", "caliber", [0, ...CALIBERS], (caliber) => (caliber ? caliberNumeral(caliber) : "—"), true)];
-		if (item.type === "gear") selects.push(select("category", "category", CATEGORY_LETTERS, categoryLabel));
+		if (item.type === "gear") {
+			selects.push(select("category", "category", CATEGORY_LETTERS, categoryLabel));
+			selects.push(this.#gearKindSelect());
+		}
 		if (item.type === "weapon") selects.push(select("category", "weaponCategory", Object.keys(WEAPON_CATEGORIES), (key) => t(`spycraft.weaponCategories.${key}`)));
 		if (item.type === "armor") {
 			selects.push(select("slot", "slot", ARMOR_SLOTS, (slot) => t(`spycraft.armorSlots.${slot}`)));
@@ -215,7 +251,27 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				...categoryOptions()
 			],
 			links: actor ? (GEAR_LINKS[item.type] ?? []).map((link) => this.#linkContext(link)) : [],
-			ownedSelects: actor ? this.#ownedSelects() : []
+			ownedSelects: actor ? this.#ownedSelects() : [],
+			// Batteries, software, sealed suits, sabotage and resource picks in play (module/sheets/gear-play.js).
+			play: gearPlayContext(item),
+			// A computer's Power Rating lost to viruses (p279).
+			computer: Boolean(system.computer)
+		};
+	}
+
+	/**
+	 * What a gear pick works as (module/rules/gear-kinds.js): blank reads it from the name, which its option shows.
+	 * @returns {object} A select for the Statistics grid.
+	 */
+	#gearKindSelect() {
+		const system = this.item.system;
+		const named = kindFromName(this.item.name);
+		const label = (kind) => t(GEAR_KIND_LABELS[kind]);
+		return {
+			name: "system.gearKind", label: "spycraft.gear.gearKind", hint: "spycraft.gear.gearKindHint", value: system.gearKind,
+			options: GEAR_KIND_CHOICES.map((kind) => ({
+				value: kind, label: kind ? label(kind) : t("spycraft.gear.gearKindFromName", { kind: label(named ?? "none") })
+			}))
 		};
 	}
 

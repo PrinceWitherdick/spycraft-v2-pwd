@@ -22,6 +22,35 @@ import { treatmentRate } from "./medicine.js";
 const UNITS = Object.freeze(["minute", "hour", "day"]);
 
 /**
+ * @typedef {object} RestDone A rest as it ends, for the parts that look after more than healing.
+ * @property {number} seconds
+ * @property {boolean} slept   An hour or more of it was sleep.
+ * @property {Record<string, boolean>} choices The parts' boxes in the Rest dialog, by name.
+ * @property {number} endsAt  The world time the rest ends.
+ */
+
+/**
+ * @typedef {object} RestPart Something resting looks after besides healing, such as sleep, food and water
+ *   (module/actions/needs.js).
+ * @property {(actor: Actor) => {boxes?: {name: string, label: string, hint?: string}[], hint?: string}|null} dialog
+ *   The boxes and the hint line it adds to the Rest dialog, or null for none.
+ * @property {(actor: Actor, rest: RestDone) => {update?: object, after?: () => Promise<string[]>}|null} rested
+ *   What the rest does: changes written with the healing, in the same update, then anything after, which gives
+ *   lines for the card.
+ */
+
+/** @type {RestPart[]} */
+const REST_PARTS = [];
+
+/**
+ * Add something resting looks after.
+ * @param {RestPart} part
+ */
+export function registerRestPart(part) {
+	REST_PARTS.push(part);
+}
+
+/**
  * Whether the character has the fast healing quality (p449).
  * @param {Actor} actor
  * @returns {boolean}
@@ -42,22 +71,30 @@ export async function rest(actor) {
 	if (inCombat(actor)) return warn("spycraft.rest.inCombat", { name: actor.name });
 	// A Treatment check today sets the day's healing rate itself (p145).
 	const rate = treatmentRate(actor);
+	const parts = REST_PARTS.map((part) => part.dialog(actor)).filter(Boolean);
+	const boxes = parts.flatMap((part) => part.boxes ?? []);
 	const form = await formDialog("rest", {
 		unitOptions: UNITS.map((value) => ({ value, label: t(`spycraft.rest.units.${value}`) })),
 		agent: actor.type === "agent",
 		treatedToday: rate === null ? "" : t(rate ? "spycraft.rest.treatedToday" : "spycraft.rest.untreatableToday", { rate }),
 		unslept: unsleptSubdual(actor),
 		fastHealing: hasFastHealing(actor),
+		boxes,
+		hints: parts.map((part) => part.hint).filter(Boolean),
 		gm: game.user.isGM
 	}, t("spycraft.rest.title", { name: actor.name }), { label: t("spycraft.rest.ok"), icon: "fa-solid fa-bed", okIcon: "fa-solid fa-bed", width: 420 });
 	if (!form) return null;
 	const unit = UNITS.includes(form.unit) ? form.unit : "hour";
 	const seconds = Math.max(0, num(form.amount)) * HEALING_SECONDS[unit];
 	if (!seconds) return null;
+	const advance = Boolean(form.advance && game.user.isGM);
 	const message = await passTimeFor(actor, {
-		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest), slept: Boolean(form.slept)
+		seconds, resting: Boolean(form.resting), treated: Boolean(form.treated), interest: Boolean(form.interest), slept: Boolean(form.slept),
+		choices: Object.fromEntries(boxes.map((box) => [box.name, Boolean(form[box.name])])),
+		// A rest the clock moves on for ends when the clock does.
+		endsAt: game.time.worldTime + (advance ? seconds : 0)
 	});
-	if (form.advance && game.user.isGM) await game.time.advance(seconds);
+	if (advance) await game.time.advance(seconds);
 	return message;
 }
 
@@ -70,9 +107,11 @@ export async function rest(actor) {
  * @param {boolean} [input.treated] A successful Medicine/Treatment check today (p143).
  * @param {boolean} [input.interest] Indulging an Interest for an hour or more (p55).
  * @param {boolean} [input.slept] An hour or more of the time was sleep, which heals the subdual pushing the body cost (p116–119).
+ * @param {Record<string, boolean>} [input.choices] The rest parts' boxes, by name (registerRestPart).
+ * @param {number} [input.endsAt] The world time the rest ends; now by default.
  * @returns {Promise<ChatMessage>}
  */
-export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false, slept = false }) {
+export async function passTimeFor(actor, { seconds, resting, treated = false, interest = false, slept = false, choices = {}, endsAt = game.time.worldTime }) {
 	const system = actor.system;
 	const unslept = unsleptSubdual(actor);
 	const result = passTime({
@@ -89,7 +128,9 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 		con: system.subdualThreshold ?? system.attributes.con.value,
 		held: stressConditionRow(actor.statuses)
 	});
+	const plans = REST_PARTS.map((part) => part.rested(actor, { seconds, slept, choices, endsAt })).filter(Boolean);
 	await actor.update({
+		...Object.assign({}, ...plans.map((plan) => plan.update ?? {})),
 		...system.healthUpdate("vitality", result.vitality),
 		...system.healthUpdate("wounds", result.wounds),
 		"system.stress": result.stress,
@@ -110,6 +151,7 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 			.map((key) => t(`spycraft.rest.healed.${key}`, { amount: healed[key] }))),
 		...(drop.length ? [t("spycraft.rest.calmer", { conditions: [...drop].map((id) => t(`spycraft.conditions.${id}`)).join(", ") })] : [])
 	];
+	for (const plan of plans) if (plan.after) lines.push(...await plan.after());
 	if (lines.length === 1) lines.push(t("spycraft.rest.nothing"));
 	return postCard(actor, await renderCard("round-summary", { title: t("spycraft.rest.cardTitle", { name: actor.name }), lines }));
 }

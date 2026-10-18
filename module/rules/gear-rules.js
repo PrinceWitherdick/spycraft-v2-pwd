@@ -57,8 +57,9 @@ const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.st
  * @property {boolean} [carried=true]
  * @property {boolean} [worn=false]
  * @property {string} [slot]       An upgrade worn on its own (a helmet) has one.
- * @property {string} [installedIn] The owned item an upgrade or vehicle weapon is installed in.
+ * @property {string} [installedIn] The owned item an upgrade or vehicle weapon is installed in, or the computer a program runs on.
  * @property {string} [condition="intact"]
+ * @property {boolean} [idle=false] Its battery has run dry, or it's software that isn't running.
  * @property {number} [caliber=0]
  * @property {string} [category]   A weapon's category (WEAPON_CATEGORIES).
  * @property {string} [proficiency] A weapon's proficiency.
@@ -75,21 +76,22 @@ export function gearEntryOf(item) {
 	const system = item.system ?? {};
 	return {
 		id: item.id, type: item.type, name: item.name, rules: system.rules ?? [], carried: system.carried, worn: system.worn, slot: system.slot ?? "",
-		installedIn: system.installedIn ?? "", condition: system.condition ?? "intact", caliber: system.caliber ?? 0,
+		installedIn: system.installedIn || system.runsOn || "", condition: system.condition ?? "intact", idle: Boolean(system.idle), caliber: system.caliber ?? 0,
 		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready
 	};
 }
 
 /**
  * Whether an owned item is in use: carried (or, for armor and worn protective
- * gear, worn), or installed in an item in use, and neither broken nor destroyed.
+ * gear, worn), or installed in an item in use, and neither broken nor destroyed,
+ * nor idle: a battery run dry (p225), or software not running (p278).
  * @param {GearEntry} entry
  * @param {Map<string, GearEntry>} byId
  * @param {Set<string>} [seen] Hosts already followed, so a loop of installations ends.
  * @returns {boolean}
  */
 export function gearInUse(entry, byId, seen = new Set()) {
-	if (!entry || (entry.condition && entry.condition !== "intact")) return false;
+	if (!entry || (entry.condition && entry.condition !== "intact") || entry.idle) return false;
 	if (entry.installedIn) {
 		if (seen.has(entry.id)) return false;
 		seen.add(entry.id);

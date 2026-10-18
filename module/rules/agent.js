@@ -54,6 +54,7 @@ import {
 import { deriveLoadout } from "./gear.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
+import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
 import {
 	APPEARANCE_SKILLS,
@@ -449,6 +450,13 @@ function deriveOnce(input, lapsed) {
 		return [key, bought ?? (ranks ? [ranks] : [])];
 	}));
 	const held = ranksHeld(boughtRanks, careerLevel);
+	// Skill training lends ranks for the mission, none past 4, one resource at a time (p284). They count toward the
+	// skills' bonuses and caps, not toward what the agent has bought or the prerequisites ranks meet.
+	const training = input.training
+		? trainingRanks({ allocation: input.training.allocation, power: input.training.power, held })
+		: { ranks: {}, warnings: [] };
+	for (const key of training.warnings) warnings.push(warning(`spycraft.training.${key}`));
+	if ((input.training?.count ?? 0) > 1) warnings.push(warning("spycraft.training.oneAtATime"));
 	const spending = spendSkillPoints({
 		levels: levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus })),
 		bought: boughtRanks
@@ -459,7 +467,8 @@ function deriveOnce(input, lapsed) {
 	let focusOverflow = 0;
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const { misc = 0, focuses = [], fortes = [] } = input.skills[key] ?? {};
-		const ranks = held[key];
+		const trained = training.ranks[key] ?? 0;
+		const ranks = held[key] + trained;
 		const isClass = currentClassSkills.has(key);
 		const cost = rankCost(isClass);
 		const skillInsight = insight(key);
@@ -476,6 +485,8 @@ function deriveOnce(input, lapsed) {
 		const skillMax = maxRanks + (grants.maxRank[key] ?? 0);
 		const skill = {
 			ranks,
+			// Of them, the ranks Skill training lends for the mission (p284).
+			trained,
 			maxRanks: skillMax,
 			classSkill: isClass,
 			cost,

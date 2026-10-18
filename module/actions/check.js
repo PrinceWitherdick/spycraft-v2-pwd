@@ -48,28 +48,126 @@ const NO_FOCUS = "";
 /**
  * @typedef {object} CheckSituation
  * @property {number|null} [dc]   The DC the patient, restraint or load sets, used when none was typed.
+ * @property {(typed: number|null) => number|null} [adjustDc] Works out the DC from the one typed (or the GC's), such
+ *   as a Chapter 2 table's base DC or its modifiers to the DC typed. It comes before any situation's `dc`.
  * @property {number} [error]     Error range the situation adds (combat, Table 2.34, a restraint).
  * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27).
+ * @property {number} [cap]       What it does to the result cap, such as Table 2.25's to a Hide check (p163).
  * @property {string} [reason]    A line for the card saying where the DC came from.
  * @property {object} [state]     More for the card's state, such as its `apply` part.
  * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
  */
 
 /**
+ * @typedef {object} SituationContext What a situation is given besides the roller.
+ * @property {Actor|null} aimedAt   The character targeted, if any.
+ * @property {Actor} patient        Whoever is targeted, or the roller.
+ * @property {number|null} typedDc  The DC typed in the dialog, or the GC's.
+ * @property {object|null} insteadOf The Bribe-tagged check a Bribe check is made in place of (p103).
+ * @property {object|null} complexTask
+ * @property {string} attribute
+ * @property {string} skill
+ * @property {string} check
+ * @property {object} form          The roll dialog's values.
+ * @property {RollRequest|null} request
+ * @property {{fails: boolean, name: string, gear: number}} gear What the check's gear choice came to (p103).
+ */
+
+/**
  * What sets some checks' DC and error range from the situation, by "skill.check": the patient of a Medicine check,
- * the restraint an Escape is against, the load on a Forced March (module/actions/check-results.js). Each is given the
- * roller and {aimedAt, patient, typedDc}, and returns a CheckSituation, null for nothing, or false to call the roll off.
- * @type {Map<string, (actor: Actor, context: object) => Promise<CheckSituation|null|false>>}
+ * the restraint an Escape is against, the load on a Forced March (module/actions/check-results.js), the rows picked
+ * from a Chapter 2 table (module/actions/dc-tables.js). A check may have several; each is given the roller and a
+ * SituationContext, and returns a CheckSituation, null for nothing, or false to call the roll off (after saying why).
+ * @type {Map<string, {situation: (actor: Actor, context: SituationContext) => Promise<CheckSituation|null|false>,
+ *   everyRoll: boolean, order: number}[]>}
  */
 const SITUATIONS = new Map();
 
 /**
- * Add what sets a check's DC from the situation.
+ * Add something that sets a check's DC, modifiers or card from the situation.
  * @param {string} key "skill.check".
- * @param {(actor: Actor, context: object) => Promise<CheckSituation|null|false>} situation
+ * @param {(actor: Actor, context: SituationContext) => Promise<CheckSituation|null|false>} situation
+ * @param {object} [options]
+ * @param {boolean} [options.everyRoll=false] It counts for a group check helper's and a Dramatic Conflict's rolls
+ *   too, which otherwise keep their own situation.
+ * @param {number} [options.order=0] Lower runs first, and its DC comes first; one that calls the roll off stops those after.
  */
-export function registerCheckSituation(key, situation) {
-	SITUATIONS.set(key, situation);
+export function registerCheckSituation(key, situation, { everyRoll = false, order = 0 } = {}) {
+	const entries = [...(SITUATIONS.get(key) ?? []), { situation, everyRoll, order }];
+	SITUATIONS.set(key, entries.sort((a, b) => a.order - b.order));
+}
+
+/**
+ * Put a check's situations together: the first DC set, each DC adjustment in turn, the modifiers, error ranges
+ * and caps added up, the reasons joined, and the card's state merged.
+ * @param {CheckSituation[]} parts In order.
+ * @returns {Required<Omit<CheckSituation, "dc">> & {dc: number|null}}
+ */
+function mergeSituations(parts) {
+	const sum = (name) => parts.reduce((total, part) => total + (part[name] ?? 0), 0);
+	return {
+		dc: parts.find((part) => part.dc !== undefined && part.dc !== null)?.dc ?? null,
+		adjustDc: (typed) => parts.reduce((dc, part) => (part.adjustDc ? part.adjustDc(dc) : dc), typed),
+		modifier: sum("modifier"),
+		error: sum("error"),
+		cap: sum("cap"),
+		reason: parts.map((part) => part.reason).filter(Boolean).join(" · "),
+		state: Object.assign({}, ...parts.map((part) => part.state ?? {})),
+		retryHandled: parts.some((part) => part.retryHandled)
+	};
+}
+
+/**
+ * Run a check's situations in order.
+ * @param {Actor} actor
+ * @param {string} key "skill.check".
+ * @param {SituationContext} context
+ * @param {boolean} own Whether the roll takes the situation at all: a group check helper's and a Dramatic Conflict's
+ *   rolls take only those that count on every roll.
+ * @returns {Promise<ReturnType<typeof mergeSituations>|null|false>} False when one calls the roll off.
+ */
+async function checkSituation(actor, key, context, own) {
+	const parts = [];
+	for (const { situation, everyRoll } of SITUATIONS.get(key) ?? []) {
+		if (!own && !everyRoll) continue;
+		const part = await situation(actor, context);
+		if (part === false) return false;
+		if (part) parts.push(part);
+	}
+	return parts.length ? mergeSituations(parts) : null;
+}
+
+/**
+ * @typedef {object} CheckDialogHelpers What a roll dialog part is handed as the dialog renders.
+ * @property {Actor} actor
+ * @property {string} skill
+ * @property {(name: string) => HTMLElement|null} field The dialog's field by name.
+ * @property {() => {check: string|null, attribute: string|null}} chosen The check and attribute chosen.
+ * @property {(extra?: number) => number|null} bonus The roller's bonus with the chosen check, plus `extra`; null with none.
+ * @property {() => void} refresh Update the dialog's odds and every part, as after a change made from code.
+ */
+
+/**
+ * @typedef {object} CheckDialogPart Something more in the skill check dialog, such as a Chapter 2 table's button.
+ * @property {(input: {actor: Actor, skill: string, checks: object[], request: RollRequest|null}) => boolean} applies
+ *   Whether the dialog shows it, given the checks it offers.
+ * @property {string} [template] A template under templates/, rendered beside the DC field.
+ * @property {() => object} [context] The template's data.
+ * @property {string} [hint] The class of a hint line of its own under the DC.
+ * @property {(root: HTMLElement, helpers: CheckDialogHelpers) => {refresh?: () => void, modifier?: () => number}|void}
+ *   [render] Wire it up each time the dialog renders. It may return what to do as the dialog changes, and the check
+ *   modifier it brings, for Table 7.1's odds.
+ */
+
+/** @type {CheckDialogPart[]} */
+const DIALOG_PARTS = [];
+
+/**
+ * Add a part to the skill check dialog.
+ * @param {CheckDialogPart} part
+ */
+export function registerCheckDialogPart(part) {
+	DIALOG_PARTS.push(part);
 }
 
 /**
@@ -295,23 +393,44 @@ export async function chooseOption({ title, label = title, options, hint = "", o
 }
 
 /**
+ * Ask which of some items to use, or take the only one. Another character's items are named with their owner.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} input.label  The drop-down's.
+ * @param {Item[]} input.items
+ * @param {Actor} input.actor   Whose own items are named plainly.
+ * @returns {Promise<Item|null>} Null if closed.
+ */
+export async function chooseItem({ title, label, items, actor }) {
+	if (items.length === 1) return items[0];
+	const name = (item) => (item.parent === actor ? item.name : t("spycraft.repair.theirs", { item: item.name, name: item.parent.name }));
+	const uuid = await chooseOption({ title, label, options: items.map((item) => ({ value: item.uuid, label: name(item) })) });
+	return uuid ? items.find((item) => item.uuid === uuid) ?? null : null;
+}
+
+/**
  * Ask for several choices and numbers in one dialog.
  * @param {object} input
  * @param {string} input.title
  * @param {string} [input.icon]
  * @param {string} [input.hint]
  * @param {{name: string, label: string, options?: {value: string|number, label: string}[], value?: string|number,
- *   min?: number}[]} input.fields A field with `options` is a drop-down, one without a number.
+ *   min?: number, text?: boolean}[]} input.fields A field with `options` is a drop-down, one marked `text` a line of text,
+ *   any other a number.
  * @param {string} [input.ok] The OK button's label.
  * @returns {Promise<Record<string, string>|null>} The values by name, or null if closed.
  */
 export async function askFields({ title, icon, hint = "", fields, ok }) {
 	const escape = foundry.utils.escapeHTML;
-	const input = (field) => (field.options
-		? `<select name="${escape(field.name)}">${field.options.map((option) => `<option value="${escape(String(option.value))}"`
-			+ `${String(option.value) === String(field.value ?? "") ? " selected" : ""}>${escape(option.label)}</option>`).join("")}</select>`
-		: `<input type="number" name="${escape(field.name)}" value="${escape(String(field.value ?? ""))}" step="1"`
-			+ `${Number.isFinite(field.min) ? ` min="${field.min}"` : ""}>`);
+	const input = (field) => {
+		if (field.options) {
+			return `<select name="${escape(field.name)}">${field.options.map((option) => `<option value="${escape(String(option.value))}"`
+				+ `${String(option.value) === String(field.value ?? "") ? " selected" : ""}>${escape(option.label)}</option>`).join("")}</select>`;
+		}
+		if (field.text) return `<input type="text" name="${escape(field.name)}" value="${escape(String(field.value ?? ""))}" autocomplete="off">`;
+		return `<input type="number" name="${escape(field.name)}" value="${escape(String(field.value ?? ""))}" step="1"`
+			+ `${Number.isFinite(field.min) ? ` min="${field.min}"` : ""}>`;
+	};
 	const rows = fields.map((field) => `<div class="form-group"><label>${escape(field.label)}</label><div class="form-fields">${input(field)}</div></div>`);
 	const form = await foundry.applications.api.DialogV2.input({
 		window: { title, ...(icon ? { icon } : {}) },
@@ -852,9 +971,9 @@ export async function rollSkillCheck(actor, skill, {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
 	}
-	// A shoddy kit adds its error range to the checks made with it (p405).
+	// A shoddy, sabotaged or faulty kit adds its error range to the checks made with it (p130, p405).
 	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
-	const shoddy = kitItem ? actor.items.get(kitItem)?.system.shoddyError ?? 0 : 0;
+	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
 	const conditions = conditionChoices(actor, tagged, attribute, aimedAt);
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
@@ -865,11 +984,13 @@ export async function rollSkillCheck(actor, skill, {
 		warn("spycraft.check.cantTake.shaken", { take });
 		return null;
 	}
-	// The patient, restraint or load may set the DC and add error range (M26). A helper or a conflict's roll keeps its own.
-	const situationOf = row && !conflict && (!group || ["leader", "member"].includes(group.role)) ? SITUATIONS.get(`${skill}.${row.key}`) : null;
-	const situation = situationOf ? await situationOf(actor, {
-		aimedAt, patient: aimedAt ?? actor, typedDc: requestDc(request, form.dc), insteadOf
-	}) : null;
+	// The patient, restraint or load may set the DC and add error range (M26), as may the rows picked from the check's
+	// table (Chapter 2). A helper or a conflict's roll keeps its own, but for what counts on every roll.
+	const typedDc = requestDc(request, form.dc);
+	const situation = row ? await checkSituation(actor, `${skill}.${row.key}`, {
+		aimedAt, patient: aimedAt ?? actor, typedDc, insteadOf, complexTask: complexTask ?? null, attribute,
+		skill, check: row.key, form, request: request ?? null, gear
+	}, !conflict && (!group || ["leader", "member"].includes(group.role))) : null;
 	if (situation === false) return null;
 	// A situation that counts the check's retries itself (a social check's, Therapy's) adds their error range.
 	const retry = situation?.retryHandled ? { ...refused, errorIncrease: 0 } : refused;
@@ -887,7 +1008,7 @@ export async function rollSkillCheck(actor, skill, {
 	const targeted = organizationById(form.targetOrganization);
 	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
 	// The GC's DC stands whatever the dialog says; with none typed, the situation's.
-	let dc = requestDc(request, form.dc) ?? (request ? null : situation?.dc ?? null);
+	let dc = (situation && !request ? situation.adjustDc(typedDc) : typedDc) ?? (request ? null : situation?.dc ?? null);
 	const dcTyped = dc;
 	// A Project Investment's time and money (Table 2.8), and building a Large or bigger item multiplies them and the DC (p103).
 	const investment = row?.pji ? { level: row.pji, size: form.buildSize || "M", base: dc, complex: Boolean(row.complex) } : null;
@@ -916,7 +1037,7 @@ export async function rollSkillCheck(actor, skill, {
 		...conditions.choices,
 		...quality,
 		// A trained animal's rider raises its Morale result cap (p447).
-		capBonus: gearModifiers.capBonus + quality.qualityCap + featRules.cap,
+		capBonus: gearModifiers.capBonus + quality.qualityCap + featRules.cap + (situation?.cap ?? 0),
 		featModifiers: featRules.modifiers,
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,

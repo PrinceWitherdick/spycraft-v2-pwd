@@ -9,6 +9,12 @@ import { registerDisposition, setDisposition } from "./module/actions/dispositio
 import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
+import { registerBatteries } from "./module/actions/battery.js";
+import { registerElectronics } from "./module/actions/electronics.js";
+import { registerSealed } from "./module/actions/sealed.js";
+import { registerNeeds } from "./module/actions/needs.js";
+import { registerRepair } from "./module/actions/repair.js";
+import { registerResources } from "./module/actions/resources.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
@@ -262,6 +268,14 @@ Hooks.once("init", () => {
 	registerSecurity();
 	registerExposureFlags();
 	registerDisposition();
+	// Electronics and the environment (M33): batteries, signals and software, sealed suits, sleep, food and water,
+	// Repair and Sabotage, and resource picks.
+	registerBatteries();
+	registerElectronics();
+	registerSealed();
+	registerNeeds();
+	registerRepair();
+	registerResources();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

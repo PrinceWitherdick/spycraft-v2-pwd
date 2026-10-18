@@ -31,7 +31,7 @@ import { postContest, registerContestKind } from "./contest.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
 import { characterMoved } from "./exertion.js";
-import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode } from "./initiative.js";
+import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
 import { squareOccupied } from "./suppression.js";
@@ -910,6 +910,8 @@ export async function setUpSurprise(combat) {
 
 /** Called during init. */
 export function registerCombatActions() {
+	// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
+	onRoundStart(driftDrunks);
 	registerContestKind("diversion", {
 		title: () => t("spycraft.combat.diversionTitle"),
 		roller: (_state, side) => side.members[0]?.uuid ?? null,

@@ -35,8 +35,9 @@ import { formDialog, num } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
-import { actorsInPlay } from "./scene.js";
+import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { contagionKeptOut, onWornAir } from "./sealed.js";
 
 /**
  * Harm that lasts (p335–340, p348, p351, p337): gas and smoke clouds that
@@ -91,11 +92,12 @@ async function saveHazards(actor, hazards) {
 }
 
 /**
- * Whether a character is breathing the air around them.
+ * Whether a character is breathing the air around them: not holding their breath, nor on an air supply, a sealed
+ * suit's air or a SCUBA tank's (p234, p286).
  * @param {Actor} actor
  * @returns {boolean}
  */
-const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !hasCondition(actor, "dead");
+const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !onWornAir(actor) && !hasCondition(actor, "dead");
 
 /**
  * Whether a special character takes this save on a card, or a standard NPC on the spot.
@@ -367,6 +369,8 @@ async function scarSave(actor, type) {
 export async function exposeTo(actor, id, reason = "", delivery = "") {
 	const entry = contagion(id);
 	if (!entry || !actor.system.saves || actor.system.construct) return "";
+	// A sealed suit that holds, marked against contagion, keeps it out unless it's swallowed or in a wound (p286).
+	if (contagionKeptOut(actor, delivery)) return t("spycraft.sealed.keptOut", { name: actor.name, contagion: contagionName(id) });
 	const hazards = hazardsOf(actor);
 	const running = hazards.contagions.find((other) => other.contagion === id);
 	if (running) {
@@ -463,19 +467,12 @@ export function contagionName(id) {
 /* -------------------------------------------- */
 
 /**
- * The actors in the world with contagions running, the unlinked tokens' included.
- * @returns {Actor[]}
- */
-function infectedActors() {
-	return actorsInPlay({ allScenes: true }).filter((actor) => hazardsOf(actor).contagions.length);
-}
-
-/**
  * Roll the saves contagions call for once their onset has passed.
+ * @param {{inPlay: () => Actor[]}} tick
  */
-async function tickContagions() {
+async function tickContagions({ inPlay }) {
 	const now = game.time.worldTime;
-	for (const actor of infectedActors()) {
+	for (const actor of inPlay().filter((entry) => hazardsOf(entry).contagions.length)) {
 		const hazards = hazardsOf(actor);
 		let changed = false;
 		const lines = [];
@@ -1183,12 +1180,13 @@ async function resolveBreath(actor, consequence, { lines }) {
 }
 
 /**
- * Whether a character can breathe where they are: not underwater without air, unless at home there (aquatic, p448).
+ * Whether a character can breathe where they are: not underwater without air (an air supply, or worn air such as a
+ * SCUBA tank's, p234), unless at home there (aquatic, p448).
  * @param {Actor} actor
  * @returns {boolean}
  */
 function canBreathe(actor) {
-	return !actor.statuses.has("underwater") || actor.statuses.has("airSupply") || Boolean(actor.system.traits?.includes("aquatic"));
+	return !actor.statuses.has("underwater") || actor.statuses.has("airSupply") || onWornAir(actor) || Boolean(actor.system.traits?.includes("aquatic"));
 }
 
 /**
@@ -1230,19 +1228,13 @@ async function suffocationRound(actor) {
 	return [t("spycraft.area.drowning", { name: actor.name })];
 }
 
-/** The contagion tick in progress; each waits for the last so none sees a phase another is still rolling. */
-let contagionTick = Promise.resolve();
-
 /** Called during init. */
 export function registerHazards() {
 	CONFIG.queries[HAZARD_QUERY] = onHazardQuery;
 	registerSaveConsequence("contagion", resolveContagion);
 	registerSaveConsequence("smoke", resolveSmoke);
 	registerSaveConsequence("breath", resolveBreath);
-	Hooks.on("updateWorldTime", () => {
-		if (!game.users.activeGM?.isSelf) return;
-		contagionTick = contagionTick.then(tickContagions).catch((error) => console.error(error));
-	});
+	onClockTick(tickContagions);
 	Hooks.on("renderChatMessageHTML", activateHazardCard);
 	Hooks.on("getSceneControlButtons", addTool);
 }

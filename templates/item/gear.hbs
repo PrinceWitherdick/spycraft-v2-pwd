@@ -2,7 +2,7 @@
 	<h2 class="spycraft-heading">{{localize "spycraft.gear.statistics"}}</h2>
 	<div class="spycraft-gear-item__grid">
 		{{#each gear.selects}}
-		<label>
+		<label{{#if hint}} data-tooltip="{{localize hint}}"{{/if}}>
 			<span>{{localize label}}</span>
 			<select name="{{name}}"{{#if number}} data-dtype="Number"{{/if}}>{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select>
 		</label>
@@ -132,6 +132,25 @@
 		{{else if system.shoddyError}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.shoddyError" error=system.shoddyError}}</p>{{/if}}
 		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
+		{{#if gear.computer}}
+		<label data-tooltip="{{localize 'spycraft.electronics.powerLostHint'}}">
+			<span>{{localize "spycraft.electronics.powerLost"}}</span>
+			<input type="number" name="system.powerLost" value="{{system.powerLost}}" min="0" step="1">
+		</label>
+		{{/if}}
 	</div>
+	{{#if gear.play}}
+	<h3 class="spycraft-subheading">{{localize "spycraft.gear.play"}}</h3>
+	<div class="spycraft-gear-play">
+		{{#each gear.play.lines}}<p class="spycraft-hint">{{this}}</p>{{/each}}
+		{{#if gear.play.buttons.length}}
+		<div class="spycraft-gear-play__buttons">
+			{{#each gear.play.buttons}}
+			<button type="button" data-action="gearPlay" data-play="{{play}}" data-value="{{value}}"><i class="{{icon}}" inert></i> {{label}}</button>
+			{{/each}}
+		</div>
+		{{/if}}
+	</div>
+	{{/if}}
 	{{/if}}
 </section>

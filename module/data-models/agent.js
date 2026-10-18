@@ -297,6 +297,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// Burned or targeted alike: no mission gear or resources (p442).
 		this.burned = this.standing !== "good";
 		const shifted = missionCaliber() + activeCampaign().caliberShift;
+		const gearItems = items.filter((item) => GEAR_TYPES.includes(item.type));
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
@@ -340,9 +341,11 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			proficiencyFortes: [...this.proficiencyFortes],
 			xp: this.xp,
 			allegiance: this.allegiance,
-			inventory: items.filter((item) => GEAR_TYPES.includes(item.type)).map(inventoryEntry),
+			inventory: gearItems.map(inventoryEntry),
 			// Gear in use brings its rules, as feats do (module/rules/gear-rules.js).
-			gearItems: items.filter((item) => GEAR_TYPES.includes(item.type)).map(gearEntryOf),
+			gearItems: gearItems.map(gearEntryOf),
+			// Skill training's ranks, from the first such resource; only one counts (p284).
+			training: skillTrainingOf(gearItems),
 			gear: {
 				reserve: this.gear.reserve,
 				teamPick: this.gear.teamPick,
@@ -429,6 +432,21 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// No more Interest bonuses a session than the starting action dice (p55).
 		this.interestLimit = this.actionDice.count ?? 0;
 	}
+}
+
+/**
+ * An agent's Skill training resource (p284): the ranks they put in each skill and its Power Rating, from the first one
+ * they hold, and how many they hold, since only one counts at a time.
+ * @param {Item[]} gearItems The agent's gear.
+ * @returns {{allocation: Record<string, number>, power: number, count: number}|null}
+ */
+function skillTrainingOf(gearItems) {
+	const held = gearItems.filter((item) => item.system.resourceKind === "skillTraining" && item.system.condition === "intact");
+	if (!held.length) return null;
+	const [first] = held;
+	const allocation = {};
+	for (const { skill, ranks } of first.system.trainingRanks ?? []) if (skill) allocation[skill] = (allocation[skill] ?? 0) + ranks;
+	return { allocation, power: first.system.powerValue ?? 0, count: held.length };
 }
 
 /**

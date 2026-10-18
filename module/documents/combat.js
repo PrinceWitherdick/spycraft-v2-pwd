@@ -2,10 +2,9 @@ import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
-import { driftDrunks, offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
-import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck } from "../actions/initiative.js";
-import { expireSmashDefense, vehicleRound } from "../actions/vehicles.js";
-import { chaseVehicles } from "../actions/conflict.js";
+import { offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
+import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
+import { expireSmashDefense } from "../actions/vehicles.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -353,10 +352,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		}
 		// The scene's fires, clouds and lights move on, and harm those in them, before the round's first turn.
 		if (context.round > 1) await advanceHazards(this.scene ?? canvas.scene, this).catch((error) => console.error(error));
-		// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
-		await driftDrunks(this).catch((error) => console.error(error));
-		// Moving vehicles, and those in chases run alongside, burn a minute of fuel each round (p227, p367).
-		await vehicleRound(this, chaseVehicles(this)).catch((error) => console.error(error));
+		// Drunks stagger, vehicles burn fuel, breached suits lose air (onRoundStart).
+		await startRound(this);
 	}
 
 	/**

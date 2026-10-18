@@ -26,6 +26,12 @@ import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
 import { READINESS } from "../rules/readiness.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
+import { parseBattery } from "../rules/battery.js";
+import { computerPower, powerNumber } from "../rules/electronics.js";
+import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
+import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
+import { epochs } from "../actions/feat-rules.js";
+import { sealedSuit } from "../rules/sealed.js";
 
 const fields = foundry.data.fields;
 
@@ -37,7 +43,26 @@ const CATEGORY_CHOICES = ["", ...CATEGORY_LETTERS];
  * gadget Mechanisms (Tables 4.9–4.12, 4.15).
  */
 function electronicFields() {
-	return { powerRating: textField(), cap: textField(), range: textField(), sizeHands: textField(), battery: textField(), damageSave: textField() };
+	return {
+		powerRating: textField(), cap: textField(), range: textField(), sizeHands: textField(), battery: textField(), damageSave: textField(),
+		// On an agent: the battery's charge (module/rules/battery.js, p225–226).
+		power: powerField()
+	};
+}
+
+/**
+ * An item's battery as it runs down (module/rules/battery.js Power): switched on since a world time, seconds or uses
+ * spent, whether its charge was depleted, the uses since, and whether the power has run dry.
+ */
+function powerField() {
+	return new fields.SchemaField({
+		on: new fields.BooleanField({ required: true, initial: false }),
+		since: new fields.NumberField({ required: true, nullable: true, initial: null }),
+		used: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
+		depleted: new fields.BooleanField({ required: true, initial: false }),
+		rolls: countField(),
+		dry: new fields.BooleanField({ required: true, initial: false })
+	});
 }
 
 /**
@@ -114,6 +139,16 @@ function gearSchema() {
 		failedSaves: countField(),
 		// Dice a Shoddy/Worthless Item event spent on it (p405): 2 error range a die on what's made with it; 4 is worthless.
 		shoddy: countField({ max: 4 }),
+		// A Sabotage check's outcome on it (module/rules/repair.js, p130, p143): who, the result (the DC to spot it), the
+		// error range it adds, whether it was spotted, and whether a Repair check can no longer fix it.
+		sabotage: new fields.ObjectField({ required: true, nullable: true, initial: null }),
+		repairBarred: new fields.BooleanField({ required: true, initial: false }),
+		// A Disable check's: off until someone sets it working again, though not broken (p128, p141).
+		disabled: new fields.BooleanField({ required: true, initial: false }),
+		// An Optimize check's boost, {boost, scene, noSaves, saved}, which lasts the scene it was made in (p122, p129, p142).
+		optimized: new fields.ObjectField({ required: true, nullable: true, initial: null }),
+		// A failed Modify's or Optimize's harm, {error, power}: it still works, but counts as broken until repaired (p129, p142).
+		fault: new fields.ObjectField({ required: true, nullable: true, initial: null }),
 		// What the item does, as data (module/rules/gear-rules.js), raised in rulesVersion whenever it changes.
 		rules: rulesField(),
 		rulesVersion: countField()
@@ -145,9 +180,37 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return shoddyItem(this.shoddy ?? 0).worthless;
 	}
 
-	/** What a shoddy item adds to the error range of the attacks and checks made with it (p405). */
+	/** What a Shoddy Item event alone adds to the item's error range (p405). Sabotage is secret, so it isn't counted here. */
 	get shoddyError() {
 		return shoddyError(this.shoddy ?? 0);
+	}
+
+	/**
+	 * Everything that adds to the error range of the attacks and checks made with the item: a Shoddy Item event
+	 * (p405), sabotage (p130, p143) and a fault from a failed Modify or Optimize check (p129, p142).
+	 */
+	get addedError() {
+		return this.shoddyError + sabotageError(this.sabotage) + Math.max(0, this.fault?.error ?? 0);
+	}
+
+	/**
+	 * Whether the item does nothing for now though it's intact: its battery has run dry (p225), or it's software
+	 * that isn't running (p278). Its rules don't apply (module/rules/gear-rules.js gearInUse).
+	 */
+	get idle() {
+		return Boolean(this.disabled || (this.batteryLife && this.power?.dry));
+	}
+
+	/**
+	 * A Power Rating as worked on: the printed one, boosted by an Optimize check this scene (to 10 at most), less what a
+	 * fault took (to no less than 0).
+	 * @param {number|null} printed
+	 * @returns {number|null}
+	 */
+	workedPower(printed) {
+		// Most items were never optimized, so the setting is only read for those that were.
+		const boost = this.optimized ? optimizedBoost(this.optimized, epochs().scene) : 0;
+		return workingPower(printed, { boost, lost: this.fault?.power ?? 0 });
 	}
 
 	/** The category this item's pick counts against (p213). */
@@ -176,8 +239,30 @@ export class GearModel extends GearItemModel {
 			category: new fields.StringField({ required: true, initial: "E", choices: CATEGORY_LETTERS }),
 			...electronicFields(),
 			// Resources only: the Reputation/Net Worth column (p227).
-			reputation: textField()
+			reputation: textField(),
+			// What it works as: a computer, software, a jammer or a resource pick (module/rules/gear-kinds.js). Blank reads
+			// it from the name, as the packs print it; "none" is none of them whatever the name.
+			gearKind: new fields.StringField({ required: true, blank: true, initial: "", choices: GEAR_KIND_CHOICES }),
+			// On an agent: the computer a program runs on, "" when it isn't running (p278).
+			runsOn: textField(),
+			// On an agent: a computer's Power Rating lost to viruses (p279): typed by hand, and those infecting it now.
+			powerLost: countField(),
+			viruses: new fields.ArrayField(new fields.SchemaField({ name: textField(), power: countField(), lost: countField() })),
+			// On an agent: Skill training's ranks by skill (p284), and the temporary feat Feat training gave (p283).
+			trainingRanks: new fields.ArrayField(new fields.SchemaField({ skill: textField(), ranks: countField({ max: 10 }) })),
+			trainingFeat: textField()
 		};
+	}
+
+	/** A computer at a Power Rating of 0 or less is broken until it's repaired (p278). */
+	get condition() {
+		const condition = super.condition;
+		return condition === "intact" && this.powerBroken ? "broken" : condition;
+	}
+
+	/** @override */
+	get idle() {
+		return super.idle || (this.software && !this.runsOn);
 	}
 
 	/** @override */
@@ -186,6 +271,17 @@ export class GearModel extends GearItemModel {
 		const { size, hands } = parseSizeHands(this.sizeHands);
 		Object.assign(this, { sizeCategory: size, hands });
 		this.save = parseNumber(this.damageSave);
+		this.batteryLife = parseBattery(this.battery);
+		// Computer, software (and which program), jammer or resource pick: as entered, or by name (p278–279, p283–290).
+		Object.assign(this, gearKindOf(this.gearKind, this.parent?.name));
+		// The printed Power Rating, which Optimize checks and their saves read (p122, p129).
+		this.basePower = powerNumber(this.powerRating);
+		const worked = this.workedPower(this.basePower);
+		// A computer loses Power Rating to viruses, and at 0 or less is broken (p278–279).
+		const virusLost = (this.viruses ?? []).reduce((sum, virus) => sum + (virus.lost ?? 0), 0);
+		const { power, broken } = this.computer ? computerPower(worked, this.powerLost + virusLost) : { power: worked, broken: false };
+		this.powerValue = power;
+		this.powerBroken = broken;
 	}
 }
 
@@ -230,6 +326,14 @@ export class MechanismModel extends GearItemModel {
 			// On an agent: the housing's Size, for one with none on record (a Common Item, armor) or to overrule it (Table 4.66).
 			housingSize: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...SIZE_ORDER] })
 		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		super.prepareDerivedData();
+		this.batteryLife = parseBattery(this.battery);
+		this.basePower = powerNumber(this.powerRating);
+		this.powerValue = this.workedPower(this.basePower);
 	}
 }
 
@@ -369,7 +473,11 @@ export class ArmorModel extends GearItemModel {
 			...armorColumnFields(),
 			upgrades: countField(),
 			// On an agent: whether it's being worn.
-			worn: new fields.BooleanField({ required: true, initial: false })
+			worn: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: a sealed suit's breach, as the damage that breached it (the DC to re-seal it, 0 while sealed),
+			// and the minutes of air it has used or lost (p286).
+			breach: countField(),
+			airUsed: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 })
 		};
 	}
 
@@ -384,6 +492,12 @@ export class ArmorModel extends GearItemModel {
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		deriveArmorColumns(this);
+		// A sealed suit's air, and while it's breached, what's left of its protection (p286).
+		const sealed = sealedSuit({ rules: this.rules, breach: this.breach, airUsed: this.airUsed, dr: this.dr, resistanceList: this.resistanceList });
+		this.sealed = sealed.sealed;
+		this.airMinutes = sealed.air;
+		this.airLeft = sealed.airLeft;
+		if (sealed.breached) Object.assign(this, { dr: sealed.dr, resistanceList: sealed.resistanceList });
 	}
 }
 

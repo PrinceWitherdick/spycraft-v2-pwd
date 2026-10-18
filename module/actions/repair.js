@@ -1,0 +1,547 @@
+import { postNote } from "../chat/cards.js";
+import { cardState } from "../chat/check-card.js";
+import { t } from "../i18n.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { breakingPoint, damageSaveDc } from "../rules/damage.js";
+import { ARMOR_SAVES } from "../rules/gear.js";
+import {
+	SPOT_CHECKS,
+	SPOT_REACH,
+	complexityOf,
+	disableOutcome,
+	itemSkills,
+	modifyComplexity,
+	modifyOutcome,
+	optimizeDc,
+	optimizeOutcome,
+	optimizeSaveDc,
+	optimizedBoost,
+	repairOutcome,
+	repairable,
+	sabotageOutcome
+} from "../rules/repair.js";
+import { movementOf } from "../rules/vehicles.js";
+import { PERIOD_HOOK } from "../settings.js";
+import { registerGearPlay } from "../sheets/gear-play.js";
+import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
+import { postResult, refuse, registerResult, sceneEpoch } from "./check-results.js";
+import { actorToken, actorsInPlay, distanceBetween, rederiveActors } from "./scene.js";
+import { currentThreatLevel } from "./threat-level.js";
+
+/**
+ * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
+ * p143, p226). Each asks which item it's for, among the roller's and a targeted
+ * character's: Electronics for electronic gear, Mechanics for weapons, armor and
+ * vehicles. A Repair check's DC and error range are the item's Complexity, and
+ * its card's Apply fixes it, or on an error or critical failure harms it.
+ * Sabotage is secret and has no DC: the GC's Apply makes the item save against
+ * the result and records what took. Sabotage taken widens the error range of
+ * what's made with the item, until someone spots it with a Notice/Awareness or
+ * Search/Perception check at the Sabotage result and reverses it with Repair.
+ */
+
+/**
+ * An item's Damage save bonus: its own, or armor's by type (p286).
+ * @param {Item} item
+ * @returns {number}
+ */
+export const saveBonusOf = (item) => item.system.save ?? ARMOR_SAVES[item.system.armorType] ?? 0;
+
+/**
+ * The items a check may work on: the roller's own, and a targeted character's.
+ * @param {Actor} actor
+ * @param {Actor|null} aimedAt
+ * @param {string} skill
+ * @param {(item: Item) => boolean} wanted
+ * @returns {Item[]}
+ */
+function itemsFor(actor, aimedAt, skill, wanted) {
+	const owners = [actor, ...(aimedAt && aimedAt !== actor ? [aimedAt] : [])];
+	return owners.flatMap((owner) => owner.items.filter((item) => itemSkills(item).includes(skill) && wanted(item)));
+}
+
+/**
+ * Ask which item a check works on, or take the only one.
+ * @param {string} title
+ * @param {Item[]} items
+ * @param {Actor} actor The roller, whose own items are named plainly.
+ * @returns {Promise<Item|null>}
+ */
+const pickItem = (title, items, actor) => chooseItem({ title, label: t("spycraft.repair.item"), items, actor });
+
+/**
+ * A check aimed at one item: refused when none qualifies, otherwise the chosen item's situation.
+ * @param {object} input
+ * @param {string} input.skill
+ * @param {(actor: Actor, aimedAt: Actor|null) => Item[]} input.items The items it may work on.
+ * @param {string} input.nothing  The warning when there's none.
+ * @param {string} input.title    The picker's title.
+ * @param {(item: Item, actor: Actor) => object} input.situation
+ */
+function itemSituation({ skill, items, nothing, title, situation }) {
+	return async (actor, { aimedAt = null } = {}) => {
+		const choices = items(actor, aimedAt);
+		if (!choices.length) return refuse(nothing, { name: actor.name });
+		const item = await pickItem(t(title, { skill: t(`spycraft.skills.${skill}`) }), choices, actor);
+		return item ? situation(item, actor) : false;
+	};
+}
+
+/**
+ * A Repair check (p129, p143): a broken item, or one whose sabotage was spotted,
+ * at its Complexity's DC and error range.
+ * @param {"electronics"|"mechanics"} skill
+ */
+function repairSituation(skill) {
+	return itemSituation({
+		skill, nothing: "spycraft.repair.nothing", title: "spycraft.repair.title",
+		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => repairable({
+			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault
+		})),
+		situation: (item) => {
+			const complexity = complexityOf(item.system.complexity, currentThreatLevel());
+			return {
+				...(complexity.dc != null ? { dc: complexity.dc } : {}),
+				error: complexity.error,
+				reason: t("spycraft.repair.reason", { item: item.name, complexity: item.system.complexity || "—" }),
+				state: { apply: { kind: "repair", by: item.isOwner ? "owner" : "gm", item: item.uuid } }
+			};
+		}
+	});
+}
+
+/**
+ * Sabotage (p130, p143): any item of the skill's kind not already sabotaged,
+ * at its Complexity's error range. There's no DC; the result is the damage it
+ * saves against, which the GC's Apply rolls.
+ * @param {"electronics"|"mechanics"} skill
+ */
+function sabotageSituation(skill) {
+	return itemSituation({
+		skill, nothing: "spycraft.repair.nothingToSabotage", title: "spycraft.repair.sabotageTitle",
+		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.sabotage),
+		situation: (item, actor) => ({
+			error: complexityOf(item.system.complexity, currentThreatLevel()).error,
+			reason: t("spycraft.repair.sabotageReason", { item: item.name }),
+			state: { apply: { kind: "sabotage", by: "gm", noDc: true, item: item.uuid, saboteur: actor.uuid } }
+		})
+	});
+}
+
+/**
+ * Roll an item's Damage save against a DC.
+ * @param {Item} item
+ * @param {number} dc
+ * @returns {Promise<{roll: Roll, total: number, failed: boolean}>}
+ */
+async function itemSave(item, dc) {
+	const roll = await new Roll(`1d20 + ${saveBonusOf(item)}`).evaluate();
+	return { roll, total: roll.total, failed: roll.total < dc };
+}
+
+/**
+ * The failed Damage saves that break an item, or destroy it (p226).
+ * @param {Item} item
+ * @param {"broken"|"destroyed"} condition
+ * @returns {number}
+ */
+const failuresFor = (item, condition) => breakingPoint(item.system.sizeCategory || "M") * (condition === "destroyed" ? 2 : 1);
+
+/**
+ * A Repair card's Apply (p129, p143): success fixes the item and reverses any
+ * sabotage spotted on it, and a computer gets back the Power Rating past
+ * viruses took, though one still infecting it keeps it broken until a
+ * Computers check removes it (p278–279); an error makes it save; a critical failure bars its repair, or with 3
+ * action dice destroys it.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applyRepair(_message, state, tier) {
+	const item = await fromUuid(state.apply.item);
+	if (!item) return;
+	const outcome = repairOutcome(tier, { caliber: item.system.caliber, errorDice: state.errorDice ?? 0 });
+	const lines = [];
+	const rolls = [];
+	if (outcome.fixed) {
+		await item.update({
+			"system.failedSaves": 0,
+			// A fault from a failed Modify or Optimize goes, and its error range and Power Rating come back (p129, p142).
+			"system.fault": null,
+			...(item.type === "gear" ? { "system.powerLost": 0 } : {}),
+			...(item.system.sabotage?.spotted ? { "system.sabotage": null } : {})
+		});
+		lines.push(t(item.system.powerBroken ? "spycraft.repair.stillInfected" : "spycraft.repair.fixed", { item: item.name }));
+		if (outcome.minimumMinutes) lines.push(t("spycraft.repair.faster", { share: outcome.time === 0.5 ? "½" : "¼", minutes: outcome.minimumMinutes }));
+	} else if (outcome.saveDc != null) {
+		const save = await itemSave(item, outcome.saveDc);
+		rolls.push(save.roll);
+		if (save.failed) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + 1 });
+		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
+	} else if (outcome.barred) {
+		await item.update({ "system.repairBarred": true, ...(outcome.destroyed ? { "system.failedSaves": failuresFor(item, "destroyed") } : {}) });
+		lines.push(t(outcome.destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));
+	} else {
+		lines.push(t("spycraft.repair.notFixed", { item: item.name }));
+	}
+	await postResult(item.parent, t("spycraft.repair.cardTitle", { item: item.name }), lines, rolls);
+}
+
+/**
+ * A Sabotage card's Apply, for the GC (p130, p143): the item saves against the
+ * result. Saved, nothing takes. Failed by up to 4, the saboteur may leave it
+ * broken. Failed by 5 or more, the sabotage takes. An error makes the attempt
+ * obvious to whoever uses the item next; a critical failure fails, though the
+ * saboteur's own tests say it worked. Reported to the GC alone.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applySabotage(_message, state, tier) {
+	const item = await fromUuid(state.apply.item);
+	if (!item) return;
+	const saboteur = fromUuidSync(state.apply.saboteur ?? "");
+	const { result } = cardOutcome(state);
+	const lines = [];
+	const rolls = [];
+	if (tier === "criticalFailure") {
+		lines.push(t("spycraft.repair.sabotageCritical", { item: item.name }));
+	} else if (tier === "error") {
+		lines.push(t("spycraft.repair.sabotageError", { item: item.name }));
+	} else {
+		const save = await itemSave(item, damageSaveDc(result));
+		rolls.push(save.roll);
+		const outcome = sabotageOutcome({ result, save: save.total });
+		lines.push(t(`spycraft.repair.sabotage.${outcome.outcome}`, { item: item.name, dc: outcome.dc, save: save.total, by: outcome.failedBy, error: outcome.error }));
+		if (outcome.outcome === "sabotaged") {
+			await item.update({ "system.sabotage": { by: saboteur?.uuid ?? "", name: saboteur?.name ?? "", result, error: outcome.error, spotted: false } });
+			lines.push(t("spycraft.repair.spotDc", { dc: outcome.spotDc }));
+		} else if (outcome.outcome === "disable") {
+			// The saboteur's choice: the GC asks them (p130).
+			const disable = await foundry.applications.api.DialogV2.confirm({
+				window: { title: t("spycraft.repair.disableTitle") },
+				content: `<p>${t("spycraft.repair.disableAsk", { item: item.name, name: saboteur?.name ?? "—" })}</p>`,
+				rejectClose: false
+			});
+			if (disable) {
+				await item.update({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
+				lines.push(t("spycraft.repair.disabled", { item: item.name }));
+			}
+		}
+		if (tier === "threat" || tier === "criticalSuccess") lines.push(t("spycraft.repair.sabotageFaster", { share: tier === "threat" ? "½" : "¼" }));
+	}
+	await postResult(item.parent, t("spycraft.repair.sabotageCard", { item: item.name }), lines, rolls, { mode: "gm" });
+}
+
+/**
+ * Shut a sabotaged item down at the time its saboteur chose (p130): it's broken until repaired. The GC's, from the item.
+ * @param {Item} item
+ */
+export async function shutDownSabotaged(item) {
+	if (!game.user.isGM || !item.system.sabotage) return;
+	await item.update({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
+	await postResult(item.parent, t("spycraft.repair.sabotageCard", { item: item.name }), [t("spycraft.repair.shutDown", { item: item.name })], [], { mode: "gm" });
+}
+
+/**
+ * A Notice/Awareness or Search/Perception check at the Sabotage result spots
+ * sabotage on the roller's own gear, or on that of anyone within 30 ft. (p130,
+ * p143). Active GC's client.
+ * @param {ChatMessage} message
+ */
+async function spotSabotage(message) {
+	if (game.user !== game.users.activeGM) return;
+	const state = cardState(message);
+	if (!state?.skill || state.attack || state.save || !SPOT_CHECKS.some(({ skill, check }) => state.skill === skill && state.check === check)) return;
+	const actor = fromUuidSync(state.actor ?? "");
+	if (!actor) return;
+	let result;
+	try {
+		result = cardOutcome(state).result;
+	} catch {
+		return;
+	}
+	const token = actorToken(actor)?.object ?? null;
+	const near = (other) => other === actor || (token && actorToken(other)?.object && (distanceBetween(token, actorToken(other).object) ?? Infinity) <= SPOT_REACH);
+	const owners = new Set([actor, ...(canvas.ready ? canvas.tokens.placeables.map((placed) => placed.actor).filter(Boolean) : [])]);
+	for (const owner of owners) {
+		if (!near(owner)) continue;
+		for (const item of owner.items) {
+			const sabotage = item.system?.sabotage;
+			if (!sabotage || sabotage.spotted || result < sabotage.result) continue;
+			await item.update({ "system.sabotage": { ...sabotage, spotted: true } });
+			await postNote(actor, t("spycraft.repair.spotted", { name: actor.name, item: item.name }));
+		}
+	}
+}
+
+/* -------------------------------------------- */
+/*  Disable, Modify and Optimize                 */
+/* -------------------------------------------- */
+
+/**
+ * Disable (p128, p141): any item of the skill's kind still working. Like Sabotage it's secret and has no DC; the GC's
+ * Apply makes the item save against the result.
+ * @param {"electronics"|"mechanics"} skill
+ */
+function disableSituation(skill) {
+	return itemSituation({
+		skill, nothing: "spycraft.repair.nothingToDisable", title: "spycraft.repair.disableCheckTitle",
+		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.disabled),
+		situation: (item) => ({
+			error: complexityOf(item.system.complexity, currentThreatLevel()).error,
+			reason: t("spycraft.repair.disableReason", { item: item.name }),
+			state: { apply: { kind: "disable", by: "gm", noDc: true, item: item.uuid } }
+		})
+	});
+}
+
+/**
+ * A Disable card's Apply, for the GC (p128, p141): the item saves against the result, and failing is disabled, though
+ * not broken. An error spares it the save; a critical failure can't disable it, though the character's own tests say it
+ * did. Reported to the GC alone.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applyDisable(_message, state, tier) {
+	const item = await fromUuid(state.apply.item);
+	if (!item) return;
+	const { result } = cardOutcome(state);
+	const rolls = [];
+	let save = null;
+	if (tier !== "error" && tier !== "criticalFailure") {
+		const rolled = await itemSave(item, damageSaveDc(result));
+		rolls.push(rolled.roll);
+		save = rolled.total;
+	}
+	const outcome = disableOutcome({ tier, result, save });
+	if (outcome.disabled) await item.update({ "system.disabled": true });
+	const key = tier === "criticalFailure" ? "disableCritical" : tier === "error" ? "disableError" : outcome.disabled ? "disabledBy" : "disableSaved";
+	await postResult(item.parent, t("spycraft.repair.disableCard", { item: item.name }), [t(`spycraft.repair.${key}`, { item: item.name, dc: outcome.dc, save: save ?? "—" })], rolls, { mode: "gm" });
+}
+
+/**
+ * Whether an upgrade fits on an item, by what it's for (Tables 4.14, 4.28, 4.60).
+ * @param {Item} upgrade
+ * @param {Item} item
+ * @returns {boolean}
+ */
+const fitsOn = (upgrade, item) => item.type === upgrade.system.target && item.id !== upgrade.id;
+
+/**
+ * An upgrade's Complexity; for a vehicle upgrade, the one for the vehicle's kind (Table 4.28).
+ * @param {Item} upgrade
+ * @param {Item} item
+ * @returns {string}
+ */
+function upgradeComplexity(upgrade, item) {
+	if (upgrade.system.target !== "vehicle") return upgrade.system.complexity;
+	return upgrade.system[movementOf(item.system.vehicleType)]?.complexity || upgrade.system.complexity;
+}
+
+/**
+ * Modify (p129, p142): attach one of the roller's upgrades not yet installed to one of their items it fits, at the
+ * higher of the two Complexities' DCs and error ranges. Electronics and Mechanics may each work on either kind, since
+ * a character mixing the two uses the better skill.
+ * @param {"electronics"|"mechanics"} skill
+ */
+function modifySituation(skill) {
+	return async (actor) => {
+		const upgrades = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
+		const pairs = upgrades.flatMap((upgrade) => actor.items.filter((item) => fitsOn(upgrade, item)).map((item) => ({ upgrade, item })));
+		if (!pairs.length) return refuse("spycraft.repair.nothingToModify", { name: actor.name });
+		const value = pairs.length === 1 ? "0" : await chooseOption({
+			title: t("spycraft.repair.modifyTitle", { skill: t(`spycraft.skills.${skill}`) }), label: t("spycraft.repair.upgrade"),
+			options: pairs.map(({ upgrade, item }, index) => ({ value: String(index), label: t("spycraft.repair.upgradeOn", { upgrade: upgrade.name, item: item.name }) }))
+		});
+		if (value == null) return false;
+		const { upgrade, item } = pairs[Number(value)];
+		const level = currentThreatLevel();
+		const complexity = modifyComplexity(complexityOf(item.system.complexity, level), complexityOf(upgradeComplexity(upgrade, item), level));
+		return {
+			...(complexity.dc != null ? { dc: complexity.dc } : {}),
+			error: complexity.error,
+			reason: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name }),
+			state: { apply: { kind: "modify", by: "owner", item: item.uuid, upgrade: upgrade.uuid } }
+		};
+	};
+}
+
+/**
+ * A Modify card's Apply (p129, p142): success installs the upgrade; an error or critical failure costs materials; the
+ * GC's dice on the critical failure leave the item faulty instead, its error range worse until repaired.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applyModify(_message, state, tier) {
+	const [item, upgrade] = await Promise.all([fromUuid(state.apply.item), fromUuid(state.apply.upgrade)]);
+	if (!item || !upgrade) return;
+	const outcome = modifyOutcome(tier, { errorDice: state.errorDice ?? 0 });
+	const lines = [];
+	if (outcome.installed) {
+		await upgrade.update({ "system.installedIn": item.id });
+		lines.push(t("spycraft.repair.installed", { upgrade: upgrade.name, item: item.name }));
+		if (outcome.time < 1) lines.push(t("spycraft.repair.sabotageFaster", { share: outcome.time === 0.5 ? "½" : "¼" }));
+	} else if (outcome.fault) {
+		await item.update({ "system.fault": { ...(item.system.fault ?? {}), error: Math.max(item.system.fault?.error ?? 0, outcome.fault) } });
+		lines.push(t("spycraft.repair.modifyFault", { item: item.name, error: outcome.fault }));
+	} else if (outcome.cost) {
+		lines.push(t(outcome.cost === 1 ? "spycraft.repair.modifyLost" : "spycraft.repair.modifyHalf", { upgrade: upgrade.name }));
+	} else {
+		lines.push(t("spycraft.repair.notInstalled", { upgrade: upgrade.name }));
+	}
+	await postResult(item.parent, t("spycraft.repair.modifyCard", { item: item.name }), lines);
+}
+
+/**
+ * Optimize (p122, p129, p142): one of the roller's items of the skill's kind with a Power Rating, or for Computers one
+ * of their computers, at DC 15 + its printed Power Rating × 5 (× 3 for a computer). Electronics leaves computers to
+ * the Computers check.
+ * @param {"electronics"|"mechanics"|"computers"} skill
+ */
+function optimizeSituation(skill) {
+	const computer = skill === "computers";
+	return itemSituation({
+		skill, nothing: computer ? "spycraft.repair.noComputer" : "spycraft.repair.nothingToOptimize", title: "spycraft.repair.optimizeTitle",
+		items: (actor) => actor.items.filter((item) => item.system.basePower != null && item.system.condition === "intact"
+			&& (computer ? item.system.computer : !item.system.computer && itemSkills(item).includes(skill))),
+		situation: (item) => ({
+			dc: optimizeDc(item.system.basePower, { computer }),
+			reason: t("spycraft.repair.optimizeReason", { item: item.name, power: item.system.basePower }),
+			state: { apply: { kind: "optimize", by: "owner", item: item.uuid } }
+		})
+	});
+}
+
+/**
+ * Make an optimized item's Damage save: after a check that used the boost, or at once on an Optimize error (p122,
+ * p129, p142). DC 15 + its printed Power Rating × 3; a failure counts against it as damage does. Once it has saved
+ * with the benefit that spares it further saves, it makes no more this scene.
+ * @param {Item} item
+ * @returns {Promise<boolean>} Whether it saved.
+ */
+export async function optimizedSave(item) {
+	if (!item?.isOwner) return false;
+	const dc = optimizeSaveDc(item.system.basePower ?? 0);
+	const save = await itemSave(item, dc);
+	const optimized = item.system.optimized;
+	await item.update({
+		...(save.failed ? { "system.failedSaves": (item.system.failedSaves ?? 0) + 1 } : {}),
+		...(!save.failed && optimized?.noSaves ? { "system.optimized": { ...optimized, saved: true } } : {})
+	});
+	await postResult(item.parent, t("spycraft.repair.optimizeCard", { item: item.name }),
+		[t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc, result: save.total })], [save.roll]);
+	return !save.failed;
+}
+
+/**
+ * An Optimize card's Apply (p122, p129, p142): success boosts the item's Power Rating by 1 for the scene, replacing any
+ * boost before. A benefit adds another +1 or spares it saves after the first it makes, the owner's choice; a critical
+ * success gives both. An error makes it save at once; a critical failure costs it 2 Power Rating and leaves it faulty.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applyOptimize(_message, state, tier) {
+	const item = await fromUuid(state.apply.item);
+	if (!item) return;
+	const { result } = cardOutcome(state);
+	const outcome = optimizeOutcome(tier, { result, dc: state.dc ?? 0 });
+	const title = t("spycraft.repair.optimizeCard", { item: item.name });
+	if (outcome.save) {
+		await optimizedSave(item);
+		return;
+	}
+	if (outcome.lost) {
+		await item.update({ "system.fault": { ...(item.system.fault ?? {}), power: (item.system.fault?.power ?? 0) + outcome.lost } });
+		await postResult(item.parent, title, [t("spycraft.repair.optimizeFault", { item: item.name, lost: outcome.lost })]);
+		return;
+	}
+	if (!outcome.boosted) {
+		await postResult(item.parent, title, [t("spycraft.repair.notOptimized", { item: item.name })]);
+		return;
+	}
+	let extra = outcome.benefits >= 2;
+	let noSaves = outcome.benefits >= 2;
+	if (outcome.benefits === 1) {
+		const choice = await chooseOption({
+			title, label: t("spycraft.repair.benefit"),
+			options: [{ value: "extra", label: t("spycraft.repair.benefitExtra") }, { value: "noSaves", label: t("spycraft.repair.benefitNoSaves") }]
+		});
+		extra = choice === "extra";
+		noSaves = choice === "noSaves";
+	}
+	const boost = 1 + (extra ? 1 : 0);
+	await item.update({ "system.optimized": { boost, noSaves, saved: false, scene: sceneEpoch() } });
+	await postResult(item.parent, title, [
+		t("spycraft.repair.optimized", { item: item.name, power: item.system.powerValue ?? 0, boost }),
+		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(item.system.basePower ?? 0) })
+	]);
+}
+
+/**
+ * The gear sheet's Disable, Optimize, faults, Repair and Sabotage (p122, p128–130, p141–143): setting a disabled
+ * item working again, an Optimize boost's save and ending it, a fault, a critical failure that barred repairs, and
+ * for the GC alone, since it's secret, sabotage, shutting the item down and clearing it.
+ * @param {Item} item
+ * @param {import("../sheets/gear-play.js").GearPlayHelpers} helpers
+ */
+function repairPlay(item, { editable, button }) {
+	const system = item.system;
+	const lines = [];
+	const buttons = [];
+	if (system.disabled) {
+		lines.push(t("spycraft.repair.disabledLine"));
+		if (editable) buttons.push(button("enable", "spycraft.repair.enable", "fa-solid fa-plug-circle-check"));
+	}
+	const boost = optimizedBoost(system.optimized, sceneEpoch());
+	if (boost) {
+		lines.push(t("spycraft.repair.optimizedLine", { power: system.powerValue ?? 0, boost }));
+		const spared = system.optimized.noSaves && system.optimized.saved;
+		if (editable && !spared) buttons.push(button("optimizedSave", "spycraft.repair.saveAfterUse", "fa-solid fa-dice-d20"));
+		if (editable) buttons.push(button("restore", "spycraft.repair.restore", "fa-solid fa-rotate-left"));
+	}
+	if (system.fault) lines.push(t("spycraft.repair.faultLine", { error: system.fault.error ?? 0, power: system.fault.power ?? 0 }));
+	if (system.repairBarred) lines.push(t("spycraft.repair.barredLine"));
+	if (system.sabotage && game.user.isGM) {
+		const sabotage = system.sabotage;
+		lines.push(t(sabotage.spotted ? "spycraft.repair.sabotagedSpotted" : "spycraft.repair.sabotagedLine", {
+			name: sabotage.name || "—", error: sabotage.error ?? 0, dc: sabotage.result ?? 0
+		}));
+		buttons.push(button("shutDown", "spycraft.repair.shutDownButton", "fa-solid fa-plug-circle-xmark"));
+		buttons.push(button("clearSabotage", "spycraft.repair.clear", "fa-solid fa-eraser"));
+	}
+	return { lines, buttons };
+}
+
+/** Called during init. */
+export function registerRepair() {
+	registerGearPlay("repair", {
+		order: 50, context: repairPlay,
+		actions: {
+			enable: (item) => item.update({ "system.disabled": false }),
+			optimizedSave,
+			restore: (item) => item.update({ "system.optimized": null }),
+			shutDown: shutDownSabotaged,
+			clearSabotage: (item) => (game.user.isGM ? item.update({ "system.sabotage": null }) : null)
+		}
+	});
+	for (const skill of ["electronics", "mechanics"]) {
+		registerCheckSituation(`${skill}.repair`, repairSituation(skill));
+		registerCheckSituation(`${skill}.sabotage`, sabotageSituation(skill));
+		registerCheckSituation(`${skill}.disable`, disableSituation(skill));
+		registerCheckSituation(`${skill}.modify`, modifySituation(skill));
+		registerCheckSituation(`${skill}.optimize`, optimizeSituation(skill));
+	}
+	registerCheckSituation("computers.optimize", optimizeSituation("computers"));
+	registerResult("repair", { label: "spycraft.repair.apply", run: applyRepair });
+	registerResult("sabotage", { label: "spycraft.repair.applySabotage", run: applySabotage });
+	registerResult("disable", { label: "spycraft.repair.applyDisable", run: applyDisable });
+	registerResult("modify", { label: "spycraft.repair.applyModify", run: applyModify });
+	registerResult("optimize", { label: "spycraft.repair.applyOptimize", run: applyOptimize });
+	Hooks.on("createChatMessage", (message) => spotSabotage(message).catch((error) => console.error(error)));
+	// An Optimize boost lasts the scene (p129): when a new one starts, work out the items holding one again.
+	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.items.some((item) => item.system.optimized))));
+}

@@ -12,6 +12,52 @@ import { endDramaticScene } from "./dramatic.js";
  * disposition shifts are undone. GM only.
  */
 
+/** The clock tick in progress. Each waits for the last, so a quick run of clock changes can't roll the same thing twice. */
+let clockTick = Promise.resolve();
+
+/** What runs as the game clock moves, in the order added. */
+const CLOCK_LISTENERS = [];
+
+/**
+ * @callback ClockListener
+ * @param {{inPlay: (options?: {type?: string|null}) => Actor[], elapsed: number}} tick `inPlay` gives every actor in
+ *   play on every scene (actorsInPlay), gathered once for the whole tick; `elapsed` is the seconds the clock moved.
+ * @returns {Promise<void>}
+ */
+
+/**
+ * Run a listener on the active GC's client each time the game clock moves, once every earlier tick is done.
+ * Listeners run in the order they were added; one failing doesn't stop the rest.
+ * @param {ClockListener} listener
+ */
+export function onClockTick(listener) {
+	if (!CLOCK_LISTENERS.length) {
+		Hooks.on("updateWorldTime", (_worldTime, delta) => {
+			if (game.user.isActiveGM) clockTick = clockTick.then(() => runClockTick(Number(delta) || 0));
+		});
+	}
+	CLOCK_LISTENERS.push(listener);
+}
+
+/**
+ * One clock tick: every listener in turn, sharing one sweep of the actors in play.
+ * @param {number} elapsed The seconds the clock moved.
+ */
+async function runClockTick(elapsed) {
+	let actors = null;
+	const inPlay = ({ type = null } = {}) => {
+		actors ??= actorsInPlay({ allScenes: true });
+		return type ? actors.filter((actor) => actor.type === type) : actors;
+	};
+	for (const listener of CLOCK_LISTENERS) {
+		try {
+			await listener({ inPlay, elapsed });
+		} catch (error) {
+			console.error(error);
+		}
+	}
+}
+
 /**
  * Every actor in play: the world's, and those of unlinked tokens, whose data
  * sits apart from the world actor's.

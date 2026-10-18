@@ -1154,8 +1154,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
 				+ standing.npc.errorIncrease + attackRules.error + heatError + confused
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
-				// A Shoddy Item event's error range (p405).
-				+ (weapon?.system.shoddyError ?? 0),
+				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
+				+ (weapon?.system.addedError ?? 0),
 			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
 			morale: num(form.morale) + (indirect ? adjustedMorale : 0)

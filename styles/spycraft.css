@@ -3848,6 +3848,24 @@ Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
 	font-size: 0.8rem;
 }
 
+/* An owned item's battery, software, seal, sabotage and resource choices, with what can be done with it (M33). */
+.spycraft .spycraft-gear-play > .spycraft-hint {
+	margin: 0.15rem 0;
+}
+
+.spycraft .spycraft-gear-play__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-top: 0.35rem;
+}
+
+.spycraft .spycraft-gear-play__buttons > button {
+	flex: 0 1 auto;
+	width: auto;
+	font-size: 0.8rem;
+}
+
 .spycraft .spycraft-qualities {
 	display: flex;
 	flex-wrap: wrap;

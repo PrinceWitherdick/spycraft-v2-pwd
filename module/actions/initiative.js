@@ -319,6 +319,31 @@ async function noteCondition(effect) {
 	await combatant.update({ "system.seen": [...combatant.system.seen, ...fresh], ...shaken });
 }
 
+/** What each combat round's start does beyond the core's (module/documents/combat.js), in the order added. */
+const ROUND_START = [];
+
+/**
+ * Add something every combat round's start does.
+ * @param {(combat: Combat) => Promise<void>} listener
+ */
+export function onRoundStart(listener) {
+	ROUND_START.push(listener);
+}
+
+/**
+ * Run what each round's start does, in turn; one failing doesn't stop the rest.
+ * @param {Combat} combat
+ */
+export async function startRound(combat) {
+	for (const listener of ROUND_START) {
+		try {
+			await listener(combat);
+		} catch (error) {
+			console.error(error);
+		}
+	}
+}
+
 /** Called during init. */
 export function registerInitiative() {
 	Hooks.on("createChatMessage", (message, options, userId) => syncCard(message, options, userId));

@@ -25,7 +25,8 @@ import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, rollSkillCheck } from "./check.js";
 import { actionUpdate } from "./combat-actions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
-import { combatantOf } from "./initiative.js";
+import { chaseVehicles } from "./conflict.js";
+import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
 import { hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
@@ -536,6 +537,8 @@ async function afterUpdate(actor, _changes, options, userId) {
 
 /** Called during init. */
 export function registerVehicles() {
+	// Moving vehicles, and those in chases run alongside, burn a minute of fuel each round (p227, p367).
+	onRoundStart((combat) => vehicleRound(combat, chaseVehicles(combat)));
 	Hooks.on("preUpdateActor", beforeUpdate);
 	Hooks.on("updateActor", afterUpdate);
 	Hooks.on("renderChatMessageHTML", activateControlCard);
