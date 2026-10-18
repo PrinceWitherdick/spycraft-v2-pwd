@@ -382,7 +382,7 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 ## Planned: what the system still leaves to the GC
 An audit in October 2026 checked each chapter in `docs/rules/` against the code. Checks roll and resolve
 correctly, but often what a successful check *does* is still the GC's to apply, and so are most gear and vehicle
-effects. The milestones below cover those gaps, in the suggested order. M25 to M32 are built. Check every number on its page
+effects. The milestones below cover those gaps, in the suggested order. M25 to M34 are built. Check every number on its page
 before encoding it.
 
 ## M25: GC action dice and dramatic scenes (built; smoke-tested in Foundry)
@@ -553,20 +553,81 @@ before encoding it.
   attacks on teammates, failed critical objectives, becoming wanted. A new world setting, `exposureFlags`.
 - Dispositions between NPCs, Loyalty rolls between sides, and an NPC's one automatic shift a mission (p459).
 
-## M33: Electronics and the environment (planned)
-- Batteries running down and recharging (p225).
-- Signals, interference and jamming (Tables 4.64–4.65). Networked computers and the software limit (Table 4.63).
-- Sealed armor breached and re-sealed, and keeping out airborne contagions (p286).
-- Sleep loss, starvation and thirst (p351).
-- Item Complexity, Repair and Sabotage (p143, p226).
-- Resource picks (p283–284): Skill and Feat Training, and Tables 4.67–4.69.
+## M33: Electronics and the environment (built; smoke-tested in Foundry)
+- Batteries (p225–226): a timed item switches on and off from its sheet and runs down with the game clock; an item
+  measured in uses spends one a use. Once its charge is spent, each further use rolls the GC's d20, and a dry item
+  does nothing until it's recharged. A recharge card gives the cost.
+- Computers and software (p278–279): a program runs on one computer at a time, at most twice its Power Rating in all,
+  and starting or stopping one is a half action. A program that isn't running does nothing, and a computer that
+  viruses take to Power Rating 0 is broken. Networking computers is Table 4.63's Complex Task.
+- Signals (Tables 4.64–4.65): picking one up is clear within 5 range increments, an Electronics check at 6 to 10,
+  and lost beyond. Jammers switched on near its path, and Table 4.65's interference, lower its Power Rating.
+- Sealed suits (p286): a physical attack that costs the wearer vitality or wounds breaches the suit. A breached suit
+  loses 1d8 minutes of air each round, its DR is halved and its "all" resistances are gone until a Resolve (Wis)
+  check re-seals it. While it holds, the wearer breathes its air, and a suit marked against contagion keeps
+  contagions out.
+- Sleep, food and water (p351), with the new world setting `needsClock`: hours awake and days without food or fluids
+  bring Fortitude saves as the clock moves, and the Rest dialog marks sleep, meals and drinks.
+- Repair and Sabotage (p129–130, p143, p226): each asks for the item it works on. Repair takes the item's Complexity
+  as its DC and error range, and its Apply fixes, harms or bars the item. Sabotage's Apply makes the item save
+  against the result. Sabotage that takes widens the item's error range, until a Notice or Search check spots it and
+  Repair reverses it. Disable switches an item off the same way. Modify installs an upgrade at the higher of the two
+  Complexities. Optimize boosts a Power Rating for the scene, with saves after each use. A Virus takes Power Rating
+  from a computer, less its Anti-Virus's, until a Computers check removes it.
+- Resource picks (p283–290): Skill training's ranks (to 4 at most), Feat training's temporary feat, a Bag Full of
+  Guns' Table 4.67 weapons, Table 4.68's strikes landing on the clock, and Table 4.69's pardons.
+
+## M34: Chapter 2's tables, hiding, inventions and money (built; smoke-tested in Foundry)
+- The roll dialog's "From the table" button opens the check's Chapter 2 table: Tables 2.10, 2.12–2.19, 2.23–2.24,
+  2.27–2.30, 2.32–2.33, 2.36, 2.42, 2.44 and 2.47–2.48.
+  - The picks fill in the DC (or add to the one typed) and the error range and modifier.
+  - An impossible row, or one that needs a kit the roll doesn't use, stops the roll.
+  - The card lists the picks with their time, cost, Caliber and notes.
+  - The tables the checks already read stay with them.
+- Table 7.1's chance of success shows under the DC as it's typed or picked, and on the GC dice panel's Odds button.
+- Hiding (Tables 2.25 and 2.43, p120–122, p161–165):
+  - Stealth, Hide, Conceal Action and both Stash Item checks ask for the table's rows and the observers.
+  - The GC rolls each observer's Notice/Awareness or Search/Perception from the card.
+  - Apply hides the character from those they escaped, and takes it away from those who noticed.
+  - Hide's modifiers go to its result cap. A threat or error carries over this scene, and a critical failure bars
+    the next try until the character is out of sight.
+- Inventions (Tables 2.40–2.41, p153–156):
+  - Engineering builds a structure, quick and temporary or slow and paid for.
+  - Genetics and Pharmacology invent a disease or poison, or culture or brew one from Table 4.70.
+  - Each posts a Complex Task with its Challenges' DC and error range.
+  - A finished contagion joins every contagion picker, and its inventor gets it as Tradecraft gear.
+- Cash on hand (p219–222): the mission's Spending Cash plus a ledger, from the Wealth panel's wallet button.
+  - Bribes are paid when accepted, and refused when the agent can't cover them.
+  - A Haggle sets the price by Table 2.46 and the haggler's tier, then buys or sells.
+  - Gambling pays out by Table 2.45 (the GC rolls the House), and a critical failure costs more.
+  - A Black Market search (Table 2.44) pays its cost and names the dealer's Caliber.
+  - Liquidated Wealth and a Request for money are added in.
+- Table 5.1's encounter distance from the GC dice panel, held to the farthest anyone sees or hears.
+- Table 7.16 (Random Possessions, p462–463): the GC dice panel's Pockets button rolls a d20 on the selected NPCs'
+  lists (by villain rank) and rolls the dice a result calls for. Only the table's shape is committed; what each
+  result finds is flavor text (Product Identity), which the in-app importer reads from the user's own PDF.
+  `rollPossessions` is there for searching a body later.
+
+## M35: Archetypes (built; smoke-tested in Foundry)
+- The builder's Concept step offers 14 ready-made archetypes, with at least one for each base class. Each card gives a
+  title in our own words, a line saying which fictional spy it's in the vein of, and its class path and origin.
+- Choosing an archetype fills every Chapter 1 step:
+  - the point buy and origin;
+  - Level 1's class, ranks, focuses, fortes, proficiencies, contacts, Interests, feats and a Subplot;
+  - the Wealth split, Possessions, the Lifestyle vehicle, personal Common Items and the weapon boxes.
+
+  The player can still change anything, and the build goes through the usual checks and the GC's approval.
+- Each archetype plans Career Levels 1–10, entering an expert class at Level 6 where it fits the character. Level
+  mode fills each new level from that plan: the class (or the level's own class, if the planned one can't take it
+  yet), the vitality roll, the attribute point, ranks, choices, Wealth and Possessions.
+- "Apply levels to N" in level mode gains each level up to the GC's starting level in turn. It checks every level
+  as one made by hand, and stops at the first level with anything blocking.
+- The gear picks panel's Signature kit button spends the picks left on the archetype's favorite mission gear, at the
+  best Caliber the mission and the Tools allow.
 
 ## Backlog (planned)
-- The DC tables of Chapter 2 (Tables 2.10–2.49) as pickers in the check dialog.
-- Stealth results setting hidden (Tables 2.25 and 2.43).
-- Inventions (Tables 2.40–2.41).
-- A Spending Cash ledger, with Haggle, Gambling and Black Market results.
-- Tables 5.1 and 7.1. Check Table 7.16's Product Identity status before encoding it.
+- Bluffing and cheating at a gambling table (p166).
+- The lingering effects of Black Market and Gambling threats and errors.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

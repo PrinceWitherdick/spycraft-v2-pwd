@@ -175,8 +175,9 @@ as data"). These are how the system reads the book:
   vision or thermal sight with magnification works as the same sight. A day/night sight does too.
 - **The crew's qualities:** the system can't tell crew from passengers, so a vehicle's ejection seats and hot are
   offered to everyone aboard as a box in the roll dialog, which a passenger leaves off (p294–295).
-- **Not applied:** weight changes from upgrades, the "anyone else using it" penalties of fitted grips and stocks,
-  and an activated mechanism's on/off state. They're reminders.
+- **Not applied:** weight changes from upgrades, and the "anyone else using it" penalties of fitted grips and
+  stocks. They're reminders. A timed item's on/off state is kept for its battery (M33), but its rules apply whether
+  it's on or off, until its power runs dry.
 
 ## Vehicles outside chases (p291–295, p336, p367, M30)
 
@@ -236,3 +237,91 @@ How the system reads these:
 - "A character may always disarm his own explosives" sits under bombs; it's applied to every charge.
 - A blasting cap has no Damage save of its own on its table row, so it saves as an explosive does (+2, Table 4.77).
 - Raw explosives must be built into a bomb before they're set, as the text requires.
+
+## Electronics and the environment (p129–130, p143, p225–226, p278–290, p351, M33)
+
+- **Batteries (p225–226):** the Battery column is how long an item may stay on, or how many uses (1 check or action
+  each) it has. Once its charge is spent, the GC rolls 1d20 each time it's used: at or below twice the uses since,
+  the power runs dry, the use is lost, and the item won't turn on until it's recharged. Otherwise a timed item runs
+  for its battery life again, or until it's turned off. A recharge costs 1 Common Item or 1/100 of the street value;
+  with no street value, 3 Common Items or a gear pick a Caliber lower.
+- **Computers (p278–279):** a computer's Power Rating never adds to a check; its result cap modifier applies to checks
+  made with it. At Power Rating 0 or less it's broken until repaired. The programs running on it may total at most
+  twice its Power Rating; each runs on one computer at a time; starting or stopping one is a half action. A Virus
+  takes its Power Rating (less any Anti-Virus's) off the computer's.
+- **Networks (Table 4.63):** a Complex Computers (Int) Task. 2 machines: 1 Challenge, DC 15; 3–10: 2, DC 20; 11–50:
+  4, DC 30; 51+: 6, DC 40. The highest Power Rating among them adds +0/+0 (1–2), +1/+5 (3–4), +2/+10 (5–7) or
+  +4/+20 (8–10).
+- **Signals (p278, Table 4.64):** radar, radio, sonar and thermal, each with a range increment and a Power Rating of
+  1–10. Within 5 increments a signal is picked up by a receiver tuned to it (radio) or a sensor of its type. At 6–10
+  increments it takes an Electronics (Int) check: DC 30/35/40/50/60 − 2 × its Power Rating. Partial increments
+  count. A jamming signal overlapping it takes off its own Power Rating less its increments from its source; at 0 or
+  below the signal can't be received. Table 4.65's circumstances jam the same way.
+- **Sealed suits (p286):** while a sealed suit holds, the wearer is immune to the damage types its resistances mark
+  "all". Losing vitality or wounds to a physical attack breaches it: it loses 1d8 minutes of air as each round
+  starts, and its DR is negated against bang, contagion, electric and vacuum damage and halved against the rest,
+  until a full-action Resolve (Wis) check against the damage re-seals it.
+- **Sleep, food and water (p351):** after 24 hours awake a character is fatigued and saves (Fortitude, DC 15 + 1 per
+  save before) at the start of each 24 hours without 4 hours' sleep, or falls unconscious for 1d4+4 hours. From the
+  start of the 4th day without food, and of each day without fluids, a save (DC 10 + 1 per save before) or 1d6 lethal
+  + 1d4 a day gone without, and fatigue that stays until they eat or drink.
+- **Complexity (p226):** the DC and error range modifier of checks made on an item (Build, Repair, Modify and so on),
+  never of checks made with it.
+- **Repair (p129, p143):** a broken item, at its Complexity. A threat or critical success takes 1/2 or 1/4 of the time
+  (at least 30 or 15 minutes); an error makes the item save, DC 10 + 3 a Caliber beyond the first; a critical
+  failure means it can't be repaired, or with 3 action dice destroys it.
+- **Sabotage (p130, p143):** a secret check with no DC: the item saves against the result as damage. Failing by up to
+  4, it may be left broken; by 5 or more, checks with it take +1 error range for every 2 (at most +10), the saboteur
+  may make its user's errors critical failures, and may pick when it stops working. The result is the DC of Notice
+  and Search checks to spot it, and Repair reverses it.
+- **Disable (p128, p141):** secret, no DC: the item saves against the result as damage, and failing is disabled,
+  though not broken. An error spares it the save.
+- **Modify (p129, p142):** attaches an upgrade at the item's or the upgrade's Complexity, whichever DC and error range
+  are higher. An error costs half the upgrade's cost again, a critical failure all of it, or the GC's dice on it add
+  as much error range to the item (at most +4), which then counts as broken though it still works.
+- **Optimize (p122, p129, p142):** DC 15 + the original Power Rating × 5 (× 3 for a computer, with Computers). Success
+  is +1 Power Rating (at most 10) until the item is shut off, set back or the scene ends; after each check using it
+  the item saves, DC 15 + its Power Rating × 3. Beating the DC by 10, or a threat, gives another +1 or no saves after
+  its first; a critical success both. An error makes it save at once; a critical failure costs it 2 Power Rating, and
+  it counts as broken though it still works.
+- **Viruses (p279):** a Virus takes its Power Rating, less the Anti-Virus's on the computer, from the computer's.
+  Removing it takes hours equal to its Power Rating and a Computers (Int) check, DC 5 × its Power Rating.
+- **Resources (p283–290):** Skill training gives its Power Rating in ranks, in up to 3 skills, none past 4. Feat
+  training lends a temporary feat from its Caliber's list until the mission ends. A Bag Full of Guns gives each
+  character a Table 4.67 weapon (2d4+8 at Caliber I to 2d12 at V), 1 error range worse. A Guided/Indirect Strike
+  hits a square 1–24 hours later with a Table 4.68 weapon at its Power Rating or below; an immediate strike lands in
+  3d10 minutes, a Caliber lower, attacking at 3 × Caliber − 8. A pardon covers Table 4.69's crime at its Power
+  Rating, and frees the team in 1d8 hours + its Caliber (or Reputation cost) / 5.
+
+How the system reads these:
+- **"Each time it's used"** after a charge runs out: for a timed item, running on past the end of its charge is a use,
+  and so is turning it on again. The use being made counts among the uses since the charge ran out, so the first
+  use after rolls against 2.
+- **Doses and shots** in the Battery column (poisons, a few gadgets) are a supply that's used up, not a charge: they
+  never run dry by chance and aren't recharged.
+- **Jamming increments** count whole increments from the jammer, so it's at full strength within its first, as a
+  city's interference is inside its limits. A jammer reaches the signal at the nearest point of the straight line
+  between its two ends.
+- **"Physical attack"** is a hit from a damage card of lethal, subdual, sneak attack, explosive, collision, falling,
+  acid or laser damage. A sealed suit's halved DR stands in for the book's negation against bang, contagion,
+  electric and vacuum, none of which meet a character's armor DR anyway.
+- **Keeping contagions out:** a suit that holds, marked "all" against contagion, stops every delivery but ingestion
+  and injury. Any sealed suit with air left counts as an air supply for gas and smoke.
+- **Air runs down** by the minutes the clock moves, from the first intact, sealed air supply a character wears with
+  air left (a SCUBA tank's 90 minutes, a suit's hours). A breached suit loses its 1d8 a round instead.
+- **Sleep:** fatigue comes with the first save, at 24 hours awake. Sleep deprivation's knockout counts as sleep.
+- **Complexity printed as two DCs** ("20 or 25/+1") takes the first; a Threat Level formula reads the current one.
+- **Which skill repairs what:** Electronics for gear picks and Mechanisms, Mechanics for weapons, armor, vehicles,
+  upgrades and ammunition, either for kits. Security gear is the Security skill's.
+- **A Guided/Indirect Strike's Power Rating** is printed as "—". The pick runs from Caliber II to V, so its Caliber
+  is read as its Power Rating, and an immediate strike's "Caliber 1 lower" as a Power Rating 1 lower.
+- **Skill training's ranks** count toward a skill's bonus, cap and focuses, not toward ranks bought or feats'
+  prerequisites.
+- **Modify** is tagged Complex but gives no number of Challenges, so the system rolls it as one check; the GC may run
+  it as a Complex Task instead. Either skill may attach any upgrade, since a character mixing electronic and
+  mechanical parts uses the better one. A vehicle upgrade's Complexity is the one for the vehicle's kind.
+- **"Broken, though it can still be used"** (a Modify or Optimize failure) is a fault on the item: its error range and
+  Power Rating suffer and Repair may be made on it, but its rules still apply.
+- **A disabled item** stays off until someone sets it working again (a button on its sheet); the book gives no check.
+- **Repair** doesn't remove viruses, which only the Computers check does; a computer a virus has taken to 0 stays broken
+  until it's gone.

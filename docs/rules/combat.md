@@ -225,6 +225,8 @@ Points that are easy to miss:
   A character smothering a blast takes the dice's maximum, and the blast spreads with their Con less.
 - **Special rules (p345+):** blast (with blast increments), damage conversion, deviation, gas
   spread, size, suffocation, underwater, vision and hearing, and terminal situations.
+- **Sleep deprivation, starvation and thirst (p351)** and **sealed suits (p286)**: see `gear.md`,
+  "Electronics and the environment".
 - **No attacks of opportunity (p345).** Awkward actions and skill uses leave the character
   flat-footed or vulnerable instead, open to attack until they recover.
 - **Grapple:** Athletics against Athletics. The target is *held*, and both sides become

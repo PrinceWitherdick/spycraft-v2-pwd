@@ -120,6 +120,13 @@ Failure effects.
   - Morale checks (Table 2.38) bring reservation, extraction, retreat, rout or surrender. Rally (Table 2.49)
     gives a bonus Morale check.
   - In the system: M27 in `docs/design/architecture.md`.
+- **The checks' own tables (Tables 2.10–2.48):** most checks set their DC, error range and time from a table of
+  situations. Some sides' modifiers go to an observer instead, as with Disguise, Forgery and the detection tables
+  (Tables 2.25 and 2.43). Inventions are Complex Tasks: structures (Table 2.40), and new diseases and poisons (Table
+  2.41).
+  - In the system (M34): the roll dialog's "From the table" button. Stealth, Hide, Conceal Action and Stash Item
+    roll against each observer and set hidden. Engineering, Genetics and Pharmacology post invention tasks. Haggle,
+    Gambling, Black Market and Bribe checks pay from cash on hand. See M34 in `docs/design/architecture.md`.
 
 ## Modifier stacking
 
@@ -140,6 +147,9 @@ Failure effects.
   range, tags and take-10/20 rules with it.
 - **Modifier stacking needs a small engine:** best-of per type, one discretionary modifier, and
   conditional synergies. Write it as a pure function in `module/rules/`.
+
+- **Checks aimed at items:** Electronics and Mechanics Repair and Sabotage ask for the item they work on, and read
+  its Complexity (p129–130, p143, p226). See `gear.md`, "Electronics and the environment".
 
 > Extraction warning: Table 2.9's tags wrap across lines and drift away from their row (see
 > `docs/extraction.md`).

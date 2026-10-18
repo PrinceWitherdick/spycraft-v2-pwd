@@ -1151,11 +1151,16 @@ Settings page), turns it off.
 
 Some checks change the body or a patient once they settle. Two hooks carry this, so `check.js` and the
 check card import none of the features:
-- **Situations** (`registerCheckSituation` in `module/actions/check.js`, by "skill.check"). After the
-  roll dialog, a check's situation reads the patient (the targeted character, or the roller), the
-  restraint or the load. It returns the DC, used only when none was typed and the GC's request names
-  none, plus error range, a line for the card and more card state. It may ask what's being treated
-  (`chooseOption`), or call the roll off with a warning. A group helper's or a conflict's roll skips it.
+- **Situations** (`registerCheckSituation` in `module/actions/check.js`, by "skill.check"; several may
+  serve one check, run by `order`). After the roll dialog, a check's situation reads the patient (the
+  targeted character, or the roller), the restraint or the load. It returns the DC, used only when none was
+  typed and the GC's request names none (the first set wins; `adjustDc` changes a typed one), plus
+  modifier, error range and cap (summed), a line for the card and more card state (merged). It may ask
+  what's being treated (`chooseOption`), or call the roll off with a warning, which stops the rest. A group
+  helper's or a conflict's roll runs only the situations registered `everyRoll`.
+- **Dialog parts** (`registerCheckDialogPart`): a feature's own controls in the roll dialog (a template
+  beside the DC, a hint, a `render` that wires them and may add to the Table 7.1 odds), such as the DC
+  tables' button.
 - **Results** (`module/actions/check-results.js`). The situation puts an `apply` part on the card
   (`{kind, by, patient, …}`). Once the check settles (at once for Bind, which has no DC), the card's Apply
   button runs the kind's handler with the tier (`resultTier`: critical success, threat, success, failure,
@@ -2144,7 +2149,8 @@ circumstance can't be read), result caps of computers and recording gear, a gas 
 damage reduction mechanism's DR, and notes for the rest. `tests/rules/gear/` spot-checks each pack.
 
 **Still left to the GC:**
-- An activated mechanism's on/off state.
+- Whether an activated mechanism is on. Its battery keeps an on/off state since M33, but its rules apply either way
+  until the power runs dry.
 - A choice made when an item is requested: a program, a damage type, the skill a boost is for. Those are asked
   on each roll.
 - Changes to an opponent's DC, and sense ranges.
@@ -2444,6 +2450,181 @@ villains; the use isn't spent when it's refused.
 **Still left to the GC:** whether an infraction was public or intended, who escaped (the chase and combat
 triggers), felonies, the team's gear brought home, the lightning strike on one character, a pushed character's fall,
 vision and hearing changes, the observer, the assassin, pursuers and thief themselves, and the Wanted manhunt.
+
+## Electronics and the environment (M33)
+
+**Rules** (pure, in `module/rules/`):
+- `battery.js` (p225–226): `parseBattery` reads the Battery column as a time, uses, or doses (a supply, never
+  recharged); `batteryStatus`, `switchOn`/`switchOff`, `spendUse`, `timedDue` (a timed item past its charge),
+  `runsDry`/`settleRoll` (the GC's d20 against twice the uses since the charge ran out) and `rechargeCost`.
+- `gear-kinds.js`: `GEAR_KINDS` and `gearKindOf(stored, name)`, an item's kind (computer, software, Virus,
+  Anti-Virus, jammer, or a resource pick) from its stored `gearKind`, or from its name when that's blank
+  (`kindFromName`, built on the name matchers below); "none" overrides the name.
+- `electronics.js` (p278–279): `isComputer`, `isSoftware` and `isJammer` by name (the fallback); `powerNumber`; `computerPower`
+  (a virus's damage, broken at 0); `softwareLoad`/`softwareFits` (twice the Power Rating); `networkTask` (Table
+  4.63); `rangeFeet`; `signalReception` with `jammingCut` (Table 4.64, `SIGNAL_DEGRADATION`); `INTERFERENCE`
+  (Table 4.65); `distanceToPath`.
+- `sealed.js` (p286): `airSupplyOf` (an item's `airSupply` effect), `sealedSuit` (halved DR and no "all"
+  resistances while breached), `breachDamage` (`PHYSICAL_TYPES`), `keepsOut` (contagion "all", but not
+  ingestion or injury).
+- `needs.js` (p351): `NEED_RULES`, `savesDue` (the saves each need owes by now, with DC and days), `sleepFatigued`,
+  `hungerDamage`, `restfulSleep`, `needMet`.
+- `repair.js` (p122, p128–130, p141–143, p226): `complexityOf` (with Threat Level formulas), `repairOutcome`,
+  `sabotageOutcome`, `sabotageError`, `repairable`, `disableOutcome`, `modifyComplexity`/`modifyOutcome`,
+  `optimizeDc`/`optimizeSaveDc`/`optimizeOutcome`, `optimizedBoost` and `workingPower`.
+- `electronics.js` also: `programKind` (Virus, Anti-Virus), `virusDamage` and `virusRemoval` (p279).
+- `resources.js` (p283–290): `resourceKind` by name (the fallback), `trainingRanks`, `FEAT_TRAINING`/`trainableFeat`,
+  `BAG_ROLLS`/`BAG_OF_GUNS` (Table 4.67), `GUIDED_STRIKES`/`strikeWeapons`/`immediateStrike` (Table 4.68),
+  `PARDONS`/`pardonCovers`/`pardonRelease` (Table 4.69).
+
+**The items:**
+- Electronic gear and Mechanisms store `power` (`on`, `since`, `used`, `depleted`, `rolls`, `dry`) and derive
+  `batteryLife` and `powerValue`. Gear picks also store `runsOn` (the computer a program runs on, kept apart from
+  upgrades' `installedIn`), `powerLost` (a computer's, to viruses), and Skill training's `trainingRanks` rows and
+  Feat training's `trainingFeat`, a computer's `viruses`, and `gearKind` (the sheet's "Works as", blank to go by
+  the name), from which they derive `itemKind`, `computer`, `software`, `programKind`, `jammer` and `resourceKind`;
+  everything that acts on a kind reads those. Every gear item stores `sabotage`, `repairBarred`,
+  `disabled`, `optimized` ({boost, scene, noSaves, saved}) and `fault` ({error, power}); electronic items derive
+  `basePower` (as printed) and `powerValue` (worked: boosted this scene, less a fault's, a computer's less its viruses').
+- `idle` (a dry battery, software not running, or disabled) joins broken and destroyed in keeping an item's rules off
+  (`gearInUse`). A computer at Power Rating 0 counts as broken. `shoddyError` is a Shoddy Item event's error range
+  alone; `addedError` adds sabotage's (secret) and a fault's, and is what checks with a kit and attacks with a weapon
+  read.
+- Armor stores `breach` (the damage that breached it, the re-seal DC) and `airUsed`, and derives `sealed`,
+  `airMinutes` and `airLeft`. Breached, its derived `dr` and `resistanceList` are cut, so the loadout and hits read
+  the weakened suit. The sealed suits and SCUBA tanks have an `airSupply` item effect (rulesVersion 2).
+- The item sheet's "In Play" section (`module/sheets/gear-play.js`) shows each owned item's battery, software,
+  seal, sabotage (to the GC) and resource choices, with a button for each action. Each feature adds its own section
+  with `registerGearPlay(key, {order, context, actions})` from its register function (battery, electronics, sealed,
+  viruses, repair, resources), so the sheet imports none of them.
+- Agents derive `cashOnHand` and `cashEntries` (this mission's ledger, `missionLedger`); `cashOf` reads them.
+
+**In play** (`module/actions/`):
+- `scene.js`: `onClockTick(listener)` runs listeners on the active GC's client as the game clock moves, one tick
+  after another and in the order added, sharing one sweep of the actors in play (`inPlay`) and the seconds the
+  clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. `initiative.js`: `onRoundStart(listener)` is what `Combat._onStartRound`
+  runs: drunks staggering, vehicles' fuel and breached suits' air register there.
+- `battery.js`: `togglePower`, `useCharge`, `rechargeItem`; as the clock moves the active GC's client rolls for
+  each timed item that's on as it passes the end of its charge, as many times as the jump covers.
+- `electronics.js`: `runSoftware` (refuses a broken computer or the limit, charges a half action),
+  `networkComputers` (a `network` task card; `postTaskCard` now takes a registered `kind` and its `data`), and
+  `pickUpSignal` (jammers switched on around the path between the owner's token and the targeted one, plus a Table
+  4.65 entry; a degraded signal rolls the Electronics check at its DC). `askFields` now offers text fields.
+- `sealed.js`: `onHitLanded` listeners now get the vitality and wounds the hit cost, and a physical hit from a card
+  breaches the wearer's suit. `suitsRound` (an `onRoundStart` listener) takes 1d8 minutes of air from each
+  breached suit. `resealSuit` rolls Resolve (Wis) at the breach with a `reseal` Apply, a full action and
+  flat-footed in a fight. `breathing` and `canBreathe` (hazards) count worn air (`onWornAir`: armor with an `airSupply`
+  effect, intact, not breached, with air left, so a sealed suit or a SCUBA tank), and `exposeTo` refuses a contagion
+  `contagionKeptOut`.
+- `needs.js`: with `needsClock` on (off by default), the active GC's client counts each agent's needs in the
+  `needs` flag from the first tick it sees them, fatigues them at 24 hours awake, posts the saves as they come due
+  (consequence `needs`: the knockout, timed in the flag, or damage and fatigue), and wakes them. Resting starts the
+  counts over: needs is a rest part (`registerRestPart` in `rest.js`, which adds its meal and drink boxes and summary to
+  the Rest dialog and writes its flag in the same update as the healing), and sleep through the rest counts too,
+  lifting the fatigue going without gave.
+- `repair.js`: situations for Electronics and Mechanics Repair and Sabotage pick the item (the roller's, or a
+  targeted character's) by `itemSkills`. Repair's Apply (`repair`) fixes, saves, bars or destroys; Sabotage's (GC,
+  `noDc`) rolls the item's save and records `sabotage`, asking whether a near miss leaves it broken. Notice/Awareness
+  and Search/Perception cards at the result spot sabotage on the roller's gear or within 30 ft. Disable (GC, `noDc`)
+  sets `disabled` on a failed save. Modify picks an uninstalled upgrade and an item it fits; its Apply (`modify`,
+  owner) installs it, or leaves a fault for the GC's dice. Optimize (Electronics and Mechanics on items, Computers on
+  computers) writes `optimized`; `optimizedSave` is the save after each use, and switching a battery off ends the
+  boost. When the scene count moves, actors holding an optimized item are worked out again, so the boost ends with
+  the scene. Repair clears a fault.
+- `electronics.js` also: `infectComputer` (a Virus program on one of the roller's or a targeted character's
+  computers, less the Anti-Virus running there) and `removeVirus` (a Computers (Int) check with a `removeVirus`
+  Apply).
+- `resources.js`: `trainFeat` (a temporary feat flagged to the resource, deleted with it), `openBag` (each agent
+  once a bag, the weapon's own rules given `errorChange` +1), `callStrike` (a `strike` card whispered to the caller
+  and GC; the clock lands a planned strike with `placeBlast`, and the GC lands an immediate one after its attack),
+  and `usePardon`. Skill training's ranks reach `deriveAgent` as `training`.
+
+**Readings:** see `docs/rules/gear.md` ("Electronics and the environment").
+
+**Still left to the GC:** paying for recharges, refills and Bag weapons' other calibers; the half action of a
+program on a computer that changes hands; whether a Virus could be delivered (core commands), and hacking's software
+(the Dramatic Conflict's); radio encryption's Decipher check; the Concentration, Gear and Hands-On tags of
+networking, re-sealing and the item checks; a suit's air used while breathing normally; heat's doubled fluids;
+Modify's money and its Challenges as a Complex Task; the saves after each use of an optimized item, which the owner
+rolls from its sheet; sabotage's and Disable's critical failures for the user and the false positive; and where a
+strike's weapon damage comes from (typed from its entry).
+
+## Chapter 2's tables, hiding, inventions and money (M34)
+
+**Rules** (pure, in `module/rules/`):
+- `dc-tables.js`: `DC_TABLES`, the Chapter 2 tables no check's own situation already reads (Tables 2.10, 2.12–2.19,
+  2.23–2.24, 2.27–2.30, 2.32–2.33, 2.36, 2.42, 2.44, 2.47–2.48). Each table names the Table 2.9 checks it serves and
+  holds groups of rows (`pick` "one" or "many", `required`); a row sets the base `dc` or adds `dcMod`, `error`,
+  `modifier`, the observer's `observerModifier`/`observerError`, `per`-unit counts with caps, `impossible`, `kit`,
+  `useCheck`, `time`/`timeFactor`, `cost`/`costFactor`/`extraBaseCost`, `caliber`, `minDc` and `note`. `readTable`
+  adds a table's picks up; `tableDc` puts a table that sets no DC on top of a typed one. Tracking's quarry Size
+  reads Table 5.13's hiding column. An `opposed` table (Disguise, Mediation, Sports) sets no DC.
+- `detection.js` (p120–122, p161–165): Tables 2.25 and 2.43 as covert/observer pairs, `COVERT_CHECKS` (which table,
+  and Hide's modifiers going to the result cap), `modeRow` (passive Stealth against a looking observer and active
+  Hide against one who isn't), `readDetection` (the tables in `DC_TABLES`' row shape, read by `readTable`; a
+  row's `instead` replaces its values while a circumstance such as moving holds), `detectionAuto`, `escapesNotice`, `stationaryMinutes` and `lingeringStealth` (a
+  threat's or error's hold on the next checks this scene, and a critical failure's bar).
+- `inventions.js` (p153–156): `structureTask` (Table 2.40: scope, material, quick or slow, its cost, time and a
+  threat's refund or an error's cost), `contagionTask` (Table 2.41: grades, effects, permanence, durations,
+  specials, the secondary phase's cuts and investment steps; 2–10 Challenges), `inventedContagion` (the finished
+  contagion in Table 4.70's shape, with several conditions a phase) and `knownContagionTask` (culturing or brewing
+  one of Table 4.70's).
+- `cash.js` (p164–167, p219–224): `cashOnHand` and `missionEntries` (the ledger), Table 2.46's `hagglePercent`,
+  `haggleTierPrice` and `hagglePrice`, `lotPenalty`, Table 2.45's `GAMES`, `houseGambler`, `gamblingPayout` (the
+  House's 5% from competitive games, more dice for the starred criticals), `gamblingLoss` and `bluffLimit`.
+- `core-tables.js` gains Table 7.1's `chanceOfSuccess`; `combat.js` gains Table 5.1's `ENCOUNTER_DISTANCES` and
+  `encounterDistance`; `contagions.js` gains the invented contagions (`setInventedContagions`, `contagionIds`), which
+  `contagion`, `isDisease` and `spreadsBy` read.
+
+**The data:** agents store `cashLedger` ({mission, amount, reason}); only the current mission's entries count. The
+world setting `inventions` holds `{contagions}`, set into the rules at setup and on change.
+
+**In play** (`module/actions/`):
+- `table-picker.js`: `pickTableRows`, the window both kinds of table use (a drop-down, boxes or counts per group,
+  and a live summary line, `liveSummary` in `check.js`), and `pickerGroups`, which maps either kind of table's
+  groups into it.
+- `dc-tables.js`: the roll dialog's "From the table" button (a dialog part) opens the chosen check's table, fills in
+  the DC and keeps the picks in a hidden `dcTable` field; each table's situation (`tableSituation`, registered
+  `everyRoll` and first) reads them back, refuses an impossible check, one another check replaces, one missing a
+  required row or one needing a kit not used, and adds the error range and modifier. `check.js` knows nothing of
+  the tables. The card keeps `dcTable` and lists the picks, time,
+  cost, Caliber and notes. Under the DC the dialog shows Table 7.1's chance against the roller's bonus.
+- `detection.js`: situations for the five covert checks ask for the table's rows, whether the character leaves their
+  square (or the stashed item's Size), and the observers (the user's targets, or everyone not on the roller's side),
+  each looking or not. The card's GC button rolls each observer's check (`detection` link), and Apply compares: a
+  hidden character's `from` list gains those escaped and loses those who noticed. A critical failure bars Stealth
+  and Hide until the user confirms the character is out of sight and hearing. `CheckSituation` now takes `cap`, and
+  situations get `complexTask` and `attribute`.
+- `inventions.js`: Engineering, Genetics and Pharmacology checks outside a Challenge offer an invention and post an
+  `invention` task card in place of the roll (a slow structure's cost is paid as it starts). Each Challenge adds the
+  design's error range beyond the check's own. When the task completes, a contagion joins `inventions`, and its
+  inventor gets a Tradecraft gear item flagged with it. Every contagion picker (gas, poison, security, events) now
+  lists `contagionIds`, `contagionName` names an invented one, and a phase's several conditions all apply.
+- `cash.js`: `cashOf`, `hasCash`, `recordCash` and `openLedger` (the Wealth panel's wallet button). Situations for
+  Haggle (side, street value, lot), Gambling (game, bet, players, stakes; the game sets the attribute) and Black
+  Market, with Apply results that write to the ledger. The GC's buttons roll the other haggler's check or the House
+  and set the DC from it. Bribes are checked against cash on hand and paid when accepted, liquidated Wealth and a
+  Request for money are written in.
+- `encounters.js`: the GC dice panel's Encounter (Table 5.1, whispered to the GC) and Odds (Table 7.1) buttons.
+
+**Readings:**
+- Table 2.46 skips a win by exactly 3, so it takes the 90%/110% rows.
+- Table 2.43's "+/–2" for a deafened observer is read as the observer's −2.
+- Pharmacology's base error range is 1 as its entry says, though the book's example works from 1–2.
+- Tracking's "Size not Medium" row uses Table 5.13's hiding column as a DC change.
+- A quick structure's Challenges follow the squares too, at most 10.
+
+**Table 7.16 (Random Possessions):** its rows are mostly flavor text (Product Identity; see `docs/LEGAL.md`), so
+`module/rules/possessions.js` holds only the table's shape: `POSSESSION_ROWS` (each NPC kind's d20 ranges and the dice
+a result calls for), `possessionKind` (by villain rank), `possessionRow` and `readPossessionText`. The importer reads
+the rows' text from pages 462–463 of the user's PDF into `book-text.json` as `tables.possessions`, each kind's rows
+in order; `bookTable(name)` reads it back. `module/actions/possessions.js` rolls (`rollPossessions`, and the GC dice
+panel's Pockets button for the selected NPCs) and whispers the GC the imported text, or the result to look up.
+
+**Still left to the GC:** bluffing and cheating at the table; Stealth's 30 ft. limit on a threat;
+the Black Market and Gambling threats and errors that last the mission or scene; an Engineering error's extra
+materials; the other effects of rows marked with notes (Balance's second check, Skydiving's deviation, Appraise's
+estimate); and selling restricted items.
 
 ## Complex Tasks (M12)
 
@@ -2961,6 +3142,69 @@ are in `docs/ROADMAP.md`.
   level's own skill points and feats, which can't qualify for it (p67). Master classes are offered
   from Career Level 10 like the tier's rules say, though the book has none yet (p87).
 
+## Archetypes (M35)
+
+Ready-made agent concepts that fill the builder's draft (M10) the way a player would. An archetype is data, and every
+choice it fills in goes through the same checks as one made by hand.
+
+**Data** (`module/archetypes/`, one file each, listed in `index.js`):
+- The bought scores (36 points), Talent and Specialty, and the class of each Career Level up to `ARCHETYPE_LEVELS`
+  (10). Expert classes start at Level 6, once Level 5 meets their prerequisites (p67).
+- The attribute raised at each attribute level, and the option for each class ability that asks for one (Fight On).
+- Wishlists, most wanted first: skills, focuses by skill, proficiencies, feats, Interests, contacts, Possessions,
+  Lifestyle vehicles and mission gear. Personal Common Items, Subplots and the Wealth split's weights.
+- Names of classes, origins, feats and gear are the compendiums' own. A kit is named without its grade ("Disguise
+  Kit") and gear without its Caliber, and the best one that fits is taken.
+- The title, the "in the vein of" line and the summary are in `languages/en.json` under `spycraft.archetypes.<key>`.
+  They're in our own words and name only the fictional spy each one resembles. The Interests, contacts and Subplots
+  are made-up content the player owns once filled in.
+
+**Rules** (`module/rules/archetypes.js`, pure):
+- `planRanks`: the most wanted skills raised to their maximum in turn, at the level's class prices (p30, p66).
+- `splitWealth`: new Wealth points go to whichever statistic is furthest below its weighted share, up to 10 (p217).
+- `pickFeat`: the first wanted feat whose prerequisites are met; then the feats of the trees the wishlist draws on;
+  then any. It keeps to a Specialty's "any … feat" tree.
+- `bestGear`, `planPossessions` (Table 4.2) and `planMissionKit` (p220–221). A kit takes a pick from any category.
+- `abilityPicks`: one option each time an ability with options is gained, or a cell's count of different options.
+- `archetypeProblems`: what the tests check before any compendium is read.
+
+**The fill** (`module/actions/archetypes.js`) takes a `FillContext` from the builder: the draft, a `derive` that
+rebuilds the preview, the builder's catalog and gear list, and its class-entry check.
+- `fillCreation` replaces the draft's Chapter 1 choices and personal gear, keeping the name and description. It then
+  makes Level 1 (or only the origin at Level 0) and its choices, a Subplot and the personal Common Items.
+- `fillLevel` makes the level level mode added:
+  - the planned class when `#classEntry` allows it, else the level's own class, with a note;
+  - the vitality die, rolled into the chat log unless fragile fixes it (p61, p409);
+  - the attribute point;
+  - the class ability picks.
+- Both then fill the level's choices in the book's order, deriving again between steps so each sees the last:
+  1. ranks;
+  2. each focus skill's own focuses, then Intelligence's free ones, then the origin's fortes;
+  3. proficiencies, Interests, then contacts (origin first, then Networking);
+  4. feats: every feat the origin or a class ability names (`allowances.feats.named`, which `deriveAgent` now
+     gives), then the wishlist;
+  5. Wealth, then Possessions and one Lifestyle vehicle.
+
+  A second vehicle at Lifestyle 5 or 10 is taken in place of other options and lost at the next Lifestyle, so it's
+  left to the player.
+- What couldn't be done as planned comes back as notes, which the builder shows over each step.
+
+**The builder:**
+- The Concept step lists the archetypes as cards. Choosing one fills the draft, after a confirmation if Chapter 1
+  choices are already made. The draft keeps the archetype's key in its flag.
+- Finish writes it to the agent's `archetype` flag, so later levels and mission picks follow it.
+- In level mode, a new level the plan covers is filled once the draft and catalog are read. A level kept from
+  before is left as it was.
+- "Apply levels to N" shows while the plan has levels before the GC's starting level. It finishes the level without
+  asking about anything left unspent. Then, without drawing a window, it reads, fills and writes each level after it
+  with an unrendered builder (the same `#prepare` and `#commit` a window's Finish uses). The first level with
+  anything blocking opens filled in, with a warning, for the player to fix. `LEVELS_APPLIED_HOOK` is called with
+  the agent when the run is over, which the smoke test waits for.
+- A player's build still goes to the GC for approval (M10). The levels after it are the player's, from the Career
+  tab, where each opens filled in.
+- The gear picks panel's Signature kit button runs `applyMissionKit` (Modern Gear tab and the Classic picks window).
+  It's shown to the owner of an agent built from an archetype.
+
 ## The in-app importer (M8, optional)
 
 This follows Mythic Bastionland (`mythic-bastionland-pwd/module/book-art/pdf.js`): the GC picks
@@ -3008,7 +3252,8 @@ already reads a PDF the GC picked on the server.
     `portraitFor` picks a class's portrait (see below).
 - `module/importer/` checks the page count (502) and three landmark captions, then reads all the
   pages (a few seconds). It saves each class's portrait to `Data/spycraft-v2-pwd-book/art/` and
-  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}}` as `Data/spycraft-v2-pwd-book/book-text.json`,
+  `{entries: {"<pack>.<id>": {page, text, art?, abilities?}}, tables: {possessions}}` (Table 7.16's rows, M34) as
+  `Data/spycraft-v2-pwd-book/book-text.json`,
   and points the `bookText` world setting at it. It's outside `systems/` so an update can't touch
   it. Every client fetches it once.
 - `module/rules/strategy-cards.js` reads the strategy cards (p478–493).
