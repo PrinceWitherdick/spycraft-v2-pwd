@@ -29,6 +29,8 @@ import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { startComplexTask } from "../chat/task-card.js";
 import { promptEvent } from "../actions/events.js";
 import { placeDevice } from "../actions/security.js";
+import { rollEncounterDistance, showOdds } from "../actions/encounters.js";
+import { rollSelectedPossessions } from "../actions/possessions.js";
 import { TERMINAL } from "../rules/combat.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -67,6 +69,9 @@ export class GcDicePanel extends SingletonApp {
 			complexTask: () => startComplexTask(),
 			event: () => promptEvent(),
 			securityDevice: () => placeDevice(),
+			encounter: () => rollEncounterDistance(),
+			odds: () => showOdds(),
+			possessions: () => rollSelectedPossessions(),
 			terminal: GcDicePanel.#onTerminal
 		}
 	};

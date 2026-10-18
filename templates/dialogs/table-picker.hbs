@@ -1,0 +1,35 @@
+{{!-- Picking rows from one of the book's tables (module/actions/table-picker.js): a drop-down for each group of
+which one row counts, boxes for a group whose rows add up, and a count for rows that count once a unit. The summary
+line under them follows the picks. --}}
+<div class="spycraft-table-picker">
+	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+	{{#each groups}}
+	{{#if one}}
+	<div class="form-group">
+		<label for="spycraft-table-{{key}}">{{label}}{{#if required}} *{{/if}}</label>
+		<div class="form-fields">
+			<select id="spycraft-table-{{key}}" name="{{name}}">
+				<option value="">{{@root.noneLabel}}</option>
+				{{#each rows}}<option value="{{key}}"{{#if picked}} selected{{/if}}>{{label}}</option>{{/each}}
+			</select>
+		</div>
+	</div>
+	{{else}}
+	<fieldset class="spycraft-table-picker__group">
+		<legend>{{label}}</legend>
+		{{#each rows}}
+		<label class="spycraft-table-picker__row">
+			{{#if per}}
+			<input type="number" name="{{name}}" value="{{count}}" min="0" step="1">
+			{{else}}
+			<input type="checkbox" name="{{name}}"{{#if picked}} checked{{/if}}>
+			{{/if}}
+			{{label}}
+		</label>
+		{{/each}}
+	</fieldset>
+	{{/if}}
+	{{/each}}
+	{{{extra}}}
+	<p class="spycraft-table-picker__summary" aria-live="polite"></p>
+</div>

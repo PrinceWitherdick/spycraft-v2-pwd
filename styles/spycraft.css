@@ -3119,6 +3119,45 @@ list doesn't push the combat numbers down the tab. */
 	width: 3.5rem;
 }
 
+/* The DC's table button and Table 7.1's odds under it (M34). */
+.spycraft-check-dialog__table-button {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.spycraft-check-dialog__table:empty,
+.spycraft-check-dialog__odds:empty {
+	display: none;
+}
+
+/* Picking a table's rows (module/actions/table-picker.js), and the observers of a covert check. */
+.spycraft-table-picker__group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+}
+
+.spycraft-table-picker__row,
+.spycraft-detection__observer {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-table-picker__row input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-detection__observer select {
+	flex: 0 1 auto;
+	width: auto;
+}
+
+.spycraft-table-picker__summary,
+.spycraft-invention__summary {
+	font-weight: bold;
+}
+
 .spycraft-check-dialog__hail-mary {
 	flex-direction: column;
 }

@@ -8284,6 +8284,903 @@
         "murders": "Multiple murders",
         "treason": "Treason"
       }
+    },
+    "tables": {
+      "button": "From the table",
+      "buttonHint": "Pick the situation from the check's table in Chapter 2 to set its DC and error range.",
+      "hint": "Pick the rows that fit. The DC, error range and modifiers follow from them.",
+      "opposedHint": "This table sets no DC: the result is what the other side rolls against. Pick the rows that fit for the modifiers.",
+      "none": "—",
+      "use": "Use",
+      "dc": "DC {dc}",
+      "dcMod": "DC {change}",
+      "error": "error range {error}",
+      "modifier": "check {modifier}",
+      "observer": "observer {modifier}, error range {error}",
+      "opposed": "No DC: opposed",
+      "missing": "still to pick: {groups}",
+      "nothing": "Nothing picked",
+      "impossible": "Impossible",
+      "useCheck": "Make the other check instead",
+      "chance": "{chance}% to succeed",
+      "chanceHint": "Chance of success against this DC (Table 7.1): {chance}%, before the modifiers in this window.",
+      "cardLine": "{table}: {picks}",
+      "observerLine": "The observer's check: {modifier}, error range {error}.",
+      "time": "Time: {time}.",
+      "timeTimes": "Time: {time}, × {factor}.",
+      "cost": "Cost: {cost}.",
+      "caliber": "Gear up to Caliber {caliber}.",
+      "kit": "Only possible with the check's kit.",
+      "impossibleWarn": "{check} can't be made in this situation (its table says impossible).",
+      "useCheckWarn": "This situation calls for {check} instead.",
+      "missingWarn": "Pick a row from each of the table's required groups, or clear the table and type a DC.",
+      "needsKit": "This can only be done with {gear}."
+    },
+    "encounter": {
+      "button": "Encounter",
+      "buttonHint": "Roll how far apart groups are when they meet (Table 5.1).",
+      "title": "Encounter distance",
+      "hint": "Where the groups meet. The distance can't be more than the farthest anyone there can see or hear.",
+      "location": "Where",
+      "locations": {
+        "indoors": "Indoors",
+        "open": "Water, plains or desert",
+        "wooded": "Arctic, forest or town",
+        "jungle": "Jungle or swamp",
+        "mountains": "Mountains or underwater"
+      },
+      "farthest": "Farthest anyone sees or hears (ft., optional)",
+      "roll": "Roll",
+      "cardTitle": "Encounter distance: {location}",
+      "distance": "The groups are {feet} ft. apart ({formula}).",
+      "capped": "Rolled {rolled} ft., held to {farthest} ft.",
+      "lineOfSight": "Indoors, they meet at line of sight."
+    },
+    "odds": {
+      "button": "Odds",
+      "buttonHint": "A roll's chance against a DC or Defense (Table 7.1).",
+      "title": "Chance of success",
+      "hint": "The DC or Defense, and the roller's bonus.",
+      "dc": "DC or Defense",
+      "bonus": "Bonus",
+      "work": "Work it out",
+      "line": "Against {dc} with {bonus}: {chance}%."
+    },
+    "dcTables": {
+      "balance": {
+        "title": "Table 2.10: Balance",
+        "groups": {
+          "surface": {
+            "label": "Surface",
+            "rows": {
+              "flat": "Level, ordinary ground",
+              "slope10to20": "Sloped floor (10°–20°)",
+              "slope21to35": "Sloped floor (21°–35°)",
+              "slope36to45": "Sloped floor (36°–45°)",
+              "slope46to60": "Sloped floor (46°–60°)",
+              "slope61plus": "Sloped floor (61° or steeper): climb instead",
+              "ledge7to12in": "Narrow footing (7–12 in. wide)",
+              "ledge3to6in": "Narrow footing (3–6 in. wide)",
+              "ledge1to3in": "Narrow footing (1–3 in. wide)",
+              "ledgeUnder1in": "Narrow footing (under 1 in. wide)"
+            }
+          },
+          "conditions": {
+            "label": "Conditions",
+            "rows": {
+              "unstable": "Unsteady footing (buckling, rolling or sagging)",
+              "slippery": "Slick footing, or water up to the knees"
+            }
+          },
+          "speed": {
+            "label": "Speed",
+            "rows": {
+              "upToFull": "Moving faster than 1/2 Speed, up to full Speed",
+              "upToDouble": "Moving faster than full Speed, up to double Speed"
+            }
+          }
+        },
+        "notes": {
+          "slope61plus": "Too steep to balance on: make an Athletics/Climb check instead.",
+          "upToFull": "Moving at full Speed or faster takes two Balance checks rather than one.",
+          "upToDouble": "Moving at full Speed or faster takes two Balance checks rather than one."
+        }
+      },
+      "skydiving": {
+        "title": "Table 2.12: Skydiving",
+        "groups": {
+          "dive": {
+            "label": "Dive",
+            "rows": {
+              "standard": "Standard dive (from 1,001 ft. or higher)",
+              "tier1": "HA/LO opening at 1,000 ft., or base jump from 800 ft.",
+              "tier2": "HA/LO opening at 750 ft., or base jump from 500 ft.",
+              "tier3": "HA/LO opening at 500 ft., or base jump from 300 ft.",
+              "tier4": "HA/LO opening at 250 ft., or base jump from 200 ft."
+            }
+          },
+          "options": {
+            "label": "Accepted at the start of the dive",
+            "rows": {
+              "dropDeviationDie": "Per deviation die given up",
+              "chooseDirection": "Pick the deviation direction"
+            }
+          }
+        },
+        "notes": {
+          "standard": "Observers on the ground roll Notice or Search against DC 20 to spot you; you land 8d20 ft. off target.",
+          "tier1": "Observers roll Notice or Search against DC 30 to spot you; you land 5d20 ft. off target.",
+          "tier2": "Observers roll Notice or Search against DC 35 to spot you; you land 4d20 ft. off target.",
+          "tier3": "Observers roll Notice or Search against DC 40 to spot you; you land 3d20 ft. off target.",
+          "tier4": "Observers roll Notice or Search against DC 50 to spot you; you land 2d20 ft. off target.",
+          "dropDeviationDie": "Remove one deviation die per step; at least 1 die always remains.",
+          "chooseDirection": "You choose which way you drift instead of rolling on the Deviation Diagram."
+        },
+        "times": {
+          "standard": "fall time + 3d4 minutes",
+          "tier1": "fall time + 3d4 rounds",
+          "tier2": "fall time + 2d4 rounds",
+          "tier3": "fall time + 1d4 rounds",
+          "tier4": "end of current round"
+        }
+      },
+      "tumble": {
+        "title": "Table 2.13: Tumble",
+        "groups": {
+          "path": {
+            "label": "Path",
+            "rows": {
+              "pastEnemy": "Through 1 square next to an enemy",
+              "throughEnemy": "Through 1 square holding an enemy"
+            }
+          },
+          "extra": {
+            "label": "More enemies",
+            "rows": {
+              "morePastEnemies": "Per extra enemy-held square next to the path",
+              "moreThroughEnemies": "Per extra enemy-held square on the path"
+            }
+          }
+        },
+        "notes": {
+          "pastEnemy": "A square under enemy suppressive fire counts as holding an enemy.",
+          "throughEnemy": "A square under enemy suppressive fire counts as holding an enemy.",
+          "moreThroughEnemies": "The error range increase from this row stops at +4."
+        }
+      },
+      "appraise": {
+        "title": "Table 2.14: Appraise",
+        "groups": {
+          "obscurity": {
+            "label": "Obscurity",
+            "rows": {
+              "common": "Common (e.g. a cut gem)",
+              "uncommon": "Uncommon (e.g. a rough gem)",
+              "rare": "Rare (e.g. a gem from a private collection)",
+              "obscure": "Obscure (e.g. a gem nobody has seen before)"
+            }
+          },
+          "condition": {
+            "label": "Condition",
+            "rows": {
+              "damaged": "Passed a Damage save since it was last repaired",
+              "broken": "Broken (item or vehicle)",
+              "destroyed": "Destroyed (item or vehicle)"
+            }
+          }
+        },
+        "notes": {
+          "common": "On a failure the estimate is (2d4+5) × 10% of the true value.",
+          "uncommon": "On a failure the estimate is (2d6+3) × 10% of the true value.",
+          "rare": "On a failure the estimate is (2d8+1) × 10% of the true value.",
+          "obscure": "On a failure the estimate is 1d20 × 10% of the true value."
+        }
+      },
+      "authenticate": {
+        "title": "Table 2.15: Authenticate",
+        "groups": {
+          "obscurity": {
+            "label": "Obscurity",
+            "rows": {
+              "common": "Common (e.g. a cut gem)",
+              "uncommon": "Uncommon (e.g. a rough gem)",
+              "rare": "Rare (e.g. a gem from a private collection)",
+              "obscure": "Obscure (e.g. a gem nobody has seen before)"
+            }
+          },
+          "condition": {
+            "label": "Condition",
+            "rows": {
+              "damaged": "Passed a Damage save since it was last repaired",
+              "broken": "Broken (item or vehicle)",
+              "destroyed": "Destroyed (item or vehicle)"
+            }
+          }
+        }
+      },
+      "decipherTime": {
+        "title": "Table 2.16: Decipher Time",
+        "groups": {
+          "difference": {
+            "label": "Power Rating difference",
+            "rows": {
+              "computerPlus5": "Computer higher by 5 or more",
+              "computerPlus4": "Computer higher by 4",
+              "computerPlus3": "Computer higher by 3",
+              "computerPlus2": "Computer higher by 2",
+              "computerPlus1": "Computer higher by 1",
+              "equal": "Same Power Rating",
+              "codePlus1": "Code higher by 1",
+              "codePlus2": "Code higher by 2",
+              "codePlus3": "Code higher by 3",
+              "codePlus4": "Code higher by 4",
+              "codePlus5": "Code higher by 5 or more"
+            }
+          }
+        },
+        "notes": {
+          "codePlus5": "Each check takes 1 year for every point the code's Power Rating exceeds the computer's."
+        },
+        "times": {
+          "computerPlus5": "15 minutes",
+          "computerPlus4": "30 minutes",
+          "computerPlus3": "1 hour",
+          "computerPlus2": "2 hours",
+          "computerPlus1": "4 hours",
+          "equal": "1 day",
+          "codePlus1": "3 days",
+          "codePlus2": "10 days",
+          "codePlus3": "1 month",
+          "codePlus4": "3 months",
+          "codePlus5": "1 year per point of difference"
+        }
+      },
+      "examineMedia": {
+        "title": "Table 2.17: Examine Media",
+        "groups": {
+          "quality": {
+            "label": "Recording quality",
+            "rows": {
+              "professional": "Professional (e.g. film studio, military camera)",
+              "commercial": "Commercial (e.g. news crew, private security camera)",
+              "consumer": "Consumer (e.g. home camcorder)"
+            }
+          },
+          "conditions": {
+            "label": "Conditions",
+            "rows": {
+              "infrared": "Infrared",
+              "blackAndWhite": "Black-and-white film",
+              "grainyAudio": "Poor audio",
+              "archaic": "Old media (per 10 years of age)",
+              "moving": "Recorder was moving while recording"
+            }
+          }
+        },
+        "notes": {
+          "infrared": "Darkness doesn't limit what an infrared recording shows, but nobody on it can be identified.",
+          "archaic": "Stops at +20 to the DC and +4 to the error range."
+        }
+      },
+      "forensics": {
+        "title": "Table 2.18: Forensics",
+        "groups": {
+          "scale": {
+            "label": "Scale of the Challenge",
+            "rows": {
+              "room": "A single room or less",
+              "house": "A whole house",
+              "city": "A whole city",
+              "multiCity": "Several cities"
+            }
+          },
+          "complexity": {
+            "label": "Complexity",
+            "rows": {
+              "simple": "Simple (one shooter, a substance found worldwide)",
+              "basic": "Basic (2-4 shooters, a substance common in the region)",
+              "involved": "Involved (5-8 shooters, a substance common only locally)",
+              "convoluted": "Convoluted (9+ shooters, a rare or one-of-a-kind substance)"
+            }
+          }
+        }
+      },
+      "climb": {
+        "title": "Table 2.19: Climb",
+        "groups": {
+          "surface": {
+            "label": "Surface",
+            "rows": {
+              "holdsAndBracing": "Plenty of holds and places to brace",
+              "holdsOrBracing": "Plenty of holds or places to brace, not both",
+              "ledgesWithHolds": "Ledges to rest on, with holds between",
+              "ledgesNoHolds": "Ledges to rest on, no holds between",
+              "holdsNoLedges": "Holds but no ledges",
+              "noLedgesNoHolds": "No ledges and no real holds",
+              "overhang": "Overhang or ceiling, with holds",
+              "sheer": "Smooth, sheer, nothing to grip"
+            }
+          },
+          "conditions": {
+            "label": "Conditions",
+            "rows": {
+              "jaggedObstacles": "Lots of sharp obstacles (e.g. razor wire)",
+              "slippery": "Slippery"
+            }
+          }
+        },
+        "notes": {
+          "sheer": "Impossible only without a climbing kit; the table gives no DC for climbing it with one."
+        }
+      },
+      "sports": {
+        "title": "Table 2.23: Sports",
+        "groups": {
+          "danger": {
+            "label": "How dangerous the sport is",
+            "rows": {
+              "safe": "Mostly safe (e.g. golf, tennis)",
+              "mild": "A little dangerous (e.g. baseball, basketball)",
+              "moderate": "Fairly dangerous (e.g. football, soccer)",
+              "violent": "Violent (e.g. hockey, rugby)"
+            }
+          }
+        }
+      },
+      "swim": {
+        "title": "Table 2.24: Swim",
+        "groups": {
+          "water": {
+            "label": "Water",
+            "rows": {
+              "calm": "Calm",
+              "rough": "Rough",
+              "stormy": "Stormy",
+              "whitewater": "Whitewater rapids"
+            }
+          },
+          "encumbrance": {
+            "label": "Load",
+            "rows": {
+              "light": "Light load",
+              "medium": "Medium load",
+              "heavy": "Heavy load",
+              "extreme": "Extreme load",
+              "overloaded": "Overloaded"
+            }
+          },
+          "towing": {
+            "label": "Towing",
+            "rows": {
+              "one": "Towing 1 character",
+              "two": "Towing 2 characters"
+            }
+          },
+          "underwater": {
+            "label": "Time underwater",
+            "rows": {
+              "rounds": "Rounds underwater past 3 minutes",
+              "minutes": "Minutes underwater past 3 minutes"
+            }
+          }
+        },
+        "notes": {
+          "rounds": "The DC rises by 1 for each round spent underwater after the first 3 minutes.",
+          "minutes": "The error range rises by 1 for each minute spent underwater after the first 3 minutes."
+        }
+      },
+      "communication": {
+        "title": "Table 2.27: Communication",
+        "groups": {
+          "message": {
+            "label": "Message",
+            "rows": {
+              "simple": "Simple (one short fact)",
+              "average": "Average (a few linked facts)",
+              "detailed": "Detailed (several instructions)",
+              "monologue": "Monologue"
+            }
+          },
+          "region": {
+            "label": "Listener's home region",
+            "rows": {
+              "northernAfrica": "Northern Africa",
+              "southernAfrica": "Southern Africa",
+              "centralAmerica": "Central America",
+              "northernAmerica": "Northern America",
+              "southAmerica": "South America",
+              "easternAsia": "Eastern Asia",
+              "southernAsia": "Southern Asia",
+              "westernAsia": "Western Asia",
+              "easternEurope": "Eastern Europe",
+              "westernEurope": "Western Europe",
+              "oceania": "Oceania"
+            }
+          }
+        },
+        "notes": {
+          "monologue": "Takes 1 full action per 6 seconds of speech, rounded up."
+        },
+        "times": {
+          "simple": "1 half action",
+          "average": "1 full action",
+          "detailed": "2 full actions",
+          "monologue": "3+ full actions"
+        }
+      },
+      "maneuver": {
+        "title": "Table 2.28: Maneuver",
+        "groups": {
+          "room": {
+            "label": "Maneuvering room",
+            "rows": {
+              "open": "Open (one obstacle to avoid)",
+              "close": "Close (several obstacles)",
+              "crowded": "Crowded (dense crowd or traffic)",
+              "tight": "Tight (packed, barely any gaps)"
+            }
+          },
+          "stunt": {
+            "label": "Stunt",
+            "rows": {
+              "minor": "Minor stunt (e.g. down a flight of stairs)",
+              "moderate": "Moderate stunt (e.g. wheelie, barrel roll, jump)",
+              "major": "Major stunt (e.g. driving on half the wheels)",
+              "deathDefying": "Death-defying stunt"
+            }
+          },
+          "speed": {
+            "label": "Speed",
+            "rows": {
+              "halfOrLess": "Up to half top MPH",
+              "overHalf": "Over half top MPH"
+            }
+          },
+          "load": {
+            "label": "Cargo or load",
+            "rows": {
+              "light": "Light load or no cargo",
+              "medium": "Medium load or cargo up to half full",
+              "heavy": "Heavy load or cargo over half full",
+              "extreme": "Extreme load",
+              "overloaded": "Overloaded"
+            }
+          },
+          "flame": {
+            "label": "Animal near fire",
+            "rows": {
+              "within10ft": "Animal passes within 10 ft. of open flame",
+              "within5ft": "Animal passes within 5 ft. of open flame",
+              "through": "Animal passes through open flame"
+            }
+          }
+        },
+        "notes": {
+          "moderate": "A jump needs a 30 ft. straight run-up to a ramp. A full round in a straight line clears 1/5 Speed plus 1/10 Speed per 3 over the DC; otherwise 1/10 Speed plus 1/10 Speed per 5 over the DC (all rounded up).",
+          "light": "Vehicles use cargo volume; animals and people use encumbrance. If the load is raised above usual, use the raised grade.",
+          "medium": "Vehicles use cargo volume; animals and people use encumbrance.",
+          "heavy": "Vehicles use cargo volume; animals and people use encumbrance.",
+          "extreme": "Animals and people only (vehicles have no extreme cargo grade).",
+          "overloaded": "Animals and people only (vehicles have no overloaded cargo grade)."
+        }
+      },
+      "disguise": {
+        "title": "Table 2.29: Disguises",
+        "groups": {
+          "disguise": {
+            "label": "Disguise",
+            "rows": {
+              "moderate": "Moderate changes (new clothes, a wig)",
+              "major": "Major changes (accent, gait)"
+            }
+          },
+          "alterations": {
+            "label": "Physical alterations",
+            "rows": {
+              "height": "Height, up to 5% either way (kit)",
+              "weight": "Weight, up to 5% either way",
+              "age": "Age, per age category changed (kit)",
+              "skin": "Skin color (kit)",
+              "sex": "Sex"
+            }
+          },
+          "familiarity": {
+            "label": "Observer knows the subject",
+            "rows": {
+              "stranger": "Doesn't know them",
+              "bySight": "By sight, or as an acquaintance",
+              "friend": "As a friend or associate",
+              "closeFriend": "As a close friend or partner",
+              "family": "As family"
+            }
+          },
+          "attitude": {
+            "label": "Observer's attitude",
+            "rows": {
+              "indifferent": "Paid to watch, but doesn't care",
+              "suspicious": "Suspects a disguise"
+            }
+          }
+        },
+        "notes": {
+          "opposed": "No DC: the result is the DC for an observer's Notice/Awareness or Search/Perception check to see through the disguise.",
+          "observer": "Observer modifiers apply to the observer's check, not the disguiser's.",
+          "time": "The GC may halve the time where materials are plentiful, or double it or more where they are scarce.",
+          "kit": "Requires a disguise kit."
+        },
+        "times": {
+          "moderate": "2d4 minutes",
+          "major": "3d4 minutes",
+          "height": "+2d6 minutes",
+          "weight": "+2d6 minutes",
+          "age": "+2d6 minutes",
+          "skin": "+2d6 minutes",
+          "sex": "+3d6 minutes"
+        }
+      },
+      "forgery": {
+        "title": "Table 2.30: Forgeries",
+        "groups": {
+          "forgery": {
+            "label": "Forgery",
+            "rows": {
+              "identity1": "Cover identity, Power Rating +1",
+              "identity2": "Cover identity, Power Rating +2",
+              "identity3": "Cover identity, Power Rating +3",
+              "identity4": "Cover identity, Power Rating +4",
+              "identity5": "Cover identity, Power Rating +5 (kit)",
+              "identity6": "Cover identity, Power Rating +6 (kit)",
+              "identity7": "Cover identity, Power Rating +7 (kit)",
+              "identity8": "Cover identity, Power Rating +8 (kit)",
+              "identity9": "Cover identity, Power Rating +9 (kit)",
+              "identity10": "Cover identity, Power Rating +10 (kit)",
+              "mediaMinor": "Media: one minor edit (a small still object)",
+              "mediaMinorMany": "Media: several minor edits",
+              "mediaModerate": "Media: one moderate edit (swap a similar person, one off-camera word)",
+              "mediaModerateMany": "Media: several moderate edits",
+              "mediaMajor": "Media: one major edit (add a person, one on-camera word)",
+              "mediaMajorMany": "Media: several major edits (a CGI figure, over 10 words, 2+ people)",
+              "item15": "Document or item, complexity DC 15 (a signature)",
+              "item20": "Document or item, complexity DC 16–20 (a short letter)",
+              "item30": "Document or item, complexity DC 21–30 (a contract, an official badge)",
+              "item40": "Document or item, complexity DC 31–40 (an official ID card)",
+              "item50": "Document or item, complexity DC 41–50 (a one-of-a-kind original)"
+            }
+          },
+          "knowledge": {
+            "label": "Forger's knowledge of the original",
+            "rows": {
+              "none": "None (Knowledge 10 or less, or under 1 hour of study)",
+              "fair": "Fair (Knowledge 11–20, or 1–2 hours of study)",
+              "strong": "Strong (Knowledge 21–30, or 3–5 hours of study)",
+              "extensive": "Extensive (Knowledge 31–40, or 6–8 hours of study)",
+              "intimate": "Intimate (Knowledge 41+, or over 8 hours of study)"
+            }
+          },
+          "familiarity": {
+            "label": "Observer knows the original",
+            "rows": {
+              "bySight": "By sight",
+              "friend": "As a friend's possession",
+              "closeFriend": "As a close friend's possession",
+              "personal": "As their own possession"
+            }
+          },
+          "attitude": {
+            "label": "Observer's attitude",
+            "rows": {
+              "indifferent": "Paid to watch, but doesn't care",
+              "suspicious": "Suspects a forgery"
+            }
+          }
+        },
+        "notes": {
+          "identity": "Cover identities roll against the listed DC.",
+          "opposed": "Media, documents and items have no DC: the result is the DC for an observer's Notice/Awareness or Search/Perception check.",
+          "observer": "Observer modifiers apply to the observer's check, not the forger's.",
+          "time": "The GC may halve the time where materials are plentiful, or double it or more where they are scarce.",
+          "kit": "Requires a forgery kit.",
+          "language": "The forger must understand the document's language.",
+          "knowledge": "Study the original for at least 1 minute, or make a Knowledge check, to set the knowledge level."
+        },
+        "times": {
+          "identity1": "4d6 × 10 minutes",
+          "identity2": "1d6 hours",
+          "identity3": "2d6 hours",
+          "identity4": "4d6 hours",
+          "identity5": "1d6 days",
+          "identity6": "2d6 days",
+          "identity7": "4d6 days",
+          "identity8": "1d6 weeks",
+          "identity9": "2d6 weeks",
+          "identity10": "4d6 weeks",
+          "mediaMinor": "1d4 hours",
+          "mediaMinorMany": "2d4 hours",
+          "mediaModerate": "3d4 hours",
+          "mediaModerateMany": "1d4 days",
+          "mediaMajor": "2d4 days",
+          "mediaMajorMany": "3d4 days",
+          "item15": "1d4 hours",
+          "item20": "2d4 hours",
+          "item30": "3d4 hours",
+          "item40": "1d4 days",
+          "item50": "2d4 days"
+        }
+      },
+      "canvassArea": {
+        "title": "Table 2.32: Canvass Area",
+        "groups": {
+          "area": {
+            "label": "Area or gathering",
+            "rows": {
+              "confined": "Confined (one building)",
+              "narrow": "Narrow (one city block)",
+              "open": "Open (4 city blocks)",
+              "wide": "Wide (16 city blocks)",
+              "city": "A whole city",
+              "nation": "A whole nation",
+              "continent": "A whole continent"
+            }
+          },
+          "information": {
+            "label": "Information sought",
+            "rows": {
+              "rumors": "General rumors and sightings",
+              "broad": "Broad topic (nearly everyone knows)",
+              "focused": "Focused topic (many people know)",
+              "narrow": "Narrow topic (few people know)",
+              "obscure": "Obscure topic (a select few know)",
+              "unique": "Unique topic (one person knows)"
+            }
+          },
+          "risk": {
+            "label": "Risk to those who answer",
+            "rows": {
+              "none": "None",
+              "slight": "Slight (mockery, social cost)",
+              "moderate": "Moderate (mild payback, minor charges)",
+              "extreme": "Extreme (a vendetta, moderate charges)",
+              "deadly": "Deadly (violence, major charges)"
+            }
+          },
+          "spending": {
+            "label": "Extra spending",
+            "rows": {
+              "extraMoney": "Each extra base cost spent"
+            }
+          }
+        },
+        "notes": {
+          "extraMoney": "Each extra base cost spent lowers the DC by 5 and the error range by 1, but not below DC 20 or error range 1.",
+          "continent": "One continent at most per check."
+        },
+        "times": {
+          "confined": "4d6 × 10 minutes",
+          "narrow": "1d6 hours",
+          "open": "2d6 hours",
+          "wide": "4d6 hours",
+          "city": "1d6 days",
+          "nation": "2d6 days",
+          "continent": "4d6 days"
+        }
+      },
+      "research": {
+        "title": "Table 2.33: Research",
+        "groups": {
+          "source": {
+            "label": "Source",
+            "rows": {
+              "personalLibrary": "Personal library",
+              "townLibrary": "Town library",
+              "cityLibrary": "City library",
+              "nationalLibrary": "National library",
+              "personalComputer": "Personal computer",
+              "businessNetwork": "Business network",
+              "governmentNetwork": "Government network",
+              "internet": "Internet"
+            }
+          },
+          "information": {
+            "label": "Information sought",
+            "rows": {
+              "general": "General information",
+              "broad": "Broad topic (ties to many topics)",
+              "focused": "Focused topic (ties to several topics)",
+              "narrow": "Narrow topic (ties to a few topics)",
+              "obscure": "Obscure topic (ties to one topic)",
+              "unique": "Unique topic (ties to nothing else)"
+            }
+          }
+        },
+        "times": {
+          "personalLibrary": "2d6 × 10 minutes",
+          "townLibrary": "4d6 × 10 minutes",
+          "cityLibrary": "1d6 hours",
+          "nationalLibrary": "2d6 hours",
+          "personalComputer": "1d6 minutes",
+          "businessNetwork": "2d6 minutes",
+          "governmentNetwork": "1d6 × 10 minutes",
+          "internet": "2d6 × 10 minutes"
+        }
+      },
+      "mediation": {
+        "title": "Table 2.36: Mediation",
+        "groups": {
+          "dispute": {
+            "label": "Dispute",
+            "rows": {
+              "minor": "Minor (a grudge, an HR complaint)",
+              "moderate": "Moderate (a turf war, an office feud)",
+              "major": "Major (a cycle of revenge, a strike)",
+              "extreme": "Extreme (a rivalry born of murder, a hostile takeover)",
+              "incredible": "Incredible (a feud lasting generations, a superpower crisis)"
+            }
+          }
+        },
+        "notes": {
+          "opposed": "Opposed by each side's Sense Motive/Resist Manipulate check; these are modifiers to the mediator's check."
+        }
+      },
+      "innuendo": {
+        "title": "Table 2.42: Innuendo",
+        "groups": {
+          "message": {
+            "label": "Message",
+            "rows": {
+              "simple": "Simple (one short fact)",
+              "average": "Average (a few linked facts)",
+              "detailed": "Detailed (a plan or set of orders)",
+              "monologue": "Monologue (a long speech)"
+            }
+          }
+        },
+        "notes": {
+          "shared": "The sender and each recipient roll against the same DC and error range."
+        },
+        "times": {
+          "simple": "1 free action",
+          "average": "1 half action",
+          "detailed": "1 full action"
+        }
+      },
+      "foraging": {
+        "title": "Table 2.47: Foraging",
+        "groups": {
+          "terrain": {
+            "label": "Terrain",
+            "rows": {
+              "fertile": "Fertile (forest, jungle)",
+              "moderate": "Moderate (water, mountain, swamp)",
+              "barren": "Barren (arctic, desert, plains)"
+            }
+          },
+          "movement": {
+            "label": "Pace",
+            "rows": {
+              "slow": "Slower than standard overland pace",
+              "standard": "Standard overland pace",
+              "forced": "Forced march"
+            }
+          },
+          "party": {
+            "label": "Party",
+            "rows": {
+              "perCharacter": "Each other character in the party"
+            }
+          }
+        }
+      },
+      "tracking": {
+        "title": "Table 2.48: Tracking",
+        "groups": {
+          "target": {
+            "label": "Quarry",
+            "rows": {
+              "largeGroup": "More than 3 in the group"
+            }
+          },
+          "surface": {
+            "label": "Surface",
+            "rows": {
+              "verySoft": "Very soft (sand, mud, snow)",
+              "soft": "Soft (loose dirt, soaked grass, gravel)",
+              "firm": "Firm (lawn, packed earth, woods, thick carpet, dusty floor)",
+              "hard": "Hard (rock, concrete, tile)"
+            }
+          },
+          "time": {
+            "label": "Age of the trail",
+            "rows": {
+              "days": "Each 24 hours since the trail was left (max +15)",
+              "weatherHours": "Each hour of rain or snow since (max +25)"
+            }
+          },
+          "size": {
+            "label": "Largest quarry's Size"
+          }
+        },
+        "notes": {
+          "largeGroup": "Can't lower the DC below 15 or the error range below its base.",
+          "opposed": "If the quarry covers its tracks, its Falsify/Cover Up result opposes the check instead."
+        }
+      },
+      "blackMarket": {
+        "title": "Table 2.44: Black Market",
+        "groups": {
+          "area": {
+            "label": "Area searched",
+            "rows": {
+              "confined": "Confined (one building)",
+              "narrow": "Narrow (one city block)",
+              "open": "Open (a few city blocks)",
+              "wide": "Wide (a district)",
+              "city": "A whole city",
+              "nation": "A whole nation",
+              "continent": "A whole continent"
+            }
+          },
+          "rarity": {
+            "label": "Rarest item",
+            "rows": {
+              "common": "Common (mass produced)",
+              "uncommon": "Uncommon (1,000–10,000 made)",
+              "limited": "Limited (101–1,000 made)",
+              "rare": "Rare (up to 100 made)",
+              "unique": "Unique"
+            }
+          },
+          "risk": {
+            "label": "Risk of trafficking",
+            "rows": {
+              "none": "None",
+              "slight": "Slight (upsets local deals)",
+              "moderate": "Moderate (mild payback or minor charges)",
+              "extreme": "Extreme (a vendetta or moderate charges)",
+              "deadly": "Deadly (attacks or major charges)"
+            }
+          }
+        },
+        "times": {
+          "confined": "1d6 hours",
+          "narrow": "2d6 hours",
+          "open": "4d6 hours",
+          "wide": "1d6 days",
+          "city": "2d6 days",
+          "nation": "4d6 days",
+          "continent": "1d6 weeks"
+        }
+      }
+    },
+    "possessions": {
+      "button": "Pockets",
+      "buttonHint": "Roll what's in the selected NPCs' pockets (Table 7.16), or pick a list with none selected.",
+      "pickTitle": "Random possessions",
+      "pickHint": "Which list to roll on. A foil with one of these NPCs uses the same list.",
+      "kind": "List",
+      "roll": "Roll",
+      "kinds": {
+        "civilian": "Bystander or other non-villain",
+        "minion": "Minion",
+        "henchman": "Henchman",
+        "mastermind": "Mastermind"
+      },
+      "title": "Random possessions: {kind}",
+      "titleNpc": "{name}'s pockets",
+      "unread": "Table 7.16, {kind} list: result {result}. Import the rulebook to see the item here.",
+      "rolls": {
+        "numbers": "Numbers stored: {value}",
+        "blocks": "Blocks away: {value}",
+        "miles": "Miles away: {value}",
+        "lifestyle": "Lifestyle: {value}",
+        "cash": "Cash: {value}",
+        "acid": "Acid damage: {value}",
+        "count": "How many: {value}",
+        "explosive": "Explosive damage: {value}"
+      },
+      "caliber": "An item of Caliber {caliber}, chosen by the GC or at random.",
+      "wanted": "If the agents are tied to violence against this person, they become wanted (p404).",
+      "markedForDeath": "Each name is Marked for Death (p399).",
+      "clue": "A clue: the GC decides where it leads."
     }
   }
 }

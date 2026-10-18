@@ -31,6 +31,7 @@ import { effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 import { attemptsAt, lastFailure } from "./check-fields.js";
+import { chanceOfSuccess } from "../rules/core-tables.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -321,6 +322,24 @@ export async function formDialog(template, context, title, {
 }
 
 /**
+ * Keep a line of a form up to date: work it out again on every change and keystroke, and once now.
+ * @param {HTMLElement} root The element holding the form's fields.
+ * @param {string} selector The line's, within `root`.
+ * @param {(root: HTMLElement) => string} summary What the line says; not asked when the form has no such line.
+ * @returns {() => void} Works the line out again, as after a change made from code.
+ */
+export function liveSummary(root, selector, summary) {
+	const update = () => {
+		const line = root.querySelector(selector);
+		if (line) line.textContent = summary(root) ?? "";
+	};
+	root.addEventListener("change", update);
+	root.addEventListener("input", update);
+	update();
+	return update;
+}
+
+/**
  * Ask for a whole number.
  * @param {object} input
  * @param {string} input.title
@@ -463,6 +482,56 @@ export async function chooseMany({ title, icon, hint = "", entries, ok }) {
 		rejectClose: false
 	});
 	return form ? new Set(entries.filter((entry) => form[entry.id]).map((entry) => entry.id)) : null;
+}
+
+/**
+ * Table 7.1's odds for the roll dialog's hint (p399), or "" without a DC.
+ * @param {number|null} dc
+ * @param {number|null} bonus
+ * @returns {string}
+ */
+function oddsHint(dc, bonus) {
+	if (dc === null || bonus === null || !Number.isFinite(dc)) return "";
+	return t("spycraft.tables.chanceHint", { chance: chanceOfSuccess(dc, bonus) });
+}
+
+/**
+ * Wire the roll dialog's parts (registerCheckDialogPart) and Table 7.1's odds under the DC (p399), which count the
+ * check modifiers the parts bring.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {CheckDialogPart[]} parts Those the dialog shows.
+ * @returns {(event: Event, dialog: foundry.applications.api.DialogV2) => void}
+ */
+function wireCheckDialog(actor, skill, parts) {
+	return (event, dialog) => {
+		const root = dialog.element.querySelector(".spycraft-check-dialog");
+		if (!root) return;
+		const field = (name) => root.querySelector(`[name="${name}"]`);
+		const chosen = () => {
+			const [check, attribute] = String(field("check")?.value ?? "").split("|");
+			return { check: check || null, attribute: attribute || null };
+		};
+		// Working out a check's bonus is costly and every keystroke asks for it, so it's kept for each check and attribute.
+		const bonuses = new Map();
+		const bonus = (extra = 0) => {
+			const { check, attribute } = chosen();
+			if (!attribute) return null;
+			const key = `${check ?? ""}|${attribute}`;
+			if (!bonuses.has(key)) bonuses.set(key, previewCheck(actor, skill, check, attribute).bonus);
+			return bonuses.get(key) + extra;
+		};
+		let update = () => {};
+		const helpers = { actor, skill, field, chosen, bonus, refresh: () => update() };
+		// The parts listen first, so a part's own reaction to a change comes before the odds are worked out again.
+		const wired = parts.map((part) => part.render?.(root, helpers) ?? {});
+		update = liveSummary(root, ".spycraft-check-dialog__odds", () => {
+			for (const part of wired) part.refresh?.();
+			const typed = field("dc")?.value;
+			const modifier = wired.reduce((total, part) => total + (part.modifier?.() ?? 0), 0);
+			return oddsHint(typed === "" || typed == null ? null : Number(typed), bonus(modifier));
+		});
+	};
 }
 
 /**
@@ -878,6 +947,11 @@ export async function rollSkillCheck(actor, skill, {
 	const offered = checks.filter((row) => !request || row.key === preselected?.key);
 	const bribeable = !request && !group && !conflict && !insteadOf && offered.some((row) => row.tags.includes("BRB"));
 	const building = offered.some((row) => ["low", "medium", "high"].includes(row.pji));
+	// More for the dialog from elsewhere, such as a Chapter 2 table to set the DC from (module/actions/dc-tables.js).
+	const dialogParts = DIALOG_PARTS.filter((part) => part.applies({ actor, skill, checks: offered, request: request ?? null }));
+	const partFields = await Promise.all(dialogParts.map((part) => (part.template
+		? foundry.applications.handlebars.renderTemplate(templatePath(part.template), part.context?.() ?? {})
+		: "")));
 
 	const form = await formDialog("check", {
 		request: requestNote(request),
@@ -928,8 +1002,9 @@ export async function rollSkillCheck(actor, skill, {
 		crossCheck: !forceMode && offered.some(crossCheckable),
 		sizeOptions: building ? ["M", ...Object.keys(INVESTMENT_SIZE_MULTIPLIERS)].map((size) => ({
 			value: size, label: size === "M" ? t("spycraft.investment.sizeNone") : t(`spycraft.sizes.${size}`)
-		})) : null
-	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }));
+		})) : null,
+		dialogParts: dialogParts.map((part, index) => ({ fields: partFields[index], hint: part.hint ?? "" }))
+	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), { render: wireCheckDialog(actor, skill, dialogParts) });
 	if (!form || requestClosed(request)) return null;
 
 	// The chosen check and attribute; an untyped check follows the player's mode choice.

@@ -3,6 +3,7 @@ import {
 	ART_PACKS, EXPECTED_PAGES, LANDMARKS, RECORD_LOGO, findEntries, missingLandmarks, pageLines, portraitFor, sourcePage
 } from "../rules/book-text.js";
 import { STRATEGY_CARD_PAGES, matchStrategyCards, readStrategyCards } from "../rules/strategy-cards.js";
+import { POSSESSION_PAGES, readPossessionText } from "../rules/possessions.js";
 import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadToData } from "../rulebook/store.js";
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
@@ -75,28 +76,49 @@ export function registerBookText() {
 /** Stops a second import starting while one runs. */
 let running = false;
 
-/** The loaded text, by "<pack>.<id>". @type {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>|null} */
+/**
+ * The loaded file: its entries by "<pack>.<id>", and the tables read whole (Table 7.16's rows, module/rules/possessions.js).
+ * @type {Promise<{entries: Map<string, {page: number, text: string, art?: string, abilities?: object}>, tables: object}>|null}
+ */
 let loaded = null;
 
 /**
- * The saved text, fetched once per client. An empty map when there's none.
- * @returns {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>}
+ * The saved file, fetched once per client. Empty when there's none.
+ * @returns {Promise<{entries: Map<string, object>, tables: object}>}
  */
-export function bookText() {
+function bookData() {
 	loaded ??= (async () => {
+		const empty = { entries: new Map(), tables: {} };
 		const path = getSetting(SETTINGS.bookText);
-		if (!path) return new Map();
+		if (!path) return empty;
 		try {
 			const response = await fetch(foundry.utils.getRoute(path), { cache: "no-cache" });
-			if (!response.ok) return new Map();
+			if (!response.ok) return empty;
 			const data = await response.json();
-			return new Map(Object.entries(data.entries ?? {}));
+			return { entries: new Map(Object.entries(data.entries ?? {})), tables: data.tables ?? {} };
 		} catch (error) {
 			console.error(`${SYSTEM_ID} | Couldn't read the book text at ${path}`, error);
-			return new Map();
+			return empty;
 		}
 	})();
 	return loaded;
+}
+
+/**
+ * The saved text, by "<pack>.<id>". An empty map when there's none.
+ * @returns {Promise<Map<string, {page: number, text: string, art?: string, abilities?: object}>>}
+ */
+export async function bookText() {
+	return (await bookData()).entries;
+}
+
+/**
+ * A table the importer read whole, such as "possessions" (Table 7.16), or null when it wasn't imported.
+ * @param {string} name
+ * @returns {Promise<object|null>}
+ */
+export async function bookTable(name) {
+	return (await bookData()).tables[name] ?? null;
 }
 
 /**
@@ -254,7 +276,11 @@ export async function importBookText() {
 		const art = await savePortraits(pdf, entries.filter((entry) => ART_PACKS.includes(packOf(entry))));
 		for (const [key, picture] of Object.entries(art)) found[key] = { ...(found[key] ?? { page: picture.page, text: "" }), art: picture.art };
 		const logo = await saveRecordLogo(pdf);
-		const saved = await saveText({ entries: found, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version });
+		// Table 7.16's rows, the book's own text, for the Random Possessions roller (module/actions/possessions.js).
+		const possessions = readPossessionText(POSSESSION_PAGES.flatMap((number) => pages.get(number) ?? []).map((line) => line.text));
+		const saved = await saveText({
+			entries: found, tables: { possessions }, pages: pdf.numPages, importedAt: new Date().toISOString(), systemVersion: game.system.version
+		});
 		if (!saved) {
 			ui.notifications.error(t("spycraft.importer.saveFailed"));
 			return null;

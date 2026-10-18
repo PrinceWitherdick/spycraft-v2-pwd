@@ -145,9 +145,17 @@
 		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
 		{{else}}
 		<label for="spycraft-check-dc">{{localize "spycraft.check.dc"}}</label>
-		<div class="form-fields"><input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}"></div>
+		<div class="form-fields">
+			<input id="spycraft-check-dc" type="number" name="dc" value="{{dc}}" step="1" placeholder="{{localize 'spycraft.check.dcUnknown'}}">
+			{{!-- Parts from elsewhere (registerCheckDialogPart in module/actions/check.js), such as a Chapter 2 table's button. --}}
+			{{#each dialogParts}}{{{fields}}}{{/each}}
+		</div>
 		{{/if}}
 		{{#if campaignDc}}<p class="hint">{{campaignDc}}</p>{{/if}}
+		{{#unless request}}
+		{{#each dialogParts}}{{#if hint}}<p class="hint {{hint}}"></p>{{/if}}{{/each}}
+		<p class="hint spycraft-check-dialog__odds"></p>
+		{{/unless}}
 	</div>
 
 	{{#if sizeOptions}}

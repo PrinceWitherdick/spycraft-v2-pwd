@@ -123,3 +123,18 @@ export const narrowedError = (error, cut) => Math.max(Math.min(error, 1), error 
 
 /** A skill or attack result of this or more is a Triumph (p99, p332). */
 export const TRIUMPH_RESULT = 75;
+
+/**
+ * Table 7.1: Chance of Success (p399): the GC's odds of a roll meeting a DC (or a Defense), from the DC less the
+ * roller's bonus. A difference of 1 or less always succeeds, 21 or more never does, and each point between costs
+ * 5%. It counts neither threats nor errors.
+ * @param {number} dc
+ * @param {number} bonus
+ * @returns {number} A percentage, 0 to 100.
+ */
+export function chanceOfSuccess(dc, bonus) {
+	const difference = Math.trunc(dc) - Math.trunc(bonus);
+	if (difference <= 1) return 100;
+	if (difference >= 21) return 0;
+	return 105 - 5 * difference;
+}

@@ -1175,3 +1175,24 @@ export function guidanceModifier({ aimed, aims = 0, rounds = 0, range = 0 }) {
 	const penalty = aimed && taken >= rounds ? 0 : GUIDANCE_PENALTY;
 	return penalty + Math.min(-Math.min(0, range), 2 * taken);
 }
+
+/**
+ * Table 5.1: Base Encounter Distance (p325), by location: a dice formula in feet, or line of sight indoors.
+ */
+export const ENCOUNTER_DISTANCES = Object.freeze({
+	indoors: null,
+	open: "6d6 * 20",
+	wooded: "4d6 * 10",
+	jungle: "2d6 * 10",
+	mountains: "6d6 * 5"
+});
+
+/**
+ * An encounter's distance (Table 5.1, p325): no more than the farthest anyone in any group can see or hear.
+ * @param {number} rolled    Feet, as rolled.
+ * @param {number|null} [farthest] The farthest visual or hearing range among everyone there, if known.
+ * @returns {number}
+ */
+export function encounterDistance(rolled, farthest = null) {
+	return farthest != null && farthest >= 0 ? Math.min(rolled, farthest) : rolled;
+}
