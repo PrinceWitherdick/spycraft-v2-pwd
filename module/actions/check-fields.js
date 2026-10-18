@@ -15,10 +15,10 @@ import { sceneEpoch, tierOf } from "./check-results.js";
 /**
  * A character's settled check cards this scene, oldest first.
  * @param {Actor} actor
- * @param {string} skill
+ * @param {(state: object) => boolean} matches Which of their cards to keep.
  * @returns {object[]} Their states.
  */
-function sceneCards(actor, skill) {
+function sceneCards(actor, matches) {
 	const scene = sceneEpoch();
 	const messages = game.messages.contents;
 	const cards = [];
@@ -28,10 +28,24 @@ function sceneCards(actor, skill) {
 		const state = cardState(messages[index]);
 		if (!state) continue;
 		if (state.sceneCount !== scene) break;
-		if (state.actor === actor.uuid && state.skill === skill && state.check) cards.push(state);
+		if (state.actor === actor.uuid && state.check && matches(state)) cards.push(state);
 	}
 	return cards.reverse();
 }
+
+/**
+ * The tiers of a character's settled checks of some kinds this scene, oldest first, such as their Stealth and Hide
+ * checks together (p122, p163).
+ * @param {Actor} actor
+ * @param {string[]} checks "skill.check" keys.
+ * @returns {string[]}
+ */
+export function sceneTiers(actor, checks) {
+	return sceneCards(actor, (state) => checks.includes(`${state.skill}.${state.check}`)).map(tierOf).filter(Boolean);
+}
+
+/** A character's settled cards for one skill this scene. */
+const skillCards = (actor, skill) => sceneCards(actor, (state) => state.skill === skill);
 
 /**
  * The failed tries at a check against the same target since the last success, this scene.
@@ -42,7 +56,7 @@ function sceneCards(actor, skill) {
  * @returns {{failures: number, criticalFailure: boolean}}
  */
 export function attemptsAt(actor, skill, check, target) {
-	return failedAttempts(sceneCards(actor, skill)
+	return failedAttempts(skillCards(actor, skill)
 		.filter((state) => state.check === check && (state.target?.uuid ?? "") === target)
 		.map(tierOf));
 }
@@ -54,7 +68,7 @@ export function attemptsAt(actor, skill, check, target) {
  * @returns {{check: string, target: string, tier: string}|null}
  */
 export function lastFailure(actor, skill) {
-	const last = sceneCards(actor, skill).map((state) => ({ state, tier: tierOf(state) })).filter(({ tier }) => tier).at(-1);
+	const last = skillCards(actor, skill).map((state) => ({ state, tier: tierOf(state) })).filter(({ tier }) => tier).at(-1);
 	if (!last || succeeded(last.tier)) return null;
 	return { check: last.state.check, target: last.state.target?.uuid ?? "", tier: last.tier };
 }

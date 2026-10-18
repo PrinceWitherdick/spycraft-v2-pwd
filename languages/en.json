@@ -8316,6 +8316,143 @@
       "missingWarn": "Pick a row from each of the table's required groups, or clear the table and type a DC.",
       "needsKit": "This can only be done with {gear}."
     },
+    "detection": {
+      "title": "{check} (Table {table})",
+      "hintCharacter": "Pick what applies, then who might notice. Those you escape lose sight of you; those who notice you learn where you are.",
+      "hintItem": "Pick what applies, then who might notice the action or item.",
+      "moving": "Leaving the starting square",
+      "itemSize": "Item's Size",
+      "observers": "Who might notice",
+      "observersHint": "Each makes Notice/Awareness, or Search/Perception if they're looking.",
+      "noObservers": "Nobody else is on this scene. The GC can still compare results by hand.",
+      "lookLabel": "How {name} watches",
+      "looks": {
+        "notice": "Not looking (Notice/Awareness)",
+        "search": "Looking (Search/Perception)"
+      },
+      "summary": "You {covert}, error range {covertError} · observers {observer}, error range {observerError}",
+      "auto": {
+        "detect": "The observers notice without a check.",
+        "escape": "Nobody can notice: no check needed."
+      },
+      "reason": "Table {table}: {modifier}, error range {error}, against {observers}",
+      "nobody": "nobody",
+      "lingering": {
+        "threat": "Earlier threat this scene: result cap +5, error range −1.",
+        "error": "Earlier error this scene: −4, error range +1."
+      },
+      "barredTitle": "Critical failure this scene",
+      "barred": "{name} critically failed a Stealth or Hide check this scene. They can't try again until they're out of everyone's sight and hearing. Are they?",
+      "rollObservers": "Roll the observers' checks ({count})",
+      "observing": "Watching for {name}",
+      "apply": "Compare and hide",
+      "resultTitle": "{check}: {name}",
+      "hiddenFrom": "{name} is hidden from {observers}.",
+      "spottedBy": "{observers} noticed {name}.",
+      "stationary": "If they stay put, this keeps them hidden for {minutes} minute(s).",
+      "actionUnseen": "{observers} didn't see it.",
+      "actionSeen": "{observers} saw it.",
+      "itemUnseen": "{observers} didn't find it.",
+      "itemSeen": "{observers} found it.",
+      "exposed": "Everyone who can see or hear {name} learns where they are.",
+      "tiers": {
+        "threat": "Threat: on later Stealth and Hide checks this scene, result cap +5 and error range −1, until one fails or they move 30 ft. away.",
+        "criticalSuccess": "Critical success: moving, they keep this result for 1 minute a die spent (4 at most); standing still, until the scene ends (Hide: 1 hour a die, 4 at most).",
+        "error": "Error: −4 and error range +1 on Stealth and Hide checks until one succeeds or the scene ends.",
+        "criticalFailure": "Critical failure: no more Stealth or Hide checks until out of everyone's sight and hearing, or the scene ends."
+      },
+      "groups": {
+        "actions": "Doing",
+        "movement": "Moving",
+        "distraction": "Distraction",
+        "terrain": "Terrain",
+        "sound": "Ground underfoot",
+        "backdrop": "Against the background",
+        "sightline": "Between them",
+        "covertSenses": "The one hiding is",
+        "observerSenses": "The observer is",
+        "team": "Hiding together",
+        "action": "The concealed action takes",
+        "distance": "Distance (each 30 ft.)"
+      },
+      "rows": {
+        "actions": {
+          "voice": "Talking normally",
+          "scream": "Shouting",
+          "hurled": "Throwing a weapon within 50 ft.",
+          "gunFar": "Firing a gun 1,001–2,500 ft. away",
+          "gunMid": "Firing a gun 501–1,000 ft. away",
+          "gunNear": "Firing a gun 51–500 ft. away",
+          "gunClose": "Firing a gun within 50 ft.",
+          "autofire": "Autofire, strafe or burst"
+        },
+        "movement": {
+          "halfSpeed": "Up to half Speed",
+          "fullSpeed": "Over half Speed, up to full",
+          "running": "Faster than full Speed",
+          "balanceStill": "Balancing in place",
+          "balancing": "Balancing while moving",
+          "climbSlow": "Climbing, up to half Speed",
+          "climbFast": "Climbing, over half Speed",
+          "swimSlow": "Swimming, up to a quarter Speed",
+          "swimFast": "Swimming, over a quarter Speed",
+          "water": "Getting into or out of water"
+        },
+        "distraction": {
+          "minor": "Minor (small blast or fire nearby)",
+          "moderate": "Moderate",
+          "major": "Major (big blast or fire nearby)"
+        },
+        "terrain": {
+          "obscuring": "Obscuring (dense cover, a crowd)",
+          "cluttered": "Cluttered",
+          "sparse": "Sparse (well lit, little cover)",
+          "barren": "Barren (open ground by day)"
+        },
+        "sound": {
+          "quiet": "Quiet underfoot",
+          "loud": "Noisy underfoot"
+        },
+        "backdrop": {
+          "blends": "Blends in",
+          "clashes": "Stands out"
+        },
+        "sightline": {
+          "noSight": "No line of sight",
+          "wall1": "1 in. of wall",
+          "wall6": "2–6 in. of wall",
+          "wall11": "7–11 in. of wall",
+          "wall24": "1–2 ft. of wall",
+          "wallThick": "More than 2 ft. of wall"
+        },
+        "covertSenses": {
+          "blindOrDeaf": "Blinded or deafened",
+          "blindAndDeaf": "Blinded and deafened"
+        },
+        "observerSenses": {
+          "blindOrDeaf": "Blinded or deafened",
+          "blindAndDeaf": "Blinded and deafened",
+          "deaf": "Deafened",
+          "blind": "Blinded"
+        },
+        "team": {
+          "alone": "Alone",
+          "pair": "Two together",
+          "group": "Three or more"
+        },
+        "action": {
+          "free": "A free action",
+          "half": "A half action",
+          "full": "A full action",
+          "minute": "Up to a minute",
+          "minutes": "1–4 minutes",
+          "longer": "5 minutes or more"
+        },
+        "distance": {
+          "per30": "Each 30 ft. away"
+        }
+      }
+    },
     "encounter": {
       "button": "Encounter",
       "buttonHint": "Roll how far apart groups are when they meet (Table 5.1).",

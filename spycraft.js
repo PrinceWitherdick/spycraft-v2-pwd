@@ -16,6 +16,7 @@ import { registerNeeds } from "./module/actions/needs.js";
 import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
+import { registerDetection } from "./module/actions/detection.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
 import { CatalogBrowser } from "./module/apps/CatalogBrowser.js";
@@ -279,6 +280,7 @@ Hooks.once("init", () => {
 	registerResources();
 	// M34: Chapter 2's DC tables, hiding, inventions and money.
 	registerDcTables();
+	registerDetection();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

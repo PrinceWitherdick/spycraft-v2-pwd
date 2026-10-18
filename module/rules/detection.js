@@ -1,0 +1,323 @@
+/**
+ * Escaping detection (p120–122, p161–165): a Blend/Stealth or Sneak/Hide
+ * check against each observer's Notice/Awareness, or Search/Perception when
+ * they're looking, with Table 2.25's modifiers; and Sleight of Hand/Conceal
+ * Action and the two Stash Item checks against the same, with Table 2.43's.
+ * Each row gives the covert character's modifier and error range and the
+ * observer's, as the book's "covert/observer" pairs do. The tables have the
+ * Chapter 2 DC tables' shape (module/rules/dc-tables.js), and readTable reads
+ * them. Pure functions with no Foundry dependency. Page numbers are PDF page
+ * indexes (printed page + 2).
+ */
+
+import { succeeded } from "./check-card.js";
+import { SIZE_MODIFIERS } from "./combat.js";
+import { readTable } from "./dc-tables.js";
+
+/** The observer's two checks: Notice/Awareness when not looking, Search/Perception when looking (p120). */
+export const OBSERVER_CHECKS = Object.freeze({ notice: "notice.awareness", search: "search.perception" });
+
+/**
+ * The covert checks, by "skill.check": which table they read, and whether that table's modifiers go to the
+ * result cap rather than the result, as Hide's do (p163). `character` checks hide a person and grant hidden
+ * (p342); the others hide an action or an item.
+ */
+export const COVERT_CHECKS = Object.freeze({
+	"blend.stealth": { character: true, barrable: true, page: 120 },
+	"sneak.hide": { character: true, barrable: true, toCap: true, page: 163 },
+	"sleightOfHand.concealAction": { action: true, page: 161 },
+	"sleightOfHand.stashItemPerson": { item: true, page: 162 },
+	"sneak.stashItemScenery": { item: true, page: 163 }
+});
+
+/** The Stealth and Hide checks whose threats, errors and critical failures follow the character through the scene (p122, p163). */
+export const BARRABLE_CHECKS = Object.freeze(Object.keys(COVERT_CHECKS).filter((key) => COVERT_CHECKS[key].barrable));
+
+/**
+ * A row as the DC tables write one (module/rules/dc-tables.js), from the book's pairs: the covert character's
+ * [check modifier, error range increase] are its `modifier` and `error`, the observer's its `observerModifier` and
+ * `observerError`. Its `auto` is "failure" when the observer finds the covert character without a check (**),
+ * "success" when nobody can (††). `per` rows count once for each unit.
+ * @param {string} key
+ * @param {[number, number]|null} covert
+ * @param {[number, number]|null} observer
+ * @param {object} [extra]
+ * @returns {import("./dc-tables.js").DcTableRow}
+ */
+const row = (key, covert, observer, extra = {}) => ({
+	key,
+	...(covert ? { modifier: covert[0], error: covert[1] } : {}),
+	...(observer ? { observerModifier: observer[0], observerError: observer[1] } : {}),
+	...extra
+});
+
+/** How a reading's `auto` settles a sighting: the observer detects the covert character, or they escape. */
+const SETTLED = Object.freeze({ failure: "detect", success: "escape" });
+
+/** The covert checks that read a table, as a DC table lists its checks. */
+const checksOf = (kind) => Object.keys(COVERT_CHECKS).filter((key) => (kind === "character") === Boolean(COVERT_CHECKS[key].character));
+
+/** The scenery rows both tables share (Tables 2.25 and 2.43), apart from the line of sight and the walls. */
+const TERRAIN = Object.freeze([
+	row("obscuring", null, [-6, 2]),
+	row("cluttered", null, [-4, 1]),
+	row("sparse", [-4, 1], null),
+	row("barren", [-8, 3], null)
+]);
+const SOUND = Object.freeze([row("quiet", null, [-2, 0]), row("loud", [-2, 0], null)]);
+const BACKDROP = Object.freeze([row("blends", null, [-2, 0]), row("clashes", [-2, 0], null)]);
+const DISTRACTION = Object.freeze([
+	row("minor", null, [-2, 0]),
+	row("moderate", null, [-4, 1]),
+	row("major", null, [-8, 3])
+]);
+
+/**
+ * Table 2.25: Character Detection (p121). Each group is one choice, apart from the actions, which add up. The
+ * rows for which check each side makes are worked out from the checks (modeRow), and the covert character's Size
+ * from their Size (Table 5.13), so neither is picked here.
+ */
+export const CHARACTER_DETECTION = Object.freeze({
+	table: "2.25",
+	page: 121,
+	checks: checksOf("character"),
+	opposed: true,
+	groups: Object.freeze([
+		{
+			key: "actions", pick: "many", rows: [
+				row("voice", [-4, 1], null),
+				row("scream", [-8, 3], null),
+				row("hurled", [-4, 1], null),
+				row("gunFar", [-6, 2], null),
+				row("gunMid", [-8, 3], null),
+				row("gunNear", [-10, 4], null),
+				row("gunClose", null, null, { auto: "failure" }),
+				row("autofire", [-8, 3], null)
+			]
+		},
+		{
+			key: "movement", pick: "one", rows: [
+				row("halfSpeed", null, null),
+				row("fullSpeed", [-4, 1], null),
+				row("running", [-8, 3], null),
+				row("balanceStill", [-2, 0], null),
+				row("balancing", [-4, 1], null),
+				row("climbSlow", [-4, 1], null),
+				row("climbFast", [-8, 3], null),
+				row("swimSlow", [-4, 1], null),
+				row("swimFast", [-4, 1], null),
+				row("water", [-6, 2], null)
+			]
+		},
+		{ key: "distraction", pick: "one", rows: DISTRACTION },
+		{ key: "terrain", pick: "one", rows: TERRAIN },
+		{ key: "sound", pick: "one", rows: SOUND },
+		{ key: "backdrop", pick: "one", rows: BACKDROP },
+		{
+			key: "sightline", pick: "one", rows: [
+				row("noSight", null, [-6, 2]),
+				row("wall1", null, [-4, 1]),
+				row("wall6", null, [-6, 2]),
+				row("wall11", null, [-8, 3]),
+				row("wall24", null, [-10, 4]),
+				row("wallThick", null, null, { auto: "success" })
+			]
+		},
+		{
+			// The covert character blinded and deafened who leaves their square takes -12/+4 instead (∆).
+			key: "covertSenses", pick: "one", rows: [
+				row("blindOrDeaf", [-4, 1], null),
+				row("blindAndDeaf", [-6, 2], null, { instead: { moving: { modifier: -12, error: 4 } } })
+			]
+		},
+		{
+			key: "observerSenses", pick: "one", rows: [
+				row("blindOrDeaf", null, [-6, 2]),
+				row("blindAndDeaf", null, null, { auto: "success" })
+			]
+		},
+		{
+			key: "team", pick: "one", rows: [
+				row("alone", null, null),
+				row("pair", [-2, 0], null),
+				row("group", [-4, 1], null)
+			]
+		}
+	])
+});
+
+/**
+ * Table 2.43: Action/Item Detection (p162). The action's time counts only for a concealed action, and the item's
+ * Size (Table 5.13) only for a stashed one, which the actions work out.
+ */
+export const ITEM_DETECTION = Object.freeze({
+	table: "2.43",
+	page: 162,
+	checks: checksOf("item"),
+	opposed: true,
+	groups: Object.freeze([
+		{
+			key: "action", pick: "one", onlyAction: true, rows: [
+				row("free", null, [-4, 1]),
+				row("half", null, null),
+				row("full", [-4, 1], null),
+				row("minute", [-6, 2], null),
+				row("minutes", [-8, 3], null),
+				row("longer", [-10, 4], null)
+			]
+		},
+		{ key: "terrain", pick: "one", rows: TERRAIN },
+		{ key: "sound", pick: "one", rows: SOUND },
+		{ key: "backdrop", pick: "one", rows: BACKDROP },
+		{
+			key: "sightline", pick: "one", rows: [
+				row("noSight", null, [-10, 2]),
+				row("wall1", null, [-4, 1]),
+				row("wall6", null, [-6, 2]),
+				row("wall11", null, [-8, 3]),
+				row("wall24", null, [-10, 4]),
+				row("wallThick", null, null, { auto: "success" })
+			]
+		},
+		{ key: "distance", pick: "count", rows: [row("per30", null, [-2, 0], { per: true })] },
+		{
+			// The book prints "+/–2" for a deafened observer; the observer's side is the only one that makes sense.
+			key: "observerSenses", pick: "one", rows: [
+				row("deaf", null, [-2, 0]),
+				row("blind", null, [-6, 2]),
+				row("blindAndDeaf", null, null, { auto: "success" })
+			]
+		},
+		{ key: "distraction", pick: "one", rows: DISTRACTION }
+	])
+});
+
+/**
+ * The table a covert check reads.
+ * @param {string} key "skill.check".
+ * @returns {typeof CHARACTER_DETECTION|null}
+ */
+export function detectionTable(key) {
+	const covert = COVERT_CHECKS[key];
+	if (!covert) return null;
+	return covert.character ? CHARACTER_DETECTION : ITEM_DETECTION;
+}
+
+/**
+ * The groups of a covert check's table it may pick from: a concealed action's time only for Conceal Action.
+ * @param {string} key
+ * @returns {object[]}
+ */
+export function detectionGroups(key) {
+	const table = detectionTable(key);
+	if (!table) return [];
+	return table.groups.filter((group) => !group.onlyAction || COVERT_CHECKS[key].action);
+}
+
+/**
+ * Table 2.25's first two rows: passive Stealth against a looking observer is -4/+1 for the covert character, and
+ * active Hide against one who isn't looking is -4/+1 for the observer (p121).
+ * @param {string} covertKey "skill.check".
+ * @param {"notice"|"search"} observer
+ * @returns {{covert: [number, number], observer: [number, number]}|null}
+ */
+export function modeRow(covertKey, observer) {
+	if (covertKey === "blend.stealth" && observer === "search") return { covert: [-4, 1], observer: [0, 0] };
+	if (covertKey === "sneak.hide" && observer === "notice") return { covert: [0, 0], observer: [-4, 1] };
+	return null;
+}
+
+/**
+ * The Size modifier to hiding (Table 5.13, p351): a person's own Size with Stealth and Hide, an item's when
+ * stashing it.
+ * @param {string} [size="M"]
+ * @returns {number}
+ */
+export const sizeHideModifier = (size = "M") => SIZE_MODIFIERS[size]?.hide ?? 0;
+
+/**
+ * Read the rows picked from a covert check's table, as readTable reads a DC table: the covert character's
+ * `modifier` and `error`, the observer's `observer` modifier and error, and `auto` when a row settles the sighting
+ * without a check (a detecting row wins over an escaping one: a gunshot within 50 ft. is heard through any wall).
+ * @param {string} covertKey "skill.check".
+ * @param {import("./dc-tables.js").TablePick[]} picks
+ * @param {object} [options]
+ * @param {boolean} [options.moving=false] The covert character leaves their square (Table 2.25's ∆).
+ * @returns {import("./dc-tables.js").TableReading|null} Null for a check that isn't covert.
+ */
+export function readDetection(covertKey, picks, { moving = false } = {}) {
+	const table = detectionTable(covertKey);
+	if (!table) return null;
+	return readTable({ ...table, groups: detectionGroups(covertKey) }, picks, { circumstances: moving ? ["moving"] : [] });
+}
+
+/**
+ * How a detection reading settles the sighting without a check, if it does.
+ * @param {import("./dc-tables.js").TableReading|null} reading As readDetection gives it.
+ * @returns {"detect"|"escape"|null}
+ */
+export const detectionAuto = (reading) => SETTLED[reading?.auto] ?? null;
+
+/**
+ * Whether the covert character (or their action or item) escapes one observer (p120, p161–163): their result must
+ * be higher than the observer's. A tie or worse means the observer notices.
+ * @param {number} covertResult
+ * @param {number|null} observerResult Null when the table settled it without a check.
+ * @param {"detect"|"escape"|null} [auto]
+ * @returns {boolean}
+ */
+export function escapesNotice(covertResult, observerResult, auto = null) {
+	if (auto === "detect") return false;
+	if (auto === "escape") return true;
+	return covertResult > (observerResult ?? -Infinity);
+}
+
+/**
+ * How long a stationary character's run of successful Stealth or Hide checks keeps them hidden (p122, p163): 1
+ * minute for the first, each further one twice the last.
+ * @param {number} streak Successful checks in a row, this one included.
+ * @returns {number} Minutes.
+ */
+export function stationaryMinutes(streak) {
+	return streak >= 1 ? 2 ** (Math.trunc(streak) - 1) : 0;
+}
+
+/**
+ * The run of successful Stealth and Hide checks that ends a scene's results (p122, p163): a failure starts it over.
+ * @param {(string|null)[]} tiers This scene's Stealth and Hide results, oldest first.
+ * @returns {number}
+ */
+export function successStreak(tiers) {
+	let streak = 0;
+	for (const tier of tiers) {
+		if (!tier) continue;
+		streak = succeeded(tier) ? streak + 1 : 0;
+	}
+	return streak;
+}
+
+/**
+ * What a Stealth or Hide check's threat or error leaves on the character's next Stealth and Hide checks this scene
+ * (p122, p163): a threat raises the result cap by 5 and cuts the error range by 1, until a failure; an error costs
+ * 4 and widens the error range by 1, until a success.
+ * @param {("criticalSuccess"|"threat"|"success"|"failure"|"error"|"criticalFailure"|null)[]} tiers This scene's
+ *   Stealth and Hide results, oldest first.
+ * @returns {{modifier: number, error: number, cap: number, from: "threat"|"error"|null, barred: boolean}}
+ *   `barred` after a critical failure, until the character is out of everyone's sight and hearing.
+ */
+export function lingeringStealth(tiers) {
+	let from = null;
+	let barred = false;
+	for (const tier of tiers) {
+		if (!tier) continue;
+		const won = succeeded(tier);
+		if (tier === "threat") from = "threat";
+		else if (tier === "error") from = "error";
+		else if (won && from === "error") from = null;
+		else if (!won && from === "threat") from = null;
+		if (tier === "criticalFailure") barred = true;
+	}
+	if (from === "threat") return { modifier: 0, error: -1, cap: 5, from, barred };
+	if (from === "error") return { modifier: -4, error: 1, cap: 0, from, barred };
+	return { modifier: 0, error: 0, cap: 0, from, barred };
+}
