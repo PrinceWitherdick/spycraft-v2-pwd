@@ -16,6 +16,7 @@ import {
 	exertionEffect,
 	exertionPicks,
 	jumpDistance,
+	jumpMishap,
 	overlandRates
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
@@ -250,20 +251,27 @@ async function payBoosts(actor, boosts, now) {
 	return { lines, update: { [`flags.${SYSTEM_ID}.${UNSLEPT_FLAG}`]: unsleptSubdual(actor) + owed } };
 }
 
-/** Start a boost, or take a failure's damage (p116–119). The roller places the picks past the DC. */
-async function applyExertion(message, state, tier) {
+/** The roller places the picks past the DC (p116–119). */
+async function askExertion(message, state, tier) {
+	const kind = state.apply.boost;
+	const picks = succeeded(tier) ? exertionPicks(cardOutcome(state).result, state.dc ?? EXERTION_DC) : 0;
+	if (!picks) return { steps: 0 };
+	const steps = await askNumber({
+		title: t(`spycraft.exertion.kinds.${kind}`), label: t(`spycraft.exertion.steps.${kind}`),
+		hint: t("spycraft.exertion.picksHint", { picks, step: EXERTION[kind].step, unit: t(`spycraft.exertion.units.${EXERTION[kind].unit}`) }),
+		value: picks, min: 0, max: picks
+	});
+	return steps === null ? null : { steps };
+}
+
+/** Start a boost, or take a failure's damage (p116–119). */
+async function applyExertion(message, state, tier, { steps }) {
 	const actor = patientOf(state);
 	if (!actor) return;
 	const kind = state.apply.boost;
 	const result = cardOutcome(state).result;
 	const dc = state.dc ?? EXERTION_DC;
-	const picks = succeeded(tier) ? exertionPicks(result, dc) : 0;
-	const steps = picks ? await askNumber({
-		title: t(`spycraft.exertion.kinds.${kind}`), label: t(`spycraft.exertion.steps.${kind}`),
-		hint: t("spycraft.exertion.picksHint", { picks, step: EXERTION[kind].step, unit: t(`spycraft.exertion.units.${EXERTION[kind].unit}`) }),
-		value: picks, min: 0, max: picks
-	}) : 0;
-	const effect = exertionEffect(kind, tier, { result, dc, steps: steps ?? 0 });
+	const effect = exertionEffect(kind, tier, { result, dc, steps });
 	const rolls = [];
 	const lines = [];
 	if (effect.boost) {
@@ -321,9 +329,46 @@ async function tickExertion() {
 /*  Jump (p109)                                  */
 /* -------------------------------------------- */
 
-/** Jump (p109): DC 10, and the jumper's Speed for the distances. */
+/** Jump (p109): DC 10, the jumper's Speed for the distances, and a failure's skid to apply (p110). */
 async function jumpSituation(actor) {
-	return { dc: JUMP_DC, state: { jump: { speed: actor.system.speed ?? 30 } } };
+	return {
+		dc: JUMP_DC,
+		state: { jump: { speed: actor.system.speed ?? 30 }, apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) } }
+	};
+}
+
+/** After a critical failure, whether the jump was across a gap or over solid ground (p110). */
+async function askJump(message, state, tier) {
+	if (tier !== "criticalFailure") return { gap: false };
+	const where = await chooseOption({
+		title: t("spycraft.jump.mishapTitle", { name: state.apply.patient?.name ?? "" }), label: t("spycraft.jump.where"),
+		options: [{ value: "gap", label: t("spycraft.jump.gap") }, { value: "ground", label: t("spycraft.jump.ground") }]
+	});
+	return where ? { gap: where === "gap" } : null;
+}
+
+/**
+ * A failed Jump (p110): a skid's subdual, and after a critical failure a fall into the gap or a bad landing on solid
+ * ground. The fall is the GC's to set up, from the card's Fall button. Being flat-footed is the Flat-Footed tag's
+ * button, in a fight (p103).
+ */
+async function applyJump(message, state, tier, { gap }) {
+	const actor = patientOf(state);
+	if (!actor) return;
+	const mishap = jumpMishap(tier, { gap });
+	if (!mishap) return;
+	if (mishap.falls) {
+		await postResult(actor, t("spycraft.jump.mishapTitle", { name: actor.name }), [t("spycraft.jump.falls", { name: actor.name })]);
+		if (game.user.isGM) {
+			const { openFall } = await import("./falling.js");
+			await openFall([actor]);
+		}
+		return;
+	}
+	const rolls = [];
+	const lines = [t("spycraft.jump.skid", { name: actor.name })];
+	if (mishap.subdual) await harmTracks(actor, { subdual: mishap.subdual }, t("spycraft.jump.reason"), rolls);
+	await postResult(actor, t("spycraft.jump.mishapTitle", { name: actor.name }), lines, rolls);
 }
 
 /**
@@ -334,8 +379,10 @@ async function jumpSituation(actor) {
  */
 function bodyNotes(state, outcome) {
 	if (state.jump && outcome.success) {
+		// A threat or critical success leaps farther (p110).
+		const tier = tierOf(state);
 		const distances = Object.keys(JUMPS).map((jump) => {
-			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed: state.jump.speed });
+			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed: state.jump.speed, tier });
 			return distance ? t("spycraft.jump.distance", { jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight }) : null;
 		}).filter(Boolean);
 		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
@@ -367,7 +414,8 @@ export function registerBodyChecks() {
 	registerCheckSituation("acrobatics.jump", jumpSituation);
 	registerResult("bind", { label: "spycraft.bind.apply", run: applyBind });
 	registerResult("escape", { label: "spycraft.escape.apply", run: applyEscape });
-	registerResult("exertion", { label: "spycraft.exertion.apply", run: applyExertion });
+	registerResult("exertion", { label: "spycraft.exertion.apply", ask: askExertion, run: applyExertion });
+	registerResult("jump", { label: "spycraft.jump.apply", ask: askJump, run: applyJump });
 	registerCardNotes(bodyNotes);
 	Hooks.on("updateWorldTime", () => tickExertion().catch((error) => console.error(error)));
 	Hooks.on("deleteActiveEffect", (effect) => onStatusLost(effect).catch((error) => console.error(error)));

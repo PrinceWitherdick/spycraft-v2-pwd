@@ -8,13 +8,13 @@ import {
 	detectionGroups,
 	detectionTable,
 	escapesNotice,
-	lingeringStealth,
 	modeRow,
 	readDetection,
 	sizeHideModifier,
 	stationaryMinutes,
 	successStreak
 } from "../../module/rules/detection.js";
+import { LINGERING_BARS, LINGERING_GROUPS, lingeringEffects } from "../../module/rules/check-tags.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 
 const rowOf = (table, group, key) => table.groups.find((entry) => entry.key === group).rows.find((entry) => entry.key === key);
@@ -126,13 +126,16 @@ describe("hiding (p120–122, p161–163)", () => {
 		expect(sizeHideModifier()).toBe(0);
 	});
 
-	it("keeps a threat or an error on the next checks until it's undone", () => {
-		expect(lingeringStealth(["threat"])).toMatchObject({ cap: 5, error: -1, from: "threat" });
-		expect(lingeringStealth(["threat", "success"]).from).toBe("threat");
-		expect(lingeringStealth(["threat", "failure"]).from).toBeNull();
-		expect(lingeringStealth(["error"])).toMatchObject({ modifier: -4, error: 1 });
-		expect(lingeringStealth(["error", "success"]).from).toBeNull();
-		expect(lingeringStealth(["criticalFailure"]).barred).toBe(true);
+	it("keeps a threat or an error on the next checks until it's undone, and bars them after a critical failure", () => {
+		const stealth = LINGERING_GROUPS.stealth;
+		expect(stealth.checks).toEqual(BARRABLE_CHECKS);
+		expect(lingeringEffects(stealth, ["threat"])).toMatchObject({ cap: 5, error: -1, from: ["threat"] });
+		expect(lingeringEffects(stealth, ["threat", "success"]).from).toEqual(["threat"]);
+		expect(lingeringEffects(stealth, ["threat", "failure"]).from).toEqual([]);
+		expect(lingeringEffects(stealth, ["error"])).toMatchObject({ modifier: -4, error: 1 });
+		expect(lingeringEffects(stealth, ["error", "success"]).from).toEqual([]);
+		// Until the character is out of everyone's sight and hearing, which the player says.
+		expect(LINGERING_BARS.stealth).toMatchObject({ scope: "all", period: "scene", confirm: "outOfSight" });
 	});
 
 	it("names real Table 2.9 checks", () => {

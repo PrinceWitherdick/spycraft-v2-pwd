@@ -65,7 +65,8 @@ import { RECOMMENDED_FEATURES } from "../module/rules/recommended-modules.js";
 import { TARGET_FLAGS } from "../module/rules/targeting.js";
 import { DC_TABLES } from "../module/rules/dc-tables.js";
 import { CHARACTER_DETECTION, ITEM_DETECTION, OBSERVER_CHECKS } from "../module/rules/detection.js";
-import { GAMES } from "../module/rules/cash.js";
+import { GAMES, PLAYS } from "../module/rules/cash.js";
+import { LINGERING_BARS, LINGERING_GROUPS } from "../module/rules/check-tags.js";
 import { POSSESSION_KINDS, POSSESSION_ROWS } from "../module/rules/possessions.js";
 import { CONDITION_DURATIONS, CONTAGION_CONDITIONS, PERMANENCE, STRUCTURE_MATERIALS } from "../module/rules/inventions.js";
 
@@ -398,11 +399,16 @@ describe("localization", () => {
 		])),
 		...under("detection.looks", Object.keys(OBSERVER_CHECKS)),
 		...under("detection.auto", ["detect", "escape"]),
-		...under("detection.lingering", ["threat", "error"]),
 		...under("detection.tiers", ["threat", "criticalSuccess", "error", "criticalFailure"]),
 		...under("blackMarket.tiers", ["threat", "criticalSuccess", "error", "criticalFailure"]),
 		...["reason", "price", "deal", "ledger", "done"].flatMap((part) => under(`haggle.${part}`, ["buyer", "seller"])),
 		...under("gambling.games", Object.keys(GAMES)),
+		...under("gambling.plays", Object.keys(PLAYS)),
+		...["spent", "widenHint", "reason"].flatMap((part) => under(`gambling.${part}`, ["bluff", "cheat"])),
+		...under("gambling.streak", ["threat", "error"]),
+		...Object.entries(LINGERING_GROUPS).filter(([, group]) => group.scope === "area")
+			.flatMap(([name]) => under(`lingering.areas.${name}`, ["label", "hint", "line"])),
+		...under("lingering.confirm", Object.values(LINGERING_BARS).map((bar) => bar.confirm).filter(Boolean)),
 		...under("encounter.locations", Object.keys(ENCOUNTER_DISTANCES)),
 		...under("invention.materials", Object.keys(STRUCTURE_MATERIALS)),
 		...under("invention.offerTitles", ["engineering", "genetics", "pharmacology"]),

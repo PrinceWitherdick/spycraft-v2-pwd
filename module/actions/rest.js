@@ -9,6 +9,7 @@ import { inCombat } from "./initiative.js";
 import { sleptUpdate, unsleptSubdual } from "./body-checks.js";
 import { heldStress } from "./social.js";
 import { treatmentRate } from "./medicine.js";
+import { forageRateOf } from "./foraging.js";
 
 /**
  * Time passing for a special character (p335, p341–342): the vitality and
@@ -116,8 +117,8 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 	const unslept = unsleptSubdual(actor);
 	const result = passTime({
 		seconds, resting, interest, fastHealing: hasFastHealing(actor),
-		// The day's Treatment rate, if a check gave one (p145).
-		treatment: treatmentRate(actor) ?? (treated ? DOUBLED : 1),
+		// The day's Treatment rate, if a check gave one (p145), halved on a day the party's foraging left them hungry (p168).
+		treatment: (treatmentRate(actor) ?? (treated ? DOUBLED : 1)) * forageRateOf(actor),
 		unslept, slept,
 		// Harassment's stress stays until 3 days pass without another Harassment check (p140).
 		stressFloor: heldStress(actor),

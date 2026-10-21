@@ -12,7 +12,7 @@ import { suggestedLead } from "../../module/actions/conflict.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, fromPack, giveItems, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
-import { agentWithGear, everyDie, fill, fillNext, giveFeats, newMessage, pause, rendered, setSetting, tokenOf, viewScene, withDice } from "./helpers.js";
+import { agentWithGear, everyDie, fill, fillNext, giveFeats, newMessage, pause, rendered, setSetting, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** An agent with ranks in Bluff, so its checks are trained. */
@@ -140,7 +140,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 		await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 		const agentToken = tokenOf(agent);
 		// Let the tokens finish drawing before targeting, or Foundry's target arrows have nothing to draw on.
-		await waitFor(() => agentToken.targetArrows && tokenOf(npc)?.targetArrows, { message: "the tokens drawn" });
+		await tokensDrawn(agent, npc);
 		await pause(250);
 		agentToken.setTarget(true, { releaseOthers: true });
 		const count = game.messages.size;

@@ -8,7 +8,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { postDamageCard } from "../../module/chat/damage-card.js";
 import { canApplyVehicleDamage } from "../../module/rules/vehicle-damage.js";
 import { describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
-import { clickCard, everyDie, fillNext, newMessage, pause, setDc, tokenOf, viewScene, withDice } from "./helpers.js";
+import { clickCard, everyDie, fillNext, newMessage, pause, setDc, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 const has = (actor, id) => hazardsOf(actor).contagions.some((entry) => entry.contagion === id);
 
@@ -78,7 +78,7 @@ describe("self-guided weapons (p302)", () => {
 		const [launcher] = await giveItems(agent, "weapons", "Raytheon Javelin");
 		const vehicle = await makeActor("vehicle", { system: { sizeCategory: "H" } });
 		await viewScene([{ actor: agent, x: 2, y: 2 }, { actor: vehicle, x: 12, y: 2 }]);
-		await waitFor(() => tokenOf(agent)?.targetArrows && tokenOf(vehicle)?.targetArrows, { message: "the tokens drawn" });
+		await tokensDrawn(agent, vehicle);
 		await pause(250);
 		tokenOf(vehicle).setTarget(true, { releaseOthers: true });
 		const count = game.messages.size;

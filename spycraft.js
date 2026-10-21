@@ -16,9 +16,15 @@ import { registerNeeds } from "./module/actions/needs.js";
 import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
+import { registerCheckTags } from "./module/actions/check-tags.js";
+import { registerBodyOutcomes } from "./module/actions/body-outcomes.js";
+import { registerAmbush } from "./module/actions/ambush.js";
+import { registerCheckDcs } from "./module/actions/check-dcs.js";
 import { registerDetection } from "./module/actions/detection.js";
 import { registerInventions } from "./module/actions/inventions.js";
 import { registerCash } from "./module/actions/cash.js";
+import { registerFalsify } from "./module/actions/falsify.js";
+import { registerForaging } from "./module/actions/foraging.js";
 import { setInventedContagions } from "./module/rules/contagions.js";
 import { expandOrganization, grantGoalDice, registerOrganizations, spinOffSubsidiary } from "./module/actions/organization.js";
 import { CampaignQualitiesApp } from "./module/apps/CampaignQualitiesApp.js";
@@ -242,6 +248,10 @@ Hooks.once("init", () => {
 	registerBodyChecks();
 	// Retries, Bribes in place of a check, Cross-Checks and Project Investments on the check card (M31).
 	registerCheckFields();
+	registerCheckTags();
+	registerBodyOutcomes();
+	registerAmbush();
+	registerCheckDcs();
 	registerFalling();
 	registerVehicles();
 	registerConcentration();
@@ -286,6 +296,9 @@ Hooks.once("init", () => {
 	registerDetection();
 	registerInventions();
 	registerCash();
+	// Disguises and forgeries as standing DCs, Cover Up on a Forensics mystery, and Foraging (M38).
+	registerFalsify();
+	registerForaging();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

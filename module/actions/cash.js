@@ -1,13 +1,17 @@
 import { cardState, commitCheckChange, registerCardControls } from "../chat/check-card.js";
 import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
-import { GAMES, NO_LIMIT, canPay, gamblingLoss, gamblingPayout, hagglePrice, houseGambler, lotPenalty } from "../rules/cash.js";
+import {
+	GAMES, NO_LIMIT, PLAYS, TABLE_STREAK, canPay, canPlay, gamblingLoss, gamblingPayout, hagglePrice, houseGambler, lotPenalty, playLimit
+} from "../rules/cash.js";
+import { lingeringEffects } from "../rules/check-tags.js";
+import { cardReading } from "../rules/dc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { askFields, askNumber, formDialog, registerCheckSituation, rollQuickCheck } from "./check.js";
-import { actorRef, missionEpoch, postResult, refuse, registerResult } from "./check-results.js";
+import { askFields, askNumber, confirm, formDialog, registerCheckSituation, rollQuickCheck, rollSkillCheck } from "./check.js";
+import { sceneCards } from "./check-fields.js";
+import { actorRef, missionEpoch, postResult, refuse, registerResult, tierOf } from "./check-results.js";
 import { missionThreatLevel, playerAgents } from "./action-dice.js";
-import { readPicks } from "./dc-tables.js";
 import { rederiveActors } from "./scene.js";
 import { PERIOD_HOOK } from "../settings.js";
 
@@ -158,12 +162,7 @@ async function applyHaggle(message, state, tier) {
 	const opposed = state.dcTyped ?? state.dc;
 	const { percent, price } = hagglePrice({ streetValue: apply.value, side: apply.side, result: cardOutcome(state).result, opposed, tier });
 	const lines = [t(`spycraft.haggle.price.${apply.side}`, { price: money(price), percent, value: money(apply.value) })];
-	const go = await foundry.applications.api.DialogV2.confirm({
-		window: { title: t("spycraft.haggle.dealTitle") },
-		content: `<p>${foundry.utils.escapeHTML(t(`spycraft.haggle.deal.${apply.side}`, { name: roller.name, price: money(price) }))}</p>`,
-		rejectClose: false
-	});
-	if (go) {
+	if (await confirm(t("spycraft.haggle.dealTitle"), t(`spycraft.haggle.deal.${apply.side}`, { name: roller.name, price: money(price) }))) {
 		const reason = t(`spycraft.haggle.ledger.${apply.side}`, { items: apply.items });
 		const done = await recordCash(roller, apply.side === "buyer" ? -price : price, reason);
 		lines.push(done ? t(`spycraft.haggle.done.${apply.side}`, { name: roller.name, price: money(price) }) : t("spycraft.haggle.notPaid"));
@@ -176,11 +175,30 @@ async function applyHaggle(message, state, tier) {
 /* -------------------------------------------- */
 
 /**
- * A Gambling check's situation: the game, the bet, the table, and the money to cover it.
+ * A character's rounds at a game's table this scene, oldest first: their Gambling checks there, and the bluffs and
+ * cheats made in place of them. A game is one table for the scene (p166).
  * @param {Actor} actor
- * @param {{attribute: string}} context
+ * @param {string} game
+ * @param {string} [play] Only the rounds played this way.
+ * @returns {(string|null)[]} How each came out.
  */
-async function gamblingSituation(actor, { attribute }) {
+const tableTiers = (actor, game, play) => sceneCards(actor, (state) => state.apply?.kind === "gambling" && state.apply.game === game
+	&& (!play || (state.apply.play ?? "straight") === play)).map(tierOf);
+
+/**
+ * How far the gambler may still widen their threat range bluffing or cheating at a table this scene (p166).
+ * @param {Actor} actor
+ * @param {string} game
+ * @param {string} play "bluff" or "cheat".
+ * @returns {number}
+ */
+const tableLimit = (actor, game, play) => playLimit(actor.system.attributes[PLAYS[play].limit]?.mod ?? 0, tableTiers(actor, game, play));
+
+/**
+ * Ask for the round: the game, the bet, the table and how it's played.
+ * @returns {Promise<object|null>}
+ */
+async function askRound() {
 	const form = await askFields({
 		title: t("spycraft.gambling.title"),
 		icon: "fa-solid fa-dice",
@@ -189,29 +207,80 @@ async function gamblingSituation(actor, { attribute }) {
 			{ name: "game", label: t("spycraft.gambling.game"), options: Object.keys(GAMES).map((key) => ({ value: key, label: t(`spycraft.gambling.games.${key}`) })) },
 			{ name: "bet", label: t("spycraft.gambling.bet"), value: 100, min: 1 },
 			{ name: "players", label: t("spycraft.gambling.players"), value: 3, min: 1 },
-			{ name: "noLimit", label: t("spycraft.gambling.noLimit"), options: [{ value: "", label: t("spycraft.gambling.limit") }, { value: "1", label: t("spycraft.gambling.noLimitYes") }] }
+			{ name: "noLimit", label: t("spycraft.gambling.noLimit"), options: [{ value: "", label: t("spycraft.gambling.limit") }, { value: "1", label: t("spycraft.gambling.noLimitYes") }] },
+			{ name: "play", label: t("spycraft.gambling.play"), options: Object.keys(PLAYS).map((key) => ({ value: key, label: t(`spycraft.gambling.plays.${key}`) })) }
 		],
 		ok: t("spycraft.check.roll")
 	});
-	if (!form) return false;
-	const game = GAMES[form.game] ? form.game : null;
-	if (!game) return false;
-	// The game sets the key attribute: Wisdom against the House, Charisma against other players (p165).
-	if (attribute !== GAMES[game].attribute) {
-		return refuse("spycraft.gambling.attribute", { game: t(`spycraft.gambling.games.${game}`), attribute: t(`spycraft.attributes.${GAMES[game].attribute}`) });
-	}
-	const bet = wholeNumber(form.bet, { min: 1 });
-	if (!hasCash(actor, bet)) return false;
-	const noLimit = game === "poker" && Boolean(form.noLimit);
-	const players = wholeNumber(form.players, { min: 1 });
-	const house = GAMES[game].house;
+	if (!form || !GAMES[form.game]) return null;
 	return {
-		error: GAMES[game].error + (noLimit ? NO_LIMIT.error : 0),
+		game: form.game,
+		bet: wholeNumber(form.bet, { min: 1 }),
+		players: wholeNumber(form.players, { min: 1 }),
+		noLimit: form.game === "poker" && Boolean(form.noLimit),
+		play: PLAYS[form.play] ? form.play : "straight",
+		widen: 0
+	};
+}
+
+/**
+ * Bluff or cheat (p166): how far to widen the threat range, then the Bluff/Deception or Sleight of Hand/Conceal
+ * Action check made in place of the Gambling check, whose card the Gambling roll ends with.
+ * @param {Actor} actor
+ * @param {object} round askRound's answers.
+ * @returns {Promise<{rolledInstead: ChatMessage|null}|false>}
+ */
+async function playInstead(actor, round) {
+	const game = t(`spycraft.gambling.games.${round.game}`);
+	if (!canPlay(round.game, round.play)) return refuse("spycraft.gambling.bluffHouse", { game });
+	// Out of room to widen: no more bluffing at the table this scene, or the cheat is found out.
+	const limit = tableLimit(actor, round.game, round.play);
+	if (!limit) return refuse(`spycraft.gambling.spent.${round.play}`, { name: actor.name, game });
+	const widen = await askNumber({
+		title: t(`spycraft.gambling.plays.${round.play}`),
+		label: foundry.utils.escapeHTML(t("spycraft.gambling.widen", { limit })),
+		hint: foundry.utils.escapeHTML(t(`spycraft.gambling.widenHint.${round.play}`)),
+		value: 0, min: 0, max: limit
+	});
+	if (widen === null) return false;
+	const { skill, check } = PLAYS[round.play];
+	const card = await rollSkillCheck(actor, skill, { check, standIn: { key: "streetwise.gambling", data: { ...round, widen: Math.min(wholeNumber(widen), limit) } } });
+	return { rolledInstead: card };
+}
+
+/**
+ * A Gambling check's situation: the game, the bet, the table, and the money to cover it. A bluff or cheat made in
+ * place of it (p166) takes this situation too, with what was asked.
+ * @param {Actor} actor
+ * @param {{attribute: string, standIn: import("./check.js").StandIn|null}} context
+ */
+async function gamblingSituation(actor, { attribute, standIn }) {
+	const round = standIn?.data ?? await askRound();
+	if (!round) return false;
+	const { game, bet, players, noLimit, play, widen } = round;
+	const gameName = t(`spycraft.gambling.games.${game}`);
+	if (!standIn) {
+		if (!hasCash(actor, bet)) return false;
+		if (PLAYS[play]) return playInstead(actor, round);
+		// The game sets the key attribute: Wisdom against the House, Charisma against other players (p165).
+		if (attribute !== GAMES[game].attribute) {
+			return refuse("spycraft.gambling.attribute", { game: gameName, attribute: t(`spycraft.attributes.${GAMES[game].attribute}`) });
+		}
+	}
+	// A hot or cold streak at the table lasts the scene, until a loss or a win (p166).
+	const streak = lingeringEffects(TABLE_STREAK, tableTiers(actor, game));
+	const house = GAMES[game].house;
+	const lines = [t(PLAYS[play] ? `spycraft.gambling.reason.${play}` : house ? "spycraft.gambling.reasonHouse" : "spycraft.gambling.reasonTable", {
+		game: gameName, bet: money(bet), time: `${GAMES[game].time[0]} ${t(`spycraft.time.${GAMES[game].time[1]}`)}`
+	})];
+	if (widen) lines.push(t("spycraft.gambling.widened", { widen }));
+	for (const tier of streak.from) lines.push(t(`spycraft.gambling.streak.${tier}`));
+	return {
+		error: GAMES[game].error + (noLimit ? NO_LIMIT.error : 0) + widen + streak.error,
 		cap: noLimit ? NO_LIMIT.cap : 0,
-		reason: t(house ? "spycraft.gambling.reasonHouse" : "spycraft.gambling.reasonTable", {
-			game: t(`spycraft.gambling.games.${game}`), bet: money(bet), time: `${GAMES[game].time[0]} ${t(`spycraft.time.${GAMES[game].time[1]}`)}`
-		}),
-		state: { apply: { kind: "gambling", by: "owner", game, bet, players, noLimit } }
+		threat: widen,
+		reason: lines.join(" · "),
+		state: { apply: { kind: "gambling", by: "owner", game, bet, players, noLimit, play, widen } }
 	};
 }
 
@@ -245,13 +314,20 @@ async function applyGambling(message, state, tier) {
 		await recordCash(roller, won, t("spycraft.gambling.ledgerWon", { game }));
 		lines.push(t(tier === "criticalSuccess" ? "spycraft.gambling.jackpot" : "spycraft.gambling.won", { name: roller.name, amount: money(won), game }));
 	} else {
-		const lost = tier === "criticalFailure" ? gamblingLoss(apply.bet, { gcDice: state.errorDice ?? 0 }) : apply.bet;
+		// A cheat's critical failure has no most it can cost (p166).
+		const lost = tier === "criticalFailure" ? gamblingLoss(apply.bet, { gcDice: state.errorDice ?? 0, cheated: apply.play === "cheat" }) : apply.bet;
 		const paid = await recordCash(roller, -Math.min(lost, cashOf(roller).onHand), t("spycraft.gambling.ledgerLost", { game }));
 		lines.push(t("spycraft.gambling.lost", { name: roller.name, amount: money(lost), game }));
 		if (!paid || lost > apply.bet) lines.push(t("spycraft.gambling.owes", { name: roller.name }));
 	}
 	if (tier === "threat") lines.push(t("spycraft.gambling.hot"));
 	if (tier === "error") lines.push(t("spycraft.gambling.cold"));
+	// An error or critical failure bluffing or cheating narrows how far the next may widen; at none, no more bluffing
+	// at the table this scene, and a cheat is found out (p166). This card counts among the table's.
+	if (PLAYS[apply.play] && ["error", "criticalFailure"].includes(tier)) {
+		const limit = tableLimit(roller, apply.game, apply.play);
+		lines.push(limit ? t("spycraft.gambling.limitLeft", { limit }) : t(`spycraft.gambling.spent.${apply.play}`, { name: roller.name, game }));
+	}
 	await postResult(roller, t("spycraft.gambling.resultTitle", { name: roller.name }), lines);
 }
 
@@ -260,7 +336,20 @@ async function applyGambling(message, state, tier) {
 /* -------------------------------------------- */
 
 /**
- * A Black Market check's Apply: pay the search's cost, and say what it found (Table 2.44).
+ * A Black Market check's situation (p164–165): one a scene for the agents' team. The area searched, and what earlier
+ * searches there this mission left, are the "blackMarket" lingering group's (module/actions/check-tags.js).
+ * @param {Actor} actor
+ */
+async function blackMarketSituation(actor) {
+	// Each team makes only 1 Black Market check a scene (p165); the agents are the team.
+	if (actor.type === "agent") {
+		const made = sceneCards(null, (state) => state.apply?.kind === "blackMarket" && fromUuidSync(state.actor)?.type === "agent");
+		if (made.length) return refuse("spycraft.blackMarket.oncePerScene", { name: fromUuidSync(made[0].actor)?.name ?? "" });
+	}
+	return { state: { apply: { kind: "blackMarket", by: "owner" } } };
+}
+/**
+ * A Black Market check's Apply: pay the search's cost and say what it found (Table 2.44, p165).
  * @param {ChatMessage} message
  * @param {object} state
  * @param {string} tier
@@ -268,7 +357,7 @@ async function applyGambling(message, state, tier) {
 async function applyBlackMarket(message, state, tier) {
 	const roller = fromUuidSync(state.actor);
 	if (!roller) return warn("spycraft.check.gone");
-	const reading = state.dcTable?.name === "blackMarket" ? readPicks("blackMarket", state.dcTable.picks ?? []) : null;
+	const reading = cardReading(state, "blackMarket");
 	const cost = reading?.cost ?? await askNumber({ title: t("spycraft.blackMarket.costTitle"), label: t("spycraft.blackMarket.cost"), value: 0, min: 0 });
 	const lines = [];
 	if (cost) {
@@ -287,7 +376,8 @@ async function applyBlackMarket(message, state, tier) {
 export function registerCash() {
 	registerCheckSituation("streetwise.haggle", haggleSituation);
 	registerCheckSituation("streetwise.gambling", gamblingSituation);
-	registerCheckSituation("streetwise.blackMarket", async () => ({ state: { apply: { kind: "blackMarket", by: "owner" } } }));
+	// Before the area's prompt (module/actions/check-tags.js).
+	registerCheckSituation("streetwise.blackMarket", blackMarketSituation, { order: -3 });
 	registerResult("haggle", { label: "spycraft.haggle.apply", run: applyHaggle });
 	registerResult("gambling", { label: "spycraft.gambling.apply", run: applyGambling });
 	registerResult("blackMarket", { label: "spycraft.blackMarket.apply", run: applyBlackMarket });

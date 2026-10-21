@@ -146,7 +146,8 @@ describe("rolls", () => {
 		const actor = await roller({ dice: 2 });
 		const { message, element } = await rollSkill(actor, "athletics", { faces: [[5, 20]], fields: { doubled: true } });
 		expect(stateOf(message).perDie).toBe(2);
-		expect(element.innerText).toContain(game.i18n.localize("spycraft.check.doubledTag"));
+		// textContent, as the tag is set in capitals by the stylesheet.
+		expect(element.textContent).toContain(game.i18n.localize("spycraft.check.doubledTag"));
 		await withDice([[1, 4], [2, 4]], () => press(message, element, "boost", (state) => state.boosts.length === 1));
 		expect(stateOf(message).boosts).toEqual([3]);
 		expect(actor.system.actionDice.value).toBe(1);

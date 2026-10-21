@@ -1,0 +1,275 @@
+import { recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { checkName, signed, t, warn } from "../i18n.js";
+import {
+	HANDS_ON_PENALTY,
+	LANGUAGE_CAP,
+	LINGERING_BARS,
+	LINGERING_GROUPS,
+	lingeringEffects,
+	lingeringGroupOf,
+	placeKey,
+	placeName,
+	sharesLanguage
+} from "../rules/check-tags.js";
+import { CHECKS, findCheck } from "../rules/checks-table.js";
+import { handsFree } from "../rules/readiness.js";
+import { askFields, confirm, registerCheckDialogPart, registerCheckSituation } from "./check.js";
+import { missionCards, sceneCards } from "./check-fields.js";
+import { refuse, sceneEpoch, tierOf } from "./check-results.js";
+import { addStatus } from "./conditions.js";
+import { actorSize } from "./grapple.js";
+import { inCombat } from "./initiative.js";
+import { drawnWeapons } from "./readiness.js";
+
+/**
+ * Skill tags and lingering results in play (module/rules/check-tags.js):
+ * a Flat-Footed check failed in a fight leaves a Flat-footed button on its
+ * card; the roll dialog has boxes for Hands-On's one hand and Language's
+ * missing tongue; and the threats and errors that last "until you fail" or
+ * "until you succeed" carry on to the character's next checks of the kind,
+ * read back from this scene's or mission's cards. A check rolled without a
+ * dialog (rollQuickCheck) takes those whose scope the system can tell alone.
+ */
+
+/** The "skill.check" keys of the checks carrying a tag. */
+const taggedKeys = (tag) => CHECKS.filter((row) => row.tags.includes(tag)).map((row) => `${row.skill}.${row.key}`);
+
+/** Scopes asked about with a yes or no when something lingers. */
+const SAME_SCOPES = new Set(["surface", "water", "vehicle", "animal", "code"]);
+
+/** Scopes the system can tell alone, which count on a check rolled without a dialog. */
+const QUICK_SCOPES = new Set(["all", "target"]);
+
+/**
+ * A card test for a group's checks.
+ * @param {string[]} checks "skill.check" keys.
+ * @returns {(state: object) => boolean}
+ */
+const ofGroup = (checks) => (state) => checks.includes(`${state.skill}.${state.check}`);
+
+/**
+ * A character's earlier cards this scene or mission that pass a test.
+ * @param {Actor} actor
+ * @param {"scene"|"mission"} period
+ * @param {(state: object) => boolean} matches
+ * @returns {object[]}
+ */
+const periodCards = (actor, period, matches) => (period === "mission" ? missionCards : sceneCards)(actor, matches);
+
+/**
+ * A character's earlier cards in a group this period, against the same target for the "target" scope.
+ * @param {Actor} actor
+ * @param {string[]} checks
+ * @param {object} scope
+ * @param {string} scope.scope
+ * @param {"scene"|"mission"} scope.period
+ * @param {string} [scope.target] The target's UUID, or "" for none.
+ * @returns {object[]}
+ */
+function groupCards(actor, checks, { scope, period, target = "" }) {
+	const inGroup = ofGroup(checks);
+	// A check rolled against someone without targeting them, such as an opposing Detect Lie, names them `against`.
+	return periodCards(actor, period, (state) => inGroup(state) && (scope !== "target" || (state.target?.uuid ?? state.against ?? "") === target));
+}
+
+/**
+ * The words for what lingers: "threat: error range −1 · error: DC +5".
+ * @param {ReturnType<typeof lingeringEffects>} effects
+ * @param {import("../rules/check-tags.js").LingeringGroup} group
+ * @returns {string}
+ */
+function effectsText(effects, group) {
+	return effects.from.map((tier) => {
+		const effect = group.tiers[tier];
+		const changes = ["error", "dc", "cap", "modifier"].filter((name) => effect[name])
+			.map((name) => t(`spycraft.lingering.changes.${name}`, { value: signed(effect[name]) }));
+		return `${t(`spycraft.lingering.tiers.${tier}`)}: ${changes.join(", ")}`;
+	}).join(" · ");
+}
+
+/**
+ * The earlier critical failures whose bar (LINGERING_BARS) still holds against a check.
+ * @param {Actor} actor
+ * @param {string} name The group's name.
+ * @param {string} target The target's UUID, or "".
+ * @param {object[]|null} [cards] The group's cards for the bar's scope and period, when the caller has them already.
+ * @returns {object[]} Their cards' states.
+ */
+function barringCards(actor, name, target, cards = null) {
+	const bar = LINGERING_BARS[name];
+	if (!bar) return [];
+	return (cards ?? groupCards(actor, LINGERING_GROUPS[name].checks, { scope: bar.scope, period: bar.period, target }))
+		// A card's own bar may end with its scene, as a Mediation's does after Table 2.36's −4 or worse (p147).
+		.filter((state) => tierOf(state) === "criticalFailure" && ((bar.lasts?.(state) ?? bar.period) === bar.period || state.sceneCount === sceneEpoch()));
+}
+
+/**
+ * Whether a bar from an earlier critical failure stops the check (LINGERING_BARS): refused, or asked about when the
+ * character may have moved on.
+ * @param {Actor} actor
+ * @param {string} name The group's name.
+ * @param {string} key "skill.check".
+ * @param {object} where
+ * @param {string} where.target The target's UUID, or "".
+ * @param {string|null} where.place The area, for the "area" scope.
+ * @returns {Promise<boolean>} True when the check is barred.
+ */
+async function barredByCard(actor, name, key, { target, place }) {
+	const holding = barringCards(actor, name, target);
+	if (!holding.length) return false;
+	const bar = LINGERING_BARS[name];
+	const data = {
+		name: actor.name, check: checkName(key), target: fromUuidSync(target)?.name ?? "", period: t(`spycraft.lingering.periods.${bar.period}`),
+		place: place ?? "", places: [...new Set(holding.map((state) => state.lingering?.place).filter(Boolean))].join(", ")
+	};
+	if (bar.confirm) {
+		if (await confirm(checkName(key), t(`spycraft.lingering.confirm.${bar.confirm}`, data))) return false;
+		refuse("spycraft.lingering.barred", data);
+		return true;
+	}
+	refuse(target ? "spycraft.lingering.barredTarget" : "spycraft.lingering.barred", data);
+	return true;
+}
+
+/**
+ * The situation of a check whose earlier threats and errors linger (registerCheckSituation). On a check rolled
+ * without a dialog, only the scopes the system can tell count, and a bar calls it off unasked: the callers check
+ * lingeringBarred first.
+ * @param {string} name The group's name.
+ * @param {string} key "skill.check".
+ */
+function lingeringSituation(name, key) {
+	const group = LINGERING_GROUPS[name];
+	return async (actor, { aimedAt, quick = false }) => {
+		if (quick && !QUICK_SCOPES.has(group.scope)) return null;
+		const target = aimedAt && aimedAt !== actor ? aimedAt.uuid : "";
+		let cards;
+		let place = null;
+		// An area's threats and errors last the mission there: a Canvass Area's or a Black Market search's (p139, p165).
+		if (group.scope === "area") {
+			const all = periodCards(actor, group.period, ofGroup(group.checks));
+			const form = await askFields({
+				title: checkName(key),
+				icon: "fa-solid fa-map-location-dot",
+				hint: t(`spycraft.lingering.areas.${name}.hint`),
+				fields: [{
+					name: "place", label: t(`spycraft.lingering.areas.${name}.label`), text: true,
+					value: all.filter((state) => state.lingering?.place).at(-1)?.lingering.place ?? ""
+				}],
+				ok: t("spycraft.check.roll")
+			});
+			if (!form) return false;
+			place = placeName(form.place) || t("spycraft.lingering.here");
+			cards = all.filter((state) => placeKey(state.lingering?.place) === placeKey(place));
+		} else cards = groupCards(actor, group.checks, { scope: group.scope, period: group.period, target });
+		if (quick ? barringCards(actor, name, target).length : await barredByCard(actor, name, key, { target, place })) return false;
+		const effects = lingeringEffects(group, cards.map(tierOf));
+		const data = { name: actor.name, check: checkName(key), target: aimedAt?.name ?? "", period: t(`spycraft.lingering.periods.${group.period}`) };
+		if (effects.barred) return refuse(group.scope === "target" && target ? "spycraft.lingering.barredTarget" : "spycraft.lingering.barred", data);
+		const where = place ? { reason: t(`spycraft.lingering.areas.${name}.line`, { place }), state: { lingering: { place } } } : null;
+		if (!effects.from.length) return where;
+		const text = effectsText(effects, group);
+		// The same surface, vehicle, animal or code: the player says, since the system can't tell.
+		if (SAME_SCOPES.has(group.scope)
+			&& !(await confirm(t("spycraft.lingering.sameTitle", data), t("spycraft.lingering.same", { ...data, effects: text, question: t(`spycraft.lingering.scopes.${group.scope}`) })))) {
+			return where;
+		}
+		return {
+			modifier: effects.modifier,
+			error: effects.error,
+			cap: effects.cap,
+			addedDc: effects.dc,
+			reason: [where?.reason, t("spycraft.lingering.line", { effects: text })].filter(Boolean).join(" · "),
+			state: where?.state ?? {}
+		};
+	};
+}
+
+/**
+ * Whether an earlier critical failure bars a check rolled without a dialog, such as an observer's Awareness or a
+ * target's Resist check (module/actions/detection.js, module/actions/social.js), so that it isn't rolled at all.
+ * @param {Actor} actor
+ * @param {string} key "skill.check".
+ * @param {object} [options]
+ * @param {Actor|null} [options.target] Whom the check is against.
+ * @returns {boolean}
+ */
+export function lingeringBarred(actor, key, { target = null } = {}) {
+	const name = lingeringGroupOf(key);
+	const group = LINGERING_GROUPS[name];
+	if (!group || !QUICK_SCOPES.has(group.scope)) return false;
+	const uuid = target && target !== actor ? target.uuid : "";
+	const cards = groupCards(actor, group.checks, { scope: group.scope, period: group.period, target: uuid });
+	// One walk back through the cards when the bar looks as far back as the group does.
+	const bar = LINGERING_BARS[name];
+	const same = bar && bar.scope === group.scope && bar.period === group.period;
+	if (barringCards(actor, name, uuid, same ? cards : null).length) return true;
+	return lingeringEffects(group, cards.map(tierOf)).barred;
+}
+/**
+ * The roll dialog's Hands-On and Language boxes, each shown for a check with the tag. One hand is ticked when the
+ * character's drawn weapons leave fewer than two free (p349); no shared language when both sides record Cultures
+ * focuses and none matches (p125).
+ */
+const TAG_BOXES = {
+	applies: ({ checks }) => checks.some((row) => row.tags.includes("HDO") || row.tags.includes("LNG")),
+	template: "dialogs/check-tags.hbs",
+	render(root, { actor, skill, field, chosen }) {
+		const boxes = [...root.querySelectorAll("[data-check-tag]")];
+		const oneHand = field("oneHand");
+		const noLanguage = field("noLanguage");
+		if (oneHand && !oneHand.dataset.ready) {
+			oneHand.dataset.ready = "1";
+			const drawn = drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands ?? 1 }));
+			oneHand.checked = handsFree(drawn, actorSize(actor)) < 2;
+		}
+		if (noLanguage && !noLanguage.dataset.ready) {
+			noLanguage.dataset.ready = "1";
+			const target = game.user.targets.first()?.actor;
+			noLanguage.checked = Boolean(target && target !== actor)
+				&& sharesLanguage(actor.system.skills?.cultures?.focuses, target.system.skills?.cultures?.focuses) === false;
+		}
+		const tags = () => findCheck(skill, chosen().check)?.tags ?? [];
+		return {
+			refresh: () => {
+				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);
+			},
+			modifier: () => (tags().includes("HDO") && oneHand?.checked ? HANDS_ON_PENALTY : 0)
+		};
+	}
+};
+
+/**
+ * Leave a card's maker flat-footed (p103).
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function setFlatFooted(message, state) {
+	const actor = fromUuidSync(state.actor);
+	if (!actor) return warn("spycraft.check.gone");
+	if (!(await recordCheckChange(message, { type: "flatFooted" }))) return warn("spycraft.check.changeRefused");
+	await addStatus(actor, "flatFooted");
+	ui.notifications.info(t("spycraft.checkTags.flatFootedDone", { name: actor.name }));
+}
+
+/** Called during init. */
+export function registerCheckTags() {
+	// A Flat-Footed check made in a fight marks its card, whose failure or error offers the button (p103).
+	for (const key of taggedKeys("FLT")) {
+		registerCheckSituation(key, async (actor) => (inCombat(actor) ? { state: { flatFootedTag: true } } : null), { everyRoll: true });
+	}
+	registerCardAction("flatFooted", { icon: "fa-solid fa-person-falling", label: () => t("spycraft.checkTags.flatFooted"), run: setFlatFooted });
+	registerCheckDialogPart(TAG_BOXES);
+	for (const key of taggedKeys("HDO")) {
+		registerCheckSituation(key, async (actor, { form }) => (form?.oneHand
+			? { modifier: HANDS_ON_PENALTY, reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(HANDS_ON_PENALTY) }) } : null), { everyRoll: true });
+	}
+	for (const key of taggedKeys("LNG")) {
+		registerCheckSituation(key, async (actor, { form }) => (form?.noLanguage
+			? { cap: LANGUAGE_CAP, reason: t("spycraft.checkTags.noLanguageLine", { cap: signed(LANGUAGE_CAP) }) } : null), { everyRoll: true });
+	}
+	for (const [name, group] of Object.entries(LINGERING_GROUPS)) {
+		// Before the check's own prompts, so a bar calls it off first.
+		for (const key of group.checks) registerCheckSituation(key, lingeringSituation(name, key), { quick: true, order: -2 });
+	}
+}

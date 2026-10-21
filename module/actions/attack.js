@@ -873,7 +873,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// Adjusted fire's morale on this target so far (p302).
 	const adjustedMorale = indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0;
 	const form = await formDialog("attack", {
-		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341).
+		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341). An ambush's in the
+		// surprise round it opened, against anyone, are a rule's (sneakDice, module/actions/ambush.js, p170).
 		sneak: target && (flanks || targetOpen(target.actor)) ? actor.system.sneakAttack ?? 0 : 0,
 		weapon: weapon?.name ?? t("spycraft.attack.unarmed"),
 		target: target?.actor.name ?? "",

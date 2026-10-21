@@ -19,6 +19,7 @@ const RULE_PACKS = Object.freeze(["feats", "classes", "weapons", "armor", "gear"
 import { mapContext } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
+import { ambushRules } from "./ambush.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -29,14 +30,15 @@ import { aboardVehicleRules } from "./vehicle-qualities.js";
 /**
  * The rules an agent's or NPC's feats, class abilities and gear bring, worked
  * out with the actor (deriveAgent, deriveNpc), and those of the vehicle
- * they're aboard (module/actions/vehicle-qualities.js).
+ * they're aboard (module/actions/vehicle-qualities.js) and of an ambush's
+ * edge (module/actions/ambush.js).
  * @param {Actor|null} actor
  * @returns {object[]}
  */
 export function actorRules(actor) {
 	const own = actor?.system?.rules ?? [];
-	const aboard = aboardVehicleRules(actor);
-	return aboard.length ? [...own, ...aboard] : own;
+	const situational = [...aboardVehicleRules(actor), ...ambushRules(actor)];
+	return situational.length ? [...own, ...situational] : own;
 }
 
 /**

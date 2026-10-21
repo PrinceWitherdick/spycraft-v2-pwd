@@ -4,6 +4,7 @@
  * harness.js.
  */
 import { rollSkillCheck } from "../../module/actions/check.js";
+import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
@@ -80,6 +81,17 @@ export function fillNext(values = {}, action) {
 		fill(element, values);
 		return action;
 	});
+}
+
+/**
+ * Aim at no one, so no check reads a target left from another test. A token whose scene an earlier batch deleted is
+ * only dropped from the set: un-targeting it through the canvas throws.
+ */
+export function releaseTargets() {
+	for (const token of [...game.user.targets]) {
+		if (token.document?.parent && game.scenes.has(token.document.parent.id)) token.setTarget(false, { releaseOthers: false });
+		else game.user.targets.delete(token);
+	}
 }
 
 // ---- Sheets and windows ----
@@ -229,6 +241,25 @@ export const makePlayer = () => CONFIG.User.documentClass.create({ name: `Smoke 
 
 /** The canvas token for an actor on the viewed scene. */
 export const tokenOf = (actor) => canvas.tokens.placeables.find((token) => token.document.actorId === actor.id);
+
+/**
+ * Wait for actors' tokens to draw their target arrows: targeting one any sooner trips core's arrow animation on a
+ * fresh canvas.
+ * @param {...Actor} actors
+ * @returns {Promise<Token[]>} Their tokens.
+ */
+export const tokensDrawn = (...actors) => waitFor(() => actors.every((actor) => tokenOf(actor)?.targetArrows) && actors.map(tokenOf), { message: "the tokens drawn" });
+
+/**
+ * Start a test afresh: no targets, a new scene, and a new agent.
+ * @param {object} [data] For the agent (makeActor).
+ * @returns {Promise<Actor>}
+ */
+export async function freshAgent(data = {}) {
+	releaseTargets();
+	await endScene();
+	return makeActor("agent", data);
+}
 
 /**
  * Advance the game clock. Foundry v14 keeps the timed effects of a deleted scene's unlinked tokens

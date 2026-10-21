@@ -1,5 +1,5 @@
 import { cardState, commitCheckChange, registerCardControls } from "../chat/check-card.js";
-import { money, signed, t, warn } from "../i18n.js";
+import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { DISPOSITIONS, moveDisposition } from "../rules/disposition.js";
 import {
@@ -29,13 +29,14 @@ import { spendGcDice, spendRollerDice } from "./action-dice.js";
 import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
 import { changeDisposition } from "./disposition.js";
 import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
+import { lingeringBarred } from "./check-tags.js";
 import { actorRef, missionEpoch, postResult, refuse, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
 import { hasCash, recordCash } from "./cash.js";
 import { applyDamage } from "./damage.js";
 import { actorSize } from "./grapple.js";
 import { keyOf } from "./hazards.js";
 import { combatantOf } from "./initiative.js";
-import { actorToken } from "./scene.js";
+import { actorToken, sceneCharacters } from "./scene.js";
 
 /**
  * What social checks do (M27, p121–141): Deception, Influence, Performance,
@@ -191,17 +192,9 @@ const PROMPTS = {
 		if (!form) return null;
 		return requestSituation("coercion", actor, form);
 	},
-	async slander(actor, target) {
-		// The second target: whoever the first is turned against (p140).
-		const others = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== target && other !== actor);
-		const agents = game.actors.filter((other) => other.type === "agent" && other.hasPlayerOwner && other !== actor && !others.includes(other));
-		const options = [...others, ...agents].map((other) => ({ value: other.uuid, label: other.name }));
-		if (!options.length) return refuse("spycraft.social.slander.noSecond");
-		const choice = await chooseOption({ title: t("spycraft.social.slander.title", { name: target.name }), label: t("spycraft.social.slander.second"), options });
-		if (!choice) return null;
-		const second = fromUuidSync(choice);
-		return second ? { second: { id: second.id, uuid: second.uuid, name: second.name } } : null;
-	},
+	// The second target: whoever the first is turned against (p140), or prompted to like (p146).
+	slander: (actor, target) => askSecond("slander", actor, target),
+	endorsement: (actor, target) => askSecond("endorsement", actor, target),
 	async harassment() {
 		return {};
 	},
@@ -251,6 +244,29 @@ async function askPace(kind, target) {
 		hint: t(`spycraft.social.${kind}.hint`)
 	});
 	return choice ? { pace: choice } : null;
+}
+
+/**
+ * Ask whom a Slander or Endorsement moves the first target's disposition toward: the user's other targets, then the
+ * player characters, and for an Endorsement the other NPCs on the scene too.
+ * @param {"slander"|"endorsement"} kind
+ * @param {Actor} actor
+ * @param {Actor} target
+ */
+async function askSecond(kind, actor, target) {
+	const others = [...game.user.targets].map((token) => token.actor).filter((other) => other && other !== target && other !== actor);
+	const agents = game.actors.filter((other) => other.type === "agent" && other.hasPlayerOwner && other !== actor && !others.includes(other));
+	// The endorser isn't one of them: an Endorsement speaks for someone else (p146).
+	const npcs = kind === "endorsement"
+		? sceneCharacters((token) => token.actor.type === "npc").map((token) => token.actor)
+			.filter((other) => other !== target && other !== actor && !others.includes(other))
+		: [];
+	const options = [...new Set([...others, ...agents, ...npcs])].map((other) => ({ value: other.uuid, label: other.name }));
+	if (!options.length) return refuse(`spycraft.social.${kind}.noSecond`);
+	const choice = await chooseOption({ title: t(`spycraft.social.${kind}.title`, { name: target.name }), label: t(`spycraft.social.${kind}.second`), options });
+	if (!choice) return null;
+	const second = fromUuidSync(choice);
+	return second ? { second: { id: second.id, uuid: second.uuid, name: second.name } } : null;
 }
 
 /** Table 2.31's requested action and its duration, as dialog fields. */
@@ -377,11 +393,22 @@ async function rollOpposition(message) {
 	const target = fromUuidSync(state?.apply?.patient?.uuid ?? "");
 	if (!state?.oppose || !target) return warn("spycraft.check.gone");
 	const [skill, check] = state.oppose.check.split(".");
+	const roller = fromUuidSync(state.actor);
+	// After a Detect Lie critical failure against the roller, the target can't try again this scene, and the check goes
+	// unopposed. Their earlier Detect Lie or Resist threats and errors carry on (rollQuickCheck, p151, p160–161).
+	if (lingeringBarred(target, state.oppose.check, { target: roller })) {
+		ui.notifications.info(t("spycraft.lingering.unopposed", { name: target.name, check: checkTitle(skill, check), target: roller?.name ?? "" }));
+		if (!(await commitCheckChange(message, { type: "dc", dc: 0 }))) warn("spycraft.check.changeRefused");
+		return;
+	}
 	const opposing = await rollQuickCheck(target, {
 		skill, check, attribute: "wis",
-		modifiers: state.oppose.modifier ? [{ label: "unnamed", value: state.oppose.modifier }] : [],
+		modifiers: [{ label: "unnamed", value: state.oppose.modifier ?? 0 }],
 		errorIncrease: state.oppose.error,
-		reason: t("spycraft.social.opposing", { name: fromUuidSync(state.actor)?.name ?? "" })
+		aimedAt: roller,
+		reason: t("spycraft.social.opposing", { name: roller?.name ?? "" }),
+		// Whom it was against, for a Detect Lie threat or error against the same target (p160).
+		extra: roller ? { against: roller.uuid } : {}
 	});
 	if (!opposing) return;
 	const theirs = cardOutcome(cardState(opposing));
@@ -563,8 +590,8 @@ async function applySocial(message, state, tier) {
 		if (chosen?.note) lines.push(t(`spycraft.social.notes.${chosen.note}`, { name: target.name }));
 	}
 	const shifts = chosen ? chosen.shifts : effect.shifts;
-	// Slander moves the first target's disposition toward the second (p140).
-	const towardId = kind === "slander" ? apply.second?.id : roller.id;
+	// Slander and Endorsement move the first target's disposition toward the second (p140, p146).
+	const towardId = kind === "slander" || kind === "endorsement" ? apply.second?.id : roller.id;
 	if (towardId && (shifts.length || chosen?.adversarial || target.system.dispositions?.some((entry) => entry.holds?.length))) {
 		lines.push(...(await applyShifts(target, towardId, kind, shifts, { won, adversarial: Boolean(chosen?.adversarial) })));
 	}

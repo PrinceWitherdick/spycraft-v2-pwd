@@ -1,3 +1,4 @@
+import { claimAmbush } from "../actions/ambush.js";
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
@@ -159,6 +160,11 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 			const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
 			await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
+			// With no surprise round set by hand, an ambush's favored act in one (p170).
+			if (!this.surpriseList.length) {
+				const ambushers = await claimAmbush(this);
+				if (ambushers.length) await this.setSurpriseList(ambushers);
+			}
 			if (this.surpriseList.length) await this.setFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG, 1);
 		}
 		// A surprise round opens on its first eligible character (onCombatStart), so no one else's turn starts.

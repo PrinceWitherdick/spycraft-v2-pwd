@@ -4177,7 +4177,8 @@
         "smoke": "choking on smoke",
         "breath": "breathing again",
         "coupDeGrace": "death",
-        "featCondition": "the condition"
+        "featCondition": "the condition",
+        "strain": "the strain"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -6950,7 +6951,15 @@
         "runningHigh": "running high",
         "standingHigh": "standing high",
         "backward": "backward"
-      }
+      },
+      "apply": "Take the skid",
+      "mishapTitle": "{name}'s jump",
+      "where": "Where did the jump go wrong?",
+      "gap": "Across a gap (falls in)",
+      "ground": "Over solid ground (lands badly)",
+      "skid": "{name} lands poorly and skids to a halt.",
+      "falls": "{name} falls into the gap. The GC sets up the fall from the Jump card's Fall button.",
+      "reason": "A bad jump"
     },
     "fall": {
       "panel": "Fall",
@@ -7170,7 +7179,8 @@
         "harassment": "Harassing {name}",
         "slander": "Turning {name} against {second}",
         "bribe": "Bribing {name}: {offer} offered against {minimum}, {cut} off the DC",
-        "recruit": "Recruiting {name} ({grade}): Combat DC {dc}"
+        "recruit": "Recruiting {name} ({grade}): Combat DC {dc}",
+        "endorsement": "Getting {name} to like {second}"
       },
       "barred": {
         "deception": "{name} can't be deceived by you again yet.",
@@ -7181,7 +7191,8 @@
         "domination": "{name} can't be dominated by you again yet.",
         "harassment": "You can't harass {name} again this mission.",
         "slander": "{name} can't be targeted with Slander again this mission.",
-        "bribe": "{name} won't take a bribe from you yet."
+        "bribe": "{name} won't take a bribe from you yet.",
+        "endorsement": "{name} can't be targeted with your Endorsement again this mission."
       },
       "bars": {
         "scene": "You can't try this on {name} again this scene.",
@@ -7201,7 +7212,8 @@
         "dread": "{payer} spends {dice} dice: 1 grade better for good",
         "grudge": "{payer} spends {dice} dice: 1 grade worse for good",
         "grudgeAttack": "{payer} spends {dice} dice: 1 grade worse for good, and they attack",
-        "lastingGrudge": "{payer} spends {dice} dice: 1 grade worse for good"
+        "lastingGrudge": "{payer} spends {dice} dice: 1 grade worse for good",
+        "endorsementBond": "{payer} spends {dice} dice: 1 grade better for good"
       },
       "notes": {
         "halfTime": "It takes half the time.",
@@ -7218,6 +7230,11 @@
         "originalCritical": "You score the original check's critical success.",
         "tightwad": "{name} thinks you a tightwad, and informs the authorities if questioned about a crime.",
         "miser": "{name} thinks you a miser, and informs the authorities at the first chance about a crime."
+      },
+      "endorsement": {
+        "noSecond": "Target or name someone for the first target to like: another targeted token, an agent, or an NPC on the scene.",
+        "title": "Endorsement to {name}",
+        "second": "Get them to like"
       }
     },
     "morale": {
@@ -7861,6 +7878,12 @@
             "text": "Puts out every unprotected flame; no hurled attacks; −8 with other ranged attacks; only a 5-ft. step. Within 100 ft., Fortitude DC 30 or be pulled in for 2d6 rounds at 1d10 lethal a round, then thrown 1d4 miles and dropped from 2d20+20 ft. (p336)."
           }
         }
+      },
+      "pushLuck": {
+        "title": "Pushing Your Luck",
+        "label": "Push by",
+        "hint": "Before an Accomplishment check you may widen the threat range by up to {max}, and the error range widens as much (p148).",
+        "line": "Pushing your luck: threat and error range +{range}"
       }
     },
     "security": {
@@ -8337,12 +8360,6 @@
       },
       "reason": "Table {table}: {modifier}, error range {error}, against {observers}",
       "nobody": "nobody",
-      "lingering": {
-        "threat": "Earlier threat this scene: result cap +5, error range −1.",
-        "error": "Earlier error this scene: −4, error range +1."
-      },
-      "barredTitle": "Critical failure this scene",
-      "barred": "{name} critically failed a Stealth or Hide check this scene. They can't try again until they're out of everyone's sight and hearing. Are they?",
       "rollObservers": "Roll the observers' checks ({count})",
       "observing": "Watching for {name}",
       "apply": "Compare and hide",
@@ -8525,6 +8542,32 @@
       "noLimit": "Stakes (poker)",
       "limit": "Limit",
       "noLimitYes": "No limit (cap +20, error range +4)",
+      "play": "How you play",
+      "plays": {
+        "straight": "Straight (Gambling)",
+        "bluff": "Bluff (Bluff/Deception)",
+        "cheat": "Cheat (Sleight of Hand/Conceal Action)"
+      },
+      "bluffHouse": "There's no bluffing the House: {game} is a house game. Bluff only where you play other people.",
+      "spent": {
+        "bluff": "{name} can't bluff again at the {game} table this scene.",
+        "cheat": "{name} is found out cheating at {game}. The GC decides what the House or the other players do about it."
+      },
+      "widen": "Widen your threat range by (up to {limit})",
+      "widenHint": {
+        "bluff": "Your error range widens by as much. Each error bluffing at this table this scene takes 1 off how far you can go, a critical failure 2; at none, you can't bluff here again this scene.",
+        "cheat": "Your error range widens by as much. Each error cheating at this table this scene takes 1 off how far you can go, a critical failure 2; at none, you're found out."
+      },
+      "reason": {
+        "bluff": "Bluffing at {game}, betting {bet} ({time} a round)",
+        "cheat": "Cheating at {game}, betting {bet} ({time} a round)"
+      },
+      "widened": "threat and error range +{widen}",
+      "streak": {
+        "threat": "hot at this table: error range −1",
+        "error": "cold at this table: error range +2"
+      },
+      "limitLeft": "Next time, they can widen their threat range by no more than {limit} at this table.",
       "attribute": "{game} is played with {attribute}.",
       "reasonHouse": "{game} against the House, betting {bet} ({time} a round)",
       "reasonTable": "{game}, betting {bet} ({time} a round)",
@@ -8554,6 +8597,7 @@
       }
     },
     "blackMarket": {
+      "oncePerScene": "Your team has already searched the black market this scene ({name}).",
       "apply": "Pay and report",
       "costTitle": "Black Market search",
       "cost": "What the search cost ($)",
@@ -9647,6 +9691,310 @@
         "name": "Crusading Analyst",
         "inspiredBy": "In the vein of Jack Ryan (The Hunt for Red October)",
         "summary": "A desk analyst with a conscience who keeps getting pulled into the field, and into the halls of power. An Advocate who becomes a Politico."
+      }
+    },
+    "checkTags": {
+      "flatFooted": "Flat-footed",
+      "flatFootedDone": "{name} is flat-footed.",
+      "oneHand": "Using only one hand",
+      "oneHandHint": "Hands-On: this check needs both hands, and is made at −4 with one. Ticked when the weapons drawn leave fewer than two hands free.",
+      "oneHandLine": "One hand only (Hands-On): {penalty}",
+      "noLanguage": "No shared language",
+      "noLanguageHint": "Language: without a language shared with the target, or the area's own, the result cap is 20 lower. Ticked when both sides' Cultures focuses are recorded and none match.",
+      "noLanguageLine": "No shared language (Language): result cap {cap}"
+    },
+    "lingering": {
+      "line": "From earlier checks: {effects}",
+      "tiers": {
+        "threat": "threat",
+        "criticalSuccess": "critical success",
+        "error": "error",
+        "criticalFailure": "critical failure"
+      },
+      "changes": {
+        "error": "error range {value}",
+        "dc": "DC {value}",
+        "cap": "result cap {value}",
+        "modifier": "{value} to the check"
+      },
+      "sameTitle": "Earlier {check} checks",
+      "same": "Your earlier {check} checks this scene left {effects}. {question}",
+      "scopes": {
+        "surface": "Is this check on the same surface?",
+        "vehicle": "Is this check in the same vehicle?",
+        "animal": "Is this check on the same animal?",
+        "code": "Is this check on the same code?",
+        "water": "Is this check in the same body of water?"
+      },
+      "areas": {
+        "canvassArea": {
+          "label": "Area canvassed",
+          "hint": "Where you're canvassing. A threat or error here carries on to later checks in the same area this mission, and a critical failure bars it.",
+          "line": "Canvassing {place}"
+        },
+        "blackMarket": {
+          "label": "Area searched",
+          "hint": "Where you're searching. A threat or error here carries on to the next search in the same place this mission.",
+          "line": "Searching {place}"
+        }
+      },
+      "here": "Here",
+      "periods": {
+        "scene": "this scene",
+        "mission": "this mission"
+      },
+      "barred": "{name} can't make another {check} check {period}.",
+      "barredTarget": "{name} can't make another {check} check against {target} {period}.",
+      "confirm": {
+        "tenMiles": "{name} critically failed a Tracking check this scene, and can't track within 10 miles of where it happened. Are they more than 10 miles from there now?",
+        "outOfSight": "{name} critically failed a Stealth or Hide check this scene, and can't try again until they're out of everyone's sight and hearing. Are they?",
+        "hundredMiles": "{name} critically failed a Black Market check this mission, and can't search within 100 miles of {places}. Is {place} that far away?"
+      },
+      "oblivious": "{name} is oblivious this scene and makes no {check} check.",
+      "unopposed": "{name} can't make another {check} check against {target} this scene, so the check goes unopposed."
+    },
+    "skydive": {
+      "apply": "Land",
+      "title": "{name} lands",
+      "heightTitle": "Skydiving",
+      "height": "Height jumped from (ft.)",
+      "heightHint": "For the landing's stress: 1 a 1,000 ft. after a good landing, 1 a 100 ft. after a bad one.",
+      "onTarget": "{name} lands right in the landing zone.",
+      "deviates": "{name} lands {feet} ft. off the landing zone, toward {direction} on the Deviation Diagram.",
+      "deviatesChosen": "{name} lands {feet} ft. off the landing zone, in the direction chosen.",
+      "landed": "{name} lands safely ({stress} stress).",
+      "badLanding": "{name} lands badly ({stress} stress).",
+      "sprawled": "{name} is sprawled.",
+      "reason": "A parachute landing"
+    },
+    "tumble": {
+      "apply": "Tumble",
+      "title": "{name} tumbles",
+      "through": "{name} tumbles up to {feet} ft., past and through the occupied squares in the way.",
+      "stopped": "{name} stops in the first empty square beside an enemy, open to attack until their next Initiative Count.",
+      "sprawled": "{name} trips and is sprawled.",
+      "finalAttacks": "Each adjacent enemy gets a final attack: {names}.",
+      "finalAttacksAny": "Each adjacent enemy gets a final attack."
+    },
+    "swim": {
+      "apply": "Swim",
+      "title": "{name} swims",
+      "noProgress": "{name} makes no progress (a 5-ft. step toward the surface is still allowed).",
+      "sinks": "{name} slips another 5 ft. under and is holding their breath."
+    },
+    "smash": {
+      "apply": "Smash",
+      "title": "Smash",
+      "target": "What to smash",
+      "hint": "Only items with a Damage save bonus of {strength} or less (your Strength score) can be smashed. The rest must be attacked.",
+      "scenery": "Scenery (a door, part of a wall)",
+      "reason": "Smashing {target}",
+      "reasonHurt": "A failed smash",
+      "cardTitle": "{name} smashes",
+      "save": "{target} makes a Damage save at DC {dc}: {result}.",
+      "broken": "{target} fails and is broken, useless until repaired.",
+      "holds": "{target} holds.",
+      "scenerySaves": "The scenery makes a Damage save at DC {dc}. If it fails, it's broken, or a hole opens for one person to pass each half action.",
+      "sceneryBreaks": "The scenery breaks: no save.",
+      "unaffected": "{target} is unaffected, and {name} hurts themselves.",
+      "cantBreak": "{name} can't break {target} and hurts themselves. Someone else may still try."
+    },
+    "maneuverMishap": {
+      "apply": "Take the mishap",
+      "title": "{name}'s maneuver goes wrong",
+      "reason": "A botched maneuver",
+      "kinds": {
+        "vehicle": "The vehicle",
+        "foot": "On foot",
+        "animal": "The animal",
+        "crewed": "The vehicle"
+      },
+      "sprawled": "{name} is sprawled in their square.",
+      "straight": "{what} carries on at its current Speed, in its current direction.",
+      "deviates": "{what} travels at its current Speed toward {direction} on the Deviation Diagram.",
+      "spins": "{what} spins in place ({direction} on the Deviation Diagram) and stops as the round ends.",
+      "strained": "{what} collides or strains itself: a Damage save against {damage} damage.",
+      "strainedUnknown": "{what} collides or strains itself: a Damage save against {damage} damage (DC {dc}). No vehicle or animal is linked to the driver, so the GC applies it.",
+      "footSave": "{name} collides or strains themselves: a Fortitude save at DC {dc}.",
+      "hurt": "{name} is hurt by the strain."
+    },
+    "ambush": {
+      "title": "Ambush",
+      "speed": "How it's prepared",
+      "speeds": {
+        "quick": "Quick (1 minute, +2 error range)",
+        "slow": "Slow (10 minutes)"
+      },
+      "reason": "{speed}. The GC sets the DC to the targets' Notice/Awareness or Search/Perception.",
+      "apply": "Set the ambush",
+      "cardTitle": "{name}'s ambush",
+      "standard": "The ambush fails: Initiative is rolled and the fight starts as usual.",
+      "pick": {
+        "ambushers": "Who's in the ambush",
+        "targets": "Who's on to the ambush"
+      },
+      "pickHint": "They get the edge in the next fight this scene: a surprise round of their own, and any bonus below.",
+      "ok": "Set",
+      "edge": {
+        "ambushers": "The ambush is set. {names} act in the next fight's surprise round.",
+        "targets": "The enemy is on to the ambush. {names} act in the next fight's surprise round."
+      },
+      "initiative": "+{bonus} Initiative.",
+      "sneak": "{dice}d6 sneak attack damage on each attack in the surprise round.",
+      "actions": "{actions} free or half actions each in the surprise round."
+    },
+    "detectSearch": {
+      "title": "Detect Search",
+      "count": "Squares or characters inspected",
+      "reason": "{count} square(s) or character(s): DC 15 + 5 for each beyond the first"
+    },
+    "forecast": {
+      "apply": "Take the forecast",
+      "title": "{name}'s forecast",
+      "none": "{name} can't tell what the weather will do.",
+      "wrong": "{name}'s forecast for the next 24 hours is wrong, as the GC decides.",
+      "poorPlans": "{name} plans poorly: +{error} error range on every Survival check for {hours} hours.",
+      "line": "A bad forecast's plans: +{error} error range"
+    },
+    "hotwire": {
+      "apply": "Apply",
+      "title": "Hotwire",
+      "vehicle": "Vehicle",
+      "reason": "{vehicle} (Complexity {complexity})",
+      "damagedLine": "Damaged ignition: DC +{dc}, a base {minutes} minute",
+      "cardTitle": "Hotwiring {vehicle}",
+      "started": "{name} starts {vehicle}.",
+      "faster": {
+        "threat": "In half the time.",
+        "criticalSuccess": "In a quarter of the time."
+      },
+      "notStarted": "{vehicle} doesn't start.",
+      "damaged": "The ignition of {vehicle} is damaged: the keys no longer start it, and the next Hotwire on it is DC +{dc}, with a base time of 1 minute.",
+      "barredNow": "{name} can't hotwire {vehicle} again (someone else may try).",
+      "barred": "{name} can't hotwire {vehicle} again after a critical failure. Someone else may try.",
+      "alarm": "If the ignition is tied to a security system, its alarm or device goes off."
+    },
+    "installation": {
+      "apply": "Apply",
+      "title": "Installation",
+      "device": "Security device",
+      "reason": "Installing {item} (Complexity {complexity})",
+      "cardTitle": "Installing {item}",
+      "installed": "{name} installs {item}, ready for use.",
+      "notInstalled": "{name} can't install {item}. Someone else may try.",
+      "power": "{item}'s Power Rating rises to {power}.",
+      "ledger": "Installation materials: {item}",
+      "extraPaid": "Materials lost: {cost} more, paid from cash on hand, to carry on.",
+      "extraOwed": "Materials lost: {cost} more to carry on, which cash on hand can't cover.",
+      "broken": "{item} works but is broken, with +{error} error range, until repaired."
+    },
+    "animalTraining": {
+      "apply": "Apply",
+      "title": "What {name} learns",
+      "quality": "Trained quality",
+      "cardTitle": "Training {name}",
+      "wild": "{name} is wild: Training DC 30, +2 error range, {weeks} weeks",
+      "domesticated": "{name}'s Training DC, {weeks} weeks",
+      "learned": "{name} learns {quality} in {weeks} week(s).",
+      "notLearned": "{name} learns nothing this time.",
+      "nothingLeft": "{name} already knows every trained quality.",
+      "never": "{name} will never learn another trained quality.",
+      "untrainable": "{name} can never learn another trained quality."
+    },
+    "facade": {
+      "apply": "Keep the façade",
+      "applySee": "Apply",
+      "disguiseOf": "{name}'s disguise",
+      "forgeryOf": "{name}'s forgery ({label})",
+      "unnamed": "unnamed",
+      "disguiseReason": "Disguising {name}: no DC, the result is the DC to see through it",
+      "forgeryTitle": "What's forged?",
+      "forged": "The forged document, item or media",
+      "forgeryReason": "Forging {label}: no DC, the result is the DC to see through it",
+      "stands": {
+        "disguise": "{facade} stands at {result}: anyone who might spot it rolls Notice/Awareness or Search/Perception against that.",
+        "forgery": "{facade} stands at {result}: anyone who scrutinizes it rolls Notice/Awareness, Search/Perception, or Authenticate or Examine Media, against that."
+      },
+      "convincing": "Highly convincing: every check to see through it has {error} more error range.",
+      "suspect": "Highly suspect: every check to see through it has {threat} more threat range.",
+      "exposed": "At a moment the GC picks, one opponent sees through it and gets a half action surprise round against the faker.",
+      "until": {
+        "disguise": "Nobody checks until the wearer draws attention or moves through an observed place. One who buys it checks again after 1, 2, 4… hours in its presence.",
+        "forgery": "Nobody checks until it comes under scrutiny or passes through an observed place. One who buys it checks again after 1, 2, 4… days with it, and each time it's used."
+      },
+      "title": {
+        "disguise": "Disguise",
+        "forgery": "Forgery"
+      },
+      "pickTitle": "{check}: a forgery?",
+      "pick": "What's examined",
+      "genuine": "Something genuine",
+      "noAttitude": "Neither",
+      "fooledForGood": "{name} critically failed against {facade} and never sees through it.",
+      "alreadySeen": "{name} has already seen through {facade}.",
+      "observerTitle": "{name} against {facade}",
+      "observerHint": "How well this observer knows the subject, and how they're looking.",
+      "against": "Against {facade} ({result})",
+      "threatLine": "Threat range {threat}",
+      "gone": "That disguise or forgery is no longer kept.",
+      "seen": "{name} sees through {facade}.",
+      "fooled": "{name} buys {facade} and, after a critical failure, never sees through it.",
+      "bought": "{name} buys {facade}, for now.",
+      "recheck": {
+        "hour": "They check again after {count} more hour(s) in its presence.",
+        "day": "They check again after {count} more day(s) with it, or when it's used."
+      },
+      "checkTitle": {
+        "disguise": "{name} eyes a disguise",
+        "forgery": "{name} scrutinizes a forgery"
+      },
+      "noObservers": "There's nobody else on this scene to check it.",
+      "startTitle": "Check against {facade}",
+      "observer": "Observer",
+      "check": "Check",
+      "start": "Someone checks it"
+    },
+    "coverUp": {
+      "apply": "Apply",
+      "title": "Cover Up",
+      "task": "Forensics mystery",
+      "reason": "Against {task}'s Challenge DC",
+      "effects": {
+        "challenges": "More Challenges",
+        "dc": "DC +5 steps",
+        "error": "Error range +1 steps"
+      },
+      "ok": "Apply",
+      "tooMany": "At most {count} effects in all.",
+      "gone": "That Forensics task's card is gone.",
+      "spotDc": "The result, {result}, is the Notice/Awareness or Search/Perception DC to spot the tampering, and opposes Tracking checks to trail behind.",
+      "tamperTitle": "Cover Up: tampering",
+      "sloppyTitle": "Cover Up: sloppy work",
+      "tamperHint": "Spend up to {count} effects on the mystery: each is 1 more Challenge, DC +5 or error range +1.",
+      "sloppyHint": "The GC applies up to {count} effects: each is 1 fewer Challenge, DC −5 or error range −1.",
+      "changed": {
+        "challenges": "Challenges {change}.",
+        "dc": "Challenge DC {change}.",
+        "error": "Challenge error range {change}."
+      },
+      "unchanged": "The mystery is already at its limits.",
+      "nothing": "The scene is no harder to read.",
+      "limits": "Cover-ups add at most {challenges} Challenges (10 in all), DC +{dc} and error range +{error}.",
+      "cardTitle": "{name} covers up",
+      "taskLine": "Covered up: Challenges {challenges}, DC {dc}, error range {error}"
+    },
+    "foraging": {
+      "apply": "Apply",
+      "title": "{name} forages",
+      "partyTitle": "Who's in the party?",
+      "partyHint": "Tick the characters the forager is finding food and shelter for.",
+      "ok": "Apply",
+      "fed": "{names} have food and shelter to heal at the standard rate for {days} day(s).",
+      "hungry": "{names} are undernourished and poorly sheltered, healing at half the standard rate today.",
+      "starving": "After {days} hungry days running, {names} begin to starve.",
+      "travel": {
+        "error": "The party's overland travel drops to half today.",
+        "criticalFailure": "The party's overland travel drops to a quarter today."
       }
     }
   }

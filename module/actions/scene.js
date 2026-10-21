@@ -85,6 +85,14 @@ export function actorsInPlay({ allScenes = false, type = null } = {}) {
 export const actorToken = (actor) => actor?.token ?? actor?.getActiveTokens?.(false, true)[0] ?? null;
 
 /**
+ * The characters' tokens on the scene being viewed: agents' and NPCs', but for the GM those hidden.
+ * @param {(token: TokenDocument) => boolean} [keep] Which of them to list.
+ * @returns {TokenDocument[]}
+ */
+export const sceneCharacters = (keep = () => true) => (canvas.scene?.tokens ?? [])
+	.filter((token) => ["agent", "npc"].includes(token.actor?.type) && (!token.hidden || game.user.isGM) && keep(token));
+
+/**
  * The distance in feet, by the grid, between two tokens' centers, or a token
  * and a point (an area attack's aim).
  * @param {Token|{x: number, y: number}|null|undefined} from

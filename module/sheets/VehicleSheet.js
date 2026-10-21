@@ -61,7 +61,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			actor,
 			system,
 			typeOptions: Object.fromEntries(VEHICLE_TYPES.map((type) => [type, `spycraft.vehicleTypes.${type}`])),
-			columns: GEAR_COLUMNS.vehicle.map((column) => {
+			// The pick table's columns, and its Complexity, which a Hotwire check reads (p159).
+			columns: [...GEAR_COLUMNS.vehicle, "complexity"].map((column) => {
 				const key = typeof column === "string" ? column : column.key;
 				return { key, label: t(`spycraft.gearColumns.${key}`), value: system[key], number: typeof column !== "string" && column.number };
 			}),

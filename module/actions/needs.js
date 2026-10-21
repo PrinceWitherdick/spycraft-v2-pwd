@@ -103,6 +103,29 @@ function meetNeeds(actor, { slept = 0, ate = false, drank = false, at }) {
 }
 
 /**
+ * What the party's foraging does to an agent's needs (p168), for the caller to write with the rest of its update:
+ * each day it feeds them counts as a day's food, so the count starts over from the last of them; three hungry days
+ * running start them starving, the days without food counting from far enough back that the first save is due now,
+ * unless they've gone longer already.
+ * @param {Actor} actor
+ * @param {object} foraged
+ * @param {number|null} foraged.fedFrom The world time the last day fed begins, or null when it fed no one.
+ * @param {boolean} foraged.starving
+ * @param {number} foraged.now
+ * @returns {{update: object, after: () => Promise<string[]>}} The flag to write, then what follows it, with lines for a card.
+ */
+export function foragingNeeds(actor, { fedFrom, starving, now }) {
+	const none = { update: {}, after: async () => [] };
+	if (!trackingNeeds() || actor.type !== "agent" || !actor.isOwner) return none;
+	if (fedFrom !== null) return meetNeeds(actor, { ate: true, at: fedFrom }) ?? none;
+	if (!starving) return none;
+	const needs = needsOf(actor);
+	const since = now - NEED_RULES.food.grace * TIME_UNITS.day;
+	if (needs.food.since != null && needs.food.since <= since) return none;
+	return { update: { [`flags.${SYSTEM_ID}.${FLAG}`]: { ...needs, food: { ...needs.food, since } } }, after: none.after };
+}
+
+/**
  * Bring one agent's needs up to the clock: start counting if this is the first
  * look, wake them from sleep deprivation's knockout, fatigue them after 24 hours
  * awake, and post every save that has come due.

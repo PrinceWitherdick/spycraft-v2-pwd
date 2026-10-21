@@ -6,28 +6,23 @@
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, makeActor } from "./harness.js";
-import { fillNext, loc, rendered, rollGcCheck, withDice } from "./helpers.js";
+import { fillNext, loc, releaseTargets, rendered, rollGcCheck, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
-
-/** Aim at no one, so no social check or crowd reads a target left from another test. */
-function releaseTargets() {
-	for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
-}
 
 describe("check-fields", () => {
 	it("refuses a retry of a check that allows none once failed (p104)", async () => {
 		releaseTargets();
 		const agent = await makeActor("agent");
-		const first = await rollGcCheck(agent, "streetwise", "blackMarket", { values: { dc: 60 }, natural: 2 });
+		const first = await rollGcCheck(agent, "acrobatics", "balance", { values: { dc: 60 }, natural: 2 });
 		expect(cardState(first).dc).toBe(60);
 		const count = game.messages.size;
 		// The dialog ticks the retry box, as the last failure was this check.
 		fillNext({});
-		const again = await withDice([[15, 20]], () => rollSkillCheck(agent, "streetwise", { check: "blackMarket" }));
-		expect(again, "no second Black Market check").toBeFalsy();
+		const again = await withDice([[15, 20]], () => rollSkillCheck(agent, "acrobatics", { check: "balance" }));
+		expect(again, "no second Balance check").toBeFalsy();
 		expect(game.messages.size).toBe(count);
 		// A different task with the same check: untick the box.
-		const other = await rollGcCheck(agent, "streetwise", "blackMarket", { values: { dc: 10, retry: false } });
+		const other = await rollGcCheck(agent, "acrobatics", "balance", { values: { dc: 10, retry: false } });
 		expect(cardState(other).retry ?? null).toBe(null);
 	});
 

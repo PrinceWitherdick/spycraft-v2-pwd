@@ -14,16 +14,24 @@ import { epochs } from "./feat-rules.js";
  */
 
 /**
+ * @typedef {object} ResultHandler
+ * @property {string} label A localization key for the button.
+ * @property {(message: ChatMessage, state: object, tier: string) => Promise<object|null>} [ask] The handler's prompts,
+ *   asked before the card is marked applied, so closing one leaves the button there: their answers, or null when
+ *   closed.
+ * @property {(message: ChatMessage, state: object, tier: string, answers: object) => Promise<unknown>} run
+ */
+
+/**
  * The handlers, by kind.
- * @type {Map<string, {label: string, run: (message: ChatMessage, state: object, tier: string) => Promise<unknown>}>}
+ * @type {Map<string, ResultHandler>}
  */
 const RESULTS = new Map();
 
 /**
  * Add a kind of result.
  * @param {string} kind
- * @param {{label: string, run: (message: ChatMessage, state: object, tier: string) => Promise<unknown>}} handler `label`
- *   is a localization key for the button.
+ * @param {ResultHandler} handler
  */
 export function registerResult(kind, handler) {
 	RESULTS.set(kind, handler);
@@ -42,6 +50,13 @@ export const tierOf = (state) => resultTier(cardOutcome(state), { noDc: Boolean(
  * @returns {{uuid: string, name: string}}
  */
 export const actorRef = (actor) => ({ uuid: actor.uuid, name: actor.name });
+
+/**
+ * A situation that only leaves a result on the card, for the roller's owner to apply once it settles.
+ * @param {string} kind The result's kind (registerResult).
+ * @param {object} [apply] More of the result's state, such as onFailure.
+ */
+export const applyOnly = (kind, apply = {}) => async (actor) => ({ state: { apply: { kind, by: "owner", ...apply, patient: actorRef(actor) } } });
 
 /**
  * The character a card's result is for, warning when they're gone.
@@ -140,7 +155,7 @@ export async function postResult(actor, title, lines, rolls = [], { mode } = {})
 }
 
 /**
- * The card's Apply button: mark it applied, then run its kind's handler.
+ * The card's Apply button: ask its kind's prompts, mark it applied, then run its handler.
  * @param {ChatMessage} message
  * @param {object} state
  */
@@ -148,9 +163,11 @@ async function applyResult(message, state) {
 	const handler = RESULTS.get(state.apply?.kind);
 	const tier = tierOf(state);
 	if (!handler || !tier) return;
-	// Marked first, so a second click can't apply it twice.
+	const answers = handler.ask ? await handler.ask(message, state, tier) : {};
+	if (!answers) return;
+	// Marked before anything changes, so a second click can't apply it twice.
 	if (!(await recordCheckChange(message, { type: "applyResult" }))) return warn("spycraft.check.changeRefused");
-	await handler.run(message, state, tier);
+	await handler.run(message, state, tier, answers);
 }
 
 /** Called during init. */

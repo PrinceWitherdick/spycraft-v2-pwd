@@ -42,7 +42,7 @@ import {
 	wantedIncident,
 	wantedWave
 } from "../rules/events.js";
-import { accomplishmentDc, standingKey } from "../rules/mission.js";
+import { accomplishmentDc, pushLimit, standingKey } from "../rules/mission.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -50,7 +50,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
 import { activeCampaign, currentMission, currentReview } from "./campaign.js";
-import { chooseOption, formDialog, registerCheckSituation } from "./check.js";
+import { askNumber, chooseOption, formDialog, registerCheckSituation } from "./check.js";
 import { missionEpoch, sceneEpoch } from "./check-results.js";
 import { addStatus } from "./conditions.js";
 import { applyDamage } from "./damage.js";
@@ -728,11 +728,24 @@ function activatePrompt(message, html) {
 async function accomplishmentSituation(actor, { typedDc }) {
 	const review = currentReview();
 	const penalty = reviewAccomplishment(review.dice);
+	// Pushing Your Luck: as much more threat range as error range, up to the Charisma bonus (p148).
+	const most = pushLimit(actor.system.attributes?.cha?.mod ?? 0);
+	const asked = await askNumber({
+		title: t("spycraft.events.pushLuck.title"), label: t("spycraft.events.pushLuck.label"),
+		hint: t("spycraft.events.pushLuck.hint", { max: most }), value: 0, min: 0, max: most, icon: "fa-solid fa-clover"
+	});
+	if (asked === null) return false;
+	const push = Math.min(most, Math.max(0, Math.trunc(asked)));
+	const reasons = [
+		...(review.dice ? [t("spycraft.events.reviewCheck", { dice: review.dice })] : []),
+		...(push ? [t("spycraft.events.pushLuck.line", { range: push })] : [])
+	];
 	return {
 		dc: typedDc ?? accomplishmentDc(threatLevel()),
 		modifier: penalty.modifier,
-		error: penalty.error,
-		...(review.dice ? { reason: t("spycraft.events.reviewCheck", { dice: review.dice }) } : {})
+		error: penalty.error + push,
+		threat: push,
+		...(reasons.length ? { reason: reasons.join(" · ") } : {})
 	};
 }
 

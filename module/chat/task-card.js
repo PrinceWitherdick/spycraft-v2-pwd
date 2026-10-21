@@ -27,7 +27,7 @@ import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
 const FLAG = "complexTask";
 
 /** @param {ChatMessage|undefined} message @returns {object|null} */
-const taskState = (message) => flagState(message, FLAG);
+export const taskState = (message) => flagState(message, FLAG);
 
 /**
  * What a kind of task adds to its card: a bomb's build (module/actions/explosives.js), a GC event's task
@@ -63,6 +63,27 @@ const kindOf = (state) => state?.kind ?? (state?.bomb ? "bomb" : state?.event ? 
 
 /** @param {object|null} state @returns {TaskKind} */
 const handlerOf = (state) => KINDS.get(kindOf(state)) ?? {};
+
+/**
+ * What a part of a task's state adds to its card, whatever the task's kind, such as a Cover Up's changes to a
+ * Forensics mystery (module/actions/falsify.js), kept under the part's name.
+ * @typedef {Pick<TaskKind, "lines"|"error">} TaskPart
+ */
+
+/** @type {Map<string, TaskPart>} */
+const PARTS = new Map();
+
+/**
+ * Add a part a task's state may carry.
+ * @param {string} key Its name in the task's state.
+ * @param {TaskPart} part
+ */
+export function registerTaskPart(key, part) {
+	PARTS.set(key, part);
+}
+
+/** @param {object|null} state @returns {TaskPart[]} The parts the task carries. */
+const partsOf = (state) => [...PARTS].filter(([key]) => state?.[key]).map(([, part]) => part);
 
 /**
  * The check cards rolled for a task, oldest first.
@@ -117,6 +138,7 @@ function renderTaskCard(state, progress) {
 	if (progress.immune) line(t("spycraft.complex.immune"), "good");
 	for (const { text, tone } of handlerOf(state).lines?.(state) ?? []) line(text, tone);
 	if (progress.errorIncrease) line(t("spycraft.complex.errorUp", { value: progress.errorIncrease }), "bad");
+	for (const part of partsOf(state)) for (const { text, tone } of part.lines?.(state) ?? []) line(text, tone);
 	if (progress.pending) line(t("spycraft.complex.pending", { count: progress.pending }));
 	if (state.dcStep) line(t("spycraft.complex.dcStep", { step: state.dcStep }));
 	if (state.anyCheck) line(t("spycraft.complex.anyCheckRule"));
@@ -264,6 +286,18 @@ async function syncTask(message) {
 }
 
 /**
+ * Change a task's numbers once it's posted, such as a Cover Up's Challenges, DC and error range on a Forensics mystery
+ * (module/actions/falsify.js, p131), and bring the card up to date. GM only.
+ * @param {ChatMessage} message The task card.
+ * @param {{need?: number, dc?: number|null, coverUp?: object}} changes
+ */
+export async function amendTask(message, changes) {
+	if (!taskState(message) || !game.user.isGM) return;
+	await message.update(Object.fromEntries(Object.entries(changes).map(([key, value]) => [`flags.${SYSTEM_ID}.${FLAG}.${key}`, value])));
+	await syncTask(message);
+}
+
+/**
  * A Subplot's Challenge card moves its count by the difference it makes now
  * (p56–59): a boost or an activated error later changes it, and deleting the
  * card takes it back. The Subplot completes at its last Challenge and fails
@@ -310,8 +344,10 @@ async function rollNext(message) {
 	if (progress.next === "pressure") {
 		return rollSkillCheck(actor, "resolve", { attribute: "con", dc, complexTask: { message: message.id, kind: "pressure" } });
 	}
-	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315).
-	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + (handlerOf(state).error?.(state) ?? 0) };
+	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315), and so may the parts it
+	// carries, as a Cover Up on a Forensics mystery does (p131).
+	const extraError = [handlerOf(state), ...partsOf(state)].reduce((sum, handler) => sum + (handler.error?.(state) ?? 0), 0);
+	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError };
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
 		if (!picked) return null;

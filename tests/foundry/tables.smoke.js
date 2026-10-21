@@ -8,6 +8,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { statusFocus } from "../../module/actions/conditions.js";
 import { rollEncounterDistance, showOdds } from "../../module/actions/encounters.js";
 import { rollSelectedPossessions } from "../../module/actions/possessions.js";
+import { endScene } from "../../module/actions/scene.js";
 import { exposeTo, hazardsOf } from "../../module/actions/hazards.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { postTaskCard } from "../../module/chat/task-card.js";
@@ -131,9 +132,13 @@ describe("tables", () => {
 	});
 
 	it("a Black Market search from Table 2.44 pays its cost and names the dealer's Caliber", async () => {
+		// One Black Market check a scene for the agents (p165).
+		await endScene();
 		const { agent } = await agentAndNpc(7);
 		const picks = [{ group: "area", row: "wide" }, { group: "risk", row: "none" }];
-		const card = await rollGcCheck(agent, "streetwise", "blackMarket", { values: { dcTable: JSON.stringify({ name: "blackMarket", picks }) } });
+		const card = await rollGcCheck(agent, "streetwise", "blackMarket", {
+			values: { dcTable: JSON.stringify({ name: "blackMarket", picks }) }, more: [{ place: "Smoke City" }]
+		});
 		expect(cardState(card).dc).toBe(5);
 		const element = await rendered(card);
 		expect(element.textContent).toContain(loc("spycraft.tables.cost", { cost: "$3,750" }));

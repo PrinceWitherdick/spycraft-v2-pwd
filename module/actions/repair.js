@@ -88,6 +88,17 @@ function itemSituation({ skill, items, nothing, title, situation }) {
 }
 
 /**
+ * A check against a thing's Complexity at the mission's Threat Level (p129, p159): its DC, when it sets one, and its
+ * error range.
+ * @param {string} complexity
+ * @returns {{dc?: number, error: number}}
+ */
+export function complexityParts(complexity) {
+	const { dc, error } = complexityOf(complexity, currentThreatLevel());
+	return { ...(dc != null ? { dc } : {}), error };
+}
+
+/**
  * A Repair check (p129, p143): a broken item, or one whose sabotage was spotted,
  * at its Complexity's DC and error range.
  * @param {"electronics"|"mechanics"} skill
@@ -98,15 +109,11 @@ function repairSituation(skill) {
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => repairable({
 			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault
 		})),
-		situation: (item) => {
-			const complexity = complexityOf(item.system.complexity, currentThreatLevel());
-			return {
-				...(complexity.dc != null ? { dc: complexity.dc } : {}),
-				error: complexity.error,
-				reason: t("spycraft.repair.reason", { item: item.name, complexity: item.system.complexity || "—" }),
-				state: { apply: { kind: "repair", by: item.isOwner ? "owner" : "gm", item: item.uuid } }
-			};
-		}
+		situation: (item) => ({
+			...complexityParts(item.system.complexity),
+			reason: t("spycraft.repair.reason", { item: item.name, complexity: item.system.complexity || "—" }),
+			state: { apply: { kind: "repair", by: item.isOwner ? "owner" : "gm", item: item.uuid } }
+		})
 	});
 }
 
@@ -121,7 +128,7 @@ function sabotageSituation(skill) {
 		skill, nothing: "spycraft.repair.nothingToSabotage", title: "spycraft.repair.sabotageTitle",
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.sabotage),
 		situation: (item, actor) => ({
-			error: complexityOf(item.system.complexity, currentThreatLevel()).error,
+			error: complexityParts(item.system.complexity).error,
 			reason: t("spycraft.repair.sabotageReason", { item: item.name }),
 			state: { apply: { kind: "sabotage", by: "gm", noDc: true, item: item.uuid, saboteur: actor.uuid } }
 		})
@@ -134,7 +141,7 @@ function sabotageSituation(skill) {
  * @param {number} dc
  * @returns {Promise<{roll: Roll, total: number, failed: boolean}>}
  */
-async function itemSave(item, dc) {
+export async function itemSave(item, dc) {
 	const roll = await new Roll(`1d20 + ${saveBonusOf(item)}`).evaluate();
 	return { roll, total: roll.total, failed: roll.total < dc };
 }
@@ -146,6 +153,20 @@ async function itemSave(item, dc) {
  * @returns {number}
  */
 const failuresFor = (item, condition) => breakingPoint(item.system.sizeCategory || "M") * (condition === "destroyed" ? 2 : 1);
+
+/**
+ * The update that leaves an item broken until repaired, if it isn't already worse (p226).
+ * @param {Item} item
+ * @returns {object}
+ */
+export const brokenUpdate = (item) => ({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
+
+/**
+ * The update for one more failed Damage save: broken or destroyed at its Size's count (p226).
+ * @param {Item} item
+ * @returns {object}
+ */
+export const failedSaveUpdate = (item) => ({ "system.failedSaves": (item.system.failedSaves ?? 0) + 1 });
 
 /**
  * A Repair card's Apply (p129, p143): success fixes the item and reverses any
@@ -176,7 +197,7 @@ async function applyRepair(_message, state, tier) {
 	} else if (outcome.saveDc != null) {
 		const save = await itemSave(item, outcome.saveDc);
 		rolls.push(save.roll);
-		if (save.failed) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + 1 });
+		if (save.failed) await item.update(failedSaveUpdate(item));
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
 		await item.update({ "system.repairBarred": true, ...(outcome.destroyed ? { "system.failedSaves": failuresFor(item, "destroyed") } : {}) });
@@ -224,7 +245,7 @@ async function applySabotage(_message, state, tier) {
 				rejectClose: false
 			});
 			if (disable) {
-				await item.update({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
+				await item.update(brokenUpdate(item));
 				lines.push(t("spycraft.repair.disabled", { item: item.name }));
 			}
 		}
@@ -239,7 +260,7 @@ async function applySabotage(_message, state, tier) {
  */
 export async function shutDownSabotaged(item) {
 	if (!game.user.isGM || !item.system.sabotage) return;
-	await item.update({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
+	await item.update(brokenUpdate(item));
 	await postResult(item.parent, t("spycraft.repair.sabotageCard", { item: item.name }), [t("spycraft.repair.shutDown", { item: item.name })], [], { mode: "gm" });
 }
 
@@ -289,7 +310,7 @@ function disableSituation(skill) {
 		skill, nothing: "spycraft.repair.nothingToDisable", title: "spycraft.repair.disableCheckTitle",
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.disabled),
 		situation: (item) => ({
-			error: complexityOf(item.system.complexity, currentThreatLevel()).error,
+			error: complexityParts(item.system.complexity).error,
 			reason: t("spycraft.repair.disableReason", { item: item.name }),
 			state: { apply: { kind: "disable", by: "gm", noDc: true, item: item.uuid } }
 		})
@@ -436,6 +457,17 @@ export async function optimizedSave(item) {
 	return !save.failed;
 }
 
+/** A single benefit's choice for an Optimize success: another +1, or no saves after the first (p129). */
+async function askOptimize(_message, state, tier) {
+	const item = fromUuidSync(state.apply.item);
+	if (!item || optimizeOutcome(tier, { result: cardOutcome(state).result, dc: state.dc ?? 0 }).benefits !== 1) return { choice: null };
+	const choice = await chooseOption({
+		title: t("spycraft.repair.optimizeCard", { item: item.name }), label: t("spycraft.repair.benefit"),
+		options: [{ value: "extra", label: t("spycraft.repair.benefitExtra") }, { value: "noSaves", label: t("spycraft.repair.benefitNoSaves") }]
+	});
+	return choice ? { choice } : null;
+}
+
 /**
  * An Optimize card's Apply (p122, p129, p142): success boosts the item's Power Rating by 1 for the scene, replacing any
  * boost before. A benefit adds another +1 or spares it saves after the first it makes, the owner's choice; a critical
@@ -443,12 +475,12 @@ export async function optimizedSave(item) {
  * @param {ChatMessage} _message
  * @param {object} state
  * @param {string} tier
+ * @param {{choice: string|null}} answers The benefit the owner chose, when there's one to choose (askOptimize).
  */
-async function applyOptimize(_message, state, tier) {
+async function applyOptimize(_message, state, tier, { choice }) {
 	const item = await fromUuid(state.apply.item);
 	if (!item) return;
-	const { result } = cardOutcome(state);
-	const outcome = optimizeOutcome(tier, { result, dc: state.dc ?? 0 });
+	const outcome = optimizeOutcome(tier, { result: cardOutcome(state).result, dc: state.dc ?? 0 });
 	const title = t("spycraft.repair.optimizeCard", { item: item.name });
 	if (outcome.save) {
 		await optimizedSave(item);
@@ -463,16 +495,8 @@ async function applyOptimize(_message, state, tier) {
 		await postResult(item.parent, title, [t("spycraft.repair.notOptimized", { item: item.name })]);
 		return;
 	}
-	let extra = outcome.benefits >= 2;
-	let noSaves = outcome.benefits >= 2;
-	if (outcome.benefits === 1) {
-		const choice = await chooseOption({
-			title, label: t("spycraft.repair.benefit"),
-			options: [{ value: "extra", label: t("spycraft.repair.benefitExtra") }, { value: "noSaves", label: t("spycraft.repair.benefitNoSaves") }]
-		});
-		extra = choice === "extra";
-		noSaves = choice === "noSaves";
-	}
+	const extra = outcome.benefits >= 2 || choice === "extra";
+	const noSaves = outcome.benefits >= 2 || choice === "noSaves";
 	const boost = 1 + (extra ? 1 : 0);
 	await item.update({ "system.optimized": { boost, noSaves, saved: false, scene: sceneEpoch() } });
 	await postResult(item.parent, title, [
@@ -540,7 +564,7 @@ export function registerRepair() {
 	registerResult("sabotage", { label: "spycraft.repair.applySabotage", run: applySabotage });
 	registerResult("disable", { label: "spycraft.repair.applyDisable", run: applyDisable });
 	registerResult("modify", { label: "spycraft.repair.applyModify", run: applyModify });
-	registerResult("optimize", { label: "spycraft.repair.applyOptimize", run: applyOptimize });
+	registerResult("optimize", { label: "spycraft.repair.applyOptimize", ask: askOptimize, run: applyOptimize });
 	Hooks.on("createChatMessage", (message) => spotSabotage(message).catch((error) => console.error(error)));
 	// An Optimize boost lasts the scene (p129): when a new one starts, work out the items holding one again.
 	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.items.some((item) => item.system.optimized))));

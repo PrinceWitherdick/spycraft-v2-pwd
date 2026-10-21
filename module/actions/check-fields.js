@@ -2,7 +2,8 @@ import { cardState, registerCardNotes } from "../chat/check-card.js";
 import { checkTitle, money, signed, t } from "../i18n.js";
 import { INVESTMENT_SIZE_MULTIPLIERS, failedAttempts, projectInvestment } from "../rules/check-fields.js";
 import { succeeded } from "../rules/check-card.js";
-import { sceneEpoch, tierOf } from "./check-results.js";
+import { findCheck } from "../rules/checks-table.js";
+import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 
 /**
  * What the skill checks table's retry, Bribe, Cross-Check and Project
@@ -13,25 +14,42 @@ import { sceneEpoch, tierOf } from "./check-results.js";
  */
 
 /**
- * A character's settled check cards this scene, oldest first.
- * @param {Actor} actor
+ * A character's check cards this scene or mission, or anyone's, oldest first.
+ * @param {Actor|null} actor Null for every character's.
  * @param {(state: object) => boolean} matches Which of their cards to keep.
+ * @param {"sceneCount"|"missionCount"} field
+ * @param {string} epoch
  * @returns {object[]} Their states.
  */
-function sceneCards(actor, matches) {
-	const scene = sceneEpoch();
+function cardsSince(actor, matches, field, epoch) {
 	const messages = game.messages.contents;
 	const cards = [];
-	// Walking back from the newest card, the scene began where a card from another scene shows, or one older than
-	// the scene count, so the walk never runs on through the whole log.
+	// Walking back from the newest card, the period began where a card from another one shows, or one older than
+	// the count, so the walk never runs on through the whole log.
 	for (let index = messages.length - 1; index >= 0; index--) {
 		const state = cardState(messages[index]);
 		if (!state) continue;
-		if (state.sceneCount !== scene) break;
-		if (state.actor === actor.uuid && state.check && matches(state)) cards.push(state);
+		if (state[field] !== epoch) break;
+		if ((!actor || state.actor === actor.uuid) && state.check && matches(state)) cards.push(state);
 	}
 	return cards.reverse();
 }
+
+/**
+ * A character's check cards this scene, or anyone's, oldest first.
+ * @param {Actor|null} actor Null for every character's.
+ * @param {(state: object) => boolean} matches Which of their cards to keep.
+ * @returns {object[]} Their states.
+ */
+export const sceneCards = (actor, matches) => cardsSince(actor, matches, "sceneCount", sceneEpoch());
+
+/**
+ * A character's check cards this mission, oldest first, as sceneCards.
+ * @param {Actor|null} actor
+ * @param {(state: object) => boolean} matches
+ * @returns {object[]}
+ */
+export const missionCards = (actor, matches) => cardsSince(actor, matches, "missionCount", missionEpoch());
 
 /**
  * The tiers of a character's settled checks of some kinds this scene, oldest first, such as their Stealth and Hide
@@ -56,13 +74,16 @@ const skillCards = (actor, skill) => sceneCards(actor, (state) => state.skill ==
  * @returns {{failures: number, criticalFailure: boolean}}
  */
 export function attemptsAt(actor, skill, check, target) {
+	// One made in place of another check (a bluff at a gambling table) is a try at that one instead.
 	return failedAttempts(skillCards(actor, skill)
-		.filter((state) => state.check === check && (state.target?.uuid ?? "") === target)
+		.filter((state) => !state.standIn && state.check === check && (state.target?.uuid ?? "") === target)
 		.map(tierOf));
 }
 
 /**
- * The character's last failed check with a skill this scene, for the roll dialog's retry box.
+ * The character's last failed check with a skill this scene, for the roll dialog's retry box. A check made for
+ * something new each time (Table 2.9's `newEachTime`, such as a round of Gambling, or a bluff made in place of one)
+ * is never retried.
  * @param {Actor} actor
  * @param {string} skill
  * @returns {{check: string, target: string, tier: string}|null}
@@ -70,6 +91,8 @@ export function attemptsAt(actor, skill, check, target) {
 export function lastFailure(actor, skill) {
 	const last = skillCards(actor, skill).map((state) => ({ state, tier: tierOf(state) })).filter(({ tier }) => tier).at(-1);
 	if (!last || succeeded(last.tier)) return null;
+	const [rowSkill, rowCheck] = (last.state.standIn ?? `${skill}.${last.state.check}`).split(".");
+	if (findCheck(rowSkill, rowCheck)?.retryRules?.includes("newEachTime")) return null;
 	return { check: last.state.check, target: last.state.target?.uuid ?? "", tier: last.tier };
 }
 

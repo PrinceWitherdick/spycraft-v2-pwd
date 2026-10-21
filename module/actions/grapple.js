@@ -222,7 +222,7 @@ function postGrapple(actor, target, { name = nameOf(target), weapon = null, conv
  * @param {TokenDocument|null} b
  * @returns {boolean}
  */
-function tokensAdjacent(a, b) {
+export function tokensAdjacent(a, b) {
 	if (!a || !b || a.parent !== b.parent || !a.parent?.grid) return true;
 	const theirs = tokenSquares(b);
 	return tokenSquares(a).some((square) => theirs.some((other) => touching(square, other) || (square.x === other.x && square.y === other.y)));

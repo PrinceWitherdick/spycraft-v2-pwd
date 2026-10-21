@@ -295,29 +295,3 @@ export function successStreak(tiers) {
 	}
 	return streak;
 }
-
-/**
- * What a Stealth or Hide check's threat or error leaves on the character's next Stealth and Hide checks this scene
- * (p122, p163): a threat raises the result cap by 5 and cuts the error range by 1, until a failure; an error costs
- * 4 and widens the error range by 1, until a success.
- * @param {("criticalSuccess"|"threat"|"success"|"failure"|"error"|"criticalFailure"|null)[]} tiers This scene's
- *   Stealth and Hide results, oldest first.
- * @returns {{modifier: number, error: number, cap: number, from: "threat"|"error"|null, barred: boolean}}
- *   `barred` after a critical failure, until the character is out of everyone's sight and hearing.
- */
-export function lingeringStealth(tiers) {
-	let from = null;
-	let barred = false;
-	for (const tier of tiers) {
-		if (!tier) continue;
-		const won = succeeded(tier);
-		if (tier === "threat") from = "threat";
-		else if (tier === "error") from = "error";
-		else if (won && from === "error") from = null;
-		else if (!won && from === "threat") from = null;
-		if (tier === "criticalFailure") barred = true;
-	}
-	if (from === "threat") return { modifier: 0, error: -1, cap: 5, from, barred };
-	if (from === "error") return { modifier: -4, error: 1, cap: 0, from, barred };
-	return { modifier: 0, error: 0, cap: 0, from, barred };
-}

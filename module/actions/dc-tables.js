@@ -120,7 +120,7 @@ export function checkDcFrom(reading, typed) {
  * @param {unknown} value The dialog's `dcTable` field: JSON of {name, picks}.
  * @returns {{name: string, picks: object[]}|null}
  */
-function storedTable(value) {
+export function storedTable(value) {
 	try {
 		const saved = JSON.parse(String(value || "null"));
 		return saved?.name ? { name: saved.name, picks: Array.isArray(saved.picks) ? saved.picks : [] } : null;

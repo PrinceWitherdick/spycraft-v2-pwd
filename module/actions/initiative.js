@@ -63,16 +63,16 @@ export const inCombat = (actor) => Boolean(actor) && game.combats.some((combat) 
 export function initiativeBonus(actor) {
 	const initiative = actor?.system?.initiative;
 	if (!initiative || typeof initiative !== "object") return { total: 0, parts: [] };
-	// Feats' and abilities' modifiers that certainly apply, since Initiative has no dialog.
-	const feats = rollRules(actor, "initiative", rollerContext(actor)).modifiers;
+	// Feats', abilities' and an ambush's modifiers that certainly apply, since Initiative has no dialog.
+	const extra = rollRules(actor, "initiative", rollerContext(actor)).modifiers;
 	const parts = [
 		{ label: "initiative", value: initiative.base },
 		{ label: "attribute", value: initiative.mod },
 		{ label: "insight", type: "insight", value: initiative.insight ?? 0 },
 		{ label: "conditions", value: initiative.conditions ?? 0 },
-		...feats
+		...extra
 	];
-	return { total: initiative.total + feats.reduce((sum, part) => sum + (Number(part.value) || 0), 0), parts };
+	return { total: initiative.total + extra.reduce((sum, part) => sum + (Number(part.value) || 0), 0), parts };
 }
 
 /**

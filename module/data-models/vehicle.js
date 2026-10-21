@@ -22,6 +22,8 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
 		return {
 			...vehicleStatFields(),
+			// Its Complexity, as the vehicle tables give it, e.g. "17/+0": a Hotwire check's DC and error range (p159).
+			complexity: textField(),
 			// The driving actor, by UUID, whose Dex adds to Defense while the vehicle moves (p289).
 			driver: textField(),
 			// Everyone else aboard, by UUID, and what it carries and what pulls it: Table 4.72's results that need

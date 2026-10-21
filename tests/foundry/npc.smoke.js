@@ -8,9 +8,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { countedGrades } from "../../module/rules/npc.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
-import {
-	click, clickCard, everyDie, fight, fill, fillNext, flagOf, newMessage, pause, rendered, setSetting, setting, sheetOn, tokenOf, withDice
-} from "./helpers.js";
+import { click, clickCard, everyDie, fight, fill, fillNext, flagOf, newMessage, pause, rendered, setSetting, setting, sheetOn, tokenOf, tokensDrawn, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 // ---- Helpers ----
@@ -24,7 +22,7 @@ async function facingAgent(npcActor) {
 	const agent = await makeActor("agent", { prototypeToken: { actorLink: true } });
 	await sceneWithTokens([agent, npcActor]);
 	// Let the tokens finish drawing before targeting, or Foundry's target arrows have nothing to draw on.
-	await waitFor(() => [agent, npcActor].every((actor) => tokenOf(actor)?.targetArrows), { message: "the tokens drawn" });
+	await tokensDrawn(agent, npcActor);
 	await pause(250);
 	tokenOf(agent).setTarget(true, { releaseOthers: true });
 	return { agent, agentToken: tokenOf(agent), npcToken: tokenOf(npcActor), npc: tokenOf(npcActor).actor };

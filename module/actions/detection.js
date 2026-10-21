@@ -11,7 +11,6 @@ import {
 	detectionGroups,
 	detectionTable,
 	escapesNotice,
-	lingeringStealth,
 	modeRow,
 	readDetection,
 	sizeHideModifier,
@@ -19,9 +18,11 @@ import {
 	successStreak
 } from "../rules/detection.js";
 import { registerCheckSituation, rollQuickCheck } from "./check.js";
+import { lingeringBarred } from "./check-tags.js";
 import { sceneTiers } from "./check-fields.js";
 import { actorRef, postResult, registerResult } from "./check-results.js";
 import { hideFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { actorToken, sceneCharacters } from "./scene.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
 /**
@@ -36,14 +37,13 @@ import { pickTableRows, pickerGroups } from "./table-picker.js";
 const escape = (text) => foundry.utils.escapeHTML(String(text));
 
 /**
- * The other characters on the scene who might notice. A token the GC has hidden is only listed for the GC, so a
- * player's window doesn't give it away.
+ * The other characters on the scene who might notice. A token the GC has hidden is only listed for the GC
+ * (sceneCharacters), so a player's window doesn't give it away.
  * @param {Actor} actor
  * @returns {TokenDocument[]}
  */
 function possibleObservers(actor) {
-	return (canvas.scene?.tokens ?? []).filter((token) => token.actor && token.actor !== actor && ["agent", "npc"].includes(token.actor.type)
-		&& (!token.hidden || game.user.isGM));
+	return sceneCharacters((token) => token.actor !== actor);
 }
 
 /**
@@ -56,7 +56,7 @@ function observersHtml(actor) {
 	const tokens = possibleObservers(actor);
 	if (!tokens.length) return `<p class="hint">${escape(t("spycraft.detection.noObservers"))}</p>`;
 	const targeted = new Set([...game.user.targets].map((token) => token.document.id));
-	const own = actor.getActiveTokens()[0]?.document?.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
+	const own = actorToken(actor)?.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
 	const looks = Object.keys(OBSERVER_CHECKS).map((key) => ({ key, label: t(`spycraft.detection.looks.${key}`) }));
 	const rows = tokens.map((token) => {
 		const ticked = targeted.size ? targeted.has(token.id) : token.disposition !== own;
@@ -81,24 +81,14 @@ function detectionPickerGroups(key) {
 }
 
 /**
- * The situation of a covert check (registerCheckSituation): the table's rows, the observers, and what earlier
- * Stealth and Hide checks this scene left.
+ * The situation of a covert check (registerCheckSituation): the table's rows and the observers. What earlier Stealth
+ * and Hide checks this scene left, and a critical failure's bar, are the "stealth" lingering group's
+ * (module/actions/check-tags.js).
  * @param {string} key
  */
 function detectionSituation(key) {
 	const covert = COVERT_CHECKS[key];
 	return async (actor) => {
-		const tiers = covert.barrable ? sceneTiers(actor, BARRABLE_CHECKS) : [];
-		const lingering = lingeringStealth(tiers);
-		// After a critical failure, no more Stealth or Hide until out of everyone's sight and hearing (p122, p163).
-		if (lingering.barred) {
-			const moved = await foundry.applications.api.DialogV2.confirm({
-				window: { title: t("spycraft.detection.barredTitle") },
-				content: `<p>${escape(t("spycraft.detection.barred", { name: actor.name }))}</p>`,
-				rejectClose: false
-			});
-			if (!moved) return false;
-		}
 		const result = await pickTableRows({
 			title: t("spycraft.detection.title", { check: checkName(key), table: detectionTable(key).table }),
 			groups: detectionPickerGroups(key),
@@ -142,17 +132,16 @@ function detectionSituation(key) {
 			modifier: signed(tableModifier), error: signed(reading.error),
 			observers: observers.map((observer) => observer.name).join(", ") || t("spycraft.detection.nobody")
 		})];
-		if (lingering.from) lines.push(t(`spycraft.detection.lingering.${lingering.from}`));
 		return {
 			// Hide's table modifiers go to its result cap (p163); Stealth's and the rest to the result.
-			modifier: (covert.toCap ? 0 : tableModifier) + lingering.modifier,
-			cap: (covert.toCap ? tableModifier : 0) + lingering.cap,
-			error: reading.error + lingering.error,
+			modifier: covert.toCap ? 0 : tableModifier,
+			cap: covert.toCap ? tableModifier : 0,
+			error: reading.error,
 			reason: lines.join(" · "),
 			state: {
 				apply: {
 					kind: "detection", by: "gm", noDc: true, covert: key, auto: detectionAuto(reading), observers,
-					streak: successStreak(tiers)
+					streak: covert.barrable ? successStreak(sceneTiers(actor, BARRABLE_CHECKS)) : 0
 				}
 			}
 		};
@@ -175,14 +164,30 @@ async function rollObservers(message) {
 		const actor = fromUuidSync(observer.uuid);
 		if (!actor) continue;
 		const [skill, check] = OBSERVER_CHECKS[observer.look].split(".");
+		// After an Awareness or Perception critical failure, an observer is oblivious, making no check this scene, so
+		// the covert character escapes them (p148, p158). Their earlier threats and errors carry on (rollQuickCheck).
+		if (oblivious(observer)) {
+			ui.notifications.info(t("spycraft.lingering.oblivious", { name: observer.name, check: checkTitle(skill, check) }));
+			continue;
+		}
 		await rollQuickCheck(actor, {
 			skill, check, attribute: findCheck(skill, check).attributes[0],
-			modifiers: observer.modifier ? [{ label: "unnamed", value: observer.modifier }] : [],
+			modifiers: [{ label: "unnamed", value: observer.modifier }],
 			errorIncrease: observer.error,
 			reason: t("spycraft.detection.observing", { name: fromUuidSync(state.actor)?.name ?? "" }),
 			extra: { detection: { message: message.id } }
 		});
 	}
+}
+
+/**
+ * Whether an observer on a covert card can't look this scene, after an Awareness or Perception critical failure.
+ * @param {{uuid: string, look?: string}} observer
+ * @returns {boolean}
+ */
+function oblivious(observer) {
+	const actor = fromUuidSync(observer.uuid);
+	return Boolean(actor) && lingeringBarred(actor, OBSERVER_CHECKS[observer.look] ?? OBSERVER_CHECKS.notice);
 }
 
 /**
@@ -239,7 +244,10 @@ export function registerDetection() {
 	registerCardControls((message, state) => {
 		const apply = state?.apply;
 		if (!game.user.isGM || apply?.kind !== "detection" || apply.applied || apply.auto || !apply.observers?.length) return [];
-		if (linkedCheckCards(message.id, "detection").size >= apply.observers.length) return [];
+		// Shown while someone is still to roll. Only those who haven't rolled are checked for being oblivious, and only
+		// until one isn't, since each check walks back through the scene's cards.
+		const rolled = linkedCheckCards(message.id, "detection");
+		if (apply.observers.every((observer) => rolled.has(observer.uuid) || oblivious(observer))) return [];
 		return [{
 			action: "rollObservers", icon: "fa-solid fa-eye",
 			label: t("spycraft.detection.rollObservers", { count: apply.observers.length }),
