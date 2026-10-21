@@ -300,6 +300,7 @@ export const SOCIAL_CHECKS = Object.freeze({
 	"intimidate.domination": "domination",
 	"manipulate.harassment": "harassment",
 	"manipulate.slander": "slander",
+	"networking.endorsement": "endorsement",
 	"bureaucracy.bribe": "bribe",
 	"streetwise.bribe": "bribe"
 });
@@ -316,18 +317,20 @@ export const OPPOSED_BY = Object.freeze({
 	coercion: "resolve.resistIntimidate",
 	domination: "resolve.resistIntimidate",
 	harassment: "senseMotive.resistManipulate",
-	slander: "senseMotive.resistManipulate"
+	slander: "senseMotive.resistManipulate",
+	endorsement: "senseMotive.resistManipulate"
 });
 
 /** Kinds whose error range grows by 2 for each failure against the same target this mission (their Retry entries). */
-export const RETRY_ERROR = Object.freeze({ influence: 2, performance: 2, persuasion: 2, coercion: 2, domination: 2, slander: 2 });
+export const RETRY_ERROR = Object.freeze({ influence: 2, performance: 2, persuasion: 2, coercion: 2, domination: 2, slander: 2, endorsement: 2 });
 
 /**
  * How far a kind may move a disposition: Influence and Performance no better than Supportive, Domination no better
- * than Friendly (p134, p137), Slander no worse than Hostile (p140).
+ * than Friendly (p134, p137), Slander no worse than Hostile (p140), Endorsement no better than Supportive (p146).
  */
 export const SHIFT_LIMITS = Object.freeze({
 	influence: { best: "supportive" },
+	endorsement: { best: "supportive" },
 	performance: { best: "supportive" },
 	domination: { best: "friendly" },
 	slander: { worst: "hostile" }
@@ -442,6 +445,15 @@ export function socialEffect(kind, tier, { pace = "quick", tableModifier = 0, ho
 			if (tier === "error") effect.range = rangeOn.error;
 			// The first target may not be slandered again this mission, by anyone (p141).
 			if (tier === "criticalFailure") effect.bar = "mission";
+			break;
+		case "endorsement":
+			// The first target's disposition toward the second (p146–147). Its threat, error and critical failure carry
+			// on against the target through the check's lingering results (module/rules/check-tags.js).
+			if (tier === "success" || tier === "threat") effect.shifts.push(shift(1, "mission"));
+			if (tier === "criticalSuccess") {
+				effect.shifts.push(shift(2, "mission"));
+				effect.options.push({ key: "endorsementBond", dice: 3, payer: "roller", shifts: [shift(1, null)] });
+			}
 			break;
 		case "harassment":
 			if (tier === "threat") effect.range = rangeOn.threat;

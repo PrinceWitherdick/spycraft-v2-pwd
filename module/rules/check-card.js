@@ -261,6 +261,8 @@ export function stopsBleeding(state, outcome) {
  */
 export function applyDue(state, outcome) {
 	if (!state?.apply || state.apply.applied) return false;
+	// Some results only matter when the check fails, such as a Jump's skid (p110).
+	if (state.apply.onFailure && outcome.success !== false && !outcome.criticalFailure) return false;
 	return outcome.success !== null || Boolean(state.apply.noDc);
 }
 
@@ -269,8 +271,21 @@ export function applyDue(state, outcome) {
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
 export const PLAYER_CHANGES = Object.freeze([
-	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult"
+	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted"
 ]);
+
+/**
+ * Whether a Flat-Footed-tagged check made in a fight should still leave its maker flat-footed: it failed, erred or
+ * critically failed (p103), an error counting before the DC is known. The roll marks the card (`flatFootedTag`) when
+ * it counts.
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export function flatFootedDue(state, outcome) {
+	if (!state?.flatFootedTag || state.flatFootedSet) return false;
+	return outcome.success === false || Boolean(outcome.error) || Boolean(outcome.criticalFailure);
+}
 
 /**
  * Whether a save's result is still to be applied: a failure, or a success
@@ -298,7 +313,7 @@ export function saveResolvable(state, outcome) {
  * @param {number} [user.dcBoostLimit=0] The GC's dice this card's DC may take (canBoostDc).
  * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
  *   failed save's result, which is the GM's to do.
- * @returns {("boost"|"threat"|"error"|"dc"|"dcBoost"|"damage"|"resolve"|"economy"|"applyResult")[]}
+ * @returns {("boost"|"threat"|"error"|"dc"|"dcBoost"|"damage"|"resolve"|"economy"|"applyResult"|"flatFooted")[]}
  */
 export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard, dcBoostLimit }, state = null) {
 	const actions = [];
@@ -316,6 +331,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	// What a Medicine, Athletics or Resolve check does to the body or a patient (p103–151). The roller may carry out
 	// their own only once the GC can no longer turn an error into a critical failure (p64).
 	if (applyDue(state, outcome) && (isGM || (state.apply.by === "owner" && ownsRoller && !outcome.canActivateError))) actions.push("applyResult");
+	// A Flat-Footed check's failure or error, on the same terms (p103).
+	if (flatFootedDue(state, outcome) && (isGM || (ownsRoller && !outcome.canActivateError))) actions.push("flatFooted");
 	// A Networking/Contact check's result goes to the contact once the roller settles it (p146).
 	if (state?.contact && outcome.success !== null && !state.contact.settled && ownsRoller) actions.push("contact");
 	// Campaign qualities and disposition (p99, p123, p408, p457–460).
@@ -341,6 +358,7 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "economy"}
  *   | {type: "contact"}
  *   | {type: "applyResult"}
+ *   | {type: "flatFooted"}
  *   | {type: "declineCritical"}
  *   | {type: "catchPhrase"}
  *   | {type: "triumphDispositions"}
@@ -375,12 +393,14 @@ export function changeCard(state, change) {
 		}
 		case "dc":
 			if (change.dc !== null && !Number.isInteger(change.dc)) return null;
-			// A check aimed at an organization's facet adds its Image to the DC set later too (Table 6.20, p394),
-			// and the campaign moves a skill check's DC however it's set (p408–409).
+			// A check aimed at an organization's facet adds its Image to the DC set later too (Table 6.20, p394), as does
+			// an earlier check's lingering error (a Balance error's +5, p108), and the campaign moves a skill check's DC
+			// however it's set (p408–409).
 			return {
 				...state,
 				dc: change.dc === null ? null
-					: moveDc(change.dc + (state.imageDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0) + dcBoostTotal(state),
+					: moveDc(change.dc + (state.imageDc ?? 0) + (state.addedDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0)
+						+ dcBoostTotal(state),
 				dcTyped: change.dc
 			};
 		case "dcBoost":
@@ -426,6 +446,9 @@ export function changeCard(state, change) {
 		case "applyResult":
 			if (!applyDue(state, outcome)) return null;
 			return { ...state, apply: { ...state.apply, applied: true } };
+		case "flatFooted":
+			if (!flatFootedDue(state, outcome)) return null;
+			return { ...state, flatFootedSet: true };
 		// A feat's or ability's reaction to this attack, used once (module/actions/feat-rules.js).
 		case "featReaction": {
 			const used = state.attack?.reactionsUsed ?? [];

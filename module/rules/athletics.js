@@ -8,6 +8,7 @@
  */
 
 import { succeeded } from "./check-card.js";
+import { DC_TABLES } from "./dc-tables.js";
 import { TIME_UNITS } from "./time.js";
 import { wholeNumber } from "./modifiers.js";
 
@@ -227,7 +228,7 @@ export function overlandRates(speed) {
 export const JUMP_DC = 10;
 
 /**
- * Table 2.11: Jump Checks (p109). Each jump's least distance, the points
+ * Table 2.11: Jump Checks (p109–110). Each jump's least distance, the points
  * past the DC each extra foot takes, its most as a multiple of the jumper's
  * height (a running high jump's rounded up), and its error range increase.
  * Running jumps need a 20-ft. run up and can't be made under a heavy load
@@ -255,13 +256,176 @@ export const JUMP_SPEED = 30;
  * @param {number} [input.dc=JUMP_DC]
  * @param {number} [input.speed=JUMP_SPEED]
  * @param {number|null} [input.height=null] The jumper's height in feet.
+ * @param {string|null} [input.tier=null] A threat adds the jump's least distance over and above; a critical success
+ *   leaps the most the jumper's height allows, or the result's distance past it (p110).
  * @returns {{feet: number, max: number|null}|null} Null when the check failed.
  */
-export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null }) {
+export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null, tier = null }) {
 	const row = JUMPS[jump];
 	if (!row || result < dc) return null;
 	const base = row.min + Math.floor((result - dc) / row.interval);
 	const scaled = Math.floor((base * Math.max(0, speed)) / JUMP_SPEED);
 	const max = height > 0 ? Math.ceil(height * row.maxHeight) : null;
-	return { feet: max === null ? scaled : Math.min(scaled, max), max };
+	const capped = max === null ? scaled : Math.min(scaled, max);
+	if (tier === "criticalSuccess") return { feet: Math.max(scaled, max ?? 0), max };
+	return { feet: capped + (tier === "threat" ? row.min : 0), max };
 }
+
+/**
+ * What a failed Jump does to the jumper (p110): a failure or an error skids to a halt for 1 subdual. A critical failure
+ * falls into the gap, or over solid ground lands badly for 1d4+1 subdual. Being flat-footed after any of them, in a
+ * fight, is the Flat-Footed tag's (p103, module/actions/check-tags.js).
+ * @param {string} tier
+ * @param {{gap?: boolean}} [input]
+ * @returns {{subdual: string|number, falls: boolean}|null} Null for a success.
+ */
+export function jumpMishap(tier, { gap = false } = {}) {
+	if (tier === "failure" || tier === "error") return { subdual: 1, falls: false };
+	if (tier === "criticalFailure") return gap ? { subdual: 0, falls: true } : { subdual: "1d4+1", falls: false };
+	return null;
+}
+
+/* -------------------------------------------- */
+/*  Skydiving (p110–111)                         */
+/* -------------------------------------------- */
+
+/** Table 2.12's dive rows (module/rules/dc-tables.js `skydiving`), each with its base deviation in d20s of feet. */
+const DIVES = DC_TABLES.skydiving.groups.find((group) => group.key === "dive").rows;
+
+/**
+ * The deviation dice a dive lands with: its row's, less those the diver gave up for +5 DC each, at least 1 (p110–111).
+ * @param {string} dive
+ * @param {number} [dropped=0]
+ * @returns {number}
+ */
+export const skydiveDeviationDice = (dive, dropped = 0) => Math.max(1, (DIVES.find((row) => row.key === dive) ?? DIVES[0]).deviation - Math.max(0, dropped));
+
+/**
+ * The landing (p111). Success takes 1d6 subdual and 1 stress per 1,000 ft. fallen; a threat halves the deviation; a
+ * critical success lands in the zone with no lethal or stress damage. Failure takes 1d6 lethal per 5 points short (or
+ * fraction); an error doubles the deviation and sprawls; a critical failure triples it, sprawls, and takes 2d6 a 5.
+ * A bad landing's stress is the standard 1 per 100 ft. the sentence on success sets it against.
+ * @param {string} tier
+ * @param {{result: number, dc: number, feet: number}} input
+ * @returns {{subdual: string|null, lethal: string|null, stress: number, sprawled: boolean, deviation: number}}
+ *   `deviation` multiplies the deviation rolled.
+ */
+export function skydiveLanding(tier, { result, dc, feet }) {
+	const fives = Math.max(1, Math.ceil(Math.max(0, dc - result) / 5));
+	const height = Math.max(0, feet);
+	switch (tier) {
+		case "criticalSuccess": return { subdual: "1d6", lethal: null, stress: 0, sprawled: false, deviation: 0 };
+		case "threat": return { subdual: "1d6", lethal: null, stress: Math.floor(height / 1000), sprawled: false, deviation: 0.5 };
+		case "success": return { subdual: "1d6", lethal: null, stress: Math.floor(height / 1000), sprawled: false, deviation: 1 };
+		case "error": return { subdual: null, lethal: `${fives}d6`, stress: Math.floor(height / 100), sprawled: true, deviation: 2 };
+		case "criticalFailure": return { subdual: null, lethal: `${fives * 2}d6`, stress: Math.floor(height / 100), sprawled: true, deviation: 3 };
+		default: return { subdual: null, lethal: `${fives}d6`, stress: Math.floor(height / 100), sprawled: false, deviation: 1 };
+	}
+}
+
+/* -------------------------------------------- */
+/*  Tumble, Swim and Smash (p111, p118–120)      */
+/* -------------------------------------------- */
+
+/**
+ * How far a Tumble carries (p111): Speed − 10 ft., Speed − 5 on a threat, the full Speed on a critical success. A
+ * failure stops in the first empty square beside an enemy; an error is sprawled too; a critical failure also gives
+ * each adjacent enemy a final attack.
+ * @param {string} tier
+ * @param {number} speed
+ * @returns {{feet: number|null, sprawled: boolean, finalAttacks: boolean}}
+ */
+export function tumbleOutcome(tier, speed) {
+	const feet = { success: speed - 10, threat: speed - 5, criticalSuccess: speed }[tier];
+	if (feet !== undefined) return { feet: Math.max(0, feet), sprawled: false, finalAttacks: false };
+	return { feet: null, sprawled: tier === "error" || tier === "criticalFailure", finalAttacks: tier === "criticalFailure" };
+}
+
+/** Failing a Swim check by this much or more slips the swimmer 5 ft. under, holding their breath (p119). */
+export const SWIM_SINK_MARGIN = 5;
+
+/**
+ * Whether a Swim check sinks the swimmer (p119).
+ * @param {{success: boolean|null, result: number}} outcome
+ * @param {number|null} dc
+ * @returns {boolean}
+ */
+export const swimSinks = (outcome, dc) => outcome.success === false && dc != null && dc - outcome.result >= SWIM_SINK_MARGIN;
+
+/**
+ * What a Smash check does (p118–119). It has no DC: the result is the damage the item saves against, doubled on a
+ * threat; a critical success fails the save outright. An error leaves the item alone for 1d4 subdual, and a critical
+ * failure costs 1d4 subdual and 1d4 lethal and bars the smasher from that item.
+ * @param {string} tier
+ * @param {number} result
+ * @returns {{damage: number|null, autoFail: boolean, harm: Record<string, string>|null, barred: boolean}}
+ */
+export function smashOutcome(tier, result) {
+	if (tier === "error") return { damage: null, autoFail: false, harm: { subdual: "1d4" }, barred: false };
+	if (tier === "criticalFailure") return { damage: null, autoFail: false, harm: { subdual: "1d4", lethal: "1d4" }, barred: true };
+	return { damage: tier === "threat" ? result * 2 : result, autoFail: tier === "criticalSuccess", harm: null, barred: false };
+}
+
+/* -------------------------------------------- */
+/*  Maneuver checks outside chases               */
+/* -------------------------------------------- */
+
+/**
+ * What each Maneuver check controls: a personal vehicle (p110), one on foot (p117), a vehicle (p127–128), an animal
+ * ridden (p168–169), or a crewed vehicle (p170).
+ */
+export const MANEUVER_CHECKS = Object.freeze({
+	"acrobatics.maneuverPersonalVehicle": "vehicle",
+	"athletics.maneuverFoot": "foot",
+	"drive.maneuverVehicle": "vehicle",
+	"survival.maneuverAnimal": "animal",
+	"tactics.maneuverCrewedVehicle": "crewed"
+});
+
+/** The Deviation Diagram's d8 rolls opposite a vehicle's facing, which spin it in place instead (p110, p346). */
+export const SPIN_ROLLS = Object.freeze([4, 5, 6]);
+
+/** A critical failure's strain grows by 5 for each die spent on it, to +20 (p110). */
+export const MANEUVER_STRAIN = Object.freeze({ errorLess: 10, perDie: 5, maxBonus: 20 });
+
+/**
+ * What a failed Maneuver check does (p110, p117, p127–128, p169–170). On foot, failing sprawls the character; a
+ * vehicle or animal goes off in a random direction, or spins to a stop; a crewed vehicle carries straight on. An
+ * error strains the vehicle or animal for the DC − 10 in damage, and a critical failure for the DC + 5 a die spent
+ * (to +20), each against its Damage save; on foot it's a Fortitude save, failing which costs 1d6 subdual (an error) or
+ * 1d6 subdual and 1d6 lethal (a critical failure).
+ * @param {"vehicle"|"foot"|"animal"|"crewed"} kind
+ * @param {string} tier
+ * @param {{dc: number|null, errorDice?: number}} input
+ * @returns {{sprawled: boolean, deviates: boolean, straight: boolean, strain: number|null, harm: Record<string, string>|null}|null}
+ *   Null for a success.
+ */
+export function maneuverMishap(kind, tier, { dc, errorDice = 0 }) {
+	if (!tier || succeeded(tier)) return null;
+	const base = dc ?? 0;
+	const strain = tier === "error" ? Math.max(0, base - MANEUVER_STRAIN.errorLess)
+		: tier === "criticalFailure" ? base + Math.min(MANEUVER_STRAIN.maxBonus, MANEUVER_STRAIN.perDie * Math.max(0, errorDice)) : null;
+	const harm = kind !== "foot" || strain === null ? null : tier === "error" ? { subdual: "1d6" } : { subdual: "1d6", lethal: "1d6" };
+	return {
+		sprawled: kind === "foot",
+		deviates: kind === "vehicle" || kind === "animal",
+		straight: kind === "crewed",
+		strain,
+		harm
+	};
+}
+
+/**
+ * Whether a failed Maneuver's deviation spins the vehicle or animal in place (p110).
+ * @param {number} roll The Deviation Diagram's d8.
+ * @returns {boolean}
+ */
+export const maneuverSpins = (roll) => SPIN_ROLLS.includes(Math.trunc(roll));
+
+/**
+ * Whether a character can smash an item at all: its Damage save bonus no higher than their Strength score (p118).
+ * @param {number} saveBonus
+ * @param {number} strength The Strength score.
+ * @returns {boolean}
+ */
+export const smashable = (saveBonus, strength) => saveBonus <= strength;

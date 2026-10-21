@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
 	GAMES,
+	PLAYS,
+	TABLE_STREAK,
 	bluffLimit,
 	canPay,
+	canPlay,
 	cashOnHand,
 	gamblingLoss,
 	gamblingPayout,
@@ -11,8 +14,10 @@ import {
 	houseGambler,
 	lotPenalty,
 	missionEntries,
-	missionLedger
+	missionLedger,
+	playLimit
 } from "../../module/rules/cash.js";
+import { LINGERING_BARS, LINGERING_GROUPS, lingeringEffects, placeKey } from "../../module/rules/check-tags.js";
 import { chanceOfSuccess } from "../../module/rules/core-tables.js";
 import { ENCOUNTER_DISTANCES, encounterDistance } from "../../module/rules/combat.js";
 
@@ -102,6 +107,50 @@ describe("Table 2.45: Gambling Checks (p166)", () => {
 		expect(bluffLimit(3)).toBe(3);
 		expect(bluffLimit(-1)).toBe(1);
 		expect(bluffLimit(3, { errors: 1, criticalFailures: 1 })).toBe(0);
+		expect(playLimit(3, ["success", "error", "failure"])).toBe(2);
+		expect(playLimit(2, ["criticalFailure", null])).toBe(0);
+	});
+
+	it("bluffs only against other players, and cheats anywhere", () => {
+		expect(canPlay("poker", "bluff")).toBe(true);
+		expect(canPlay("roulette", "bluff")).toBe(false);
+		expect(canPlay("roulette", "cheat")).toBe(true);
+		expect(canPlay("roulette", "straight")).toBe(true);
+		expect(canPlay("roulette", "palm")).toBe(false);
+		expect(PLAYS.bluff).toMatchObject({ skill: "bluff", check: "deception", limit: "cha" });
+		expect(PLAYS.cheat).toMatchObject({ skill: "sleightOfHand", check: "concealAction", limit: "wis" });
+	});
+
+	it("keeps a hot streak until a loss and a cold one until a win", () => {
+		const streak = (tiers) => {
+			const { from, error } = lingeringEffects(TABLE_STREAK, tiers);
+			return { from: from[0] ?? null, error };
+		};
+		expect(streak(["threat", "success"])).toEqual({ from: "threat", error: -1 });
+		expect(streak(["threat", "failure"])).toEqual({ from: null, error: 0 });
+		expect(streak(["error", "failure"])).toEqual({ from: "error", error: 2 });
+		expect(streak(["error", "criticalSuccess"])).toEqual({ from: null, error: 0 });
+		expect(streak(["threat", "error"])).toEqual({ from: "error", error: 2 });
+	});
+});
+
+describe("Black Market threats and errors (p165)", () => {
+	const group = LINGERING_GROUPS.blackMarket;
+
+	it("keeps an area's threat until a search there fails, and its error until one succeeds, for the mission", () => {
+		expect(group).toMatchObject({ checks: ["streetwise.blackMarket"], scope: "area", period: "mission" });
+		expect(lingeringEffects(group, ["threat"])).toMatchObject({ from: ["threat"], error: -1 });
+		expect(lingeringEffects(group, ["threat", "success"]).from).toEqual(["threat"]);
+		expect(lingeringEffects(group, ["threat", "failure"]).from).toEqual([]);
+		expect(lingeringEffects(group, ["threat", "error"])).toMatchObject({ from: ["error"], error: 2 });
+		expect(lingeringEffects(group, ["error", "criticalSuccess"]).from).toEqual([]);
+		// The same area, however it's typed.
+		expect(placeKey(" marseille ")).toBe(placeKey("Marseille"));
+	});
+
+	it("bars searching within 100 miles of a critical failure for the mission, asking whether this is that far", () => {
+		expect(LINGERING_BARS.blackMarket).toMatchObject({ scope: "all", period: "mission", confirm: "hundredMiles" });
+		expect(lingeringEffects(group, ["criticalFailure"]).barred).toBe(false);
 	});
 });
 

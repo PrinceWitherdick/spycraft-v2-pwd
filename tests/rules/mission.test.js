@@ -3,6 +3,7 @@ import {
 	EXPOSURE,
 	OBJECTIVE_TYPES,
 	accomplishmentDc,
+	pushLimit,
 	attackInfraction,
 	characterXp,
 	complicationXp,
@@ -258,5 +259,13 @@ describe("exposure as it happens (Table 7.7)", () => {
 		expect(exposureInPlay(ledger, "critical")).toBe(false);
 		expect(exposureInPlay({ ...ledger, objectives: [{ critical: true }] }, "critical")).toBe(true);
 		expect(failedObjectiveInfraction(3)).toBe("failedGrade3");
+	});
+});
+
+describe("Pushing Your Luck (p148)", () => {
+	it("widens the threat and error ranges alike, up to the Charisma bonus and at least 1", () => {
+		expect(pushLimit(3)).toBe(3);
+		expect(pushLimit(-1)).toBe(1);
+		expect(pushLimit(2.7)).toBe(2);
 	});
 });

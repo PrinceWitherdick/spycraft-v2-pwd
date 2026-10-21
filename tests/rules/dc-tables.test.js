@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DC_TABLES, readTable, tableDc, tablesFor } from "../../module/rules/dc-tables.js";
+import { DC_TABLES, cardReading, readTable, tableDc, tablesFor } from "../../module/rules/dc-tables.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 
 const pick = (group, row, count) => ({ group, row, ...(count === undefined ? {} : { count }) });
@@ -59,6 +59,25 @@ describe("the Chapter 2 DC tables", () => {
 		expect(tablesFor("drive", "maneuverVehicle")).toEqual(["maneuver"]);
 		expect(tablesFor("medicine", "firstAid")).toEqual([]);
 		expect(tablesFor("athletics", null)).toEqual([]);
+	});
+});
+
+describe("cardReading", () => {
+	const picks = [pick("area", "city"), pick("rarity", "rare"), pick("risk", "none")];
+
+	it("reads a card's picks from the table it names", () => {
+		expect(cardReading({ dcTable: { name: "blackMarket", picks } }, "blackMarket")).toEqual(readTable(DC_TABLES.blackMarket, picks));
+	});
+
+	it("reads nothing from a card without picks from that table", () => {
+		expect(cardReading({ dcTable: { name: "blackMarket", picks } }, "skydiving")).toBeNull();
+		expect(cardReading({ dcTable: { name: "noSuchTable", picks } }, "noSuchTable")).toBeNull();
+		expect(cardReading({}, "blackMarket")).toBeNull();
+		expect(cardReading(null, "blackMarket")).toBeNull();
+	});
+
+	it("reads a card with the table but no picks as an empty reading", () => {
+		expect(cardReading({ dcTable: { name: "blackMarket" } }, "blackMarket")).toEqual(readTable(DC_TABLES.blackMarket, []));
 	});
 });
 

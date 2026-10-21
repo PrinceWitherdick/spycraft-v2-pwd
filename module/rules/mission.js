@@ -583,6 +583,13 @@ export const ACCOMPLISHMENT = Object.freeze({
 export const accomplishmentDc = (threatLevel) => 15 + 2 * threatLevel;
 
 /**
+ * Pushing Your Luck (p148): before an Accomplishment check, the threat range may rise by up to the Charisma bonus (at
+ * least 1), and the error range rises as much.
+ * @param {number} chaMod
+ * @returns {number} The most it may rise.
+ */
+export const pushLimit = (chaMod) => Math.max(1, Math.trunc(chaMod) || 0);
+/**
  * Which standing a character's rewards and penalties go to: a freelancer's Net Worth, anyone else's Reputation (p441–442).
  * @param {string} allegiance
  * @returns {"reputation"|"netWorth"}

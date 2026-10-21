@@ -5,6 +5,8 @@
  * Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { FOCUSED, RATTLED } from "./check-tags.js";
+
 /**
  * @typedef {object} LedgerEntry
  * @property {string} id
@@ -204,3 +206,44 @@ export function gamblingLoss(bet, { gcDice = 0, cheated = false } = {}) {
 export function bluffLimit(attributeMod, { errors = 0, criticalFailures = 0 } = {}) {
 	return Math.max(0, Math.max(1, Math.trunc(attributeMod) || 0) - errors - 2 * criticalFailures);
 }
+
+/**
+ * The ways to play a round of Gambling (p166). Bluffing, only in a competitive game, is a Bluff/Deception check in
+ * place of the Gambling check, and cheating a Sleight of Hand/Conceal Action check; `limit` is the attribute whose
+ * modifier caps the threat range they widen.
+ */
+export const PLAYS = Object.freeze({
+	straight: null,
+	bluff: { skill: "bluff", check: "deception", limit: "cha", competitiveOnly: true },
+	cheat: { skill: "sleightOfHand", check: "concealAction", limit: "wis", competitiveOnly: false }
+});
+
+/**
+ * Whether a game can be played a way: bluffing is for competitive games only (p166).
+ * @param {string} game A key of GAMES.
+ * @param {string} play A key of PLAYS.
+ * @returns {boolean}
+ */
+export const canPlay = (game, play) => Boolean(GAMES[game]) && play in PLAYS && !(PLAYS[play]?.competitiveOnly && GAMES[game].house);
+
+/**
+ * bluffLimit from the gambler's earlier bluffs (or cheats) at the table this scene.
+ * @param {number} attributeMod
+ * @param {(string|null)[]} tiers How those checks came out.
+ * @returns {number}
+ */
+export const playLimit = (attributeMod, tiers) => bluffLimit(attributeMod, {
+	errors: tiers.filter((tier) => tier === "error").length,
+	criticalFailures: tiers.filter((tier) => tier === "criticalFailure").length
+});
+
+/* -------------------------------------------- */
+/*  A streak at the table (p166)                 */
+/* -------------------------------------------- */
+
+/**
+ * A hot or cold streak at a gambling table, read with lingeringEffects (module/rules/check-tags.js): a threat takes 1
+ * off the error range of the next Gambling checks at the same table this scene until one loses, and an error adds 2
+ * until one wins (p166). A Black Market area's dealers are the lingering group of the same name.
+ */
+export const TABLE_STREAK = Object.freeze({ tiers: Object.freeze({ threat: FOCUSED, error: RATTLED }) });

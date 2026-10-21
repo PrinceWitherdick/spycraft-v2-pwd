@@ -142,7 +142,8 @@ describe("CHECKS values", () => {
 			}
 			expect([true, false, "gc", "special"], label(check)).toContain(check.retry);
 			if ("retryRules" in check) {
-				expect(check.retry, label(check)).not.toBe(false);
+				// Only `newEachTime` sits on a check with no retry: it's why the next one isn't a retry at all.
+				if (check.retryRules.some((rule) => rule !== "newEachTime")) expect(check.retry, label(check)).not.toBe(false);
 				expect(check.retryRules.length, label(check)).toBeGreaterThan(0);
 				for (const rule of check.retryRules) expect(RETRY_RULES, label(check)).toContain(rule);
 			}

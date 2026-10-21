@@ -29,7 +29,8 @@
  *   limits cooperation to targets of Small Size or bigger.
  * - `retry`: false, true, "gc" (GC approval) or "special" (a condition the
  *   flags below can't express). `retryRules`: "noRetryAfterCriticalFailure",
- *   "errorGrows" (+2 error range per retry), "payAgain" (costs paid again).
+ *   "errorGrows" (+2 error range per retry), "payAgain" (costs paid again),
+ *   "newEachTime" (each check is made for something new, never a retry of the last).
  * - `synergy`: SKILLS keys that may grant the synergy bonus. `synergyWhen`
  *   holds a short condition for a conditional one; `synergyFocus` limits a
  *   focus skill's synergy to the named focuses.
@@ -49,7 +50,7 @@ export const CHECK_TAGS = Object.freeze([
 export const CHECK_MODES = Object.freeze(["active", "passive", "secret"]);
 export const TIME_UNITS = Object.freeze(["free", "half", "full", "minute", "hour", "day", "month", "varies"]);
 export const PJI_LEVELS = Object.freeze(["low", "medium", "high", "special"]);
-export const RETRY_RULES = Object.freeze(["noRetryAfterCriticalFailure", "errorGrows", "payAgain"]);
+export const RETRY_RULES = Object.freeze(["noRetryAfterCriticalFailure", "errorGrows", "payAgain", "newEachTime"]);
 
 const VARIES = { count: null, unit: "varies" };
 const VARIES_PER_CHALLENGE = { count: null, unit: "varies", perChallenge: true };
@@ -837,7 +838,8 @@ const ROWS = [
 		key: "gambling", skill: "streetwise", attributes: ["wis", "cha"], modes: ["active"],
 		time: VARIES, take10: false, take20: false, error: 1,
 		tags: [],
-		cooperative: false, retry: false, synergy: ["bluff", "science", "senseMotive"],
+		// Each Gambling check is one round of play, not a retry of the last (p165).
+		cooperative: false, retry: false, retryRules: ["newEachTime"], synergy: ["bluff", "science", "senseMotive"],
 		synergyWhen: { bluff: "competitive game", senseMotive: "competitive game" },
 		synergyFocus: { science: ["Mathematics"] }, page: 165
 	},

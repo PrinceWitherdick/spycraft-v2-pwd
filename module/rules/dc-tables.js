@@ -122,11 +122,12 @@ export const DC_TABLES = Object.freeze({
 				pick: "one",
 				required: true,
 				rows: [
-					{ key: "standard", dc: 15, time: true, note: true },
-					{ key: "tier1", dc: 20, time: true, note: true },
-					{ key: "tier2", dc: 25, time: true, note: true },
-					{ key: "tier3", dc: 30, time: true, note: true },
-					{ key: "tier4", dc: 40, time: true, note: true }
+					// `deviation`: the landing's base deviation, in d20s of feet (skydiveDeviationDice).
+					{ key: "standard", dc: 15, deviation: 8, time: true, note: true },
+					{ key: "tier1", dc: 20, deviation: 5, time: true, note: true },
+					{ key: "tier2", dc: 25, deviation: 4, time: true, note: true },
+					{ key: "tier3", dc: 30, deviation: 3, time: true, note: true },
+					{ key: "tier4", dc: 40, deviation: 2, time: true, note: true }
 				]
 			},
 			{
@@ -985,3 +986,11 @@ export function tableDc(reading, typed) {
 	if (typed == null) return null;
 	return withFloor(typed + reading.dcMod, reading.floored);
 }
+
+/**
+ * The reading of a settled card's table, when its roll dialog's picks came from that one.
+ * @param {{dcTable?: {name: string, picks?: TablePick[]}}|null|undefined} state
+ * @param {string} name
+ * @returns {TableReading|null}
+ */
+export const cardReading = (state, name) => (state?.dcTable?.name === name && DC_TABLES[name] ? readTable(DC_TABLES[name], state.dcTable.picks ?? []) : null);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+	OPPOSED_BY,
+	RETRY_ERROR,
+	SOCIAL_CHECKS,
 	bribeDc,
 	bribeMinimum,
 	bribeMultiplier,
@@ -229,5 +232,31 @@ describe("Rally (Table 2.49, p171)", () => {
 		expect(rallyEffect("success", -1)).toEqual({ kind: "none" });
 		expect(rallyEffect("criticalSuccess", 0)).toEqual({ kind: "shrugOff" });
 		expect(rallyEffect("criticalFailure", 0)).toEqual({ kind: "worsen" });
+	});
+});
+
+describe("Endorsement (p146–147)", () => {
+	it("moves the first target 1 grade toward the second for the mission, 2 on a critical success", () => {
+		expect(socialEffect("endorsement", "success").shifts).toEqual([{ steps: 1, lasts: "mission" }]);
+		expect(socialEffect("endorsement", "threat").shifts).toEqual([{ steps: 1, lasts: "mission" }]);
+		const critical = socialEffect("endorsement", "criticalSuccess");
+		expect(critical.shifts).toEqual([{ steps: 2, lasts: "mission" }]);
+		expect(critical.options).toEqual([{ key: "endorsementBond", dice: 3, payer: "roller", shifts: [{ steps: 1, lasts: null }] }]);
+		expect(socialEffect("endorsement", "failure").shifts).toEqual([]);
+	});
+
+	it("is opposed by Resist Manipulate, raises its retries' error range by 2, and stops at Supportive", () => {
+		expect(SOCIAL_CHECKS["networking.endorsement"]).toBe("endorsement");
+		expect(OPPOSED_BY.endorsement).toBe("senseMotive.resistManipulate");
+		expect(RETRY_ERROR.endorsement).toBe(2);
+		expect(limitShift("endorsement", "friendly", 2)).toBe(1);
+	});
+
+	it("leaves its threats, errors and critical failure to the lingering results", () => {
+		for (const tier of ["threat", "error", "criticalFailure"]) {
+			const effect = socialEffect("endorsement", tier);
+			expect(effect.range).toBe(null);
+			expect(effect.bar).toBe(null);
+		}
 	});
 });
