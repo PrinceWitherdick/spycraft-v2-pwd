@@ -1145,7 +1145,7 @@ Settings page), turns it off.
   Trip as contests from the Fluid Initiative window, each side's check from the table, Size's +4 a category where it
   counts, and the outcome applied on Resolve (statuses, damage, and notes for pushes and bonus attacks). The acting
   side's check carries the maneuver as its action, which feats' conditions read. A Feint can't succeed twice on one
-  target a round. Disarm stays a note: it's an opposed attack check, not a skill contest.
+  target a round. Disarm isn't among them: it's an opposed attack check, made from the attack dialog since M29.
 
 ## What skill checks do (M26)
 
@@ -2562,8 +2562,9 @@ strike's weapon damage comes from (typed from its entry).
 - `detection.js` (p120–122, p161–165): Tables 2.25 and 2.43 as covert/observer pairs, `COVERT_CHECKS` (which table,
   and Hide's modifiers going to the result cap), `modeRow` (passive Stealth against a looking observer and active
   Hide against one who isn't), `readDetection` (the tables in `DC_TABLES`' row shape, read by `readTable`; a
-  row's `instead` replaces its values while a circumstance such as moving holds), `detectionAuto`, `escapesNotice`, `stationaryMinutes` and `lingeringStealth` (a
-  threat's or error's hold on the next checks this scene, and a critical failure's bar).
+  row's `instead` replaces its values while a circumstance such as moving holds), `detectionAuto`, `escapesNotice`, `stationaryMinutes` and `successStreak`.
+  A threat's or error's hold on the next Stealth and Hide checks this scene, and a critical failure's bar, are the
+  `stealth` lingering group's and bar's (M37).
 - `inventions.js` (p153–156): `structureTask` (Table 2.40: scope, material, quick or slow, its cost, time and a
   threat's refund or an error's cost), `contagionTask` (Table 2.41: grades, effects, permanence, durations,
   specials, the secondary phase's cuts and investment steps; 2–10 Challenges), `inventedContagion` (the finished
@@ -2621,10 +2622,263 @@ the rows' text from pages 462–463 of the user's PDF into `book-text.json` as `
 in order; `bookTable(name)` reads it back. `module/actions/possessions.js` rolls (`rollPossessions`, and the GC dice
 panel's Pockets button for the selected NPCs) and whispers the GC the imported text, or the result to look up.
 
-**Still left to the GC:** bluffing and cheating at the table; Stealth's 30 ft. limit on a threat;
-the Black Market and Gambling threats and errors that last the mission or scene; an Engineering error's extra
-materials; the other effects of rows marked with notes (Balance's second check, Skydiving's deviation, Appraise's
-estimate); and selling restricted items.
+**Still left to the GC:** Stealth's 30 ft. limit on a threat; an Engineering error's extra materials; the other
+effects of rows marked with notes (Balance's second check, Skydiving's deviation, Appraise's estimate); and selling
+restricted items. M36 took bluffing, cheating and the lingering Gambling and Black Market results.
+
+## Bluffing, cheating and lingering results at the table and the market (M36)
+
+**Rules** (pure):
+- `cash.js` (p165–166): `PLAYS` (straight, bluff as Bluff/Deception with a Charisma limit and competitive games
+  only, cheat as Sleight of Hand/Conceal Action with a Wisdom limit), `canPlay`, `playLimit` (`bluffLimit` from the
+  tiers of earlier bluffs or cheats), and `TABLE_STREAK`, a table's hot or cold streak read by M37's
+  `lingeringEffects` (−1 error range for a threat until a loss, +2 for an error until a win).
+- The Black Market's area threats and errors, and its 100-mile bar, are M37's `blackMarket` lingering group and bar.
+  Places match by `placeKey` (trimmed, spaces collapsed, any case).
+
+**`check.js`:**
+- A situation may return `threat`, summed into the threat range. It may instead return `rolledInstead`, the card
+  of a check made in its place, and `rollSkillCheck` returns that card.
+- `rollSkillCheck`'s `standIn: {key, data}` makes a check in place of another. The dialog offers only the check
+  asked for, there's no retry or Bribe box, and the `key` check's situations run with `context.standIn`, not the
+  check's own.
+- Table 2.9's `newEachTime` retry rule (Gambling's) keeps the retry box away, as each check is a new round
+  (`lastFailure`).
+- `check-fields.js` exports `sceneCards`, which takes null for every character's cards.
+
+**In play** (`module/actions/cash.js`):
+- **Gambling.** The round's dialog asks how it's played. A bluff (refused against the House) or a cheat asks how
+  far to widen the threat range, up to `tableLimit`, and refuses at 0. It then rolls the stand-in check with the
+  round's answers, and the Gambling roll ends with that card (`rolledInstead`).
+  - The situation adds the widening to both ranges, and the table's hot or cold streak to the error range. The
+    table is the game, this scene: `tableTiers` reads the roller's `gambling` cards there.
+  - Apply lets a cheat's critical failure cost without the 12-bet cap. After a bluff's or cheat's error, Apply says
+    how much room is left, or that the gambler can't bluff here again or is found out.
+- **Black Market.**
+  - The situation refuses a second search by any agent this scene, before anything is asked.
+  - The `blackMarket` lingering group asks for the area searched, offering the last one, and keeps it on the card
+    (`lingering.place`).
+  - After a critical failure this mission, its bar asks whether this place is 100 miles from the barred ones.
+  - It adds the area's standing to the error range, read back from the mission's cards.
+
+**Readings:**
+- The book's "same table" is a game this scene; its "same area" is the place name typed.
+- A Black Market error bothers the dealers for the searcher only, since only their success ends it.
+- The 100-mile bar is the user's call, as the system knows no distances between places.
+- The team is the agents. An NPC's search is never refused.
+
+## Skill tags and lingering results (M37)
+
+**Rules** (pure):
+- `check-tags.js` (p103, p108–170):
+  - `HANDS_ON_PENALTY` (−4) and `LANGUAGE_CAP` (−20).
+  - `sharesLanguage`, by Cultures focus: languages go by region (p125). It returns null when either side records
+    none.
+  - `LINGERING_GROUPS`: each group lists its checks, a scope (all, target, surface, vehicle, animal, code or
+    area), a period (scene or mission) and each tier's effect (error range, DC, result cap, modifier, or a bar)
+    with what ends it (a failure, a success, the next check, or only the period).
+    - Awareness and Perception share the `alert` group.
+    - The three Resist checks share `resist`, and Stealth and Hide share `stealth`.
+    - The Black Market's `blackMarket` is an area's, for the mission.
+  - `lingeringEffects` folds a run of tiers into what's left. A new effect of a tier replaces the old one rather
+    than stacking.
+  - `LINGERING_BARS` holds the critical failures that bar on other terms:
+    - Tracking: within 10 miles, whoever the target.
+    - Endorsement: the target, for the mission.
+    - Mediation: the target, for the scene or mission by the failed card's Table 2.36 modifier (`lasts`, which
+      reads it with `cardReading` and `mediationBarPeriod`).
+    - Stealth and Hide: until the character is out of everyone's sight and hearing.
+    - Black Market: within 100 miles, for the mission.
+  - `placeName` and `placeKey`: an area as typed, and as matched.
+- `check-card.js`:
+  - `flatFootedDue`: a card marked `flatFootedTag` that failed, erred or critically failed, and wasn't applied yet.
+  - The `flatFooted` action and change, on the same terms as Apply (the GC, or the roller once no error can be
+    activated).
+  - A card's `addedDc` goes onto a DC the GC sets later, as `imageDc` does.
+
+**`check.js`, `check-fields.js` and the card:**
+- A situation may return `addedDc`, added to the DC however it's set.
+- A situation registered `quick` also runs on `rollQuickCheck`, with `context.quick` and the `aimedAt` it's given,
+  and asks nothing there. Its modifier, error range, result cap, added DC, reason and state join the card's.
+- Every card records `missionCount` beside `sceneCount`. `missionCards` reads this mission's cards back as
+  `sceneCards` reads the scene's.
+
+**In play** (`module/actions/check-tags.js`):
+- **Flat-Footed.** Every FLT-tagged check rolled in a started combat is marked. Its card's Flat-footed button sets
+  the status, which ends as statuses do in a fight.
+- **Hands-On and Language.**
+  - A roll dialog part shows a "Using only one hand" box for HDO checks. It starts ticked when the drawn weapons
+    leave fewer than two hands free.
+  - It shows a "No shared language" box for LNG checks. That one starts ticked when the target's Cultures focuses
+    and the roller's are recorded and none match.
+  - The situations add −4 to the check, or −20 to the result cap.
+- **Lingering results.**
+  - Each group's situation reads the roller's earlier cards in scope. Target scope matches `state.target` or
+    `state.against`; area scope matches `state.lingering.place`, which Canvass Area asks for.
+  - Surface, vehicle, animal and code scopes ask "the same?" only when something lingers. The question defaults
+    to no.
+  - An area-scope group asks for the area (the group's own wording), reading the mission's cards once for both the
+    last area and its tiers.
+  - A bar refuses the roll, or for Tracking, Stealth and the Black Market asks whether the character has moved on.
+  - The situations run before the check's own prompts (`order: -2`).
+- **Observers and opposers.** The lingering situations are registered `quick`, so a quick check takes its group's
+  effects in the scopes the system can tell (all, or the target). `lingeringBarred` says whether one is barred,
+  before it's rolled.
+  - An oblivious observer (an Awareness or Perception critical failure this scene) makes no check, so the covert
+    character escapes them. The observers button counts them as done.
+  - A Detect Lie barred against the roller leaves the social check unopposed (DC 0). The opposing card names the
+    roller `against`, not `target`, so it offers no disposition shift.
+
+**Readings and what's left:**
+- The book's "same surface", "vehicle", "animal" and "code" is the player's answer, and only the last run counts:
+  the system can't tell surfaces apart.
+- A critical success that keeps its result for a minute, and Animal Training's critical failure (the animal never
+  trains again), are still the GC's. (M38 took Animal Training's critical failure and Forecast Weather's 24-hour
+  Survival penalty. Escape's error was already kept per restraint by M26.)
+- An error never comes with a success here (p98), so FLT's "error" is a failed check's.
+
+## What skill checks do IV: body, vehicles and deception (M38)
+
+### Body checks, Maneuvers outside chases, Ambush and DCs from the target
+
+**Rules** (pure):
+- `athletics.js` (p109–120):
+  - `jumpDistance` takes the tier: a threat adds the jump's least distance, and a critical success leaps the most
+    the height allows. `jumpMishap` gives a failed Jump's skid; being flat-footed after it is the FLT tag's.
+  - Skydiving: `skydiveDeviationDice` (Table 2.12's dive rows carry their `deviation`) and `skydiveLanding`, the
+    landing's damage, stress, sprawl and deviation factor.
+  - `tumbleOutcome`, `swimSinks` and `smashOutcome`/`smashable`.
+  - Maneuver checks outside chases: `MANEUVER_CHECKS` maps the five Maneuver checks to vehicle, foot, animal or
+    crewed. `maneuverMishap` gives deviation, sprawl, straight on, and the DC − 10 or DC + 5-a-die strain.
+    `maneuverSpins` holds the Deviation Diagram's 4–6.
+- `ambush.js` (p170): `AMBUSH_SPEEDS` (quick and slow), `ambushEdge` (the side, Initiative, sneak dice and actions)
+  and `ambushHolds` (the scene, until the fight it opens has had its surprise round).
+- `check-dcs.js` (p139, p159–160, p167–168, p447):
+  - `detectSearchDc` and `FORECAST`.
+  - `HOTWIRE`: a damaged ignition's +10 and its base minute; `hotwireOutcome`.
+  - `installationOutcome`.
+  - `trainingTerms`. The Training DC and whether an animal is wild are the NPC's own (`system.trainingDc`,
+    `system.trained`).
+- `dc-tables.js`: `cardReading`, the reading of a settled card's table when its picks came from that one.
+- `check-tags.js` gains groups for Swim (the same body of water), Animal Training (the same animal, for the
+  mission) and Detect Search's critical-failure bar.
+- `check-card.js`: an `apply` marked `onFailure` is due only when the check fails.
+
+**`check.js`:** situations get `context.cardExtra`. A Maneuver check rolled from a spin-out or crash card keeps
+its own outcome.
+
+**In play:**
+- `body-checks.js`: a failed Jump's Apply.
+  - A skid costs 1 subdual.
+  - In a fight, the FLT tag's button leaves a failed jumper flat-footed.
+  - A critical failure asks whether it was over a gap, which opens the Fall tool, or over solid ground (1d4+1 subdual).
+- `body-outcomes.js`:
+  - **Skydiving's** Apply asks the height and rolls Table 2.12's deviation from the card's picks. It deals the
+    landing's subdual, lethal and stress, and sprawls.
+  - **Tumble's** Apply reports the distance. An error or critical failure sprawls, and a critical failure lists the
+    adjacent enemies who get a final attack.
+  - **Swim's** Apply, on a failure, makes a swimmer who failed by 5 or more start holding their breath.
+  - **Smash** has no DC. It picks an item, its own or a targeted character's, whose Damage save bonus is at most the
+    smasher's Strength score, or picks scenery. Apply makes the item save against the result (doubled on a threat)
+    or hurts the smasher. A critical failure bars that item (actor flag `smashBarred`).
+  - **Maneuver** Apply, on a failure:
+    - on foot, it sprawls the character, and an error or critical failure brings a Fortitude save (consequence
+      `strain`);
+    - a vehicle or animal rolls the Deviation Diagram, spinning on 4–6;
+    - a crewed vehicle goes straight on;
+    - a vehicle's or ridden animal's strain posts a damage card for it.
+- `ambush.js`:
+  - The check asks quick or slow, and the GC sets the DC.
+  - Apply ticks who is favored: the roller's side on a success, the others on an error. It writes the actor flag
+    `ambush`.
+  - While the edge holds, `ambushRules` makes it a rule source that `actorRules` reads, as a vehicle's are: an
+    Initiative modifier, and `sneakDice` on attacks in the surprise round.
+  - `SpycraftCombat.startCombat` gives the favored the surprise round when none was set by hand (`claimAmbush` ties
+    their edge to that fight).
+- `check-dcs.js`:
+  - Detect Search asks how many squares or characters.
+  - Forecast Weather's critical failure sets `forecastError`, which adds 2 to every Survival check's error range
+    until 24 hours pass.
+  - Hotwire takes the targeted vehicle, the one the character is aboard, or one picked, at its Complexity. Apply
+    starts it, damages the ignition, or bars the hotwirer (vehicle flag `hotwire`).
+  - Installation takes one of the character's Security gear at its Complexity. Apply raises its Power Rating, pays
+    the lost materials from cash on hand, or leaves it broken with a fault.
+  - Animal Training aims at a targeted animal. Apply teaches a trained quality, or after a critical failure marks
+    it `untrainable`.
+- The vehicle actor has a `complexity` field, shown with the vehicle sheet's statistics.
+
+**Readings and what's left:**
+- A bad parachute landing's stress is 1 per 100 ft., the "standard" the success sentence sets its 1 per 1,000
+  against.
+- Maneuver strain on foot is a Fortitude save at the Damage save DC for the strain.
+- Deviation is reported by its Deviation Diagram number, and tokens aren't moved. Neither are the Tumble's and the
+  Smash's holes.
+- The surprise round's two actions on an Ambush critical success are reported, not counted.
+- A critical success that keeps a result for a minute is still the GC's to apply.
+
+### Disguises, forgeries and Cover Up
+
+**Rules** (pure, `falsify.js`, p131–133):
+- `FACADES`: a disguise or forgery, each reading the table of its name (2.29 or 2.30), and its recheck unit (hours
+  or days).
+- `OBSERVER_GROUPS` (familiarity and attitude) belong to each observer. `facadeObserver` reads the rest of the
+  faker's picks into what every observer gets (Table 2.30's forger's knowledge). `observerRows` reads one
+  observer's rows.
+- `SEE_THROUGH` lists the checks against a façade: Notice/Awareness and Search/Perception for either, Authenticate for
+  a forged document or item, Examine Media for doctored media (`forgeryForm`, `seesThroughForm`). A cover identity is
+  no façade: its Power Rating row sets a DC.
+- `facadeEdge`: a critical success's +2 error range and a critical failure's +2 threat range on every check against
+  it, and an error's exposure.
+- `seesThrough` breaks ties on the bonus (p91). `watchAfter` keeps an observer's checks, seen and fooled (a critical
+  failure). `recheckAfter` gives 1, 2, 4… units.
+- `COVER_UP`, `coverUpEffects` (one effect per 5 over the DC, at least 2 on a threat and 3 on a critical success; 1
+  sloppy effect on an error, +1 a die on a critical failure, up to 4), and `coverTask`, which keeps the
+  cover-ups' totals within +2 Challenges (10 in all, never below 1), DC +20 (never below 10) and error range +4
+  (never below 1).
+
+**In play** (`module/actions/falsify.js`):
+- A Disguise (on the roller or the character aimed at) and a Forgery other than a cover identity have no DC
+  (`noDc`). The Forgery asks what's forged. The GC's Apply keeps the façade: the disguised character's `disguise`
+  flag (for the mission), or the forger's `forgeries` flag, by card id. Each keeps its result, bonus, the card's
+  table picks and tier, and `watches` by observer (`keyOf` uuid). The observer modifiers, the edge and the faker's
+  own familiarity and attitude picks (an observer's defaults) are read from the picks and tier when needed.
+- A check against one takes its result as the DC, the observer's rows (asked), the façade's modifiers, error range
+  and threat range (`threat` on the situation). Its Apply records the watch and says when they look again. A
+  fooled or seeing observer is refused another check.
+- Where a check finds its façade: the façade card's GC button ("Someone checks it") rolls an observer's check with
+  `cardExtra.facade`; the GC's Notice or Search aimed at a disguised character finds the disguise; the GC's
+  Authenticate or Examine Media asks which forgery, if any. A player's own roll never asks, which would give the
+  façade away.
+- Cover Up runs against an open Forensics task card's DC. Its Apply asks how the effects are split and amends the
+  task through `amendTask` (`module/chat/task-card.js`), which keeps `coverUp` on the task and syncs it. `coverUp` is a
+  task part (`registerTaskPart`): each Challenge rolls with its error range, and the task card says what was covered
+  up, whatever the task's kind.
+
+### Endorsement, Foraging and Pushing Your Luck
+
+- **Endorsement** (p146–147) is a social kind (`module/rules/social.js`): opposed by Resist Manipulate, retries +2
+  error range, no better than Supportive, one grade for the mission (two on a critical success, or 3 dice for one
+  for good). Like Slander it asks for the second target, NPCs on the scene included, and shifts the first target's
+  disposition toward them. Its threat, error and critical failure stay with check-tags' lingering results (M37).
+- **Foraging** (`module/rules/foraging.js`, `module/actions/foraging.js`, p168): Table 2.47 sets the DC. Apply asks
+  who's in the party (`pickSides`). Each one's `foraging` flag (`forageRecord`) records the day, the hungry days
+  running (0 when fed) and the last day fed, written with what it does to their needs (`foragingNeeds`) in one update.
+  - Fed: with the needs clock on, a day's food, up to the last day fed.
+  - Hungry: half the healing that day. `passTimeFor` multiplies the day's rate by `forageRateOf`.
+  - At the third hungry day running, the first food save comes due at once.
+  - An error or critical failure halves or quarters the overland travel, which the card says.
+- **Pushing Your Luck** (`pushLimit` in `module/rules/mission.js`, p148): the Accomplishment check asks how far to
+  push, up to the Charisma bonus (at least 1), and adds as much threat range as error range.
+
+**Readings and what's left:**
+- A Cover Up's threat "applies two effects" and its critical success "all three": read as at least that many in all,
+  split as the player likes.
+- Cover Up made before the Forensics task is posted, covering tracks against Tracking, and the tampering's Notice DC
+  are lines on the card for the GC.
+- When a disguise or forgery may be checked (attention drawn, an observed place, each use of a forgery), and an
+  error's moment of exposure, are the GC's. So is using Profession in place of Disguise or of the checks that see
+  through one (p148).
+- Foraging's "food and shelter" counts as food only; water stays the Rest dialog's.
 
 ## Complex Tasks (M12)
 

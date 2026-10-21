@@ -79,8 +79,9 @@ The simplifications left for later are listed under "Combat (M5)" in `docs/desig
   following the mission's Threat Level live, with Tier offsets and squad commanders.
 - All 70-odd NPC qualities with their XP, limits and restrictions. Those with numbers (Size, Speed,
   DR, resistance, achilles heel, tough, treacherous, prodigy, construct, villain ranks,
-  story-critical, fearless, meek, strong-minded, all thumbs) apply themselves; the rest show as
-  reminders. Feats, Talents and Specialties are owned items that count as their qualities.
+  story-critical, fearless, meek, strong-minded, all thumbs) apply themselves; the rest showed as
+  reminders until the simplifications passes and M11/M24 applied all but burrow, extended training and parts of
+  augmented and alternate identity (M43). Feats, Talents and Specialties are owned items that count as their qualities.
 - The XP reward: grades, equipment by Caliber, qualities, the half-grades floor, the GC's ±10 and
   the special NPC ×4.
 - NPC skill checks from Competence and the skilled quality, animals' limited skills, and natural
@@ -128,7 +129,7 @@ The simplifications left for later are listed under "Dramatic Conflicts (M7)" in
   edited from the settings menu; a mission's are scripted or added in play from the ledger. About
   half apply themselves: Table 1.3's pace, XP per level, point buy, action dice, the Triumph, massive
   damage, Medicine, DCs, stress, attacks, ranges, class skills, vitality, Wealth, gear Caliber,
-  Subplots and allegiance. The rest are reminders.
+  Subplots and allegiance. The simplifications pass applied the rest.
 - A mission ledger for the GC. It covers antagonists (dragged in), Table 7.6's objectives,
   complications (critical objectives, dramatic scenes, exposure objectives, Table 7.8's gear
   restrictions, Table 7.9's security devices at a Power Rating, a time limit, scripted qualities)
@@ -382,7 +383,7 @@ The smaller "Known simplifications" left after M10, now applied by the system:
 ## Planned: what the system still leaves to the GC
 An audit in October 2026 checked each chapter in `docs/rules/` against the code. Checks roll and resolve
 correctly, but often what a successful check *does* is still the GC's to apply, and so are most gear and vehicle
-effects. The milestones below cover those gaps, in the suggested order. M25 to M34 are built. Check every number on its page
+effects. The milestones below cover those gaps, in the suggested order. M25 to M38 are built. Check every number on its page
 before encoding it.
 
 ## M25: GC action dice and dramatic scenes (built; smoke-tested in Foundry)
@@ -625,9 +626,148 @@ before encoding it.
 - The gear picks panel's Signature kit button spends the picks left on the archetype's favorite mission gear, at the
   best Caliber the mission and the Tools allow.
 
-## Backlog (planned)
-- Bluffing and cheating at a gambling table (p166).
-- The lingering effects of Black Market and Gambling threats and errors.
+## M36: Bluffing, cheating and lingering results (built; smoke-tested in Foundry)
+- Gambling's round dialog asks how it's played (p166):
+  - **Straight** is the Gambling check.
+  - **Bluffing**, only against other players, is a Bluff/Deception check in its place.
+  - **Cheating**, anywhere, is a Sleight of Hand/Conceal Action check in its place.
+
+  A bluff or cheat widens the threat and error ranges by the player's choice, up to the Charisma or Wisdom
+  modifier (at least 1). Each error at the table this scene takes 1 off that, and each critical failure 2. At
+  none, the gambler can't bluff there again this scene, or is found out cheating. A cheat's critical failure has no
+  cap on the loss.
+- A Gambling threat or error carries on at the table, which is the game, this scene. A threat cuts the error range
+  by 1 until a loss, and an error adds 2 until a win. A new round is never a retry of the last.
+- A Black Market search names the area searched (p165):
+  - A threat there cuts the error range by 1 for the rest of the mission, until a search there fails.
+  - An error adds 2 until one succeeds.
+  - A critical failure bars searching within 100 miles of it this mission. The user confirms the distance.
+  - The agents make one search a scene between them.
+
+## M37: Skill tags and lingering results (built; smoke-tested in Foundry)
+- The skill tags (p103):
+  - A Flat-Footed check failed in a fight (Balance, Jump, Climb, Tumble, Swim, Stealth, Hide and the others
+    tagged) gives its card a Flat-footed button.
+  - Hands-On checks have a one-hand box, −4, ticked when the drawn weapons leave fewer than two hands free.
+  - Language checks have a no-shared-language box, −20 result cap, ticked when the Cultures focuses don't match.
+- Threats and errors that last "until you fail" or "until you succeed" carry on to the character's next checks of
+  the kind, read back from this scene's or mission's cards:
+  - Balance and Climb on the same surface (p108, p116).
+  - Every Maneuver check in the same vehicle, on the same animal or on foot (p110–170).
+  - Decipher on the same code, and the critical failures of Authenticate, Examine Media and Research (p112–140).
+  - Canvass Area in the area named, for the mission (p139).
+  - Tracking, Endorsement, Mediation and Detect Lie against the same target (p147, p160, p170).
+  - Awareness and Perception together (p148, p158), and the three Resist checks together (p151, p161).
+- Critical failures that bar a check refuse it: Awareness and Perception for the scene, Canvass Area in its area,
+  Detect Lie and Endorsement against the target, Mediation by Table 2.36's modifier, and Tracking within 10 miles.
+- Observers and social opponents roll with their own lingering results. An oblivious observer makes no check, and a
+  barred Detect Lie leaves the deception unopposed.
+
+## M38: What skill checks do IV — body, vehicles and deception (built; smoke-tested in Foundry)
+- Maneuver checks outside chases (p110, p117, p127–128, p169–170). A failure:
+  - sprawls a runner;
+  - sends a vehicle or ridden animal off on the Deviation Diagram, spinning in place on 4–6;
+  - keeps a crewed vehicle on its heading.
+
+  An error or critical failure strains the vehicle or animal for the DC − 10, or the DC + 5 a die, on a damage card.
+  On foot it's a Fortitude save instead.
+- The body's checks:
+  - A failed Jump skids for 1 subdual, an error leaves the jumper flat-footed, and a critical failure falls into
+    the gap or lands badly. The card adds a threat's and a critical success's distance (p109–110).
+  - Skydiving lands with Table 2.12's deviation and the landing's subdual, lethal and stress, sprawled after a bad
+    one (p110–111).
+  - Tumble goes Speed − 10, − 5 or the full Speed. An error sprawls, and a critical failure gives adjacent enemies
+    final attacks (p111).
+  - Failing a Swim by 5 starts the swimmer holding their breath, and Swim's threats and errors carry over in the same
+    water (p119–120).
+  - Smash makes an item no tougher than the smasher's Strength score save against the result, or hurts the smasher
+    (p118–119).
+- Ambush, quick or slow (p170). It gives the ambushers, or after an error the targets:
+  - its Initiative bonus;
+  - the surprise round of the next fight this scene;
+  - its sneak attack dice in that round.
+- DCs from the target:
+  - Hotwire from the vehicle's Complexity, a new field on the vehicle sheet. An error damages the ignition (+10), and
+    a critical failure bars the hotwirer (p159).
+  - Installation from the Security device's Complexity. A critical success raises its Power Rating, an error pays
+    for lost materials, and a critical failure leaves it broken and faulty (p159–160).
+  - Detect Search by the squares inspected (p139).
+  - Forecast Weather at 20, its critical failure costing 24 hours of +2 error range on Survival (p168).
+  - Animal Training at the animal's Training DC. Apply teaches a trained quality, and a critical failure leaves the
+    animal untrainable (p167–168, p447).
+- A Disguise or Forgery result is a standing DC (p112–113, p131–133):
+  - Observers' Notice/Awareness and Search/Perception roll against it, and so do Authenticate (forged items) and
+    Examine Media (doctored media).
+  - Tables 2.29–2.30 give the forger's knowledge to every observer, and each observer's familiarity and attitude to
+    them alone.
+  - A critical success adds +2 error range to those checks, and a critical failure +2 threat range.
+  - Each observer's record says when they check again (1, 2, 4… hours or days). A critical failure fools them for
+    good.
+  - The GC rolls a check from the façade's card, aims Notice or Search at the disguised character, or picks the
+    forgery for Authenticate or Examine Media.
+- Cover Up (p131) spends its margin on an open Forensics task: more Challenges, a higher DC or a wider error range,
+  within the book's limits. An error's sloppy effects take them away.
+- Endorsement (p146–147) moves the first target's disposition toward a second character, NPCs included, for the
+  mission.
+- Foraging (p168) feeds the party it names. Fed members count as having eaten on the needs clock. Hungry ones heal at
+  half that day, and start starving after 3 hungry days running.
+- Accomplishment's Pushing Your Luck (p148) adds threat range and error range alike, up to the Charisma bonus.
+
+## Planned: the October 2026 gap audit
+A second audit after M36 checked every check in `module/rules/checks-table.js` for a DC source and an Apply, and
+Chapters 4–7, the data flags and the packs against the code. 55 of the 100 checks carry out their result. The rest of
+the gaps are mostly data: rules that are only notes on feats, class abilities, origins, gadgets and vehicle upgrades.
+The milestones below are in the suggested order; M37 and M38 came first and are built. Check every number on its
+page before encoding it.
+
+### M39: Building things
+- Electronics and Mechanics Build (p128, p141), Programming, Fabrication and Super-Science (p154, p157) as Complex
+  Tasks: Challenges by Caliber, the DC from Complexity, the Project Investment paid from cash on hand, and the item
+  made at the end. Mathematics sets up a code for Decipher (p113, p154).
+
+### M40: Talents and Specialties as data
+- The 33 origins whose benefits are only notes:
+  - disposition shifts once or twice a session;
+  - free hints from the GC;
+  - a Request without an action die, and a free pick a mission;
+  - Persistent's retries;
+  - the +1 attack and Defense bonuses;
+  - the subdual and stress thresholds;
+  - Instructor and Student;
+  - Reliable and Rowdy's class skills in level mode.
+
+### M41: Wealth and standing
+- Table 4.6's picks bought with Reputation or Net Worth, delivered by Table 4.5 (p223).
+- Cashing in Reputation, Net Worth and Reserve Common Items (p222), and what selling gear or Possessions costs
+  (p222–224).
+- Lowering the Caliber, and the end-of-scene pick swap after a rise (p223–224).
+- Moving Wealth between pools (p217), and teammates paying the dice they put into a Request (p221).
+
+### M42: Gadgets, vehicle upgrades and qualities as data
+- The gadget Mechanisms' rules (p280–282). 30 have notes only and 13 have none.
+- The 33 vehicle upgrades (Table 4.28, p247, p298).
+- The 18 vehicle qualities with no code yet, including firmpoints and hardpoints against the vehicle's mounts.
+- The AIR, HDM, TBR, TOW and TPD weapon qualities, and the special ammunition still shown as reminders.
+- Launchers' full-action attacks and −3 range penalty, bolas, nets, darts, caltrops, readied grenades and backblast
+  (p314–317).
+
+### M43: Resources, NPCs and covert gear
+- The Vehicle Crew Member and skeleton crews (p291), the security drone (p285) and the 25 sample animals (p458).
+- The resource picks that are text only: Hospitalization, Translator, Work Group, Smuggling, Body Double and others
+  (p283–285).
+- An agent's own security device that catches NPCs, poisons given by the dose with their antidotes (p289–290), and a
+  cover identity's unmasking (p288).
+- The NPC qualities left: burrow, extended training, augmented's readying and disarm immunity, and alternate
+  identity's DC.
+
+### M44: Feats and class abilities, second pass
+- The 97 feats and 101 class abilities whose rules are all notes: write the ones the engine can express now, and list
+  the rest as the GC's.
+
+### M45: Dramatic Conflict leftovers
+- Hacking's core commands on the agents' computers and software: Upload Program, System Purge and Power Down (p376).
+- Access Point's Internal Access, Conspiracy's neutral NPCs, and a brainwashing's protection for the mission (p372,
+  p379).
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

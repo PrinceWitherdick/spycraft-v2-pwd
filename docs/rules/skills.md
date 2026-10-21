@@ -127,6 +127,10 @@ Failure effects.
   - In the system (M34): the roll dialog's "From the table" button. Stealth, Hide, Conceal Action and Stash Item
     roll against each observer and set hidden. Engineering, Genetics and Pharmacology post invention tasks. Haggle,
     Gambling, Black Market and Bribe checks pay from cash on hand. See M34 in `docs/design/architecture.md`.
+  - In the system (M36): bluffing (Bluff/Deception) and cheating (Sleight of Hand/Conceal Action) in place of a
+    Gambling check (p166). Gambling's hot and cold streaks last the scene at the table. A Black Market threat,
+    error or critical failure lasts the mission in the area searched (p165). See M36 in
+    `docs/design/architecture.md`.
 
 ## Modifier stacking
 
