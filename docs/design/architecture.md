@@ -152,7 +152,7 @@ base class and the first expert class.
 `{type: "insight", key: "reflex", value: 1, levels: "4/8/12/16/20"}`. `GRANT_TYPES` in
 `module/config.js` lists the types. A key of `"any"` (or `"lowest"`/`"highest"` for attributes)
 leaves the choice to the player, stored in `choice` on the owned item. Benefits the sheet can't
-apply yet are `note` grants, which it only lists.
+apply yet are `note` grants, which it only lists. What depends on the moment is `rules`, as a feat's (M40).
 
 **`deriveAgent` does the work** (`module/rules/agent.js`). The model hands it plain objects and
 merges the result back in. Derived keys must never shadow stored ones, and a test checks this. It:
@@ -1413,8 +1413,10 @@ abilities cost the level the class tables give, and anything not understood is r
   seductive +4 to checks with the Disposition tag and in seductions. An animal with 2 or more
   trained qualities has 1 less Morale error range and +2 × its rider's Cha modifier on the Morale
   cap. An agent's Survival/Maneuver check with a wild animal they ride or target takes −8.
-  Improved vision takes 2 off the attack's range penalty; a non-combatant's weapon attacks are
-  untrained. A construct refuses Morale checks.
+  Improved vision takes 2 off the attack's range penalty. `deriveNpc` derives the NPC's weapon
+  `proficiencies`, which its attacks and its weapons' quality rules both read: every one for an NPC
+  that fights, and for a non-combatant only unarmed and what extended training gives, so its other
+  weapon attacks are untrained. A construct refuses Morale checks.
 - The Combat tab's "Qualities in play" (`module/actions/npc-play.js`):
   - Presence saves: captivating, fearsome and horrific roll Will saves (10 + TL) for the targeted
     characters, or every agent with a token on the scene, when a fight starts and when someone joins
@@ -1447,9 +1449,10 @@ abilities cost the level the class tables give, and anything not understood is r
   permanent points of a random Str, Dex or Con. A promoted NPC takes damage as a special one.
 
 **Sample NPCs.** The `npcs` pack holds the 51 sample NPCs (p455–457), parsed by `npm run parse`
-with the same stat block reader, with their feats and origins copied from the item packs. Their
-names are generic; their statistics are Open Game Content. Where the book's printed XP differs
-from the formula, the difference (up to ±10) is their GC's adjustment.
+with the same stat block reader, with their feats and origins copied from the item packs. Each
+copy's `_stats.compendiumSource` names its pack entry (`scripts/parse/npcs.js`), so `syncRules`
+keeps it in step. Their names are generic; their statistics are Open Game Content. Where the
+book's printed XP differs from the formula, the difference (up to ±10) is their GC's adjustment.
 
 **Readings of the book to know about:**
 - Two Table 7.11 cells are misprinted and corrected: grade I vitality at TL 12 (26 for 36) and
@@ -1649,7 +1652,9 @@ kept on the NPC's disposition entry (`scene` and `temporary`).
 Its partials are registered with the sheets' in `module/sheets/actor-sheets.js`. The Strategy card
 partial (`spycraft-strategy-card`, localized by `module/apps/strategy-card.js`) is shared with the
 Strategy item's sheet. The cards find their compendium entries through `packEntries`
-(`module/apps/pack-entries.js`), the cached index the agent builder also reads.
+(`module/apps/pack-entries.js`), the cached index the agent builder also reads. The same file loads one
+compendium document by name (`packDocumentByName`) or by a pick from the index (`packDocumentWhere`), and lists the
+world's own visible items of some types in the same shape (`worldEntries`).
 
 How the stage behaves:
 - **Which hand shows.** A user who plays both sides (the GC) sees one hand at a time. It's the one
@@ -1688,14 +1693,29 @@ what sides learn and what outlasts a conflict.
   `npcStatBlock`, or a rival agent's Origin, attributes, classes and feats. A card whispered to the
   GC and the knowers' owners says the same.
 - **Lasting effects** sit in the setting's `effects`:
-  - A finished hack leaves the invader's back door in the defender's computer (keyed by the
-    defender's organization, else its roller, else its name) and the defender's silhouettes of the
-    invader (p375). The next hack between them starts from them (`carryIntoHack`): its
-    `priorBackDoor` and `silhouettes` are filled in, and the Lead is 1 above the back door.
-  - Access Point and Free Time (p379) record their hours, and Free Time its Bluff DC.
-  - A Conspiracy that succeeds records how many it turned.
-  - New Mission clears all but back doors, which stay until the GC clears them (a system purge,
-    p376).
+  - A finished hack leaves the invader's back door in the defender's computer and the defender's
+    silhouettes of the invader (p375). The computer is keyed by the computer item the defending side
+    names (`side.computer`, the roller's best working one, or the GC's pick in the drawer), else its
+    organization, else its roller, else its name. The next hack between them starts from them
+    (`carryIntoHack`): its `priorBackDoor` and `silhouettes` are filled in, and the Lead is 1 above
+    the back door. A back door left before sides named their computer is still found under the old key.
+  - A Predator's win leaves a `control` effect: the invader holds the system and its core commands
+    (p376) until a later hack on it ends the other way (`controlSettled`).
+  - A Prey's win at a brainwashing, hack or infiltration leaves a `barred` effect (p372, p376, p381),
+    and `create` refuses a new conflict it covers (`barredBy`): the same Prey by anyone of the
+    brainwasher's group, the same system by the hacker, or the same organization by the infiltrator.
+  - Access Point and Free Time (p379) record their hours, and Free Time its Bluff DC. Access Point
+    effects name the organization, and a hack by their holder against it starts with Internal Access
+    from a terminal at the system's Power Rating − 2 (p374). When its hours run out mid-hack, the next
+    round goes on with External Access from the hacker's own computer, and the hack's end leaves the
+    hours not spent.
+  - A Conspiracy that succeeds against an organization becomes a `conspiracy` change. Applying it
+    has the GC pick that many of its standard NPCs, sets each one's disposition toward the Predator's
+    agents to neutral, and records them in the effect's `turned`. A turned NPC can't be added to a
+    combat (`preCreateCombatant`) or join a chase side (`buildSide`) this mission. Without an
+    organization actor, the effect records only how many were turned.
+  - New Mission clears all but back doors and control, which stay until the GC clears them, or a
+    system purge clears the back doors (p376).
 - **The window**, which anyone can open from the Token controls or the tracker's tabs, lists what's
   known by organization, then the lasting effects, then the log, newest first. The GC also sees
   who knows each fact, and can reveal facts and add notes by hand (Research, a contact), forget a
@@ -1849,7 +1869,8 @@ and rolls Marked for Death for agents targeted for liquidation.
 
 **Disposition** is stored on each NPC (`system.dispositions`: agent id, grade, and the grade the
 mission started at) and edited on its Disposition tab. `setDisposition` holds a change to 2 grades
-from the mission's start unless the GC holds Shift. When an agent rolls a check with an NPC
+from the mission's start unless the GC holds Shift (`setDispositions` does the same toward several agents in one
+update). When an agent rolls a check with an NPC
 targeted, the dialog offers the NPC's disposition. If the check is an Intimacy or Fondness one, its
 modifier (plus diplomatic's +1) goes on the card as "Disposition", with the threat or error range
 change. Villains (henchmen and masterminds) have none.
@@ -1947,15 +1968,17 @@ dialogs show a box (`templates/dialogs/feat-toggles.hbs`) for each rule they can
 the rules are worked out again with what the player chose (the check, the action, the trick, the range).
 Modifiers go on the card under the feat's name; `threat`, `error` and `cap` modifiers move the ranges and the
 cap; attack effects join the ammunition's (`assembleAttack` and `damageFor` read `aimBonus`, `flankBonus`,
-the melee-fire switches, trick penalties, `burstNoError`, `sneakDice` and `baseDamage`). Initiative and a
+the melee-fire switches, trick penalties, `freeTricks`, `sneakDice` and `baseDamage`). Initiative and a
 target's Defense take only what certainly applies, as a quick check (`quickRules`) does, which puts the same
 fields on its card as the dialog's checks (`ruleCardFields`). A rule with uses is always asked; its use is spent
 as the card posts and given back if the card is deleted (`ruleUses` on the card).
 
 **Owned copies.** `syncRules` runs on the GC's client when the world is ready: an owned feat or class whose
 compendium entry has a higher `rulesVersion` (read from the pack's index) takes the entry's `FEAT_RULE_FIELDS`
-or its abilities' `ABILITY_RULE_FIELDS`, keeping its choices. The parse stage keeps the same written fields
-(`writtenRules`).
+or its abilities' `ABILITY_RULE_FIELDS`, keeping its choices. A copy is matched to its entry by
+`_stats.compendiumSource`. One with no link back is matched by name only when it's a Talent or Specialty, or a
+feat on an NPC: sample NPCs imported before the `npcs` pack linked its items carry none. The parse stage keeps the
+same written fields (`writtenRules`).
 
 **Sheets.** A feat's sheet lists what it does (`describeGrant`, `describeRule`), and on an agent asks for its
 option and pick; a class's sheet does the same for each ability. The agent sheet marks feats still waiting for
@@ -2502,11 +2525,32 @@ vision and hearing changes, the observer, the assassin, pursuers and thief thems
 **In play** (`module/actions/`):
 - `scene.js`: `onClockTick(listener)` runs listeners on the active GC's client as the game clock moves, one tick
   after another and in the order added, sharing one sweep of the actors in play (`inPlay`) and the seconds the
-  clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. `initiative.js`: `onRoundStart(listener)` is what `Combat._onStartRound`
+  clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. It also reads
+  the user's targets: `currentTargets()` all of them, `targetedActor()` the first one's actor. `initiative.js`: `onRoundStart(listener)` is what `Combat._onStartRound`
   runs: drunks staggering, vehicles' fuel and breached suits' air register there.
 - `battery.js`: `togglePower`, `useCharge`, `rechargeItem`; as the clock moves the active GC's client rolls for
   each timed item that's on as it passes the end of its charge, as many times as the jump covers.
-- `electronics.js`: `runSoftware` (refuses a broken computer or the limit, charges a half action),
+- `core-commands.js` (M45, p375–376, `module/rules/core-commands.js` for the table and timings): a computer's
+  core commands, all run on the active GC's client through the `coreCommand` query, since a hacker seldom owns
+  the computer they're in. `openCoreCommands(computer, {grant, actor, conflict, side})` asks the GC for the
+  computer's state, offers the grant's commands (`commandsFor`), and sends the one chosen. The grants:
+  - `owner` (the item's owner): purge, power down and up, and delete uploaded programs;
+  - `control` (a `control` effect, from the Intel window's terminal button): every command the system plays;
+  - `advantage` (Core Command, with no purge or power down), `seize` (Seize Control: run or stop a program)
+    and `probe` (a failed Probe check: any 1 command). Each is counted in the conflict's
+    `sides[x].commands` for the round, shown as buttons in the tracker's foot, and spent through the
+    `spendCommand` action.
+
+  Upload Program adds an entry to the computer's `foreign` list (name, Power Rating, program kind, uploader,
+  running). Running a foreign Virus infects the computer as `infectComputer` does. A purge empties `foreign` and
+  `viruses`, and drops back doors under the computer's keys. Power Down sets `poweredDown`, which stops its
+  programs and makes it `idle`; a powered-down computer makes no codes, runs no Phone Line Trace
+  (`runningComputers`) and backs no side in a hack. Commands the system doesn't play (records, users, network,
+  files, peripherals) are listed in the table for the GC. A full or half action is charged in a fight outside the
+  Advantages. A program's Complexity DC (`programDc`) is the highest its column prints, each read as an item's
+  Complexity is (`complexityOf`, so "13+(2×TL)" reads the Threat Level).
+- `electronics.js`: `runSoftware` (refuses a broken or powered-down computer or the limit, charges a half action;
+  running foreign programs count toward the limit),
   `networkComputers` (a `network` task card; `postTaskCard` now takes a registered `kind` and its `data`), and
   `pickUpSignal` (jammers switched on around the path between the owner's token and the targeted one, plus a Table
   4.65 entry; a degraded signal rolls the Electronics check at its DC). `askFields` now offers text fields.
@@ -2639,6 +2683,9 @@ restricted items. M36 took bluffing, cheating and the lingering Gambling and Bla
 **`check.js`:**
 - A situation may return `threat`, summed into the threat range. It may instead return `rolledInstead`, the card
   of a check made in its place, and `rollSkillCheck` returns that card.
+- A situation may return `commit`, run once nothing can call the roll off (after the Take and Hail Mary checks).
+  False calls it off then, and hands back the Hail Mary's dice. A build Challenge pays its money this way, so a
+  refused roll costs nothing.
 - `rollSkillCheck`'s `standIn: {key, data}` makes a check in place of another. The dialog offers only the check
   asked for, there's no retry or Bribe box, and the `key` check's situations run with `context.standIn`, not the
   check's own.
@@ -2879,6 +2926,327 @@ its own outcome.
   error's moment of exposure, are the GC's. So is using Profession in place of Disguise or of the checks that see
   through one (p148).
 - Foraging's "food and shelter" counts as food only; water stays the Rest dialog's.
+
+## Building things, and codes (M39)
+
+**Rules** (pure, in `module/rules/`):
+- `building.js` (p103–104, p128, p141, p154, p157, p280):
+  - `BUILD_CHECKS` lists the five checks that build, with Table 2.8's column and whether they spend money.
+  - `buildChecksFor` says which of them builds a catalog entry, and `itemSize` reads its Size.
+  - `buildTask` gives the Challenges (2 a Caliber), DC (Size included), error range, and each Challenge's time and
+    money. For Super-Science it applies DC 20 and the investment steps, reading Table 2.8 at the DC before them.
+  - `gadgetBuild` gives a gadget's Complexity (its highest Mechanism) and Challenges (summed).
+  - `buildOutcome` says what a Challenge's threat or error does, with `buildRefund` and `buildErrorCost`.
+    `fabricationMishap` says when a failed Fabrication hurts its maker.
+- `codes.js` (p113, p155–156):
+  - `codeProgress` reads a code's Mathematics checks in order: new or retried Challenges, the error range they add,
+    a threat's and an error's hold, and what ended it.
+  - `finishedCode` gives the Decipher numbers and Caliber, and `decipherTime` gives Table 2.16's time.
+- `checks-table.js` gains `pjiFree` for the investments that spend no money (Disable, Sabotage, Mathematics,
+  Programming), and `applyDue` in `check-card.js` takes `apply.tiers`: an Apply only for the tiers that do something.
+
+**The data:** the world setting `codes` holds `{id: {name, challenges, power, dc, error, caliber, maker, card}}`. A
+built item carries the `built` flag. A code's gear item carries the `code` flag, its id.
+
+**In play** (`module/actions/`):
+- `building.js`:
+  - A situation on each build check, ordered last, either starts a build or pays for a Challenge.
+  - Outside a Complex Task it offers to build and opens `build-item.hbs`. The dialog has a filter, the catalog
+    grouped by type (packs and the world's items), the Complexity (filled from the item, editable), the Size, and a
+    gadget's 5 Mechanism slots, Housing and steps, with a live summary.
+  - It posts a `build` task card. Inside a build's Challenge it pays the money and leaves an `apply` for threats
+    and errors.
+  - The task kind's new `investment` hook passes the task's own investment into each Challenge's roll. `check.js`
+    then keeps the DC as the task sized it and hides the dialog's Size field. `check-fields.js` writes a given
+    time and money, or time alone.
+  - On completion the source items are copied onto the builder. On failure, a Fabrication weapon's damage hits the
+    maker, and Super-Science loses its materials.
+  - The Apply handles refunds, extra costs and time lines. A Super-Science error's blast is placed with `placeBlast`
+    when the GC applies it and the maker's token is on the viewed scene; otherwise it's dealt to the maker.
+- `codes.js`:
+  - A Mathematics check offers a code card (`mathCode` flag, `code-card.hbs`). Its buttons roll new or retried
+    Challenges, linked by `cardExtra`, and the card's owner may stop.
+  - The active GC's client works the code out from its linked cards. A finished code goes into `codes`, and its
+    maker gets a Tradecraft item.
+  - A Decipher check outside a task offers the world's codes, and posts a `decipher` task with the code's error
+    range and Table 2.16's time.
+
+**Readings and what's left:**
+- An item with no Caliber (upgrades, ammunition) takes 1 Challenge, the fewest the book allows.
+- Fabrication's investment is Build's Medium.
+- An item with no printed Complexity takes one typed in, for the GC to approve.
+- Built items aren't gear picks, so they stay past the mission.
+- Each Challenge is paid as it's rolled. An NPC's money isn't tracked.
+- A gadget build reads only its Mechanisms' Complexity. A miniature's +15/+2 counts on the miniaturized item's own
+  checks (M42), not on the build.
+- Chemistry building acids and explosives other than bombs is left as it was.
+- A Mathematics retry's result replaces the last Challenge's, even when lower.
+- A critical success's second Challenge is limited by the computer's Power Rating, as its entry says. The 10-Challenge
+  limit holds anyway.
+- A Mathematics threat's "until you fail" has no DC to fail against, so it holds for the scene.
+- A code's Decipher Challenges are the Challenges set up, as the book's example has it.
+- These stay with the GC:
+  - the critical success's paid boost to the lowest result;
+  - a code maker turning a Decipher error into a critical failure;
+  - the Hacker's Complex Substitution;
+  - Mathematics' investment time, which needs a DC the check doesn't have.
+
+## Talents and Specialties as data (M40)
+
+**Origins carry rules.** A Talent or Specialty (`OriginModel`) has `rules` and `rulesVersion` beside its grants, as a
+feat does. `heldOrigins` makes each a rule source (`origin:<id>`) with its rules only, since the grants still come in
+through `input.grants`. `deriveAgent` and `deriveNpc` add them to the feats', so origin rules reach every roll, the
+derived numbers, uses and sheet buttons like any feat's.
+
+**Action parts.** An action rule's own fields (`shift`, `pockets`, `freePick`, `hint`) are parts that
+`module/actions/disposition.js` and `module/actions/origin-rules.js` register at init (`registerActionPart`).
+`useFeatAction` asks each of the rule's parts first, so one that refuses (no NPC targeted, no pick chosen) spends
+nothing, then runs them once the action is taken. A part that posts its own card (a hint, a free pick) stands in for
+the "used" note.
+
+**What the 33 origins became** (p20–28):
+- Disposition shifts: `action` rules with `shift: 1` and session uses (Charm's, p459).
+- Hints: `action` rules with `hint` (the dice a refusal gives). The action posts a hint card
+  (`module/actions/origin-rules.js`); the GC's buttons give the hint, which earns no GC dice, or refuse it, which
+  gives the asker the bonus dice. Snoop's Intuition uses the same card, `hint: "@numeral"`.
+- Free Requests: `effect` `freeRequest`, its value the gear categories (empty for any). The Request dialog offers
+  the ones with uses left; one chosen costs no action dice but still spends the Reserve pick.
+- Free picks: `action` rules with `freePick`, an item by `name` and `caliber`, or a `kind` (melee) up to
+  `maxCaliber`. The item comes from the pack with pick source `origin`: it goes back with the mission gear and is
+  held neither to the mission's Caliber nor the Tools (p20).
+- Persistent: `effect` `freeRetry` with `when: {retry: true}`, uses `@startingDice`. The check dialog offers it only
+  when there's a failure to retry. It waives the Retry entry's error and pay-again, and a situation's own retry error
+  (`retryError`: social checks, Therapy), and spends its use only when it waived something.
+- Attack and Defense bonuses: modifiers with `when: {action}` (Suppressive Fire, Autofire, Pummel) or
+  `when: {status: "fightDefensively"}`, valued `1 + floor(@careerLevel / 5)`.
+- Thresholds: derived `subdualThreshold` and `stressThreshold` modifiers.
+- Instructor: an insight modifier with `when: {groupRole: ["tutor", "member"]}`. `groupRole` is the roller's
+  part in a group check, "" outside one.
+- Student: `effect` `synergyBoost`, added to the synergy a cooperative leader gets from helpers and to a directed
+  check's watcher's bonus. The rules add it (`summarizeCooperative`, `summarizeDirected`, `sideHelp`), from each
+  participant's `synergyBoost`, which the group card, the conflict tracker and contest cards read from the actor.
+- Caustic: `effect` `freeTricks` `["cheapShot"]`, a set of tricks that cost the attack nothing (no −4, no wider
+  error range), as Autofire Mastery's `["burst", "twoShotBurst"]` does for the Burst trick's error range. Suit: `effect` `freeBribe`, which the bribe
+  prompt reads from `ruleEffects` in the situation context. Grifter: `action` with `pockets`, which has the GC's
+  client roll the targeted NPC's Table 7.16 pockets with +4 (20 at most). Special Ops: an action that only posts.
+- Reliable and Rowdy: their later class skills are `classSkill` grants with `levels` naming the Career Level they
+  come at (`grantArrives`). They count, and wait to be chosen, only from that level, and price only that level's
+  ranks and later. Level mode lists the picks a level brings (`grantsToChoose`) in its skills step, and blocks on
+  them.
+- Left as notes, for the GC: Clergyman's religion, Test Subject's approval and NPC qualities, and Financier's 20%
+  (cashing in is M41's).
+
+**Sheets.** The Feat Abilities panel lists the Talent and Specialty above the feats when they have buttons or
+reminders. An origin's item sheet lists its rules under its grants.
+
+**Owned copies.** `syncRules` brings Talents and Specialties up to their pack entry by `rulesVersion`. It keeps the
+player's choices on the grants that match (`keepGrantChoices`), and finds a copy with no compendium link by name, as
+the sample NPCs' are. The parse stage keeps an origin's `rules` and `rulesVersion`.
+
+## Gadgets, vehicle upgrades and qualities as data (M42)
+
+### Gadget Mechanisms (p280–283)
+**What an entry holds.** Every Mechanism in the gadgets pack has rules (rulesVersion raised), except the hidden turret,
+which is the vehicles'. `mechanismKind` (`module/rules/gadgets.js`, pure) reads which Mechanism an entry is from its
+name, whether it needs switching on (Table 4.10's †), whether it's used rather than left on, what's chosen when it's
+requested, and whether it's one of the miniature's options. An owned Mechanism stores that `choice` (and a Sensor
+mask's `secondChoice`), and `lost`.
+
+**Rule sources** (`module/rules/gear-rules.js`):
+- `gearEntryOf` gives a Mechanism `housedIn` and `pick`. One housed in an owned item is in use only while that item is;
+  one in a Common Item, while it's carried.
+- `heldGear` passes the choice as the source's `pick`, so `@pick` in a rule's `when` or `target` names the attribute,
+  skill or resistance chosen. `ruleProblems` takes `"@pick"` as a derived target.
+- New derived targets: a resistance to each damage type but plain lethal (`fireResistance`, `acidResistance`…).
+- `MechanismModel#idle`: a † Mechanism that's left on (Defense boost, Skill boost, Flight…) is idle while it's off, so
+  its rules don't apply. A timed one switches with its battery (`togglePower`, now a half action for a Mechanism); one
+  with none, with the gadget's own button.
+
+**The gadget** (`gadgetOf` in `module/actions/gadgets.js`; `gadgetNumbers`, pure):
+- The Mechanisms sharing a Housing. Its Knowledge DC is Table 4.66's row, less 2 a Mechanism beyond the first, plus
+  each Disguised gadget's Power Rating, halved while a miniature is out. Its Damage save is the Housing's listed save
+  (a gear item that prints one) or the Size row's, plus Durable gadget and Damage save boost.
+- Both show in the "In play" part of each Mechanism's and the Housing's sheet. The item-saves dialog lists a gadget
+  once, at its save.
+- A failed Damage save on a Housing with Mechanisms, or on a Mechanism, is the gadget's (`preUpdateItem`): the
+  failures come off the update, and `loseMechanisms` loses 1 random Mechanism each. The Housing is destroyed with
+  the last.
+
+**In play** (`registerGearPlay("gadget")`):
+- Attack: a `gadget` weapon category (Dex, no proficiency, no untrained penalty, never held in the hands) carries the
+  attack. Firing makes or updates a weapon item flagged with its Mechanism (`gadgetAttack`: its dice of the chosen
+  type, the left Rng number as its increment, or a cone or radius blast with the right number, at 1 or 2 less Power
+  Rating). `rollAttack` sends a gadget weapon through `fireGadgetWeapon`, which spends the use first, gives it back if
+  the attack is called off, and destroys the gadget after a blast. A cone blast's weapon carries a `coneBlast` effect
+  rule bound to it, which `attackArea` passes to `areaKind` as `cone`, the same cone as beehive rounds'.
+- Healing heals the targeted character, or the user. Regeneration cures a critical injury the user picks, with its
+  condition. Another owner's character goes through the GM (`QUERY`).
+- EMP: every electronic item (a Mechanism, an Electronic pick, a computer or program, or anything with a battery) on
+  the tokens within reach shorts out without a Power Rating, or on a d10 at or above it, unless an EMP hardening
+  Mechanism names it or its Housing. A shorted item is broken.
+- Skill check: posts a check card at 4 a Power Rating, with no result cap and the check's own error range.
+- Self-destruct loses every Mechanism and destroys the Housing. A miniature is readied or put away with a full action.
+- Invisibility (aimed at its wearer) keeps the invisible status in step while it's on. Silence is a check situation on
+  every Notice and Search check aimed at the silenced character when walls hide them (`wallCover` 4). A Sensor mask
+  lowers a security sensor of its types against its wearer in `senseCharacter`.
+
+**Miniatures** (`miniatureChanges`, pure; `applyMiniature` in `module/data-models/gear.js`): an owned item a Gear pick,
+miniature Mechanism names gets Complexity +15/+2, half its weight as `carriedWeight` (which the load reads) and half
+its battery, Recoil +5 in a smaller Housing, and the Battery life and Power Rating boosts in the same Housing. It
+reads its siblings' source data, since they may not be prepared yet. The actor maps its miniature Mechanisms by the
+item each names once a preparation (`SpycraftActor#prepareEmbeddedDocuments`, `miniatureMechanisms`), so each item
+looks itself up rather than searching the rest.
+
+**Still left to the GC:** Flight's movement, Incorporeal, Burrow, Hologram, Hidden compartment, Incinerator, Chemical
+transfer, Remote and Voice control, X-ray vision, Weather control, Proteus modification, Media-safe, Ahead of its time
+and Upgraded, all as notes; what an EMP does to a vehicle; a miniature Common Item's columns.
+
+### Vehicle upgrades and qualities (p247, p294–298)
+**Upgrades as data** (`module/rules/vehicle-upgrades.js`, pure). The 33 vehicle upgrades of Table 4.28 and the
+hidden turret Mechanism carry rules (rulesVersion 1). Their "item" effects are new `EFFECTS` keys:
+- Ratings: `vehicleAcceleration`, `vehicleTurning`, and `groundTurning` (an emergency package's, for ground vehicles
+  only).
+- Speed and fuel: `vehicleTopPercent` and `vehicleFuelHours`.
+- Damage save: `vehicleSave` and `vehicleSavePercent`.
+- Weapon mounts: `firmpoints` and `hiddenHardpoints`.
+- Tires and boost: `tireTurning` (run-flat), `raceTires` and `accelerationBoost`.
+- Qualities: `gainQualities`, which may name "@choice".
+`UpgradeModel` has a `choice` field (camouflage's terrain, weatherproofing's hazard), shown on the upgrade's sheet.
+
+**Deriving a vehicle.** `deriveVehicleStats(system, upgrades)` parses the columns. `upgradedVehicle` then applies
+each upgrade in sheet order:
+- top MPH: a rise is rounded up and a fall rounded down, and cruising MPH never passes top;
+- qualities: an opposite cancels both, and redundant systems' locations add up;
+- unpowered: Acceleration stays at 5 or less.
+The printed `qualities` stay. `upgradedQualities`, `printedQualityList`, `mounts`, `tireTurning`, `raceTires` and
+`hasBoost` are derived. What goes in:
+- An agent's vehicle item takes the upgrades installed in it and the Mechanisms housed in it (`vehicleUpgradesIn`).
+- A vehicle actor takes the vehicle upgrades and Mechanisms dropped on its sheet. The new Upgrades and Mechanisms panel
+  lists them with their choice and any misfit, and refuses other items.
+After its harm, a vehicle actor adds a VTOL trim (`vtlShift`) and a running boost (`boost`), unless it's immobilized.
+A muscle-powered vehicle's Ratings and MPH come from the actors aboard (`musclePower`).
+
+**Mounts** (p283, p295–296, p299):
+- `vehicleWeaponSpots`: 1 at Medium, 3 at Large and 3 more a Size after.
+- `mountWeapons` puts hardpoint-mounted (HDM) vehicle weapons on hardpoints, then hidden hardpoints, then spots. One
+  installed with reloads (the weapon's `hardpointReloads`, a select on its sheet up to its `fullReloads`) takes its
+  derived `hardpoints` from the open and hidden hardpoints together, never a spot. Other vehicle weapons take spots. Personal weapons need a firmpoint, and only machine guns, grenade launchers and missile
+  launchers take one (`FIRMPOINT_CATEGORIES`).
+- `vehicleGearProblems` feeds the agent's gear summary (`vehicleMounts`) with warnings: `vehicleMounts.<reason>`,
+  `vehicleUpgrade.<reason>` from `upgradeMisfit`, and `turretHousing`. `inventoryEntry` passes the vehicle's,
+  weapon's, upgrade's and Mechanism's fields it reads.
+- `module/actions/vehicle-upgrades.js` refuses a weapon's `installedIn` change that doesn't fit (`preUpdateItem`). A
+  weapon put on a firmpoint charges a full action in a fight and posts a note.
+
+**Qualities** (`module/rules/vehicle-qualities.js`, `module/rules/vehicles.js`):
+- The driver's Maneuver rules (`maneuverRules`, via `aboardVehicleRules`) now carry:
+  - Table 4.71's untrained penalty (`VEHICLE_CATEGORIES`, `untrainedManeuver`), eased by forgiving and deepened by
+    unforgiving, or a note for trained only. `untrainedDriver` reads ranks and the Drive focus.
+  - The error cost: dependable +1, forgiving +1, unreliable −1 (`maneuverErrorCost`). This is a check-scope
+    `errorCost` effect, which `ruleCardFields` puts on the check card.
+  - A boost's +1 error range.
+- Those aboard get poor visibility's penalty on VIS checks (`visibilityRules`) and the roll rules of the upgrades on a
+  vehicle actor (a custom appearance).
+- `vehicleHazards` eases weather penalties by 2 for stabilized.
+- `signatureDefense` takes `jamming`: Size steps along Table 4.75's rows (`grownSignature`). `signatureOf` passes
+  them while the gear is on.
+- Crashes: `crashDcFor` adds uncomfortable's +5 unless the vehicle is open. `crashOccupantDamage` takes `trap` (+1 a
+  die). An open vehicle posts a lethal damage card per occupant by its cover (`OPEN_CRASH_DAMAGE`).
+- `planVehicleDamage` takes `tireTurning`, `tracked` (half damage for the tire's save) and `groundEffect` (flotation
+  doubled).
+- `applyResult` skips a result that redundant systems ignore, records it in `redundantSpent` (cleared by the sheet's
+  Repair) and gives it back on a reroll.
+- `vehicleCritical` takes a forced `result` (race tires' traction).
+
+**In play** (`module/actions/vehicle-upgrades.js`, the vehicle sheet):
+- `triggerBoost` rolls 1d4; a natural 1 sets `boostEmpty`. `refillBoost` refills it.
+- `toggleJamming` charges the driver up to a full action and notes the half actions.
+- `trimVtl` refuses an untrained pilot and charges a half action.
+- `vehicleRound` lowers each boost by 1, rolls fire suppression's 1d6 on a burning vehicle as a note, and gives a
+  moving vehicle on race tires a traction result in terrain that costs Maneuver checks.
+- The sheet shows the mounts, the upgraded qualities and reminders for the qualities the GC runs (`REMINDER_QUALITIES`).
+
+**Readings:** see `docs/rules/gear.md` ("Vehicle upgrades and qualities").
+
+**Still left to the GC:**
+- race tires' Turning by surface, and snow tires' off-road in snow;
+- factory-only upgrades, convertibles' car types and Rough-field capability;
+- comfortable and uncomfortable overland travel, dual controls, life support and living quarters;
+- sensors' searches, wind power, gliding and permanent weapons (WPN);
+- a firmpoint gunner's 1/2 cover;
+- when a hidden hardpoint's weapon gives itself away.
+
+### Weapon qualities, ammunition and thrown weapons (p303–304, p314–323)
+**Rules** (`module/rules/weapon-handling.js`, pure):
+- `weaponAttackTime`: a Standard Attack with a missile or rocket launcher, or a vehicle's artillery gun, bomb, cannon,
+  torpedo, missile or rocket launcher, takes a full action (p299–300, p316–317). Vehicle machine guns, flamethrowers and
+  grenade launchers keep their personal rules.
+- `rangeStep`: −3 an increment past the first for mortars and rocket launchers, a vehicle's among them (p300, p317).
+  `rangePenalty` (`module/rules/combat.js`) takes the step.
+- `readiedSingly`: hand grenades (HG) and molotov cocktails and thrown bombs (MG) are readied one at a time (p306).
+  `afterThrow` gives the stack's count and name once one is thrown.
+- `CALTROPS` and `caltropsSpeed` (p307), and `CALTROPS_SPEED_FLAG`, the actor flag holding the scene count of a failed
+  save.
+- `mountsFor`, `mountedPrice` and `mountedStreetValue`: a towable weapon may come towed for 25% more, a
+  tripod-mountable one on a tripod for 10% more, rounded up (p304).
+- `hardpointsNeeded`: a hardpoint-mounted weapon takes 1 hardpoint and 1 a full reload installed (p303), derived on
+  the weapon as `hardpoints` for the vehicles' mounts. `fullReloads` counts an internal supply's loose shots in whole
+  fills (a 4S4 launcher has 1).
+- `qualitiesRequired` and `missingQualities`: an upgrade "for any firearm with the TBR quality" needs it (Table 4.60).
+- `vehicleDefense` takes `antiAircraft`: an anti-aircraft weapon's attack on an air vehicle gets no Defense from its
+  Acceleration lead (p291, p303). The Turning lead stays.
+
+**New effects** (`EFFECTS`, attack scope), on the weapons pack's entries (rulesVersion 2): `flurry` (darts 2,
+shuriken 3), `noStrengthDamage`, `sneakFlat` (1 point a sneak attack die), `hitStatus` (a net's held), `hitTrip` (a
+bola) and `squareOnly` (caltrops). The AIR quality becomes an `antiAircraft` effect bound to its weapon
+(`qualityRules`, `module/rules/gear-rules.js`), and a gadget's cone blast a `coneBlast` one. The launchers', missiles', mortars' −3 and grenades' readying notes are gone; the
+mortar keeps "open sky", and backblast stays a note.
+
+**Ammunition** (`AMMO_KINDS`, p322–323): low-explosive's `singleFailure` (a hit's `blast` is off, so a target fails at
+most 1 Damage save), non-lethal's `lethalOnError` (2 dice), and shot's `sharpshooter`, which `roundEffects` turns into
+Sharpshooter Basics' `coverStep` and `halveSizeDefense` for an attacker without the feat (`SHOT_FEAT`, read by
+`ammoProfile`). A flash-bang round's own flash and bang damage does what a flash-bang grenade does, so its reminder
+is gone; tracer and white phosphorus keep shorter ones.
+
+**In attacks** (`module/actions/attack.js`, `attack-estimate.js`):
+- `recordAttack` charges `weaponAttackTime`'s full action. `weaponRange` returns the weapon's `step` (`rangeStep`),
+  which the range penalty, the increments feats read and the targeting estimate use.
+- `defenseFor` reads the attack's `antiAircraft` effect (the weapon's AIR quality, through `qualityRules`) and passes
+  it to `defenseAgainst`.
+- A `flurry` Standard Attack uses that many shots and posts that many cards, the extra ones with no shots of their
+  own to give back. `damageFor` drops the Strength damage and makes sneak attack dice flat for `noStrengthDamage` and
+  `sneakFlat`.
+- The card carries `hitStatus`, `hitTrip`, `lethalOnError`, `noDamage` (a net or caltrops: no Roll damage,
+  `damageDue` in `module/rules/check-card.js`) and `rangeIncrement`, which a deviating miss reads once a thrown
+  grenade is gone.
+- With caltrops (`squareOnly`) a targeted attack is refused: they're thrown at a square.
+
+**In play** (`module/actions/weapon-handling.js`):
+- `hitControls` (card controls) give a hit attack card a net's hold (statuses added on the GM's client when the user
+  doesn't own the target, `QUERY`) and a bola's trip. The trip posts a `maneuver` contest for Trip, then a check card
+  for the acting side whose result is the attack's, with the bigger side's Size bonus; the target rolls Acrobatics from
+  the contest card, and `resolveManeuver` does the rest (sprawled, or the thrower flat-footed).
+- An erring attack with `lethalOnError` gives the GC a button that spends 2 dice (the target's own for a player's
+  character, otherwise the GC's) and turns the card's damage, and its damage card's if not yet applied, to lethal.
+- `afterThrown`: once an agent throws a grenade, molotov cocktail or thrown bomb, the stack is one fewer (the item
+  goes with the last), and the weapon is stowed again. An NPC's is just stowed. Drawing one (`chargeHandling`,
+  `module/actions/readiness.js`) always costs its half action, never Incidental.
+- Caltrops: `areaKind` makes an attack with the `squareOnly` effect a `caltrops` area (whatever the item is called;
+  `attackArea` passes the attack's effects), placed on a hit or deviated on a miss like a gas grenade, and
+  `dropCaltrops` puts a square Region there (flag `caltrops`), unless one is already there. `moveToken` on the
+  active GM's client rolls the Reflex save (DC 12) for whoever steps into the square; the save's `caltrops`
+  consequence deals 1d4 lethal and sets the flag. Agents' and NPCs' derivations take the Speed off as `hampered`
+  while the flag's scene lasts, and `PERIOD_HOOK` works the slowed actors out again.
+- A towable or tripod-mountable weapon's sheet has a Mount select (`system.mount`); `mountedCost` is what the
+  agent's upgrades pay for it, and the summary shows the price.
+- `deriveLoadout` warns of an upgrade installed in a weapon without the quality it's made for
+  (`spycraft.warnings.upgradeQuality`); the inventory entry carries the upgrade's `availableFor`.
+
+**Readings:** see `docs/rules/gear.md` ("Weapon qualities, ammunition and thrown weapons").
+
+**Still left to the GC:** backblast giving a position away, a threaded barrel's suspicion, a tracer's shooter being
+found, white phosphorus that won't go out, a mortar's open sky, dropped caltrops being picked up (the Region is
+deleted), whether a net or bola that missed is recovered, and the targets of a flurry's second and third attacks.
 
 ## Complex Tasks (M12)
 
@@ -3147,6 +3515,7 @@ also gets NPCs and agencies. It opens from a Token tool, a button on the Compend
   - `lifestyle` and `possessions`: bonuses that raise those Wealth statistics.
 - M10 added `forte`, `contact`, `spendingCash` and `maxRank` (see "Character creation (M10)").
 - Benefits the sheet can't apply are `note` grants. Their text is in our own words.
+- M40 wrote nearly all of those notes as rules (see "Talents and Specialties as data (M40)").
 
 ## Character creation (M10)
 

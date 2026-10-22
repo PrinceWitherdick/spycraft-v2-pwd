@@ -159,10 +159,30 @@ for the readings and simplifications.
   - A back door: a later hack of that computer starts 1 above it (p371, p375). It lasts until purged
     (p376).
   - Silhouettes: +1 each with hacking checks against that invader for the rest of the mission (p375).
-  - Access Point: up to 4 hours of hacking with Internal Access (p379).
+  - Access Point: up to 4 hours of hacking with Internal Access (p379), from a terminal at the
+    system's Power Rating − 2 (p374).
   - Free Time: up to 3 unobserved hours. Coming back late takes a Bluff check against DC 20 + 4 ×
     Goals (p379).
   - Conspiracy: the characters turned stay neutral and out of the organization's fights for the
     mission (p379).
+  - Control: a hacker who wins owns the system and its core commands until it's hacked back (p376).
+  - A Prey who holds out bars trying again this mission: the brainwasher and their group from that
+    Prey (p372), the hacker from that system (p376), the infiltrator from that organization (p381).
+
+## Core commands (p376)
+
+What a computer's legitimate users do without a check, and a hacker who owns it does at will:
+- Alter/Delete Records (per Falsify/Forgery), Authorize/Restrict User, Change Network Structure,
+  Delete Program, Execute Program, Power Down, Use Peripheral (each 1 full action, or per device
+  use; a remote skill check is −4), View File (1 half action to call up, then pages a round by Int
+  and Wis above 10), Search System (Table 2.33's time, no check).
+- Extract File and Upload Program take full rounds equal to the Complexity DC over the lower Power
+  Rating of the two computers, rounded down, at least 1. With no known Complexity, the GC sets a DC
+  from 10 to 60.
+- Initiate System Purge clears foreign programs, viruses and back doors. It takes 1 minute + 1 per
+  foreign program of a higher Power Rating than the system's.
+- During a hack, the Core Command Advantage gives 1 command a pick, but no purge, power down or
+  lock-out. Seize Control runs or stops 1 program, or takes 1 device until Step 2 of the next round.
+  A failed Probe check gives its winner 1 command at once.
 - The Intel window lists what each side knows, the effects and the log. See "Intel" in
   `docs/design/architecture.md`.

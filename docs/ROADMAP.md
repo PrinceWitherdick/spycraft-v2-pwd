@@ -713,28 +713,69 @@ before encoding it.
   half that day, and start starving after 3 hungry days running.
 - Accomplishment's Pushing Your Luck (p148) adds threat range and error range alike, up to the Charisma bonus.
 
+## M39: Building things (built; smoke-tested in Foundry)
+- Rolling a check that builds, outside a Complex Task, offers to build something from the catalog. The task card has
+  2 Challenges a Caliber (1 for an item with none), each at the item's Complexity DC with its error range added
+  (p128, p141, p154, p157). Large or bigger multiplies the DC, time and money (p103).
+- Which check builds what:
+  - Electronics Build: electronic gear.
+  - Mechanics Build: vehicles.
+  - Either Build check: security and tradecraft gear, and kits.
+  - Fabrication: weapons, weapon and armor upgrades, armor and ammunition. Explosives and acids are Chemistry's.
+  - Programming: software.
+  - Super-Science: gadgets of up to 5 Mechanisms.
+  - Never built: resource picks and vehicle upgrades.
+- An item with no printed Complexity, such as a kit, takes one typed in the dialog.
+- Each Challenge pays its Project Investment (Table 2.8) from cash on hand as it's rolled, and is refused when the
+  money isn't there. The card's Apply carries out a threat or error:
+  - Build and Fabrication: a threat gives back half the money (at least $50), and an error costs half again.
+  - Programming: a threat halves the time and an error doubles it, with no money spent at all.
+  - Super-Science: a threat halves the time. An error blows up at the builder for 1d6 a Challenge completed.
+- Super-Science starts at DC 20 and reads its Complexity from the highest Mechanism (p280). Each step of extra time
+  and money takes 5 off the DC and 1 off the error range (the book's DC 60 example).
+- A finished build puts the item in the builder's gear, a gadget's Mechanisms in its Housing.
+- A Fabrication that fails for good turns a weapon on its maker for its full damage. A failed Super-Science loses its
+  materials.
+- Disable, Sabotage, Mathematics and Programming checks show their investment as time only (p128–158).
+- Codes (p155–156):
+  - A Mathematics check offers to start a code card, with the computer used. Its maker sets up new Challenges or
+    tries the last one again, each check after the first adding 1 to the error range.
+  - A result of 20 or less, a critical failure, 10 Challenges or the maker stopping ends the code. A threat narrows
+    the next check this scene, an error widens every later one, and a critical success sets up two Challenges.
+  - The finished code joins the world's codes, and its maker gets it as Tradecraft gear. Its Power Rating and
+    Decipher Challenges are the Challenges set up, its DC the lowest result, and its error range half the Challenges.
+- A Decipher check offers to crack one of the world's codes as a Complex Task, each Challenge taking Table 2.16's
+  time for the computer used (p113).
+
 ## Planned: the October 2026 gap audit
 A second audit after M36 checked every check in `module/rules/checks-table.js` for a DC source and an Apply, and
 Chapters 4–7, the data flags and the packs against the code. 55 of the 100 checks carry out their result. The rest of
 the gaps are mostly data: rules that are only notes on feats, class abilities, origins, gadgets and vehicle upgrades.
-The milestones below are in the suggested order; M37 and M38 came first and are built. Check every number on its
-page before encoding it.
+The milestones below are in the suggested order; M37–M40 came first and are built. Check every number on its page
+before encoding it.
 
-### M39: Building things
-- Electronics and Mechanics Build (p128, p141), Programming, Fabrication and Super-Science (p154, p157) as Complex
-  Tasks: Challenges by Caliber, the DC from Complexity, the Project Investment paid from cash on hand, and the item
-  made at the end. Mathematics sets up a code for Decipher (p113, p154).
-
-### M40: Talents and Specialties as data
-- The 33 origins whose benefits are only notes:
-  - disposition shifts once or twice a session;
-  - free hints from the GC;
-  - a Request without an action die, and a free pick a mission;
-  - Persistent's retries;
-  - the +1 attack and Defense bonuses;
-  - the subdual and stress thresholds;
-  - Instructor and Student;
-  - Reliable and Rowdy's class skills in level mode.
+### M40: Talents and Specialties as data (built; smoke-tested in Foundry)
+- Talents and Specialties carry rules, as feats do: their buttons and reminders sit above the feats, and their uses
+  count by session or mission (p20–28).
+- Once or twice a session, an origin improves a targeted non-villain NPC's disposition 1 grade with no check, within
+  Charm's limits (p459).
+- A free hint goes to the GC as a card: given, it earns the GC no dice; refused, it gives the asker a bonus action die.
+  Snoop's Intuition asks the same way.
+- Veteran, Contract Professional and Geek make a Request (any type, Resources, Electronics) once a session with no
+  action dice. The Reserve pick is still spent.
+- Privileged, Celebrity, Clergyman, Playboy and Rescuer take their named pick once a mission, and a Tribesman a
+  Caliber I or II melee weapon. No die, check or pick is spent, and the item goes back with the mission gear.
+- Persistent retries a check free of its Retry penalties, as many times a session as its starting action dice.
+- Serviceman, Soldier of Fortune and Warrior attack better with Suppressive Fire, Autofire and Pummel. A Tribesman's
+  Defense rises while Fighting Defensively. Hunter, Spiritualist and Stranger raise their thresholds.
+- Instructor's bonus counts on directed checks it tutors and team checks it makes. Student's synergy from a
+  cooperative or directed check is higher.
+- Caustic's verbal Cheap Shot, Suit's free bribe, Grifter's +4 to a random possession roll and Special Ops' shorter
+  trip are each once a session.
+- Reliable and Rowdy pick another class skill at Career Levels 4, 8, 12, 16 and 20. Level mode asks for it in the
+  skills step, and it prices only that level's ranks and later.
+- Clergyman's religion and Test Subject's approval and NPC qualities stay with the GC. Financier's +20% waits for
+  M41's cashing in.
 
 ### M41: Wealth and standing
 - Table 4.6's picks bought with Reputation or Net Worth, delivered by Table 4.5 (p223).
@@ -742,32 +783,111 @@ page before encoding it.
   (p222–224).
 - Lowering the Caliber, and the end-of-scene pick swap after a rise (p223–224).
 - Moving Wealth between pools (p217), and teammates paying the dice they put into a Request (p221).
+- Financier's +20% Spending Cash when cashing in (p24), still a note on the Specialty from M40.
 
-### M42: Gadgets, vehicle upgrades and qualities as data
-- The gadget Mechanisms' rules (p280–282). 30 have notes only and 13 have none.
-- The 33 vehicle upgrades (Table 4.28, p247, p298).
-- The 18 vehicle qualities with no code yet, including firmpoints and hardpoints against the vehicle's mounts.
-- The AIR, HDM, TBR, TOW and TPD weapon qualities, and the special ammunition still shown as reminders.
-- Launchers' full-action attacks and −3 range penalty, bolas, nets, darts, caltrops, readied grenades and backblast
-  (p314–317).
+### M42: Gadgets, vehicle upgrades and qualities as data (built; smoke-tested in Foundry)
+- Gadgets (p280–283):
+  - Mechanisms in one Housing make a gadget. Its Knowledge DC follows Table 4.66, less 2 a Mechanism after the first,
+    plus Disguised gadget. Its Damage save is the Housing's, plus Durable gadget and Damage save boost.
+  - Each failed Damage save loses a random Mechanism, and the Housing goes with the last.
+  - What's chosen at the request is picked on the Mechanism's sheet: an attribute, skill, damage type, check, item or
+    sensors.
+  - † Mechanisms work only while on, and switching one takes a half action.
+- Mechanisms that now apply:
+  - Attribute, skill, Defense, Speed, resistance and result cap boosts.
+  - Attack, with cone and radius blasts that destroy the gadget.
+  - Healing, Regeneration, EMP and EMP hardening, Skill check (Power Rating × 4, no cap) and Self-destruct.
+  - Invisibility, Silence and Sensor mask, which act on other characters' checks and security sensors.
+  - A miniature gear pick takes +15/+2 Complexity, half weight and battery, and +5 Recoil in a smaller Housing.
+- Vehicle upgrades and qualities (p247, p294–299):
+  - The 33 upgrades of Table 4.28 change their vehicle: Ratings, MPH, fuel, Damage save, qualities, firmpoints and
+    hidden turret hardpoints. Ones that don't fit are warnings.
+  - Weapons go on mounts by Size, hardpoints and firmpoints, and the system refuses one with no room. A hardpoint-mounted
+    weapon takes 1 more hardpoint for each full reload installed with it.
+  - An acceleration boost rolls and fades on the vehicle sheet.
+  - The untrained Maneuver penalty now applies.
+  - The qualities that had no code change Maneuver checks, error costs, crashes, damage results and checks from
+    aboard.
+- Weapons (p291, p299–307, p314–323):
+  - Anti-aircraft fire (AIR) ignores an aircraft's Acceleration Defense bonus.
+  - An upgrade for TBR weapons warns on a weapon without the quality.
+  - Towed and tripod mounts cost 25% and 10% more.
+  - Launchers' Standard Attacks take a full action, and mortars and rocket launchers take −3 an increment past the
+    first.
+  - Grenades are readied one at a time and used up.
+  - Darts and shuriken make 2 or 3 attacks.
+  - A net holds, a bola trips, and caltrops leave a Region that saves its walkers.
+  - Low-explosive, non-lethal and shot ammunition apply.
+- Left to the GC:
+  - Gadgets: Flight, Incorporeal, Burrow, Hologram, Hidden compartment, Incinerator, Chemical transfer, remote and
+    voice control, X-ray vision, Weather control, Proteus, Media-safe, Ahead of its time and Upgraded.
+  - Vehicles: comfortable, dual controls, life support, sensors and the like (reminders on the sheet).
+  - Weapons: backblast, tracers, white phosphorus and picking caltrops back up.
 
-### M43: Resources, NPCs and covert gear
-- The Vehicle Crew Member and skeleton crews (p291), the security drone (p285) and the 25 sample animals (p458).
-- The resource picks that are text only: Hospitalization, Translator, Work Group, Smuggling, Body Double and others
-  (p283–285).
-- An agent's own security device that catches NPCs, poisons given by the dose with their antidotes (p289–290), and a
-  cover identity's unmasking (p288).
-- The NPC qualities left: burrow, extended training, augmented's readying and disarm immunity, and alternate
-  identity's DC.
+### M43: Resources, NPCs and covert gear (built; smoke-tested in Foundry)
+- The npcs compendium gains an Animals folder with the 26 sample animals (p458; the roadmap said 25) and a Crews and
+  Drones folder with the security drone (p285) and the vehicle crew member (p291). `npm run parse -- --only npcs`
+  makes them. The stat block reader takes a heading with no XP, "Competence: —", the polar bear's "Achilles heal" and
+  a fleet or sluggish limited to a movement mode ("on foot" moves Speed; "when swimming" doesn't). The book's own
+  slips are kept and flagged on the sheet: four animals have Int above 6, three have too many skills, and the race
+  horse's fleet passes 60 ft.
+- The people resource picks send (module/actions/companions.js): a Trained Animal within 10 XP a point of Power
+  Rating, which learns a trained quality if it has none; Civilians (4d6 × 5 or × 10, Tier I); a body double or clone
+  (Tier II bystander) of the character targeted, the clone with their attributes; a Translator (Tier I academic with
+  2 Cultures focuses); Medical Assistance (a doctor of the Power Rating in Tier); and a Manhunt's police detective of
+  the Caliber in Tier. Each comes from the compendium, beside its owner's token, owned by the owner's players.
+  Civilians and a translator leave at the scene's end or once one goes down, fails a Morale check or takes a critical
+  injury; a doctor after 24 hours or at the team's next combat; the rest with the pick that sent them.
+- The other text-only picks (p284–285): Hospitalization admits a character, who heals at least at double the natural
+  rate there (read from "see page 333", the Treatment rate); a Work Group delivers a result taken 20 at 5 a point of
+  Power Rating, in twice the time; Smuggling says whether an item gets across (Restricted counts a Caliber higher, a
+  Restricted Caliber V item needs the pick bought with standing); Reconnaissance rolls Search/Perception from its
+  photographs at −6, −3 or 0; a Phone Line Trace rolls its Investigation (Int) checks at DC 20 on a computer of the
+  Caliber, narrowing the call from a continent to the phone; the GC shields a Cell Phone Dump's target for 2 action
+  dice and the pick comes back; an Unmarked Weapon strips one weapon it covers.
+- An owned vehicle calls its skeleton crew (p291): Tier I vehicle crew members, its first Occupancy less 1 for a
+  Possession (or Lifestyle vehicle) and less the team for mission gear.
+- Covert gear (p285–290): a Security Device pick sets up any device whose XP multiplier is no more than half the
+  Threat Level, at the pick's Power Rating, where its owner stands. It catches everyone but the players' characters,
+  the team sees its area, and NPCs' checks find, disable and open it. A Drone pick brings the Tier III security drone.
+  A Poison pick's 3 doses go into the character targeted, and its 3 antidotes cure that poison alone. The GC looks
+  into a cover identity with a Complex Investigation/Research Task (Challenges = Power Rating, DC 10 + 5 × it, less a
+  dossier's Power Rating), which blows it once complete. The book's "blown" paragraph says DC 5 × the Power Rating;
+  the identity's own description is followed.
+- NPC qualities (p448–449): burrow shows what the animal tunnels through, and a burrowing move must have the quality
+  and can't be a Run (a player is stopped, the GC told); extended training's choices give weapon proficiencies (which
+  count for a non-combatant) and Drive focuses; augmented's fitted items, named by its entries or marked fitted, are
+  readied as a free action and can't be disarmed; an NPC in its alternate identity raises the DC of Notice/Awareness,
+  Search/Perception and Investigation/Research checks aimed at it by 10, and its sheet notes the 2 rounds to change.
+- Left to the GC: what a corpse is used for, the civilians' focus and a translator's help, a dossier's other effects,
+  the manhunt itself (started from the Dramatic Conflicts window), boarding a skeleton crew, and moving a device's
+  area from where its owner stood.
 
 ### M44: Feats and class abilities, second pass
 - The 97 feats and 101 class abilities whose rules are all notes: write the ones the engine can express now, and list
   the rest as the GC's.
 
-### M45: Dramatic Conflict leftovers
-- Hacking's core commands on the agents' computers and software: Upload Program, System Purge and Power Down (p376).
-- Access Point's Internal Access, Conspiracy's neutral NPCs, and a brainwashing's protection for the mission (p372,
-  p379).
+### M45: Dramatic Conflict leftovers (built; smoke-tested in Foundry)
+- A hack names each side's computer item: the roller's best working one, or the GC's pick in the drawer. Its Power
+  Rating is the side's, and back doors are left in it.
+- Core commands on the agents' computers and software (p375–376), from the computer's sheet, the tracker or the
+  Intel window:
+  - the owner purges it, powers it down or up, and deletes what was uploaded to it;
+  - a hacker who wins the hack owns the system until it's hacked back, and may upload, run and delete programs,
+    purge it or power it down at will;
+  - the Core Command Advantage gives that many commands this round, never a purge or power down. Seize Control runs
+    or stops a program, and a failed Probe check gives 1 command of any kind.
+
+  An upload takes the Complexity DC over the lower Power Rating in full rounds. A Virus run there infects the
+  computer. A purge takes 1 minute + 1 per stronger foreign program, and clears the viruses, uploaded programs and
+  back doors. A powered-down computer stops its programs and runs none until its owner powers it up.
+- An Access Point (p379) starts its holder's hack on the organization with Internal Access, from a terminal at the
+  system's Power Rating − 2 (p374). When the hours run out, the hack goes on with External Access. The hours not
+  spent stay for another hack.
+- A passed Conspiracy check (p379) has the GC pick the organization's standard characters it turned. Each turns
+  neutral toward the Predator's agents, and can't join a combat or a chase this mission.
+- A Prey who holds out (p372, p376, p381) bars the brainwasher and their group from that Prey, the hacker from that
+  system, and the infiltrator from that organization, for the mission. The GC can lift a bar in the Intel window.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.

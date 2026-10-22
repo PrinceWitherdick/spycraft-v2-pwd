@@ -325,3 +325,158 @@ How the system reads these:
 - **A disabled item** stays off until someone sets it working again (a button on its sheet); the book gives no check.
 - **Repair** doesn't remove viruses, which only the Computers check does; a computer a virus has taken to 0 stays broken
   until it's gone.
+
+## Resources, NPCs and covert gear (p283–291, p448, p458, M43)
+
+- **The people a pick sends** come from the npcs compendium (module/rules/resource-picks.js `COMPANIONS`): a Trained
+  Animal (one of the 26 sample animals within 10 XP a point of Power Rating, trained), Civilians (4d6 × 5 or × 10,
+  Tier I), a body double or clone (Tier II bystander), a Translator (Tier I academic, 2 Cultures focuses), Medical
+  Assistance (a doctor, Tier = Power Rating) and a Manhunt's police detective (Tier = Caliber). When each leaves is in
+  module/actions/companions.js.
+- **Hospitalization** heals at least at double the natural rate (p284 points at p335's Treatment rate).
+- **Work Group:** a result taken 20 at 5 a point of Power Rating, in twice the time (p285).
+- **Smuggling:** an item of the pick's Caliber or less; Restricted counts a Caliber higher (p285).
+- **Reconnaissance:** Search/Perception from the photographs at −6 (broad), −3 (narrow) or 0 (keyhole) (p284).
+- **Phone Line Trace:** up to 7 Investigation (Int) checks at DC 20, the line open 1 minute, 30 seconds or 1 round
+  by Caliber, on a computer of at least the Caliber in Power Rating (p284).
+- **Skeleton crews:** first Occupancy − 1 (a Possession) or − the team (mission gear), Tier I (p291).
+- **Security Device:** a device whose XP multiplier is at most half the Threat Level, rounded up (p285); an agent's
+  device catches NPCs, not the team.
+- **Poison:** 3 doses and 3 antidotes for that poison alone (p290).
+- **Cover identity:** unmasked by a Complex Investigation/Research Task, Challenges = Power Rating, DC 10 + 5 × it,
+  less a dossier's Power Rating (p288). The book also gives DC 5 × the Power Rating once; the identity's own text wins.
+
+## Gadgets, vehicles and weapons as data (p247, p280–283, p294–298, p303–304, p314–323, M42)
+
+### Gadget Mechanisms
+- **A gadget** is its Housing and the Mechanisms built into it (p280). Knowledge DC: Table 4.66 less 2 a Mechanism
+  beyond the first, plus Disguised gadget. Damage save: the Housing's listed save or its Size row's, plus Durable
+  gadget and Damage save boost. Each failed save loses 1 random Mechanism, and the Housing goes with the last.
+- **† Mechanisms** switch on or off with a half action. Those left on do nothing while off.
+- **Attack** (p281): 1d6 a Power Rating of the type chosen (not stress or subdual), with the left Rng number as its
+  range increment. A cone blast at 1 less or a radius blast at 2 less, with the right number as the blast increment,
+  destroys the gadget.
+- **Healing** (p282): Power Rating wounds and 1d8 vitality a Power Rating, in 1 minute. **Regeneration**: 1 critical
+  injury. **Skill check** (p283): +4 a Power Rating, no result cap, no gear needed.
+- **EMP** (p281): devices with no Power Rating short out, others on a d10 at or above it. **Silence** (p283): unseen
+  observers take twice the Power Rating off Notice and Search, and that much error range. **Sensor mask**: a sensor of
+  its 2 types loses the mask's Power Rating against its wearer.
+- **Miniatures** (p281–282): Complexity +15/+2, weight and battery halved (rounded up), Recoil +5 in a smaller Housing.
+  The options in the same Housing boost its battery, Power Rating and result cap.
+
+How the system reads these:
+- **A gadget's attack** names no proficiency, so it needs none: Dex, and no untrained penalty.
+- **EMP's Rng** prints "4d6 blast" from Caliber III up, marked as a flat distance: it's rolled as that many feet.
+- **"Shorts out"** leaves the item broken until it's repaired. "Electronic" means a Mechanism, an Electronic pick, a
+  computer or program, or anything that runs on a battery. EMP hardening that names a Housing covers its Mechanisms.
+- **Silence's "without line of sight"** counts when walls hide the character from the observer on the map.
+- **A Sensor mask** that takes a sensor to Power Rating 0 means it can't find its wearer. The "electric eye" is read
+  as the laser tripwire.
+- **Halving a weight** rounds up to a whole pound; under a pound, it's halved as it is.
+- **Healing and Regeneration** take their minute outside the action count; the card says so.
+
+### Vehicle upgrades and qualities
+- **Upgrades (p298–299):** each changes its vehicle once installed in it, or dropped on a vehicle on the map:
+  - Ratings: Acceleration and Control increases; snow tires cost 1 Turning; an emergency package gives a ground
+    vehicle 1 Turning.
+  - Speed: top speed +10% a stage (rounded up); Acceleration II, Security I and Security II cost 10%, 10% and 5%
+    (rounded down).
+  - Fuel: Top Speed II cuts 2 hours of fuel range (at least 1).
+  - Damage save: Security +4 a stage; a convertible −20% (rounded down).
+  - Qualities: stabilized, camouflage (its terrain chosen), uncomfortable, hot and open, comfortable, dependable,
+    luxury, off-road, redundant systems, rugged and environmental tolerance (its hazard chosen).
+  - A technical conversion adds a firmpoint.
+- **Fit (Table 4.28 and its notes, p247, p298–299):** the system warns when an upgrade is N/A for the vehicle's kind,
+  or breaks one of these rules:
+  - engine modifications in a muscle-, wind- or un-powered vehicle, or a nuclear one;
+  - tires outside Large or smaller non-personal ground vehicles without off-road or tracked;
+  - ergonomic seating in a personal vehicle or one with ejection seats;
+  - an off-road suspension outside standard ground vehicles;
+  - an emergency package outside the vehicles it lists;
+  - too many technical conversions;
+  - a second weatherproofing.
+- **Acceleration boost (p298):** a free action from the vehicle's sheet. Acceleration +1d4, falling 1 as each later
+  round starts. While it lasts, the vehicle is flammable (no blast) and its Maneuver checks have +1 error range. A
+  natural 1 empties it until it's refilled.
+- **Weapon mounts (p295–296, p299, p283):** 1 vehicle weapon at Medium, 3 at Large and 3 more a Size after.
+  Hardpoints take only hardpoint-mounted weapons. Firmpoints take personal machine guns, grenade launchers and missile
+  launchers, mounted with a full action. A hidden turret adds its Power Rating in hidden hardpoints. The system
+  refuses a weapon its vehicle has no room for.
+- **Qualities (p291, p294–297):**
+  - Untrained driver: Table 4.71's penalty, with forgiving −2 and unforgiving +4. Trained only rules the check out.
+  - Error costs on Maneuver checks: dependable and forgiving +1 die, unreliable −1.
+  - Stabilized: each weather penalty eases by 2.
+  - Muscle powered: Ratings and MPH from those aboard.
+  - Unpowered: Acceleration 5 at most.
+  - VTOL: trade up to 2 between the Ratings.
+  - Jamming gear: on and off from the sheet; radar signature grows by half its Power Rating in Sizes.
+  - Poor visibility: its penalty on Vision checks for those aboard.
+  - Crashes: open adds lethal damage by cover (4d6 to 1d6); uncomfortable adds 5 to the save's DC unless open;
+    passenger trap adds 1 a die.
+  - Damage results: redundant systems ignore the first result in each location; tracked saves a tire against half
+    the damage; ground effect doubles flotation results; run-flat tires cost 1 Turning a tire.
+  - Fire suppression: 1d6 a round, as a note.
+
+How the system reads these:
+- **Weapon spots** follow the text's "6 at Huge, 9 at Gargantuan", so here the Sizes run in their usual order
+  (Gargantuan before Colossal), unlike Table 4.75.
+- **Firmpoints'** "machine gun" includes squad automatic weapons; rocket launchers aren't missile launchers.
+- **Security Package II** is installed on top of stage I, as its "additional" losses say. Its redundant systems join
+  stage I's.
+- **A convertible** is open with no cover, since the upgrade lists none.
+- **Redundant systems' locations:** crew is the occupant result and steering the controls. Repair makes them whole
+  again.
+- **"Untrained"** means no ranks in the Maneuver skill, or for Drive (and a personal vehicle's Acrobatics) no Drive
+  focus for the vehicle's category. An NPC is judged by its ranks alone, since stat blocks rarely name the focus.
+  Table 4.71's penalty adds to the usual untrained one.
+- **Jamming gear's** half actions are charged as a full action at most in the round it's switched; the card names
+  the rest.
+- **Race tires** take a traction result at the start of each round after one moving through a terrain type or
+  terrain modifier with a penalty.
+- **Table 4.28's luxury fittings** rows are kept as the table prints them, although the factory row lists an install
+  time.
+
+Still left to the GC: race tires' Turning by surface, snow tires' off-road in snow, factory-only upgrades,
+convertibles' car types, Rough-field capability (the book prints no description), overland comfort, dual controls,
+life support, living quarters, sensors, wind power, gliding, permanent weapons, a firmpoint gunner's 1/2 cover and
+when a hidden hardpoint gives itself away.
+
+### Weapon qualities, ammunition and thrown weapons
+- **Anti-aircraft (AIR, p303):** an air vehicle's Defense gets nothing from its Acceleration lead over the attacker
+  (p291); its Turning lead still counts.
+- **Hardpoint-mounted (HDM, p303):** 1 hardpoint, and 1 more for each full reload installed with the weapon.
+- **Threaded barrel (TBR, p304):** an upgrade made for "any firearm with the TBR quality" (muzzle brakes,
+  suppressors) installed in a weapon without it is a warning. A threaded barrel upgrade gives the quality.
+- **Towable (TOW) and tripod-mountable (TPD, p304):** towed or trailer-mounted costs 25% more, a tripod 10% more,
+  rounded up: in upgrades and street value. Table 4.29 gives TOW to the light flamethrower and TPD to nothing.
+- **Launchers (p299–300, p316–317):** a Standard Attack with a missile or rocket launcher, or a vehicle's artillery
+  gun, bomb, cannon, torpedo, missile or rocket launcher, takes a full action. Mortars and rocket launchers take −3
+  an increment past the first.
+- **Grenades, molotov cocktails and thrown bombs (p306):** readying one is a half action; once thrown, the next isn't
+  in hand.
+- **Darts and shuriken (p306–307):** 2 or 3 Standard Attacks in a half action, no Strength to damage, sneak attack
+  damage 1 point a die.
+- **Nets and bolas (p307):** a net's hit leaves the target held. A bola's hit deals its damage and the effects of a
+  Trip with the attack result as the thrower's check.
+- **Caltrops (p307):** a set attacks a square, deviating on a miss. Entering it is a Reflex save (DC 12), or 1d4
+  lethal and −5 ft. Speed to the end of the scene. A second set in the square adds nothing.
+- **Ammunition (p322–323):** low-explosive fails a Damage save once at most; an erring non-lethal attack may be made
+  lethal for 2 action dice; shot gives Sharpshooter Basics for the attack; a flash-bang round deals its printed flash
+  and bang damage.
+
+How the system reads these:
+- **A towed or tripod-mounted weapon** is chosen on the owned weapon's sheet; the book prints no rule beyond its price.
+- **"Ready each grenade"** is the Draw action, but never free as an Incidental one. An agent's stack loses one with
+  each throw and is gone with the last; an NPC's isn't counted. Deleting the attack card doesn't give the grenade back.
+- **A flurry** puts all its attacks on the target the dialog names; the GC moves a card to another target.
+  Deadly Precision still adds its points to each flat sneak attack die.
+- **The bola's Trip** is a Trip contest whose acting side is the attack result, with the bigger character's +4 a Size
+  category. The book's "Athletics result" is read as the Trip check (Acrobatics, p363).
+- **"An opponent"** of a non-lethal attack is the target: a player's character pays from its own dice, anyone else from
+  the GC's.
+- **Shot's "Sharpshooting Basics"** is Sharpshooter Basics, the feat's ranged rules for that attack; an attacker who
+  has the feat gains nothing more.
+- **Low-explosive** is read as its hit not being a blast for Damage saves: 1 failure, however badly.
+- **Caltrops'** Speed penalty lasts the story's scene (the GC's End Scene). The square they cover is where the throw
+  lands; the set's count isn't changed.
+- **Backblast** (p317) has no rule beyond giving the position away, so it stays a note on the card.

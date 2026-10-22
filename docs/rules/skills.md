@@ -131,6 +131,12 @@ Failure effects.
     Gambling check (p166). Gambling's hot and cold streaks last the scene at the table. A Black Market threat,
     error or critical failure lasts the mission in the area searched (p165). See M36 in
     `docs/design/architecture.md`.
+- **Building (p128, p141, p154, p157):** Electronics and Mechanics Build, Fabrication, Programming and Super-Science
+  build an item as a Complex Task of 2 Challenges a Caliber at its Complexity. Each Challenge spends Table 2.8's time
+  and money. Super-Science starts at DC 20 and takes its Complexity from the gadget's highest Mechanism (p280).
+  Mathematics sets a code's Challenges up with no DC, and Decipher cracks it at the lowest result (p113, p155–156).
+  - In the system (M39): the checks offer to build from the catalog or start a code, and each Challenge pays from
+    cash on hand. See M39 in `docs/design/architecture.md`.
 
 ## Modifier stacking
 
