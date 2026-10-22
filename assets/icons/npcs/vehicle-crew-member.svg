@@ -1,0 +1,8 @@
+<!-- "Steering wheel" by Delapouite (https://delapouite.com), from game icons dot net (https://game-icons.net/1x1/delapouite/steering-wheel.html), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+     The Vehicle Crew Member's portrait and token in the NPCs compendium.
+     Only the ground under it is ours: a paper disc showing past an ink field as a hairline rim, so the mark keeps its
+     edge on Foundry's dark sidebar. The CREDITS.md beside it lists every icon. Drawn by scripts/icons.js.
+
+     An XML comment may not hold two hyphens in a row: an SVG loaded through an img tag is parsed
+     strictly, and one stray pair breaks the whole picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="200" height="200" role="img" aria-label="Vehicle Crew Member"><circle cx="800" cy="800" r="723.45" fill="#fcfcfa"/><circle cx="800" cy="800" r="712.60" fill="#231f1a"/><g transform="translate(800 800) scale(2.3) translate(-256 -256)"><path fill="#fcfcfa" d="M256 25C128.3 25 25 128.3 25 256s103.3 231 231 231 231-103.3 231-231S383.7 25 256 25zm0 30c110.9 0 201 90.1 201 201s-90.1 201-201 201S55 366.9 55 256 145.1 55 256 55zM80.52 203.9c-4.71 19.2-7.52 37-7.52 54 144.7 30.3 121.5 62.4 148 177.8 11.4 2.1 23 3.3 35 3.3s23.6-1.2 35-3.3c26.5-115.4 3.3-147.5 148-177.8-.6-18.9-3-38.4-7.5-54C346.7 182.7 301.1 172 256 172c-45.1 0-90.7 10.7-175.48 31.9zM256 183c40.2 0 73 32.8 73 73s-32.8 73-73 73-73-32.8-73-73 32.8-73 73-73zm0 18c-30.5 0-55 24.5-55 55s24.5 55 55 55 55-24.5 55-55-24.5-55-55-55z"/></g></svg>

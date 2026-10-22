@@ -1,0 +1,12 @@
+{
+	"_id": "dbf6d154693e10b8",
+	"_key": "!folders!dbf6d154693e10b8",
+	"name": "Animals",
+	"type": "Actor",
+	"folder": null,
+	"description": "",
+	"sorting": "a",
+	"sort": 300000,
+	"color": null,
+	"flags": {}
+}

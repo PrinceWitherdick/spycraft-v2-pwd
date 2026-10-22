@@ -1,0 +1,173 @@
+{
+	"_id": "b9b2781794e6e9e8",
+	"_key": "!actors!b9b2781794e6e9e8",
+	"name": "Wolf",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/wolf.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 2,
+			"attack": 5,
+			"defense": 4,
+			"resilience": 4,
+			"damageSave": 3,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 2
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "feral",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "fleet",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "improvedScent",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "bite"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "notice",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "survival",
+				"grade": 1,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [
+		{
+			"_id": "41afc82cdf58f9b0",
+			"name": "Wolf Pack Basics",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Your bonus for attacking a flanked opponent rises by a further +2 (+4 in total).</p>",
+				"source": "Spycraft 2.0 Rulebook p178",
+				"tree": "basicCombat",
+				"prerequisites": "Career Level 1",
+				"waived": false,
+				"rules": [
+					{
+						"id": "flank",
+						"kind": "effect",
+						"key": "flankBonus",
+						"value": 2
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!b9b2781794e6e9e8.41afc82cdf58f9b0",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.dde8413218c6bd91"
+			}
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Wolf",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/wolf.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 7700,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

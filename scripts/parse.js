@@ -13,7 +13,8 @@
  *   weapons      melee, hurled, firearm and heavy weapons (Tables 4.30–4.59)
  *   vehicles     vehicles (Tables 4.16–4.27)
  *   upgrades     armor, vehicle and weapon upgrades, vehicle weapons, detonators and ammunition (Tables 4.14, 4.28, 4.29, 4.60–4.62)
- *   npcs         the sample NPCs (p455–457), with their feats and origins from the packs above
+ *   npcs         the sample NPCs and animals (p455–458), the security drone (p285) and the vehicle crew
+ *                member (p291), with their feats and origins from the packs above
  *   strategies   the 137 Dramatic Conflict Strategy cards (p478–493), built from
  *                module/rules/conflict-strategies.js; it needs no extracted pages
  *
@@ -31,11 +32,13 @@
  *   npm run extract -- --pages 32-87 --table
  *   npm run extract -- --pages 213-323
  *   npm run extract -- --pages 213-323 --table
- *   npm run extract -- --pages 455-457
+ *   npm run extract -- --pages 455-458
+ *   npm run extract -- --pages 285-285
+ *   npm run extract -- --pages 291-291
  *
  * Options:
  *   --check        report what would change without writing packs/src
- *   --only <pack>  sync one pack; only "strategies" is supported
+ *   --only <pack>  sync one pack: "strategies", or "npcs" (which reads only its own pages and the item packs)
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -141,7 +144,8 @@ function unwritten(documents) {
 
 function main() {
 	const { values } = parseArgs({ options: { check: { type: "boolean", default: false }, only: { type: "string" } } });
-	if (values.only && values.only !== STRATEGY_PACK) throw new Error(`--only supports "${STRATEGY_PACK}" alone.`);
+	if (values.only && ![STRATEGY_PACK, "npcs"].includes(values.only)) throw new Error(`--only supports "${STRATEGY_PACK}" or "npcs".`);
+	if (values.only === "npcs") return void parseNpcs(values);
 	// The Strategies come from the rules table, not the pages, so they come first and need no .extract.
 	writePack(STRATEGY_PACK, strategyDocuments(LANG), values);
 	if (values.only) return;
@@ -195,8 +199,9 @@ function main() {
 }
 
 /**
- * The sample NPCs (p455–457), foldered by type. Their feats, Specialties and
- * Talents are copied from the item packs as they stand, so this runs last.
+ * The sample NPCs (p455–457) and animals (p458), and the NPCs that come with gear: the security drone (p285) and
+ * the vehicle crew member (p291), foldered by type. Their feats, Specialties and Talents are copied from the item
+ * packs as they stand, so this runs last.
  */
 function parseNpcs(values) {
 	const loose = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -205,15 +210,21 @@ function parseNpcs(values) {
 	const packs = { feat: itemsByName("feats"), specialty: itemsByName("specialties"), talent: itemsByName("talents") };
 	const folders = {
 		standard: folderDocument("npcs", "Standard NPCs", 100000, null, "Actor"),
-		special: folderDocument("npcs", "Special NPCs", 200000, null, "Actor")
+		special: folderDocument("npcs", "Special NPCs", 200000, null, "Actor"),
+		animal: folderDocument("npcs", "Animals", 300000, null, "Actor"),
+		gear: folderDocument("npcs", "Crews and Drones", 400000, null, "Actor")
 	};
 	const levels = classAbilityLevels([...readPack("classes").values()].filter((doc) => doc._key.startsWith("!items!")));
 	const problems = [];
-	const docs = splitStatBlocks(pages("pages", 455, 457)).map((block, index) => {
+	// The gear's NPCs are the only stat blocks on their pages.
+	const gearBlocks = splitStatBlocks([...pages("pages", 285, 285), ...pages("pages", 291, 291)]).map((block) => ({ ...block, gear: true }));
+	const folderOf = (block) => (block.gear ? folders.gear : /\(Special NPC/.test(block.text) ? folders.special
+		: /\(Animal/.test(block.text) ? folders.animal : folders.standard)._id;
+	const docs = [...splitStatBlocks(pages("pages", 455, 458)), ...gearBlocks].map((block, index) => {
 		const { document, missing, unknown } = npcDocument(block, {
 			lookup: (type, name) => packs[type].get(loose(name)) ?? null,
 			abilityLevel: (ability) => levels.get(abilityKey(ability)) ?? null,
-			folder: /\(Special NPC/.test(block.text) ? folders.special._id : folders.standard._id,
+			folder: folderOf(block),
 			sort: (index + 1) * 100
 		});
 		if (missing.length) problems.push(`${document.name}: not in the packs: ${missing.join("; ")}`);

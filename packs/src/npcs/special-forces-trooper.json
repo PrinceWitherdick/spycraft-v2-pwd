@@ -138,7 +138,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!282b179a0217b6cd.94b08b9e8526bf7c",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f"
+			}
 		},
 		{
 			"_id": "4084b6eb6edd03e8",
@@ -159,7 +162,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!282b179a0217b6cd.4084b6eb6edd03e8",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.54f981a736b627cc"
+			}
 		},
 		{
 			"_id": "4c69e4c92c5adfaa",
@@ -180,7 +186,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!282b179a0217b6cd.4c69e4c92c5adfaa",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.12fde9d1af77bcc2"
+			}
 		},
 		{
 			"_id": "e213040871e48d22",
@@ -201,7 +210,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!282b179a0217b6cd.e213040871e48d22",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.d4fe5ad447039e71"
+			}
 		},
 		{
 			"_id": "2850f5365f58dad3",
@@ -229,14 +241,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: 1 overland trip takes 3/4 normal time (rounded down)"
-					},
-					{
 						"type": "insight",
 						"key": "sneak",
 						"choice": "",
@@ -252,7 +256,22 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "trip",
+						"kind": "action",
+						"key": "trip",
+						"text": "Cut 1 overland trip to 3/4 of its time (rounded down)",
+						"label": "Shorter trip",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 500,
@@ -261,7 +280,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!282b179a0217b6cd.2850f5365f58dad3",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.2eb9c7898859be35"
+			}
 		}
 	],
 	"effects": [],

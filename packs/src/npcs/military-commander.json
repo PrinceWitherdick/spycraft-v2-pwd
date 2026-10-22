@@ -128,16 +128,20 @@
 						"value": 2,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "+1 attack bonus with Suppressive Fire actions (+1 more at Career Levels 5, 10, 15, 20)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "suppressiveFire",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"action": "suppressiveFire"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -146,7 +150,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!d5fc3c902965b530.d3f5b2e015f41d5d",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.e1318fe192d24024"
+			}
 		},
 		{
 			"_id": "228c667502829a20",
@@ -158,14 +165,6 @@
 				"source": "Spycraft 2.0 Rulebook p23",
 				"grants": [
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: 1 Request check (any type) costs no action die"
-					},
-					{
 						"type": "skillPoints",
 						"key": "",
 						"choice": "",
@@ -173,7 +172,21 @@
 						"levels": "each",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [],
+						"text": "A Request check of any type that costs no action dice",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 200,
@@ -182,7 +195,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!d5fc3c902965b530.228c667502829a20",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.603970c89f561d27"
+			}
 		}
 	],
 	"effects": [],

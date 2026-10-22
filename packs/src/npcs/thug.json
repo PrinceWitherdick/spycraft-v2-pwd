@@ -140,7 +140,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!c16a4f505c729f5c.8f7b42f8a9d53591",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.c217a2dd197cd6e2"
+			}
 		}
 	],
 	"effects": [],

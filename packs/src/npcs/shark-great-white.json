@@ -1,0 +1,144 @@
+{
+	"_id": "36ad05a9f2d20c89",
+	"_key": "!actors!36ad05a9f2d20c89",
+	"name": "Shark, Great White",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/shark-great-white.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 8,
+			"defense": 1,
+			"resilience": 7,
+			"damageSave": 6,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 2
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "aquatic",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "damageReduction",
+				"rank": 4,
+				"choice": ""
+			},
+			{
+				"key": "feral",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "fleet",
+				"rank": 3,
+				"choice": "when swimming"
+			},
+			{
+				"key": "hulking",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "improvedScent",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 5,
+				"choice": "bite"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "notice",
+				"grade": 2,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -10,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Shark, Great White",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/shark-great-white.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 7300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

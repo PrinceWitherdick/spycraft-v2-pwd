@@ -1,0 +1,215 @@
+{
+	"_id": "958022224247e4cb",
+	"_key": "!actors!958022224247e4cb",
+	"name": "Alligator/Crocodile",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/alligator-crocodile.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 2,
+			"attack": 5,
+			"defense": 1,
+			"resilience": 6,
+			"damageSave": 4,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 2
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "achillesHeel",
+				"rank": 1,
+				"choice": "cold"
+			},
+			{
+				"key": "aquatic",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "camouflaged",
+				"rank": 1,
+				"choice": "swamp"
+			},
+			{
+				"key": "damageReduction",
+				"rank": 3,
+				"choice": ""
+			},
+			{
+				"key": "diving",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "feral",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "bite"
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 3,
+				"choice": "tail"
+			},
+			{
+				"key": "sluggish",
+				"rank": 1,
+				"choice": "on foot"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "notice",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 2,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -2,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [
+		{
+			"_id": "06fd4389349a55ea",
+			"name": "Swamp Training",
+			"type": "feat",
+			"img": "icons/svg/mountain.svg",
+			"system": {
+				"description": "<p>While you're in swamp terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to hearing-based Notice checks. Ambushes you plan in swamp terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in swamp terrain is worked out as though your Speed were 10 ft. higher, and you gain a +2 insight bonus with saves to resist poisons.</p>",
+				"source": "Spycraft 2.0 Rulebook p209",
+				"tree": "terrain",
+				"prerequisites": "Survival 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "survival",
+							"terrain": "swamp"
+						},
+						"text": "You're in swamp terrain"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In swamp terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to hearing-based Notice; overland speed there counts your Speed 10 ft. higher."
+					},
+					{
+						"id": "poison",
+						"kind": "modifier",
+						"roll": "save",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"against": "poison"
+						},
+						"text": "Resisting a poison"
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!958022224247e4cb.06fd4389349a55ea",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.e52e9a075a004126"
+			}
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Alligator/Crocodile",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/alligator-crocodile.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 5200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

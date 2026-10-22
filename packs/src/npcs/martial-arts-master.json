@@ -112,7 +112,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.bfae228f6bd014f1",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9da1c6040c419b28"
+			}
 		},
 		{
 			"_id": "6006751ce5e2fd9a",
@@ -133,7 +136,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.6006751ce5e2fd9a",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.f838045dbbed4b1d"
+			}
 		},
 		{
 			"_id": "350bd5d3ff8723ad",
@@ -154,7 +160,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.350bd5d3ff8723ad",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.46590f8fb2f991c6"
+			}
 		},
 		{
 			"_id": "0d97117471cf2dad",
@@ -175,7 +184,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.0d97117471cf2dad",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9fbe2cf00d52f55f"
+			}
 		},
 		{
 			"_id": "70066bbef4969e25",
@@ -196,7 +208,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.70066bbef4969e25",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.60dd48a590586a74"
+			}
 		},
 		{
 			"_id": "53892033e5970c60",
@@ -222,16 +237,20 @@
 						"value": 2,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "pummel",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"action": "pummel"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 600,
@@ -240,7 +259,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.53892033e5970c60",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.009532a1d3e17db7"
+			}
 		},
 		{
 			"_id": "ebce73bf622ca7b9",
@@ -292,7 +314,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!fe444dc18370bee0.ebce73bf622ca7b9",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.dad4504ccc94525e"
+			}
 		}
 	],
 	"effects": [],

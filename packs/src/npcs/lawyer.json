@@ -140,14 +140,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: 1 Resources Request check costs no action die"
-					},
-					{
 						"type": "maxRank",
 						"key": "any",
 						"choice": "",
@@ -195,7 +187,23 @@
 						"levels": "20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [
+							"R"
+						],
+						"text": "A Resources Request check that costs no action dice",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -204,7 +212,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!e4fe3f3c33b14341.fb09fe6a4aae5d4c",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.9e3a08b40dd63245"
+			}
 		},
 		{
 			"_id": "993be25b74475bab",
@@ -232,14 +243,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: verbal Cheap Shot vs. Charisma with no –4 penalty or increased error range"
-					},
-					{
 						"type": "classSkill",
 						"key": "intimidate",
 						"choice": "",
@@ -263,7 +266,26 @@
 						"levels": "5/10/15/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "cheapShot",
+						"kind": "effect",
+						"key": "freeTricks",
+						"value": [
+							"cheapShot"
+						],
+						"when": {
+							"trick": "cheapShot"
+						},
+						"text": "Verbal Cheap Shot at Charisma: no −4 and no wider error range",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 200,
@@ -272,7 +294,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!e4fe3f3c33b14341.993be25b74475bab",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.1fe9a541f0bf76bc"
+			}
 		}
 	],
 	"effects": [],

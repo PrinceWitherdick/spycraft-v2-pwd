@@ -1,0 +1,124 @@
+{
+	"_id": "4ae361c1415376da",
+	"_key": "!actors!4ae361c1415376da",
+	"name": "Horse, Arabian",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/horse-arabian.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 2,
+			"attack": 2,
+			"defense": 2,
+			"resilience": 4,
+			"damageSave": 2,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 12
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "fleet",
+				"rank": 2,
+				"choice": ""
+			},
+			{
+				"key": "hulking",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 2,
+				"choice": "claw"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "notice",
+				"grade": 2,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -3,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Horse, Arabian",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/horse-arabian.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 6100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -1,0 +1,204 @@
+{
+	"_id": "486a1dcb2eb313d8",
+	"_key": "!actors!486a1dcb2eb313d8",
+	"name": "Tiger",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/tiger.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 7,
+			"defense": 5,
+			"resilience": 6,
+			"damageSave": 5,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 2
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "camouflaged",
+				"rank": 1,
+				"choice": "forest"
+			},
+			{
+				"key": "feral",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "fleet",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "hulking",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "improvedScent",
+				"rank": 1,
+				"choice": ""
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 5,
+				"choice": "bite"
+			},
+			{
+				"key": "naturalAttack",
+				"rank": 4,
+				"choice": "claw"
+			}
+		],
+		"skilled": [
+			{
+				"skill": "acrobatics",
+				"grade": 3,
+				"focus": ""
+			},
+			{
+				"skill": "athletics",
+				"grade": 5,
+				"focus": ""
+			},
+			{
+				"skill": "notice",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 4,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": 0,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [
+		{
+			"_id": "513e8165aaa00548",
+			"name": "Forest Training",
+			"type": "feat",
+			"img": "icons/svg/mountain.svg",
+			"system": {
+				"description": "<p>While you're in forest terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. When you set traps there, your Survival skill grants a synergy bonus to the Security/Installation checks. Ambushes you plan in forest terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in forest terrain is worked out as though your Speed were 10 ft. higher, and while you're in a forest, clubs and spears count as Common Items for you.</p>",
+				"source": "Spycraft 2.0 Rulebook p209",
+				"tree": "terrain",
+				"prerequisites": "Survival 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "survival",
+							"terrain": "forest"
+						},
+						"text": "You're in forest terrain"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In forest terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to Security/Installation for traps there; overland speed counts your Speed 10 ft. higher; clubs and spears are Common Items there."
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!486a1dcb2eb313d8.513e8165aaa00548",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.3972786a5715eab9"
+			}
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Tiger",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/tiger.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 7500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

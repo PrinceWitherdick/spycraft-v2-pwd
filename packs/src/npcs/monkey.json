@@ -1,0 +1,236 @@
+{
+	"_id": "26c0df4e4abd103a",
+	"_key": "!actors!26c0df4e4abd103a",
+	"name": "Monkey",
+	"type": "npc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/npcs/monkey.svg",
+	"system": {
+		"category": "animal",
+		"group": true,
+		"threatLevel": 0,
+		"tier": 3,
+		"commander": false,
+		"grades": {
+			"initiative": 3,
+			"attack": 1,
+			"defense": 3,
+			"resilience": 3,
+			"damageSave": 1,
+			"vitality": 1,
+			"competence": 1,
+			"wealth": 0
+		},
+		"attributes": {
+			"str": {
+				"base": 10
+			},
+			"dex": {
+				"base": 10
+			},
+			"con": {
+				"base": 10
+			},
+			"int": {
+				"base": 14
+			},
+			"wis": {
+				"base": 10
+			},
+			"cha": {
+				"base": 10
+			}
+		},
+		"qualities": [
+			{
+				"key": "naturalAttack",
+				"rank": 1,
+				"choice": "bite"
+			},
+			{
+				"key": "undersized",
+				"rank": 2,
+				"choice": ""
+			}
+		],
+		"skilled": [
+			{
+				"skill": "acrobatics",
+				"grade": 5,
+				"focus": ""
+			},
+			{
+				"skill": "athletics",
+				"grade": 7,
+				"focus": ""
+			},
+			{
+				"skill": "notice",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "sleightOfHand",
+				"grade": 1,
+				"focus": ""
+			},
+			{
+				"skill": "sneak",
+				"grade": 6,
+				"focus": ""
+			}
+		],
+		"equipment": {
+			"weapon": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"gear": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"vehicle": {
+				"c1": 0,
+				"c2": 0,
+				"c3": 0,
+				"c4": 0,
+				"c5": 0
+			},
+			"ammo": 0
+		},
+		"xpAdjustment": -5,
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"sceneDamage": 0,
+		"toughUsed": 0,
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"notes": "",
+		"source": "Spycraft 2.0 Rulebook p458"
+	},
+	"items": [
+		{
+			"_id": "b4d71bc3c020b269",
+			"name": "Spider Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Opponents gain no bonus to attack you while you're climbing. You ignore penalties from the Hands-On and Vision tags and the penalty for climbing without a kit. If combat starts while you're climbing, add your Covert feat count as a bonus to your Initiative check.</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Athletics 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Climbing, opponents get no bonus to attack you, and you ignore the Hands-On and Vision tags and the no-kit penalty. If combat starts while you climb, add your Covert feats to Initiative."
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!26c0df4e4abd103a.b4d71bc3c020b269",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.e159b2277eb6e1fe"
+			}
+		},
+		{
+			"_id": "0e425f8e892f1336",
+			"name": "Spider Mastery",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>You climb upward at up to half your full Speed and downward at your full Speed. You can try to catch yourself during a fall along any surface with a DC no higher than 40. Each die of falling damage you take deals 1 less point (minimum 1).</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Athletics 6, Spider Basics",
+				"waived": false,
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "You climb up at half Speed and down at full Speed, may catch yourself falling along a surface of DC 40 or less, and each die of falling damage deals 1 less (at least 1)."
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 200,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!26c0df4e4abd103a.0e425f8e892f1336",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.5887c4d2b3b7e6f7"
+			}
+		},
+		{
+			"_id": "c75d37db8f4c5563",
+			"name": "Spider Supremacy",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Your climbing speed is your full Speed going up and twice your full Speed going down. Taking damage while climbing doesn't call for an extra Athletics/Climb check. Carrying a climbing kit lowers your Climb check DC by 5 and your error range by 1. If combat starts while you're climbing, opponents' skill checks to determine the surprise round take a morale penalty equal to your Covert feat count.</p>",
+				"source": "Spycraft 2.0 Rulebook p198",
+				"tree": "covert",
+				"prerequisites": "Athletics 12, Spider Mastery",
+				"waived": false,
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "You climb up at full Speed and down at twice it; damage doesn't force another Climb check; a climbing kit gives DC −5 and error −1. If combat starts while you climb, opponents' surprise checks take your Covert feats as a morale penalty."
+					}
+				],
+				"rulesVersion": 2
+			},
+			"effects": [],
+			"sort": 300,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!26c0df4e4abd103a.c75d37db8f4c5563",
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.bedda134cd080e42"
+			}
+		}
+	],
+	"effects": [],
+	"prototypeToken": {
+		"name": "Monkey",
+		"displayName": 30,
+		"actorLink": false,
+		"width": 1,
+		"height": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/npcs/monkey.svg"
+		}
+	},
+	"folder": "dbf6d154693e10b8",
+	"sort": 6600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

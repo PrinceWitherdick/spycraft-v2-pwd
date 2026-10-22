@@ -112,7 +112,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.8181b4b42fcff757",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.4a81f1513182e3f7"
+			}
 		},
 		{
 			"_id": "54c6e4fcb63b353e",
@@ -133,7 +136,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.54c6e4fcb63b353e",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b"
+			}
 		},
 		{
 			"_id": "dd96a48ecabad043",
@@ -154,7 +160,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.dd96a48ecabad043",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9f63f909367dd1b2"
+			}
 		},
 		{
 			"_id": "3f38250376fd0b93",
@@ -175,7 +184,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.3f38250376fd0b93",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.7da04a25bd59e67d"
+			}
 		},
 		{
 			"_id": "010efdc0ea8249a4",
@@ -219,7 +231,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.010efdc0ea8249a4",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.f2e247bd351d2aa7"
+			}
 		},
 		{
 			"_id": "33588e098be945fa",
@@ -287,7 +302,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!35523937734289c8.33588e098be945fa",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.dd1ce8d43e973c4d"
+			}
 		}
 	],
 	"effects": [],

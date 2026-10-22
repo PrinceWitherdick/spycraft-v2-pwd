@@ -26,6 +26,7 @@ import { CONFLICT_KEYS } from "../module/rules/conflicts.js";
 import { sourcePage } from "../module/rules/book-text.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
+import { VEHICLE_UPGRADE_EFFECTS } from "../module/rules/vehicle-upgrades.js";
 import { SYSTEM_PATH } from "../module/system-id.js";
 import { TEST_MACROS, TEST_MACRO_IMG } from "../module/test-macros.js";
 import { ROOT, readPack, systemFile } from "../scripts/files.js";
@@ -294,6 +295,45 @@ describe("origins (p19–28)", () => {
 		expect(contacts("Wanderer")).toBe(1);
 	});
 
+	it("write their in-play benefits as rules that pass the checks (M40)", () => {
+		const problems = [];
+		for (const doc of [...items("talents"), ...items("specialties")]) {
+			for (const rule of doc.system.rules ?? []) problems.push(...ruleProblems(rule).map((problem) => `${doc.name}: ${problem}`));
+			if (doc.system.rules?.length) expect(doc.system.rulesVersion, doc.name).toBeGreaterThan(0);
+		}
+		expect(problems).toEqual([]);
+	});
+
+	it("leave as notes only what's the GC's to settle (M40)", () => {
+		const notes = [...items("talents"), ...items("specialties")].flatMap((doc) => doc.system.grants
+			.filter((grant) => grant.type === "note").map((grant) => `${doc.name}: ${grant.text.split(" ").slice(0, 3).join(" ")}`));
+		// A religion the GC approves, Financier's cashing in (M41), and Test Subject's NPC qualities and approval (p27).
+		expect(notes.sort()).toEqual([
+			"Clergyman: Choose 1 organized", "Financier: +20% Spending Cash", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required",
+			"Test Subject: The +2 to"
+		]);
+	});
+
+	it("hand out free picks that are in the packs, at the Caliber named (p20)", () => {
+		for (const doc of [...items("talents"), ...items("specialties")]) {
+			for (const rule of (doc.system.rules ?? []).filter((entry) => entry.freePick?.name)) {
+				const { pack, name, caliber } = rule.freePick;
+				expect(items(pack).some((entry) => entry.name === name && entry.system.caliber === caliber), `${doc.name}: ${name}`).toBe(true);
+			}
+		}
+	});
+
+	it("keep the sample NPCs' copies of an origin up to date with it", () => {
+		const origins = new Map([...items("talents"), ...items("specialties")].map((doc) => [`${doc.type}:${doc.name}`, doc]));
+		for (const npc of documents.npcs) {
+			for (const item of (npc.items ?? []).filter((entry) => origins.has(`${entry.type}:${entry.name}`))) {
+				const source = origins.get(`${item.type}:${item.name}`);
+				expect(item.system.rulesVersion ?? 0, `${npc.name}: ${item.name}`).toBe(source.system.rulesVersion ?? 0);
+				expect(item.system.rules ?? [], `${npc.name}: ${item.name}`).toEqual(source.system.rules ?? []);
+			}
+		}
+	});
+
 	it("give every Specialty a bonus feat (p23)", () => {
 		for (const doc of items("specialties")) {
 			const feats = doc.system.grants.filter((grant) => grant.type === "feat");
@@ -304,7 +344,7 @@ describe("origins (p19–28)", () => {
 	});
 });
 
-describe("sample NPCs (p455–457)", () => {
+describe("sample NPCs and animals (p455–458), and the gear's NPCs (p285, p291)", () => {
 	const actors = documents.npcs.filter((doc) => doc._key.startsWith("!actors!"));
 	/** What the NPC model hands deriveNpc for a pack source. */
 	const input = (doc) => ({
@@ -319,9 +359,12 @@ describe("sample NPCs (p455–457)", () => {
 		talent: doc.items.some((item) => item.type === "talent")
 	});
 
-	it("hold all 51, citing their page", () => {
-		expect(actors).toHaveLength(51);
-		for (const doc of actors) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p45[5-7]$/);
+	it("hold all 51 NPCs, 26 animals, the security drone and the vehicle crew member, citing their page", () => {
+		expect(actors).toHaveLength(79);
+		expect(actors.filter((doc) => doc.system.category === "animal")).toHaveLength(26);
+		for (const doc of actors) expect(doc.system.source, doc.name).toMatch(/^Spycraft 2\.0 Rulebook p(45[5-8]|285|291)$/);
+		expect(actors.find((doc) => doc.name === "Security Drone")?.system.source).toBe("Spycraft 2.0 Rulebook p285");
+		expect(actors.find((doc) => doc.name === "Vehicle Crew Member")?.system.source).toBe("Spycraft 2.0 Rulebook p291");
 	});
 
 	it("each show a picture of their own as portrait and token", () => {
@@ -345,7 +388,19 @@ describe("sample NPCs (p455–457)", () => {
 		// Seven; a special NPC may have 5.
 		Observer: ["tooManySkills"],
 		// Commander without being a minion (p449).
-		"Special Forces Trooper": ["restriction.minion"]
+		"Special Forces Trooper": ["restriction.minion"],
+		// Animals with Int above 6 (p447): the samples print them so (p458).
+		"Dog, Lap": ["animalInt"],
+		"Dog, Work": ["animalInt"],
+		Gorilla: ["animalInt"],
+		"Horse, Arabian": ["animalInt"],
+		// Four skilled skills; an animal may have 3 (p452).
+		"Bear, Polar": ["tooManySkills"],
+		Tiger: ["tooManySkills"],
+		// Five skills, one an animal can't have (Sleight of Hand), and Int 14.
+		Monkey: ["animalInt", "animalSkill", "tooManySkills"],
+		// Fleet +50 ft.; Speed tops out at 60 ft. (p449).
+		"Horse, Race": ["overMax"]
 	};
 
 	it("take only qualities the catalog has, and build without warnings", () => {
@@ -478,7 +533,8 @@ function ruleDataProblems(name, data) {
 			if (ids.has(rule.id)) problems.push(`${name}: duplicate rule id ${rule.id}`);
 			ids.add(rule.id);
 		}
-		for (const skill of [rule.when?.skill ?? []].flat()) if (!(skill in SKILLS)) problems.push(`${name}: unknown skill ${skill}`);
+		// "@pick" is a choice made later: a feat's pick, or a gadget Mechanism's when it's requested (p283).
+		for (const skill of [rule.when?.skill ?? []].flat()) if (skill !== "@pick" && !(skill in SKILLS)) problems.push(`${name}: unknown skill ${skill}`);
 	}
 	return problems;
 }
@@ -541,7 +597,9 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 				for (const entry of [rule.when?.check ?? []].flat()) {
 					if (String(entry).includes(".") && !checkKeys.has(entry)) problems.push(`${doc.name}: unknown check ${entry}`);
 				}
-				if (rule.key === "gainQualities") problems.push(...unlistedQualities(rule.value.join(", "), WEAPON_QUALITIES).map((code) => `${doc.name}: ${code}`));
+				// A vehicle upgrade gains vehicle qualities (p298–299); "@choice" stands for what was chosen as it went in.
+				const catalog = doc.system.target === "vehicle" ? VEHICLE_QUALITIES : WEAPON_QUALITIES;
+				if (rule.key === "gainQualities") problems.push(...unlistedQualities(rule.value.join(", ").replaceAll("@choice", "any one"), catalog).map((code) => `${doc.name}: ${code}`));
 			}
 			if (!(doc.system.rulesVersion > 0)) problems.push(`${doc.name}: rulesVersion`);
 		}
@@ -550,8 +608,12 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 
 	it("bind rules to a weapon only on weapons and weapon upgrades", () => {
 		const weaponish = (doc) => doc.type === "weapon" || (doc.type === "upgrade" && doc.system.target === "weapon");
+		// Vehicle upgrades, and Mechanisms a vehicle houses (a hidden turret), change their vehicle (p283, p298–299).
+		const vehicleish = (doc) => (doc.type === "upgrade" && doc.system.target === "vehicle") || doc.type === "mechanism";
+		const vehicleRule = (rule) => VEHICLE_UPGRADE_EFFECTS.includes(rule.key) || rule.key === "gainQualities";
 		const misplaced = withRules.filter((doc) => !weaponish(doc))
-			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined || itemScoped.has(rule.key))).map((doc) => doc.name);
+			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined || (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)))))
+			.map((doc) => doc.name);
 		expect(misplaced).toEqual([]);
 	});
 

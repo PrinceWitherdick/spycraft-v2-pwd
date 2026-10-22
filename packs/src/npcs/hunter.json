@@ -112,7 +112,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!7b02c55664a0a084.dd79c76b957080bc",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9ea32646853ecbd9"
+			}
 		},
 		{
 			"_id": "781f3787942bdebd",
@@ -133,7 +136,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!7b02c55664a0a084.781f3787942bdebd",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.06b9b72eee17ef3d"
+			}
 		},
 		{
 			"_id": "9d90f05fc344f221",
@@ -167,16 +173,18 @@
 						"value": 1,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Constitution counts as +1 for subdual damage thresholds (+1 more at Career Levels 6, 12, 18)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "subdualThreshold",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "subdualThreshold",
+						"value": "1 + floor(@careerLevel / 6)"
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 300,
@@ -185,7 +193,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!7b02c55664a0a084.9d90f05fc344f221",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.ab21d3b96465681d"
+			}
 		},
 		{
 			"_id": "c5d133cd07946329",
@@ -213,14 +224,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Retry a skill check free of its Retry penalties, times per session equal to your starting action dice"
-					},
-					{
 						"type": "classSkill",
 						"key": "resolve",
 						"choice": "",
@@ -244,7 +247,24 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "retry",
+						"kind": "effect",
+						"key": "freeRetry",
+						"value": true,
+						"when": {
+							"retry": true
+						},
+						"text": "Retry free of the check's Retry penalties",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 400,
@@ -253,7 +273,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!7b02c55664a0a084.c5d133cd07946329",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.a755503c192d4be5"
+			}
 		}
 	],
 	"effects": [],

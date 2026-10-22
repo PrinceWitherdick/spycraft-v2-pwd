@@ -107,7 +107,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!45987c0dff39e652.a0d79de9e65ab6cc",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f"
+			}
 		},
 		{
 			"_id": "1cd5bae184a5949b",
@@ -141,16 +144,20 @@
 						"value": 1,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "+1 attack bonus with Autofire actions (+1 more at Career Levels 5, 10, 15, 20)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "autofire",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"action": "autofire"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 200,
@@ -159,7 +166,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!45987c0dff39e652.1cd5bae184a5949b",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.2ca62c9afdc82992"
+			}
 		}
 	],
 	"effects": [],

@@ -118,24 +118,38 @@
 						"value": 1,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Each mission: 1 free Caliber I or II melee weapon"
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "+1 Defense while Fighting Defensively (+1 more at Career Levels 5, 10, 15, 20)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "pick",
+						"kind": "action",
+						"key": "freePick",
+						"text": "Take a Caliber I or II melee weapon for the mission, at no cost",
+						"label": "Free melee weapon",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"freePick": {
+							"pack": "weapons",
+							"kind": "melee",
+							"maxCaliber": 2
+						}
+					},
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"status": "fightDefensively"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -144,7 +158,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!91bef84a0b908533.26fd0d7d1d89fe1a",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.f990db2638fc1d3c"
+			}
 		}
 	],
 	"effects": [],

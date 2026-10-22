@@ -127,14 +127,6 @@
 						"text": "Techie"
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: 1 Electronics Request check costs no action die"
-					},
-					{
 						"type": "interests",
 						"key": "",
 						"choice": "",
@@ -158,7 +150,23 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [
+							"E"
+						],
+						"text": "An Electronics Request check that costs no action dice",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -167,7 +175,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!29fe786bc31aed5b.119b8cbbf3cff52c",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.6b61ec62b57f7093"
+			}
 		},
 		{
 			"_id": "87bef51db0eba50d",
@@ -195,14 +206,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
-					},
-					{
 						"type": "classSkill",
 						"key": "tactics",
 						"choice": "",
@@ -226,7 +229,23 @@
 						"levels": "5/10/15/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "charm",
+						"kind": "action",
+						"key": "charm",
+						"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+						"label": "Improve disposition",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"shift": 1
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 200,
@@ -235,7 +254,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!29fe786bc31aed5b.87bef51db0eba50d",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.78e336bcd44b7730"
+			}
 		}
 	],
 	"effects": [],

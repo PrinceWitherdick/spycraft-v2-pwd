@@ -128,7 +128,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!813ca8d11b3d1fbb.f1f73ed057b3084c",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9da1c6040c419b28"
+			}
 		},
 		{
 			"_id": "736627b382a5b85d",
@@ -149,7 +152,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!813ca8d11b3d1fbb.736627b382a5b85d",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.46590f8fb2f991c6"
+			}
 		}
 	],
 	"effects": [],

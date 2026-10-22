@@ -118,7 +118,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.c69ccb9000a8f0e7",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.088d9daa5a03cbc8"
+			}
 		},
 		{
 			"_id": "0daf0396b51d7679",
@@ -139,7 +142,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.0daf0396b51d7679",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.aeb7d1d55aa19bc3"
+			}
 		},
 		{
 			"_id": "3c82787ad8e63ee6",
@@ -160,7 +166,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.3c82787ad8e63ee6",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.db9305d7439d4894"
+			}
 		},
 		{
 			"_id": "6293e369a97bec0a",
@@ -181,7 +190,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.6293e369a97bec0a",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.93bd2dde428a1893"
+			}
 		},
 		{
 			"_id": "3d5ada930f634382",
@@ -207,16 +219,20 @@
 						"value": 2,
 						"levels": "",
 						"text": ""
-					},
-					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "pummel",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"action": "pummel"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 500,
@@ -225,7 +241,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.3d5ada930f634382",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.009532a1d3e17db7"
+			}
 		},
 		{
 			"_id": "7f196f1ff9394b46",
@@ -277,7 +296,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!3d445aac9c0e2282.7f196f1ff9394b46",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.e8d50b3968e34917"
+			}
 		}
 	],
 	"effects": [],

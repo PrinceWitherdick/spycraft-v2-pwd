@@ -170,7 +170,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!b36bbe3b17469668.d147e5bba607bdbb",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.705db50f8c1f3ad0"
+			}
 		}
 	],
 	"effects": [],

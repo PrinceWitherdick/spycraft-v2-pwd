@@ -149,7 +149,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!028558996380ef39.1177ec37cca677a1",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.0a5a3b3b8aff7885"
+			}
 		},
 		{
 			"_id": "d7d6b6d49fbfe4e8",
@@ -169,14 +172,6 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
-						"choice": "",
-						"value": 0,
-						"levels": "",
-						"text": "Once per mission: free Caliber II legal immunity Tradecraft pick (no action die, no Request check)"
-					},
-					{
 						"type": "wealth",
 						"key": "",
 						"choice": "",
@@ -184,7 +179,27 @@
 						"levels": "5/10/15/20",
 						"text": ""
 					}
-				]
+				],
+				"rules": [
+					{
+						"id": "pick",
+						"kind": "action",
+						"key": "freePick",
+						"text": "Take a Caliber II legal immunity Tradecraft pick: no action die, Request check or pick spent",
+						"label": "Free legal immunity",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"freePick": {
+							"pack": "gear",
+							"name": "Legal help, immunity",
+							"caliber": 2
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 200,
@@ -193,7 +208,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!028558996380ef39.d7d6b6d49fbfe4e8",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.6b29da906194e34b"
+			}
 		}
 	],
 	"effects": [],

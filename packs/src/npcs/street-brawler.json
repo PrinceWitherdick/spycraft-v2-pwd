@@ -107,7 +107,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.4d4221eec2394531",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.f69495ccc9430479"
+			}
 		},
 		{
 			"_id": "7a0f0564baefb004",
@@ -128,7 +131,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.7a0f0564baefb004",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9effc77c0020774d"
+			}
 		},
 		{
 			"_id": "f5f2de38851cc8eb",
@@ -149,7 +155,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.f5f2de38851cc8eb",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.cf4581b76af8a392"
+			}
 		},
 		{
 			"_id": "ae03cf9ad7c945b7",
@@ -170,7 +179,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.ae03cf9ad7c945b7",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.b101d29de33e3bd5"
+			}
 		},
 		{
 			"_id": "6c6ec96f473c0b5f",
@@ -191,7 +203,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.6c6ec96f473c0b5f",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.991b5b346c0b57e9"
+			}
 		},
 		{
 			"_id": "47c8e10b7abe177e",
@@ -243,14 +258,48 @@
 						"text": ""
 					},
 					{
-						"type": "note",
-						"key": "",
+						"type": "classSkill",
+						"key": "any",
 						"choice": "",
 						"value": 0,
-						"levels": "",
-						"text": "Choose 1 more permanent class skill at Career Levels 4, 8, 12, 16, 20"
+						"levels": "4",
+						"text": ""
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "8",
+						"text": ""
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "12",
+						"text": ""
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "16",
+						"text": ""
+					},
+					{
+						"type": "classSkill",
+						"key": "any",
+						"choice": "",
+						"value": 0,
+						"levels": "20",
+						"text": ""
 					}
-				]
+				],
+				"rules": [],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 600,
@@ -259,7 +308,10 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!06ca46812d49a5ea.47c8e10b7abe177e",
-			"folder": null
+			"folder": null,
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.99e05858da5a6215"
+			}
 		}
 	],
 	"effects": [],

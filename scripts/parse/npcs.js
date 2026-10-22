@@ -7,10 +7,21 @@
  */
 import { EQUIPMENT_KINDS, NPC_GRADES, XP_ADJUSTMENT_LIMIT, defaultAttributes, npcXp } from "../../module/rules/npc.js";
 import { parseStatBlock } from "../../module/rules/stat-block.js";
+import { packId } from "../../module/system-id.js";
 import { documentId, iconPath, sourceFor } from "./documents.js";
 
-/** A stat block's first line: "Name (Standard NPC — 43 XP):". */
-const HEADING = /^[^():;]+ \((?:Standard|Special) NPC\s*[—–-]+\s*\d+ XP\)/;
+/** A stat block's first line: "Name (Standard NPC — 43 XP):", "Name (Animal — 47 XP):", or with no reward (p285). */
+const HEADING = /^[^():;]+ \((?:Standard NPC|Special NPC|Animal)(?:\s*[—–-]+\s*\d+ XP)?\)/;
+
+/**
+ * Slips in the printed stat blocks, mended before they're read: the monkey's skills lack their label, and two cats
+ * name a feat "or" another, which is read as the first, to match the terrain camouflaged takes (p458).
+ */
+const BLOCK_FIXES = Object.freeze([
+	["Damage Save: I; Acrobatics V, Athletics VII", "Damage Save: I; Skills: Acrobatics V, Athletics VII"],
+	["feat (Jungle or Forest Training)", "feat (Forest Training)"],
+	["feat (Forest Training or Jungle Training)", "feat (Forest Training)"]
+]);
 
 /**
  * Cut a block at the full stop that ends its Qualities field, dropping the
@@ -44,8 +55,12 @@ export function splitStatBlocks(pages) {
 			else if (blocks.length) blocks.at(-1).lines.push(line.trim());
 		}
 	}
-	return blocks.map(({ page, lines }) => ({ page, text: endOfBlock(lines.filter(Boolean).join(" ").replace(/\s+/g, " ")) }));
+	const mend = (text) => BLOCK_FIXES.reduce((value, [from, to]) => value.replace(from, to), text);
+	return blocks.map(({ page, lines }) => ({ page, text: mend(endOfBlock(lines.filter(Boolean).join(" ").replace(/\s+/g, " "))) }));
 }
+
+/** The item pack each copied type comes from, for the link back that keeps a copy in step (module/actions/feat-rules.js syncRules). */
+const SOURCE_PACKS = Object.freeze({ feat: "feats", specialty: "specialties", talent: "talents" });
 
 /** Store keys for items per Caliber (module/data-models/npc.js). */
 const CALIBER_KEYS = ["c1", "c2", "c3", "c4", "c5"];
@@ -92,7 +107,10 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 		}
 		const itemId = documentId("npcs", `${parsed.name}/${source.name}`);
 		const { _key: _ignored, folder: _folder, ...rest } = structuredClone(source);
-		items.push({ ...rest, _id: itemId, _key: `!actors.items!${_id}.${itemId}`, folder: null, sort: (items.length + 1) * 100 });
+		items.push({
+			...rest, _id: itemId, _key: `!actors.items!${_id}.${itemId}`, folder: null, sort: (items.length + 1) * 100,
+			_stats: { ...rest._stats, compendiumSource: `Compendium.${packId(SOURCE_PACKS[type])}.Item.${source._id}` }
+		});
 	}
 
 	// The book's printed reward, within the GC's ±10 (p457), where the formula comes out differently.
