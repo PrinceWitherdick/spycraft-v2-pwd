@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "+4",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "save",
+				"kind": "note",
+				"text": "Damage save boost: +4 to the gadget's Damage save."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

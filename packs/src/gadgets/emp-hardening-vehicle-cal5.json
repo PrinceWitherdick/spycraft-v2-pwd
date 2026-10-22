@@ -30,10 +30,10 @@
 			{
 				"id": "hardening",
 				"kind": "note",
-				"text": "EMP hardening: 1 vehicle is immune to electro-magnetic pulse effects."
+				"text": "EMP hardening: 1 vehicle, chosen on the Mechanism, is untouched by electro-magnetic pulses."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

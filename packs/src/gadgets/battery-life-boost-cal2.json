@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "×3",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "battery",
+				"kind": "note",
+				"text": "Battery life boost: the miniature gear pick in this Housing has ×3 its battery life or fuel range."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

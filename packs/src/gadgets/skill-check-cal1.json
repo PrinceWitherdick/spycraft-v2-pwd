@@ -30,10 +30,10 @@
 			{
 				"id": "check",
 				"kind": "note",
-				"text": "Skill check: makes the 1 check chosen when requested with a +4 bonus and no result cap, ignoring the Gear and Gear Only tags. 3 uses."
+				"text": "Skill check (on the gadget's sheet): makes the 1 check chosen when requested with a +4 bonus and no result cap, ignoring the Gear and Gear Only tags. 3 uses."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

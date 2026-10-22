@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "tuned",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"DEP"
+				]
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

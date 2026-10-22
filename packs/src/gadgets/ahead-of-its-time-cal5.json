@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "ahead",
+				"kind": "note",
+				"text": "Ahead of its time: the miniature gear pick in this Housing may be one introduced up to 5 decades after the game's year."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

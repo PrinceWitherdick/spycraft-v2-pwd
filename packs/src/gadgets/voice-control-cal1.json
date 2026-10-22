@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "voice",
+				"kind": "note",
+				"text": "Voice control: switches and works the Housing and its Mechanisms by spoken commands, within 20 ft."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

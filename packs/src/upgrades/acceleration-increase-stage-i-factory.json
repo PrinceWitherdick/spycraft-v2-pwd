@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "acceleration",
+				"kind": "effect",
+				"key": "vehicleAcceleration",
+				"value": 1
+			},
+			{
+				"id": "factory",
+				"kind": "note",
+				"text": "Factory upgrade: it comes only on a vehicle requested from the character's Faction or Freelance network."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f4445195c345f8e6",

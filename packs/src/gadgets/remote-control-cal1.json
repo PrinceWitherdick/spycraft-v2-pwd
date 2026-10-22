@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "remote",
+				"kind": "note",
+				"text": "Remote control: switches and works the Housing and its Mechanisms from a remote with a Signal Power Rating of 4 and a range increment of 100 ft."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

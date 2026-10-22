@@ -32,18 +32,8 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [
-			{
-				"id": "rocket",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Rocket launcher: each Standard Attack takes 1 full action, and the range penalty is −3 (not −2) per increment past the first."
-			}
-		],
-		"rulesVersion": 1
+		"rules": [],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "7ef6abf074f30b8a",

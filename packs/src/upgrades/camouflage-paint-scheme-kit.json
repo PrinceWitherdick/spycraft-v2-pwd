@@ -52,7 +52,23 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "camouflage",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"CMF (@choice)"
+				]
+			},
+			{
+				"id": "terrain",
+				"kind": "note",
+				"text": "Name its terrain as its choice: aquatic, arctic, desert, forest, jungle, mountain, plains or swamp."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "519338ddc22e3251",

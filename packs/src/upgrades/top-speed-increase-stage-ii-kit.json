@@ -52,7 +52,22 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "topSpeed",
+				"kind": "effect",
+				"key": "vehicleTopPercent",
+				"value": 10
+			},
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "vehicleFuelHours",
+				"value": -2
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f4445195c345f8e6",

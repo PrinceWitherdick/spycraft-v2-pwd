@@ -52,7 +52,22 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "acceleration",
+				"kind": "effect",
+				"key": "vehicleAcceleration",
+				"value": 1
+			},
+			{
+				"id": "topSpeed",
+				"kind": "effect",
+				"key": "vehicleTopPercent",
+				"value": -10
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f4445195c345f8e6",

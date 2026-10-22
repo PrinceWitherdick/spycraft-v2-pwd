@@ -30,10 +30,10 @@
 			{
 				"id": "emp",
 				"kind": "note",
-				"text": "EMP: shorts out every electronic device and magnetic media in range that has no Power Rating; roll 1d10 for each that has one, shorting it on a roll equal to or above its Power Rating. 1 use; recharge to reuse."
+				"text": "EMP (on the gadget's sheet): within 8d6 ft. it shorts out every electronic device and magnetic media without a Power Rating, and each with one on a d10 at or above its Power Rating. EMP-hardened devices and vehicles are spared. 1 use; recharge to reuse."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

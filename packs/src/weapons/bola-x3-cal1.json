@@ -34,16 +34,16 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "trip",
+				"kind": "effect",
+				"key": "hitTrip",
+				"value": true,
 				"when": {
 					"item": true
-				},
-				"text": "A hit also makes a Trip against the target, with your attack result as the Athletics result.",
-				"id": "trip"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

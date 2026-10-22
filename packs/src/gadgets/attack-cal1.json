@@ -30,10 +30,10 @@
 			{
 				"id": "attack",
 				"kind": "note",
-				"text": "Attack: a ranged attack for 1d6 damage of the type chosen when requested (not stress or subdual), range increment 10 ft.. 1 use."
+				"text": "Attack (Fire, on the gadget's sheet): a ranged attack for 1d6 damage of the type chosen when requested (not stress or subdual), range increment 10 ft. 1 use; recharge to reuse."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

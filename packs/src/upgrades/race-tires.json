@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "slicks",
+				"kind": "effect",
+				"key": "raceTires",
+				"value": true
+			},
+			{
+				"id": "turning",
+				"kind": "note",
+				"text": "Turning Rating +1 on a paved road and −1 on any other surface; the GC applies it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a79aa6e1069c38fb",

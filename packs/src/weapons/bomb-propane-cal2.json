@@ -32,18 +32,8 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [
-			{
-				"id": "ready",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Ready it first (1 half action): an attack with one that isn't already in hand takes 2 half actions."
-			}
-		],
-		"rulesVersion": 1
+		"rules": [],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "62e9f81b5c327574",

@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "seats",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"COM"
+				]
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

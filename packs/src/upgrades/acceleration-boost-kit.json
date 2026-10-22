@@ -52,7 +52,16 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "boost",
+				"kind": "effect",
+				"key": "accelerationBoost",
+				"value": true
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f4445195c345f8e6",

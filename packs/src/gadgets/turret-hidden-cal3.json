@@ -25,7 +25,21 @@
 		"sizeHands": "—/1h",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "hardpoints",
+				"kind": "effect",
+				"key": "hiddenHardpoints",
+				"value": 2
+			},
+			{
+				"id": "hidden",
+				"kind": "note",
+				"text": "Vehicle Housing only. Its hardpoints are hidden behind the gadget's Knowledge DC until a weapon on them is used."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

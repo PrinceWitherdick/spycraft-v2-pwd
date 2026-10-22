@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "miniature",
+				"kind": "note",
+				"text": "Common Item, miniature: holds 1 Common Item of Caliber I, chosen on the Mechanism, no more than 1 Size bigger than the Housing. Its Complexity rises by 15/+2 and its weight and battery life are halved (rounded up). Readying or concealing it takes 1 full action; while it's out the Housing can't be used and the gadget's Knowledge DC is halved (rounded up)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

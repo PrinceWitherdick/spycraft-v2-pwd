@@ -52,7 +52,36 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "armor",
+				"kind": "effect",
+				"key": "vehicleSave",
+				"value": 4
+			},
+			{
+				"id": "redundant",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"RDD (engine, fuel)"
+				]
+			},
+			{
+				"id": "acceleration",
+				"kind": "effect",
+				"key": "vehicleAcceleration",
+				"value": -1
+			},
+			{
+				"id": "topSpeed",
+				"kind": "effect",
+				"key": "vehicleTopPercent",
+				"value": -5
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "85ed19bcbf078926",

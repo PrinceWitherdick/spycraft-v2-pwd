@@ -34,16 +34,16 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "square",
+				"kind": "effect",
+				"key": "squareOnly",
+				"value": true,
 				"when": {
 					"item": true
-				},
-				"text": "Attacks a square, never a character. Anyone entering it makes a Reflex save (DC 12) or takes 1d4 lethal damage and −5 ft. Speed for the scene. More sets in the same square add nothing; clearing a square takes 5 full rounds.",
-				"id": "square"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

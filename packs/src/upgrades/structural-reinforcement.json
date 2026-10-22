@@ -52,7 +52,18 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "rugged",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"RGD"
+				]
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "85ed19bcbf078926",

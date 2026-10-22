@@ -52,7 +52,30 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "roof",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"HOT",
+					"OPN (no cover)"
+				]
+			},
+			{
+				"id": "weaker",
+				"kind": "effect",
+				"key": "vehicleSavePercent",
+				"value": -20
+			},
+			{
+				"id": "cars",
+				"kind": "note",
+				"text": "Only for an antique, classic, muscle, passenger or sports car."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "85ed19bcbf078926",

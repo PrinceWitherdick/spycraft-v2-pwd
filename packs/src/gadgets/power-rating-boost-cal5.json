@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "power",
+				"kind": "note",
+				"text": "Power Rating boost: +2 to the Power Rating of the miniature gear pick in this Housing."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "proteus",
+				"kind": "note",
+				"text": "Proteus modification (2 full rounds to switch): the Housing turns into a second Housing of the same Size and Caliber II (a Common Item counts as Caliber I), chosen when requested, whose Complexity rises by 15/+2. Damage to one Housing is suffered by both."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

@@ -32,18 +32,8 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [
-			{
-				"id": "missile",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Missile launcher: each Standard Attack takes 1 full action."
-			}
-		],
-		"rulesVersion": 1
+		"rules": [],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6838aa9cb886d26d",

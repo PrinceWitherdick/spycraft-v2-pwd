@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "upgraded",
+				"kind": "note",
+				"text": "Upgraded: up to 3 upgrades that suit the miniature gear pick in this Housing."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

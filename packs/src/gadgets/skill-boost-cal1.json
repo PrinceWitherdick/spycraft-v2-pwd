@@ -33,9 +33,8 @@
 				"roll": "skill",
 				"value": 2,
 				"when": {
-					"ask": true
-				},
-				"text": "Skill boost on, for the skill it boosts"
+					"skill": "@pick"
+				}
 			},
 			{
 				"id": "cap",
@@ -44,9 +43,8 @@
 				"field": "cap",
 				"value": 5,
 				"when": {
-					"ask": true
-				},
-				"text": "Skill boost on: its result cap bonus"
+					"skill": "@pick"
+				}
 			},
 			{
 				"id": "boost",
@@ -54,7 +52,7 @@
 				"text": "Skill boost (on/off: half action): +2 with the skill chosen when requested, and +5 to its result cap. Battery: 10 minutes."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

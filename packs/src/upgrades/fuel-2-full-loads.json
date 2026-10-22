@@ -52,7 +52,15 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "fuel",
+				"kind": "note",
+				"text": "Two full refills of the vehicle's fuel: use Refuel on the vehicle's sheet for each."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

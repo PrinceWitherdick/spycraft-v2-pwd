@@ -40,10 +40,10 @@
 				"when": {
 					"item": true
 				},
-				"text": "Mortar: fires only under open sky or in a very large indoor space; the range penalty is −3 (not −2) per increment past the first."
+				"text": "Mortar: fires only under open sky or in a very large indoor space."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "1dd41fc4d14d22cc",

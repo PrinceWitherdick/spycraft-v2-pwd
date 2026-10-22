@@ -52,7 +52,26 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "bumper",
+				"kind": "effect",
+				"key": "groundTurning",
+				"value": 1
+			},
+			{
+				"id": "kit",
+				"kind": "note",
+				"text": "Everything in the basic package, plus a dashboard radar gun, a video camera recording 24 hours, a locking rack for a shotgun or assault rifle (not included) and no inside handles on the rear doors."
+			},
+			{
+				"id": "shield",
+				"kind": "note",
+				"text": "A clear shield between the front and rear seats gives DR 9/— against attacks through it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

@@ -34,16 +34,34 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "flurry",
+				"kind": "effect",
+				"key": "flurry",
+				"value": 3,
 				"when": {
 					"item": true
-				},
-				"text": "3 Standard Attacks in each half action. Your Strength modifier doesn't add to the damage, and sneak attack damage is 1 point per die.",
-				"id": "flurry"
+				}
+			},
+			{
+				"id": "noStrength",
+				"kind": "effect",
+				"key": "noStrengthDamage",
+				"value": true,
+				"when": {
+					"item": true
+				}
+			},
+			{
+				"id": "sneakFlat",
+				"kind": "effect",
+				"key": "sneakFlat",
+				"value": true,
+				"when": {
+					"item": true
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f074a5426996254c",

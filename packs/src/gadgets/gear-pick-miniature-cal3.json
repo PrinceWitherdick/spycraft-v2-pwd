@@ -25,7 +25,15 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"housing": ""
+		"housing": "",
+		"rules": [
+			{
+				"id": "miniature",
+				"kind": "note",
+				"text": "Gear pick, miniature: holds 1 non-vehicle gear pick of up to Caliber III, chosen on the Mechanism, no more than 1 Size bigger than the Housing. Its Complexity rises by 15/+2, its weight and battery life are halved (rounded up), and its Recoil rises by 5 in a smaller Housing. Readying or concealing it takes a full action a Caliber; while it's out the Housing can't be used and the gadget's Knowledge DC is halved (rounded up)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

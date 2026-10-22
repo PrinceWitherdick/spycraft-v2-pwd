@@ -52,7 +52,16 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "turning",
+				"kind": "effect",
+				"key": "vehicleTurning",
+				"value": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "b9b20d199c226391",

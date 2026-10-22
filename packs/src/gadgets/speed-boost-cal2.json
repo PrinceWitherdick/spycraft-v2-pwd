@@ -29,11 +29,18 @@
 		"rules": [
 			{
 				"id": "speed",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "speed",
+				"value": 20
+			},
+			{
+				"id": "boost",
 				"kind": "note",
-				"text": "Speed boost (on/off: half action): +20 ft. Speed, or to another movement mode you have. Battery: 3 rounds."
+				"text": "Speed boost (on/off: half action): +20 ft. Speed while on; it may go to another movement mode you have instead (the GC's call). Battery: 3 rounds."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

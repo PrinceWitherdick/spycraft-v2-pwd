@@ -30,10 +30,10 @@
 			{
 				"id": "healing",
 				"kind": "note",
-				"text": "Healing: 1 person recovers 3 wound points and 3d8 vitality points. Takes 1 minute (Concentration). 3 uses."
+				"text": "Healing (on the gadget's sheet): 1 person recovers 3 wound points and 3d8 vitality points. Takes 1 minute (Concentration). 3 uses."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "164359baf10bc3c6",

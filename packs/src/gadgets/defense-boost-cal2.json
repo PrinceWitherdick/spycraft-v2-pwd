@@ -29,11 +29,18 @@
 		"rules": [
 			{
 				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1
+			},
+			{
+				"id": "boost",
 				"kind": "note",
 				"text": "Defense boost (on/off: half action): +1 Defense while on. Battery: 1 minute."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "eacb375d22d5f543",

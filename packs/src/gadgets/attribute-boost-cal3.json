@@ -28,15 +28,21 @@
 		"housing": "",
 		"rules": [
 			{
+				"id": "attribute",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "@pick",
+				"value": 4
+			},
+			{
 				"id": "cap",
 				"kind": "modifier",
 				"roll": "skill",
 				"field": "cap",
 				"value": 10,
 				"when": {
-					"ask": true
-				},
-				"text": "Attribute boost on, and the check uses the boosted attribute"
+					"attribute": "@pick"
+				}
 			},
 			{
 				"id": "boost",
@@ -44,7 +50,7 @@
 				"text": "Attribute boost (on/off: half action): +4 to the attribute chosen when requested, and +10 to the result cap of skill checks using it. Battery: 3 uses."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

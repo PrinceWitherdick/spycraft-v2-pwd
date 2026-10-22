@@ -52,7 +52,23 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "luxury",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"LUX"
+				]
+			},
+			{
+				"id": "factory",
+				"kind": "note",
+				"text": "Factory upgrade: it comes only on a vehicle requested from the character's Faction or Freelance network."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "519338ddc22e3251",

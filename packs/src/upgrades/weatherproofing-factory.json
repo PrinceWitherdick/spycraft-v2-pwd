@@ -52,7 +52,28 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "tolerance",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"ENV (@choice)"
+				]
+			},
+			{
+				"id": "factory",
+				"kind": "note",
+				"text": "Factory upgrade: it comes only on a vehicle requested from the character's Faction or Freelance network."
+			},
+			{
+				"id": "hazard",
+				"kind": "note",
+				"text": "Name one Table 4.76 hazard as its choice, such as desert, broken or blizzard."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

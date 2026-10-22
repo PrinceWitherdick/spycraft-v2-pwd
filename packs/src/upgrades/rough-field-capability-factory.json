@@ -52,7 +52,20 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "factory",
+				"kind": "note",
+				"text": "Factory upgrade: it comes only on a vehicle requested from the character's Faction or Freelance network."
+			},
+			{
+				"id": "undescribed",
+				"kind": "note",
+				"text": "The book prints this upgrade's costs but no description; the GC decides what it does."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "85ed19bcbf078926",

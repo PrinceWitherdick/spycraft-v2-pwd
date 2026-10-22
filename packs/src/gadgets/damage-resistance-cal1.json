@@ -29,11 +29,18 @@
 		"rules": [
 			{
 				"id": "resistance",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "@pick",
+				"value": 4
+			},
+			{
+				"id": "note",
 				"kind": "note",
 				"text": "Damage resistance 4 against the 1 damage type chosen when requested."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f9361fa99bf9ce3f",

@@ -30,10 +30,10 @@
 			{
 				"id": "regeneration",
 				"kind": "note",
-				"text": "Regeneration: 1 person recovers from 1 critical injury. Takes 1 minute (Concentration). 2 uses."
+				"text": "Regeneration (on the gadget's sheet): 1 person recovers from 1 critical injury. Takes 1 minute (Concentration). 2 uses."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

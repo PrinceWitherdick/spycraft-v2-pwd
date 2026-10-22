@@ -52,7 +52,25 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "look",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"skill": [
+						"impress",
+						"intimidate"
+					],
+					"ask": true
+				},
+				"text": "Custom appearance: the check uses the vehicle and is the skill chosen when it was installed"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "519338ddc22e3251",

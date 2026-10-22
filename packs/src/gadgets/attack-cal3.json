@@ -30,10 +30,10 @@
 			{
 				"id": "attack",
 				"kind": "note",
-				"text": "Attack: a ranged attack for 4d6 damage of the type chosen when requested (not stress or subdual), range increment 20 ft.. Chosen when requested, it may instead be a cone blast (3d6) or a radius blast (2d6) with a 10-ft. blast increment, which destroys the gadget. 1 use."
+				"text": "Attack (Fire, on the gadget's sheet): a ranged attack for 4d6 damage of the type chosen when requested (not stress or subdual), range increment 20 ft. Chosen when requested, it may instead be a cone blast (3d6) or a radius blast (2d6) with a 10-ft. blast increment, which destroys the gadget. 1 use; recharge to reuse."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "02045f3e0d73400f",

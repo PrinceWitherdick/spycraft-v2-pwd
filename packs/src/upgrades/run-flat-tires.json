@@ -52,7 +52,16 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "runFlat",
+				"kind": "effect",
+				"key": "tireTurning",
+				"value": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a79aa6e1069c38fb",

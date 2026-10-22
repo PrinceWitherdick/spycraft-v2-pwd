@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "turning",
+				"kind": "effect",
+				"key": "vehicleTurning",
+				"value": -1
+			},
+			{
+				"id": "snow",
+				"kind": "note",
+				"text": "The vehicle counts as off-road in snow only; the GC reads the hazards with the off-road column there."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a79aa6e1069c38fb",

@@ -52,7 +52,19 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "suspension",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"ORD",
+					"UNC"
+				]
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "b9b20d199c226391",

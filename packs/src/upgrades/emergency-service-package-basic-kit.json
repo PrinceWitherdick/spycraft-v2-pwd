@@ -52,7 +52,21 @@
 		"errorThreat": "",
 		"sizeHands": "",
 		"qualities": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "bumper",
+				"kind": "effect",
+				"key": "groundTurning",
+				"value": 1
+			},
+			{
+				"id": "kit",
+				"kind": "note",
+				"text": "Siren, public address, strobes, searchlight, police-band radio, heavier battery and wiring, and a bracket for a laptop and GPS receiver (not included)."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",
