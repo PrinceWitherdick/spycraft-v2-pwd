@@ -1,6 +1,8 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { localizeMessage, t } from "../i18n.js";
+import { hasQuality } from "../rules/gear-codes.js";
+import { redundantIgnores } from "../rules/vehicle-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
 	canApplyVehicleDamage,
@@ -119,9 +121,23 @@ async function applyResult(actor, state) {
 	const picked = state.chosen
 		? { result: state.chosen, roll: null, rolls: [], applies: true }
 		: await rollVehicleDamage(system.vehicleType, (result) => canApplyVehicleDamage(result, now), () => roll("1d20"), state.excluded);
+	const qualities = system.qualityList ?? [];
+	// Redundant systems ignore the first result in each location they list (p296).
+	if (picked.applies && redundantIgnores(picked.result, qualities, system.redundantSpent ?? [])) {
+		state.redundant = picked.result;
+		state.added = {};
+		await actor.update({ "system.redundantSpent": [...(system.redundantSpent ?? []), picked.result] });
+		Object.assign(state, { result: picked.result, roll: picked.roll, rolls: picked.rolls, followUps: [] });
+		state.lines = [t("spycraft.vehicleUpgrades.redundantIgnores", { name: actor.name })];
+		return rolls;
+	}
+	state.redundant = "";
 	const plan = await planVehicleDamage({
 		result: picked.result, failures: state.failures, vehicle: now, harm: system.harm, damage: state.damage, ap: state.ap,
-		saveBonus: state.saveBonus, size: system.sizeCategory, fuel: system.fuel, onFire: system.onFire || state.fire, blast: state.blast
+		saveBonus: state.saveBonus, size: system.sizeCategory, fuel: system.fuel, onFire: system.onFire || state.fire, blast: state.blast,
+		// Run-flat tires, tracks and a ground effect skirt (p295–296, p299).
+		tireTurning: system.tireTurning,
+		tracked: hasQuality(qualities, "TRK"), groundEffect: hasQuality(qualities, "GEV")
 	}, roll);
 	state.added = harmAdded(system.harm, plan.harm);
 	await actor.update({ "system.harm": plan.harm });
@@ -199,13 +215,14 @@ function renderVehicleCard(actor, state) {
  * @param {object} input
  * @param {number} input.failures  Damage saves the hit made it fail.
  * @param {boolean} [input.called=false] A vehicle Called Shot, which picks the result.
+ * @param {string|null} [input.result=null] A result that's already decided, such as race tires' traction (p298).
  * @param {number} input.damage    The attack's damage.
  * @param {number} input.saveBonus The vehicle's Damage save bonus.
  * @param {import("./damage.js").Hit} input.hit
  * @returns {Promise<ChatMessage|null>}
  */
-export async function vehicleCritical(actor, { failures, called = false, damage, saveBonus, hit }) {
-	const chosen = called ? await chooseResult(actor) : null;
+export async function vehicleCritical(actor, { failures, called = false, result = null, damage, saveBonus, hit }) {
+	const chosen = result ?? (called ? await chooseResult(actor) : null);
 	if (called && !chosen) return null;
 	const types = hit.types?.length ? hit.types : ["lethal"];
 	const state = {
@@ -234,7 +251,11 @@ async function reroll(message) {
 	} else {
 		state.excluded = [...new Set([...state.excluded, state.result])];
 	}
-	await actor.update({ "system.harm": harmWithout(actor.system.harm, state.added ?? {}) });
+	await actor.update({
+		"system.harm": harmWithout(actor.system.harm, state.added ?? {}),
+		// A result redundant systems ignored is theirs to ignore again.
+		...(state.redundant ? { "system.redundantSpent": (actor.system.redundantSpent ?? []).filter((entry) => entry !== state.redundant) } : {})
+	});
 	const stale = (state.followUps ?? []).map((id) => game.messages.get(id)).filter(Boolean);
 	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale.map((entry) => entry.id));
 	const rolls = await applyResult(actor, state);

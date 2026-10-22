@@ -102,9 +102,12 @@ export async function rollAmount(formula, rolls) {
  * @param {Actor} actor
  * @param {Record<string, string|number>} heal By track.
  * @param {Roll[]} rolls
+ * @param {object} [options]
+ * @param {string} [options.lines="spycraft.rest.healed"] The localization keys of the report's lines, by track below it.
+ * @param {object} [options.data={}] What else the lines read, such as the character's name.
  * @returns {Promise<string[]>} Lines for a report.
  */
-export async function healTracks(actor, heal, rolls) {
+export async function healTracks(actor, heal, rolls, { lines: key = "spycraft.rest.healed", data = {} } = {}) {
 	const system = actor.system;
 	const update = {};
 	const lines = [];
@@ -113,14 +116,14 @@ export async function healTracks(actor, heal, rolls) {
 		const amount = await rollAmount(heal[track], rolls);
 		const value = Math.min(system[track].max, system[track].value + amount);
 		if (value > system[track].value) Object.assign(update, system.healthUpdate(track, value));
-		lines.push(t(`spycraft.rest.healed.${track}`, { amount: Math.max(0, value - system[track].value) }));
+		lines.push(t(`${key}.${track}`, { ...data, amount: Math.max(0, value - system[track].value) }));
 	}
 	for (const track of ["subdual", "stress"]) {
 		if (heal[track] === undefined || system[track] === undefined) continue;
 		const amount = await rollAmount(heal[track], rolls);
 		const value = Math.max(0, system[track] - amount);
 		update[`system.${track}`] = value;
-		lines.push(t(`spycraft.rest.healed.${track}`, { amount: system[track] - value }));
+		lines.push(t(`${key}.${track}`, { ...data, amount: system[track] - value }));
 	}
 	if (Object.keys(update).length) await actor.update(update);
 	return lines;

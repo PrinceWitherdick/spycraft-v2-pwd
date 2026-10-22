@@ -187,7 +187,8 @@ export const GRANT_TYPES = {
 	insight: { keys: "insight", value: true, levels: true, into: "insight", add: "best" },
 	// An untyped bonus to the same targets, which stacks where insight bonuses don't.
 	bonus: { keys: "insight", value: true, levels: true, into: "bonus" },
-	classSkill: { keys: "skill", into: "classSkills", add: "set" },
+	// With `levels`, the skill becomes a class skill from that Career Level (Reliable's and Rowdy's later picks, p22).
+	classSkill: { keys: "skill", levels: true, into: "classSkills", add: "set" },
 	resultCap: { keys: "skill", value: true, into: "resultCap" },
 	threat: { keys: "skill", value: true, levels: true, into: "threat" },
 	// Focus grants may be spent in any focus skill, so "any" is a pool of its own.

@@ -1,6 +1,7 @@
 import { epochs } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { exertionBonuses } from "../rules/athletics.js";
+import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
@@ -274,6 +275,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			skilled: this.skilled,
 			equipment: { ...this.equipmentCounts, ammo: this.equipment.ammo },
 			grants: origins.flatMap((item) => item.system.grants),
+			origins: origins.map((item) => ({ id: item.id, name: item.name, rules: item.system.rules })),
 			feats: items.filter((item) => item.type === "feat").length,
 			// Class ability qualities with their written data, once the classes compendium is read (p448).
 			classAbilities: this.qualities.filter((entry) => entry.key === "classAbility" && entry.choice)
@@ -297,6 +299,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
+			// Caltrops slow whoever failed their save to the end of the scene (p307).
+			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,

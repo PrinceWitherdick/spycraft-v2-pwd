@@ -22,6 +22,7 @@
 	{{#if stage.foot}}
 	<footer class="spycraft-conflict__stage-foot">
 		{{#each stage.concede}}<button type="button" class="spycraft-conflict__concede" data-action="concede" data-side="{{key}}"><i class="fa-solid fa-flag" inert></i> {{label}}</button>{{/each}}
+		{{#each stage.commands}}<button type="button" class="spycraft-conflict__concede" data-action="coreCommands" data-side="{{key}}" data-grant="{{grant}}"><i class="fa-solid fa-terminal" inert></i> {{label}}</button>{{/each}}
 		<span class="spycraft-conflict__spacer"></span>
 		{{#each stage.actions}}<button type="button" class="spycraft-conflict__primary" data-action="{{action}}" {{#if disabled}}disabled{{/if}} {{#if tooltip}}data-tooltip="{{tooltip}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>{{/each}}
 	</footer>

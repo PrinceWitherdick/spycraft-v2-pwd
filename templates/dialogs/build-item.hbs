@@ -1,0 +1,53 @@
+{{!-- Starting an item's build (module/actions/building.js, p128, p141, p154, p157): the item, or a gadget's
+Mechanisms, its Complexity and Size, and for a gadget the extra investment and its Housing. The line at the foot
+follows the choices with the Complex Task they make. --}}
+<div class="spycraft-build">
+	<p class="hint">{{hint}}</p>
+	<div class="form-group">
+		<label for="spycraft-build-filter">{{localize "spycraft.building.filter"}}</label>
+		<div class="form-fields"><input id="spycraft-build-filter" type="search" name="filter" value="" autocomplete="off" placeholder="{{localize 'spycraft.building.filterPlaceholder'}}"></div>
+	</div>
+	{{#if gadget}}
+	{{#each slots}}
+	<div class="form-group">
+		<label for="spycraft-build-{{name}}">{{label}}</label>
+		<div class="form-fields">
+			<select id="spycraft-build-{{name}}" name="{{name}}" data-build-item>
+				<option value="">{{localize "spycraft.building.noMechanism"}}</option>
+				{{#each @root.groups}}<optgroup label="{{label}}">{{#each entries}}<option value="{{value}}" data-complexity="{{complexity}}" data-caliber="{{caliber}}" data-size="{{size}}">{{label}}</option>{{/each}}</optgroup>{{/each}}
+			</select>
+		</div>
+	</div>
+	{{/each}}
+	{{else}}
+	<div class="form-group">
+		<label for="spycraft-build-item">{{localize "spycraft.building.item"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-build-item" name="item" size="8" data-build-item required>
+				{{#each groups}}<optgroup label="{{label}}">{{#each entries}}<option value="{{value}}" data-complexity="{{complexity}}" data-caliber="{{caliber}}" data-size="{{size}}">{{label}}</option>{{/each}}</optgroup>{{/each}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-build-complexity">{{localize "spycraft.building.complexity"}}</label>
+		<div class="form-fields"><input id="spycraft-build-complexity" type="text" name="complexity" value="" autocomplete="off" placeholder="20/+1"></div>
+		<p class="hint">{{localize "spycraft.building.complexityHint"}}</p>
+	</div>
+	{{/if}}
+	<div class="form-group">
+		<label for="spycraft-build-size">{{localize "spycraft.investment.size"}}</label>
+		<div class="form-fields"><select id="spycraft-build-size" name="size">{{selectOptions sizeOptions selected="M" valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	{{#if gadget}}
+	<div class="form-group">
+		<label for="spycraft-build-housing">{{localize "spycraft.building.housing"}}</label>
+		<div class="form-fields"><input id="spycraft-build-housing" type="text" name="housing" value="" autocomplete="off"></div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-build-steps">{{localize "spycraft.invention.steps"}}</label>
+		<div class="form-fields"><input id="spycraft-build-steps" type="number" name="steps" value="0" min="0" step="1"></div>
+		<p class="hint">{{localize "spycraft.building.stepsHint"}}</p>
+	</div>
+	{{/if}}
+	<p class="spycraft-build__summary" aria-live="polite"></p>
+</div>

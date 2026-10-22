@@ -19,7 +19,7 @@ import { DISPOSITIONS } from "../rules/disposition.js";
 import { IMAGE_CHECKS, IMAGE_FACETS, imageCheck } from "../rules/organizations.js";
 import { templatePath } from "../system-id.js";
 import { personalShiftToward } from "../data-models/campaign-fields.js";
-import { rollerDice, spendRollerDice } from "./action-dice.js";
+import { refundRollerDice, rollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, takesPersonalShifts } from "./campaign-play.js";
 import { dispositionFor, targetedNpc } from "./disposition.js";
@@ -31,7 +31,7 @@ import { effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 import { attemptsAt, lastFailure } from "./check-fields.js";
-import { actorToken, sceneCharacters } from "./scene.js";
+import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
 
 /**
@@ -61,8 +61,12 @@ const NO_FOCUS = "";
  * @property {string} [reason]    A line for the card saying where the DC came from.
  * @property {object} [state]     More for the card's state, such as its `apply` part.
  * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
+ * @property {number} [retryError] What those retries add to the error range, kept apart from `error` because Persistent
+ *   takes it away (p22).
  * @property {ChatMessage|null} [rolledInstead] The card of a check made in place of this one (a StandIn), which
  *   ends the roll: rollSkillCheck returns it, and no later situation runs.
+ * @property {() => Promise<boolean>} [commit] What to do once nothing can call the roll off any more, such as paying a
+ *   Challenge's money; false calls it off then (after saying why).
  */
 
 /**
@@ -81,6 +85,8 @@ const NO_FOCUS = "";
  * @property {{fails: boolean, name: string, gear: number}} gear What the check's gear choice came to (p103).
  * @property {object|null} cardExtra What the roll adds to its card, such as a link to the spin-out card that asked for
  *   it (module/actions/vehicles.js).
+ * @property {object} [ruleEffects] What the roller's feats', abilities' and origin's rules do to the check
+ *   (module/rules/feat-rules.js EFFECTS), such as a Suit's free bribe.
  * @property {boolean} [quick] A check rolled without a dialog (rollQuickCheck), which has only imedAt besides:
  *   a situation that counts there asks nothing.
  */
@@ -135,7 +141,9 @@ function mergeSituations(parts) {
 		threat: sum("threat"),
 		reason: parts.map((part) => part.reason).filter(Boolean).join(" · "),
 		state: Object.assign({}, ...parts.map((part) => part.state ?? {})),
-		retryHandled: parts.some((part) => part.retryHandled)
+		retryHandled: parts.some((part) => part.retryHandled),
+		retryError: sum("retryError"),
+		commits: parts.map((part) => part.commit).filter(Boolean)
 	};
 }
 
@@ -369,6 +377,17 @@ export function liveSummary(root, selector, summary) {
 }
 
 /**
+ * A form's fields by name, as they stand: a checkbox's whether it's ticked, any other field's value.
+ * @param {HTMLElement} root
+ * @returns {Record<string, string|boolean>}
+ */
+export function formValues(root) {
+	const values = {};
+	for (const element of root.querySelectorAll("[name]")) values[element.name] = element.type === "checkbox" ? element.checked : element.value;
+	return values;
+}
+
+/**
  * Ask for a whole number.
  * @param {object} input
  * @param {string} input.title
@@ -450,6 +469,22 @@ export async function chooseOption({ title, label = title, options, hint = "", o
 		rejectClose: false
 	});
 	return form ? String(form.choice) : null;
+}
+
+/**
+ * Offer to do something in place of a check, such as starting a Complex Task, or just roll it.
+ * @param {object} input
+ * @param {string} input.title
+ * @param {string} input.label
+ * @param {{value: string, label: string}[]} input.options What may be done instead.
+ * @param {string} input.roll The label of just rolling.
+ * @returns {Promise<string|null|false>} The option picked; null to just roll; false when the prompt was closed, which
+ *   calls the roll off (a situation returns null and false as they are).
+ */
+export async function offerInstead({ title, label, options, roll }) {
+	const choice = await chooseOption({ title, label, options: [...options, { value: "roll", label: roll }] });
+	if (choice === null) return false;
+	return choice === "roll" ? null : choice;
 }
 
 /**
@@ -727,10 +762,16 @@ const gearOptions = () => [
 function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
 	// An NPC's gear picks aren't items (p445), so it's taken to have what a check needs unless the GC says otherwise.
 	const choice = gearChoice === "auto" && actor.type === "npc" ? "1" : gearChoice;
-	const gear = checkGearEffect({ row: row && dropped.includes(row.gear) ? { ...row, gear: null } : row, kits: actor.system.loadout?.kits ?? {}, choice });
+	const used = row && dropped.includes(row.gear) ? { ...row, gear: null } : row;
+	const gear = checkGearEffect({ row: used, kits: actor.system.loadout?.kits ?? {}, choice });
 	const tagged = (tag) => Boolean(row?.tags.includes(tag));
 	const armor = (tagged("ACP") ? (actor.system.armorCheckPenalty ?? 0) : 0) + (tagged("VIS") ? (actor.system.visionPenalty ?? 0) : 0);
-	return { gear, choices: { kit: gear.gear, capBonus: gear.cap, armor } };
+	// A miniature kit's Result cap boost raises the kit's result cap modifier (p281).
+	const withKit = actor.type === "agent" && choice !== "0" && !gear.fails && gear.gear >= 0
+		&& Boolean(used?.gearBonus || used?.tags?.includes("GER") || used?.tags?.includes("GRO"));
+	const kitItem = withKit ? kitFor(used, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
+	const miniatureCap = kitItem ? actor.items.get(kitItem)?.system.miniature?.cap ?? 0 : 0;
+	return { gear, choices: { kit: gear.gear, capBonus: gear.cap + miniatureCap, armor } };
 }
 
 /**
@@ -790,13 +831,15 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "" } = {
  * @param {string} check.skill
  * @param {string|null} [check.check]
  * @param {boolean} [check.doubled=false] The dialog's box.
- * @returns {{autoSucceed?: number, naturalFloor?: number, perDie: number}}
+ * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
-	const { autoSucceed, naturalFloor, doubleBoost } = featRules.effects;
+	const { autoSucceed, naturalFloor, doubleBoost, errorCost } = featRules.effects;
 	return {
 		...(autoSucceed ? { autoSucceed: autoSucceed + 20 } : {}),
 		...(naturalFloor ? { naturalFloor } : {}),
+		// A dependable, unreliable or forgiving vehicle's Maneuver checks cost more or fewer dice to activate an error.
+		...(errorCost ? { errorCost: Math.max(0, 1 + errorCost) } : {}),
 		perDie: doubled || doubleBoost || doublesDice(actor.system.doubledDice, { attribute, skill, check, firstRound: firstRound() }) ? 2 : 1
 	};
 }
@@ -943,9 +986,10 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   Diversion with Acrobatics (p449, p358): an untyped check the animal may make, with its error range increase.
  * @param {RollRequest} [options.request] A roll the GC asked for: its check, DC, ranges, modifier and mode are
  *   fixed, and the player picks the rest.
- * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number}} [options.complexTask] A
- *   Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id, or the Subplot item's
- *   UUID whose task it is, and what its failures have added to the error range.
+ * @param {{message?: string, subplot?: string, kind: "challenge"|"pressure", error?: number, investment?: object}}
+ *   [options.complexTask] A Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id,
+ *   or the Subplot item's UUID whose task it is, and what its failures have added to the error range. A task that sets
+ *   its own Project Investment, such as an item's build (module/actions/building.js), passes it, its DC already sized.
  * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
  *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
@@ -986,7 +1030,7 @@ export async function rollSkillCheck(actor, skill, {
 	// A check an agent aims at a targeted NPC reads its disposition (p459); villains have none.
 	const npc = actor.type === "agent" ? targetedNpc() : null;
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460).
-	const aimedAt = game.user.targets.first()?.actor ?? null;
+	const aimedAt = targetedActor();
 	// Interests the agent shares with a targeted NPC may help win it over (p55).
 	const shared = npc && !npc.system.dispositionImmune ? sharedInterests(actor.system.interests, npc.system.interests) : [];
 	const personalLevel = takesPersonalShifts(aimedAt) && aimedAt !== actor ? personalShiftToward(aimedAt.system, actor.id) : 0;
@@ -995,11 +1039,18 @@ export async function rollSkillCheck(actor, skill, {
 		: personalLevel ? { name: aimedAt.name, grade: t("spycraft.disposition.personalLevel", { level: signed(personalLevel) }) } : null;
 	const campaign = activeCampaign();
 	const dcShift = campaignDcShift(campaign, { medicine: skill === "medicine" });
-	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
+	// The last failed try at the skill this scene, which this may retry. A check made in place of another isn't a retry
+	// (nor is one made for something new each time, lastFailure).
+	const failed = standIn ? null : lastFailure(actor, skill);
+	// Feats', class abilities' and origins' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
+	// Whether it's a retry is known once the dialog says (Persistent, p22); with no failure to retry, it isn't.
 	const ruleContext = {
 		...rollerContext(actor), skill, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
 		ranks: actor.system.skills?.[skill]?.ranks,
-		conflict: conflict ? { type: conflict.type, role: conflict.role } : undefined
+		conflict: conflict ? { type: conflict.type, role: conflict.role } : undefined,
+		// A tutor's directed check, the member making a team check (Instructor, p25).
+		groupRole: group?.role ?? "",
+		retry: failed ? undefined : false
 	};
 	const featToggles = ruleToggles(actor, rollRules(actor, "skill", ruleContext, { scope: "check" }).offered);
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
@@ -1017,11 +1068,10 @@ export async function rollSkillCheck(actor, skill, {
 	// The skill checks table's fields (p103–104): a retry of this scene's failed try, a Bribe in place of a
 	// Bribe-tagged check, a Cross-Check made actively, and the Size of what a Project Investment builds.
 	const aimedUuid = aimedAt && aimedAt !== actor ? aimedAt.uuid : "";
-	// A check made in place of another isn't a retry (nor is one made for something new each time, lastFailure).
-	const failed = standIn ? null : lastFailure(actor, skill);
 	const offered = checks.filter((row) => (!request && !standIn) || row.key === preselected?.key);
 	const bribeable = !request && !group && !conflict && !insteadOf && !standIn && offered.some((row) => row.tags.includes("BRB"));
-	const building = offered.some((row) => ["low", "medium", "high"].includes(row.pji));
+	// A task that sets its own investment has already sized its DC.
+	const building = !complexTask?.investment && offered.some((row) => ["low", "medium", "high"].includes(row.pji));
 	// More for the dialog from elsewhere, such as a Chapter 2 table to set the DC from (module/actions/dc-tables.js).
 	const dialogParts = DIALOG_PARTS.filter((part) => part.applies({ actor, skill, checks: offered, request: request ?? null }));
 	const partFields = await Promise.all(dialogParts.map((part) => (part.template
@@ -1114,7 +1164,8 @@ export async function rollSkillCheck(actor, skill, {
 	const mode = forceMode ?? (crossCheck ? "active" : checkMode(row, form.mode));
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
-	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [] },
+	// A retry, whose Retry entry's penalties Persistent may take away (p22).
+	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
 		{ ticked: tickedRules(form, featToggles), scope: "check" });
 	const { gear, choices: gearModifiers } = gearChoices(actor, tagged, form.gearGrade, featRules.effects.dropGear);
 	if (gear.fails) {
@@ -1139,12 +1190,20 @@ export async function rollSkillCheck(actor, skill, {
 	const typedDc = requestDc(request, form.dc);
 	const situation = row ? await checkSituation(actor, `${skill}.${row.key}`, {
 		aimedAt, patient: aimedAt ?? actor, typedDc, insteadOf, standIn, complexTask: complexTask ?? null, attribute,
-		skill, check: row.key, form, request: request ?? null, gear, cardExtra: cardExtra ?? null
+		skill, check: row.key, form, request: request ?? null, gear, cardExtra: cardExtra ?? null,
+		// What the roller's rules do to the check (a Suit's free bribe, p27).
+		ruleEffects: featRules.effects
 	},!conflict && (!group || ["leader", "member"].includes(group.role))) : null;
 	if (situation === false) return null;
 	if (situation && "rolledInstead" in situation) return situation.rolledInstead;
-	// A situation that counts the check's retries itself (a social check's, Therapy's) adds their error range.
-	const retry = situation?.retryHandled ? { ...refused, errorIncrease: 0 } : refused;
+	// A situation that counts the check's retries itself (a social check's, Therapy's) gives their error range apart.
+	// Persistent retries with none of the Retry entry's penalties, and spends its use only when there were some (p22).
+	const situationRetry = situation?.retryError ?? 0;
+	const freeRetry = Boolean(featRules.effects.freeRetry) && (refused.errorIncrease > 0 || refused.payAgain || situationRetry > 0);
+	if (featRules.effects.freeRetry && !freeRetry) featRules.applied = featRules.applied.filter((rule) => rule.key !== "freeRetry");
+	const retry = freeRetry ? { ...refused, errorIncrease: 0, payAgain: false, free: true }
+		: situation?.retryHandled ? { ...refused, errorIncrease: 0 } : refused;
+	const situationError = (situation?.error ?? 0) + (freeRetry ? 0 : situationRetry);
 	const quality = qualityChoices(actor, tagged, { conflict: conflict?.type ?? null });
 	// Campaign qualities (p408–410) and the target's disposition (p459).
 	const scores = Object.fromEntries(Object.entries(actor.system.attributes).map(([key, value]) => [key, value.value]));
@@ -1162,8 +1221,10 @@ export async function rollSkillCheck(actor, skill, {
 	let dc = (situation && !request ? situation.adjustDc(typedDc) : typedDc) ?? (request ? null : situation?.dc ?? null);
 	const dcTyped = dc;
 	// A Project Investment's time and money (Table 2.8), and building a Large or bigger item multiplies them and the DC (p103).
-	const investment = row?.pji ? { level: row.pji, size: form.buildSize || "M", base: dc, complex: Boolean(row.complex) } : null;
-	if (investment && dc !== null) dc = projectInvestment({ dc, level: investment.level, size: investment.size })?.dc ?? dc;
+	// Some spend time but no money (Disable, Sabotage, Mathematics, Programming); a build's task sets its own.
+	const investment = complexTask?.investment ? { ...complexTask.investment, complex: true }
+		: row?.pji ? { level: row.pji, size: form.buildSize || "M", base: dc, complex: Boolean(row.complex), ...(row.pjiFree ? { free: true } : {}) } : null;
+	if (investment && dc !== null && !complexTask?.investment) dc = projectInvestment({ dc, level: investment.level, size: investment.size })?.dc ?? dc;
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
 	else if (image && dc !== null) dc += image.dc;
@@ -1202,7 +1263,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
-			+ featRules.error + (situation?.error ?? 0) + retry.errorIncrease + shoddy
+			+ featRules.error + situationError + retry.errorIncrease + shoddy
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
@@ -1219,7 +1280,7 @@ export async function rollSkillCheck(actor, skill, {
 	// A cakewalk pick's error range is 2 lower, never below 1 by the cut (p408).
 	if (fromCampaign.cakewalk) assembled.error = cakewalkError(assembled.error);
 	// A threat's lower error range against the same target never goes below 1 (p121–171).
-	if ((situation?.error ?? 0) < 0) assembled.error = narrowedError(assembled.error - situation.error, -situation.error);
+	if (situationError < 0) assembled.error = narrowedError(assembled.error - situationError, -situationError);
 
 	if (take) {
 		const allowed = canTake({
@@ -1241,6 +1302,12 @@ export async function rollSkillCheck(actor, skill, {
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
 	const hailMaryCost = assembled.hailMaryCost ? await spendRollerDice(actor, assembled.hailMaryCost) : 0;
 	if (hailMaryCost === false) return null;
+	// What a situation does only once the roll is sure, such as a Challenge's money (module/actions/building.js).
+	for (const commit of situation?.commits ?? []) {
+		if (await commit()) continue;
+		await refundRollerDice(actor, hailMaryCost);
+		return null;
+	}
 	const interestBoost = await takeInterests(actor, interests, assembled.boostable);
 
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
@@ -1273,7 +1340,7 @@ export async function rollSkillCheck(actor, skill, {
 		...(attempts.failures ? {
 			retry: {
 				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
-				special: retry.special, page: row.page
+				special: retry.special, page: row.page, ...(retry.free ? { free: true } : {})
 			}
 		} : {}),
 		...(crossCheck ? { crossCheck: true } : {}),

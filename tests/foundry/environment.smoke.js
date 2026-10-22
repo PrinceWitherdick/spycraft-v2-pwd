@@ -327,9 +327,9 @@ describe("environment sheets", () => {
 			await waitFor(() => sheet.element?.querySelector(".spycraft-gear-play"), { message: `${item.name}'s play section` });
 			expectClean(sheet.element, item.name);
 			if (item.name === "Computer, desktop") {
-				// Each feature's section in turn: the computer, its viruses, then Disable and Optimize.
+				// Each feature's section in turn: the computer, its core commands, its viruses, then Disable and Optimize.
 				const plays = [...sheet.element.querySelectorAll(".spycraft-gear-play [data-play]")].map((button) => button.dataset.play);
-				expect(plays).toEqual(["network", "removeVirus", "enable", "optimizedSave", "restore"]);
+				expect(plays).toEqual(["network", "commands", "removeVirus", "enable", "optimizedSave", "restore"]);
 			}
 			await sheet.close();
 		}

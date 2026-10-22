@@ -11,10 +11,15 @@ import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
 import { registerBatteries } from "./module/actions/battery.js";
 import { registerElectronics } from "./module/actions/electronics.js";
+import { registerCoreCommands } from "./module/actions/core-commands.js";
 import { registerSealed } from "./module/actions/sealed.js";
 import { registerNeeds } from "./module/actions/needs.js";
 import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
+import { registerResourcePicks } from "./module/actions/resource-picks.js";
+import { registerCovertGear } from "./module/actions/covert-gear.js";
+import { registerGadgets } from "./module/actions/gadgets.js";
+import { registerCompanions } from "./module/actions/companions.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
 import { registerCheckTags } from "./module/actions/check-tags.js";
 import { registerBodyOutcomes } from "./module/actions/body-outcomes.js";
@@ -22,6 +27,8 @@ import { registerAmbush } from "./module/actions/ambush.js";
 import { registerCheckDcs } from "./module/actions/check-dcs.js";
 import { registerDetection } from "./module/actions/detection.js";
 import { registerInventions } from "./module/actions/inventions.js";
+import { registerBuilding } from "./module/actions/building.js";
+import { registerCodes } from "./module/actions/codes.js";
 import { registerCash } from "./module/actions/cash.js";
 import { registerFalsify } from "./module/actions/falsify.js";
 import { registerForaging } from "./module/actions/foraging.js";
@@ -56,6 +63,7 @@ import { registerBodyChecks } from "./module/actions/body-checks.js";
 import { registerCheckFields } from "./module/actions/check-fields.js";
 import { registerFalling } from "./module/actions/falling.js";
 import { registerVehicles } from "./module/actions/vehicles.js";
+import { registerVehicleUpgrades } from "./module/actions/vehicle-upgrades.js";
 import { registerConcentration } from "./module/actions/concentration.js";
 import { registerSocial } from "./module/actions/social.js";
 import { registerMorale } from "./module/actions/morale.js";
@@ -84,6 +92,7 @@ import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
 import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
+import { registerOriginRules } from "./module/actions/origin-rules.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
@@ -230,6 +239,7 @@ Hooks.once("init", () => {
 	registerGroupCard();
 	registerTaskCard();
 	registerFeatRules();
+	registerOriginRules();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
@@ -254,6 +264,8 @@ Hooks.once("init", () => {
 	registerCheckDcs();
 	registerFalling();
 	registerVehicles();
+	// Vehicle upgrades, mounts and the rest of the vehicle qualities (M42).
+	registerVehicleUpgrades();
 	registerConcentration();
 	registerSocial();
 	registerMorale();
@@ -287,10 +299,16 @@ Hooks.once("init", () => {
 	// Repair and Sabotage, and resource picks.
 	registerBatteries();
 	registerElectronics();
+	// M45: a computer's core commands (p376).
+	registerCoreCommands();
 	registerSealed();
 	registerNeeds();
 	registerRepair();
 	registerResources();
+	registerResourcePicks();
+	registerCovertGear();
+	registerGadgets();
+	registerCompanions();
 	// M34: Chapter 2's DC tables, hiding, inventions and money.
 	registerDcTables();
 	registerDetection();
@@ -299,6 +317,9 @@ Hooks.once("init", () => {
 	// Disguises and forgeries as standing DCs, Cover Up on a Forensics mystery, and Foraging (M38).
 	registerFalsify();
 	registerForaging();
+	// Building items, and making and cracking codes (M39).
+	registerBuilding();
+	registerCodes();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

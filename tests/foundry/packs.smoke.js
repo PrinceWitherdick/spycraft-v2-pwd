@@ -3,7 +3,7 @@ import { describe, expect, it } from "./harness.js";
 import { checkSheet } from "./sheet-checks.js";
 
 // The counts the ROADMAP promises (M3, M6, M9).
-const COUNTS = { classes: 30, talents: 28, specialties: 40, feats: 314, npcs: 51, organizations: 4, strategies: 137 };
+const COUNTS = { classes: 30, talents: 28, specialties: 40, feats: 314, npcs: 79, organizations: 4, strategies: 137 };
 // How many of each pack's entries to open on a sheet; all of the small ones.
 const SAMPLE = 12;
 

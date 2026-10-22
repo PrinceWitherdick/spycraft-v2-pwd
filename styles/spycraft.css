@@ -4161,6 +4161,28 @@ scrolls under its search box. */
 	width: auto;
 }
 
+/* Upgrades and Mechanisms on a vehicle (M42): one row each, its name, choice, problem and remove button. */
+.spycraft-vehicle .spycraft-vehicle__upgrades {
+	display: grid;
+	gap: 0.25rem;
+	margin: 0 0 0.35rem;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-vehicle .spycraft-vehicle__upgrades > li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+.spycraft-vehicle .spycraft-vehicle__upgrades input[type="text"] {
+	flex: 0 1 10rem;
+	width: auto;
+}
+
 /* Membership, Structure and Headquarters: each caption above its field, like the sheet's other labels. */
 :is(.spycraft-npc, .spycraft-organization) .spycraft-lines {
 	display: grid;
@@ -7423,6 +7445,20 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 	margin-left: auto;
 	padding-left: 0.25rem;
 	font-variant-numeric: tabular-nums;
+}
+
+/* The label and uses trimmed to their capitals and centred, so the words sit on the button's middle rather than a
+line box with more room under them than over (1.1px high, measured); the icon centres on them. A wrapped label
+grows the button evenly about its lines. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft .spycraft-feat-buttons button {
+		align-items: center;
+	}
+
+	.spycraft .spycraft-feat-buttons__label,
+	.spycraft .spycraft-feat-buttons__uses {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft .spycraft-feat-buttons button.spycraft-active {

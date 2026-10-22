@@ -3,7 +3,8 @@ import { cardState, linkedCheckCards } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { qualityValue } from "../rules/gear-codes.js";
+import { hasQuality, qualityValue } from "../rules/gear-codes.js";
+import { FIRE_SUPPRESSION, OPEN_CRASH_DAMAGE, crashDcFor, openCover } from "../rules/vehicle-qualities.js";
 import {
 	BAIL_OUT_DC,
 	FOOT_CRASH,
@@ -29,7 +30,7 @@ import { chaseVehicles } from "./conflict.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
-import { hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
+import { driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
 import { vehicleCritical } from "./vehicle-damage.js";
 import { wholeNumber } from "../rules/modifiers.js";
 
@@ -251,6 +252,20 @@ export async function vehicleRound(combat, chasing = []) {
 		await postNote(vehicle, t("spycraft.vehicleHazards.damaged", { name: vehicle.name }));
 		await vehicleCritical(vehicle, { failures: 1, damage: 0, saveBonus: vehicle.system.save ?? 0, hit: { types: ["collision"] } });
 	}
+	// Race tires take a traction result for each round spent in terrain that costs Maneuver checks (p298).
+	for (const vehicle of moving.filter((entry) => entry.system.raceTires)) {
+		if (!hazardsOf(vehicle).terrainPenalty) continue;
+		await postNote(vehicle, t("spycraft.vehicleUpgrades.raceTiresWorn", { name: vehicle.name }));
+		await vehicleCritical(vehicle, { failures: 1, result: "traction", damage: 0, saveBonus: vehicle.system.save ?? 0, hit: { types: ["collision"] } });
+	}
+	const present = scene ? actorsInPlay({ type: "vehicle" }).filter((vehicle) => onScene(vehicle, scene, linked) && vehicle.isOwner) : [];
+	// A boost falls by 1 as each round after it starts (p298).
+	await Promise.all(present.filter((entry) => entry.system.boost > 0).map((vehicle) => vehicle.update({ "system.boost": vehicle.system.boost - 1 })));
+	// Fire suppression beats down a burning vehicle's fire (p294).
+	for (const vehicle of present.filter((entry) => entry.system.onFire && hasQuality(entry.system.qualityList ?? [], "FSS"))) {
+		const roll = await new Roll(FIRE_SUPPRESSION).evaluate();
+		await postNote(vehicle, t("spycraft.vehicleUpgrades.fireSuppressed", { name: vehicle.name, amount: roll.total }), { rolls: [roll] });
+	}
 }
 
 // ---------- Losing control ----------
@@ -264,7 +279,7 @@ export async function vehicleRound(combat, chasing = []) {
  */
 async function postLossOfControl(vehicle, cause, mph = vehicle.system.mph) {
 	const system = vehicle.system;
-	const driver = system.driver ? fromUuidSync(system.driver) : null;
+	const driver = driverOf(vehicle);
 	const state = {
 		vehicle: vehicle.uuid, name: vehicle.name, cause, mph, dc: lossOfControlDc(mph, speedsOf(vehicle).cruise),
 		air: movementOf(system.vehicleType) === "air", driver: driver?.uuid ?? "", driverName: driver?.name ?? "",
@@ -357,13 +372,28 @@ export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason =
 		rolls.push(roll);
 		damage = roll.total;
 	}
+	const qualities = system.qualityList ?? [];
+	const occupants = aboardOf(vehicle);
 	const state = {
 		vehicle: vehicle.uuid, name: vehicle.name, reason, mph: speed, damage, formula: hit?.formula ?? "", dice: diceIn(hit?.formula),
-		ap: hit?.ap ?? 0, dc: crashSaveDc(damage), protection: qualityValue(system.qualityList ?? [], "APP") ?? 0,
-		occupants: aboardOf(vehicle).map((actor) => ({ uuid: actor.uuid, name: actor.name }))
+		// Uncomfortable makes the save harder unless it's open; a passenger trap adds 1 a die (p296).
+		ap: hit?.ap ?? 0, dc: crashDcFor(crashSaveDc(damage), qualities), protection: qualityValue(qualities, "APP") ?? 0,
+		trap: hasQuality(qualities, "PTP"),
+		occupants: occupants.map((actor) => ({ uuid: actor.uuid, name: actor.name }))
 	};
 	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
 	if (damage > 0) await applyDamage(vehicle, { amounts: [damage], types: ["collision"], ap: hit.ap || null, reason: t("spycraft.crash.title", { name: vehicle.name }) });
+	// An open vehicle throws its occupants about: more lethal damage by the cover it gives (p296).
+	const cover = openCover(qualities);
+	if (hit && cover) {
+		await Promise.all(occupants.map(async (actor) => {
+			const roll = await new Roll(OPEN_CRASH_DAMAGE[cover]).evaluate();
+			await postDamageCard(null, {
+				target: actor.uuid, targetName: actor.name, weapon: t("spycraft.vehicleUpgrades.openCrash", { name: vehicle.name }),
+				formula: OPEN_CRASH_DAMAGE[cover], hits: [{ total: roll.total, boosted: true }], types: ["lethal"]
+			}, [roll]);
+		}));
+	}
 	return message;
 }
 
@@ -378,7 +408,8 @@ function renderCrashCard(state) {
 			? t("spycraft.crash.damage", { name: state.name, mph: state.mph, formula: state.formula, damage: state.damage, ap: state.ap })
 			: t("spycraft.crash.noDamage", { name: state.name, mph: state.mph }),
 		...(state.damage > 0 && state.occupants.length ? [t("spycraft.crash.save", { dc: state.dc, half: Math.floor(state.damage / 2) })] : []),
-		...(state.damage > 0 && state.protection ? [t("spycraft.crash.protection", { dr: state.protection })] : [])
+		...(state.damage > 0 && state.protection ? [t("spycraft.crash.protection", { dr: state.protection })] : []),
+		...(state.damage > 0 && state.trap ? [t("spycraft.vehicleUpgrades.passengerTrap", { dice: state.dice })] : [])
 	];
 	return renderCard("round-summary", { title: t("spycraft.crash.title", { name: state.name }), lines });
 }
@@ -405,7 +436,7 @@ function activateCrashCard(message, html) {
 		await rollSave(actor, "reflex", {
 			dc: state.dc,
 			reason: t("spycraft.crash.title", { name: state.name }),
-			consequence: { type: "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, name: state.name },
+			consequence: { type: "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, trap: Boolean(state.trap), name: state.name },
 			cardExtra: { [CRASH_FLAG]: { message: message.id } }
 		});
 	});
@@ -415,13 +446,13 @@ function activateCrashCard(message, html) {
  * What a failed save against a crash costs (p367): half the vehicle's damage, cut by Bail Out! and advanced
  * passenger protection, as collision damage with the crash's armor-piercing.
  * @param {Actor} actor
- * @param {{damage: number, dice: number, ap: number, protection: number, name: string}} consequence
+ * @param {{damage: number, dice: number, ap: number, protection: number, trap?: boolean, name: string}} consequence
  * @param {{lines: string[]}} context
  */
 async function resolveCrash(actor, consequence, { lines }) {
 	const amount = crashOccupantDamage({
 		damage: consequence.damage, saved: false, dice: consequence.dice, bailOut: Boolean(actor.system.featEffects?.bailOut),
-		protection: consequence.protection
+		protection: consequence.protection, trap: Boolean(consequence.trap)
 	});
 	lines.push(t("spycraft.crash.hurt", { name: actor.name, amount }));
 	if (amount > 0) {

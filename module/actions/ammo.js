@@ -2,6 +2,7 @@ import { flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
 	AMMO_KINDS,
+	SHOT_FEAT,
 	ammoColumns,
 	ammoState,
 	cartridgeOf,
@@ -9,6 +10,7 @@ import {
 	loadDamage,
 	reload,
 	reloadHalves,
+	roundEffects,
 	sourceShots,
 	stockpileReloads
 } from "../rules/ammo.js";
@@ -17,6 +19,7 @@ import { hasQuality } from "../rules/gear-codes.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
 import { takeAction } from "./combat-actions.js";
+import { workingFeatNames } from "./feat-rules.js";
 
 /**
  * An agent's ammunition in play (module/rules/ammo.js): the shots in each
@@ -265,7 +268,9 @@ export function ammoProfile(actor, weapon) {
 	const item = actor?.type === "agent" ? loadedAmmoItem(actor, weapon) : null;
 	const kind = item?.system.ammoKind ?? "standard";
 	const load = item?.system.ammoLoad ?? "";
-	const effects = AMMO_KINDS[kind] ?? AMMO_KINDS.standard;
+	// Shot lends Sharpshooter Basics to an attacker without it (p323).
+	const holdsFeat = workingFeatNames(actor).includes(SHOT_FEAT.name);
+	const effects = roundEffects(AMMO_KINDS[kind] ?? AMMO_KINDS.standard, holdsFeat);
 	const columns = ammoColumns(item?.system);
 	const loaded = loadDamage(load, cartridgeOf(weapon?.name));
 	const reminders = [effects.reminder, loaded.allowed ? null : `${load}Unavailable`].filter(Boolean);

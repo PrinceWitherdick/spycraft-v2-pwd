@@ -24,6 +24,17 @@
 		</div>
 		<p class="hint">{{localize "spycraft.request.cost"}}</p>
 	</div>
+	{{#if freeOptions}}
+	<div class="form-group">
+		<label for="spycraft-request-free">{{localize "spycraft.request.free"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-free" name="free">
+				{{selectOptions freeOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.request.freeHint"}}</p>
+	</div>
+	{{/if}}
 	<div class="form-group">
 		<label for="spycraft-request-location">{{localize "spycraft.request.location"}}</label>
 		<div class="form-fields">

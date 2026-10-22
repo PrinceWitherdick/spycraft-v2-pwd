@@ -52,6 +52,21 @@
 			<button type="button" data-action="collide" data-tooltip="{{localize 'spycraft.vehicle.collideHint'}}"><i class="fa-solid fa-car-burst" inert></i> {{localize "spycraft.vehicle.collide"}}</button>
 			{{#if isGM}}<button type="button" data-action="crash" data-tooltip="{{localize 'spycraft.vehicle.crashHint'}}"><i class="fa-solid fa-explosion" inert></i> {{localize "spycraft.vehicle.crash"}}</button>{{/if}}
 		</div>
+		{{#if boost}}
+		<div class="spycraft-vehicle__motion">
+			{{#if boost.empty}}
+			<button type="button" data-action="refillBoost" data-tooltip="{{localize 'spycraft.vehicleUpgrades.refillHint'}}"><i class="fa-solid fa-fill-drip" inert></i> {{localize "spycraft.vehicleUpgrades.refill"}}</button>
+			{{else}}
+			<button type="button" data-action="boost" data-tooltip="{{localize 'spycraft.vehicleUpgrades.boostHint'}}" {{#if boost.running}}disabled{{/if}}><i class="fa-solid fa-fire-flame-curved" inert></i> {{#if boost.running}}{{localize "spycraft.vehicleUpgrades.boostActive" amount=boost.amount}}{{else}}{{localize "spycraft.vehicleUpgrades.boost"}}{{/if}}</button>
+			{{/if}}
+		</div>
+		{{/if}}
+		{{#if jamming}}
+		<button type="button" data-action="jamming" data-tooltip="{{localize 'spycraft.vehicleUpgrades.jammingHint' power=jamming.power}}"><i class="fa-solid fa-tower-broadcast" inert></i> {{#if jamming.on}}{{localize "spycraft.vehicleUpgrades.jammingStop"}}{{else}}{{localize "spycraft.vehicleUpgrades.jammingStart"}}{{/if}}</button>
+		{{/if}}
+		{{#if vtl}}
+		<button type="button" data-action="vtl" data-tooltip="{{localize 'spycraft.vehicleUpgrades.vtlHint'}}"><i class="fa-solid fa-helicopter" inert></i> {{localize "spycraft.vehicleUpgrades.vtl" shift=vtl.shift}}</button>
+		{{/if}}
 		{{#if countermeasures}}
 		<button type="button" data-action="countermeasures" data-tooltip="{{localize 'spycraft.vehicle.countermeasuresHint'}}" {{#if countermeasures.active}}disabled{{/if}}>
 			<i class="fa-solid fa-burst" inert></i> {{#if countermeasures.active}}{{localize "spycraft.vehicle.countermeasuresActive"}}{{else}}{{localize "spycraft.vehicle.countermeasures"}}{{/if}}
@@ -84,6 +99,25 @@
 		<button type="button" data-action="repair" data-tooltip="{{localize 'spycraft.vehicle.repairHint'}}" {{#unless harmed}}disabled{{/unless}}>
 			<i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "spycraft.vehicle.repair"}}
 		</button>
+	</section>
+
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.vehicleUpgrades.hint'}}">{{localize "spycraft.vehicleUpgrades.title"}}</h2>
+		<ul class="spycraft-vehicle__upgrades">
+			{{#each upgrades}}
+			<li data-item-id="{{id}}">
+				<a data-action="openItem">{{name}}</a>
+				{{#if asksChoice}}<input type="text" value="{{choice}}" data-item-choice="{{id}}" placeholder="{{localize 'spycraft.vehicleUpgrades.choice'}}" aria-label="{{localize 'spycraft.vehicleUpgrades.choice'}}" autocomplete="off">{{/if}}
+				{{#if problem}}<span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}
+				<button type="button" class="spycraft-icon-button" data-action="removeItem" aria-label="{{localize 'spycraft.vehicleUpgrades.remove'}}"><i class="fa-solid fa-xmark" inert></i></button>
+			</li>
+			{{else}}
+			<li class="spycraft-muted">{{localize "spycraft.vehicleUpgrades.none"}}</li>
+			{{/each}}
+		</ul>
+		{{#if upgradedQualities}}<p class="spycraft-hint">{{localize "spycraft.vehicleUpgrades.qualities" qualities=upgradedQualities}}</p>{{/if}}
+		<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.vehicleUpgrades.mountsHint'}}">{{mountsText}}</p>
+		{{#each reminders}}<p class="spycraft-hint">{{this}}</p>{{/each}}
 	</section>
 
 	<section class="spycraft-panel">

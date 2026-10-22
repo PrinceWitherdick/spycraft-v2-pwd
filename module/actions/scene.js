@@ -146,6 +146,12 @@ export function currentTargets() {
 }
 
 /**
+ * The actor of the first token this user targets.
+ * @returns {Actor|null}
+ */
+export const targetedActor = () => game.user.targets.first()?.actor ?? null;
+
+/**
  * Work actors out again after something they read from elsewhere changed.
  * @param {Iterable<Actor>} actors
  */

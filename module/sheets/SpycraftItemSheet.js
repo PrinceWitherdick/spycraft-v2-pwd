@@ -36,25 +36,10 @@ import { qualityTags } from "./quality-tags.js";
 import { listFormData } from "./actor-sheets.js";
 import { gearPlayContext, runGearPlay } from "./gear-play.js";
 import { GEAR_KIND_CHOICES, kindFromName } from "../rules/gear-kinds.js";
+import { mechanismChoices } from "../actions/gadgets.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
-
-/** Each gear kind's label (module/rules/gear-kinds.js); "none" is none of them. */
-const GEAR_KIND_LABELS = {
-	none: "spycraft.gearKinds.none",
-	computer: "spycraft.gearKinds.computer",
-	software: "spycraft.gearKinds.software",
-	virus: "spycraft.gearKinds.virus",
-	antiVirus: "spycraft.gearKinds.antiVirus",
-	jammer: "spycraft.gearKinds.jammer",
-	skillTraining: "spycraft.gearKinds.skillTraining",
-	featTraining: "spycraft.gearKinds.featTraining",
-	bagOfGuns: "spycraft.gearKinds.bagOfGuns",
-	strike: "spycraft.gearKinds.strike",
-	pardon: "spycraft.gearKinds.pardon",
-	immunity: "spycraft.gearKinds.immunity"
-};
 
 /** What the add buttons put in each editable list. */
 const NEW_ENTRIES = {
@@ -139,7 +124,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		});
 		if (item.type === "class") Object.assign(context, this.#classContext(), { abilities: await this.#abilitiesContext() });
 		if (item.type === "feat") Object.assign(context, this.#featContext());
-		if (ORIGIN_TYPES.includes(item.type)) context.grants = this.#grantsContext();
+		if (ORIGIN_TYPES.includes(item.type)) {
+			context.grants = this.#grantsContext();
+			// What depends on the moment, as a feat's rules (module/rules/feat-rules.js), written by hand.
+			context.originRules = (item.system.rules ?? []).map(describeRule);
+		}
 		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
 		if (item.type === "subplot") context.subplot = subplotContext(item);
 		if (item.type === "contact") context.contact = contactContext(item);
@@ -266,7 +255,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	#gearKindSelect() {
 		const system = this.item.system;
 		const named = kindFromName(this.item.name);
-		const label = (kind) => t(GEAR_KIND_LABELS[kind]);
+		// Each gear kind's label (module/rules/gear-kinds.js GEAR_KINDS); "none" is none of them.
+		const label = (kind) => t(`spycraft.gearKinds.${kind}`);
 		return {
 			name: "system.gearKind", label: "spycraft.gear.gearKind", hint: "spycraft.gear.gearKindHint", value: system.gearKind,
 			options: GEAR_KIND_CHOICES.map((kind) => ({
@@ -291,6 +281,19 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "mechanism") {
 			selects.push(entry("system.housingSize", "spycraft.gear.housingSize", system.housingSize, ["", ...SIZE_ORDER],
 				(size) => (size ? t(`spycraft.sizes.${size}`) : t("spycraft.gear.housingSizeOwn")), "spycraft.gear.housingSizeHint"));
+			// What was chosen when it was requested: an attribute, a skill, a damage type, a check, an item (p281–283).
+			selects.push(...mechanismChoices(item));
+		}
+		// A towable or tripod-mountable vehicle weapon may come towed or on a tripod (p304).
+		if (item.type === "weapon" && system.mounts?.length) {
+			selects.push(entry("system.mount", "spycraft.gear.mount", system.mount, ["", ...system.mounts],
+				(mount) => t(`spycraft.gear.mounts.${mount || "none"}`), "spycraft.gear.mountHint"));
+		}
+		// The full reloads installed with a hardpoint-mounted weapon, 1 hardpoint each (p303).
+		if (item.type === "weapon" && system.hardpoints != null && system.fullReloads > 0) {
+			selects.push(entry("system.hardpointReloads", "spycraft.gear.hardpointReloads", String(system.hardpointReloads),
+				Array.from({ length: system.fullReloads + 1 }, (_, count) => String(count)),
+				(count) => t("spycraft.gear.hardpointReloadsOption", { count, hardpoints: Number(count) + 1 }), "spycraft.gear.hardpointReloadsHint"));
 		}
 		if (item.type === "ammunition") {
 			selects.push(entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
@@ -355,7 +358,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				// A vehicle weapon's type sets its proficiency and untrained penalty (p299–300).
 				const attack = (system.category === "vehicle" && VEHICLE_WEAPON_TYPES[system.subCategory]) || category;
 				const lines = [t("spycraft.gear.weaponSummary", {
-					proficiency: t(`spycraft.proficiencies.${attack.proficiency}`),
+					// A gadget's attack names no proficiency (p281).
+					proficiency: attack.proficiency ? t(`spycraft.proficiencies.${attack.proficiency}`) : "—",
 					attribute: t(`spycraft.attributesAbbr.${attack.attribute}`),
 					penalty: attack.untrained === null ? "—" : signed(attack.untrained),
 					save: category.save === null ? "—" : signed(category.save)
@@ -364,6 +368,12 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					lines.push(t("spycraft.gear.fireModes", { modes: system.fireModes.map((mode) => t(`spycraft.fireModes.${mode}`)).join(", ") }));
 				}
 				if (system.locations) lines.push(t("spycraft.gear.locations", system.locations));
+				// What a towed or tripod-mounted weapon costs (p304).
+				if (system.mount && system.mounts?.includes(system.mount)) {
+					lines.push(t("spycraft.gear.mounted", {
+						mount: t(`spycraft.gear.mounts.${system.mount}`), cost: system.mountedCost ?? "—", value: system.mountedStreetValue || "—"
+					}));
+				}
 				return lines;
 			}
 			case "armor": return [t("spycraft.gear.armorSummary", system.dr)];

@@ -6,6 +6,13 @@ import { findCheck } from "../rules/checks-table.js";
 import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 
 /**
+ * A Project Investment's time as a card writes it, "1d4 days".
+ * @param {{formula: string, unit: string}} time
+ * @returns {string}
+ */
+export const investmentTimeText = (time) => `${time.formula} ${t(`spycraft.investment.units.${time.unit}`)}`;
+
+/**
  * What the skill checks table's retry, Bribe, Cross-Check and Project
  * Investment fields do in play (module/rules/check-fields.js, p103–104).
  * Every check card records the number of the scene it was rolled in
@@ -110,6 +117,8 @@ function fieldNotes(state) {
 		if (state.retry.error) parts.push(t("spycraft.check.retry.error", { error: signed(state.retry.error) }));
 		if (state.retry.approval) parts.push(t("spycraft.check.retry.approval"));
 		if (state.retry.payAgain) parts.push(t("spycraft.check.retry.payAgain"));
+		// Persistent's retry, free of the Retry entry's penalties (p22).
+		if (state.retry.free) parts.push(t("spycraft.check.retry.free"));
 		if (state.retry.special) parts.push(t("spycraft.check.retry.special", { page: state.retry.page }));
 		lines.push(parts.join(" · "));
 	}
@@ -118,12 +127,12 @@ function fieldNotes(state) {
 	if (project) {
 		const multiplier = INVESTMENT_SIZE_MULTIPLIERS[project.size] ?? 1;
 		const base = project.base ?? (state.dc == null ? null : Math.floor(state.dc / multiplier));
-		const cost = projectInvestment({ dc: base, level: project.level, size: project.size });
+		// A build's task sets its own time and money (module/actions/building.js); otherwise Table 2.8 does.
+		const cost = project.time ? { time: project.time, cost: project.cost ?? 0 } : projectInvestment({ dc: base, level: project.level, size: project.size });
 		if (cost) {
-			lines.push(t(project.complex ? "spycraft.investment.linePerChallenge" : "spycraft.investment.line", {
-				time: `${cost.time.formula} ${t(`spycraft.investment.units.${cost.time.unit}`)}`,
-				cost: money(cost.cost)
-			}));
+			const time = investmentTimeText(cost.time);
+			const free = project.free || !cost.cost;
+			lines.push(t(`spycraft.investment.${free ? "free" : "line"}${project.complex ? "PerChallenge" : ""}`, { time, cost: money(cost.cost) }));
 		} else if (project.level === "special") lines.push(t("spycraft.investment.special"));
 		else lines.push(t("spycraft.investment.noDc"));
 	}

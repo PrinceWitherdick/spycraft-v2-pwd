@@ -98,7 +98,7 @@ import { anticipatedBy, canAct, recordAttack, takeAction } from "./combat-action
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
 import { IMPRECISE_EFFECTS, gearEntryOf, heatAfter, overheatError, scopedPenalty } from "../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures, hostModifiers, warheadHit } from "../rules/vehicle-qualities.js";
-import { roundKey, signatureOf } from "./vehicle-qualities.js";
+import { driverOf, roundKey, signatureOf } from "./vehicle-qualities.js";
 import { guidanceFinds, movementOf } from "../rules/vehicles.js";
 import { chaseRange } from "./conflict.js";
 import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
@@ -109,6 +109,8 @@ import { actorToken, currentTargets, distanceBetween } from "./scene.js";
 import { isCornered, lightDefense, wallCover } from "./map-reading.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "./readiness.js";
 import { heldOneHanded } from "../rules/readiness.js";
+import { readiedSingly, rangeStep, weaponAttackTime } from "../rules/weapon-handling.js";
+import { afterThrown, registerWeaponHandling } from "./weapon-handling.js";
 import { registerDisarm, startDisarm } from "./disarm.js";
 import { registerExplosives } from "./explosives.js";
 import { disarmInRange } from "../rules/disarm.js";
@@ -336,7 +338,7 @@ export function defenseRulesFor(target, { weapon, band, action, trick }) {
  * @param {Actor} attacker
  * @param {object} input
  * @param {boolean} input.ignoreDodge Laser damage and gatling Autofire ignore dodge bonuses (p340, p303).
- * @param {object} input.effects The attack's effects (flechette's halving, p322).
+ * @param {object} input.effects The attack's effects (flechette's halving, p322; an anti-aircraft weapon's, p303).
  * @param {boolean} input.ranged
  * @param {{modifiers: object[]}} input.rules The target's defenseRulesFor().
  * @returns {number}
@@ -348,7 +350,7 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	const extraDodge = theirs?.vulnerable || exposed ? 0 : anticipatedBy(target, attacker).dodge;
 	return defenseAgainst(target, {
 		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
-		halveSize: Boolean(effects.halveSizeDefense), extraDodge
+		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft)
 	})
 		+ (exposed ? exposedDex(target.system.defense) : 0)
 		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
@@ -369,12 +371,15 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
  * @param {boolean} [options.ignoreDodge=false]
  * @param {boolean} [options.halveDodgeSize=false] Flechette halves dodge and Size bonuses, rounded down (p322).
  * @param {number} [options.extraDodge=0] A dodge bonus from outside the target's Defense, such as an Anticipate's (p356).
+ * @param {boolean} [options.antiAircraft=false] An anti-aircraft weapon, which takes an aircraft's Acceleration lead away (p303).
  * @returns {number}
  */
-export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0 }) {
+export function defenseAgainst(target, {
+	attacker, ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0, antiAircraft = false
+}) {
 	if (target.type === "vehicle") {
 		const system = target.system;
-		const driver = system.driver ? fromUuidSync(system.driver) : null;
+		const driver = driverOf(target);
 		const attributes = attacker.system.attributes ?? {};
 		return vehicleDefense({
 			base: system.defense ?? 10,
@@ -382,7 +387,8 @@ export function defenseAgainst(target, { attacker, ignoreDodge = false, halveDod
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
 			vehicle: { acceleration: system.acceleration, turning: system.turning },
 			// An attacker on foot rates their Str and Dex modifiers (p366).
-			attacker: { acceleration: Math.max(0, attributes.str?.mod ?? 0), turning: Math.max(0, attributes.dex?.mod ?? 0) }
+			attacker: { acceleration: Math.max(0, attributes.str?.mod ?? 0), turning: Math.max(0, attributes.dex?.mod ?? 0) },
+			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"
 		})
 			// Defense its statuses give it, such as a Prey's spent Smash point (p367).
 			+ conditionModifiers(target.statuses).defense;
@@ -512,24 +518,17 @@ export function weaponSlots(actor) {
 }
 
 /**
- * How the attacker uses a weapon (Table 4.77, p301): the attribute, and for
- * an agent whether they're trained. An NPC is proficient with everything it
- * carries (p454).
+ * How the attacker uses a weapon (Table 4.77, p301): the attribute, and whether they're trained. An NPC's
+ * proficiencies are derived (module/rules/npc.js): every one for an NPC that fights (p454).
  * @param {Actor} actor
  * @param {Item|null} weapon
  * @param {boolean} [indirect=false] Fired at a square out of sight (p302).
  */
 function basicsFor(actor, weapon, indirect = false) {
-	const category = weapon?.system.category ?? "unarmed";
-	const qualities = weapon?.system.qualityList ?? [];
-	const subCategory = weapon?.system.subCategory ?? "";
-	if (actor.type !== "agent") {
-		const basics = attackBasics(category, { proficiencies: [], qualities, subCategory, indirect });
-		// A non-combatant has no weapon proficiencies (p450); its fists and natural attacks still count.
-		if (weapon && category !== "unarmed" && actor.system.traits?.includes("nonCombatant")) return basics;
-		return { ...basics, trained: true, penalty: 0, allowed: true };
-	}
-	return attackBasics(category, { proficiencies: [...actor.system.proficiencies], qualities, subCategory, indirect });
+	return attackBasics(weapon?.system.category ?? "unarmed", {
+		proficiencies: [...(actor.system.proficiencies ?? [])], qualities: weapon?.system.qualityList ?? [],
+		subCategory: weapon?.system.subCategory ?? "", indirect
+	});
 }
 
 /**
@@ -570,14 +569,15 @@ export function installedModifiers(actor, weapon) {
  * A weapon's range increment and how many increments it reaches (p303,
  * p349): the weapon's increment, or 5 ft. × (Str modifier + 1, at least 2)
  * for a thrown melee weapon; special ammunition's scaling and frangible's 2
- * increments less (p322); gunmen's doubled increments (p409).
+ * increments less (p322); gunmen's doubled increments (p409). Also the penalty
+ * per increment past the first: −3 for mortars and rocket launchers (p300, p317).
  * @param {object|undefined} system The weapon's system data.
  * @param {string} category
  * @param {object} input
  * @param {number} input.thrown    Hands a thrown melee weapon takes; 0 if not thrown.
  * @param {number} input.strMod
  * @param {object} input.effects   The loaded round's effects (ammoProfile).
- * @returns {{increment: number|null, limit: number}}
+ * @returns {{increment: number|null, limit: number, step: number}}
  */
 export function weaponRange(system, category, { thrown, strMod, effects }) {
 	const range = parseRange(system?.range);
@@ -586,7 +586,7 @@ export function weaponRange(system, category, { thrown, strMod, effects }) {
 	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
 	const increment = base ? base * activeCampaign().rangeIncrements : base;
 	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
-	return { increment, limit };
+	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }) };
 }
 
 /**
@@ -743,9 +743,11 @@ function toggleAttackFields(root) {
  *   each side's bonuses for two hands and Size, and no action charged when `free`.
  * @param {{triggers: string[], directional: boolean, kit: boolean}|null} [options.charge] Setting an explosive
  *   (module/actions/explosives.js, p314): a 1-minute check against no target, −4 without a demolitions kit.
+ * @param {boolean} [options.gadget=false] A gadget weapon's attack whose Mechanism's use is already spent
+ *   (module/actions/gadgets.js).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null } = {}) {
+export async function rollAttack(actor, { weapon: weaponId = null, command = null, preset = null, opposed = null, charge = null, gadget = false } = {}) {
 	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
 	// Dazed, stunned and unconscious characters take no actions (p342–344).
 	if (!canAct(actor)) return null;
@@ -762,6 +764,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (category === "explosive" && !charge) {
 		const { setCharge } = await import("./explosives.js");
 		return setCharge(actor, weapon, rollAttack);
+	}
+	// A gadget's Attack Mechanism spends its use first, and a blast destroys the gadget after (p281).
+	if (category === "gadget" && !gadget) {
+		const { fireGadgetWeapon } = await import("./gadgets.js");
+		return fireGadgetWeapon(actor, weapon, rollAttack);
 	}
 	const modes = system?.fireModes ?? [];
 	// The round loaded may print its own error/threat and qualities, and has rules of its own (p322–323).
@@ -786,7 +793,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		readied: true, improvised: undefined
 	};
 	const roller = rollerContext(actor);
-	const earlyEffects = (action) => rollRules(actor, "attack", { ...roller, weapon: weaponContext, action }, { scope: "attack" }).effects;
+	// The attacker's rules, the vehicle they're aboard's among them (aboardVehicleRules), read once until the dialog
+	// closes and once again after.
+	const dialogRules = actorRules(actor);
+	const earlyEffects = (action) => rollRules(actor, "attack", { ...roller, weapon: weaponContext, action }, { scope: "attack", rules: dialogRules }).effects;
 	// Rock and Roll! makes each volley 2 shots, so the shots left reach further (p184).
 	const autofireScale = earlyEffects("autofire").shotScale ?? 1;
 	const strafeScale = earlyEffects("strafe").shotScale ?? 1;
@@ -797,6 +807,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const untargeted = Boolean(opposed || charge);
 	const targets = untargeted ? [] : currentTargets();
 	const target = targets[0] ?? null;
+	// Caltrops attack a square, never a character (p307): with someone targeted, the user clears the target first.
+	if (target && earlyEffects("standardAttack").squareOnly) return warn("spycraft.weaponHandling.squareOnly", { weapon: weapon.name });
 	// Gladiators: no one interrupts a Stand Off (p409). The GC may still allow it.
 	if (interruptsStandOff(actor, target?.actor)) {
 		warn("spycraft.standOff.noInterrupt", { name: target.token.name });
@@ -850,7 +862,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		return true;
 	});
 	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178).
-	const featTricks = fixedAction ? [] : availableTricks(actorRules(actor), { kind, action: null });
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null });
 	const trickActions = [...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
 	const strength = actor.system.attributes.str.value;
 	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
@@ -863,11 +875,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
 		target: target ? { ...targetContext(target.actor), flanked: flanks } : undefined
 	};
-	const offeredRules = new Map([...rollRules(actor, "attack", attackContext, { scope: "attack" }).offered, ...rollRules(actor, "damage", attackContext).offered]
-		.map((entry) => [entry.ref, entry]));
+	const offeredRules = new Map([
+		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
+		...rollRules(actor, "damage", attackContext, { rules: dialogRules }).offered
+	].map((entry) => [entry.ref, entry]));
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
 	// Tradeoffs the player may take on this attack: a penalty for damage (All-Out Attack, Bullseye).
-	const tradeoffs = actorRules(actor).filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false)
+	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false)
 		.map((rule, index) => ({ index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.max, rule }));
 
 	// Adjusted fire's morale on this target so far (p302).
@@ -1055,12 +1069,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const finalContext = {
 		// The opponent's side of a Disarm is a Standard Attack made to resist it, as sure grip names it (p304).
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
-		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment).increments : 1, ammo: profile.kind,
+		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
 		target: target ? { ...attackContext.target, flanked: Boolean(form.flanking), adjacent } : undefined
 	};
-	const attackRules = rollRules(actor, "attack", finalContext, { ticked, scope: "attack", base: profile.effects });
-	const damageRules = rollRules(actor, "damage", finalContext, { ticked });
+	const rules = actorRules(actor);
+	const attackRules = rollRules(actor, "attack", finalContext, { ticked, scope: "attack", base: profile.effects, rules });
+	const damageRules = rollRules(actor, "damage", finalContext, { ticked, rules });
 	// The tradeoffs taken: the penalty on the attack, the damage for it, and a miss that leaves the attacker flat-footed.
 	for (const tradeoff of tradeoffs) {
 		if (matchWhen(tradeoff.rule.when, finalContext) === false) continue;
@@ -1075,7 +1090,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
-	const onHit = actorRules(actor).filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
+	const onHit = rules.filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
 		.map(({ name, text, save, status, rounds, on }) => ({
 			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {})
 		}));
@@ -1091,8 +1106,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, limit: reachLimit } = weaponRange(system, category, { thrown, strMod, effects });
-	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment) : { penalty: 0, increments: 1 });
+	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects });
+	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
 	// A telescopic sight's increments an aimed shot ignores (p321); its rule holds only when the shot is aimed.
@@ -1167,6 +1182,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (effects.shotScale && effects.shotScale !== 1) assembled.shots = Math.ceil(assembled.shots * effects.shotScale - 1e-9);
 	// A lock-on check uses no shots (p302), nor does resisting a Disarm.
 	if (lockCheck || opposed?.action === "disarmResist") assembled.shots = 0;
+	// Darts and shuriken make 2 or 3 Standard Attacks in one half action, a shot each (p306–307).
+	const flurry = action === "standardAttack" && purpose === "attack" ? effects.flurry || 1 : 1;
+	assembled.shots *= flurry;
 	const fired = ammo ? fireShots(ammo.loaded, assembled.shots) : null;
 	if (fired && !fired.enough) {
 		// A Disarm that can't be made takes back the contest it opened.
@@ -1301,7 +1319,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		untrained: !basics.trained,
 		...(ruleUses.length ? { ruleUses } : {}),
 		attack: {
-			weapon: { id: weapon?.id ?? null, name: weapon?.name ?? t("spycraft.attack.unarmed"), category },
+			// What the GC's handlers need of the weapon, kept here for a last grenade gone once it's thrown (afterThrown).
+			weapon: {
+				id: weapon?.id ?? null, name: weapon?.name ?? t("spycraft.attack.unarmed"), category,
+				...(weapon ? { proficiency: system?.proficiency ?? "", hands: system?.hands ?? 1 } : {})
+			},
 			// An attack, a Disarm's opposed check or a charge's setting check.
 			purpose,
 			action,
@@ -1337,9 +1359,17 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(effects.autofireStep ? { autofireStep: effects.autofireStep } : {}),
 			...(effects.strafeStep ? { strafeStep: effects.strafeStep } : {}),
 			reminders: profile.reminders,
+			// A net's hold, a bola's trip and an erring non-lethal round's lethal turn (module/actions/weapon-handling.js).
+			...(effects.hitStatus?.length ? { hitStatus: [...effects.hitStatus] } : {}),
+			...(effects.hitTrip ? { hitTrip: true } : {}),
+			...(effects.lethalOnError ? { lethalOnError: effects.lethalOnError } : {}),
+			// No damage to roll: a net's or caltrops' hit does what its rules say (p307).
+			...(!damage.formula && (effects.hitStatus?.length || effects.squareOnly) ? { noDamage: true } : {}),
+			// The range increment, for a deviating miss once the weapon may be gone (a thrown grenade, p306).
+			rangeIncrement: increment ?? null,
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
 			notes: [
-				...new Set(ruleNotes(actorRules(actor).filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
+				...new Set(ruleNotes(rules.filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
 				// A guided missile at a vehicle with point defense clusters, which roll to destroy it (p296).
 				...(has("GUI") && target?.actor.type === "vehicle" && hasQuality(target.actor.system.qualityList, "PDC")
 					? [t("spycraft.vehicle.pointDefense", { name: target.actor.name, clusters: qualityValue(target.actor.system.qualityList, "PDC") ?? 1, ...POINT_DEFENSE })] : [])
@@ -1362,7 +1392,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// One in a Million makes the attack check a natural 20 (p51).
 		const roll = await new Roll(attackRules.effects.attackNatural20 ? "20" : "1d20").evaluate();
 		message = await postCheckCard(actor, { ...card, natural: attackRules.effects.attackNatural20 ? 20 : roll.total }, roll);
-		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1); extra++) {
+		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
 			await postCheckCard(actor, { ...card, ruleUses: undefined, attack: { ...card.attack, fired: null }, natural: again.total }, again);
 		}
@@ -1383,10 +1413,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.
 	// Resisting a Disarm takes no action; setting a charge takes a minute, a round at a time in a fight (p314).
 	if (!opposed?.free) {
-		await recordAttack(actor, charge ? "round" : featTrick?.time ?? ACTIONS[action]?.time ?? "half", {
+		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
+		const time = featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
+		await recordAttack(actor, charge ? "round" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null
 		});
 	}
+	// A grenade, molotov cocktail or thrown bomb is used up, and the next isn't in hand (p306).
+	if (purpose === "attack" && message && readiedSingly(system)) await afterThrown(actor, weapon);
 	// An attacker is no longer hidden from their target once the attack is made (p344).
 	if (actor.statuses.has("hidden")) await removeStatuses(actor, ["hidden"]);
 	// Whoever moves through suppressive fire takes −4 with attacks and skills for a round (p363).
@@ -1539,7 +1573,8 @@ function damageFor(actor, {
 
 	const improvised = Boolean(form.improvised);
 	const finesse = Boolean(form.finesse) && has("FIN") && basics.trained;
-	let flat = strengthToDamage(kind, types, improvised)
+	// Darts and shuriken add no Strength to their damage (p306–307).
+	let flat = strengthToDamage(kind, types, improvised) && !effects.noStrengthDamage
 		? attributeDamage({ strength, dexMod: actor.system.attributes.dex.mod, twoHands, finesse, kick: action === "kick" })
 		: 0;
 	if (improvised && !effects.noImprovisedPenalty) flat -= 2;
@@ -1568,7 +1603,11 @@ function damageFor(actor, {
 	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
 	for (const dice of featDice) if (text) text = `${text} + ${dice}`;
 	// Deadly Precision adds to each sneak attack die (p196).
-	if (text && sneak) text = `${text} + ${sneak}d6${effects.sneakPerDie ? ` + ${sneak * effects.sneakPerDie}` : ""}`;
+	// Darts and shuriken deal 1 point a die of it (p306–307).
+	if (text && sneak) {
+		text = effects.sneakFlat ? `${text} + ${sneak * (1 + (effects.sneakPerDie ?? 0))}`
+			: `${text} + ${sneak}d6${effects.sneakPerDie ? ` + ${sneak * effects.sneakPerDie}` : ""}`;
+	}
 	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
 	if (text && effects.blank) {
 		const fraction = blankFraction(feet > 0 ? feet : null);
@@ -1581,11 +1620,12 @@ function damageFor(actor, {
 		types,
 		ap: ammoAp(ap, effects),
 		against: drAgainst(kind, types),
-		blast: has("BLS"),
+		// A low-explosive round fails a target's Damage save once at most, however badly (p323).
+		blast: has("BLS") && !effects.singleFailure,
 		// A tactical weapon's HE or HEAT warhead, which reactive armor answers (p296).
 		warhead: warheadHit(weapon?.system.category ?? "unarmed", profile.kind ?? "standard", types),
 		// The area it fills on the map, if any (module/actions/area.js).
-		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula }),
+		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula, effects }),
 		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
 		keen,
 		subdualDcBonus: action === "pummel" ? Math.max(1, strMod) : 0,
@@ -1917,4 +1957,6 @@ export function registerAttacks() {
 	// Disarms, and charges set, detonated and disarmed (p314, p358).
 	registerDisarm(rollAttack);
 	registerExplosives();
+	// Nets, bolas, non-lethal rounds, thrown grenades and caltrops (p306–307, p323).
+	registerWeaponHandling();
 }

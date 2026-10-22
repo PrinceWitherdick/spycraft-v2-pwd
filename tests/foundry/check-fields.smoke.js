@@ -57,7 +57,8 @@ describe("check-fields", () => {
 	it("multiplies a Project Investment's DC for a Large item, and gives its time and money (Table 2.8)", async () => {
 		releaseTargets();
 		const agent = await makeActor("agent");
-		const card = await rollGcCheck(agent, "mechanics", "build", { values: { dc: 20, buildSize: "L", gearGrade: "1" } });
+		// Build offers to start an item's build (M39); this one is just a check.
+		const card = await rollGcCheck(agent, "mechanics", "build", { values: { dc: 20, buildSize: "L", gearGrade: "1" }, more: [{ choice: "roll" }] });
 		expect(cardState(card).dc).toBe(40);
 		expect(cardState(card).investment).toEqual({ level: "medium", size: "L", base: 20, complex: true });
 		const element = await rendered(card);

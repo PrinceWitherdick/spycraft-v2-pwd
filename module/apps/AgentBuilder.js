@@ -36,7 +36,7 @@ import {
 } from "../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES, possessionRoom } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
-import { isOpenGrant } from "../rules/grants.js";
+import { grantsToChoose, isOpenGrant } from "../rules/grants.js";
 import { standingKey } from "../rules/mission.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
@@ -1364,9 +1364,21 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			...contactMerges(item.system),
 			grade: t(`spycraft.agent.contactGrades.${this.preview.items.get(item._id)?.system.grade ?? "acquaintance"}`)
 		}));
+		// Level mode: the origin's choices the new level brings, such as Reliable's next class skill, which prices this
+		// level's ranks (p22), and any left from before.
+		const originPicks = this.mode === "level" ? this.draft.items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) =>
+			grantsToChoose(item.system.grants ?? [], system.careerLevel).map((index) => {
+				const grant = item.system.grants[index];
+				return {
+					itemId: item._id, index, choice: grant.choice,
+					summary: `${item.name}: ${describeGrant(grant, system.careerLevel)}`,
+					choiceOptions: grantChoiceOptions(grant.type)
+				};
+			})) : [];
 		return {
 			hasLevel,
 			levelIndex,
+			originPicks,
 			skillPointsLine: this.mode === "level" && levelRow
 				? t("spycraft.builder.levelSkillPointsLine", { level: levelRow.careerLevel, spent: levelRow.skillSpent, budget: levelRow.skillPoints })
 				: t("spycraft.agent.skillPoints", system.skillPoints),

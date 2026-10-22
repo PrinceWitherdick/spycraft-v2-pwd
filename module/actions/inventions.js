@@ -20,7 +20,7 @@ import {
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { recordCash } from "./cash.js";
-import { askFields, chooseOption, formDialog, liveSummary, registerCheckSituation } from "./check.js";
+import { askFields, formDialog, formValues, liveSummary, offerInstead, registerCheckSituation } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
 import { contagionName } from "./hazards.js";
 
@@ -111,11 +111,7 @@ async function designContagion(kind) {
 		render: (event, dialog) => {
 			const root = dialog.element.querySelector(".spycraft-invention");
 			if (!root) return;
-			liveSummary(root, ".spycraft-invention__summary", () => {
-				const values = {};
-				for (const element of root.querySelectorAll("[name]")) values[element.name] = element.type === "checkbox" ? element.checked : element.value;
-				return taskLine(contagionTask(designOf(values, kind)));
-			});
+			liveSummary(root, ".spycraft-invention__summary", () => taskLine(contagionTask(designOf(formValues(root), kind))));
 		}
 	});
 	if (!form) return null;
@@ -183,19 +179,16 @@ function inventionSituation(focus) {
 	return async (actor, { complexTask }) => {
 		if (complexTask) return null;
 		const made = INVENTION_FOCUSES[focus];
-		const choice = await chooseOption({
+		const choice = await offerInstead({
 			title: t(`spycraft.invention.offerTitles.${focus}`),
 			label: t("spycraft.invention.offer"),
-			options: [
-				...(made === "structure" ? [{ value: "structure", label: t("spycraft.invention.offers.structure") }] : [
-					{ value: "new", label: t(`spycraft.invention.offers.new.${made}`) },
-					{ value: "known", label: t(`spycraft.invention.offers.known.${made}`) }
-				]),
-				{ value: "roll", label: t("spycraft.invention.offers.roll") }
-			]
+			options: made === "structure" ? [{ value: "structure", label: t("spycraft.invention.offers.structure") }] : [
+				{ value: "new", label: t(`spycraft.invention.offers.new.${made}`) },
+				{ value: "known", label: t(`spycraft.invention.offers.known.${made}`) }
+			],
+			roll: t("spycraft.invention.offers.roll")
 		});
-		if (choice === null) return false;
-		if (choice === "roll") return null;
+		if (!choice) return choice;
 		const check = findCheck("science", focus);
 		const base = check?.error ?? 1;
 		let plan;

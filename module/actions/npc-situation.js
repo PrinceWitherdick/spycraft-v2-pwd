@@ -1,6 +1,6 @@
 import { npcCheckEffects } from "../rules/npc-qualities.js";
 import { combatantOf } from "./initiative.js";
-import { actorToken, actorsInPlay } from "./scene.js";
+import { actorToken, actorsInPlay, targetedActor } from "./scene.js";
 
 /**
  * What an NPC's qualities do to its rolls in the situation at hand (p447–452):
@@ -83,7 +83,7 @@ function mountOf(agent) {
 	const animal = (actor) => actor?.type === "npc" && actor.system.animal;
 	const ridden = actorsInPlay().find((actor) => animal(actor) && actor.system.rider === agent.id);
 	if (ridden) return ridden;
-	const targeted = game.user.targets.first()?.actor;
+	const targeted = targetedActor();
 	return animal(targeted) ? targeted : null;
 }
 

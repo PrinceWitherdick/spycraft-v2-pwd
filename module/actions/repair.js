@@ -162,6 +162,13 @@ const failuresFor = (item, condition) => breakingPoint(item.system.sizeCategory 
 export const brokenUpdate = (item) => ({ "system.failedSaves": Math.max(item.system.failedSaves ?? 0, failuresFor(item, "broken")) });
 
 /**
+ * The update that destroys an item (p226).
+ * @param {Item} item
+ * @returns {object}
+ */
+export const destroyedUpdate = (item) => ({ "system.failedSaves": failuresFor(item, "destroyed") });
+
+/**
  * The update for one more failed Damage save: broken or destroyed at its Size's count (p226).
  * @param {Item} item
  * @returns {object}
@@ -200,7 +207,7 @@ async function applyRepair(_message, state, tier) {
 		if (save.failed) await item.update(failedSaveUpdate(item));
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
-		await item.update({ "system.repairBarred": true, ...(outcome.destroyed ? { "system.failedSaves": failuresFor(item, "destroyed") } : {}) });
+		await item.update({ "system.repairBarred": true, ...(outcome.destroyed ? destroyedUpdate(item) : {}) });
 		lines.push(t(outcome.destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));
 	} else {
 		lines.push(t("spycraft.repair.notFixed", { item: item.name }));

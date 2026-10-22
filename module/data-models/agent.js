@@ -1,6 +1,7 @@
 import { epochs } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { exertionBonuses } from "../rules/athletics.js";
+import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
@@ -306,6 +307,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.burned = this.standing !== "good";
 		const shifted = missionCaliber() + activeCampaign().caliberShift;
 		const gearItems = items.filter((item) => GEAR_TYPES.includes(item.type));
+		const origins = items.filter((item) => ORIGIN_TYPES.includes(item.type));
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
@@ -322,7 +324,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				abilities: item.system.abilities,
 				picks: item.system.picks
 			}])),
-			grants: items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) => item.system.grants),
+			grants: origins.flatMap((item) => item.system.grants),
+			origins: origins.map((item) => ({ id: item.id, name: item.name, rules: item.system.rules })),
 			skills: Object.fromEntries(Object.entries(this.skills).map(([key, skill]) => [key, {
 				bought: [...skill.bought],
 				misc: skill.misc,
@@ -381,6 +384,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
+			// Caltrops slow whoever failed their save to the end of the scene (p307).
+			hampered: caltropsSpeed(this.parent.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG], now.scene),
 			stress: this.stress,
 			subdual: this.subdual,
 			injuries: this.injuries,
@@ -479,11 +484,13 @@ function inventoryEntry(item) {
 		category: system.pickCategory,
 		source: system.pick.source,
 		mode: system.pick.mode ?? "",
-		weight: system.weight,
+		// A miniature gear pick in a gadget weighs half (p281).
+		weight: system.carriedWeight,
 		quantity: system.quantity,
 		carried: system.carried,
 		upgrades: system.upgrades ?? 0,
-		cost: item.type === "upgrade" ? system.cost : (vehicleWeapon ? system.upgradeCost : 0),
+		// A towed or tripod-mounted vehicle weapon costs its share more (p304).
+		cost: item.type === "upgrade" ? system.cost : (vehicleWeapon ? system.mountedCost ?? system.upgradeCost : 0),
 		vehicleWeapon,
 		size: system.sizeCategory ?? "",
 		housing: system.housing,
@@ -506,6 +513,15 @@ function inventoryEntry(item) {
 		resistances: system.resistanceList,
 		defense: system.defense,
 		acp: system.acp,
-		speed: system.speedModifier
+		speed: system.speedModifier,
+		// Vehicles, their weapons, upgrades and hidden turrets (module/rules/vehicle-upgrades.js vehicleGearProblems).
+		...(item.type === "vehicle" ? { mounts: system.mounts, vehicleType: system.vehicleType, printedQualities: system.printedQualityList ?? [], fuel: system.fuel } : {}),
+		...(item.type === "weapon" ? { weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null } : {}),
+		// An upgrade's fit, and what it's made for, such as "any firearm with the TBR quality" (Table 4.60).
+		...(item.type === "upgrade" ? {
+			target: system.target, group: system.group, variants: { ground: system.ground, air: system.air, water: system.water },
+			availableFor: system.availableFor ?? ""
+		} : {}),
+		...(item.type === "mechanism" ? { turret: (system.rules ?? []).some((rule) => rule.key === "hiddenHardpoints") } : {})
 	};
 }

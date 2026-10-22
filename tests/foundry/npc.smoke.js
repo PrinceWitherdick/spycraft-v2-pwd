@@ -49,14 +49,15 @@ function expectNumbers(actor) {
 describe("npc", () => {
 	it("every sample NPC imports with finite numbers and a clean sheet", async () => {
 		const names = sampleNames();
-		expect(names.length).toBe(51);
+		// 51 sample NPCs, 26 animals, the security drone and the vehicle crew member (p285, p291, p455–458).
+		expect(names.length).toBe(79);
 		for (const name of names) {
 			const actor = await importFromPack("npcs", name);
 			expectNumbers(actor);
 			const sheet = await checkSheet(actor);
 			await sheet.close({ animate: false });
 		}
-	}, { timeout: 300_000 });
+	}, { timeout: 480_000 });
 
 	it("standard and special NPCs take damage differently", async () => {
 		const thug = await importFromPack("npcs", "Thug");

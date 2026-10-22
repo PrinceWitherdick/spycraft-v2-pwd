@@ -17,6 +17,7 @@ import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
 import {
 	ANIMAL_COMMANDS,
+	ALTERNATE_IDENTITY,
 	ENTRY_QUALITIES,
 	NATURAL_ATTACKS,
 	NPC_QUALITIES,
@@ -349,6 +350,13 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		if (senses?.vision) lines.push(t("spycraft.npc.play.vision", { feet: senses.vision }));
 		if (senses?.breath) lines.push(t("spycraft.npc.play.breath", { minutes: senses.breath }));
 		if (system.foil) lines.push(t("spycraft.npc.play.foil", { modifier: signed(system.foil) }));
+		// Burrow, augmented, extended training and alternate identity (p448–449).
+		if (system.burrow) lines.push(t("spycraft.npc.play.burrow", { through: signed(system.burrow.through), sealed: signed(system.burrow.sealedUpTo) }));
+		if (system.augmented?.length) lines.push(t("spycraft.npc.play.augmented", { items: system.augmented.join(", ") }));
+		if (system.extraProficiencies?.length) {
+			lines.push(t("spycraft.npc.play.extendedTraining", { proficiencies: system.extraProficiencies.map((key) => t(`spycraft.proficiencies.${key}`)).join(", ") }));
+		}
+		if (traits.has("alternateIdentity") || system.alternateForm) lines.push(t("spycraft.npc.play.alternateIdentity", { dc: ALTERNATE_IDENTITY.dc, rounds: ALTERNATE_IDENTITY.swapRounds }));
 		if (system.guard?.scene) lines.push(t("spycraft.npc.play.guarding"));
 		return {
 			buttons,

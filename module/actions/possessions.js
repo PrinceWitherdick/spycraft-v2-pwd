@@ -19,17 +19,22 @@ import { postResult, rollAmount } from "./check-results.js";
  * @param {object} input
  * @param {Actor} [input.npc]  The NPC searched, whose villain rank picks the list.
  * @param {string} [input.kind] A list from POSSESSION_KINDS, when there's no NPC.
+ * @param {number} [input.bonus=0] Added to the roll, such as a Grifter's +4 (p24), which reaches no higher than 20.
  * @returns {Promise<{kind: string, natural: number, text: string|null}|null>}
  */
-export async function rollPossessions({ npc = null, kind = null } = {}) {
+export async function rollPossessions({ npc = null, kind = null, bonus = 0 } = {}) {
 	if (!game.user.isGM) return null;
 	const list = npc ? possessionKind(npc.system?.villain) : kind;
 	if (!POSSESSION_KINDS.includes(list)) return null;
 	const roll = await new Roll("1d20").evaluate();
-	const row = possessionRow(list, roll.total);
+	const result = bonus ? Math.min(20, roll.total + bonus) : roll.total;
+	const row = possessionRow(list, result);
 	const imported = (await bookTable("possessions"))?.[list]?.[row.index] ?? null;
 	const rolls = [roll];
-	const lines = [imported ?? t("spycraft.possessions.unread", { result: roll.total, kind: t(`spycraft.possessions.kinds.${list}`) })];
+	const lines = [
+		...(bonus ? [t("spycraft.possessions.bonus", { natural: roll.total, bonus, result })] : []),
+		imported ?? t("spycraft.possessions.unread", { result, kind: t(`spycraft.possessions.kinds.${list}`) })
+	];
 	for (const [what, formula] of Object.entries(row.rolls ?? {})) {
 		const value = await rollAmount(formula, rolls);
 		lines.push(t(`spycraft.possessions.rolls.${what}`, { value: what === "cash" ? money(value) : value }));
@@ -40,7 +45,7 @@ export async function rollPossessions({ npc = null, kind = null } = {}) {
 	if (row.clue) lines.push(t("spycraft.possessions.clue"));
 	const title = npc ? t("spycraft.possessions.titleNpc", { name: npc.name }) : t("spycraft.possessions.title", { kind: t(`spycraft.possessions.kinds.${list}`) });
 	await postResult(npc, title, lines, rolls, { mode: "gm" });
-	return { kind: list, natural: roll.total, text: imported };
+	return { kind: list, natural: roll.total, result, text: imported };
 }
 
 /**

@@ -8,6 +8,20 @@
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.builder.noSkillPoints"}}</p>
 	{{/if}}
+	{{#if originPicks.length}}
+	{{!-- The origin's choices this level brings, such as Reliable's next class skill, which price its ranks (p22). --}}
+	<p class="spycraft-hint">{{localize "spycraft.builder.originPicksHint"}}</p>
+	<ul class="spycraft-builder__grants">
+		{{#each originPicks}}
+		<li>
+			<span>{{summary}}</span>
+			<select name="items.{{itemId}}.system.grants.{{index}}.choice" aria-label="{{summary}}">
+				{{selectOptions choiceOptions selected=choice valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+			</select>
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
 	<table class="spycraft-table spycraft-builder__table spycraft-builder__skills">
 		<thead>
 			<tr>

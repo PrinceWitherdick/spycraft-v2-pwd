@@ -2,8 +2,13 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { hasQuality } from "../rules/gear-codes.js";
-import { aboardRules } from "../rules/vehicle-qualities.js";
-import { GUIDANCE_SIGNATURE, hazardSpeeds, maneuverRules, movementOf, signatureDefense, vehicleHazards } from "../rules/vehicles.js";
+import {
+	aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, untrainedDriver, untrainedManeuver, visibilityRules
+} from "../rules/vehicle-qualities.js";
+import { BOOST_MANEUVER_ERROR } from "../rules/vehicle-upgrades.js";
+import {
+	GUIDANCE_SIGNATURE, hazardSpeeds, maneuverCheck, maneuverRules, movementOf, signatureDefense, vehicleHazards
+} from "../rules/vehicles.js";
 import { tokenCenter } from "./area.js";
 import { takeAction } from "./combat-actions.js";
 import { epochs } from "./feat-rules.js";
@@ -30,6 +35,27 @@ export const roundKey = () => epochs().round;
 export const launchedThisRound = (vehicle) => Boolean(vehicle?.system.countermeasures) && vehicle.system.countermeasures === roundKey();
 
 /**
+ * The driver of a vehicle, if anyone is driving.
+ * @param {Actor} vehicle
+ * @returns {Actor|null}
+ */
+export const driverOf = (vehicle) => (vehicle.system.driver ? fromUuidSync(vehicle.system.driver) : null);
+
+/**
+ * Something a vehicle's driver does with it: change the vehicle, charge the driver the action, and say so.
+ * @param {Actor} vehicle
+ * @param {object} changes
+ * @param {"half"|"full"} action
+ * @param {string} note
+ */
+export async function driverAction(vehicle, changes, action, note) {
+	await vehicle.update(changes);
+	const driver = driverOf(vehicle);
+	if (driver) await takeAction(driver, action);
+	await postNote(vehicle, note);
+}
+
+/**
  * Launch a vehicle's chaff and flares (p294): a half action of its driver's, and until the round ends, thermal-
  * and radar-guided missiles fired at it have 2 more error range (module/actions/attack.js).
  * @param {Actor} vehicle
@@ -38,10 +64,7 @@ export async function launchCountermeasures(vehicle) {
 	if (!vehicle?.isOwner) return;
 	const now = roundKey();
 	if (!now) return warn("spycraft.vehicle.countermeasuresNoCombat");
-	await vehicle.update({ "system.countermeasures": now });
-	const driver = vehicle.system.driver ? fromUuidSync(vehicle.system.driver) : null;
-	if (driver) await takeAction(driver, "half");
-	await postNote(vehicle, t("spycraft.vehicle.countermeasuresLaunched", { name: vehicle.name }));
+	await driverAction(vehicle, { "system.countermeasures": now }, "half", t("spycraft.vehicle.countermeasuresLaunched", { name: vehicle.name }));
 }
 
 /**
@@ -151,15 +174,41 @@ export function signatureOf(vehicle, kind, { room = null, speeds = speedsOf(vehi
 	const { cruise } = speeds;
 	return signatureDefense({
 		kind: GUIDANCE_SIGNATURE[kind] ?? kind, size: system.sizeCategory || "M", movement: movementOf(system.vehicleType),
-		qualities: system.qualityList ?? [], fast: Number.isFinite(cruise) && system.mph > cruise, room
+		qualities: system.qualityList ?? [], fast: Number.isFinite(cruise) && system.mph > cruise, room,
+		// Active jamming gear gives its position away to radar (p296).
+		jamming: system.jamming ? jammingGrowth(jammingPower(system.qualityList ?? [])) : 0
 	});
 }
 
 /**
- * The rules a character takes from the vehicle they're aboard (p292–297), worked out as a rule source's:
- * camouflage for its driver, and the terrain, weather, Lift damage and drone control on their Maneuver checks;
- * ejection seats, hot and luxury for anyone inside. They join an actor's rules as the rules are read (actorRules),
- * not as the actor is prepared, so derivation never sees them: they must stay roll modifiers.
+ * Whether a character is untrained with a vehicle (Table 4.71, p291), as far as their skills can be read.
+ * @param {Actor} actor
+ * @param {Actor} vehicle
+ * @returns {boolean}
+ */
+export function untrainedWith(actor, vehicle) {
+	const system = vehicle.system;
+	return untrainedDriver(maneuverCheck(system.vehicleType, system.qualityList ?? []), system.vehicleType, actor?.system?.skills, { focus: actor?.type === "agent" }) === true;
+}
+
+/**
+ * The roll rules of the upgrades dropped on a vehicle (a custom appearance's Impress or Intimidate, p298), for those
+ * aboard. Their "item" effects are already in the vehicle's numbers.
+ * @param {Actor} vehicle
+ * @returns {object[]}
+ */
+function upgradeRollRules(vehicle) {
+	return (vehicle.items ?? []).filter((item) => item.type === "upgrade" && item.system.target === "vehicle" && (item.system.condition ?? "intact") === "intact")
+		.flatMap((item) => (item.system.rules ?? []).filter((rule) => rule.kind === "modifier" || rule.kind === "note")
+			.map((rule) => ({ ...rule, id: `upgrade-${item.id}-${rule.id}`, text: rule.text ?? item.name })));
+}
+
+/**
+ * The rules a character takes from the vehicle they're aboard (p291–298), worked out as a rule source's:
+ * camouflage for its driver, and on their Maneuver checks the terrain, weather, Lift damage, drone control, a running
+ * acceleration boost, Table 4.71's untrained penalty and the action dice an error costs; ejection seats, hot, luxury,
+ * poor visibility and a custom appearance for anyone inside. They join an actor's rules as the rules are read
+ * (actorRules), not as the actor is prepared, so derivation never sees them: they must stay roll modifiers.
  * @param {Actor} actor
  * @returns {object[]}
  */
@@ -167,10 +216,18 @@ export function aboardVehicleRules(actor) {
 	const aboard = vehicleAboard(actor);
 	if (!aboard) return [];
 	const { vehicle, driver } = aboard;
-	const qualities = vehicle.system.qualityList ?? [];
+	const system = vehicle.system;
+	const qualities = system.qualityList ?? [];
 	const rules = [
 		...aboardRules(qualities, { driver, name: vehicle.name }),
-		...(driver ? maneuverRules({ name: vehicle.name, hazards: hazardsOf(vehicle), liftError: vehicle.system.liftError ?? 0, drone: hasQuality(qualities, "DRN") }) : [])
+		...visibilityRules(qualities, vehicle.name),
+		...upgradeRollRules(vehicle),
+		...(driver ? maneuverRules({
+			name: vehicle.name, hazards: hazardsOf(vehicle), liftError: system.liftError ?? 0, drone: hasQuality(qualities, "DRN"),
+			boostError: system.hasBoost && system.boost > 0 ? BOOST_MANEUVER_ERROR : 0,
+			untrained: untrainedWith(actor, vehicle) ? untrainedManeuver(system.vehicleType, qualities) : null,
+			errorCost: maneuverErrorCost(qualities)
+		}) : [])
 	];
 	if (!rules.length) return [];
 	return sourceRules([{ ref: `vehicle:${vehicle.id}`, name: vehicle.name, source: "gear", grants: [], rules, options: [], context: {} }]);

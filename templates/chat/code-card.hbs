@@ -1,0 +1,23 @@
+{{!-- A code being made with Science (Mathematics) checks (module/actions/codes.js, p155–156): each Challenge set
+up, with its result, and what the code comes to. --}}
+<div class="spycraft spycraft-card spycraft-task-card spycraft-code-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title">{{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{who}}</span>
+			<span class="spycraft-tag">{{check}}</span>
+			{{#if power}}<span class="spycraft-tag">{{power}}</span>{{/if}}
+		</p>
+	</header>
+
+	<p class="spycraft-task-card__pips" aria-label="{{count}}" data-tooltip="{{count}}">
+		{{#each pips}}<span class="spycraft-task-card__pip{{#if this}} spycraft-task-card__pip--done{{/if}}"></span>{{/each}}
+		<strong>{{count}}</strong>
+	</p>
+
+	<ul class="spycraft-card__outcome">
+		{{#each lines}}
+		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{text}}</li>
+		{{/each}}
+	</ul>
+</div>

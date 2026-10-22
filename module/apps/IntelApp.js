@@ -9,6 +9,7 @@ import {
 	removeIntel,
 	userKnowers
 } from "../actions/intel.js";
+import { openCoreCommands } from "../actions/core-commands.js";
 import { t } from "../i18n.js";
 import { hackStartingLead } from "../rules/conflicts.js";
 import { MISSION_EFFECTS, knowledgeOf, overlaps } from "../rules/intel.js";
@@ -25,6 +26,8 @@ function effectText(effect) {
 	const labels = effect.labels ?? {};
 	const data = { ...labels, by: labels.by ?? "", hours: effect.hours, dc: effect.dc, count: effect.count, targets: effect.targets, lead: effect.lead };
 	if (effect.kind === "backDoor") data.start = hackStartingLead(null, effect.lead);
+	// A Conspiracy the GC applied names those it turned (p379).
+	if (effect.kind === "conspiracy" && labels.names) return t("spycraft.intel.effects.conspiracyTurned", data);
 	return t(`spycraft.intel.effects.${effect.kind}`, data);
 }
 
@@ -49,6 +52,7 @@ export class IntelApp extends SingletonApp {
 			forget: IntelApp.#onForget,
 			removeLog: IntelApp.#onRemoveLog,
 			removeEffect: IntelApp.#onRemoveEffect,
+			coreCommands: IntelApp.#onCoreCommands,
 			openOrganization: IntelApp.#onOpenOrganization,
 			openSheet: IntelApp.#onOpenSheet
 		}
@@ -101,7 +105,9 @@ export class IntelApp extends SingletonApp {
 			id: effect.id,
 			text: effectText(effect),
 			mission: MISSION_EFFECTS.includes(effect.kind),
-			source: effect.source ?? ""
+			source: effect.source ?? "",
+			// A hacker who holds a system may use its core commands at will (p376).
+			commands: effect.kind === "control" && effect.computer && (isGM ? fromUuidSync(effect.computer) : mine(effect.by)) ? effect.computer : ""
 		}));
 		return Object.assign(context, {
 			isGM,
@@ -127,6 +133,14 @@ export class IntelApp extends SingletonApp {
 
 	static async #onRemoveLog(_event, target) {
 		if (game.user.isGM) await removeIntel("log", target.closest("[data-id]")?.dataset.id);
+	}
+
+	/** The core commands of a system the user's characters hold (p376), run by the first of them this user plays. */
+	static async #onCoreCommands(_event, target) {
+		const effect = intelStore().effects.find((entry) => entry.id === target.closest("[data-id]")?.dataset.id);
+		if (!effect?.computer) return;
+		const actor = (effect.by ?? []).map((uuid) => fromUuidSync(uuid)).find((doc) => doc?.documentName === "Actor" && doc.isOwner);
+		await openCoreCommands(effect.computer, { grant: "control", actor: actor?.uuid ?? "" });
 	}
 
 	static async #onRemoveEffect(_event, target) {

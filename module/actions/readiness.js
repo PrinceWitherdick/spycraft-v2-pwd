@@ -1,8 +1,11 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { IMPROVISED_SEARCH, improvisedChoices } from "../rules/combat.js";
+import { isAugmentedItem } from "../rules/npc-qualities.js";
 import { canDraw, handlingTime, heldInHand, readyWeapon } from "../rules/readiness.js";
-import { SYSTEM_ID, packId } from "../system-id.js";
+import { readiedSingly } from "../rules/weapon-handling.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
 import { postResult } from "./check-results.js";
 import { actorSize } from "./grapple.js";
@@ -51,16 +54,33 @@ export function handsFreeFor(actor, weapon) {
 export const readyToUse = (item) => item?.type !== "weapon" || readyWeapon(item.system);
 
 /**
- * Count a Draw/Holster/Pick Up action against the character's round: free once a round when the character has
- * moved this round (Incidental, p354), otherwise a half action. Nothing outside a fight.
+ * Whether a weapon is one an augmented NPC or animal has fitted (p448): marked so on the item, or named by an
+ * augmented entry. It's readied as a free action and can't be disarmed.
  * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export const fittedWeapon = (actor, weapon) => actor?.type === "npc" && Boolean(weapon)
+	&& isAugmentedItem(actor.system.qualities ?? [], { name: weapon.name, fitted: Boolean(weapon.getFlag?.(SYSTEM_ID, "fitted")) });
+
+/**
+ * Count a Draw/Holster/Pick Up action against the character's round: free once a round when the character has
+ * moved this round (Incidental, p354), otherwise a half action. Readying a grenade, molotov cocktail or thrown bomb
+ * always takes its half action (p306). Nothing outside a fight.
+ * @param {Actor} actor
+ * @param {Item|null} [weapon]
+ * @param {object} [options]
+ * @param {boolean} [options.readying=false] The weapon is being taken in hand.
  * @returns {Promise<"free"|"half"|null>}
  */
-async function chargeHandling(actor) {
+async function chargeHandling(actor, weapon = null, { readying = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return null;
+	// An augmented NPC readies what it's fitted with as a free action (p448).
+	if (fittedWeapon(actor, weapon)) return "free";
 	const system = combatant.system;
-	const time = handlingTime({ moving: system.movedHalves > 0 || system.moved > 0, incidentalUsed: system.incidental });
+	const time = readying && readiedSingly(weapon?.system) ? "half"
+		: handlingTime({ moving: system.movedHalves > 0 || system.moved > 0, incidentalUsed: system.incidental });
 	const { takeAction } = await import("./combat-actions.js");
 	await takeAction(actor, time);
 	if (time === "free" && combatant.isOwner) await combatant.update({ "system.incidental": true });
@@ -99,7 +119,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell.
 	if (picking) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
-	const time = await chargeHandling(actor);
+	const time = await chargeHandling(actor, weapon, { readying: true });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
 	return true;
 }
@@ -112,7 +132,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 async function holsterWeapon(actor, weapon) {
 	if (!actor?.isOwner || !handHeld(weapon) || weapon.system.ready !== "drawn") return;
 	await weapon.update({ "system.ready": "stowed" });
-	await announce(actor, "holstered", weapon, await chargeHandling(actor));
+	await announce(actor, "holstered", weapon, await chargeHandling(actor, weapon));
 }
 
 /**
@@ -167,9 +187,7 @@ export async function findImprovised(actor) {
 		title: t("spycraft.improvised.choose"), options: choices.map((name) => ({ value: name, label: t("spycraft.improvised.as", { weapon: name }) }))
 	});
 	if (!picked) return null;
-	const pack = game.packs.get(packId("weapons"));
-	const entry = pack?.index.find((row) => row.name === picked);
-	const source = entry ? (await pack.getDocument(entry._id))?.toObject() : null;
+	const source = (await packDocumentByName("weapons", picked))?.toObject() ?? null;
 	if (!source) return null;
 	const [found] = await actor.createEmbeddedDocuments("Item", [{
 		...source, _id: undefined, name: t("spycraft.improvised.named", { weapon: picked }),

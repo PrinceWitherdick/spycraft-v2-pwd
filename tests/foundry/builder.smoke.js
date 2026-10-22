@@ -435,6 +435,29 @@ describe("level mode", () => {
 		expect(actor.system.xp).toBe(3000);
 	}, BUILDING);
 
+	it("asks in the skills step for the class skill Reliable picks at Career Level 4, which prices the level (p22)", async () => {
+		const { actor } = await soldierAt(3);
+		const [reliable] = await giveItems(actor, "talents", "Reliable");
+		// Level 1's pick is made already; Level 4's comes with the level.
+		const grants = reliable.system.toObject().grants;
+		const first = grants.findIndex((grant) => grant.type === "classSkill" && !grant.levels);
+		grants[first].choice = "notice";
+		await reliable.update({ "system.grants": grants });
+		AgentBuilder.open(actor, { mode: "level" });
+		const builder = await levelWindowOf(actor);
+		expect(levelBlocking(builder)).toContain("spycraft.warnings.grantsUnchosen");
+		await goTo(builder, "skills");
+		const later = reliable.system.grants.findIndex((grant) => grant.type === "classSkill" && grant.levels === "4");
+		const select = find(builder, `[name='items.${reliable.id}.system.grants.${later}.choice']`);
+		expect(builder.element.querySelectorAll(`select[name^='items.${reliable.id}.system.grants.']`).length).toBe(1);
+		expectClean(builder.element, "level mode's skills step with an origin pick");
+		await redraw(builder, () => change(select, "bluff"));
+		expect(levelBlocking(builder)).not.toContain("spycraft.warnings.grantsUnchosen");
+		expect(builder.preview.system.levels[3].classSkills).toContain("bluff");
+		expect(builder.preview.system.levels[2].classSkills).not.toContain("bluff");
+		await builder.close();
+	}, BUILDING);
+
 	it("keeps a level begun, and starts again once the agent's levels change", async () => {
 		const { actor } = await soldierAt(1);
 		AgentBuilder.open(actor, { mode: "level" });

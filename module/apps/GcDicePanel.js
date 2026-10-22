@@ -13,7 +13,7 @@ import {
 import { chooseOption, formDialog } from "../actions/check.js";
 import { terminalSituation } from "../actions/combat-actions.js";
 import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
-import { endScene } from "../actions/scene.js";
+import { endScene, targetedActor } from "../actions/scene.js";
 import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
@@ -187,7 +187,7 @@ export class GcDicePanel extends SingletonApp {
 	 */
 	static async #onTerminal() {
 		const opponent = canvas.tokens?.controlled[0]?.actor ?? null;
-		const victim = game.user.targets.first()?.actor ?? null;
+		const victim = targetedActor();
 		if (!opponent || !victim) return ui.notifications.warn(t("spycraft.combat.terminalPick"));
 		const outcome = await chooseOption({
 			title: t("spycraft.combat.terminalTitle", { name: victim.name }),

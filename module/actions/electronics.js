@@ -9,7 +9,7 @@ import { registerGearPlay } from "../sheets/gear-play.js";
 import { askFields, chooseItem, chooseOption, rollSkillCheck } from "./check.js";
 import { postResult, registerResult } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
-import { actorToken, distanceBetween } from "./scene.js";
+import { actorToken, distanceBetween, targetedActor } from "./scene.js";
 
 /**
  * Electronic gear in play (module/rules/electronics.js, p278–279): software
@@ -28,11 +28,46 @@ import { actorToken, distanceBetween } from "./scene.js";
 export const programsOn = (computer) => computer.parent?.items.filter((item) => item.system.software && item.system.runsOn === computer.id) ?? [];
 
 /**
+ * The computers an actor has that aren't destroyed, broken ones included.
+ * @param {Actor|null} actor
+ * @returns {Item[]}
+ */
+export const computersOf = (actor) => (actor?.items ?? []).filter((item) => item.system.computer && item.system.condition !== "destroyed");
+
+/**
+ * The computers an actor can run something on: not destroyed, and not powered down (p376).
+ * @param {Actor|null} actor
+ * @returns {Item[]}
+ */
+export const runningComputers = (actor) => computersOf(actor).filter((item) => !item.system.poweredDown);
+
+/**
+ * The best computer an actor has working: intact, powered up, of the highest Power Rating.
+ * @param {Actor|null} actor
+ * @returns {Item|null}
+ */
+export function bestComputer(actor) {
+	const working = (actor?.items ?? []).filter((item) => item.system.computer && item.system.condition === "intact" && !item.system.poweredDown);
+	return working.sort((a, b) => (b.system.powerValue ?? 0) - (a.system.powerValue ?? 0))[0] ?? null;
+}
+
+/**
+ * The Power Ratings of the programs running on a computer: its owner's, and those a hacker uploaded and ran (p278, p376).
+ * @param {Item} computer
+ * @param {string} [except] A program of the owner's to leave out.
+ * @returns {number[]}
+ */
+export const runningPowers = (computer, except = "") => [
+	...programsOn(computer).filter((item) => item.id !== except).map((item) => item.system.powerValue ?? 0),
+	...(computer.system.foreign ?? []).filter((entry) => entry.running && entry.kind !== "virus").map((entry) => entry.power ?? 0)
+];
+
+/**
  * What a computer's running software adds up to against its limit (p278).
  * @param {Item} computer
  * @returns {{total: number, limit: number, over: boolean}}
  */
-export const computerLoad = (computer) => softwareLoad(computer.system.powerValue ?? 0, programsOn(computer).map((item) => item.system.powerValue ?? 0));
+export const computerLoad = (computer) => softwareLoad(computer.system.powerValue ?? 0, runningPowers(computer));
 
 /**
  * Start a program on one of its owner's computers, or stop it with a blank
@@ -53,7 +88,12 @@ export async function runSoftware(program, computerId) {
 			warn("spycraft.electronics.computerBroken", { computer: computer.name });
 			return false;
 		}
-		const running = programsOn(computer).filter((item) => item.id !== program.id).map((item) => item.system.powerValue ?? 0);
+		// A computer a core command powered down runs nothing until it's powered up (p376).
+		if (computer.system.poweredDown) {
+			warn("spycraft.coreCommand.isDownWarning", { computer: computer.name });
+			return false;
+		}
+		const running = runningPowers(computer, program.id);
 		if (!softwareFits(computer.system.powerValue ?? 0, running, program.system.powerValue ?? 0)) {
 			warn("spycraft.electronics.overLimit", { program: program.name, computer: computer.name, limit: 2 * (computer.system.powerValue ?? 0) });
 			return false;
@@ -187,9 +227,9 @@ export const antiVirusOn = (computer) => Math.max(0, ...programsOn(computer).fil
 export async function infectComputer(virus) {
 	const actor = virus?.parent;
 	if (!actor?.isOwner || virus.system.programKind !== "virus") return false;
-	const aimedAt = game.user.targets.first()?.actor ?? null;
+	const aimedAt = targetedActor();
 	const owners = [actor, ...(aimedAt && aimedAt !== actor ? [aimedAt] : [])];
-	const computers = owners.flatMap((owner) => owner.items.filter((item) => item.system.computer && item.system.condition !== "destroyed"));
+	const computers = owners.flatMap(computersOf);
 	if (!computers.length) {
 		warn("spycraft.electronics.noComputers");
 		return false;

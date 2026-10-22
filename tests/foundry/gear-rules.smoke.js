@@ -79,7 +79,8 @@ describe("gear rules", () => {
 		expect(actorRules(agent).some((rule) => rule.ref.startsWith(`vehicle:${vehicle.id}`))).toBe(false);
 		await vehicle.update({ "system.driver": agent.uuid, "system.occupants": [passenger.uuid] });
 		const aboard = (actor) => actorRules(actor).filter((rule) => rule.ref.startsWith(`vehicle:${vehicle.id}`)).map((rule) => rule.roll).sort();
-		expect(aboard(agent), "camouflage, the ejection seat's save and luxury's Impress").toEqual(["save", "skill", "skill"]);
+		// The agent has no Drive ranks, so Table 4.71's untrained penalty joins them (M42).
+		expect(aboard(agent), "camouflage, the ejection seat's save, luxury's Impress and the untrained penalty").toEqual(["save", "skill", "skill", "skill"]);
 		expect(aboard(passenger), "the ejection seat and luxury, but not camouflage").toEqual(["save", "skill"]);
 
 		await launchCountermeasures(vehicle);

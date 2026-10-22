@@ -63,7 +63,9 @@ export const SETTINGS = Object.freeze({
 	// Set once the GCs have been whispered the welcome card naming the recommended modules (module/chat/welcome-card.js).
 	welcomePosted: "welcomePosted",
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
-	inventions: "inventions"
+	inventions: "inventions",
+	// The codes made with Science (Mathematics) checks (module/actions/codes.js): {id: record}.
+	codes: "codes"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -201,6 +203,7 @@ export function registerSettings() {
 		scope: "world", config: false, type: Object, default: { contagions: {} },
 		onChange: (value) => setInventedContagions(value?.contagions)
 	});
+	game.settings.register(SYSTEM_ID, SETTINGS.codes, { scope: "world", config: false, type: Object, default: {} });
 }
 
 /**

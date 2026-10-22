@@ -107,7 +107,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 	const early = weaponRange(system, category, { thrown: 0, strMod, effects: profile.effects });
 	const context = {
 		...roller, weapon: weaponContext, aimed: situation.aimed, braced, action: "standardAttack", trick: "none", band, indirect: false,
-		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment).increments : 1, ammo: profile.kind,
+		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		target: { ...targetContext(target.actor), flanked: flanks, adjacent }
 	};
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects });
@@ -117,8 +117,8 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 
-	const { increment, limit } = weaponRange(system, category, { thrown: 0, strMod, effects });
-	const reached = ranged && feet > 0 ? rangePenalty(feet, increment) : { penalty: 0, increments: 1 };
+	const { increment, limit, step } = weaponRange(system, category, { thrown: 0, strMod, effects });
+	const reached = ranged && feet > 0 ? rangePenalty(feet, increment, step) : { penalty: 0, increments: 1 };
 	// A telescopic sight's increments an aimed shot ignores (p321).
 	const range = { ...reached, penalty: scopedPenalty(reached, effects.ignoredIncrements) };
 	if (ranged && outOfRange(range.increments, increment, limit)) flags.push("outOfRange");

@@ -17,7 +17,8 @@ import {
 	raiseRatings,
 	spinOff
 } from "../rules/organizations.js";
-import { SYSTEM_ID, packId } from "../system-id.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { packDocumentByName } from "../apps/pack-entries.js";
 import { adjustAgentDice, adjustGcDice, rollActionDice, rollerDice } from "./action-dice.js";
 import { formDialog, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
@@ -316,9 +317,8 @@ export async function unlockTools(organization) {
  * @returns {Promise<object>}
  */
 async function pickItem(organization, { pick, rating }) {
-	const pack = game.packs.get(packId("gear"));
-	const entry = pack ? (await pack.getIndex()).find((row) => row.name === PICK_ITEMS[pick]) : null;
-	const base = entry ? game.items.fromCompendium(await pack.getDocument(entry._id)) : {
+	const document = await packDocumentByName("gear", PICK_ITEMS[pick]);
+	const base = document ? game.items.fromCompendium(document) : {
 		type: "gear",
 		img: "icons/sundries/documents/document-sealed-signatures-red.webp",
 		system: { category: "T", description: `<p>${t(`spycraft.organization.pickDescriptions.${pick}`)}</p>`, source: "Spycraft 2.0 Rulebook p395" }

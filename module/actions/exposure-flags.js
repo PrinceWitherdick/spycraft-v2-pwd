@@ -144,8 +144,9 @@ async function onAttackCard(message) {
 	if (!attack || (attack.purpose ?? "attack") !== "attack") return;
 	const actor = fromUuidSync(state.actor ?? "");
 	if (!isAgent(actor)) return;
+	// The weapon may be gone, a last grenade used up as it was thrown: the card keeps what's needed of it.
 	const weapon = attack.weapon?.id ? actor.items.get(attack.weapon.id) : null;
-	const system = weapon?.system;
+	const system = weapon?.system ?? (attack.weapon?.id ? attack.weapon : null);
 	const key = attackInfraction(system ? { category: system.category, proficiency: system.proficiency, hands: system.hands } : null);
 	const name = attack.weapon?.name ?? t("spycraft.attack.unarmed");
 	await flagInfraction(actor, "noise", key, t("spycraft.exposureFlags.attacked", { name: actor.name, weapon: name }));

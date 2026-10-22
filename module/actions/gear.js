@@ -100,7 +100,18 @@ export async function requestCheck(actor) {
 	const dice = agentDice(actor);
 	const organization = organizationOf(actor);
 	const sites = organization?.system.active.sites ?? [];
+	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
+	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const left = usesLeftFor(actor);
+	const freeRules = actorRules(actor).filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0);
 	const form = await formDialog("request", {
+		freeOptions: freeRules.length ? [
+			{ value: "", label: t("spycraft.request.freeNone") },
+			...freeRules.map((rule) => ({
+				value: rule.ref,
+				label: t("spycraft.request.freeOption", { name: rule.name, text: rule.text, left: left(rule), max: rule.uses?.max ?? "" })
+			}))
+		] : null,
 		siteOptions: sites.length ? [
 			{ value: "", label: t("spycraft.request.noSite") },
 			...sites.map((site, index) => ({
@@ -128,7 +139,15 @@ export async function requestCheck(actor) {
 	}
 	const cash = Boolean(form.cash);
 	const caliber = Math.clamp(Number(form.caliber) || 1, 1, calibers.at(-1));
-	const paid = Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
+	// A free Request costs no action dice, in the categories its origin names (any when it names none). Money costs none
+	// anyway, so it spends no use.
+	const free = cash ? null : freeRules.find((rule) => rule.ref === form.free) ?? null;
+	const freeCategories = [free?.value ?? []].flat().filter((letter) => typeof letter === "string" && letter);
+	if (free && freeCategories.length && !freeCategories.includes(category)) {
+		warn("spycraft.request.freeCategory", { name: free.name, categories: freeCategories.map(categoryLabel).join(", ") });
+		return null;
+	}
+	const paid = free ? 0 : Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
 	const tools = system.toolLimits;
 	if (!cash && caliber > toolLimit(tools, category)) {
 		warn("spycraft.request.outsideTools", {
@@ -146,6 +165,7 @@ export async function requestCheck(actor) {
 	await actor.update(fromCategory
 		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] - 1 }
 		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });
+	if (free) await spendRuleUses(actor, [free]);
 
 	const roll = await new Roll(`1d20 + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}`).evaluate();
 	const dc = cash ? null : requestDc(caliber);
@@ -157,9 +177,10 @@ export async function requestCheck(actor) {
 	}
 	// Money asked for joins the agent's cash on hand (p222).
 	if (cash && success) await recordCash(actor, roll.total * REQUEST_CASH_PER_POINT, t("spycraft.cash.reasons.request"));
-	const outcome = !success ? t("spycraft.request.denied")
+	const granted = !success ? t("spycraft.request.denied")
 		: cash ? t("spycraft.request.cashGranted", { amount: (roll.total * REQUEST_CASH_PER_POINT).toLocaleString(game.i18n.lang), time: delivery.text })
 			: t("spycraft.request.granted", { time: delivery.text });
+	const outcome = free ? `${granted} ${t("spycraft.request.freeLine", { name: free.name })}` : granted;
 	const content = await renderCard("gear-card", {
 		title: cash ? t("spycraft.request.cashCard", { name: actor.name }) : t("spycraft.request.card", {
 			name: actor.name,

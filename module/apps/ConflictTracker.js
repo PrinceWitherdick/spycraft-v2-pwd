@@ -1,3 +1,5 @@
+import { openCoreCommands } from "../actions/core-commands.js";
+import { ROUND_GRANTS } from "../rules/core-commands.js";
 import { formDialog } from "../actions/check.js";
 import { RATINGS } from "../rules/organizations.js";
 import {
@@ -197,7 +199,11 @@ function sideFields(conflict, key) {
 		);
 	}
 	if (conflict.type === "hacking") {
+		// The computer item the side hacks with or defends, which core commands act on (p376).
+		const computers = side.actors.map((uuid) => fromUuidSync(uuid)).filter((actor) => actor?.system?.isCharacter)
+			.flatMap((actor) => actor.items.filter((item) => item.system.computer).map((item) => ({ value: item.uuid, label: `${item.name} (${actor.name})` })));
 		fields.push(
+			field(p("computer"), "select", side.computer ?? "", { name: "computerItem", options: [{ value: "", label: t("spycraft.conflict.noComputer") }, ...computers] }),
 			field(p("stats.computer"), "number", side.stats.computer, { nullable: true }),
 			field(p("software.trace"), "number", side.software?.trace ?? 0, { name: "trace" }),
 			field(p("software.probe"), "number", side.software?.probe ?? 0, { name: "probe" })
@@ -282,6 +288,7 @@ export class ConflictTracker extends SingletonApp {
 			applyAdvantages: ConflictTracker.#onApplyAdvantages,
 			lead: ConflictTracker.#onLead,
 			concede: ConflictTracker.#onConcede,
+			coreCommands: ConflictTracker.#onCoreCommands,
 			end: ConflictTracker.#onEnd,
 			delete: ConflictTracker.#onDelete,
 			openIntel: () => IntelApp.open()
@@ -458,6 +465,13 @@ export class ConflictTracker extends SingletonApp {
 			context.concede = ordered.filter((side) => side.controls)
 				.map((side) => ({ key: side.key, label: t("spycraft.conflict.concedeSide", { name: side.label }) }));
 		}
+		// The core commands a hack's Advantages left the winner this round, on the opponent's computer (p375).
+		context.commands = active && conflict.type === "hacking" ? ordered.filter((side) => side.controls).flatMap((side) => {
+			const left = conflict.sides[side.key].commands ?? {};
+			if (!conflict.sides[otherSide(side.key)].computer) return [];
+			return ROUND_GRANTS.filter((grant) => left[grant] > 0)
+				.map((grant) => ({ key: side.key, grant, label: t(`spycraft.coreCommand.use.${grant}`, { name: side.label, count: left[grant] }) }));
+		}) : [];
 		if (conflict.applied && ["checks", "next"].includes(stage)) {
 			context.applied = Object.entries(conflict.applied.choices).map(([key, count]) => advantageEntry(conflict.type, key, count));
 		}
@@ -480,7 +494,7 @@ export class ConflictTracker extends SingletonApp {
 			default:
 				context.ended = this.#winnerText(conflict);
 		}
-		context.foot = context.concede.length > 0 || context.actions.length > 0;
+		context.foot = context.concede.length > 0 || context.commands.length > 0 || context.actions.length > 0;
 		return context;
 	}
 
@@ -911,6 +925,15 @@ export class ConflictTracker extends SingletonApp {
 	static async #onLead(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (conflict) await conflictAction("patch", { id: conflict.id, path: "lead", value: conflict.lead + Number(target.dataset.change) });
+	}
+
+	/** Run one of the core commands an Advantage left a side this round (p375). */
+	static async #onCoreCommands(_event, target) {
+		const conflict = getConflict(this.selected);
+		const side = target.dataset.side;
+		const computer = conflict?.sides[otherSide(side)]?.computer;
+		if (!computer) return;
+		await openCoreCommands(computer, { grant: target.dataset.grant, conflict: conflict.id, side, actor: conflict.sides[side].roller ?? "" });
 	}
 
 	static async #onConcede(_event, target) {

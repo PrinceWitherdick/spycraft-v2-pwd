@@ -35,6 +35,8 @@ export const taskState = (message) => flagState(message, FLAG);
  * @typedef {object} TaskKind
  * @property {(state: object) => {text: string, tone?: string}[]} [lines] More lines for the card.
  * @property {(state: object) => number} [error] What it adds to each Challenge's error range.
+ * @property {(state: object) => object|null} [investment] The Project Investment each Challenge spends, when the task
+ *   sets its own, as an item's build does (module/actions/building.js): its card's `investment`, with the time and money.
  * @property {(state: object, actor: Actor|null) => boolean} [mayPost] Whether a user who isn't the GC may post it.
  * @property {(state: object, actor: Actor|null) => Promise<object|null>} [onComplete] Called on the active GC's client
  *   each time a complete task changes; returns changes to the task's state, which must keep it from acting twice.
@@ -347,7 +349,8 @@ async function rollNext(message) {
 	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315), and so may the parts it
 	// carries, as a Cover Up on a Forensics mystery does (p131).
 	const extraError = [handlerOf(state), ...partsOf(state)].reduce((sum, handler) => sum + (handler.error?.(state) ?? 0), 0);
-	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError };
+	const investment = handlerOf(state).investment?.(state) ?? null;
+	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}) };
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
 		if (!picked) return null;

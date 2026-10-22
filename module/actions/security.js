@@ -7,15 +7,18 @@ import { attackDefense } from "../rules/combat.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { damageSaveDc } from "../rules/damage.js";
 import { DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceNumbers, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage } from "../rules/security.js";
+import { deviceCatches } from "../rules/covert-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createRegion, pickPoint, tokenCenter } from "./area.js";
+import { createRegion, feetBetween, pickPoint, tokenCenter } from "./area.js";
 import { askNumber, chooseOption, formDialog, previewCheck } from "./check.js";
 import { rollAmount } from "./check-results.js";
 import { addStatus } from "./conditions.js";
 import { contagionName, exposeTo } from "./hazards.js";
 import { rollSave } from "./save.js";
-import { actorToken, panToPoint, regionHolds } from "./scene.js";
+import { actorToken, panToPoint, regionHolds, targetedActor } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { maskedPower } from "../rules/gadgets.js";
+import { sensorMaskAgainst } from "./gadgets.js";
 
 /**
  * Security devices in play (Table 7.9, p439–441). The GC places a lock,
@@ -35,6 +38,9 @@ import { wholeNumber } from "../rules/modifiers.js";
  *   unlocks the door; damage makes it save, and breaking it opens the door
  *   unless it's a lock whose breaking only stops it being opened (†). A
  *   contact plate on a door trips when the door opens.
+ * - An agent's own device, from a Security Device pick (p285, module/actions/covert-gear.js), works the other way
+ *   about: it catches everyone but the players' characters, the team sees its area, and NPCs' checks find, disable
+ *   and open it.
  * - An agent's Notice/Awareness or Search/Perception check within 30 ft. finds
  *   a hidden device whose Detect DC it meets, which the players then see; a
  *   Security/Disable check within 10 ft. of a found device disables it, and a
@@ -60,6 +66,13 @@ const numbersOf = (state) => deviceNumbers(state.key, state.pr, { dice: state.di
 const deviceName = (state) => state.label || t(`spycraft.mission.devices.${state.key}`);
 
 /**
+ * Whose side a device is on: the GC's catches the agents, an agent's own catches everyone else (p285).
+ * @param {object} state
+ * @returns {"agents"|"gc"}
+ */
+const deviceSide = (state) => (state.placedBy ? "agents" : "gc");
+
+/**
  * The devices placed and not yet removed, on one scene or all.
  * @param {string} [sceneId]
  * @returns {ChatMessage[]}
@@ -83,9 +96,10 @@ const placedDevices = (sceneId) => flaggedMessages(FLAG).filter((message) => {
  * @param {object} [options]
  * @param {object} [options.values] The dialog's answers, to place it without asking (macros, tests).
  * @param {{x: number, y: number}} [options.point] Where it goes, in pixels, without picking.
+ * @param {string|null} [options.owner] The UUID of the agent whose own device it is (p285); null for the GC's.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values = null, point: at = null } = {}) {
+export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values = null, point: at = null, owner = null } = {}) {
 	if (!game.user.isGM) return null;
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -113,7 +127,9 @@ export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values 
 		rotation: Math.trunc(Number(form.rotation)) || 0,
 		links: Array.isArray(form.links) ? form.links : others.filter((other) => form[`link-${other.id}`]).map((other) => other.id),
 		scene: scene.id, point: null, region: null, door: null,
-		status: "armed", found: [], shots: 0, log: []
+		status: "armed", found: [], shots: 0, log: [],
+		// The agent whose own device it is, or null for the GC's (deviceSide).
+		placedBy: owner ?? null
 	};
 	const numbers = numbersOf(state);
 	state.shots = numbers.shots ?? 0;
@@ -133,7 +149,7 @@ export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values 
 		name: deviceName(state),
 		color: COLOR,
 		shapes: [deviceShape(scene, point, numbers.area, state.rotation)],
-		visibility: CONST.REGION_VISIBILITY.GAMEMASTER,
+		visibility: owner ? CONST.REGION_VISIBILITY.ALWAYS : CONST.REGION_VISIBILITY.GAMEMASTER,
 		displayMeasurements: false,
 		flags: { [SYSTEM_ID]: { securityRegion: true } }
 	});
@@ -253,6 +269,7 @@ function renderDevice(state) {
 	const lines = [];
 	const line = (text, tone) => lines.push(toneLine(text, tone));
 	line(t(`spycraft.security.status.${state.status}`), { disabled: "good", open: "good", triggered: "bad", broken: "good" }[state.status]);
+	if (state.placedBy) line(t("spycraft.security.agentsDevice", { name: fromUuidSync(state.placedBy)?.name ?? "—" }));
 	if (numbers.group === "sensors") line(t(`spycraft.security.trips.${numbers.trips}`, { skills: numbers.opposed.map((skill) => t(`spycraft.skills.${skill}`)).join(", "), dc: numbers.saveDc }));
 	if (numbers.group === "locks") line(t("spycraft.security.opensWith", { checks: numbers.opens.map(openLabel).join(", ") }));
 	if (numbers.breakOnly) line(t("spycraft.security.breakOnly"));
@@ -322,8 +339,16 @@ async function regionFor(state, what) {
 async function senseCharacter(message, actor) {
 	const state = deviceState(message);
 	if (!state || state.status !== "armed") return null;
-	const numbers = numbersOf(state);
+	let numbers = numbersOf(state);
 	const name = deviceName(state);
+	// A Sensor mask of the sensor's type takes its Power Rating off the sensor's against its wearer, and at 0 the sensor
+	// can't find them (p283).
+	const mask = numbers.group === "sensors" ? sensorMaskAgainst(actor, state.key) : 0;
+	if (mask) {
+		const pr = maskedPower(state.pr, mask);
+		if (pr <= 0) return updateDevice(message, {}, t("spycraft.gadgets.masked", { name: actor.name }));
+		numbers = deviceNumbers(state.key, pr, { dice: state.dice, hidden: state.hidden });
+	}
 	if (numbers.trips === "save") {
 		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name });
 		if (card && cardOutcome(cardState(card)).success === true) return updateDevice(message, {}, t("spycraft.security.avoided", { name: actor.name }));
@@ -530,9 +555,7 @@ async function damageLock(message) {
  * @returns {number}
  */
 function feetTo(token, state) {
-	const grid = token.parent.grid;
-	const center = tokenCenter(token);
-	return (Math.hypot(center.x - state.point.x, center.y - state.point.y) / grid.size) * grid.distance;
+	return feetBetween(token.parent, tokenCenter(token), state.point);
 }
 
 /**
@@ -548,7 +571,7 @@ async function readCheck(message) {
 	const state = cardState(message);
 	if (!state?.skill || state.attack || state.save || state.charge || state.complexTask) return;
 	const actor = fromUuidSync(state.actor ?? "");
-	if (actor?.type !== "agent") return;
+	if (!["agent", "npc"].includes(actor?.type)) return;
 	const token = actorToken(actor);
 	if (!token?.parent) return;
 	let outcome;
@@ -557,7 +580,9 @@ async function readCheck(message) {
 	} catch {
 		return;
 	}
-	const devices = placedDevices(token.parent.id).map((card) => ({ card, state: deviceState(card) })).filter(({ state: device }) => device.point);
+	// The players' characters work against the GC's devices, and everyone else against the agents' own (p285).
+	const devices = placedDevices(token.parent.id).map((card) => ({ card, state: deviceState(card) }))
+		.filter(({ state: device }) => device.point && deviceCatches(deviceSide(device), actor.hasPlayerOwner));
 	const is = (check) => state.skill === check.skill && (check.check == null ? !state.check : state.check === check.check);
 	if (DETECT_CHECKS.some(is)) {
 		for (const { card, state: device } of devices) {
@@ -589,19 +614,22 @@ async function readCheck(message) {
 /* -------------------------------------------- */
 
 /**
- * A token moved: each armed sensor whose area it entered senses it (p439). Only
- * the players' characters set sensors off; the GC trips one by hand for anyone
- * else. Active GC's client.
+ * A token moved: each armed sensor whose area it entered senses it (p439). The
+ * GC's sensors sense only the players' characters, and an agent's own only
+ * everyone else (p285); the GC trips one by hand for anyone more. Active GC's
+ * client.
  * @param {TokenDocument} token
  * @param {object} movement
  */
 async function onTokenMove(token, movement) {
 	if (game.user !== game.users.activeGM || !movement?.passed?.waypoints?.length) return;
 	const actor = token.actor;
-	if (!actor?.hasPlayerOwner || !actor.system?.saves) return;
+	if (!actor?.system?.saves) return;
+	// The GC's sensors sense the players' characters, and an agent's own sense everyone else (p285).
 	const sensors = placedDevices(token.parent?.id).filter((message) => {
 		const state = deviceState(message);
-		return state.status === "armed" && findDevice(state.key)?.group === "sensors" && state.region;
+		return state.status === "armed" && findDevice(state.key)?.group === "sensors" && state.region
+			&& deviceCatches(deviceSide(state), actor.hasPlayerOwner);
 	});
 	if (!sensors.length) return;
 	const { pathSteps } = await import("./suppression.js");
@@ -655,7 +683,7 @@ async function onCombatRound(combat, change) {
 /* -------------------------------------------- */
 
 /** The character the GC means: the token targeted, or the one selected. */
-const chosenActor = () => game.user.targets.first()?.actor ?? canvas.tokens?.controlled[0]?.actor ?? null;
+const chosenActor = () => targetedActor() ?? canvas.tokens?.controlled[0]?.actor ?? null;
 
 /**
  * Add the device card's buttons for the GC.

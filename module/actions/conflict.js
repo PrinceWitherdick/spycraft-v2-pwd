@@ -1,6 +1,7 @@
 import { postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
 import { cardState, checkCardUpdate, registerDiceReserve } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
+import { synergyBoost } from "../chat/group-card.js";
 import { SKILLS } from "../config.js";
 import { localizeMessage, signed, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -71,14 +72,21 @@ import {
 	INFILTRATION_WIN,
 	INTEL_ADVANTAGES,
 	INTEL_NOTES,
+	accessPointFor,
+	accessPointLeft,
+	barredBy,
 	carriedSilhouettes,
+	conflictBar,
+	controlSettled,
 	freeTimeDc,
 	hackCarryOvers,
+	hackControl,
 	hackSettled,
 	intelKinds,
 	intelPieces,
 	priorBackDoor
 } from "../rules/intel.js";
+import { terminalPower } from "../rules/core-commands.js";
 import { RATINGS } from "../rules/organizations.js";
 import { chaseRangeFeet } from "../rules/vehicles.js";
 import { askActiveGm } from "../queries.js";
@@ -86,12 +94,13 @@ import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js"
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { chooseOption, previewCheck, rollSkillCheck } from "./check.js";
+import { chooseMany, chooseOption, previewCheck, rollSkillCheck } from "./check.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
-import { setDisposition } from "./disposition.js";
-import { addEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, writeIntelNote } from "./intel.js";
-import { organizationOf } from "./membership.js";
+import { setDisposition, setDispositions } from "./disposition.js";
+import { bestComputer } from "./electronics.js";
+import { addEffects, intelEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, turnedCharacter, writeIntelNote } from "./intel.js";
+import { membersOf, organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { actorRules, workingFeatNames } from "./feat-rules.js";
@@ -127,7 +136,7 @@ export const STEPS = Object.freeze(["choose", "roll", "advantages", "prompts", "
 const SETUP = Object.freeze({
 	chase: { room: "open", ships: false, smash: { side: null, points: 0 } },
 	brainwashing: { approach: "mental" },
-	hacking: { access: "external", security: 5, priorBackDoor: null, backDoor: null, silhouettes: 0 },
+	hacking: { access: "external", security: 5, priorBackDoor: null, backDoor: null, silhouettes: 0, accessPoint: null },
 	infiltration: { approach: "low", contactMinutes: 0 },
 	interrogation: {
 		force: "mental", risk: "moderate", repeat: false, situation: "imprisoned", hope: "none", duress: "none", incentive: "none",
@@ -232,11 +241,19 @@ const knowersOf = (side) => knowersFrom(charactersOf(side), side.organization);
 
 /**
  * The computer a hack's Prey defends, which a back door is left in (p375):
- * its organization's, else its roller's, else one known by the side's name.
+ * the computer item the side defends with, else its organization's, else its
+ * roller's, else one known by the side's name.
  * @param {object} side
  * @returns {string}
  */
-const systemKey = (side) => side.organization || side.roller || `label:${side.label}`;
+const systemKey = (side) => side.computer || legacySystemKey(side);
+
+/**
+ * The key a hack's system went by before sides named their computer item, which back doors left then still use.
+ * @param {object} side
+ * @returns {string}
+ */
+const legacySystemKey = (side) => side.organization || side.roller || `label:${side.label}`;
 
 /**
  * Who a back door or a silhouette belongs to, or is of (p375): a side's
@@ -565,10 +582,10 @@ async function syncHelp(conflict, side) {
 	if (!state || conflict.flat?.[side]) return;
 	const rolled = [...helperRolls(conflict, side).values()].filter(Boolean);
 	if (!rolled.length && !state.cooperative) return;
-	const help = sideHelp({ leaderResult: cardOutcome(state).baseResult, helpers: rolled });
+	const { synergy, unnamed, ruined } = sideHelp({ leaderResult: cardOutcome(state).baseResult, helpers: rolled, boost: synergyBoost(state.actor) });
 	const current = state.cooperative;
-	if (current?.synergy === help.synergy && current?.unnamed === help.unnamed && current?.ruined === help.ruined) return;
-	const update = await checkCardUpdate(message, { type: "cooperative", cooperative: { synergy: help.synergy, unnamed: help.unnamed, ruined: help.ruined } });
+	if (current?.synergy === synergy && current?.unnamed === unnamed && current?.ruined === ruined) return;
+	const update = await checkCardUpdate(message, { type: "cooperative", cooperative: { synergy, unnamed, ruined } });
 	if (update) await ChatMessage.implementation.updateDocuments([update]);
 }
 
@@ -651,6 +668,32 @@ export async function rollForPrompt(conflict, prompt, save) {
 }
 
 // ---------- Running an action on the active GM ----------
+
+/**
+ * The core commands an Advantage left a side this round (p375), the computer they're on, and who runs them.
+ * @param {string} id
+ * @param {string} side
+ * @param {"advantage"|"seize"|"probe"} grant
+ * @param {User} [user=game.user]
+ * @returns {{count: number, computer: string, actor: string}}
+ */
+export function commandsLeft(id, side, grant, user = game.user) {
+	const conflict = getConflict(id);
+	if (conflict?.type !== "hacking" || conflict.status !== "active" || !SIDES.includes(side) || !controlsSide(conflict, side, user)) {
+		return { count: 0, computer: "", actor: "" };
+	}
+	return { count: conflict.sides[side].commands?.[grant] ?? 0, computer: conflict.sides[otherSide(side)].computer ?? "", actor: conflict.sides[side].roller ?? "" };
+}
+
+/**
+ * Spend one of a side's core commands, on the active GM's client. GM only.
+ * @param {string} id
+ * @param {string} side
+ * @param {"advantage"|"seize"|"probe"} grant
+ * @param {User} user Who asked.
+ * @returns {Promise<{spent: boolean}>}
+ */
+export const spendCommand = (id, side, grant, user) => runAction("spendCommand", { id, side, grant }, user);
 
 /**
  * Run a conflict action, here if this is the active GM's client, otherwise
@@ -962,7 +1005,10 @@ function advantageChanges(conflict, winnerSide, counts) {
 function effectBase(conflict, sideKey) {
 	const side = conflict.sides[sideKey];
 	const other = conflict.sides[otherSide(sideKey)];
-	return { by: knowersOf(side), source: conflict.name, labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label } };
+	return {
+		by: knowersOf(side), organization: other.organization ?? "", source: conflict.name,
+		labels: { by: side.label, organization: actorOf(other.organization)?.name ?? other.label }
+	};
 }
 
 /**
@@ -995,7 +1041,64 @@ function lastingEffects(conflict, winnerSide, counts) {
  */
 function hackParties(conflict) {
 	const prey = conflict.sides[sideOf(conflict, "prey")];
-	return { predator: hackParty(conflict.sides[sideOf(conflict, "predator")]), prey: hackParty(prey), system: systemKey(prey) };
+	return {
+		predator: hackParty(conflict.sides[sideOf(conflict, "predator")]), prey: hackParty(prey), system: systemKey(prey),
+		legacy: legacySystemKey(prey), computer: prey.computer ?? "", organization: prey.organization ?? ""
+	};
+}
+
+/**
+ * Whether a new conflict is barred: its Prey won one like it against this Predator this mission (p372, p376, p381).
+ * @param {object} conflict
+ * @returns {object|null} The bar.
+ */
+const conflictBarred = (conflict) => barredBy(intelEffects(), conflict.type, hackParties(conflict));
+
+/**
+ * What a finished hack does to the effects that outlast it (p375–376, p379): the winner's control of the system, and
+ * the hours of an Access Point it was hacked through, less those spent.
+ * @param {object[]} effects
+ * @param {object} conflict
+ * @param {"predator"|"prey"|null} winner
+ * @returns {object[]}
+ */
+function hackEndingSettled(effects, conflict, winner) {
+	const parties = hackParties(conflict);
+	const point = conflict.setup?.accessPoint;
+	const spent = (conflict.elapsed ?? 0) + (conflict.duration ?? 0);
+	return controlSettled(hackSettled(effects, conflict.setup, parties), winner, parties).flatMap((entry) => {
+		if (!point || entry.id !== point.id) return [entry];
+		const hours = accessPointLeft(point.hours, spent);
+		return hours > 0 ? [{ ...entry, hours }] : [];
+	});
+}
+
+/**
+ * The effects a finished conflict's winner sets (p372, p376, p381): a hacker's control of the system, and a Prey's
+ * bar on the Predator trying again this mission.
+ * @param {object} conflict
+ * @param {"predator"|"prey"|null} winner
+ * @returns {object[]}
+ */
+function endingEffects(conflict, winner) {
+	const parties = hackParties(conflict);
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	const prey = conflict.sides[sideOf(conflict, "prey")];
+	const target = conflict.type === "infiltration" ? actorOf(prey.organization)?.name ?? prey.label : prey.label;
+	const effects = [];
+	const control = conflict.type === "hacking" ? hackControl(winner, parties) : null;
+	if (control) {
+		const computer = actorOf(control.computer);
+		effects.push({ ...control, source: conflict.name, labels: { by: predator.label, system: computer ? `${computer.name} (${prey.label})` : prey.label } });
+	}
+	const bar = conflictBar(conflict.type, winner, parties);
+	if (bar) {
+		effects.push({
+			...bar, source: conflict.name,
+			labels: { by: prey.label, against: predator.label, target, conflict: t(`spycraft.conflict.types.${conflict.type}`) }
+		});
+	}
+	return effects;
 }
 
 /**
@@ -1114,9 +1217,65 @@ async function applyChange(entry) {
 			if (!organization) return false;
 			return relocateIntel(organization, entry.knowers ?? [], entry.pieces ?? 1, { title: entry.title, owners: entry.owners ?? [], source: entry.source });
 		}
+		case "conspiracy":
+			return applyConspiracy(entry);
 		default:
 			return false;
 	}
+}
+
+/**
+ * The change a passed Conspiracy check waits on (p379): the GC picks which of the organization's standard characters
+ * or squads of minions the Predator turned, 1 for each Conspiracy.
+ * @param {object} conflict
+ * @param {object} prompt The Conspiracy's prompt.
+ * @param {Actor} organization
+ * @returns {object}
+ */
+function conspiracyChange(conflict, prompt, organization) {
+	const side = conflict.sides[prompt.side];
+	const targets = prompt.targets ?? 1;
+	return change("conspiracy", t("spycraft.conflict.changes.conspiracy", { name: side.label, count: targets, organization: organization.name }), {
+		organization: organization.uuid, targets, agents: charactersOf(side).filter((actor) => actor.type === "agent").map((actor) => actor.id),
+		effect: effectBase(conflict, prompt.side)
+	});
+}
+
+/**
+ * Turn the characters the GC picks (p379): their disposition toward the Predator's agents becomes neutral, and they
+ * stay out of the organization's fights and chases for the mission.
+ * @param {object} entry The change.
+ * @returns {Promise<boolean>}
+ */
+async function applyConspiracy(entry) {
+	const organization = actorOf(entry.organization);
+	if (!organization) return false;
+	const effects = intelEffects();
+	const candidates = membersOf(organization).filter((actor) => actor.type === "npc" && !actor.system.special && !turnedCharacter(actor, effects));
+	if (!candidates.length) {
+		warn("spycraft.conflict.noneToTurn", { name: organization.name });
+		return false;
+	}
+	const picked = await chooseMany({
+		title: t("spycraft.conflict.advantages.conspiracy"),
+		icon: "fa-solid fa-user-secret",
+		hint: t("spycraft.conflict.turnHint", { count: entry.targets, organization: organization.name }),
+		entries: candidates.map((actor) => ({ id: actor.id, label: actor.name })),
+		ok: t("spycraft.conflict.applyChange")
+	});
+	if (!picked?.size) return false;
+	if (picked.size > entry.targets) {
+		warn("spycraft.conflict.turnTooMany", { count: entry.targets });
+		return false;
+	}
+	const turned = candidates.filter((actor) => picked.has(actor.id));
+	// One update per NPC, toward every agent.
+	await Promise.all(turned.map((npc) => setDispositions(npc, entry.agents ?? [], "neutral", { force: true })));
+	await addEffects([{
+		kind: "conspiracy", targets: turned.length, turned: turned.map((actor) => actor.uuid), ...entry.effect,
+		labels: { ...entry.effect?.labels, names: turned.map((actor) => actor.name).join(", ") }
+	}]);
+	return true;
 }
 
 // ---------- Endings ----------
@@ -1168,8 +1327,12 @@ async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
 	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines });
-	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375).
-	if (conflict.type === "hacking") await settleEffects((effects) => hackSettled(effects, conflict.setup, hackParties(conflict)), hackEffects(conflict));
+	const winnerRole = SIDES.includes(winner) ? roleOf(conflict, winner) : null;
+	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375). Its winner holds the
+	// system, and an Access Point it went through keeps the hours left (p376, p379).
+	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole)]);
+	// A Prey who holds out bars the Predator from trying again this mission (p372, p381).
+	else await addEffects(endingEffects(conflict, winnerRole));
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
 }
@@ -1198,7 +1361,12 @@ async function finish(conflict, winner, reason) {
  * @returns {object}
  */
 function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
-	const found = actors.map(actorOf).filter(Boolean);
+	const all = actors.map(actorOf).filter(Boolean);
+	// A character a Conspiracy turned stays out of any chase on the organization's behalf this mission (p379).
+	const effects = type === "chase" ? intelEffects() : [];
+	const turned = type === "chase" ? all.filter((actor) => turnedCharacter(actor, effects)) : [];
+	for (const actor of turned) warn("spycraft.conflict.turnedOut", { name: actor.name });
+	const found = all.filter((actor) => !turned.includes(actor));
 	// A vehicle's driver rolls for it (p366).
 	const vehicle = found.find((actor) => actor.type === "vehicle") ?? null;
 	const driver = vehicle ? actorOf(vehicle.system.driver) : null;
@@ -1221,17 +1389,16 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	} else if (rollerActor?.system.attributes) {
 		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod));
 	}
-	// A computer is an Electronic pick with a Power Rating.
-	const computers = (rollerActor?.items ?? [])
-		.filter((item) => /computer/i.test(item.name) && Number.isFinite(Number.parseInt(item.system.powerRating, 10)))
-		.map((item) => Number.parseInt(item.system.powerRating, 10));
-	if (computers.length) stats.computer = Math.max(...computers);
+	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
+	const computer = bestComputer(rollerActor);
+	if (computer) stats.computer = computer.system.powerValue ?? 0;
 	const side = {
 		label: label.trim() || found.map((actor) => actor.name).join(", ") || t("spycraft.conflict.gcSide"),
 		actors: uuids,
 		roller: rollerActor?.uuid ?? "",
 		helpers: found.filter((actor) => actor.system.isCharacter && actor !== rollerActor).map((actor) => actor.uuid),
 		vehicle: vehicle?.uuid ?? "",
+		computer: computer?.uuid ?? "",
 		organization: organization?.uuid ?? "",
 		bonus: Math.trunc(Number(bonus) || 0),
 		stats,
@@ -1364,10 +1531,19 @@ function buildConflict({ type, name, sides, group = null }) {
  */
 function carryIntoHack(conflict) {
 	const { effects } = intelStore();
-	const { predator, prey, system } = hackParties(conflict);
-	const backDoor = priorBackDoor(effects, predator, system);
+	const { predator, prey, system, legacy } = hackParties(conflict);
+	const backDoor = priorBackDoor(effects, predator, system) ?? (legacy !== system ? priorBackDoor(effects, predator, legacy) : null);
 	if (backDoor != null) conflict.setup.priorBackDoor = backDoor;
 	conflict.setup.silhouettes = carriedSilhouettes(effects, prey, predator);
+	// An infiltrator's Access Point into the defender's organization is Internal Access from one of its terminals, at
+	// the system's Power Rating less 2, for the hours it has left (p374, p379).
+	const invader = conflict.sides[sideOf(conflict, "predator")];
+	const defender = conflict.sides[sideOf(conflict, "prey")];
+	const point = accessPointFor(effects, knowersOf(invader), defender.organization);
+	if (!point) return;
+	conflict.setup.access = "internal";
+	conflict.setup.accessPoint = { id: point.id, hours: point.hours, own: invader.stats.computer ?? null };
+	if (Number.isFinite(defender.stats.computer)) invader.stats.computer = terminalPower(defender.stats.computer);
 }
 
 /** What a new round starts with. */
@@ -1430,6 +1606,8 @@ const HANDLERS = {
 		async run(_conflict, data) {
 			if (!CONFLICT_TYPES[data.type]) return null;
 			const pairs = buildPairs(data);
+			// A Prey who held out bars the Predator from trying again this mission; the GC can lift it in the Intel window.
+			if (pairs.some(conflictBarred)) return { warning: "spycraft.conflict.barred" };
 			for (const conflict of pairs) await save(conflict);
 			for (const conflict of pairs) {
 				await postConflictCard(conflict, {
@@ -1438,6 +1616,7 @@ const HANDLERS = {
 						{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides.a.label }) },
 						{ text: t("spycraft.conflict.preyIs", { name: conflict.sides.b.label }) },
 						{ text: t("spycraft.conflict.startingLead", { lead: conflict.lead }) },
+						...(conflict.setup.accessPoint ? [{ text: t("spycraft.conflict.throughAccessPoint", { hours: conflict.setup.accessPoint.hours }) }] : []),
 						...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
 					]
 				});
@@ -1450,8 +1629,11 @@ const HANDLERS = {
 	patch: {
 		gm: true,
 		async run(conflict, { path, value }) {
-			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
+			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
 			foundry.utils.setProperty(conflict, path, value);
+			// A side's computer gives it its Power Rating (Table 6.6, p373).
+			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
+			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
 			// Before anyone has rolled, the first round's length follows the setup.
 			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = roundLength(conflict);
 			await save(conflict);
@@ -1630,6 +1812,10 @@ const HANDLERS = {
 			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage });
 			const next = result.conflict;
 			next.applied = { choices: counts, lead: result.lead };
+			// Core Command and Seize Control give the winner commands on the opponent's computer this round (p375).
+			if (conflict.type === "hacking" && (counts.coreCommand || counts.seizeControl)) {
+				next.sides[winnerSide].commands = { advantage: counts.coreCommand ?? 0, seize: counts.seizeControl ?? 0 };
+			}
 			next.prompts = result.prompts.map((prompt) => ({ ...prompt, id: foundry.utils.randomID(), status: "", flat: null }));
 			next.changes = [...(next.changes ?? []), ...advantageChanges(conflict, winnerSide, counts)];
 			next.step = next.prompts.length ? "prompts" : "outside";
@@ -1646,6 +1832,7 @@ const HANDLERS = {
 			if (next.predator !== conflict.predator) lines.push({ text: t("spycraft.conflict.swapped"), tone: "bad" });
 			if (next.setup.room !== conflict.setup.room) lines.push({ text: t("spycraft.conflict.roomNow", { room: t(`spycraft.conflict.room.${next.setup.room}`) }) });
 			for (const note of result.notes) lines.push({ text: t(`spycraft.conflict.notes.${note}`) });
+			if (next.sides[winnerSide].commands && !actorOf(next.sides[loserSide].computer)) lines.push({ text: t("spycraft.coreCommand.noTarget") });
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
 
@@ -1738,14 +1925,24 @@ const HANDLERS = {
 							lines.push({ text: t(`spycraft.conflict.promptFailed.${prompt.kind}`, { name }), tone: "bad" });
 							// A traced invader loses the hack if the defender chooses (p376), which they always would.
 							if (prompt.kind === "trace" && winnerRole === "prey") winner = prompt.winner;
+							// A failed Probe lets its winner run a core command at once (p375).
+							if (prompt.kind === "probe") {
+								const commands = conflict.sides[prompt.winner].commands ?? {};
+								conflict.sides[prompt.winner].commands = { ...commands, probe: (commands.probe ?? 0) + 1 };
+							}
 						}
 						break;
 					}
 					case "conspiracy": {
 						if (status === "fail") conflict.lead += 1;
 						lines.push({ text: t(`spycraft.conflict.conspiracy.${status}`, { name }) });
-						// The turned characters stay neutral and out of the organization's fights for the mission (p379).
-						if (status === "pass") effects.push({ kind: "conspiracy", targets: prompt.targets ?? 1, ...effectBase(conflict, prompt.side) });
+						// The turned characters stay neutral and out of the organization's fights for the mission (p379): the GC
+						// picks them from the organization's members, or without one notes how many.
+						if (status === "pass") {
+							const organization = actorOf(conflict.sides[otherSide(prompt.side)].organization);
+							if (organization?.type === "organization") conflict.changes = [...(conflict.changes ?? []), conspiracyChange(conflict, prompt, organization)];
+							else effects.push({ kind: "conspiracy", targets: prompt.targets ?? 1, ...effectBase(conflict, prompt.side) });
+						}
 						break;
 					}
 					case "profile":
@@ -1777,6 +1974,7 @@ const HANDLERS = {
 			conflict.elapsed += conflict.duration ?? 0;
 			for (const side of SIDES) {
 				const entry = conflict.sides[side];
+				delete entry.commands;
 				entry.elude = Math.max(0, (entry.elude ?? 0) - 1);
 				// A Twist lasts until the side's next opposed check.
 				if (checked && entry.twist && entry.twist < conflict.round) entry.twist = 0;
@@ -1792,6 +1990,14 @@ const HANDLERS = {
 				}
 			}
 			if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
+			// An Access Point gives only so many hours at the terminal; then the hacker goes on from their own computer
+			// with External Access (p379).
+			const point = conflict.type === "hacking" && conflict.setup.access === "internal" ? conflict.setup.accessPoint : null;
+			const lapsed = Boolean(point) && accessPointLeft(point.hours, conflict.elapsed) <= 0;
+			if (lapsed) {
+				conflict.setup.access = "external";
+				conflict.sides[conflict.predator].stats.computer = point.own ?? null;
+			}
 			Object.assign(conflict, freshRound());
 			conflict.round += 1;
 			conflict.haste = conflict.hasteNext ?? 0;
@@ -1806,6 +2012,18 @@ const HANDLERS = {
 				conflict.duration = roundLength(conflict);
 			}
 			await save(conflict);
+			if (lapsed) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.accessPointOver") }] });
+		}
+	},
+
+	/** Spend one of the core commands an Advantage gave a side this round (module/actions/core-commands.js, p375). */
+	spendCommand: {
+		async run(conflict, { side, grant }, user) {
+			const left = commandsLeft(conflict.id, side, grant, user);
+			if (left.count < 1) return { spent: false };
+			conflict.sides[side].commands = { ...conflict.sides[side].commands, [grant]: left.count - 1 };
+			await save(conflict);
+			return { spent: true };
 		}
 	},
 

@@ -4,7 +4,7 @@ import { addStatusFor } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption } from "./check.js";
-import { drawnWeapons, dropWeapon, handsFreeFor } from "./readiness.js";
+import { drawnWeapons, dropWeapon, fittedWeapon, handsFreeFor } from "./readiness.js";
 import { actorToken } from "./scene.js";
 
 /**
@@ -38,8 +38,11 @@ const named = (modifiers) => modifiers.map((modifier) => ({ ...modifier, name: t
  */
 export async function startDisarm(actor, { weapon, target, targetName, twoHands, ranged }) {
 	// An unarmed character can't be disarmed (p358).
-	const held = drawnWeapons(target);
-	if (!held.length) return warn("spycraft.disarm.unarmed", { name: targetName });
+	const drawn = drawnWeapons(target);
+	if (!drawn.length) return warn("spycraft.disarm.unarmed", { name: targetName });
+	// What an augmented NPC or animal is fitted with can't be disarmed (p448).
+	const held = drawn.filter((item) => !fittedWeapon(target, item));
+	if (!held.length) return warn("spycraft.disarm.fitted", { name: targetName });
 	const id = held.length === 1 ? held[0].id : await chooseOption({
 		title: t("spycraft.disarm.whichWeapon", { name: targetName }), options: held.map((item) => ({ value: item.id, label: item.name }))
 	});

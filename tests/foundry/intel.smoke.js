@@ -157,7 +157,8 @@ describe("intel", () => {
 		const first = await game.system.api.startConflict({ type: "hacking", name: "Smoke hack", sides });
 		await conflictAction("patch", { id: first.id, path: "setup.backDoor", value: 2 });
 		await conflictAction("patch", { id: first.id, path: "setup.silhouettes", value: 1 });
-		await conflictAction("end", { id: first.id, winner: "b" });
+		// Ended for nobody: a Prey's win would lock the hacker out of the system for the mission (p376).
+		await conflictAction("end", { id: first.id, winner: "none" });
 		const effects = await waitFor(() => (setting("intel").effects.length === 2 ? setting("intel").effects : null), { message: "the effects" });
 		expect(effects.map((effect) => effect.kind).sort()).toEqual(["backDoor", "silhouette"]);
 

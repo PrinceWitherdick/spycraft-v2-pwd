@@ -207,9 +207,10 @@ async function therapySituation(actor, { patient }) {
 	const therapy = medicineOf(patient).therapy;
 	const tries = therapy?.scene === sceneEpoch() ? therapy.tries?.[keyOf(actor.uuid)] ?? 0 : 0;
 	return {
-		dc: table.dc, error: table.error + THERAPY_RETRY_ERROR * tries,
+		dc: table.dc, error: table.error,
 		// The patient's record counts this healer's tries, so the roll adds no retry error of its own.
 		retryHandled: true,
+		retryError: THERAPY_RETRY_ERROR * tries,
 		reason: t("spycraft.medicine.reasons.therapy", { name: patient.name }),
 		state: { apply: { kind: "therapy", by: "gm", patient: actorRef(patient), subject: { type: choice, row } } }
 	};
@@ -365,6 +366,21 @@ async function applyStabilize(message, state, tier) {
 	await postResult(patient, reportTitle("stabilize", patient), lines, rolls);
 }
 
+/**
+ * Cure one of a character's critical injuries. The condition it brought goes too, unless another injury still brings it.
+ * @param {Actor} patient
+ * @param {number} index Into system.injuries.
+ */
+export async function cureInjury(patient, index) {
+	const injuries = foundry.utils.deepClone(patient.system.injuries ?? []);
+	const key = injuries[index]?.key;
+	const left = injuries.filter((_, other) => other !== index);
+	await patient.update({ "system.injuries": left });
+	const conditionOf = (injury) => TABLE_OF_OUCH.find((row) => row.key === injury)?.condition;
+	const condition = conditionOf(key);
+	if (condition && !left.some((other) => conditionOf(other.key) === condition)) await removeStatuses(patient, [condition]);
+}
+
 /** Surgery on an attribute or a critical injury, and the days sickened after (p144–145). */
 async function applySurgery(message, state, tier) {
 	const patient = patientOf(state);
@@ -394,13 +410,9 @@ async function applySurgery(message, state, tier) {
 			if (effect.shorten !== undefined) injury.missions = effect.shorten === "all" ? 0 : Math.max(0, injury.missions - effect.shorten);
 			if (effect.lengthen) injury.missions += effect.lengthen;
 			const healed = effect.shorten !== undefined && injury.missions <= 0;
-			const left = healed ? injuries.filter((_, index) => index !== subject.index) : injuries;
-			await patient.update({ "system.injuries": left });
+			if (healed) await cureInjury(patient, subject.index);
+			else await patient.update({ "system.injuries": injuries });
 			if (healed) {
-				// The condition it brought goes too, unless another injury still brings it.
-				const condition = TABLE_OF_OUCH.find((row) => row.key === injury.key)?.condition;
-				const kept = left.some((other) => TABLE_OF_OUCH.find((row) => row.key === other.key)?.condition === condition);
-				if (condition && !kept) await removeStatuses(patient, [condition]);
 				lines.push(t("spycraft.medicine.injuryHealed", { injury: name }));
 			} else if (effect.shorten !== undefined || effect.lengthen) {
 				lines.push(t("spycraft.medicine.injuryTime", { injury: name, missions: injury.missions }));

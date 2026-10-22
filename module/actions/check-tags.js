@@ -20,6 +20,7 @@ import { addStatus } from "./conditions.js";
 import { actorSize } from "./grapple.js";
 import { inCombat } from "./initiative.js";
 import { drawnWeapons } from "./readiness.js";
+import { targetedActor } from "./scene.js";
 
 /**
  * Skill tags and lingering results in play (module/rules/check-tags.js):
@@ -225,7 +226,7 @@ const TAG_BOXES = {
 		}
 		if (noLanguage && !noLanguage.dataset.ready) {
 			noLanguage.dataset.ready = "1";
-			const target = game.user.targets.first()?.actor;
+			const target = targetedActor();
 			noLanguage.checked = Boolean(target && target !== actor)
 				&& sharesLanguage(actor.system.skills?.cultures?.focuses, target.system.skills?.cultures?.focuses) === false;
 		}

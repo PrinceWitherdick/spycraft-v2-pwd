@@ -136,11 +136,19 @@ function optionsField() {
 
 /**
  * Either half of an Origin (p19): a Talent, the adjective such as Adaptable,
- * or a Specialty, the noun such as Hot Rodder. Both are a list of grants.
+ * or a Specialty, the noun such as Hot Rodder. Both are a list of grants, and
+ * rules for what depends on the moment, as a feat's (module/rules/feat-rules.js):
+ * a once-a-session disposition shift, a free hint, a bonus with one action.
  */
 export class OriginModel extends DescribedModel {
 	static defineSchema() {
-		return { ...super.defineSchema(), grants: grantsField() };
+		return {
+			...super.defineSchema(),
+			grants: grantsField(),
+			rules: rulesField(),
+			// Raised whenever the rules or grants change, so owned copies take the compendium's again (syncRules).
+			rulesVersion: countField()
+		};
 	}
 
 	/**

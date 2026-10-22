@@ -1,0 +1,313 @@
+import { appendControls, flagState, postCard, renderCard, toneLine } from "../chat/cards.js";
+import { cardState, cardsLinkedTo, watchLinkedChecks } from "../chat/check-card.js";
+import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
+import { checkLabel, t, warn } from "../i18n.js";
+import { cardOutcome, resultTier } from "../rules/check-card.js";
+import { codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
+import { BASE_ERROR } from "../rules/skills.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { unitText } from "../i18n.js";
+import { askFields, offerInstead, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { postResult, sceneEpoch } from "./check-results.js";
+import { runningComputers } from "./electronics.js";
+
+/**
+ * Codes (module/rules/codes.js, p113, p155–156). A Science (Mathematics) check made outside a code offers to start
+ * one, and posts a code card. Its maker rolls each Mathematics check from the card, setting a new Challenge up or
+ * trying the last one again, until a result of 20 or less, a critical failure or 10 Challenges end it, or they stop.
+ * The active GC's client works the code out again from those checks whenever one changes. A finished code joins the
+ * world's codes, and its maker gains it as Tradecraft gear. An Analysis (Decipher) check made outside a Complex Task
+ * offers to crack one of the world's codes, as a Complex Task at its DC, error range and Challenges, each Challenge
+ * taking Table 2.16's time.
+ */
+
+/** Flag holding a code card's state, and the part of a Mathematics check card's state that names it. */
+const FLAG = "mathCode";
+
+/** @param {ChatMessage|undefined} message @returns {object|null} */
+const codeState = (message) => flagState(message, FLAG);
+
+/**
+ * The computers a character may make or crack a code with, at their Power Rating now.
+ * @param {Actor} actor
+ * @returns {{value: string, label: string, power: number}[]} "" first, for none.
+ */
+function computerOptions(actor) {
+	const computers = runningComputers(actor).filter((item) => !item.system.powerBroken);
+	return [
+		{ value: "", label: t("spycraft.code.noComputer"), power: 0 },
+		...computers.map((item) => ({ value: item.id, label: t("spycraft.code.computerOption", { name: item.name, power: item.system.powerValue ?? 0 }), power: item.system.powerValue ?? 0 }))
+	];
+}
+
+/**
+ * The drop-down of computers to make or crack a code with, the first one picked.
+ * @param {ReturnType<typeof computerOptions>} computers
+ * @returns {object} An askFields field.
+ */
+const computerField = (computers) => ({ name: "computer", label: t("spycraft.code.computer"), options: computers, value: computers[1]?.value ?? "" });
+
+/**
+ * Where a code card's code stands, from its Mathematics checks.
+ * @param {ChatMessage} message
+ * @param {object} [state]
+ * @returns {import("../rules/codes.js").CodeProgress}
+ */
+function progressOf(message, state = codeState(message)) {
+	const checks = cardsLinkedTo(message.id, FLAG).reverse().map((card) => {
+		const cardData = cardState(card);
+		const outcome = cardOutcome(cardData);
+		return { kind: cardData[FLAG].kind, result: outcome.result, tier: resultTier(outcome, { noDc: true }), scene: cardData[FLAG].scene };
+	});
+	return codeProgress(checks, { power: state.power, closed: Boolean(state.closed), scene: sceneEpoch() });
+}
+
+/**
+ * The code card's HTML.
+ * @param {object} state
+ * @param {import("../rules/codes.js").CodeProgress} progress
+ * @returns {Promise<string>}
+ */
+function renderCodeCard(state, progress) {
+	const lines = [];
+	const line = (text, tone) => lines.push(toneLine(text, tone));
+	if (progress.results.length) line(t("spycraft.code.results", { results: progress.results.join(", ") }));
+	const code = finishedCode(progress.results);
+	if (progress.ended) {
+		line(t(`spycraft.code.ended.${progress.ended}`), progress.ended === "criticalFailure" ? "bad" : null);
+		if (code) line(t("spycraft.code.finished", { ...code }), "good");
+		else line(t("spycraft.code.nothing"), "bad");
+	} else {
+		line(t(progress.results.length ? "spycraft.code.next" : "spycraft.code.first", { error: progress.errorIncrease }));
+		if (code) line(t("spycraft.code.sofar", { ...code }));
+	}
+	if (progress.threat) line(t("spycraft.code.threatLine"), "good");
+	if (progress.rattled) line(t("spycraft.code.errorLine"), "bad");
+	return renderCard("code-card", {
+		title: state.name || t("spycraft.code.title"),
+		who: fromUuidSync(state.actor)?.name ?? "—",
+		check: checkLabel("science", "mathematics", "int"),
+		power: state.power == null ? "" : t("spycraft.code.computerTag", { power: state.power }),
+		pips: progress.results.map(() => true),
+		count: t("spycraft.code.count", { count: progress.results.length }),
+		lines
+	});
+}
+
+/**
+ * Post a code card for a character.
+ * @param {Actor} actor
+ * @param {{name: string, power: number|null}} input
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function postCodeCard(actor, { name, power = null }) {
+	if (!actor?.isOwner) return null;
+	const state = { actor: actor.uuid, name, power, closed: false, code: null };
+	const progress = codeProgress([], { power });
+	return postCard(actor, await renderCodeCard(state, progress), { mode: "public", flags: { [FLAG]: { ...state, progress } } });
+}
+
+/**
+ * Bring a code card up to date with its checks, and once the code is finished, keep it in the world and give its
+ * maker the code as Tradecraft gear, once. Active GM only.
+ * @param {ChatMessage} message
+ */
+async function syncCode(message) {
+	const state = codeState(message);
+	if (!state || game.user !== game.users.activeGM) return;
+	const progress = progressOf(message, state);
+	const update = {};
+	const code = progress.ended ? finishedCode(progress.results) : null;
+	if (code) {
+		const id = state.code ?? foundry.utils.randomID();
+		const codes = foundry.utils.deepClone(getSetting(SETTINGS.codes) ?? {});
+		const record = { ...code, name: state.name, maker: state.actor, card: message.id };
+		if (!foundry.utils.equals(codes[id], record)) await setSetting(SETTINGS.codes, { ...codes, [id]: record });
+		if (!state.code) {
+			update[`flags.${SYSTEM_ID}.${FLAG}.code`] = id;
+			await giveCode(fromUuidSync(state.actor), id, record);
+		}
+	}
+	const content = await renderCodeCard(state, progress);
+	if (content !== message.content) update.content = content;
+	if (!foundry.utils.equals(progress, state.progress)) update[`flags.${SYSTEM_ID}.${FLAG}.progress`] = progress;
+	if (!foundry.utils.isEmpty(update)) await message.update(update);
+}
+
+/**
+ * Give a finished code's maker it as Tradecraft gear (p156).
+ * @param {Actor|null} actor
+ * @param {string} id
+ * @param {object} record
+ */
+async function giveCode(actor, id, record) {
+	if (!actor) return;
+	await actor.createEmbeddedDocuments("Item", [{
+		type: "gear", name: record.name,
+		system: {
+			category: "T", caliber: record.caliber,
+			description: `<p>${foundry.utils.escapeHTML(t("spycraft.code.gearText", { ...record }))}</p>`,
+			source: t("spycraft.code.source")
+		},
+		flags: { [SYSTEM_ID]: { code: id } }
+	}]);
+	await postResult(actor, t("spycraft.code.doneTitle", { name: record.name }), [t("spycraft.code.finished", { ...record })]);
+}
+
+/**
+ * Roll a code's next Mathematics check, a new Challenge or the last one again.
+ * @param {ChatMessage} message
+ * @param {"new"|"retry"} kind
+ */
+async function rollCode(message, kind) {
+	const state = codeState(message);
+	const actor = fromUuidSync(state?.actor ?? "");
+	if (!state || !actor) return warn("spycraft.check.gone");
+	if (!actor.isOwner) return warn("spycraft.dice.notOwner", { name: actor.name });
+	if (progressOf(message, state).ended) return warn("spycraft.code.over");
+	return rollSkillCheck(actor, "science", { check: "mathematics", cardExtra: { [FLAG]: { message: message.id, kind, scene: sceneEpoch() } } });
+}
+
+/**
+ * The code card's buttons for its maker: a new Challenge, the last one again, or stop; the last for whoever may
+ * change the card.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCodeCard(message, html) {
+	const state = codeState(message);
+	if (!state || state.progress?.ended || !fromUuidSync(state.actor)?.isOwner) return;
+	const started = (state.progress?.results ?? []).length > 0;
+	const controls = [{ action: "new", icon: "fa-solid fa-dice-d20", label: t(started ? "spycraft.code.newChallenge" : "spycraft.code.firstChallenge") }];
+	if (started) controls.push({ action: "retry", icon: "fa-solid fa-rotate-right", label: t("spycraft.code.retry") });
+	if (started && message.isOwner) controls.push({ action: "close", icon: "fa-solid fa-lock", label: t("spycraft.code.close") });
+	appendControls(html, controls, "codeAction", async (button) => {
+		const action = button.dataset.codeAction;
+		if (action === "close") return message.update({ [`flags.${SYSTEM_ID}.${FLAG}.closed`]: true });
+		return rollCode(message, action);
+	});
+}
+
+/**
+ * A Mathematics check's situation (registerCheckSituation): one rolled from a code card takes the code's error range;
+ * one made outside a Complex Task offers to start a code, and posts its card in place of the roll.
+ * @param {Actor} actor
+ * @param {{complexTask: object|null, cardExtra: object|null}} context
+ */
+async function mathematicsSituation(actor, { complexTask, cardExtra }) {
+	const link = cardExtra?.[FLAG];
+	if (link) {
+		const message = game.messages.get(link.message);
+		if (!codeState(message)) return null;
+		const progress = progressOf(message);
+		return { error: progress.errorIncrease, reason: t(link.kind === "retry" ? "spycraft.code.retryReason" : "spycraft.code.newReason", { name: codeState(message).name }) };
+	}
+	if (complexTask) return null;
+	const choice = await offerInstead({
+		title: t("spycraft.code.offerTitle"),
+		label: t("spycraft.code.offer"),
+		options: [{ value: "code", label: t("spycraft.code.offers.code") }],
+		roll: t("spycraft.code.offers.roll")
+	});
+	if (!choice) return choice;
+	const computers = computerOptions(actor);
+	const form = await askFields({
+		title: t("spycraft.code.startTitle"),
+		icon: "fa-solid fa-key",
+		hint: t("spycraft.code.startHint"),
+		fields: [
+			{ name: "name", label: t("spycraft.code.name"), text: true },
+			computerField(computers)
+		],
+		ok: t("spycraft.code.start")
+	});
+	if (!form) return false;
+	const computer = computers.find((option) => option.value === form.computer);
+	await postCodeCard(actor, { name: form.name.trim() || t("spycraft.code.unnamed"), power: computer?.value ? computer.power : null });
+	return false;
+}
+
+/**
+ * The world's codes, by id.
+ * @returns {Record<string, object>}
+ */
+const worldCodes = () => getSetting(SETTINGS.codes) ?? {};
+
+/**
+ * A Decipher check's situation: outside a Complex Task, it offers to crack one of the world's codes, as a task at the
+ * code's DC, error range and Challenges (p113, p156).
+ * @param {Actor} actor
+ * @param {{complexTask: object|null}} context
+ */
+async function decipherSituation(actor, { complexTask }) {
+	if (complexTask) return null;
+	const codes = Object.entries(worldCodes());
+	if (!codes.length) return null;
+	const choice = await offerInstead({
+		title: t("spycraft.code.crackTitle"),
+		label: t("spycraft.code.offer"),
+		options: [{ value: "crack", label: t("spycraft.code.offers.crack") }],
+		roll: t("spycraft.code.offers.roll")
+	});
+	if (!choice) return choice;
+	const computers = computerOptions(actor);
+	const form = await askFields({
+		title: t("spycraft.code.crackTitle"),
+		icon: "fa-solid fa-unlock-keyhole",
+		fields: [
+			{ name: "code", label: t("spycraft.code.which"), options: codes.map(([id, code]) => ({ value: id, label: t("spycraft.code.codeOption", { ...code }) })) },
+			computerField(computers)
+		],
+		ok: t("spycraft.code.crack")
+	});
+	if (!form) return false;
+	const code = worldCodes()[form.code];
+	if (!code) return false;
+	const power = computers.find((option) => option.value === form.computer)?.power ?? 0;
+	await postTaskCard({
+		actor: actor.uuid, skill: "analysis", check: "decipher", attribute: "int", dc: code.dc, challenges: code.challenges,
+		name: t("spycraft.code.crackName", { name: code.name }), kind: "decipher",
+		// The code sets the base error range (p113), which the check's own default stands in for until here.
+		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, code.power), maker: code.maker, done: false }
+	});
+	return false;
+}
+
+/**
+ * Cracking a code on its Complex Task card: its decipherer may post it, each Challenge takes the code's error range, and
+ * its time is Table 2.16's.
+ * @type {import("../chat/task-card.js").TaskKind}
+ */
+const DECIPHER_TASK = {
+	lines: (state) => {
+		const data = state.decipher;
+		if (!data) return [];
+		const lines = [
+			{ text: t("spycraft.code.crackLine", { error: data.error, time: unitText(data.time.count, data.time.unit) }) },
+			{ text: t("spycraft.code.makerLine", { name: fromUuidSync(data.maker ?? "")?.name ?? t("spycraft.code.maker") }) }
+		];
+		if (data.done) lines.push({ text: t("spycraft.code.cracked", { name: data.name }), tone: "good" });
+		return lines;
+	},
+	error: (state) => (state.decipher ? state.decipher.error - BASE_ERROR : 0),
+	mayPost: (state, actor) => Boolean(actor?.isOwner),
+	async onComplete(state) {
+		const data = state.decipher;
+		if (!data || data.done) return null;
+		return { decipher: { ...data, done: true } };
+	}
+};
+
+/** Called during init. */
+export function registerCodes() {
+	registerCheckSituation("science.mathematics", mathematicsSituation);
+	registerCheckSituation("analysis.decipher", decipherSituation);
+	registerTaskKind("decipher", DECIPHER_TASK);
+	Hooks.on("renderChatMessageHTML", activateCodeCard);
+	watchLinkedChecks(FLAG, syncCode);
+	// Stopping the code changes the card itself.
+	Hooks.on("updateChatMessage", (message, changes) => {
+		if (foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}.${FLAG}.closed`)) syncCode(message);
+	});
+}

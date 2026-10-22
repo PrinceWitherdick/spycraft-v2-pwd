@@ -1,0 +1,282 @@
+import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
+import { t, warn } from "../i18n.js";
+import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
+import { ALTERNATE_IDENTITY } from "../rules/npc-qualities.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { registerGearPlay } from "../sheets/gear-play.js";
+import { askOrRun } from "../queries.js";
+import { askFields, chooseOption, registerCheckSituation } from "./check.js";
+import { postResult } from "./check-results.js";
+import { sendFor, sentBy } from "./companions.js";
+import { contagionName, exposeTo, runningContagions, treatContagion } from "./hazards.js";
+import { actorToken, targetedActor } from "./scene.js";
+import { placeDevice } from "./security.js";
+import { currentThreatLevel } from "./threat-level.js";
+import { tokenCenter } from "./area.js";
+
+/**
+ * Security and Tradecraft picks in play (module/rules/covert-gear.js, p285–290), from the gear sheet's "In play" part:
+ * - a Security Device is set up where its owner stands, any device whose XP reward multiplier is no more than half the
+ *   Threat Level, at the pick's Power Rating; it catches NPCs, not the team (module/actions/security.js);
+ * - a security drone, a Tier III standard NPC, comes to its owner (module/actions/companions.js);
+ * - a Poison pick's 3 doses go into the character targeted, and its 3 antidotes cure that poison alone;
+ * - the GC looks into a cover identity with a Complex Investigation/Research Task, which blows it once complete.
+ * An NPC in its alternate identity raises the DC of checks aimed at it to see through it by 10 (p448).
+ */
+
+/** Flags: what's left of a poison pick; the device a Security Device pick set up; a cover identity blown. */
+const POISON_FLAG = "poisonStock";
+const DEVICE_FLAG = "placedDevice";
+const BLOWN_FLAG = "blown";
+
+/** The GM's side of a player's poison, antidote or device. */
+const QUERY = `${SYSTEM_ID}.covertGear`;
+
+/** How a dose may go in (p337). */
+const DELIVERIES = Object.freeze(["ingestion", "injury", "contact", "inhalation"]);
+
+/** @param {Item} item @returns {string} The pick's kind, as entered or from its name. */
+const kindOf = (item) => (COVERT_KINDS.includes(item?.system?.pickKind) ? item.system.pickKind : "");
+
+/* -------------------------------------------- */
+/*  Security Device                              */
+/* -------------------------------------------- */
+
+/**
+ * Set up a Security Device (p285): one whose XP reward multiplier is no more than half the team's Threat Level,
+ * rounded up, at the pick's Power Rating, where the owner's token stands. The GC moves its area if it goes elsewhere.
+ * @param {Item} item
+ */
+async function setUpDevice(item) {
+	const actor = item.parent;
+	const token = actorToken(actor);
+	if (!token?.parent) return warn("spycraft.covert.noToken", { name: actor.name });
+	const threatLevel = currentThreatLevel();
+	const devices = agentDevices(threatLevel);
+	const key = await chooseOption({
+		title: item.name, label: t("spycraft.covert.device"),
+		hint: t("spycraft.covert.deviceHint", { most: agentDeviceLimit(threatLevel), pr: item.system.powerValue ?? 0 }),
+		options: devices.map((device) => ({
+			value: device.key, label: `${t(`spycraft.mission.devices.${device.key}`)} (${t(`spycraft.mission.deviceGroups.${device.group}`)}, ×${device.xp})`
+		}))
+	});
+	if (!key) return null;
+	const request = { action: "device", item: item.uuid, key, scene: token.parent.id, point: tokenCenter(token) };
+	const id = await askOrRun(QUERY, answer, request);
+	if (!id) return null;
+	await item.setFlag(SYSTEM_ID, DEVICE_FLAG, id);
+	return postResult(actor, item.name, [t("spycraft.covert.deviceSet", { name: actor.name, device: t(`spycraft.mission.devices.${key}`), pr: item.system.powerValue ?? 0 })]);
+}
+
+/* -------------------------------------------- */
+/*  Poison                                       */
+/* -------------------------------------------- */
+
+/** @param {Item} item @returns {{doses: number, antidotes: number}} */
+const stockOf = (item) => poisonStock(item.getFlag(SYSTEM_ID, POISON_FLAG));
+
+/**
+ * Give a dose of a Poison pick to the character targeted (p290, p337): it starts its primary onset, or another dose
+ * of one running makes its saves harder.
+ * @param {Item} item
+ */
+async function dose(item) {
+	const actor = item.parent;
+	const poison = poisonOf(item.name);
+	const stock = stockOf(item);
+	if (!poison) return warn("spycraft.covert.unknownPoison", { item: item.name });
+	if (!stock.doses) return warn("spycraft.covert.noDoses", { item: item.name });
+	const target = targetedActor();
+	if (!target) return warn("spycraft.covert.pickTarget");
+	const delivery = await chooseOption({
+		title: item.name, label: t("spycraft.covert.delivery"),
+		options: DELIVERIES.map((value) => ({ value, label: t(`spycraft.covert.deliveries.${value}`) }))
+	});
+	if (!delivery) return null;
+	const request = { action: "dose", item: item.uuid, target: target.uuid, delivery };
+	const line = await askOrRun(QUERY, answer, request, { local: target.isOwner });
+	if (line === null || line === undefined) return null;
+	await item.setFlag(SYSTEM_ID, POISON_FLAG, { ...stock, doses: stock.doses - 1 });
+	return postResult(actor, item.name, [line || t("spycraft.covert.shrugged", { name: target.name }), t("spycraft.covert.left", { ...stockOf(item) })]);
+}
+
+/**
+ * Give one of a Poison pick's antidotes (p290) to the character targeted, or the owner: it cures that poison alone.
+ * @param {Item} item
+ */
+async function antidote(item) {
+	const actor = item.parent;
+	const poison = poisonOf(item.name);
+	const stock = stockOf(item);
+	if (!stock.antidotes) return warn("spycraft.covert.noAntidotes", { item: item.name });
+	const patient = targetedActor() ?? actor;
+	const running = runningContagions(patient).find((entry) => antidoteWorks(poison, entry.contagion));
+	if (!running) return warn("spycraft.covert.notPoisoned", { name: patient.name, poison: contagionName(poison ?? "") });
+	const request = { action: "antidote", item: item.uuid, target: patient.uuid, entry: running.id };
+	const lines = await askOrRun(QUERY, answer, request, { local: patient.isOwner });
+	if (!lines) return null;
+	await item.setFlag(SYSTEM_ID, POISON_FLAG, { ...stock, antidotes: stock.antidotes - 1 });
+	return postResult(actor, item.name, [...lines, t("spycraft.covert.left", { ...stockOf(item) })]);
+}
+
+/* -------------------------------------------- */
+/*  Cover identity                               */
+/* -------------------------------------------- */
+
+/**
+ * The GC looks into a cover identity (p288): a Complex Investigation/Research Task, its Challenges the identity's
+ * Power Rating and its DC 10 + 5 × that, less a dossier's Power Rating if the one looking holds one on its owner.
+ * Completing it blows the identity.
+ * @param {Item} item
+ */
+async function lookInto(item) {
+	if (!game.user.isGM) return null;
+	const owner = item.parent;
+	const people = game.actors.filter((actor) => ["agent", "npc"].includes(actor.type) && actor !== owner);
+	if (!people.length) return warn("spycraft.complex.noActors");
+	const form = await askFields({
+		title: t("spycraft.covert.lookTitle", { name: item.name }), hint: t("spycraft.covert.lookHint"),
+		fields: [
+			{ name: "investigator", label: t("spycraft.covert.investigator"), options: people.map((actor) => ({ value: actor.uuid, label: actor.name })) },
+			{ name: "dossier", label: t("spycraft.covert.dossier"), value: 0, min: 0 }
+		]
+	});
+	if (!form) return null;
+	const task = unmaskTask(item.system.powerValue ?? 0, Number(form.dossier) || 0);
+	return postTaskCard({
+		actor: form.investigator, skill: "investigation", check: "research", attribute: "int", dc: task.dc, challenges: task.challenges,
+		name: t("spycraft.covert.unmaskName", { name: owner?.name ?? "—" }), kind: "unmask",
+		data: { item: item.uuid, power: task.power, owner: owner?.name ?? "" }
+	});
+}
+
+/** The unmasking task: its line, and once complete the identity is blown (p288). */
+const UNMASK_TASK = {
+	lines: (state) => {
+		const data = state.unmask;
+		if (!data) return [];
+		return [
+			{ text: t("spycraft.covert.unmaskLine", { name: data.owner, power: data.power }) },
+			...(data.done ? [{ text: t("spycraft.covert.unmasked", { name: data.owner }), tone: "bad" }] : [])
+		];
+	},
+	async onComplete(state) {
+		const data = state.unmask;
+		if (!data || data.done) return null;
+		const item = await fromUuid(data.item);
+		if (item) await item.setFlag(SYSTEM_ID, BLOWN_FLAG, true);
+		await postResult(item?.parent ?? null, item?.name ?? t("spycraft.gearKinds.coverIdentity"), [t("spycraft.covert.unmasked", { name: data.owner })]);
+		return { unmask: { ...data, done: true } };
+	}
+};
+
+/* -------------------------------------------- */
+/*  The GC's side                                */
+/* -------------------------------------------- */
+
+/**
+ * What a dose, an antidote or a device needs done by someone able to: the GC for another's character or the map.
+ * Only for an item the asking user owns.
+ * @param {object} request
+ * @param {{user: User}} options
+ * @returns {Promise<unknown>}
+ */
+async function answer(request, { user }) {
+	const item = request?.item ? await fromUuid(request.item) : null;
+	if (!item?.testUserPermission(user, "OWNER")) return null;
+	switch (request.action) {
+		case "dose": {
+			const target = await fromUuid(request.target);
+			if (!target) return null;
+			return exposeTo(target, poisonOf(item.name), item.name, DELIVERIES.includes(request.delivery) ? request.delivery : "");
+		}
+		case "antidote": {
+			const target = await fromUuid(request.target);
+			if (!target) return null;
+			return treatContagion(target, request.entry, { cured: true }, null);
+		}
+		case "device": {
+			if (!game.user.isGM) return null;
+			const message = await placeDevice({ key: request.key, pr: item.system.powerValue ?? 0, dice: 1 }, {
+				values: { hidden: "", label: "", damage: "", increment: 1, contagion: "", rotation: 0, links: [] },
+				point: request.point, owner: item.parent?.uuid ?? null
+			});
+			return message?.id ?? null;
+		}
+		default:
+			return null;
+	}
+}
+
+/* -------------------------------------------- */
+/*  The gear sheet                               */
+/* -------------------------------------------- */
+
+/**
+ * The gear sheet's lines and buttons for these picks.
+ * @param {Item} item
+ * @param {import("../sheets/gear-play.js").GearPlayHelpers} helpers
+ */
+function covertPlay(item, { editable, button }) {
+	const kind = kindOf(item);
+	if (!kind) return null;
+	const lines = [];
+	const buttons = [];
+	if (kind === "securityDevice") {
+		const placed = game.messages.get(item.getFlag(SYSTEM_ID, DEVICE_FLAG) ?? "");
+		lines.push(placed ? t("spycraft.covert.devicePlaced") : t("spycraft.covert.deviceLine", { most: agentDeviceLimit(currentThreatLevel()), pr: item.system.powerValue ?? 0 }));
+		if (editable && !placed) buttons.push(button("setUpDevice", "spycraft.covert.setUp", "fa-solid fa-shield-halved"));
+	}
+	if (kind === "drone") {
+		const sent = sentBy(item);
+		lines.push(sent.length ? t("spycraft.support.here", { names: sent.map((actor) => actor.name).join(", ") }) : t("spycraft.covert.droneLine"));
+		if (editable && !sent.length) buttons.push(button("deployDrone", "spycraft.covert.deploy", "fa-solid fa-robot"));
+	}
+	if (kind === "poison") {
+		const poison = poisonOf(item.name);
+		const stock = stockOf(item);
+		lines.push(poison ? t("spycraft.covert.poisonLine", { poison: contagionName(poison), ...stock }) : t("spycraft.covert.unknownPoison", { item: item.name }));
+		if (editable && poison && stock.doses) buttons.push(button("dose", "spycraft.covert.dose", "fa-solid fa-syringe"));
+		if (editable && poison && stock.antidotes) buttons.push(button("antidote", "spycraft.covert.antidote", "fa-solid fa-kit-medical"));
+	}
+	if (kind === "coverIdentity") {
+		const blown = item.getFlag(SYSTEM_ID, BLOWN_FLAG);
+		const task = unmaskTask(item.system.powerValue ?? 0);
+		lines.push(blown ? t("spycraft.covert.blownLine") : t("spycraft.covert.coverLine", { challenges: task.challenges, dc: task.dc }));
+		if (game.user.isGM && !blown) buttons.push(button("lookInto", "spycraft.covert.lookInto", "fa-solid fa-magnifying-glass"));
+	}
+	return { lines, buttons };
+}
+
+/**
+ * A security drone comes to its owner (p285).
+ * @param {Item} item
+ */
+async function deployDrone(item) {
+	const drone = await sendFor({
+		kind: "drone", resource: item.uuid, npc: SECURITY_DRONE.npc, tier: SECURITY_DRONE.tier, lasts: "mission", owner: item.parent.uuid
+	});
+	if (drone) await postResult(item.parent, item.name, [t("spycraft.support.came", { name: drone.name })]);
+	return drone;
+}
+
+/**
+ * An NPC in its alternate identity or form raises the DC of a check aimed at it to see through it by 10 (p448):
+ * Notice/Awareness, Search/Perception and Investigation/Research.
+ * @param {Actor} _actor
+ * @param {{aimedAt: Actor|null}} context
+ */
+async function seeThroughSituation(_actor, { aimedAt }) {
+	const added = aimedAt?.type === "npc" ? aimedAt.system.seeThroughDc ?? 0 : 0;
+	return added ? { addedDc: added, reason: t("spycraft.covert.seeThrough", { dc: ALTERNATE_IDENTITY.dc }) } : null;
+}
+
+/** Called during init. */
+export function registerCovertGear() {
+	CONFIG.queries[QUERY] = answer;
+	registerGearPlay("covert", { order: 70, context: covertPlay, actions: { setUpDevice, deployDrone, dose, antidote, lookInto } });
+	registerTaskKind("unmask", UNMASK_TASK);
+	for (const key of ["notice.awareness", "search.perception", "investigation.research"]) {
+		registerCheckSituation(key, seeThroughSituation, { everyRoll: true, quick: true });
+	}
+}

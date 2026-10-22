@@ -101,7 +101,7 @@ const MODE_VIEWS = {
 	},
 	cooperative: {
 		summarize: (state, participants) => summarizeCooperative({
-			participants, dc: state.dc, cooperative: state.cooperative, leaderChaMod: state.leaderChaMod
+			participants: withSynergyBoosts(participants), dc: state.dc, cooperative: state.cooperative, leaderChaMod: state.leaderChaMod
 		}),
 		lines({ summary, line }) {
 			if (summary.helperDc != null) line(t("spycraft.group.helperDc", { dc: summary.helperDc }));
@@ -123,14 +123,36 @@ const MODE_VIEWS = {
 		}
 	},
 	directed: {
-		summarize: (_state, participants) => summarizeDirected(participants),
+		summarize: (_state, participants) => summarizeDirected(withSynergyBoosts(participants)),
 		lines({ summary, line }) {
-			const benefiting = summary.watchers.filter((w) => w.benefits);
+			// A Student who watches gains more (p27), shown beside their name.
+			const benefiting = summary.watchers.filter((w) => w.benefits)
+				.map((w) => ({ ...w, name: w.bonus !== summary.benefit ? `${w.name} (${signed(w.bonus)})` : w.name }));
 			line(t("spycraft.group.directedWatchers", { names: names(benefiting) || "—", bonus: signed(summary.benefit) }));
 			line(t("spycraft.group.directedSecretResult"));
 		}
 	}
 };
+
+/**
+ * What a participant's rules add to each synergy bonus a cooperative or directed check gives them (Student, p27).
+ * @param {string} uuid The participant's actor.
+ * @returns {number}
+ */
+export function synergyBoost(uuid) {
+	try {
+		return Number(fromUuidSync(uuid ?? "")?.system?.featEffects?.synergyBoost) || 0;
+	} catch {
+		return 0;
+	}
+}
+
+/**
+ * Participants with what their rules add to synergy (synergyBoost), for the summaries (module/rules/group-checks.js).
+ * @param {object[]} participants
+ * @returns {object[]}
+ */
+const withSynergyBoosts = (participants) => participants.map((p) => ({ ...p, synergyBoost: synergyBoost(p.id) }));
 
 /**
  * The summary for the group's mode.

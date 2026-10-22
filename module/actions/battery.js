@@ -4,6 +4,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { postResult } from "./check-results.js";
 import { onClockTick } from "./scene.js";
+import { takeAction } from "./combat-actions.js";
 
 /**
  * Batteries (module/rules/battery.js, p225–226): a timed item is switched on
@@ -63,6 +64,8 @@ async function rollDrain(item, power, now) {
 export async function togglePower(item) {
 	const battery = batteryOf(item);
 	if (battery?.kind !== "time" || !item.isOwner) return false;
+	// A gadget Mechanism takes a half action to switch on or off (p280).
+	if (item.type === "mechanism" && item.system.mechanism?.activation && item.parent) await takeAction(item.parent, "half");
 	const now = game.time.worldTime;
 	if (item.system.power.on) {
 		// Shutting it off also ends an Optimize check's boost (p122, p129).

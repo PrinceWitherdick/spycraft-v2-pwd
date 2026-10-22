@@ -10,12 +10,13 @@ import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
 import { registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
-import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS } from "../rules/feat-rules.js";
+import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS } from "../rules/feat-rules.js";
 import { GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
-import { GEAR_TYPES } from "../config.js";
+import { keepGrantChoices } from "../rules/grants.js";
+import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 
 /** The packs whose entries carry rules, which owned copies take again when they change. */
-const RULE_PACKS = Object.freeze(["feats", "classes", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
+const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
@@ -169,10 +170,10 @@ export async function refundRuleUses(actor, spent) {
  * @param {Set<string>} [options.ticked] The boxes ticked.
  * @param {string|null} [options.scope] The effects' scope to gather ("attack", "check"), or null for none.
  * @param {object} [options.base] Effects to start from.
+ * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
  */
-export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {} } = {}) {
-	const rules = actorRules(actor);
+export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor) } = {}) {
 	const options = { ticked, usesLeft: usesLeftFor(actor) };
 	const parts = Object.fromEntries(["bonus", "threat", "error", "cap"].map((field) => [field, rollModifiers(rules, roll, context, { ...options, field })]));
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
@@ -275,6 +276,13 @@ function rederiveMarked() {
 export function rulesUpdate(item, source) {
 	const theirs = source.system?.rulesVersion ?? 0;
 	if (!theirs || theirs <= (item.system.rulesVersion ?? 0)) return null;
+	// A Talent or Specialty takes its rules, and its grants with the choices made on the copy kept.
+	if (ORIGIN_TYPES.includes(item.type)) {
+		return {
+			...Object.fromEntries(ORIGIN_RULE_FIELDS.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])])),
+			"system.grants": keepGrantChoices(item.system.toObject().grants, source.system.grants)
+		};
+	}
 	// A feat takes its grants and rules, gear its rules (module/rules/gear-rules.js).
 	const fields = item.type === "feat" ? FEAT_RULE_FIELDS : GEAR_TYPES.includes(item.type) ? GEAR_RULE_FIELDS : null;
 	if (fields) return Object.fromEntries(fields.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
@@ -287,7 +295,7 @@ export function rulesUpdate(item, source) {
 }
 
 /**
- * Bring every world actor's feats, classes and gear up to the compendium's rules,
+ * Bring every world actor's feats, classes, origins and gear up to the compendium's rules,
  * once the world is ready. Owned copies are taken from the compendium, so
  * they'd otherwise keep the data they had when they were dropped. GM only.
  */
@@ -295,30 +303,43 @@ export async function syncRules() {
 	if (!game.user.isGM || game.user !== game.users.activeGM) return;
 	// The compendium's versions from its index, so only the entries a copy lags behind are loaded.
 	const entries = new Map();
-	for (const name of RULE_PACKS) {
-		const pack = game.packs.get(packId(name));
-		if (!pack) continue;
-		for (const entry of await pack.getIndex({ fields: ["system.rulesVersion"] })) entries.set(entry.uuid, { pack, entry });
-	}
-	const behind = (item) => ["feat", "class", ...GEAR_TYPES].includes(item.type)
-		&& (entries.get(item._stats?.compendiumSource ?? "")?.entry.system?.rulesVersion ?? 0) > (item.system.rulesVersion ?? 0);
+	// Copies with no link back are found by name: sample NPCs imported before the npcs pack linked its items to their
+	// sources (scripts/parse/npcs.js) carry none, for their feats, Specialty and Talent. Agents' Talents and Specialties
+	// are matched by name too; an agent's own unlinked feats are left alone. A copy that points anywhere else, such as
+	// a homebrew world item of the same name dropped on the actor, is the GC's own and is never matched.
+	const byName = new Map();
+	const packs = RULE_PACKS.map((name) => game.packs.get(packId(name))).filter(Boolean);
+	const indexes = await Promise.all(packs.map((pack) => pack.getIndex({ fields: ["system.rulesVersion"] })));
+	packs.forEach((pack, at) => {
+		for (const entry of indexes[at]) {
+			entries.set(entry.uuid, { pack, entry });
+			if (ORIGIN_TYPES.includes(entry.type) || entry.type === "feat") byName.set(`${entry.type}:${entry.name.toLowerCase()}`, entry.uuid);
+		}
+	});
+	const unlinked = (item) => !item._stats?.compendiumSource && !item._stats?.duplicateSource
+		&& (ORIGIN_TYPES.includes(item.type) || (item.type === "feat" && item.parent?.type === "npc"));
+	const sourceOf = (item) => (entries.has(item._stats?.compendiumSource ?? "") ? item._stats.compendiumSource
+		: unlinked(item) ? byName.get(`${item.type}:${item.name.toLowerCase()}`) ?? "" : "");
+	const behind = (item) => ["feat", "class", ...ORIGIN_TYPES, ...GEAR_TYPES].includes(item.type)
+		&& (entries.get(sourceOf(item))?.entry.system?.rulesVersion ?? 0) > (item.system.rulesVersion ?? 0);
 	const items = game.actors.contents.flatMap((actor) => actor.items.filter(behind));
 	if (!items.length) return;
 	const wanted = new Map();
 	for (const item of items) {
-		const { pack, entry } = entries.get(item._stats.compendiumSource);
+		const { pack, entry } = entries.get(sourceOf(item));
 		wanted.set(pack, (wanted.get(pack) ?? new Set()).add(entry._id));
 	}
 	const sources = new Map();
-	for (const [pack, ids] of wanted) for (const doc of await pack.getDocuments({ _id__in: [...ids] })) sources.set(doc.uuid, doc.toObject());
+	const loaded = await Promise.all([...wanted].map(([pack, ids]) => pack.getDocuments({ _id__in: [...ids] })));
+	for (const doc of loaded.flat()) sources.set(doc.uuid, doc.toObject());
 	const updates = new Map();
 	for (const item of items) {
-		const update = rulesUpdate(item, sources.get(item._stats.compendiumSource) ?? {});
+		const update = rulesUpdate(item, sources.get(sourceOf(item)) ?? {});
 		if (update) updates.set(item.parent, [...(updates.get(item.parent) ?? []), { _id: item.id, ...update }]);
 	}
 	await Promise.all([...updates].map(([actor, changes]) => actor.updateEmbeddedDocuments("Item", changes)));
 	const changed = [...updates.values()].reduce((sum, changes) => sum + changes.length, 0);
-	if (changed) console.info(`${SYSTEM_ID} | brought ${changed} feats and classes up to the compendium's rules`);
+	if (changed) console.info(`${SYSTEM_ID} | brought ${changed} feats, classes, origins and gear up to the compendium's rules`);
 }
 
 /* -------------------------------------------- */
@@ -432,16 +453,12 @@ export async function useFeatAction(actor, ref) {
 		ui.notifications.warn(t("spycraft.featRules.noUses", { name: rule.text }));
 		return false;
 	}
-	// An action that shifts the targeted NPC's disposition with no check, as Charm does: no NPC takes more than one a
-	// mission, and a villain none (p459). Checked first, so a refused shift spends nothing.
-	const shifted = rule.shift ? game.user.targets.first()?.actor ?? null : null;
-	if (rule.shift) {
-		const { shiftRefusal } = await import("./disposition.js");
-		const refusal = shifted?.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.targetNpc" };
-		if (refusal) {
-			ui.notifications.warn(t(refusal.key, refusal.data));
-			return false;
-		}
+	// What the rule's own fields do (ACTION_PARTS), asked first, so a refusal spends nothing.
+	const parts = [];
+	for (const part of ACTION_PARTS.filter((entry) => (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule))) {
+		const state = await part.prepare(actor, rule);
+		if (state === false) return false;
+		parts.push({ part, state });
 	}
 	// An amount the player picks, such as Combat Expertise's penalty (p174), up to the action's limit: asked first, so closing
 	// the prompt spends nothing.
@@ -478,12 +495,33 @@ export async function useFeatAction(actor, ref) {
 		const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.mark && markInForce(mark, now));
 		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value }] });
 	}
-	await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-	if (shifted) {
-		const { automaticShift } = await import("./disposition.js");
-		await automaticShift(shifted, actor, rule.shift);
-	}
+	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
+	const posting = parts.filter(({ part }) => part.posts);
+	if (!posting.length) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	for (const { part, state } of [...posting, ...parts.filter(({ part }) => !part.posts)]) await part.run(actor, rule, state);
 	return true;
+}
+
+/**
+ * What one of an action rule's fields does beyond spending its use and time (module/actions/origin-rules.js,
+ * module/actions/disposition.js). Parts prepare in the order they were registered, before anything is spent.
+ * @typedef {object} ActionPart
+ * @property {string} field The rule field that brings it in.
+ * @property {(rule: object) => boolean} [applies] Whether the rule has it; by default, whether `rule[field]` is set.
+ * @property {(actor: Actor, rule: object) => unknown} prepare Its state for `run`, or false to refuse the action.
+ * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
+ * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
+ */
+
+/** @type {ActionPart[]} */
+const ACTION_PARTS = [];
+
+/**
+ * Add what an action rule's field does (ActionPart). Called during init.
+ * @param {ActionPart} part
+ */
+export function registerActionPart(part) {
+	ACTION_PARTS.push(part);
 }
 
 /* -------------------------------------------- */

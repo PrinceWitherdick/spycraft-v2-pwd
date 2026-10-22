@@ -19,6 +19,7 @@ import {
 	SIZE_ORDER
 } from "../rules/gear-codes.js";
 import { WEAPON_CATEGORIES } from "../rules/weapons.js";
+import { WEAPON_MOUNTS, fullReloads, hardpointsNeeded, mountedPrice, mountedStreetValue, mountsFor } from "../rules/weapon-handling.js";
 import { countField, htmlField, rulesField, textField } from "./fields.js";
 import { qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
 import { parseRange } from "../rules/combat.js";
@@ -32,6 +33,8 @@ import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
 import { epochs } from "../actions/feat-rules.js";
 import { sealedSuit } from "../rules/sealed.js";
+import { mechanismKind, miniatureChanges, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
+import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
 
 const fields = foundry.data.fields;
 
@@ -156,6 +159,64 @@ function gearSchema() {
 }
 
 /**
+ * An actor's miniature gear pick Mechanisms that aren't lost, by the id of the item each names (p281), read from
+ * source data since the items may not be prepared yet.
+ * @param {Iterable<Item>} items
+ * @returns {Map<string, Item>}
+ */
+export function miniatureMechanisms(items) {
+	const map = new Map();
+	for (const entry of items) {
+		const system = entry._source?.system ?? {};
+		if (entry.type !== "mechanism" || !system.choice || system.lost || map.has(system.choice)) continue;
+		if (mechanismKind(entry.name)?.key === "gearPickMiniature") map.set(system.choice, entry);
+	}
+	return map;
+}
+
+/**
+ * What being built into a gadget as a miniature gear pick does to an owned item (p281–282): the Gear pick, miniature
+ * Mechanism that names it, and the options in the same Housing. Read from the siblings' source data, since they may
+ * not be prepared yet. Null when it isn't one.
+ * @param {GearItemModel} model
+ * @returns {ReturnType<typeof miniatureChanges>|null}
+ */
+function miniatureOf(model) {
+	const item = model.parent;
+	const items = item?.parent?.items;
+	if (!items || !item.id) return null;
+	const source = (entry) => entry._source?.system ?? {};
+	// The actor maps them once as it prepares its items (module/documents/actor.js); an item prepared alone looks itself.
+	const mechanism = (item.parent.miniatures ?? miniatureMechanisms(items)).get(item.id);
+	if (!mechanism) return null;
+	const housingId = source(mechanism).housing;
+	const housing = housingId ? items.get(housingId) : null;
+	const housingSize = source(mechanism).housingSize || (housing ? parseSizeHands(source(housing).sizeHands).size || parseSizeName(source(housing).size) : "");
+	const options = items.filter((entry) => entry.type === "mechanism" && housingId && source(entry).housing === housingId && !source(entry).lost
+		&& mechanismKind(entry.name)?.option)
+		.map((entry) => ({ key: mechanismKind(entry.name).key, battery: source(entry).battery, powerRating: source(entry).powerRating, cap: source(entry).cap }));
+	return miniatureChanges({ key: "gearPickMiniature", caliber: model.caliber, housingSize, itemSize: model.sizeCategory ?? "", options });
+}
+
+/**
+ * A miniature's changes made to an item's derived numbers (p281–282): Complexity +15/+2, weight and battery halved
+ * (rounded up), a Battery life boost's multiple, a Power Rating boost, and Recoil +5 in a smaller Housing. A Result cap
+ * boost stays on `miniature.cap`, which a check made with the kit adds to its result cap (module/actions/check.js).
+ * @param {GearItemModel} model
+ */
+function applyMiniature(model) {
+	const changes = miniatureOf(model);
+	model.miniature = changes;
+	if (!changes) return;
+	model.carriedWeight = miniatureWeight(model.weight, changes.weightScale);
+	const parts = model.complexityParts ?? { dc: null, error: null };
+	model.complexityParts = { dc: parts.dc === null ? null : parts.dc + changes.complexity.dc, error: (parts.error ?? 0) + changes.complexity.error };
+	if (model.batteryLife) model.batteryLife = scaledBattery(model.batteryLife, changes.batteryScale);
+	if (changes.power && Number.isFinite(model.powerValue)) model.powerValue = Math.min(10, model.powerValue + changes.power);
+	if (changes.recoil && Number.isFinite(model.recoilValue)) model.recoilValue += changes.recoil;
+}
+
+/**
  * The base for every pickable item. Subclasses name their own category in
  * `defaultCategory`, which `pick.category` overrides.
  */
@@ -224,6 +285,7 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		this.price = value.value;
 		this.restricted = value.restricted;
 		this.complexityParts = parseComplexity(this.complexity);
+		this.carriedWeight = this.weight;
 	}
 }
 
@@ -248,6 +310,12 @@ export class GearModel extends GearItemModel {
 			// On an agent: a computer's Power Rating lost to viruses (p279): typed by hand, and those infecting it now.
 			powerLost: countField(),
 			viruses: new fields.ArrayField(new fields.SchemaField({ name: textField(), power: countField(), lost: countField() })),
+			// On an agent: the programs a hacker's core commands uploaded to a computer, with who uploaded each and whether
+			// it runs, and a computer a core command powered down until its owner powers it up (p376).
+			foreign: new fields.ArrayField(new fields.SchemaField({
+				name: textField(), power: countField(), kind: textField(), by: textField(), running: new fields.BooleanField({ required: true, initial: false })
+			})),
+			poweredDown: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: Skill training's ranks by skill (p284), and the temporary feat Feat training gave (p283).
 			trainingRanks: new fields.ArrayField(new fields.SchemaField({ skill: textField(), ranks: countField({ max: 10 }) })),
 			trainingFeat: textField()
@@ -262,7 +330,7 @@ export class GearModel extends GearItemModel {
 
 	/** @override */
 	get idle() {
-		return super.idle || (this.software && !this.runsOn);
+		return super.idle || (this.software && !this.runsOn) || (this.computer && this.poweredDown);
 	}
 
 	/** @override */
@@ -282,6 +350,7 @@ export class GearModel extends GearItemModel {
 		const { power, broken } = this.computer ? computerPower(worked, this.powerLost + virusLost) : { power: worked, broken: false };
 		this.powerValue = power;
 		this.powerBroken = broken;
+		applyMiniature(this);
 	}
 }
 
@@ -308,6 +377,7 @@ export class KitModel extends GearItemModel {
 		super.prepareDerivedData();
 		// The Size letter, for a gadget housing (Table 4.66, p280).
 		this.sizeCategory = parseSizeName(this.size);
+		applyMiniature(this);
 	}
 }
 
@@ -324,16 +394,35 @@ export class MechanismModel extends GearItemModel {
 			// On an agent: the owned item it's built into, or the name of a Common Item.
 			housing: textField(),
 			// On an agent: the housing's Size, for one with none on record (a Common Item, armor) or to overrule it (Table 4.66).
-			housingSize: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...SIZE_ORDER] })
+			housingSize: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...SIZE_ORDER] }),
+			// On an agent: what was chosen when it was requested (module/rules/gadgets.js MechanismKind `choice`): an
+			// attribute, a skill, a damage type, a check, the item it shields or miniaturizes; a Sensor mask names 2.
+			choice: textField(),
+			secondChoice: textField(),
+			// On an agent: lost to one of the gadget's failed Damage saves (p281).
+			lost: new fields.BooleanField({ required: true, initial: false })
 		};
+	}
+
+	/** A Mechanism lost to a failed Damage save is gone (p281). */
+	get condition() {
+		return this.lost ? "destroyed" : super.condition;
+	}
+
+	/** A † Mechanism that's left on does nothing while it's off (p280); a dry battery switches it off too. */
+	get idle() {
+		return super.idle || Boolean(this.mechanism?.standing && !this.power?.on);
 	}
 
 	/** @override */
 	prepareDerivedData() {
 		super.prepareDerivedData();
+		this.mechanism = mechanismKind(this.parent?.name);
 		this.batteryLife = parseBattery(this.battery);
 		this.basePower = powerNumber(this.powerRating);
 		this.powerValue = this.workedPower(this.basePower);
+		// A Damage save boost's column is what it adds to the gadget's save (p281), not a save of its own.
+		this.saveBoost = parseNumber(this.damageSave);
 	}
 }
 
@@ -386,7 +475,11 @@ export class WeaponModel extends GearItemModel {
 			// On an agent or NPC: stowed, drawn (in hand) or dropped on the ground (module/rules/readiness.js, p358).
 			ready: new fields.StringField({ required: true, initial: "stowed", choices: READINESS }),
 			// An explosive's form when its name doesn't say it: a pre-made charge or mine, a raw explosive or a bomb (p314).
-			explosive: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", "charge", "raw", "bomb"] })
+			explosive: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", "charge", "raw", "bomb"] }),
+			// A towable or tripod-mountable vehicle weapon acquired towed or on a tripod, for a share more (p304).
+			mount: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(WEAPON_MOUNTS)] }),
+			// On an agent: the full reloads installed with a hardpoint-mounted weapon, each on a hardpoint of its own (p303).
+			hardpointReloads: countField()
 		};
 	}
 
@@ -456,6 +549,15 @@ export class WeaponModel extends GearItemModel {
 		this.speedloader = upgraded.speedloader;
 		// Rugged and fragile change the weapon's Damage saves (p304).
 		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);
+		// Towed costs 25% more, a tripod 10%, rounded up, for a weapon with the quality that allows it (p304).
+		this.mounts = mountsFor(this.qualityList);
+		const mount = this.mounts.includes(this.mount) ? this.mount : "";
+		this.mountedCost = mountedPrice(this.upgradeCost, mount);
+		this.mountedStreetValue = mountedStreetValue(this.streetValue, mount);
+		// A hardpoint-mounted weapon takes 1 hardpoint, and 1 more for each full reload installed with it (p303).
+		this.fullReloads = fullReloads(chosenAmmo(this.ammoOptions, this.ammoChoice));
+		this.hardpoints = hardpointsNeeded({ qualities: this.qualityList, reloads: Math.min(this.hardpointReloads, this.fullReloads) });
+		applyMiniature(this);
 	}
 }
 
@@ -498,6 +600,7 @@ export class ArmorModel extends GearItemModel {
 		this.airMinutes = sealed.air;
 		this.airLeft = sealed.airLeft;
 		if (sealed.breached) Object.assign(this, { dr: sealed.dr, resistanceList: sealed.resistanceList });
+		applyMiniature(this);
 	}
 }
 
@@ -535,6 +638,8 @@ export class UpgradeModel extends GearItemModel {
 			ground: upgradeVariantField(),
 			air: upgradeVariantField(),
 			water: upgradeVariantField(),
+			// Vehicles: what was chosen as it went in: camouflage's terrain or weatherproofing's hazard (p298–299).
+			choice: textField(),
 			// Armor upgrades change these columns.
 			...armorColumnFields(),
 			// Detonators have weapon columns.
@@ -629,17 +734,42 @@ export function vehicleStatFields() {
 }
 
 /**
- * Derived vehicle numbers from the printed columns.
- * @param {object} system A vehicle item's or actor's system data.
+ * The upgrades and Mechanisms in a vehicle, in sheet order, as upgradedVehicle reads them (p298–299, p283): each
+ * one's "item" effects and what was chosen as it went in. Broken or destroyed ones do nothing (p226).
+ * @param {Iterable<Item>} items Its owner's items, or a vehicle actor's own.
+ * @param {(item: Item) => boolean} inVehicle Which of them are in it.
+ * @returns {import("../rules/vehicle-upgrades.js").InstalledUpgrade[]}
  */
-export function deriveVehicleStats(system) {
+export function vehicleUpgradesIn(items, inVehicle) {
+	return [...(items ?? [])]
+		.filter((item) => ["upgrade", "mechanism"].includes(item.type) && inVehicle(item) && (item.system.condition ?? "intact") === "intact")
+		.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+		.map((item) => ({ name: item.name, effects: upgradeEffects([{ name: item.name, rules: item.system.rules ?? [] }]), choice: item.system.choice ?? "" }));
+}
+
+/**
+ * Derived vehicle numbers from the printed columns, and what its upgrades make of them (module/rules/vehicle-upgrades.js):
+ * its Ratings, MPH, range, Damage save bonus and qualities, and where its weapons can go. The printed `qualities`
+ * stay; `upgradedQualities` is set when the upgrades change them.
+ * @param {object} system A vehicle item's or actor's system data.
+ * @param {import("../rules/vehicle-upgrades.js").InstalledUpgrade[]} [upgrades]
+ */
+export function deriveVehicleStats(system, upgrades = []) {
 	const [acceleration, turning] = parsePair(system.accelerationTurning);
 	const [cruise, top] = parsePair(system.mph);
 	const [defense, save] = parsePair(system.defenseSave);
 	const { size, footprint } = parseVehicleSize(system.size);
-	Object.assign(system, parseOccupancy(system.occupancy), parseRangeFuel(system.rangeFuel), {
-		sizeCategory: size, footprint, acceleration, turning, cruise, top, defense, save,
-		qualityList: parseQualities(system.qualities)
+	const printed = parseQualities(system.qualities);
+	const { range, fuel } = parseRangeFuel(system.rangeFuel);
+	const upgraded = upgradedVehicle({ acceleration, turning, cruise, top, save, range, qualityList: printed, vehicleType: system.vehicleType }, upgrades);
+	Object.assign(system, parseOccupancy(system.occupancy), {
+		fuel, sizeCategory: size, footprint, defense,
+		acceleration: upgraded.acceleration, turning: upgraded.turning, cruise: upgraded.cruise, top: upgraded.top,
+		save: upgraded.save, range: upgraded.range, qualityList: upgraded.qualityList, printedQualityList: printed,
+		upgradedQualities: upgrades.length && upgraded.qualities !== qualitiesText(printed) ? upgraded.qualities : "",
+		// Weapon spots by Size, hardpoints (a hidden turret's apart), firmpoints (p283, p295–296, p299).
+		mounts: vehicleMounts({ size, qualities: upgraded.qualityList, hidden: upgraded.hidden }),
+		tireTurning: upgraded.tireTurning, raceTires: upgraded.raceTires, hasBoost: upgraded.accelerationBoost
 	});
 }
 
@@ -659,7 +789,10 @@ export class VehicleItemModel extends GearItemModel {
 	/** @override */
 	prepareDerivedData() {
 		super.prepareDerivedData();
-		deriveVehicleStats(this);
+		// What's installed in it on its owner: upgrades, and Mechanisms with it as their Housing (p283, p298).
+		const id = this.parent?.id;
+		const items = id ? this.parent.parent?.items : null;
+		deriveVehicleStats(this, items ? vehicleUpgradesIn(items, (item) => (item.type === "upgrade" ? item.system.installedIn : item.system.housing) === id) : []);
 	}
 }
 

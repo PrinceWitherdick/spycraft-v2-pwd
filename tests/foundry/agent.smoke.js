@@ -697,16 +697,18 @@ describe("agent", () => {
 	it("lists the vehicles and their weapons apart from the agent's own", async () => {
 		const actor = await makeActor("agent");
 		const [car] = await giveItems(actor, "vehicles", "Car, compact");
-		const [pistol] = await giveItems(actor, "weapons", "Beretta 92, 9mm P");
-		await pistol.update({ "system.installedIn": car.id });
+		// A vehicle weapon on one of the car's spots: a pistol has no firmpoint to go on (p295–296).
+		const [gun] = await giveItems(actor, "upgrades", "Machine gun, general purpose");
+		await gun.update({ "system.installedIn": car.id });
 		const [mount] = await actor.createEmbeddedDocuments("Item", [{ name: "Smoke mount", type: "weapon", system: { category: "vehicle" } }]);
 		const sheet = await renderSheet(actor);
 		const tab = await openTab(sheet, "main");
 		// The car's numbers on one row, from Size to Range/Fuel (p502).
 		expect(find(tab, `.spycraft-vehicle-list tr[data-item-id="${car.id}"]`).querySelectorAll("td")).toHaveLength(7);
 		const weapons = find(tab, ".spycraft-weapons--vehicle");
-		find(weapons, `tr[data-item-id="${pistol.id}"] [data-action=rollAttack]`);
-		find(weapons, `tr[data-item-id="${pistol.id}"] input[data-item-field='system.shots']`);
+		find(weapons, `tr[data-item-id="${gun.id}"] [data-action=rollAttack]`);
+		find(weapons, `tr[data-item-id="${gun.id}"] input[data-item-field='system.shots']`);
+		expect(gun.system.installedIn, "the gun on one of the car's spots").toBe(car.id);
 		expect(find(weapons, `tr[data-item-id="${mount.id}"]`).textContent, "the loose weapon marked").toContain(loc("spycraft.agent.notInstalled"));
 		expect(tab.querySelector(".spycraft-weapons:not(.spycraft-weapons--vehicle)"), "no vehicle weapon among the agent's").toBe(null);
 		expectClean(tab, "the Agent tab with vehicles");

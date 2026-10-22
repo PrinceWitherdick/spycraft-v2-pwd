@@ -2,6 +2,7 @@ import { askDice, boostDefenseWithDice, healWithDice } from "../actions/action-d
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
 import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/readiness.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
+import { cureInjury } from "../actions/medicine.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
@@ -324,10 +325,9 @@ export const combatActions = {
 		if (id) await giveCondition(this.actor, id);
 	},
 
-	/** Take a healed critical injury off the list. */
+	/** Take a healed critical injury off the list, with the condition it brought unless another injury still brings it. */
 	async removeInjury(_event, target) {
-		const index = Number(target.dataset.index);
-		await this.actor.update({ "system.injuries": this.actor.system.injuries.filter((_, other) => other !== index) });
+		await cureInjury(this.actor, Number(target.dataset.index));
 	},
 
 	/** The character escapes the cold or heat, so its fatigue and attribute damage may heal (p336, p339). */

@@ -109,6 +109,17 @@ export function tokenCenter(token, at = token.document ?? token) {
 }
 
 /**
+ * The feet between two points on a scene, in a straight line.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} a
+ * @param {{x: number, y: number}} b
+ * @returns {number}
+ */
+export function feetBetween(scene, a, b) {
+	return (Math.hypot(a.x - b.x, a.y - b.y) / scene.grid.size) * scene.grid.distance;
+}
+
+/**
  * Where an area went off, in pixels: the middle of a blast's Ground Zero, or its Region's first shape's centre or origin.
  * @param {RegionDocument|null} region
  * @returns {{x: number, y: number}|null}
@@ -402,13 +413,18 @@ export function snapToZero(scene, point, increment) {
  * @param {import("./ammo.js").AmmoProfile} input.profile
  * @param {string[]} input.types
  * @param {string} [input.formula=""] The round's damage dice, for an illumination round's burn.
+ * @param {object} [input.effects={}] The attack's effects: caltrops' squareOnly (p307), and a gadget's coneBlast, which
+ *   spreads from the attacker as beehive rounds do (p281).
  * @returns {AttackArea|null}
  */
-export function attackArea({ weapon, qualities, profile, types, formula = "" }) {
+export function attackArea({ weapon, qualities, profile, types, formula = "", effects = {} }) {
 	const blast = qualities.find((quality) => quality.code === "BLS");
 	const smokeQuality = qualities.find((quality) => /^smoke/i.test(quality.code) || /^smoke/i.test(quality.name ?? ""));
-	const name = weapon?.name ?? "";
-	const found = areaKind({ ammo: profile.kind, types, blast: Boolean(blast), name, smokeQuality: Boolean(smokeQuality) || /smoke \(/i.test(weapon?.system.qualities ?? "") });
+	const found = areaKind({
+		ammo: profile.kind, types, blast: Boolean(blast), name: weapon?.name ?? "",
+		smokeQuality: Boolean(smokeQuality) || /smoke \(/i.test(weapon?.system.qualities ?? ""),
+		squareOnly: Boolean(effects.squareOnly), cone: Boolean(effects.coneBlast)
+	});
 	const splash = Boolean(profile.effects?.shot);
 	const incendiary = profile.kind === "api";
 	if (!found && !splash && !incendiary) return null;
@@ -421,7 +437,7 @@ export function attackArea({ weapon, qualities, profile, types, formula = "" }) 
 		increment: radius ? Math.max(1, Math.round(radius / 25)) : blastIncrement(param, { scale: activeCampaign().blastIncrement ?? 1 }),
 		feet: blastFeet(param),
 		// Any hurled weapon that fills an area deviates, a smoke grenade as much as a fragmentation one.
-		deviates: Boolean(found) && deviates({ category, subCategory: weapon?.system.subCategory ?? "", blast: true, name }),
+		deviates: Boolean(found) && deviates({ category, subCategory: weapon?.system.subCategory ?? "", blast: true }),
 		category,
 		fire: Boolean(found?.fire),
 		smoke: Boolean(found?.smoke),
@@ -955,7 +971,8 @@ async function deviateMiss(message, { hit = false } = {}) {
 	if (area.kind !== "cone" && !hit) {
 		const origin = from ? tokenCenter(from) : aimed;
 		const weapon = actor.items.get(attack.weapon.id);
-		const increment = weapon?.system.rangeIncrement ?? parseRange(weapon?.system.range).increment;
+		// The card keeps the increment, since a thrown grenade is gone once it's thrown (p306).
+		const increment = attack.rangeIncrement ?? weapon?.system.rangeIncrement ?? parseRange(weapon?.system.range).increment;
 		const feet = Math.hypot(aimed.x - origin.x, aimed.y - origin.y) / scene.grid.size * scene.grid.distance;
 		const increments = rangePenalty(feet, increment).increments;
 		const rollDeviation = async () => {
@@ -994,6 +1011,12 @@ async function deviateMiss(message, { hit = false } = {}) {
 		deviation = rolled;
 		// Show the table where it came down, before its blast's options are asked.
 		pingPoint(landing, "ALERT");
+	}
+	// Caltrops cover the square they come down in, and hurt only whoever steps in (p307).
+	if (area.kind === "caltrops") {
+		const { dropCaltrops } = await import("./weapon-handling.js");
+		await dropCaltrops({ actor, point, name: attack.weapon.name });
+		return;
 	}
 	amount ??= await areaAmount(attack, rolls);
 	if (amount === null) return;
@@ -1214,7 +1237,7 @@ function activateAttackCard(message, html) {
 	const outcome = cardOutcome(state);
 	if (outcome.success === null || message.getFlag(SYSTEM_ID, "deviated")) return;
 	// A hit with gas or bomblets goes down where aimed; its damage card, if any, has nothing to roll (p322).
-	const place = outcome.success === true && (area.kind === "gas" || area.kind === "cluster");
+	const place = outcome.success === true && ["gas", "cluster", "caltrops"].includes(area.kind);
 	if (outcome.success === true && !place) return;
 	if (!place && !area.deviates && area.kind !== "cone") return;
 	const label = place ? t(`spycraft.area.placeKind.${area.kind}`) : area.kind === "cone" ? t("spycraft.area.fireCone") : t("spycraft.area.deviate");

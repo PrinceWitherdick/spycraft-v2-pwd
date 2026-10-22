@@ -4,6 +4,7 @@ import { skillLabel, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { sideHelp } from "../rules/conflict-play.js";
+import { synergyBoost } from "../chat/group-card.js";
 import { contestWinner } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollQuickCheck } from "./check.js";
@@ -269,7 +270,8 @@ async function syncHelp(message, state) {
 		if (!data) continue;
 		const rolled = helpersOf(kind, state, side).map((member) => cardState(helpers.get(`${side.key}|${member.uuid}`))).filter(Boolean).map(cardOutcome);
 		if (!rolled.length && !data.cooperative) continue;
-		const help = sideHelp({ leaderResult: cardOutcome(data).baseResult, helpers: rolled });
+		// The leader's Student boost adds to the synergy their helpers give (p27), as in a conflict.
+		const help = sideHelp({ leaderResult: cardOutcome(data).baseResult, helpers: rolled, boost: synergyBoost(data.actor) });
 		const current = data.cooperative;
 		if (current?.synergy === help.synergy && current?.unnamed === help.unnamed && current?.ruined === help.ruined) continue;
 		const update = await checkCardUpdate(card, { type: "cooperative", cooperative: { synergy: help.synergy, unnamed: help.unnamed, ruined: help.ruined } });

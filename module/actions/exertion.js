@@ -199,9 +199,20 @@ async function noteSurfaces(token, surfaces) {
  * @returns {boolean|void} False to stop the move.
  */
 function onPreMoveToken(token, movement, operation) {
-	if (game.user.isGM || !characterMoved(movement, operation)) return;
+	if (!characterMoved(movement, operation)) return;
+	const waypoints = [...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])];
+	const burrowing = waypoints.some((waypoint) => waypoint.action === "burrow");
+	// The GC is only ever told about a burrow, so any other move of theirs needs no combat lookup.
+	if (game.user.isGM && !burrowing) return;
 	const combatant = combatantOf(token.actor);
 	if (!combatant?.combat?.started) return;
+	// Burrowing (p448): only with the quality, and never as a Run. The GC is told, not stopped.
+	const burrow = burrowing ? burrowLimit(token, combatant, movement) : null;
+	if (burrow) {
+		ui.notifications.warn(t(`spycraft.combat.cantMove.${burrow}`, { name: token.name }));
+		if (!game.user.isGM) return false;
+	}
+	if (game.user.isGM) return;
 	const path = movePath(token, movement, { pending: true });
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
@@ -211,6 +222,21 @@ function onPreMoveToken(token, movement, operation) {
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
 	return false;
+}
+
+/**
+ * Why a move made burrowing can't be (p448): the mover lacks the burrow quality, or the round's movement comes to a
+ * Run, which a burrowing animal can't take. Only called for a move with a burrow waypoint.
+ * @param {TokenDocument} token
+ * @param {Combatant} combatant
+ * @param {object} movement The TokenMovementOperation.
+ * @returns {"noBurrow"|"burrowRun"|null} A key under spycraft.combat.cantMove.
+ */
+function burrowLimit(token, combatant, movement) {
+	if (!token.actor?.system?.burrow) return "noBurrow";
+	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0);
+	const { action } = moveFor(token, combatant, combatant.system.travelled + feet);
+	return action === "run" || action === "over" ? "burrowRun" : null;
 }
 
 /**

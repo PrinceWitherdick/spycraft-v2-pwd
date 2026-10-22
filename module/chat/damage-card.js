@@ -9,6 +9,7 @@ import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { saveUnits } from "../actions/gadgets.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -204,11 +205,12 @@ async function itemSaves(message) {
 	const state = damageState(message);
 	const target = state?.target ? fromUuidSync(state.target) : canvas.tokens?.controlled[0]?.actor ?? null;
 	if (!target) return warn("spycraft.damage.noTargets");
-	const items = target.items.filter((item) => "failedSaves" in item.system && item.system.carried !== false && item.system.condition !== "destroyed");
-	if (!items.length) return warn("spycraft.damage.noItems", { name: target.name });
+	const units = saveUnits(target);
+	if (!units.length) return warn("spycraft.damage.noItems", { name: target.name });
+	const items = units.map((unit) => unit.item);
 	const escape = foundry.utils.escapeHTML;
-	const rows = items.map((item) => `<div class="form-group"><label class="checkbox"><input type="checkbox" name="pick-${item.id}"> ${escape(item.name)}</label>`
-		+ `<div class="form-fields"><input type="number" name="save-${item.id}" value="${Number(item.system.save) || 0}" step="1"></div></div>`).join("");
+	const rows = units.map(({ item, name, save }) => `<div class="form-group"><label class="checkbox"><input type="checkbox" name="pick-${item.id}"> ${escape(name)}</label>`
+		+ `<div class="form-fields"><input type="number" name="save-${item.id}" value="${save}" step="1"></div></div>`).join("");
 	const form = await foundry.applications.api.DialogV2.input({
 		window: { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), icon: "fa-solid fa-box-open" },
 		content: `<p class="hint">${t("spycraft.damage.itemSavesHint")}</p>${rows}`,

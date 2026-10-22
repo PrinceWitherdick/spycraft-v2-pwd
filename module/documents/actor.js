@@ -1,5 +1,6 @@
 import { FOCUSED_STATUSES, addStatuses, askStatusFocus } from "../actions/conditions.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
+import { miniatureMechanisms } from "../data-models/gear.js";
 import { SYSTEM_PATH } from "../system-id.js";
 
 /** A new agent's portrait and token until the player picks their own: a figure in a hat, dark glasses and a raincoat. */
@@ -19,6 +20,16 @@ const DEFAULT_IMAGES = Object.freeze({ agent: AGENT_IMAGE, npc: NPC_IMAGE });
  * whom it's about.
  */
 export class SpycraftActor extends foundry.documents.Actor {
+	/**
+	 * Its miniature gear pick Mechanisms, mapped once each preparation before its items derive, so each item looks
+	 * itself up rather than searching the rest (module/data-models/gear.js).
+	 * @override
+	 */
+	prepareEmbeddedDocuments() {
+		this.miniatures = miniatureMechanisms(this.items);
+		super.prepareEmbeddedDocuments();
+	}
+
 	/** @override */
 	async toggleStatusEffect(statusId, options = {}) {
 		const on = options.active ?? !this.statuses.has(statusId);

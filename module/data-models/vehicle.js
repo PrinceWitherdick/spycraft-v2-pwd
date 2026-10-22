@@ -1,9 +1,13 @@
 import { combatProfile } from "../rules/character.js";
 import { itemCondition } from "../rules/damage.js";
+import { attributeModifier } from "../rules/core-tables.js";
+import { hasQuality } from "../rules/gear-codes.js";
 import { harmedVehicle } from "../rules/vehicle-damage.js";
+import { musclePower, vtlRatings } from "../rules/vehicle-qualities.js";
+import { boostedVehicle } from "../rules/vehicle-upgrades.js";
 import { currentSpeed } from "../rules/vehicles.js";
-import { deriveVehicleStats, vehicleStatFields } from "./gear.js";
-import { countField, htmlField, textField } from "./fields.js";
+import { deriveVehicleStats, vehicleStatFields, vehicleUpgradesIn } from "./gear.js";
+import { countField, htmlField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
 
@@ -53,8 +57,39 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			onFire: new fields.BooleanField({ initial: false }),
 			// The round it launched chaff and flares, "<combat>:<round>" (p294, module/actions/vehicle-qualities.js).
 			countermeasures: textField(),
+			// An acceleration boost: the Acceleration it still adds, and whether a natural 1 emptied it (p298).
+			boost: countField(),
+			boostEmpty: new fields.BooleanField({ initial: false }),
+			// Jamming gear switched on (p296).
+			jamming: new fields.BooleanField({ initial: false }),
+			// A VTOL aircraft's Acceleration traded for Turning (positive) or back, up to 2 (p297).
+			vtlShift: signedField(),
+			// The Table 4.72 results its redundant systems have ignored since it was last repaired (p296).
+			redundantSpent: new fields.ArrayField(textField()),
 			notes: htmlField()
 		};
+	}
+
+	/**
+	 * The Strength modifier and Constitution of those aboard, driver first, for a muscle-powered vehicle (p296). An
+	 * actor not yet prepared gives its scores as entered.
+	 * @returns {{strMod: number, con: number}[]}
+	 */
+	#crewBodies() {
+		const bodies = [];
+		for (const uuid of [this.driver, ...(this.occupants ?? [])].filter(Boolean)) {
+			let actor = null;
+			try {
+				actor = fromUuidSync(uuid);
+			} catch {
+				// A compendium or missing actor isn't aboard.
+			}
+			const attributes = actor?.system?.attributes;
+			if (!attributes) continue;
+			const score = (key) => attributes[key]?.value ?? attributes[key]?.base ?? 0;
+			bodies.push({ strMod: attributes.str?.mod ?? attributeModifier(score("str")), con: score("con") });
+		}
+		return bodies;
 	}
 
 	/** @returns {boolean} Not a character: its driver rolls for it (p366). */
@@ -69,10 +104,19 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 
 	/** @override */
 	prepareDerivedData() {
-		deriveVehicleStats(this);
+		// Its columns, as the upgrades and Mechanisms dropped on it leave them (module/rules/vehicle-upgrades.js).
+		const items = this.parent?.items ?? [];
+		deriveVehicleStats(this, vehicleUpgradesIn(items, (item) => item.type === "mechanism" || (item.system.target === "vehicle" && !item.system.installedIn)));
+		// Muscle powered: its crew's Strength and Constitution move it (p296).
+		if (hasQuality(this.qualityList, "MUS")) Object.assign(this, musclePower(this.#crewBodies(), this.crew));
 		// The printed numbers, then what its harm leaves of them (p292–293).
 		this.printed = { acceleration: this.acceleration, turning: this.turning, cruise: this.cruise, top: this.top };
 		Object.assign(this, harmedVehicle({ ...this.printed, range: this.range }, this.harm, this.fuelUsed));
+		// A VTOL's trade between its Ratings, then a running acceleration boost (p297–298), while it can move at all.
+		if (!this.immobilized) {
+			if (hasQuality(this.qualityList, "VTL")) Object.assign(this, vtlRatings(this, this.vtlShift));
+			if (this.hasBoost) Object.assign(this, boostedVehicle(this, this.boost));
+		}
 		// The speed it travels at, which a crash and a spin-out read (p293, p367).
 		this.mph = currentSpeed(this);
 		this.state = itemCondition(this.failedSaves, this.sizeCategory);

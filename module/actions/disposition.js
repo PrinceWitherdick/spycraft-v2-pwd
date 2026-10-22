@@ -18,6 +18,8 @@ import {
 import { playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { missionEpoch } from "./check-results.js";
+import { registerActionPart } from "./feat-rules.js";
+import { targetedActor } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** GM query that makes an automatic shift for a player who doesn't own the NPC. */
@@ -42,15 +44,29 @@ const SHIFT_QUERY = `${SYSTEM_ID}.automaticShift`;
  * @param {"scene"|"mission"|null} [options.lasts=null] A change undone when the scene or mission ends (p382, p389).
  * @returns {Promise<string|null>} The grade set, or null if nothing changed.
  */
-export async function setDisposition(npc, agentId, grade, { force = false, lasts = null } = {}) {
-	if (!npc?.isOwner || npc.type !== "npc") return null;
+export async function setDisposition(npc, agentId, grade, options = {}) {
+	return (await setDispositions(npc, [agentId], grade, options))[agentId] ?? null;
+}
+
+/**
+ * setDisposition toward several agents at once, in one update.
+ * @param {Actor} npc
+ * @param {string[]} agentIds
+ * @param {string} grade
+ * @param {object} [options] As setDisposition's.
+ * @param {boolean} [options.force=false]
+ * @param {"scene"|"mission"|null} [options.lasts=null]
+ * @returns {Promise<Record<string, string>>} The grade set toward each agent whose disposition changed.
+ */
+export async function setDispositions(npc, agentIds, grade, { force = false, lasts = null } = {}) {
+	if (!npc?.isOwner || npc.type !== "npc") return {};
 	const target = dispositionOrNeutral(grade);
-	const written = await changeDisposition(npc, agentId, (entry) => {
+	const written = await changeDispositions(npc, agentIds, (entry) => {
 		const result = moveDisposition(entry, force ? { to: target, lasts } : { steps: dispositionSteps(entry.grade, target), lasts });
 		if (result.limited) warn("spycraft.disposition.limited", { name: npc.name });
 		return result.moved ? result.entry : null;
 	});
-	return written?.grade ?? null;
+	return Object.fromEntries(Object.entries(written).map(([id, entry]) => [id, entry.grade]));
 }
 
 /**
@@ -62,14 +78,31 @@ export async function setDisposition(npc, agentId, grade, { force = false, lasts
  * @returns {Promise<object|null>} The entry written.
  */
 export async function changeDisposition(npc, actorId, change, also = {}) {
+	return (await changeDispositions(npc, [actorId], change, also))[actorId] ?? null;
+}
+
+/**
+ * changeDisposition for several entries, in one update.
+ * @param {Actor} npc
+ * @param {string[]} actorIds
+ * @param {(entry: object) => object|null} change
+ * @param {object} [also]
+ * @returns {Promise<Record<string, object>>} The entries written, by actor id.
+ */
+async function changeDispositions(npc, actorIds, change, also = {}) {
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
-	const index = entries.findIndex((entry) => entry.actor === actorId);
-	const next = change(index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" });
-	if (next && index >= 0) entries[index] = next;
-	else if (next) entries.push(next);
-	const update = next ? { "system.dispositions": entries, ...also } : also;
+	const written = {};
+	for (const actorId of actorIds) {
+		const index = entries.findIndex((entry) => entry.actor === actorId);
+		const next = change(index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" });
+		if (!next) continue;
+		if (index >= 0) entries[index] = next;
+		else entries.push(next);
+		written[actorId] = next;
+	}
+	const update = foundry.utils.isEmpty(written) ? also : { "system.dispositions": entries, ...also };
 	if (!foundry.utils.isEmpty(update)) await npc.update(update);
-	return next ?? null;
+	return written;
 }
 
 /**
@@ -113,7 +146,7 @@ export function endSceneDispositionUpdate(actor) {
  * @returns {Actor|null}
  */
 export function targetedNpc() {
-	const actor = game.user.targets.first()?.actor;
+	const actor = targetedActor();
 	return actor?.type === "npc" ? actor : null;
 }
 
@@ -248,6 +281,19 @@ async function onShiftQuery({ npc, toward, steps }) {
 /** Called during init. */
 export function registerDisposition() {
 	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
+	// An action that shifts the targeted NPC's disposition with no check, as Charm does (module/actions/feat-rules.js
+	// useFeatAction): refused before anything is spent when the target can't take one.
+	registerActionPart({
+		field: "shift",
+		prepare: () => {
+			const shifted = targetedActor();
+			const refusal = shifted?.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.targetNpc" };
+			if (!refusal) return shifted;
+			ui.notifications.warn(t(refusal.key, refusal.data));
+			return false;
+		},
+		run: (actor, rule, shifted) => automaticShift(shifted, actor, rule.shift)
+	});
 }
 
 /**

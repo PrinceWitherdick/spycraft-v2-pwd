@@ -29,7 +29,7 @@ export const GEAR_COLUMNS = {
 export const UPGRADE_COLUMNS = {
 	weapon: [{ key: "cost", number: true }, "availableFor", "location", "time", "damage", "errorThreat", "sizeHands", "qualities"],
 	armor: [{ key: "cost", number: true }, ...ARMOR_COLUMNS],
-	vehicle: [{ key: "cost", number: true }, "group"]
+	vehicle: [{ key: "cost", number: true }, "group", "choice"]
 };
 
 /** Columns every gear type ends with. */

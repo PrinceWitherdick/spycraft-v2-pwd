@@ -12,7 +12,8 @@ import {
 	relocateSites,
 	revealFacts,
 	statBlockAccess,
-	statBlockReaders
+	statBlockReaders,
+	turnedBy
 } from "../rules/intel.js";
 import { INTEL_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { npcStatBlock } from "../sheets/NpcSheet.js";
@@ -34,6 +35,9 @@ export function intelStore() {
 	const store = foundry.utils.deepClone(getSetting(SETTINGS.intel) ?? {});
 	return { log: store.log ?? [], effects: store.effects ?? [] };
 }
+
+/** @returns {object[]} The world's lasting intel effects, uncopied: read them, never change them. */
+export const intelEffects = () => getSetting(SETTINGS.intel)?.effects ?? [];
 
 /** @param {{log: object[], effects: object[]}} store */
 const saveStore = (store) => setSetting(SETTINGS.intel, store);
@@ -461,6 +465,19 @@ export async function manualNote() {
 	return writeIntelNote({ knowers, title, hint: t("spycraft.intel.note.hint"), who: knowerNames(knowers) });
 }
 
+/**
+ * The Conspiracy that turned a character this mission, if one did (p379): read for a token's actor by the actor it
+ * comes from as well.
+ * @param {Actor} actor
+ * @param {object[]} [effects] The world's intel effects, when the caller already has them.
+ * @returns {object|null}
+ */
+export function turnedCharacter(actor, effects = null) {
+	if (actor?.type !== "npc") return null;
+	effects ??= intelEffects();
+	return turnedBy(effects, actor.uuid) ?? (actor.isToken && actor.id ? turnedBy(effects, `Actor.${actor.id}`) : null);
+}
+
 /** A new mission clears the effects that last a mission (p375, p379). GC only. */
 export async function startMissionIntel() {
 	const store = intelStore();
@@ -473,5 +490,13 @@ export async function startMissionIntel() {
 export function registerIntel() {
 	Hooks.on("updateActor", (actor, changes) => {
 		if (actor.type === "organization" || foundry.utils.hasProperty(changes, "system.organization")) Hooks.callAll(INTEL_HOOK);
+	});
+	// A character a Conspiracy turned won't fight on the organization's behalf this mission (p379). The GC can lift
+	// it in the Intel window.
+	Hooks.on("preCreateCombatant", (combatant) => {
+		const actor = combatant.actor;
+		if (!turnedCharacter(actor)) return true;
+		warn("spycraft.intel.turnedRefuses", { name: actor.name });
+		return false;
 	});
 }

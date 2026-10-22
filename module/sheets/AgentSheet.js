@@ -223,6 +223,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				{ item: originOf(specialty), dropHint: "spycraft.agent.dropSpecialty" }
 			],
 			originFeats: system.origin.feats.join("; "),
+			originRows: this.#originRows([talent, specialty]),
 			feats: await Promise.all(itemsOf("feat").map((feat) => this.#featContext(feat))),
 			...this.#proficiencyContext(),
 			interests: [...system.interests].join(", "),
@@ -816,6 +817,28 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const attack = attackLabel(this.actor, weapon);
 		if (!attack.allowed) return t("spycraft.loadout.cannotAttack");
 		return attack.trained ? `${t("spycraft.loadout.attack")} ${attack.label}` : t("spycraft.loadout.attackUntrained", { bonus: attack.label });
+	}
+
+	/**
+	 * The Talent and Specialty as rows above the feats, for what they do in play (p19–28): their actions as buttons
+	 * (a disposition shift, a free hint) and their reminders, from their note rules and notes. One with neither
+	 * isn't listed.
+	 * @param {(object|undefined)[]} origins The Talent and Specialty, as itemsOf gives them.
+	 * @returns {object[]}
+	 */
+	#originRows(origins) {
+		const rules = this.actor.system.rules ?? [];
+		return origins.filter(Boolean).map((origin) => {
+			const own = rules.filter((rule) => rule.ref.startsWith(`origin:${origin.id}/`));
+			const reminders = [
+				...own.filter((rule) => rule.kind === "note").map((rule) => rule.text),
+				...origin.system.grants.filter((grant) => grant.type === "note" && grant.text).map((grant) => grant.text)
+			];
+			return {
+				id: origin.id, name: origin.name, img: origin.img, label: t(`TYPES.Item.${origin.type}`),
+				buttons: ruleButtons(this.actor, own), reminders
+			};
+		}).filter((row) => row.buttons.length || row.reminders.length);
 	}
 
 	/** A feat row: its tree, whether its prerequisites are met (p173), and its description shown beneath it. */

@@ -198,35 +198,39 @@ const PROMPTS = {
 	async harassment() {
 		return {};
 	},
-	async bribe(actor, target, { typedDc, insteadOf }) {
+	async bribe(actor, target, { typedDc, insteadOf, ruleEffects = {} }) {
 		const record = recordToward(actor, target);
 		const count = Math.max(1, game.user.targets.size);
 		const minimum = bribeMinimum({
 			special: Boolean(target.system.special), wealth: target.system.grades?.wealth ?? 0,
 			careerLevel: target.system.careerLevel ?? 1, crowd: target.system.crowd ?? 0, count
 		}, record.bribe);
-		const form = await askFields({
+		// A Suit's free bribe is made at the minimum, which isn't paid (p27).
+		const free = Boolean(ruleEffects.freeBribe);
+		const fields = [
+			// A Bribe made in place of another check starts from that check's DC (p103, p123).
+			...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: insteadOf?.dc ?? 15, min: 0 }] : []),
+			...(free ? [] : [{ name: "offer", label: t("spycraft.social.bribe.offer"), value: minimum, min: 0 }])
+		];
+		const form = fields.length ? await askFields({
 			title: t("spycraft.social.bribe.title", { name: target.name }),
 			icon: "fa-solid fa-sack-dollar",
-			hint: t("spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe }),
-			fields: [
-				// A Bribe made in place of another check starts from that check's DC (p103, p123).
-				...(typedDc == null ? [{ name: "dc", label: t("spycraft.social.bribe.original"), value: insteadOf?.dc ?? 15, min: 0 }] : []),
-				{ name: "offer", label: t("spycraft.social.bribe.offer"), value: minimum, min: 0 }
-			],
+			hint: t(free ? "spycraft.social.bribe.freeHint" : "spycraft.social.bribe.hint", { minimum: money(minimum), multiplier: record.bribe }),
+			fields,
 			ok: t("spycraft.check.roll")
-		});
+		}) : {};
 		if (!form) return null;
-		const offer = Number(form.offer) || 0;
+		const offer = free ? minimum : Number(form.offer) || 0;
 		const result = bribeDc({ dc: Number(form.dc) || 0, offer, minimum });
 		// Below the minimum the bribe fails at once, and the time is wasted (p123).
 		if (result.short) return refuse("spycraft.social.bribe.short", { minimum: money(minimum) });
 		// An agent pays from cash on hand (p219).
-		if (!hasCash(actor, offer)) return false;
+		if (!free && !hasCash(actor, offer)) return false;
 		return {
 			dc: typedDc == null ? result.dc : null,
 			reasonData: { offer: money(offer), minimum: money(minimum), cut: result.cut },
-			offer
+			...(free ? { lines: [t("spycraft.social.bribe.free")] } : {}),
+			offer: free ? 0 : offer
 		};
 	}
 };
@@ -332,7 +336,7 @@ function recruitSituation(actor, npc) {
  * @param {string} kind
  */
 function socialSituation(kind) {
-	return async (actor, { aimedAt, typedDc, insteadOf }) => {
+	return async (actor, { aimedAt, typedDc, insteadOf, ruleEffects = {} }) => {
 		const target = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
 		// Aimed at no one, the check is the GC's to settle, as before.
 		if (!target) return null;
@@ -342,7 +346,7 @@ function socialSituation(kind) {
 			return refuse(`spycraft.social.barred.${barred(record, kind) ? kind : "coercion"}`, { name: target.name });
 		}
 		if (kind === "slander" && targetRecord(target).slander === missionEpoch()) return refuse("spycraft.social.barred.slander", { name: target.name });
-		const extra = await PROMPTS[kind](actor, target, { typedDc, insteadOf });
+		const extra = await PROMPTS[kind](actor, target, { typedDc, insteadOf, ruleEffects });
 		if (!extra) return false;
 		const retries = (RETRY_ERROR[kind] ?? 0) * (record.fails[kind] ?? 0);
 		const range = rangeOf(record, kind);
@@ -360,10 +364,11 @@ function socialSituation(kind) {
 		return {
 			dc: extra.dc ?? null,
 			modifier: extra.modifier ?? 0,
-			error: (extra.error ?? 0) + retries + range,
+			error: (extra.error ?? 0) + range,
 			reason: reasons.join(" · "),
 			// The target's record counts this check's failures, so the roll adds no retry error of its own.
 			retryHandled: true,
+			retryError: retries,
 			state: {
 				apply: {
 					kind: "social", by: "gm", social: kind, patient: actorRef(target),

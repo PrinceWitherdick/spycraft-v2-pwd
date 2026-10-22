@@ -1,6 +1,6 @@
 import { ATTRIBUTES, GRANT_TYPES, INSIGHT_TARGETS, SKILLS } from "../config.js";
 import { signed, t } from "../i18n.js";
-import { EVERY_LEVEL, OPEN_KEYS, grantKeys, grantTarget, parseLevels, scaledValue } from "../rules/grants.js";
+import { EVERY_LEVEL, OPEN_KEYS, grantArrives, grantKeys, grantTarget, parseLevels, scaledValue } from "../rules/grants.js";
 
 /**
  * The name of whatever a grant key points at: an attribute, a skill, an
@@ -50,9 +50,11 @@ export function describeGrant(grant, careerLevel) {
 	const target = grantTarget(grant);
 	const what = target ? grantKeyLabel(target) : `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
 	const breakpoints = parseLevels(grant.levels);
-	const rises = breakpoints === EVERY_LEVEL
-		? t("spycraft.grants.risesEachLevel")
-		: breakpoints.length ? t("spycraft.grants.rises", { levels: breakpoints.join("/") }) : "";
+	// A class skill gained at a later Career Level comes then, rather than growing (Reliable, p22).
+	const arrives = grantArrives(grant);
+	const rises = arrives ? t("spycraft.grants.fromLevel", { level: arrives })
+		: breakpoints === EVERY_LEVEL ? t("spycraft.grants.risesEachLevel")
+			: breakpoints.length ? t("spycraft.grants.rises", { levels: breakpoints.join("/") }) : "";
 
 	let text = config.keys
 		? t(`spycraft.grants.describe.${grant.type}`, { amount: signed(amount), what })

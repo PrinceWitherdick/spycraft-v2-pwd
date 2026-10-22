@@ -18,6 +18,26 @@
 	{{#if originFeats}}
 	<p class="spycraft-hint">{{localize "spycraft.agent.originFeats" feats=originFeats}}</p>
 	{{/if}}
+	{{#if originRows.length}}
+	{{!-- What the Talent and Specialty do in play: their actions and reminders (p19–28). --}}
+	<ul class="spycraft-items spycraft-origin-rules">
+		{{#each originRows}}
+		<li class="spycraft-item spycraft-feat" data-item-id="{{id}}">
+			<div class="spycraft-feat__row">
+				<img src="{{img}}" alt="">
+				<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
+				<span class="spycraft-muted">{{label}}</span>
+			</div>
+			{{> spycraft-rule-buttons}}
+			{{#if reminders.length}}
+			<ul class="spycraft-feat-rules" data-tooltip="{{localize 'spycraft.featRules.remindersHint'}}">
+				{{#each reminders}}<li>{{this}}</li>{{/each}}
+			</ul>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
 	<ul class="spycraft-items">
 		{{#each feats}}
 		<li class="spycraft-item spycraft-feat {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">

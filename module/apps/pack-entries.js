@@ -30,6 +30,38 @@ export function packEntries(name, fields, types) {
 }
 
 /**
+ * A compendium's document, picked from its index.
+ * @param {string} name The compendium's name, as packId takes it.
+ * @param {(index: object[]) => object|undefined} pick Finds the wanted index entry.
+ * @returns {Promise<Document|null>}
+ */
+export async function packDocumentWhere(name, pick) {
+	const pack = game.packs.get(packId(name));
+	const entry = pack ? pick([...await pack.getIndex()]) : null;
+	return entry ? (await pack.getDocument(entry._id)) ?? null : null;
+}
+
+/**
+ * A compendium's document by its name.
+ * @param {string} name The compendium's name, as packId takes it.
+ * @param {string} entryName
+ * @returns {Promise<Document|null>}
+ */
+export function packDocumentByName(name, entryName) {
+	return packDocumentWhere(name, (index) => index.find((row) => row.name === entryName));
+}
+
+/**
+ * The world's own items of some types that this user can see, shaped like packEntries' entries.
+ * @param {string[]} types
+ * @returns {{uuid: string, name: string, type: string, system: object}[]}
+ */
+export function worldEntries(types) {
+	return game.items.filter((item) => types.includes(item.type) && item.visible)
+		.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }));
+}
+
+/**
  * The compendiums gear picks come from. Upgrades and ammunition cost upgrades,
  * not picks (p214), so their compendium isn't one.
  */
@@ -43,10 +75,7 @@ const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicl
  */
 export async function pickCatalog({ world = false } = {}) {
 	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, ["system.caliber", "system.category"], PICKED_TYPES)));
-	const own = world
-		? game.items.filter((item) => PICKED_TYPES.includes(item.type) && item.visible)
-			.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }))
-		: [];
+	const own = world ? worldEntries(PICKED_TYPES) : [];
 	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
 		uuid: entry.uuid,
 		name: entry.name,

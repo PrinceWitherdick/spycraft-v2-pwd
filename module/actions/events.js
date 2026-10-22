@@ -125,7 +125,8 @@ async function recordError(message) {
 		skill: state.skill ?? null,
 		check: state.check ?? null,
 		item: weapon?.id ?? state.kitItem ?? null,
-		ranged: Boolean(attack) && !["unarmed", "melee"].includes(attackKind(weapon?.system.category ?? "unarmed")),
+		// A last grenade is gone once it's thrown; the card keeps its category.
+		ranged: Boolean(attack) && !["unarmed", "melee"].includes(attackKind(weapon?.system.category ?? attack.weapon?.category ?? "unarmed")),
 		knowledge: Boolean(state.knowledge),
 		mission,
 		scene: sceneEpoch()

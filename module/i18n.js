@@ -39,6 +39,14 @@ export const signed = (value, format = (size) => size) => (value < 0 ? `−${for
 export const money = (value) => `$${value.toLocaleString(game.i18n.lang)}`;
 
 /**
+ * A number of some unit of time, "1 day" or "3 days".
+ * @param {number} count
+ * @param {string} unit A key of TIME_UNITS (module/rules/time.js).
+ * @returns {string}
+ */
+export const unitText = (count, unit) => `${count} ${t(count === 1 ? `spycraft.building.unitOne.${unit}` : `spycraft.time.${unit}`)}`;
+
+/**
  * A skill check's name: "Skill / Check", or "Skill / Untyped".
  * @param {string} skill
  * @param {string|null} check

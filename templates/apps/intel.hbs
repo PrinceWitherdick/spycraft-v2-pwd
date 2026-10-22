@@ -41,6 +41,7 @@
 			{{#each effects}}
 			<li data-id="{{id}}">
 				<span>{{text}}{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
+				{{#if commands}}<button type="button" class="spycraft-icon-button" data-action="coreCommands" aria-label="{{localize 'spycraft.coreCommand.open'}}" data-tooltip="{{localize 'spycraft.coreCommand.open'}}"><i class="fa-solid fa-terminal" inert></i></button>{{/if}}
 				{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="removeEffect" aria-label="{{localize 'spycraft.intel.removeEffect'}}" data-tooltip="{{localize 'spycraft.intel.removeEffect'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
 			</li>
 			{{/each}}

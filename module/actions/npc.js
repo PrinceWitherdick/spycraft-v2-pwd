@@ -1,3 +1,4 @@
+import { packDocumentWhere } from "../apps/pack-entries.js";
 import { ATTRIBUTES, ORIGIN_TYPES } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { t } from "../i18n.js";
@@ -30,12 +31,9 @@ const loose = (name) => String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "
  * @returns {Promise<object|null>} Item data ready to embed, or null.
  */
 async function compendiumItem(type, name) {
-	const pack = game.packs.get(packId(ITEM_PACKS[type]));
-	if (!pack || !name) return null;
-	const index = await pack.getIndex();
-	const entry = index.find((row) => loose(row.name) === loose(name));
-	if (!entry) return null;
-	return game.items.fromCompendium(await pack.getDocument(entry._id));
+	if (!name) return null;
+	const document = await packDocumentWhere(ITEM_PACKS[type], (index) => index.find((row) => loose(row.name) === loose(name)));
+	return document ? game.items.fromCompendium(document) : null;
 }
 
 /**

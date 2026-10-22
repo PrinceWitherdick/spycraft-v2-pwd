@@ -1,14 +1,17 @@
 import { VEHICLE_TYPES } from "../config.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import { fuelShown, harmOf } from "../rules/vehicle-damage.js";
-import { hazardsOf, launchCountermeasures, launchedThisRound, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
+import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
+import { refillBoost, toggleJamming, triggerBoost, trimVtl } from "../actions/vehicle-upgrades.js";
+import { REMINDER_QUALITIES, jammingPower } from "../rules/vehicle-qualities.js";
+import { upgradeMisfits } from "../rules/vehicle-upgrades.js";
 import {
 	accelerateVehicle, bailOut, boardVehicle, collideVehicle, crashVehicle, leaveVehicle, refuelVehicle, stopVehicle
 } from "../actions/vehicles.js";
 import { SIGNATURE_KINDS, entryFeet, movementOf } from "../rules/vehicles.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { enrichNotes } from "./actor-sheets.js";
+import { actorSheetActions, enrichNotes } from "./actor-sheets.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -21,7 +24,9 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * results have done to it (p292–293). Those aboard get out or bail out from
  * here, and the vehicle speeds up, stops, refuels, collides and crashes
  * (module/actions/vehicles.js). It shows its signatures and what the terrain
- * and weather do to it (Tables 4.75–4.76).
+ * and weather do to it (Tables 4.75–4.76). Vehicle upgrades and gadget
+ * Mechanisms dropped on it change its numbers (module/rules/vehicle-upgrades.js),
+ * and its boost, jamming gear and VTOL trim are worked from here (p283, p294–299).
  */
 export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
@@ -40,7 +45,13 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			stop: VehicleSheet.#onStop,
 			refuel: VehicleSheet.#onRefuel,
 			collide: VehicleSheet.#onCollide,
-			crash: VehicleSheet.#onCrash
+			crash: VehicleSheet.#onCrash,
+			boost: VehicleSheet.#onBoost,
+			refillBoost: VehicleSheet.#onRefillBoost,
+			jamming: VehicleSheet.#onJamming,
+			vtl: VehicleSheet.#onVtl,
+			openItem: actorSheetActions.editItem,
+			removeItem: actorSheetActions.deleteItem
 		}
 	};
 
@@ -53,7 +64,7 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
 		const system = actor.system;
-		const driver = system.driver ? fromUuidSync(system.driver) : null;
+		const driver = driverOf(actor);
 		const hazards = hazardsOf(actor);
 		const speeds = speedsOf(actor, hazards);
 		const movement = movementOf(system.vehicleType);
@@ -99,8 +110,70 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				damage: hazards.damage,
 				slow: hazards.slow
 			},
+			...this.#upgradesContext(),
 			enrichedNotes: await enrichNotes(actor)
 		});
+	}
+
+	/**
+	 * Its upgrades and Mechanisms, what they make of its qualities, where weapons could go, the boost, jamming gear and
+	 * VTOL trim, and reminders for the qualities the GC runs (p283, p294–299).
+	 * @returns {object}
+	 */
+	#upgradesContext() {
+		const system = this.actor.system;
+		const qualities = system.qualityList ?? [];
+		const target = { vehicleType: system.vehicleType, size: system.sizeCategory, fuel: system.fuel, qualityList: system.printedQualityList ?? [] };
+		const installed = this.actor.items.filter((item) => item.type === "upgrade" || item.type === "mechanism").sort((a, b) => a.sort - b.sort);
+		const vehicleUpgrades = installed.filter((item) => item.type === "upgrade" && item.system.target === "vehicle");
+		const misfits = new Map(upgradeMisfits(target, vehicleUpgrades.map((item) => ({
+			name: item.name, group: item.system.group, ground: item.system.ground, air: item.system.air, water: item.system.water
+		}))).map((reason, index) => [vehicleUpgrades[index], reason]));
+		const upgrades = installed.map((item) => {
+			const vehicleUpgrade = misfits.has(item);
+			const misfit = misfits.get(item) ?? "";
+			const asksChoice = (item.system.rules ?? []).some((rule) => (rule.value ?? []).toString().includes("@choice"));
+			return {
+				id: item.id, name: item.name, choice: item.system.choice ?? "", asksChoice,
+				problem: misfit ? t(`spycraft.vehicleUpgrades.misfit.${misfit}`) : (vehicleUpgrade || item.type === "mechanism" ? "" : t("spycraft.vehicleUpgrades.notVehicle"))
+			};
+		});
+		const mounts = system.mounts ?? {};
+		const power = jammingPower(qualities);
+		return {
+			upgrades,
+			upgradedQualities: system.upgradedQualities ?? "",
+			mountsText: t("spycraft.vehicleUpgrades.mounts", { spots: mounts.spots ?? 0, hardpoints: mounts.hardpoints ?? 0, hidden: mounts.hidden ?? 0, firmpoints: mounts.firmpoints ?? 0 }),
+			boost: system.hasBoost ? { running: system.boost > 0, amount: system.boost, empty: system.boostEmpty } : null,
+			jamming: power ? { on: system.jamming, power } : null,
+			vtl: hasQuality(qualities, "VTL") ? { shift: system.vtlShift ?? 0 } : null,
+			reminders: REMINDER_QUALITIES.filter((code) => hasQuality(qualities, code))
+				.map((code) => t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
+		};
+	}
+
+	/**
+	 * Vehicle upgrades and gadget Mechanisms go on the vehicle (p283, p298); other items belong to a character.
+	 * @override
+	 */
+	async _onDropItem(event, item) {
+		if (!["upgrade", "mechanism"].includes(item?.type) || (item.type === "upgrade" && item.system.target !== "vehicle")) {
+			warn("spycraft.vehicleUpgrades.dropRefused", { name: item?.name ?? "" });
+			return null;
+		}
+		return super._onDropItem(event, item);
+	}
+
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		// An upgrade's choice (a camouflage terrain, a weatherproofed hazard) is its own item's field.
+		for (const input of this.element.querySelectorAll("input[data-item-choice]")) {
+			input.addEventListener("change", (event) => {
+				event.stopPropagation();
+				this.actor.items.get(input.dataset.itemChoice)?.update({ "system.choice": input.value });
+			});
+		}
 	}
 
 	/**
@@ -170,8 +243,27 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await launchCountermeasures(this.actor);
 	}
 
-	/** Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone. */
+	/** Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone, and its redundant systems are whole again (p296). */
 	static async #onRepair() {
-		await this.actor.update({ "system.harm": harmOf() });
+		await this.actor.update({ "system.harm": harmOf(), "system.redundantSpent": [] });
+	}
+
+	/** Trigger the acceleration boost (p298). */
+	static async #onBoost() {
+		await triggerBoost(this.actor);
+	}
+
+	static async #onRefillBoost() {
+		await refillBoost(this.actor);
+	}
+
+	/** Switch the jamming gear on or off (p296). */
+	static async #onJamming() {
+		await toggleJamming(this.actor);
+	}
+
+	/** Trade Acceleration for Turning or back (p297). */
+	static async #onVtl() {
+		await trimVtl(this.actor);
 	}
 }

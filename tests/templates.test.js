@@ -26,6 +26,8 @@ import { GROUP_MODES, GROUP_ROLES, TEAM_NEEDS } from "../module/rules/group-chec
 import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
+import { GEAR_KINDS } from "../module/rules/gear-kinds.js";
+import { WORK_GROUPS } from "../module/rules/resource-picks.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_MODES, PICK_SOURCES } from "../module/rules/gear.js";
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
 import { FIRE_MODES, VEHICLE_QUALITIES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
@@ -43,6 +45,7 @@ import { TIER_OFFSETS } from "../module/rules/npc-tables.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES } from "../module/rules/conflict-strategies.js";
 import { STAGES } from "../module/rules/conflict-view.js";
 import { EFFECT_KINDS, FACT_KINDS, INTEL_NOTES } from "../module/rules/intel.js";
+import { CORE_COMMANDS, ROUND_GRANTS, STOP_PROGRAM } from "../module/rules/core-commands.js";
 import {
 	ACCESS, ADVANTAGES, APPROACHES, CHASE_DISTANCE, CHASE_MODES, CONFLICT_KEYS, CONFLICT_TYPES, CRISIS, INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK, MANHUNT_MODIFIERS, MANHUNT_RADIUS, PUBLICITY, ROLES, ROOM_GRADES
@@ -114,7 +117,7 @@ const CONFLICT_FIELDS = [
 	"contactMinutes", "force", "risk", "repeat", "situation", "hope", "duress", "incentive", "moneyDoublings", "clues", "radius",
 	"authority", "notoriety", "publicity", "fakeOuts", "label", "roller", "bonus", "acceleration", "turning", "top", "chaseClass", "mode",
 	"helpers", "reserve", "combat",
-	"computer", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
+	"computer", "computerItem", "trace", "probe", "covers", "goals", "history", "image", "sites", "tools"
 ];
 const CONFLICT_MODIFIERS = [
 	"strategy", "topSpeed", "approach", "outsideContact", "silhouettes", "situation", "hope", "duress", "incentive", "clues",
@@ -187,6 +190,9 @@ describe("localization", () => {
 		...under("group.teamRoller", TEAM_NEEDS),
 		...under("gearCategories", Object.keys(GEAR_CATEGORIES)),
 		...under("pickSources", ["none", ...PICK_SOURCES]),
+		// Every gear kind the "Works as" field offers, and the work groups (M43).
+		...under("gearKinds", ["none", ...GEAR_KINDS]),
+		...under("support.workGroups", Object.keys(WORK_GROUPS)),
 		...under("pickModes", PICK_MODES.map((mode) => mode || "whole")),
 		...under("gear.payments", AMMO_PAYMENTS),
 		...under("gear.paidIn", AMMO_PAYMENTS),
@@ -287,6 +293,10 @@ describe("localization", () => {
 		// What sides learn, and what outlasts a conflict (module/actions/intel.js, module/apps/IntelApp.js).
 		...under("intel.facts", [...FACT_KINDS.filter((kind) => kind !== "location"), "located", "unlocated"]),
 		...under("intel.effects", EFFECT_KINDS),
+		// A computer's core commands (module/actions/core-commands.js, M45).
+		...under("coreCommand.commands", [...Object.keys(CORE_COMMANDS), STOP_PROGRAM, "powerUp"]),
+		...under("coreCommand.times", [...new Set(Object.values(CORE_COMMANDS).map((command) => command.time))]),
+		...under("coreCommand.use", ROUND_GRANTS),
 		...under("intel.note", Object.keys(INTEL_NOTES)),
 		// The tracker's stages and calls to action (module/rules/conflict-view.js), and the Strategy cards.
 		...under("conflict.stages", STAGES),
@@ -423,6 +433,15 @@ describe("localization", () => {
 		...under("invention.done", ["structure", "contagion", "known"]),
 		...under("invention.refused", ["kind", "grade", "effects", "effect", "tooMany", "slowOnly", "noSquares", "material"]),
 		...under("conditions", Object.keys(CONTAGION_CONDITIONS)),
+		// M39: building items, and codes.
+		...under("building.offers", ["build", "fabrication", "programming", "superScience", "roll"]),
+		...under("building.hints", ["build", "fabrication", "programming", "superScience"]),
+		...under("building.refused", ["check", "noItem", "noMechanisms", "noComplexity", "tooMany"]),
+		...under("building.unitOne", ["round", "minute", "hour", "day", "week", "month", "year"]),
+		...under("investment", ["line", "linePerChallenge", "free", "freePerChallenge"]),
+		...under("code.offers", ["code", "crack", "roll"]),
+		...under("code.ended", ["low", "criticalFailure", "most", "closed"]),
+		...under("time", ["round", "minute", "hour", "day", "week", "month", "year"]),
 		...under("possessions.kinds", POSSESSION_KINDS),
 		...under("possessions.rolls", [...new Set(Object.values(POSSESSION_ROWS).flat().flatMap((row) => Object.keys(row.rolls ?? {})))])
 	];
@@ -434,7 +453,7 @@ describe("localization", () => {
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
-		"spycraft.social.request.actions", "spycraft.social.request.durations"
+		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

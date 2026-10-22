@@ -10,8 +10,8 @@ import {
 	trainableFeat
 } from "../rules/resources.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { SYSTEM_ID, packId } from "../system-id.js";
-import { packEntries } from "../apps/pack-entries.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { packDocumentWhere, packEntries } from "../apps/pack-entries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { playerAgents } from "./action-dice.js";
 import { pickPoint, placeBlast } from "./area.js";
@@ -110,12 +110,11 @@ async function onResourceDeleted(item, _options, userId) {
  * @returns {Promise<object|null>} Its data.
  */
 async function bagEntry(weapon) {
-	const pack = game.packs.get(packId("weapons"));
-	if (!pack) return null;
-	const index = await pack.getIndex();
-	const named = index.filter((entry) => entry.name.toLowerCase().startsWith(`${weapon.name.toLowerCase()},`));
-	const entry = (weapon.note && named.find((row) => row.name.includes(weapon.note))) || named[0];
-	return entry ? (await pack.getDocument(entry._id))?.toObject() ?? null : null;
+	const document = await packDocumentWhere("weapons", (index) => {
+		const named = index.filter((entry) => entry.name.toLowerCase().startsWith(`${weapon.name.toLowerCase()},`));
+		return (weapon.note && named.find((row) => row.name.includes(weapon.note))) || named[0];
+	});
+	return document?.toObject() ?? null;
 }
 
 /**
