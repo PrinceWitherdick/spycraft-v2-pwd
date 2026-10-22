@@ -17,14 +17,6 @@
 				"text": "Private Eye"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Twice per session: free hint from the GC (GC gains no action dice; if refused, gain 1 bonus action die)"
-			},
-			{
 				"type": "insight",
 				"key": "analysis",
 				"choice": "",
@@ -40,7 +32,23 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "hint",
+				"kind": "action",
+				"key": "hint",
+				"text": "Ask the GC for a hint that earns the GC no dice; a refusal gives you 1 bonus action die",
+				"label": "Ask for a hint",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 2
+				},
+				"hint": 1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

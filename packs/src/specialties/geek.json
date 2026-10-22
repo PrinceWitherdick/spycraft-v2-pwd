@@ -17,14 +17,6 @@
 				"text": "Techie"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: 1 Electronics Request check costs no action die"
-			},
-			{
 				"type": "interests",
 				"key": "",
 				"choice": "",
@@ -48,7 +40,23 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [
+					"E"
+				],
+				"text": "An Electronics Request check that costs no action dice",
+				"uses": {
+					"per": "session",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

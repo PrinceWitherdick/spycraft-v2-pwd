@@ -25,14 +25,6 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Retry a skill check free of its Retry penalties, times per session equal to your starting action dice"
-			},
-			{
 				"type": "classSkill",
 				"key": "resolve",
 				"choice": "",
@@ -56,7 +48,24 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "retry",
+				"kind": "effect",
+				"key": "freeRetry",
+				"value": true,
+				"when": {
+					"retry": true
+				},
+				"text": "Retry free of the check's Retry penalties",
+				"uses": {
+					"per": "session",
+					"max": "@startingDice"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

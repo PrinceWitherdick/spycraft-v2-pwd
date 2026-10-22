@@ -25,14 +25,6 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per mission: free Caliber II medical assistance Resource pick (no action die, no Request check)"
-			},
-			{
 				"type": "insight",
 				"key": "athletics",
 				"choice": "",
@@ -48,7 +40,27 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "pick",
+				"kind": "action",
+				"key": "freePick",
+				"text": "Take a Caliber II medical assistance Resource pick: no action die, Request check or pick spent",
+				"label": "Free medical help",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				},
+				"freePick": {
+					"pack": "gear",
+					"name": "Medical assistance",
+					"caliber": 2
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

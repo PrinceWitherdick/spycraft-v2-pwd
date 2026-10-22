@@ -17,30 +17,37 @@
 				"text": "All or Nothing"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: free hint from the GC (GC gains no action dice; if refused, gain 1 bonus action die)"
-			},
-			{
 				"type": "defense",
 				"key": "",
 				"choice": "",
 				"value": 1,
 				"levels": "",
 				"text": ""
+			}
+		],
+		"rules": [
+			{
+				"id": "hint",
+				"kind": "action",
+				"key": "hint",
+				"text": "Ask the GC for a hint that earns the GC no dice; a refusal gives you 1 bonus action die",
+				"label": "Ask for a hint",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"hint": 1
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Wisdom counts as +1 for stress damage thresholds (+1 more at Career Levels 6, 12, 18)"
+				"id": "stressThreshold",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "stressThreshold",
+				"value": "1 + floor(@careerLevel / 6)"
 			}
-		]
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

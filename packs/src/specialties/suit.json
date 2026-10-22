@@ -25,14 +25,6 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: Bribe check at the minimum Bribe value, cost waived"
-			},
-			{
 				"type": "insight",
 				"key": "bureaucracy",
 				"choice": "",
@@ -48,7 +40,27 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "bribe",
+				"kind": "effect",
+				"key": "freeBribe",
+				"value": true,
+				"when": {
+					"check": [
+						"bureaucracy.bribe",
+						"streetwise.bribe"
+					]
+				},
+				"text": "Bribe at the minimum Bribe value, which you don't pay",
+				"uses": {
+					"per": "session",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

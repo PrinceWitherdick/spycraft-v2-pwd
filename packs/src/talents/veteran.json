@@ -9,14 +9,6 @@
 		"source": "Spycraft 2.0 Rulebook p23",
 		"grants": [
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: 1 Request check (any type) costs no action die"
-			},
-			{
 				"type": "skillPoints",
 				"key": "",
 				"choice": "",
@@ -24,7 +16,21 @@
 				"levels": "each",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [],
+				"text": "A Request check of any type that costs no action dice",
+				"uses": {
+					"per": "session",
+					"max": 1
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

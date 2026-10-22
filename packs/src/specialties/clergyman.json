@@ -33,14 +33,6 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per mission: free Caliber II lodging Security pick (no action die, no Request check)"
-			},
-			{
 				"type": "insight",
 				"key": "intimidate",
 				"choice": "",
@@ -56,7 +48,27 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "pick",
+				"kind": "action",
+				"key": "freePick",
+				"text": "Take a Caliber II lodging Security pick: no action die, Request check or pick spent",
+				"label": "Free lodging",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				},
+				"freePick": {
+					"pack": "gear",
+					"name": "Lodging, 2-star hotel/rectory",
+					"caliber": 2
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

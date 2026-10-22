@@ -23,16 +23,20 @@
 				"value": 2,
 				"levels": "",
 				"text": ""
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 attack bonus with Pummel actions (+1 more at Career Levels 5, 10, 15, 20)"
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "pummel",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "1 + floor(@careerLevel / 5)",
+				"when": {
+					"action": "pummel"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

@@ -202,7 +202,10 @@ export function originDocument(origin, existing, { sort = 0 } = {}) {
 		system: {
 			description: existing?.system?.description ?? "",
 			source: sourceFor(origin.page),
-			grants: existing?.system?.grants ?? []
+			grants: existing?.system?.grants ?? [],
+			// Its rules are written by hand too (module/rules/feat-rules.js); a re-parse keeps them.
+			...(existing?.system?.rules?.length ? { rules: existing.system.rules } : {}),
+			...(existing?.system?.rulesVersion ? { rulesVersion: existing.system.rulesVersion } : {})
 		}
 	});
 }

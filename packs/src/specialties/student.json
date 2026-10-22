@@ -17,30 +17,36 @@
 				"text": "I Can Swim"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
-			},
-			{
 				"type": "interests",
 				"key": "",
 				"choice": "",
 				"value": 1,
 				"levels": "2/6/10/14/18",
 				"text": ""
+			}
+		],
+		"rules": [
+			{
+				"id": "charm",
+				"kind": "action",
+				"key": "charm",
+				"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+				"label": "Improve disposition",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"shift": 1
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 to each synergy bonus on cooperative or directed skill checks (+1 more at Career Levels 6, 12, 18)"
+				"id": "synergy",
+				"kind": "effect",
+				"key": "synergyBoost",
+				"value": "1 + floor(@careerLevel / 6)"
 			}
-		]
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

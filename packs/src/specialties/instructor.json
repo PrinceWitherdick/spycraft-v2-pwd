@@ -31,16 +31,25 @@
 				"value": 1,
 				"levels": "",
 				"text": ""
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 insight bonus on directed skill checks and team checks you lead (+1 more at Career Levels 4, 8, 12, 16, 20)"
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "teach",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": "1 + floor(@careerLevel / 4)",
+				"when": {
+					"groupRole": [
+						"tutor",
+						"member"
+					]
+				},
+				"text": "Directed checks you tutor and team checks you make for the team"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

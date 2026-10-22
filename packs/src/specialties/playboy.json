@@ -17,22 +17,6 @@
 				"text": "Personal Lieutenant"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per mission: free gaggle of civilians Resource pick (no action die, no Request check)"
-			},
-			{
 				"type": "lifestyle",
 				"key": "",
 				"choice": "",
@@ -40,7 +24,40 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "charm",
+				"kind": "action",
+				"key": "charm",
+				"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+				"label": "Improve disposition",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"shift": 1
+			},
+			{
+				"id": "pick",
+				"kind": "action",
+				"key": "freePick",
+				"text": "Take a gaggle of civilians Resource pick: no action die, Request check or pick spent",
+				"label": "Free civilians",
+				"time": "free",
+				"uses": {
+					"per": "mission",
+					"max": 1
+				},
+				"freePick": {
+					"pack": "gear",
+					"name": "Civilians, gaggle",
+					"caliber": 5
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

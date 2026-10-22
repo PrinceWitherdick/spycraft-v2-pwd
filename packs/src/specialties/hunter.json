@@ -31,16 +31,18 @@
 				"value": 1,
 				"levels": "",
 				"text": ""
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Constitution counts as +1 for subdual damage thresholds (+1 more at Career Levels 6, 12, 18)"
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "subdualThreshold",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "subdualThreshold",
+				"value": "1 + floor(@careerLevel / 6)"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

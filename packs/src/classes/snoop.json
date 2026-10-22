@@ -302,13 +302,14 @@
 						"id": "intuition",
 						"kind": "action",
 						"key": "intuition",
-						"text": "Ask the GC for a hint (1 minute); a refusal gives you action dice equal to the stage",
+						"text": "Ask the GC for a hint that earns the GC no dice (1 minute); a refusal gives you action dice equal to the stage",
 						"label": "Ask for a hint",
 						"time": "free",
 						"uses": {
 							"per": "mission",
 							"max": "@startingDice"
-						}
+						},
+						"hint": "@numeral"
 					}
 				]
 			},
@@ -522,7 +523,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

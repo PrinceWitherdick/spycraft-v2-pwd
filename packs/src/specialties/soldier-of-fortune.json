@@ -31,16 +31,20 @@
 				"value": 1,
 				"levels": "",
 				"text": ""
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+1 attack bonus with Autofire actions (+1 more at Career Levels 5, 10, 15, 20)"
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "autofire",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": "1 + floor(@careerLevel / 5)",
+				"when": {
+					"action": "autofire"
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

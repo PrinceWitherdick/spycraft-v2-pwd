@@ -14,8 +14,11 @@
 			{
 				"id": "burst",
 				"kind": "effect",
-				"key": "burstNoError",
-				"value": true
+				"key": "freeTricks",
+				"value": [
+					"burst",
+					"twoShotBurst"
+				]
 			},
 			{
 				"id": "teammates",

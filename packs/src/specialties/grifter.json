@@ -17,22 +17,6 @@
 				"text": "Hustler"
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: improve 1 non-villain NPC's disposition by 1 grade, no check"
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "Once per session: +4 to a random possession roll (maximum 20)"
-			},
-			{
 				"type": "lifestyle",
 				"key": "",
 				"choice": "",
@@ -40,7 +24,38 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "charm",
+				"kind": "action",
+				"key": "charm",
+				"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+				"label": "Improve disposition",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"shift": 1
+			},
+			{
+				"id": "pockets",
+				"kind": "action",
+				"key": "pockets",
+				"text": "The GC rolls the targeted NPC's random possessions with +4 (20 at most)",
+				"label": "Search pockets +4",
+				"time": "free",
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"pockets": {
+					"bonus": 4
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

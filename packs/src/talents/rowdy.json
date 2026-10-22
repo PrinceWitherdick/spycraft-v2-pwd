@@ -49,14 +49,47 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
+				"type": "classSkill",
+				"key": "any",
 				"choice": "",
 				"value": 0,
-				"levels": "",
-				"text": "Choose 1 more permanent class skill at Career Levels 4, 8, 12, 16, 20"
+				"levels": "4",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "8",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "12",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "16",
+				"text": ""
+			},
+			{
+				"type": "classSkill",
+				"key": "any",
+				"choice": "",
+				"value": 0,
+				"levels": "20",
+				"text": ""
 			}
-		]
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,
