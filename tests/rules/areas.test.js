@@ -250,7 +250,7 @@ describe("deviation", () => {
 		expect(deviates({ category: "vehicle", subCategory: "machineGun" })).toBe(false);
 		expect(deviates({ category: "hurled", blast: true })).toBe(true);
 		expect(deviates({ category: "hurled" })).toBe(false);
-		expect(deviates({ category: "exoticHurled", name: "Caltrops, 1 set" })).toBe(true);
+		expect(deviates({ category: "exoticHurled", blast: true }), "caltrops, which fill a square").toBe(true);
 		expect(deviates({ category: "assaultRifle", blast: true })).toBe(false);
 	});
 
@@ -354,6 +354,7 @@ describe("special ammunition", () => {
 
 	it("tells what kind of area an attack leaves", () => {
 		expect(areaKind({ ammo: "beehive", blast: true }).kind).toBe("cone");
+		expect(areaKind({ cone: true, blast: true }).kind, "a gadget's cone blast").toBe("cone");
 		expect(areaKind({ ammo: "cluster" }).kind).toBe("cluster");
 		expect(areaKind({ ammo: "illumination", blast: true }).kind).toBe("light");
 		expect(areaKind({ ammo: "gas" })).toMatchObject({ kind: "gas", contagion: "blisterAgent", blinding: true });

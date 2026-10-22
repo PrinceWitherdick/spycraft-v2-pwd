@@ -1,0 +1,131 @@
+/**
+ * Security and Tradecraft picks the system plays (p285–290): an agent's own security device, which catches NPCs; the
+ * security drone; poisons given by the dose, with antidotes for that poison alone; and the Complex Task that unmasks a
+ * cover identity. Pure functions with no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
+ */
+
+import { CONTAGIONS } from "./contagions.js";
+import { SECURITY_DEVICES } from "./security.js";
+
+/** The picks this file plays. */
+export const COVERT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "coverIdentity"]);
+
+/**
+ * A pick of this file by its name, as the packs print it (module/rules/gear-kinds.js).
+ * @param {string} name
+ * @returns {string|null} One of COVERT_KINDS.
+ */
+export function covertKind(name) {
+	const value = String(name ?? "").trim().toLowerCase();
+	if (value.startsWith("security device")) return "securityDevice";
+	if (value.startsWith("drone, security") || value === "security drone") return "drone";
+	if (/^(basic|improved|advanced) poison\b/.test(value)) return "poison";
+	if (value.startsWith("cover identity")) return "coverIdentity";
+	return null;
+}
+
+/* -------------------------------------------- */
+/*  Security Device                              */
+/* -------------------------------------------- */
+
+/**
+ * The highest XP reward multiplier a Security Device pick's device may have (p285): half the team's Threat Level,
+ * rounded up.
+ * @param {number} threatLevel
+ * @returns {number}
+ */
+export const agentDeviceLimit = (threatLevel) => Math.ceil(Math.max(1, Math.trunc(threatLevel) || 1) / 2);
+
+/**
+ * The devices a Security Device pick may be (p285): any on Table 7.9 within agentDeviceLimit. The pick's Power
+ * Rating is the device's.
+ * @param {number} threatLevel
+ * @returns {{group: string, key: string, xp: number}[]}
+ */
+export function agentDevices(threatLevel) {
+	const most = agentDeviceLimit(threatLevel);
+	return Object.entries(SECURITY_DEVICES).flatMap(([group, devices]) => Object.entries(devices)
+		.filter(([, device]) => device.xp <= most).map(([key, device]) => ({ group, key, xp: device.xp })));
+}
+
+/**
+ * Whether a device placed by a side trips for a character (p285, p439): the GC's devices catch the agents, and an
+ * agent's catch everyone else.
+ * @param {"gc"|"agents"} owner Whose device it is.
+ * @param {boolean} playerCharacter The character is one of the players'.
+ * @returns {boolean}
+ */
+export const deviceCatches = (owner, playerCharacter) => (owner === "agents" ? !playerCharacter : playerCharacter);
+
+/* -------------------------------------------- */
+/*  Security drone                               */
+/* -------------------------------------------- */
+
+/** A Drone pick gives the use of 1 Tier III security drone, a standard NPC (p285). */
+export const SECURITY_DRONE = Object.freeze({ npc: "Security Drone", tier: 3 });
+
+/* -------------------------------------------- */
+/*  Poison                                       */
+/* -------------------------------------------- */
+
+/** A Poison pick gives 3 doses and 3 antidote shots good for that poison alone (p290). */
+export const POISON_PICK = Object.freeze({ doses: 3, antidotes: 3 });
+
+/**
+ * The Table 4.70 row a Poison pick's name gives (p289–290): "Basic poison, knockout" is basic knockout poison.
+ * @param {string} name
+ * @returns {string|null} A contagion id, never a disease.
+ */
+export function poisonOf(name) {
+	const value = String(name ?? "").toLowerCase().replace(/[^a-z ]/g, " ");
+	const group = /advanced/.test(value) ? "advanced" : /improved/.test(value) ? "improved" : "basic";
+	// The row's words, less "poison" and "agent": "truth serum", "blister".
+	const words = (key) => key.replace(/([A-Z])/g, " $1").toLowerCase().split(" ").filter((word) => word && word !== "poison" && word !== "agent");
+	return Object.keys(CONTAGIONS).find((id) => {
+		const [rowGroup, key] = id.split(".");
+		return rowGroup === group && words(key).every((word) => value.includes(word));
+	}) ?? null;
+}
+
+/**
+ * What's left of a Poison pick (p290).
+ * @param {{doses?: number, antidotes?: number}|null} stored
+ * @returns {{doses: number, antidotes: number}}
+ */
+export function poisonStock(stored) {
+	const count = (value, initial) => (Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : initial);
+	return { doses: count(stored?.doses, POISON_PICK.doses), antidotes: count(stored?.antidotes, POISON_PICK.antidotes) };
+}
+
+/**
+ * Whether an antidote from a pick works on a running contagion (p290): only on the pick's own poison.
+ * @param {string} pickPoison The pick's contagion id.
+ * @param {string} running The running contagion's id.
+ * @returns {boolean}
+ */
+export const antidoteWorks = (pickPoison, running) => Boolean(pickPoison) && pickPoison === running;
+
+/* -------------------------------------------- */
+/*  Cover identity                               */
+/* -------------------------------------------- */
+
+/**
+ * The Complex Investigation/Research Task that shows a cover identity to be a fraud (p288): as many Challenges as its
+ * Power Rating, at DC 10 + 5 × its Power Rating. A dossier on its owner held by the one looking lowers the identity's
+ * Power Rating by the dossier's for everything to do with it (p288). The book's paragraph on blown identities gives
+ * the DC as 5 × the Power Rating; the identity's own description, with its "10 +", is followed here.
+ * @param {number} power The identity's Power Rating.
+ * @param {number} [dossier=0] The dossier's Power Rating.
+ * @returns {{power: number, challenges: number, dc: number}}
+ */
+export function unmaskTask(power, dossier = 0) {
+	const rating = Math.max(0, (Math.trunc(power) || 0) - Math.max(0, Math.trunc(dossier) || 0));
+	return { power: rating, challenges: Math.max(1, rating), dc: 10 + 5 * rating };
+}
+
+/**
+ * Whether a cover identity is blown by its Power Rating (p288): once it falls below 0.
+ * @param {number} power
+ * @returns {boolean}
+ */
+export const identityBlown = (power) => (Math.trunc(power) || 0) < 0;

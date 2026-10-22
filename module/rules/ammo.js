@@ -195,6 +195,9 @@ export function reload({ feed, capacity, loaded, from, current = null, speedload
  * - `attack`: an untyped attack bonus; `autofireGear`: a gear bonus with Autofire;
  * - `halveDodgeSize`: the target's dodge and Size bonuses to Defense are halved;
  * - `damageScale`: the damage is multiplied; `apFixed`: the attack's armor-piercing becomes this;
+ * - `singleFailure`: a target fails at most 1 Damage save, however badly (low-explosive, p323);
+ * - `lethalOnError`: the action dice an opponent spends to make an erring attack lethal (non-lethal, p323);
+ * - `sharpshooter`: Sharpshooter Basics for the attack, if the attacker hasn't the feat (shot, p323);
  * - `blank`, `shot`, `rockSalt`, `matchGrade`: rules with their own functions below.
  * High-explosive, HEAT and beehive rounds deal explosive damage (Table 4.62's footnote, p277). What
  * fills an area on the map (beehive, chemical, cluster, gas, illumination, smoke, white phosphorus,
@@ -209,7 +212,8 @@ export const AMMO_KINDS = Object.freeze({
 	blank: { loseAp: true, blank: true },
 	chemical: {},
 	cluster: {},
-	flashBang: { reminder: "flashBang" },
+	// A flash-bang round prints its own flash and bang damage (Table 4.62), which works as a flash-bang grenade's.
+	flashBang: {},
 	flechette: { halveDodgeSize: true },
 	frangible: { loseAp: true, drMultiplier: 2, rangeIncrements: -2 },
 	gas: {},
@@ -217,17 +221,33 @@ export const AMMO_KINDS = Object.freeze({
 	highExplosive: { types: ["explosive"] },
 	illumination: { rangeScale: 0.5, types: ["fire"], damageScale: 2, apFixed: 30 },
 	jhp: { loseAp: true, drMultiplier: 2, extraDice: "1d4" },
-	lowExplosive: { types: ["explosive"], reminder: "lowExplosive" },
+	lowExplosive: { types: ["explosive"], singleFailure: true },
 	matchGrade: { matchGrade: true },
-	nonLethal: { types: ["subdual"], takedownOver: 10, reminder: "nonLethal" },
+	nonLethal: { types: ["subdual"], takedownOver: 10, lethalOnError: 2 },
 	rockSalt: { rockSalt: true },
 	sabotBullet: { ap: { base: 10, step: 5 } },
 	sabotShell: { rangeScale: 1.5 },
-	shot: { attack: 1, shot: true, reminder: "shot" },
+	shot: { attack: 1, shot: true, sharpshooter: true },
 	smoke: {},
 	tracer: { autofireGear: 2, reminder: "tracer" },
 	whitePhosphorus: { reminder: "whitePhosphorus" }
 });
+
+/**
+ * Shot's temporary feat (p323): Sharpshooter Basics for that attack only (the book's "Sharpshooting Basics"), as its
+ * rules read with a ranged weapon (p182): cover a step less, and the target's Size bonus to Defense halved.
+ */
+export const SHOT_FEAT = Object.freeze({ name: "Sharpshooter Basics", effects: Object.freeze({ coverStep: 1, halveSizeDefense: true }) });
+
+/**
+ * A round's effects for an attacker: shot lends Sharpshooter Basics to one who hasn't the feat (p323).
+ * @param {object} effects An AMMO_KINDS entry.
+ * @param {boolean} holdsFeat The attacker has Sharpshooter Basics already.
+ * @returns {object}
+ */
+export function roundEffects(effects, holdsFeat) {
+	return effects?.sharpshooter && !holdsFeat ? { ...effects, ...SHOT_FEAT.effects } : effects;
+}
 
 /** Hot-loaded and subsonic ammunition (p316, p321). */
 export const AMMO_LOADS = Object.freeze(["", "hot", "subsonic"]);

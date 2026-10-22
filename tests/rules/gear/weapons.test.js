@@ -131,13 +131,26 @@ describe("weapons as data (p305–317)", () => {
 	it("reminders show on the weapon's own attack cards (p306, p307, p317)", () => {
 		const notes = (files, id) => ruleNotes(rulesOf(files), "attack", withWeapon(id)).map((note) => note.text);
 		const launchers = ["rsa-rpg-7-cal4", "blacker-piat-cal3"];
-		expect(notes(launchers, "rsa-rpg-7-cal4")).toEqual([expect.stringMatching(/1 full action.*−3/), expect.stringMatching(/^Backblast/)]);
+		// The full action and −3 an increment are applied (module/rules/weapon-handling.js); backblast stays a reminder.
+		expect(notes(launchers, "rsa-rpg-7-cal4")).toEqual([expect.stringMatching(/^Backblast/)]);
 		// The PIAT has no backblast.
-		expect(notes(launchers, "blacker-piat-cal3")).toEqual([expect.stringMatching(/1 full action/)]);
+		expect(notes(launchers, "blacker-piat-cal3")).toEqual([]);
 		expect(notes(launchers, "some-pistol")).toEqual([]);
-		expect(notes(["grenade-fragmentation-x3-cal3"], "grenade-fragmentation-x3-cal3")).toEqual([expect.stringMatching(/^Ready it first/)]);
-		expect(notes(["dart-cal1"], "dart-cal1")).toEqual([expect.stringMatching(/^2 Standard Attacks.*Strength/)]);
-		expect(notes(["shuriken-cal1"], "shuriken-cal1")).toEqual([expect.stringMatching(/^3 Standard Attacks/)]);
+		expect(notes(["grenade-fragmentation-x3-cal3"], "grenade-fragmentation-x3-cal3")).toEqual([]);
+		expect(notes(["royal-ordnance-l-16a2-81mm-cal5"], "royal-ordnance-l-16a2-81mm-cal5")).toEqual([
+			"Mortar: fires only under open sky or in a very large indoor space.", expect.stringMatching(/^Assembling/)
+		]);
+	});
+
+	it("darts, shuriken, nets, bolas and caltrops carry their handling as effects (p306–307)", () => {
+		const of = (id) => effects(rulesOf([id]), withWeapon(id), new Set());
+		expect(of("dart-cal1")).toMatchObject({ flurry: 2, noStrengthDamage: true, sneakFlat: true });
+		expect(of("shuriken-cal1")).toMatchObject({ flurry: 3, noStrengthDamage: true, sneakFlat: true });
+		expect(of("net-x2-cal1").hitStatus).toEqual(["held"]);
+		expect(of("bola-x3-cal1").hitTrip).toBe(true);
+		expect(of("caltrops-1-set-x3-cal1").squareOnly).toBe(true);
+		// Bound to the weapon: another weapon's attack doesn't get them.
+		expect(effects(rulesOf(["dart-cal1"]), withWeapon("some-pistol"), new Set()).flurry).toBeUndefined();
 	});
 
 	it("give rules to the weapons whose text has them, and none to plain ones", () => {

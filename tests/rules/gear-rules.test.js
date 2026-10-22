@@ -105,6 +105,12 @@ describe("weapon qualities as rules (p303–304)", () => {
 		expect(rulesOf("SUR")[0]).toMatchObject({ roll: "attack", type: "gear", value: 3, when: { item: "w", action: "disarmResist" } });
 	});
 
+	it("makes anti-aircraft an effect of attacks with that weapon only (p303)", () => {
+		const rules = sourceRules(heldGear([{ id: "w", type: "weapon", name: "Launcher", qualityList: q("AIR, GUI (IR)") }]));
+		expect(ruleEffects(rules, "attack", { weapon: { id: "w" } }).effects.antiAircraft).toBe(true);
+		expect(ruleEffects(rules, "attack", { weapon: { id: "other" } }).effects.antiAircraft).toBeUndefined();
+	});
+
 	it("holds guard, tripping, hook and sure grip back until the weapon is drawn (p303–304)", () => {
 		const stowed = (qualities) => qualityRules({ id: "w", name: "Gun", category: "edged", qualityList: q(qualities), ready: "stowed" }, { trained: true });
 		expect(stowed("GAR (+2), TRP (+2), HOK (+1), SUR")).toEqual([]);

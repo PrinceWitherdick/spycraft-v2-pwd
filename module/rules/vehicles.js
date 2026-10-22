@@ -172,20 +172,21 @@ export const crashSaveDc = (damage) => Math.floor(Math.max(0, damage) / 2);
  * The damage a crash deals someone aboard (p367, p294, p191): nothing with a successful save, otherwise half the
  * vehicle's, rounded down. Bail Out! takes 1 off for each of the crash's dice, to no less than 1 a die (and never
  * more than without it); its 1 a die on a success is no worse than nothing, so a success still takes nothing.
- * Advanced passenger protection's DR/— comes off last.
+ * A passenger trap adds 1 a die to what a failed save costs (p296). Advanced passenger protection's DR/— comes off last.
  * @param {object} input
  * @param {number} input.damage  The vehicle's.
  * @param {boolean} input.saved
  * @param {number} [input.dice=0] The crash's dice.
  * @param {boolean} [input.bailOut=false] The occupant has Bail Out!
  * @param {number} [input.protection=0] The vehicle's advanced passenger protection.
+ * @param {boolean} [input.trap=false] The vehicle is a passenger trap.
  * @returns {number}
  */
-export function crashOccupantDamage({ damage, saved, dice = 0, bailOut = false, protection = 0 }) {
+export function crashOccupantDamage({ damage, saved, dice = 0, bailOut = false, protection = 0, trap = false }) {
 	if (saved) return 0;
 	const half = Math.floor(Math.max(0, damage) / 2);
 	const cut = bailOut && dice > 0 ? Math.min(half, Math.max(dice, half - dice)) : half;
-	return Math.max(0, cut - Math.max(0, protection || 0));
+	return Math.max(0, cut + (trap && cut > 0 ? Math.max(0, dice) : 0) - Math.max(0, protection || 0));
 }
 
 /**
@@ -267,13 +268,31 @@ export function listedSignatures(qualities = []) {
  * @param {{code: string, param?: string}[]} [input.qualities]
  * @param {boolean} [input.fast=false] Faster than its cruising MPH.
  * @param {string|null} [input.room=null] A Maneuvering Room grade.
+ * @param {number} [input.jamming=0] Size categories active jamming gear adds to its radar signature (p296).
  * @returns {number|null}
  */
-export function signatureDefense({ kind, size, movement, qualities = [], fast = false, room = null }) {
+export function signatureDefense({ kind, size, movement, qualities = [], fast = false, room = null, jamming = 0 }) {
 	if (!(SIGNATURE_KINDS[movement] ?? SIGNATURE_KINDS.ground).includes(kind)) return null;
-	const letter = listedSignatures(qualities)[kind] ?? size;
+	const letter = grownSignature(listedSignatures(qualities)[kind] ?? size, kind === "radar" ? jamming : 0);
 	const base = SIGNATURE_DEFENSE[letter] ?? SIGNATURE_DEFENSE.M;
 	return base + (fast ? SIGNATURE_FAST : 0) + (SIGNATURE_ROOM[room] ?? 0);
+}
+
+/** Table 4.75's rows in order, for a signature that grows by Size categories: it has no Nuisance or Diminutive row. */
+const SIGNATURE_ROWS = Object.freeze(["F", "T", "S", "M", "L", "H", "C", "G", "E", "V"]);
+
+/**
+ * A signature Size grown by some Size categories along Table 4.75's rows (active jamming gear, p296).
+ * @param {string} letter
+ * @param {number} steps
+ * @returns {string}
+ */
+export function grownSignature(letter, steps) {
+	if (!steps) return letter;
+	const row = { N: "F", D: "T" }[letter] ?? letter;
+	const index = SIGNATURE_ROWS.indexOf(row);
+	if (index < 0) return letter;
+	return SIGNATURE_ROWS[Math.min(SIGNATURE_ROWS.length - 1, index + steps)];
 }
 
 /** The signature kind each self-guidance tracks (Table 4.78, p302). */
@@ -370,6 +389,9 @@ export const HAZARD_WEATHER = Object.freeze({
 /** The weather groups, in the order the GC sets them. */
 export const WEATHER_GROUPS = Object.freeze(Object.keys(HAZARD_WEATHER));
 
+/** Stabilized: each weather penalty eases by this much (p296). */
+export const STABILIZED_EASE = 2;
+
 /** Sizes above Large, in the vehicle chapter's order (Colossal before Gargantuan), for ∆∆. */
 const ABOVE_LARGE = Object.freeze({ H: 1, C: 2, G: 3, E: 4, V: 5 });
 
@@ -383,14 +405,16 @@ export const HAZARD_SLOW = 0.75;
  * @property {boolean} impassable It may not go here.
  * @property {boolean} damage    A Damage result each round faster than half its cruising MPH (††).
  * @property {boolean} slow      Its cruising and top MPH fall 25% (∆).
+ * @property {boolean} terrainPenalty The terrain or ground, not the weather, costs its Maneuver checks (race tires, p298).
  * @property {{key: string, value: number}[]} parts What each hazard gives, for the sheet.
  */
 
 /**
  * What the terrain and weather do to a vehicle (Table 4.76, p294–295). All of it adds up. A ground vehicle reads
  * its column by the off-road and tracked qualities; environmental tolerance makes it immune to the hazard its
- * quality names; rain, snow and wind ease for vehicles bigger than Large. Ground and air vehicles widen their
- * error range by a third of the total penalty, rounded down.
+ * quality names; rain, snow and wind ease for vehicles bigger than Large, and each weather penalty eases by 2 for a
+ * stabilized vehicle (p296). Ground and air vehicles widen their error range by a third of the total penalty,
+ * rounded down.
  * @param {object} input
  * @param {string} input.movement movementOf's.
  * @param {{code: string, param?: string}[]} [input.qualities]
@@ -407,15 +431,18 @@ export function vehicleHazards({ movement, qualities = [], size = "M", terrain =
 	const isImmune = (key) => immune.includes(key.split(".").pop().toLowerCase());
 	const pick = (row) => (movement === "ground" ? (Array.isArray(row.ground) ? row.ground[column] : row.ground) : row[movement]);
 	const parts = [];
-	const reading = { modifier: 0, error: 0, impassable: false, damage: false, slow: false, parts };
-	const add = (key, row, shrinks = false) => {
+	const reading = { modifier: 0, error: 0, impassable: false, damage: false, slow: false, terrainPenalty: false, parts };
+	const stabilized = hasQuality(qualities, "STB");
+	const add = (key, row, shrinks = false, weather = false) => {
 		if (!row || isImmune(key)) return;
 		const cell = hazardCell(pick(row));
 		let value = cell.value;
 		if (shrinks && value < 0) value = Math.min(0, value + (ABOVE_LARGE[size] ?? 0));
+		if (weather && stabilized && value < 0) value = Math.min(0, value + STABILIZED_EASE);
 		reading.impassable ||= cell.impassable;
 		reading.damage ||= cell.damage;
 		reading.slow ||= cell.slow;
+		reading.terrainPenalty ||= !weather && value < 0;
 		reading.modifier += value;
 		if (value || cell.impassable || cell.damage || cell.slow) parts.push({ key, value });
 	};
@@ -424,7 +451,7 @@ export function vehicleHazards({ movement, qualities = [], size = "M", terrain =
 	for (const group of WEATHER_GROUPS) {
 		const level = weather?.[group];
 		const entry = HAZARD_WEATHER[group];
-		if (level && entry.levels[level]) add(`${group}.${level}`, entry.levels[level], entry.shrinks);
+		if (level && entry.levels[level]) add(`${group}.${level}`, entry.levels[level], entry.shrinks, true);
 	}
 	if (movement !== "water" && reading.modifier < 0) reading.error = Math.floor(-reading.modifier / 3);
 	return reading;
@@ -474,21 +501,29 @@ export const VEHICLE_MANEUVER_CHECKS = Object.freeze(["maneuverPersonalVehicle",
 export const DRONE_MANEUVER_ERROR = 1;
 
 /**
- * The rules a vehicle gives its driver's Maneuver checks (p292, p294–295), as a rule source's rules: the hazards'
- * modifier and error range, the error range Lift damage adds, and a drone's.
+ * The rules a vehicle gives its driver's Maneuver checks (p291–298), as a rule source's rules: the hazards' modifier
+ * and error range; the error range Lift damage, a drone and a running acceleration boost add; an untrained driver's
+ * Table 4.71 penalty (or, for a trained-only vehicle, a note that they can't make the check); and the action dice an
+ * error costs to activate.
  * @param {object} input
  * @param {string} input.name The vehicle's name, for the card.
  * @param {HazardReading|null} [input.hazards]
  * @param {number} [input.liftError=0]
  * @param {boolean} [input.drone=false]
+ * @param {number} [input.boostError=0] A running acceleration boost's (p298).
+ * @param {{penalty: number, allowed: boolean}|null} [input.untrained] untrainedManeuver's, when the driver is untrained.
+ * @param {number} [input.errorCost=0] maneuverErrorCost's.
  * @returns {object[]}
  */
-export function maneuverRules({ name, hazards = null, liftError = 0, drone = false }) {
+export function maneuverRules({ name, hazards = null, liftError = 0, drone = false, boostError = 0, untrained = null, errorCost = 0 }) {
 	const rules = [];
 	const when = { check: [...VEHICLE_MANEUVER_CHECKS] };
 	if (hazards?.modifier) rules.push({ id: "vehicle-hazards", kind: "modifier", roll: "skill", value: hazards.modifier, when, text: `${name}: terrain and weather` });
-	const error = (hazards?.error ?? 0) + Math.max(0, liftError) + (drone ? DRONE_MANEUVER_ERROR : 0);
+	const error = (hazards?.error ?? 0) + Math.max(0, liftError) + (drone ? DRONE_MANEUVER_ERROR : 0) + Math.max(0, boostError);
 	if (error) rules.push({ id: "vehicle-error", kind: "modifier", roll: "skill", field: "error", value: error, when, text: `${name}: error range` });
+	if (untrained && !untrained.allowed) rules.push({ id: "vehicle-trainedOnly", kind: "note", when, text: `${name} is trained only: an untrained driver can't make this check` });
+	else if (untrained?.penalty) rules.push({ id: "vehicle-untrained", kind: "modifier", roll: "skill", value: untrained.penalty, when, text: `${name}: untrained` });
+	if (errorCost) rules.push({ id: "vehicle-errorCost", kind: "effect", key: "errorCost", value: errorCost, when });
 	return rules;
 }
 

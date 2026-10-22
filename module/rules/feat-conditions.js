@@ -98,6 +98,11 @@ export const CONDITION_READERS = Object.freeze({
 	indirect: (expected, context) => flag(expected, context.indirect),
 	// The ranks the character holds in the check's skill (Well-Rounded's 0, p203).
 	ranks: (expected, context) => (context.ranks === undefined ? undefined : Number(context.ranks) === Number(expected)),
+	// The roller's part in a group check (module/rules/group-checks.js GROUP_ROLES), "" outside one: a directed
+	// check's tutor, or the member who makes a team check for the rest (Instructor, p25).
+	groupRole: (expected, context) => oneOf(expected, context.groupRole),
+	// A retry of a failed check whose Retry entry costs something: wider error range or paying again (Persistent, p22).
+	retry: (expected, context) => flag(expected, context.retry),
 	// The character carries a weapon (module/rules/feat-rules.js armedWith): of a kind, type, proficiency or category
 	// ("ranged", "firearm", "AX", "handgun", "serviceRevolver"), or matching a `weapon` condition ({sub: "SW", hands: 2}).
 	armed: (expected, context) => {

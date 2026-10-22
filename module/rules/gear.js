@@ -9,7 +9,9 @@
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
 import { WORTHLESS } from "./events.js";
 import { toolLimit } from "./organizations.js";
+import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
+import { missingQualities } from "./weapon-handling.js";
 
 /**
  * Where an agent's item came from, which decides what it counts against and
@@ -20,13 +22,18 @@ import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js"
  * - `reputation`: bought with Reputation or Net Worth;
  * - `bundle`: the GC's mission bundle;
  * - `possession`: personal gear from Possessions;
- * - `lifestyle`: the personal vehicle Lifestyle grants.
+ * - `lifestyle`: the personal vehicle Lifestyle grants;
+ * - `origin`: what a Talent or Specialty hands out for the mission with no pick
+ *   spent and no Request check, at the Caliber it names (p20, p23–28).
  * An item with no source (found in the field, say) counts against nothing.
  */
-export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "possession", "lifestyle"]);
+export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "possession", "lifestyle"]);
 
 /** Sources whose gear goes back at the end of the mission (p224). */
-export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle"]);
+export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin"]);
+
+/** Mission gear held to the mission's Caliber and the Faction's Tools (p221): all but what an origin names. */
+const LIMITED_SOURCES = Object.freeze(MISSION_SOURCES.filter((source) => source !== "origin"));
 
 /** Sources whose gear the agent keeps: Possessions and the Lifestyle vehicle (p219, p224). */
 export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source)));
@@ -873,11 +880,11 @@ export function deriveLoadout({
 	const teamCaliber = teamPickCaliber(missionCaliber);
 	const caliberLimit = (item) => (item.source === "team" ? teamCaliber
 		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", missionCaliber));
-	const tooHigh = inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.caliber > caliberLimit(item))
+	const tooHigh = inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.caliber > caliberLimit(item))
 		.map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: missionCaliber });
 	// Nor above what the Faction's Tools make available in its category (p221).
-	const outsideTools = toolLimits ? inventory.filter((item) => MISSION_SOURCES.includes(item.source) && item.category
+	const outsideTools = toolLimits ? inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.category
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
 	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
 	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));
@@ -971,6 +978,13 @@ export function deriveLoadout({
 	}
 	const overUpgrades = Object.entries(upgrades).filter(([, entry]) => entry.over).map(([key]) => key);
 	if (overUpgrades.length) warning("spycraft.warnings.upgradesOver", { categories: overUpgrades.join(", ") });
+	// An upgrade made for a weapon with a quality goes only on one that has it, such as a suppressor on a threaded
+	// barrel (p304, Table 4.60). The weapon's own upgrades count: a threaded barrel gives it the quality.
+	for (const item of inventory) {
+		const host = item.type === "upgrade" && item.installedIn ? byId.get(item.installedIn) : null;
+		const missing = host?.type === "weapon" ? missingQualities(item.availableFor, host.qualityList ?? []) : [];
+		if (missing.length) warning("spycraft.warnings.upgradeQuality", { upgrade: item.name ?? "", weapon: host.name ?? "", qualities: missing.join(", ") });
+	}
 
 	// Weight and load (p219–220). Vehicles and kits that stay put aren't carried.
 	const carriedItems = inventory.filter((item) => item.carried && item.type !== "vehicle" && item.portable !== false);
@@ -1022,6 +1036,12 @@ export function deriveLoadout({
 	const unsized = Object.values(housings).filter((entry) => entry.max === null).length;
 	if (unsized) warning("spycraft.warnings.housingsUnsized", { count: unsized });
 
+	// Vehicles (p283, p295–299): weapons past their mounts, upgrades that can't go in, hidden turrets out of a vehicle.
+	const vehicleProblems = vehicleGearProblems(inventory);
+	for (const entry of vehicleProblems.mounts) warning(`spycraft.warnings.vehicleMounts.${entry.reason}`, entry);
+	for (const entry of vehicleProblems.misfits) warning(`spycraft.warnings.vehicleUpgrade.${entry.reason}`, entry);
+	for (const name of vehicleProblems.turrets) warning("spycraft.warnings.turretHousing", { name });
+
 	return {
 		missionCaliber,
 		teamCaliber,
@@ -1039,6 +1059,8 @@ export function deriveLoadout({
 		kits,
 		kitItems,
 		housings,
+		// Where each vehicle's weapons went (module/rules/vehicle-upgrades.js mountWeapons).
+		vehicleMounts: vehicleProblems.placed,
 		warnings
 	};
 }

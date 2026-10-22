@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
 	INFILTRATION_WIN,
+	accessPointFor,
+	accessPointLeft,
+	barredBy,
+	conflictBar,
+	controlSettled,
+	controlsOf,
+	hackControl,
+	purgedEffects,
+	turnedBy,
 	addEffect,
 	carriedSilhouettes,
 	emptyKnown,
@@ -208,9 +217,11 @@ describe("effects that outlast a conflict", () => {
 			{ kind: "backDoor", by: [], system: "x", lead: 2 },
 			{ kind: "silhouette", by: [], against: [], count: 1 },
 			{ kind: "conspiracy", targets: 1 },
-			{ kind: "freeTime", hours: 2 }
+			{ kind: "freeTime", hours: 2 },
+			{ kind: "barred", conflict: "hacking", against: [], system: "x" },
+			{ kind: "control", by: [], system: "x" }
 		];
-		expect(missionOver(effects).map((effect) => effect.kind)).toEqual(["backDoor"]);
+		expect(missionOver(effects).map((effect) => effect.kind)).toEqual(["backDoor", "control"]);
 	});
 
 	it("Free Time's late excuse is a Bluff against 20 + 4 × Goals (p379)", () => {
@@ -239,5 +250,89 @@ describe("known stat blocks open the NPC's sheet (p379–381)", () => {
 		expect(statBlockAccess({ default: 0, u1: 3 }, [], ["u1"], 1)).toBeNull();
 		expect(statBlockAccess({ default: 2 }, [], ["u1"], 1)).toBeNull();
 		expect(statBlockAccess({ default: 0, u1: 1 }, [{ user: "u1", prior: null }], ["u1"], 1)).toBeNull();
+	});
+});
+
+describe("a Prey's win bars trying again this mission", () => {
+	const parties = { predator: ["Actor.hacker", "Actor.partner"], prey: ["Actor.sysop"], system: "Item.server", organization: "Actor.org" };
+
+	it("sets the bar a brainwashing, hack or infiltration sets, and none for a Predator's win (p372, p376, p381)", () => {
+		expect(conflictBar("brainwashing", "prey", parties)).toEqual({ kind: "barred", conflict: "brainwashing", by: ["Actor.sysop"], against: parties.predator });
+		expect(conflictBar("hacking", "prey", parties)).toMatchObject({ conflict: "hacking", system: "Item.server", against: parties.predator });
+		expect(conflictBar("infiltration", "prey", parties)).toMatchObject({ conflict: "infiltration", organization: "Actor.org" });
+		expect(conflictBar("hacking", "predator", parties)).toBeNull();
+		expect(conflictBar("seduction", "prey", parties)).toBeNull();
+		expect(conflictBar("infiltration", "prey", { ...parties, organization: "" })).toBeNull();
+	});
+
+	it("bars the same Predator, or anyone of their group, from the same target", () => {
+		const effects = ["brainwashing", "hacking", "infiltration"].map((type) => conflictBar(type, "prey", parties));
+		// A brainwasher's partner can't try the Prey either (p372).
+		expect(barredBy(effects, "brainwashing", { predator: ["Actor.partner"], prey: ["Actor.sysop"] })).toBe(effects[0]);
+		expect(barredBy(effects, "brainwashing", { predator: ["Actor.partner"], prey: ["Actor.other"] })).toBeNull();
+		expect(barredBy(effects, "hacking", { predator: ["Actor.hacker"], prey: [], system: "Item.server" })).toBe(effects[1]);
+		expect(barredBy(effects, "hacking", { predator: ["Actor.hacker"], prey: [], system: "Item.laptop" })).toBeNull();
+		expect(barredBy(effects, "infiltration", { predator: ["Actor.hacker"], prey: [], organization: "Actor.org" })).toBe(effects[2]);
+		expect(barredBy(effects, "infiltration", { predator: ["Actor.stranger"], prey: [], organization: "Actor.org" })).toBeNull();
+	});
+});
+
+describe("control of a hacked system (p376)", () => {
+	const parties = { predator: ["Actor.hacker"], prey: ["Actor.sysop"], system: "Item.server", computer: "Item.server" };
+
+	it("goes to a Predator who wins", () => {
+		expect(hackControl("predator", parties)).toEqual({ kind: "control", by: ["Actor.hacker"], system: "Item.server", computer: "Item.server" });
+		expect(hackControl("prey", parties)).toBeNull();
+		expect(hackControl("predator", { ...parties, system: "" })).toBeNull();
+	});
+
+	it("passes from whoever held it to a new Predator, and back to an owner who hacks it back", () => {
+		const held = [{ kind: "control", by: ["Actor.rival"], system: "Item.server" }, { kind: "control", by: ["Actor.rival"], system: "Item.laptop" }];
+		expect(controlSettled(held, "predator", parties).map((entry) => entry.system)).toEqual(["Item.laptop"]);
+		// The owner hacks back the system the hacker holds, as the Predator now, and wins.
+		const mine = [{ kind: "control", by: ["Actor.hacker"], system: "Item.server" }];
+		expect(controlSettled(mine, "predator", { predator: ["Actor.sysop"], prey: ["Actor.hacker"], system: "Item.server" })).toEqual([]);
+		// A defender who holds off an invader with control from before takes it from them.
+		expect(controlSettled(mine, "prey", parties)).toEqual([]);
+		expect(controlSettled(mine, null, parties)).toEqual(mine);
+	});
+
+	it("lists the systems a user's characters hold", () => {
+		const effects = [{ kind: "control", by: ["Actor.hacker"], system: "a" }, { kind: "control", by: ["Actor.rival"], system: "b" }, { kind: "backDoor", by: ["Actor.hacker"] }];
+		expect(controlsOf(effects, ["Actor.hacker"]).map((entry) => entry.system)).toEqual(["a"]);
+		expect(controlsOf(effects, null)).toHaveLength(2);
+	});
+
+	it("loses its back doors to a purge (p376)", () => {
+		const effects = [{ kind: "backDoor", system: "Item.server" }, { kind: "backDoor", system: "Item.other" }, { kind: "control", system: "Item.server" }];
+		expect(purgedEffects(effects, ["Item.server"]).map((entry) => entry.system)).toEqual(["Item.other", "Item.server"]);
+	});
+});
+
+describe("an Access Point (p379)", () => {
+	const effects = [
+		{ kind: "accessPoint", by: ["Actor.mole"], organization: "Actor.org", hours: 2 },
+		{ kind: "accessPoint", by: ["Actor.mole"], organization: "Actor.spent", hours: 0 }
+	];
+
+	it("lets its holder hack that organization's system from inside while hours are left", () => {
+		expect(accessPointFor(effects, ["Actor.mole"], "Actor.org")).toBe(effects[0]);
+		expect(accessPointFor(effects, ["Actor.mole"], "Actor.spent")).toBeNull();
+		expect(accessPointFor(effects, ["Actor.other"], "Actor.org")).toBeNull();
+		expect(accessPointFor(effects, ["Actor.mole"], "")).toBeNull();
+	});
+
+	it("keeps the hours a hack didn't use", () => {
+		expect(accessPointLeft(2, 30 * 60)).toBe(1.5);
+		expect(accessPointLeft(1, 2 * 3600)).toBe(0);
+		expect(accessPointLeft(4, 0)).toBe(4);
+	});
+});
+
+describe("a Conspiracy (p379)", () => {
+	it("names the characters it turned for the mission", () => {
+		const effects = [{ kind: "conspiracy", turned: ["Actor.goon"] }, { kind: "conspiracy", targets: 1 }];
+		expect(turnedBy(effects, "Actor.goon")).toBe(effects[0]);
+		expect(turnedBy(effects, "Actor.boss")).toBeNull();
 	});
 });

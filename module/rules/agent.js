@@ -46,6 +46,7 @@ import {
 	doubledDiceOf,
 	heldAbilities,
 	heldFeats,
+	heldOrigins,
 	ruleEffects,
 	sourceGrants,
 	sourceRules,
@@ -104,6 +105,7 @@ export const BASE_INTERESTS = 2;
  *   at Levels 4/8/12/16/20 the attribute raised.
  * @property {Record<string, ClassInput>} classes    By id; every class the agent owns.
  * @property {object[]} grants                       The Talent's and Specialty's grants.
+ * @property {{id: string, name: string, rules: object[]}[]} [origins] The Talent and Specialty, for their rules.
  * @property {Record<string, {bought?: number[], ranks?: number, misc: number, focuses?: string[], fortes?: {focus: string, detail: string}[]}>} skills
  *   Only skills with ranks, a misc modifier or focuses need be listed. `bought` holds the ranks
  *   bought at each Career Level, Level 1 first (p66); `ranks` alone is read as all bought at Level 1.
@@ -342,8 +344,10 @@ function deriveOnce(input, lapsed) {
 	// Each level's skill points buy ranks at the prices of the class that gave them (p66): its
 	// class skills, the origin's, and every skill under Jack-of-all-trades (p409).
 	const originPoints = [0, ...levelGrants.map((totals) => totals.skillPoints)];
-	const originClassSkills = [...grants.classSkills];
-	const levelClassSkills = (cls) => (campaign.allClassSkills ? Object.keys(SKILLS) : [...new Set([...(cls?.classSkills ?? []), ...originClassSkills])]);
+	// The origin's class skills as of each level: one picked at a later Career Level prices only that level's points and
+	// after (Reliable, p22).
+	const levelClassSkills = (cls, index = advancement.length - 1) => (campaign.allClassSkills ? Object.keys(SKILLS)
+		: [...new Set([...(cls?.classSkills ?? []), ...(levelGrants[index] ?? grants).classSkills])]);
 	const running = new Map();
 	const flagged = new Set();
 	let unrolled = 0;
@@ -360,7 +364,7 @@ function deriveOnce(input, lapsed) {
 			attribute: entry.attribute,
 			// Origin skill points arrive with the level they're counted at (e.g. 1 more each level, p20).
 			originSkillPoints: originPoints[level] - originPoints[level - 1],
-			classSkills: levelClassSkills(cls),
+			classSkills: levelClassSkills(cls, index),
 			// Skills whose maximum rank the origin raises by this level (Contract Professional, p24).
 			maxBonus: levelGrants[index].maxRank
 		};
@@ -705,7 +709,7 @@ function deriveOnce(input, lapsed) {
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
-		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0))),
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0))),
 		conditionEffects: conditions,
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),
@@ -784,6 +788,8 @@ function deriveOnce(input, lapsed) {
 function ruleSources(input, idle) {
 	return [
 		...heldFeats((input.feats ?? []).filter((feat) => !idle.has(feat.id))),
+		// The Talent's and Specialty's rules (p19–28); their grants come in with `input.grants`.
+		...heldOrigins(input.origins ?? []),
 		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
 		...heldGear(input.gearItems ?? [], { proficiencies: input.proficiencies ?? [] })
 	];

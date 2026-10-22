@@ -40,7 +40,9 @@ const CATEGORY_KINDS = Object.freeze({
 	grenadeLauncher: "grenadeLauncher",
 	missileLauncher: "rocketLauncher",
 	rocketLauncher: "rocketLauncher",
-	unarmed: "unarmed"
+	unarmed: "unarmed",
+	// A gadget's Attack Mechanism (p281) fires like a gun.
+	gadget: "pistol"
 });
 
 /** Melee and hurled sub-categories (p227) by kind. */

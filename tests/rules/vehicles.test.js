@@ -177,6 +177,13 @@ describe("hazards (Table 4.76, p294–295)", () => {
 		expect(vehicleHazards({ movement: "air", weather: { storm: "thunderstorm" }, size: "V" }).modifier).toBe(-6);
 	});
 
+	it("say whether the terrain or ground, not the weather, costs Maneuver checks (race tires, p298)", () => {
+		expect(vehicleHazards({ movement: "ground", terrain: "jungle" }).terrainPenalty).toBe(true);
+		expect(vehicleHazards({ movement: "ground", ground: "rough" }).terrainPenalty).toBe(true);
+		expect(vehicleHazards({ movement: "ground", weather: { fog: "moderate" } }).terrainPenalty).toBe(false);
+		expect(vehicleHazards({ movement: "ground", terrain: "desert", qualities: q("ENV (desert)") }).terrainPenalty).toBe(false);
+	});
+
 	it("leave out the hazard environmental tolerance names", () => {
 		expect(vehicleHazards({ movement: "ground", terrain: "desert", qualities: q("ENV (desert), ORD") }).modifier).toBe(0);
 		expect(vehicleHazards({ movement: "ground", weather: { storm: "dustStorm" }, qualities: q("ENV (dust storm)") }).modifier).toBe(0);

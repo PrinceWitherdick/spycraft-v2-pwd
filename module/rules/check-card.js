@@ -58,9 +58,10 @@ import { stackModifiers } from "./modifiers.js";
  *   this attack in a dramatic scene (p426), in order.
  * @property {{organization: string, cost: number, founding: boolean, applied?: boolean}} [economy] An Economy check
  *   building an organization, and whether the GC has applied its outcome (p152).
- * @property {{kind: string, by: "gm"|"owner", applied?: boolean, noDc?: boolean}} [apply] What a settled check does to
+ * @property {{kind: string, by: "gm"|"owner", applied?: boolean, noDc?: boolean, tiers?: string[]}} [apply] What a settled check does to
  *   the body or a patient (M26: Medicine, R&R, Bind, Escape, the boosts, Concentration), for the GC or the roller's
- *   owner to carry out once. `noDc` lets a check with no DC (Bind) settle on its roll alone.
+ *   owner to carry out once. `noDc` lets a check with no DC (Bind) settle on its roll alone. `tiers` limits it to the
+ *   result tiers that do something.
  */
 
 /**
@@ -236,7 +237,8 @@ export function coverHitOf(state, outcome = cardOutcome(state)) {
  * @param {ReturnType<typeof cardOutcome>} outcome
  * @returns {boolean}
  */
-const damageDue = (state, outcome) => Boolean(state?.attack) && !state.attack.lockOn && (outcome.success === true || coverHitOf(state, outcome));
+const damageDue = (state, outcome) => Boolean(state?.attack) && !state.attack.lockOn && !state.attack.noDamage
+	&& (outcome.success === true || coverHitOf(state, outcome));
 
 /** A 1-minute Medicine/First Aid check against this stops bleeding (p342). */
 export const FIRST_AID_BLEEDING_DC = 20;
@@ -263,6 +265,8 @@ export function applyDue(state, outcome) {
 	if (!state?.apply || state.apply.applied) return false;
 	// Some results only matter when the check fails, such as a Jump's skid (p110).
 	if (state.apply.onFailure && outcome.success !== false && !outcome.criticalFailure) return false;
+	// Some matter only at some tiers, such as a build Challenge's threat or error (module/actions/building.js).
+	if (state.apply.tiers && !state.apply.tiers.includes(resultTier(outcome, { noDc: Boolean(state.apply.noDc) }))) return false;
 	return outcome.success !== null || Boolean(state.apply.noDc);
 }
 

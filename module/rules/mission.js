@@ -609,7 +609,7 @@ export const standingKey = (allegiance) => (allegiance === "freelance" ? "netWor
 export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1 }) {
 	const key = standingKey(allegiance);
 	const scale = (value) => (key === "netWorth" ? Math.round(value * money) : value);
-	const base = CALIBER_REWARDS[key][Math.min(5, Math.max(1, Math.trunc(caliber) || 1))];
+	const base = CALIBER_REWARDS[key][wholeNumber(caliber, { min: 1, max: 5 })];
 	const shift = Math.max(-2, Math.min(2, Math.trunc(threatShift) || 0)) * THREAT_SHIFT_REWARD[key];
 	const check = (ACCOMPLISHMENT[accomplishment] ?? ACCOMPLISHMENT.none)[key];
 	return { key, base: scale(base), shift: scale(shift), accomplishment: scale(check), total: scale(base + shift + check) };

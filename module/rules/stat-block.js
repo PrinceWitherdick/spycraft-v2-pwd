@@ -52,6 +52,8 @@ export function camelKey(text) {
 
 /** Quality names the samples spell another way. */
 const QUALITY_ALIASES = Object.freeze({
+	// The polar bear's "Achilles heal (heat)" (p458).
+	achillesHeal: "achillesHeel",
 	alternateForm: "alternateIdentity",
 	alternateIdentityForm: "alternateIdentity",
 	strongminded: "strongMinded",
@@ -137,6 +139,15 @@ export function parseSkills(text) {
  */
 
 /**
+ * The movement mode a fleet or sluggish quality names after its feet: "on foot", "when flying" or "when swimming".
+ * @param {string} inner "+30 ft. when swimming"
+ * @returns {string} The words after the feet, or "" for every mode.
+ */
+function movementMode(inner) {
+	return String(inner ?? "").replace(/[+–—−-]?\s*\d+\s*ft\.?/i, "").replace(/^[\s,]+|[\s,]+$/g, "").trim();
+}
+
+/**
  * @param {string} text "tough (2 saves), feat (Ambush Basics), damage reduction 2"
  * @returns {ParsedQualities}
  */
@@ -188,7 +199,8 @@ export function parseQualities(text) {
 				break;
 			case "fleet":
 			case "sluggish":
-				add(key, Math.max(1, Math.round(rank / 10)));
+				// "+30 ft. when swimming" or "–20 ft. on foot" limits it to that movement mode (p449, p452).
+				add(key, Math.max(1, Math.round(rank / 10)), movementMode(inner));
 				break;
 			case "flight":
 				add(key, Math.max(1, Math.round(rank / 20)));
@@ -298,14 +310,15 @@ export function parseStatBlock(text) {
 		name: "", category: "standard", xp: null, grades: {}, skilled: [], equipment: {},
 		qualities: [], feats: [], specialty: "", talent: "", attributes: {}, unknown: [], review: []
 	};
-	// The heading: "Name (Special NPC — 78 XP):".
-	const heading = flat.match(/^(.*?)\s*\(([^)]*?)\s*[—–-]+\s*(\d+)\s*XP\)\s*:?\s*/i);
+	// The heading: "Name (Special NPC — 78 XP):", or with no reward, as the security drone prints it (p285).
+	const heading = flat.match(/^(.*?)\s*\(([^)]*?)\s*[—–-]+\s*(\d+)\s*XP\)\s*:?\s*/i)
+		?? flat.match(/^(.*?)\s*\(((?:standard|special) npc|animal)\)\s*:\s*/i);
 	let body = flat;
 	if (heading) {
 		result.name = heading[1].trim();
 		const type = camelKey(heading[2]).replace(/Npc$/, "");
 		result.category = NPC_CATEGORIES.includes(type) ? type : "standard";
-		result.xp = Number(heading[3]);
+		result.xp = heading[3] === undefined ? null : Number(heading[3]);
 		body = flat.slice(heading[0].length);
 	}
 	for (const field of splitOutside(body, ";")) {
@@ -334,7 +347,9 @@ export function parseStatBlock(text) {
 		} else {
 			const grade = numeralGrade(value.split(/\s/)[0]);
 			if (grade) result.grades[target] = grade;
-			else if (target === "wealth" && /^none/i.test(value)) result.grades.wealth = 0;
+			else if (target === "wealth" && /^(none|[—–-])/i.test(value)) result.grades.wealth = 0;
+			// "Competence: —" (the security drone, p285): none at all, held at the lowest grade.
+			else if (target === "competence" && /^(none|[—–-])$/i.test(value)) result.grades.competence = 1;
 			else result.unknown.push(field);
 		}
 	}

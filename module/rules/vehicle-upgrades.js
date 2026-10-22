@@ -1,0 +1,416 @@
+/**
+ * Vehicle upgrades and weapon mounts (Tables 4.28–4.29, p247, p298–299, p283):
+ * what the upgrades installed in a vehicle do to its columns, which upgrades
+ * fit which vehicles, and where its weapons go: its standard weapon spots by
+ * Size, hardpoints (and a hidden turret's), and firmpoints for personal machine
+ * guns and launchers. Pure: no Foundry globals. Page numbers are PDF page
+ * indexes (printed page + 2).
+ */
+
+import { SIZE_ORDER, hasQuality, parseNumber, parseQualities, plain, qualityValue } from "./gear-codes.js";
+import { gainQuality, qualitiesText } from "./gear-rules.js";
+import { OPPOSED_VEHICLE_QUALITIES } from "./weapons.js";
+import { PERSONAL_VEHICLES, movementOf } from "./vehicles.js";
+
+// ---------- Weapon mounts (p299, p295–296, p283) ----------
+
+/**
+ * Vehicle weapons a vehicle may carry by its Size (p299): 1 at Medium, 3 at Large, and 3 more a Size after that
+ * ("6 at Huge, 9 at Gargantuan"), so the Sizes run in their usual order here. Smaller vehicles carry none.
+ * @param {string} size A Size letter.
+ * @returns {number}
+ */
+export function vehicleWeaponSpots(size) {
+	const steps = SIZE_ORDER.indexOf(size) - SIZE_ORDER.indexOf("M");
+	if (!(steps >= 0) || !SIZE_ORDER.includes(size)) return 0;
+	return steps === 0 ? 1 : 3 * steps;
+}
+
+/**
+ * The personal weapons a firmpoint takes (p295): a non-vehicular machine gun, grenade launcher or missile launcher.
+ * Squad automatic weapons count as machine guns.
+ */
+export const FIRMPOINT_CATEGORIES = Object.freeze(["saw", "gpmg", "hmg", "grenadeLauncher", "missileLauncher"]);
+
+/**
+ * @typedef {object} VehicleMounts  Where a vehicle's weapons can go.
+ * @property {number} spots       Vehicle weapons of any kind, by its Size (p299).
+ * @property {number} hardpoints  Hardpoint-mounted weapons beyond those (HDP, p296).
+ * @property {number} hidden      Hidden hardpoints a turret Mechanism adds (p283).
+ * @property {number} firmpoints  Personal machine guns and launchers (FMP, p295).
+ */
+
+/**
+ * Where a vehicle's weapons can go.
+ * @param {object} input
+ * @param {string} input.size A Size letter.
+ * @param {{code: string, param?: string}[]} [input.qualities] As its upgrades leave them.
+ * @param {number} [input.hidden=0] Hidden hardpoints.
+ * @returns {VehicleMounts}
+ */
+export function vehicleMounts({ size, qualities = [], hidden = 0 }) {
+	return {
+		spots: vehicleWeaponSpots(size),
+		hardpoints: Math.max(0, qualityValue(qualities, "HDP") ?? 0),
+		hidden: Math.max(0, Math.trunc(hidden) || 0),
+		firmpoints: Math.max(0, qualityValue(qualities, "FMP") ?? 0)
+	};
+}
+
+/**
+ * @typedef {object} MountedWeapon  A weapon installed in a vehicle, as the mounts read it.
+ * @property {string} id
+ * @property {string} [name]
+ * @property {boolean} vehicleWeapon A vehicle weapon (Table 4.29) rather than a personal one.
+ * @property {string} category       Its weapon category.
+ * @property {{code: string}[]} [qualities] Hardpoint mounted (HDM) may go on a hardpoint.
+ * @property {number} [hardpoints]   The hardpoints a hardpoint-mounted weapon takes with its installed reloads (1 if
+ *   not given; module/rules/weapon-handling.js hardpointsNeeded).
+ */
+
+/**
+ * Put a vehicle's weapons on its mounts (p295–296, p299, p283). Hardpoint-mounted vehicle weapons fill the hardpoints
+ * first, then the hidden ones, then the standard spots; other vehicle weapons take the standard spots. A personal
+ * weapon needs a firmpoint, and only machine guns and launchers take one. What doesn't fit is `over`.
+ * @param {VehicleMounts} mounts
+ * @param {MountedWeapon[]} weapons
+ * @returns {{placed: {id: string, mount: "hardpoint"|"hidden"|"spot"|"firmpoint"}[], over: {id: string, name: string,
+ *   reason: "full"|"notFirmpoint"}[], used: {spots: number, hardpoints: number, hidden: number, firmpoints: number}}}
+ */
+export function mountWeapons(mounts, weapons = []) {
+	const free = { hardpoint: mounts.hardpoints, hidden: mounts.hidden, spot: mounts.spots, firmpoint: mounts.firmpoints };
+	const placed = [];
+	const over = [];
+	const take = (weapon, order) => {
+		const mount = order.find((kind) => free[kind] > 0);
+		if (!mount) return false;
+		free[mount] -= 1;
+		placed.push({ id: weapon.id, mount });
+		return true;
+	};
+	// Each full reload installed with a hardpoint-mounted weapon takes 1 more hardpoint (p303), hidden ones counting.
+	const takeHardpoints = (weapon, count) => {
+		if (free.hardpoint + free.hidden < count) return false;
+		const fromOpen = Math.min(free.hardpoint, count);
+		free.hardpoint -= fromOpen;
+		free.hidden -= count - fromOpen;
+		placed.push({ id: weapon.id, mount: fromOpen ? "hardpoint" : "hidden" });
+		return true;
+	};
+	const vehicle = weapons.filter((weapon) => weapon.vehicleWeapon);
+	const hardpointMounted = (weapon) => hasQuality(weapon.qualities ?? [], "HDM");
+	for (const weapon of [...vehicle.filter(hardpointMounted), ...vehicle.filter((weapon) => !hardpointMounted(weapon))]) {
+		const needed = hardpointMounted(weapon) ? Math.max(1, weapon.hardpoints ?? 1) : 0;
+		const fits = needed > 1 ? takeHardpoints(weapon, needed) : take(weapon, needed ? ["hardpoint", "hidden", "spot"] : ["spot"]);
+		if (!fits) over.push({ id: weapon.id, name: weapon.name ?? "", reason: "full" });
+	}
+	for (const weapon of weapons.filter((entry) => !entry.vehicleWeapon)) {
+		if (!FIRMPOINT_CATEGORIES.includes(weapon.category)) over.push({ id: weapon.id, name: weapon.name ?? "", reason: "notFirmpoint" });
+		else if (!take(weapon, ["firmpoint"])) over.push({ id: weapon.id, name: weapon.name ?? "", reason: "full" });
+	}
+	return {
+		placed,
+		over,
+		used: {
+			spots: mounts.spots - free.spot, hardpoints: mounts.hardpoints - free.hardpoint, hidden: mounts.hidden - free.hidden,
+			firmpoints: mounts.firmpoints - free.firmpoint
+		}
+	};
+}
+
+// ---------- What upgrades do (p298–299) ----------
+
+/**
+ * A speed after a percentage change (p298–299): an increase of 10% rounded up, a decrease rounded down.
+ * @param {number|null} value
+ * @param {number} percent
+ * @returns {number|null}
+ */
+export function speedAfter(value, percent) {
+	if (value === null || value === undefined || !percent) return value ?? null;
+	return percent > 0 ? value + Math.ceil((value * percent) / 100) : Math.max(0, value - Math.floor((value * -percent) / 100));
+}
+
+/** An unpowered vehicle's Acceleration Rating never rises above this (p297). */
+export const UNPOWERED_MAX_ACCELERATION = 5;
+
+/**
+ * A quality list with one vehicle quality gained (p294): nothing if it's there already, and both lost if its opposite
+ * is. Redundant systems' locations add up, as Security Package II's do to stage I's (p299).
+ * @param {{code: string, param: string}[]} list
+ * @param {{code: string, param: string}} quality
+ * @returns {{code: string, param: string}[]}
+ */
+export function gainVehicleQuality(list, quality) {
+	const held = list.find((entry) => entry.code === quality.code);
+	if (held && quality.code === "RDD") {
+		const parts = [...new Set([...String(held.param ?? "").split(","), ...String(quality.param ?? "").split(",")].map((part) => part.trim()).filter(Boolean))];
+		return list.map((entry) => (entry === held ? { ...entry, param: parts.join(", ") } : entry));
+	}
+	return gainQuality(list, quality, { opposites: OPPOSED_VEHICLE_QUALITIES });
+}
+
+/**
+ * A quality list with a counted quality raised (firmpoints, hardpoints), or gained at that count.
+ * @param {{code: string, param: string}[]} list
+ * @param {string} code
+ * @param {number} amount
+ * @returns {{code: string, param: string}[]}
+ */
+function addCount(list, code, amount) {
+	if (!amount) return list;
+	const current = qualityValue(list, code) ?? 0;
+	return [...list.filter((entry) => entry.code !== code), { code, param: String(current + amount) }];
+}
+
+/**
+ * @typedef {object} VehicleColumns  A vehicle's numbers as its columns print them.
+ * @property {number|null} acceleration
+ * @property {number|null} turning
+ * @property {number|null} cruise
+ * @property {number|null} top
+ * @property {number|null} save      Its Damage save bonus.
+ * @property {string} range          Its range column: hours at cruising MPH, or a span such as "5 days".
+ * @property {{code: string, param: string}[]} qualityList
+ */
+
+/**
+ * @typedef {object} InstalledUpgrade  One upgrade in a vehicle, as upgradedVehicle reads it.
+ * @property {string} name
+ * @property {object} effects  Its "item" effects (module/rules/gear-rules.js upgradeEffects).
+ * @property {string} [choice] What was chosen when it went in: a terrain (camouflage) or a hazard (weatherproofing).
+ */
+
+/**
+ * A vehicle as its upgrades leave it (p298–299), each upgrade applied in turn: Acceleration and Turning Ratings
+ * raised or lowered; top MPH up 10% rounded up, or down a share rounded down (cruising MPH never above it); the fuel
+ * range cut by hours (at least 1); the Damage save bonus raised, or cut by a share rounded down; qualities gained
+ * (an opposite cancels both, and "@choice" in one reads the upgrade's choice); firmpoints and hidden hardpoints
+ * added. An unpowered vehicle's Acceleration stays at 5 or less (p297).
+ * @param {VehicleColumns & {vehicleType?: string}} vehicle Its type tells whether ground-only changes apply.
+ * @param {InstalledUpgrade[]} [upgrades]
+ * @returns {VehicleColumns & {qualities: string, hidden: number, tireTurning: number|null, raceTires: boolean,
+ *   accelerationBoost: boolean}}
+ */
+export function upgradedVehicle(vehicle, upgrades = []) {
+	let { acceleration, turning, cruise, top, save, range } = vehicle;
+	let list = (vehicle.qualityList ?? []).map((quality) => ({ ...quality }));
+	let hidden = 0;
+	let tireTurning = null;
+	let raceTires = false;
+	let accelerationBoost = false;
+	const add = (value, change) => (value === null || value === undefined || !change ? value ?? null : Math.max(0, value + change));
+	for (const { effects = {}, choice = "" } of upgrades) {
+		acceleration = add(acceleration, effects.vehicleAcceleration ?? 0);
+		turning = add(turning, effects.vehicleTurning ?? 0);
+		// An emergency service package's reinforced bumper and suspension help only a ground vehicle (p298).
+		if (movementOf(vehicle.vehicleType ?? "standardGround") === "ground") turning = add(turning, effects.groundTurning ?? 0);
+		top = speedAfter(top, effects.vehicleTopPercent ?? 0);
+		if (effects.vehicleSavePercent && save !== null && save !== undefined) {
+			save += Math.sign(effects.vehicleSavePercent) * Math.floor((Math.abs(save) * Math.abs(effects.vehicleSavePercent)) / 100);
+		}
+		if (effects.vehicleSave && save !== null && save !== undefined) save += effects.vehicleSave;
+		if (effects.vehicleFuelHours) range = fuelRangeAfter(range, effects.vehicleFuelHours);
+		for (const text of effects.gainQualities ?? []) {
+			const written = String(text).replace(/@choice/g, plain(choice) || "any one");
+			for (const quality of parseQualities(written)) list = gainVehicleQuality(list, quality);
+		}
+		const lose = new Set((effects.loseQualities ?? []).map((code) => String(code).toUpperCase()));
+		if (lose.size) list = list.filter((quality) => !lose.has(quality.code));
+		list = addCount(list, "FMP", effects.firmpoints ?? 0);
+		hidden += Math.max(0, effects.hiddenHardpoints ?? 0);
+		if (effects.tireTurning) tireTurning = Math.min(tireTurning ?? Infinity, effects.tireTurning);
+		raceTires ||= Boolean(effects.raceTires);
+		accelerationBoost ||= Boolean(effects.accelerationBoost);
+	}
+	if (hasQuality(list, "UNP") && acceleration !== null && acceleration !== undefined) acceleration = Math.min(acceleration, UNPOWERED_MAX_ACCELERATION);
+	if (cruise !== null && cruise !== undefined && top !== null && top !== undefined) cruise = Math.min(cruise, top);
+	return {
+		acceleration, turning, cruise, top, save, range, qualityList: list, qualities: qualitiesText(list), hidden,
+		tireTurning: Number.isFinite(tireTurning) ? tireTurning : null, raceTires, accelerationBoost
+	};
+}
+
+/**
+ * A fuel range after an upgrade takes hours off it (Top Speed Increase II, p299): at least 1 hour. A range written in
+ * other units (a dirigible's days) is left as printed.
+ * @param {string} range
+ * @param {number} hours Hours added; negative takes them off.
+ * @returns {string}
+ */
+export function fuelRangeAfter(range, hours) {
+	const text = plain(range ?? "");
+	if (!/^\d+(\.\d+)?\s*(hrs?\.?|hours?)?$/i.test(text)) return range ?? "";
+	const value = parseNumber(text);
+	return String(Math.max(1, value + hours));
+}
+
+// ---------- Acceleration boost (p298) ----------
+
+/**
+ * A vehicle's Acceleration and qualities while its acceleration boost runs (p298): the Rating raised by what's left
+ * of the 1d4, and the flammable (no blast) quality.
+ * @param {{acceleration: number|null, qualityList: object[]}} vehicle
+ * @param {number} boost What's left of the boost.
+ * @returns {{acceleration: number|null, qualityList: object[], boosted: boolean}}
+ */
+export function boostedVehicle({ acceleration, qualityList }, boost) {
+	const left = Math.max(0, Math.trunc(boost) || 0);
+	if (!left) return { acceleration, qualityList, boosted: false };
+	let rating = acceleration === null || acceleration === undefined ? acceleration : acceleration + left;
+	if (hasQuality(qualityList, "UNP") && rating !== null && rating !== undefined) rating = Math.min(rating, UNPOWERED_MAX_ACCELERATION);
+	return { acceleration: rating, qualityList: gainVehicleQuality(qualityList, { code: "FLM", param: "no blast" }), boosted: true };
+}
+
+/** A boosted vehicle's Maneuver checks have this much more error range (p298). */
+export const BOOST_MANEUVER_ERROR = 1;
+
+/**
+ * What triggering an acceleration boost does (p298): the Rating rises by the 1d4 rolled, and a natural 1 empties the
+ * system until it's refilled.
+ * @param {number} roll The d4.
+ * @returns {{boost: number, empty: boolean}}
+ */
+export const boostRolled = (roll) => ({ boost: Math.max(1, Math.trunc(roll) || 1), empty: Math.trunc(roll) === 1 });
+
+// ---------- Which upgrades fit (p247, p298–299) ----------
+
+/** The upgrades whose fit the book limits beyond Table 4.28's N/A cells, by their names. */
+const UPGRADE_KEYS = Object.freeze([
+	["technical", /technical/i], ["ergonomic", /^ergonomic seating/i], ["offRoad", /^off-road suspension/i],
+	["emergency", /^emergency service package/i], ["weatherproofing", /^weatherproofing/i], ["convertible", /^convertible roof/i],
+	["tires", /tires$/i]
+]);
+
+/**
+ * Which special case an upgrade is, from its name.
+ * @param {string} name
+ * @returns {string} One of UPGRADE_KEYS' keys, or "".
+ */
+export const upgradeKey = (name) => UPGRADE_KEYS.find(([, pattern]) => pattern.test(plain(name ?? "")))?.[0] ?? "";
+
+/** The vehicle types an emergency service package fits (p298): standard, personal or commercial ground vehicles, helicopters and standard watercraft. */
+const EMERGENCY_TYPES = Object.freeze(["personalGround", "standardGround", "heavyGround", "rotaryWing", "standardWater"]);
+
+/**
+ * @typedef {object} UpgradeTarget  The vehicle an upgrade goes in, as the fit checks read it.
+ * @property {string} vehicleType
+ * @property {string} size   A Size letter.
+ * @property {string} [fuel] A FUEL_TYPES letter.
+ * @property {{code: string}[]} qualityList Its printed qualities.
+ */
+
+/**
+ * Why an upgrade can't go in a vehicle (Table 4.28 and its notes, p247, p298–299), or "" when it can:
+ * - "notForKind": its column for the vehicle's kind (ground, air, water) reads N/A;
+ * - "engine": an engine modification in a muscle-, wind- or un-powered vehicle, or one with a nuclear reactor;
+ * - "tires": tires on anything but a Large or smaller non-personal ground vehicle without off-road or tracked;
+ * - "ergonomic": ergonomic seating in a personal vehicle or one with ejection seats;
+ * - "offRoad": an off-road suspension in anything but a standard ground vehicle;
+ * - "emergency": an emergency service package outside the vehicles it's made for;
+ * - "technical": a technical conversion in a personal or air vehicle (a helicopter with the weapons quality too),
+ *   or more of them than 1 per Size above Small (only Large or bigger take more than one);
+ * - "twice": a second weatherproofing.
+ * @param {UpgradeTarget} vehicle
+ * @param {{name: string, group?: string, ground?: object, air?: object, water?: object}} upgrade
+ * @param {{name: string}[]} [others] The other upgrades already in it.
+ * @returns {string}
+ */
+export function upgradeMisfit(vehicle, upgrade, others = []) {
+	const movement = movementOf(vehicle.vehicleType);
+	const column = upgrade[movement] ?? {};
+	if (plain(column.streetValue ?? "").toUpperCase() === "N/A") return "notForKind";
+	const qualities = vehicle.qualityList ?? [];
+	const personal = PERSONAL_VEHICLES.includes(vehicle.vehicleType);
+	const key = upgradeKey(upgrade.name);
+	const same = others.filter((other) => upgradeKey(other.name) === key && key).length;
+	if (/engine/i.test(upgrade.group ?? "") && (["MUS", "UNP", "WND"].some((code) => hasQuality(qualities, code)) || vehicle.fuel === "N")) return "engine";
+	switch (key) {
+		case "tires":
+			if (movement !== "ground" || personal || SIZE_ORDER.indexOf(vehicle.size) > SIZE_ORDER.indexOf("L")
+				|| hasQuality(qualities, "ORD") || hasQuality(qualities, "TRK")) return "tires";
+			break;
+		case "ergonomic":
+			if (personal || hasQuality(qualities, "EJS")) return "ergonomic";
+			break;
+		case "offRoad":
+			if (vehicle.vehicleType !== "standardGround") return "offRoad";
+			break;
+		case "emergency":
+			if (!EMERGENCY_TYPES.includes(vehicle.vehicleType)) return "emergency";
+			break;
+		case "technical": {
+			const helicopter = vehicle.vehicleType === "rotaryWing";
+			if (personal || (movement === "air" && !helicopter) || (helicopter && hasQuality(qualities, "WPN"))) return "technical";
+			const large = SIZE_ORDER.indexOf(vehicle.size) >= SIZE_ORDER.indexOf("L");
+			const most = large ? SIZE_ORDER.indexOf(vehicle.size) - SIZE_ORDER.indexOf("S") : 1;
+			if (same + 1 > most) return "technical";
+			break;
+		}
+		case "weatherproofing":
+			if (same) return "twice";
+			break;
+	}
+	return "";
+}
+
+/**
+ * Why each of a vehicle's upgrades can't go in it (upgradeMisfit), each judged against those listed before it.
+ * @param {UpgradeTarget} vehicle
+ * @param {{name: string, group?: string, ground?: object, air?: object, water?: object}[]} upgrades In install order.
+ * @returns {string[]} A reason for each upgrade, "" when it fits.
+ */
+export const upgradeMisfits = (vehicle, upgrades = []) => upgrades.map((upgrade, index) => upgradeMisfit(vehicle, upgrade, upgrades.slice(0, index)));
+
+// ---------- An agent's vehicles ----------
+
+/**
+ * The upgrade effects a vehicle reads, beside a weapon's (module/rules/feat-rules.js EFFECTS, scope "item").
+ */
+export const VEHICLE_UPGRADE_EFFECTS = Object.freeze([
+	"vehicleAcceleration", "vehicleTurning", "groundTurning", "vehicleTopPercent", "vehicleFuelHours", "vehicleSave", "vehicleSavePercent",
+	"firmpoints", "hiddenHardpoints", "tireTurning", "raceTires", "accelerationBoost"
+]);
+
+/**
+ * @typedef {object} VehicleProblems  What's wrong with an agent's vehicles.
+ * @property {{vehicle: string, weapon: string, reason: string}[]} mounts   Weapons that don't fit, by name.
+ * @property {{vehicle: string, upgrade: string, reason: string}[]} misfits Upgrades that can't go in, by name.
+ * @property {string[]} turrets Hidden turrets housed in something other than a vehicle, by name.
+ * @property {Record<string, ReturnType<typeof mountWeapons>>} placed By vehicle id.
+ */
+
+/**
+ * What's wrong with the vehicles an agent owns (p283, p295–299): weapons installed past their mounts or on a
+ * firmpoint that can't take them, upgrades that can't go in their vehicle (upgradeMisfit, each against those listed
+ * before it), and hidden turret Mechanisms housed in anything but a vehicle.
+ * @param {object[]} inventory The agent's items as module/rules/gear.js reads them (OwnedGear), with a vehicle's
+ *   `mounts`, `vehicleType`, `printedQualities` and `fuel`; a weapon's `weaponCategory` and `qualityList`; an
+ *   upgrade's `target`, `group` and `variants`; and a Mechanism's `turret`.
+ * @returns {VehicleProblems}
+ */
+export function vehicleGearProblems(inventory = []) {
+	const byId = new Map(inventory.map((item) => [item.id, item]));
+	const problems = { mounts: [], misfits: [], turrets: [], placed: {} };
+	for (const vehicle of inventory.filter((item) => item.type === "vehicle")) {
+		const weapons = inventory.filter((item) => item.type === "weapon" && item.installedIn === vehicle.id)
+			.map((item) => ({
+				id: item.id, name: item.name, vehicleWeapon: Boolean(item.vehicleWeapon), category: item.weaponCategory ?? "", qualities: item.qualityList ?? [],
+				hardpoints: item.hardpoints ?? 1
+			}));
+		const placed = mountWeapons(vehicle.mounts ?? vehicleMounts({ size: vehicle.size }), weapons);
+		problems.placed[vehicle.id] = placed;
+		// A vehicle with no Size on record can't be judged.
+		if (vehicle.size) for (const entry of placed.over) problems.mounts.push({ vehicle: vehicle.name, weapon: entry.name, reason: entry.reason });
+		const target = { vehicleType: vehicle.vehicleType ?? "", size: vehicle.size ?? "", fuel: vehicle.fuel ?? "", qualityList: vehicle.printedQualities ?? [] };
+		const upgrades = inventory.filter((item) => item.type === "upgrade" && item.target === "vehicle" && item.installedIn === vehicle.id);
+		upgradeMisfits(target, upgrades.map((upgrade) => ({ name: upgrade.name, group: upgrade.group, ...(upgrade.variants ?? {}) }))).forEach((reason, index) => {
+			if (reason) problems.misfits.push({ vehicle: vehicle.name, upgrade: upgrades[index].name, reason });
+		});
+	}
+	for (const mechanism of inventory.filter((item) => item.type === "mechanism" && item.turret)) {
+		if (byId.get(mechanism.housing)?.type !== "vehicle") problems.turrets.push(mechanism.name);
+	}
+	return problems;
+}
+

@@ -27,7 +27,11 @@
  *   card that triggers it (`trigger`, and `side` when it's the target's).
  * - `action`: something the character does from the sheet, for its time and
  *   uses, that sets a status or a mark (a feat's own state for a while); with
- *   `input`, an amount the player chooses, kept on the mark (@markValue).
+ *   `input`, an amount the player chooses, kept on the mark (@markValue). It
+ *   may also shift a targeted NPC's disposition (`shift`), ask the GC for a
+ *   hint that gives `hint` bonus dice if refused, hand out an item
+ *   (`freePick`), or have the GC roll a targeted NPC's pockets with a bonus
+ *   (`pockets`); see module/actions/origin-rules.js.
  * - `tradeoff`: a penalty the player takes on an attack, up to `max`, for
  *   `damage` (per point) more damage (All-Out Attack, Bullseye, p178, p182).
  *
@@ -76,6 +80,17 @@ export const MODIFIER_ROLLS = Object.freeze(["skill", "knowledge", "attack", "da
 export const MODIFIER_FIELDS = Object.freeze(["bonus", "threat", "error", "cap"]);
 
 /**
+ * The derived targets that raise a resistance, and the resistance each raises: stress and subdual, cold, heat and
+ * falling (the Terrain trainings, p208–209), and any other type but plain lethal (a Damage resistance Mechanism, p281).
+ */
+export const RESISTANCE_TARGETS = Object.freeze({
+	acidResistance: "acid", bangResistance: "bang", coldResistance: "cold", collisionResistance: "collision",
+	contagionResistance: "contagion", electricResistance: "electric", explosiveResistance: "explosive", fallingResistance: "falling",
+	fireResistance: "fire", flashResistance: "flash", heatResistance: "heat", laserResistance: "laser", vacuumResistance: "vacuum",
+	stressResistance: "stress", subdualResistance: "subdual"
+});
+
+/**
  * Derived numbers a `derived` modifier may change, worked out with the
  * character (module/rules/agent.js, module/rules/npc.js). Armor's are the
  * worn armor's own numbers, which a feat can only bring toward 0.
@@ -86,11 +101,10 @@ export const DERIVED_TARGETS = Object.freeze([
 	"vitality", "wounds", "speed", "defense", "initiative", "knowledge", "actionDice",
 	"fortitude", "reflex", "will",
 	"drMelee", "drRanged", "armorDefense", "armorAcp", "armorSpeed",
-	"stressResistance", "subdualResistance", "stressThreshold", "subdualThreshold",
+	"stressThreshold", "subdualThreshold",
 	// Sneak attack dice (Ambush Basics, p195), and steps up the action die (Fortune Favors the Bold, p191).
 	"sneakAttack", "actionDieStep",
-	// Damage resistance to cold, heat and falling (the Terrain trainings, p208–209).
-	"coldResistance", "heatResistance", "fallingResistance"
+	...Object.keys(RESISTANCE_TARGETS)
 ]);
 
 /** The hand-written rule data of a class's ability (module/data-models/items.js). */
@@ -98,6 +112,12 @@ export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", 
 
 /** The hand-written rule data of a feat. */
 export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
+
+/**
+ * The hand-written rule data of a Talent or Specialty, beside its grants: an owned copy's grants hold the player's
+ * choices, so they're brought up to date apart (module/actions/feat-rules.js rulesUpdate).
+ */
+export const ORIGIN_RULE_FIELDS = Object.freeze(["rules", "rulesVersion"]);
 
 /** Where a rule's `uses` are counted: module/rules/feat-uses.js. */
 export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session", "mission", "conflict"]);
@@ -119,7 +139,9 @@ export const EFFECTS = Object.freeze({
 	calledShotPenalty: { scope: "attack", merge: "sum" },
 	bouncePenalty: { scope: "attack", merge: "sum" },
 	cheapShotPenalty: { scope: "attack", merge: "sum" },
-	burstNoError: { scope: "attack", merge: "any" },
+	// Tricks that cost the attack nothing, neither their penalty nor their wider error range: ["burst", "twoShotBurst"]
+	// (Autofire Mastery, p182), ["cheapShot"] (Caustic's verbal Cheap Shot at Charisma, p20).
+	freeTricks: { scope: "attack", merge: "set" },
 	noIntoMeleePenalty: { scope: "attack", merge: "any" },
 	noOutOfMeleePenalty: { scope: "attack", merge: "any" },
 	aimBonus: { scope: "attack", merge: "sum" },
@@ -182,6 +204,15 @@ export const EFFECTS = Object.freeze({
 	sneakPerDie: { scope: "attack", merge: "sum" },
 	// A natural roll below this counts as it, unless it's an error (Practice Makes Perfect's 10, p202).
 	naturalFloor: { scope: "check", merge: "max" },
+	// A retry free of its Retry entry's penalties: no wider error range, nothing paid again (Persistent, p22).
+	freeRetry: { scope: "check", merge: "any" },
+	// A Bribe check made at the minimum Bribe value, which isn't paid (Suit, p27).
+	freeBribe: { scope: "check", merge: "any" },
+	// Added to each synergy bonus the character gains from a cooperative or directed check's helpers or tutor (Student, p27).
+	synergyBoost: { scope: "actor", merge: "sum" },
+	// A Request check that costs no action dice, in these gear categories (CATEGORY_LETTERS), or any when the list is
+	// empty (Veteran, Contract Professional, Geek, p23–25). Read by the Request dialog (module/actions/gear.js).
+	freeRequest: { scope: "request", merge: "set" },
 	// Dramatic Conflicts (module/actions/conflict.js), for the conflicts and roles `when` names: the starting Lead moved,
 	// every Strategy open whatever its requirements, chase ratings counted higher (p194, p210–211).
 	leadShift: { scope: "actor", merge: "sum" },
@@ -209,6 +240,19 @@ export const EFFECTS = Object.freeze({
 	recoilCut: { scope: "attack", merge: "sum" },
 	ignoredIncrements: { scope: "attack", merge: "set" },
 	noDodge: { scope: "attack", merge: "any" },
+	// An anti-aircraft weapon's attack takes an aircraft's Acceleration lead out of its Defense (AIR, p303).
+	antiAircraft: { scope: "attack", merge: "any" },
+	// Hurled weapons (module/actions/weapon-handling.js, p306–307): the Standard Attacks one half action allows (darts'
+	// 2, shuriken's 3), no Strength modifier to damage, sneak attack damage of 1 point a die, statuses a hit gives
+	// (a net's held), a hit that trips (a bola), and an attack made at a square, never a character (caltrops).
+	flurry: { scope: "attack", merge: "max" },
+	noStrengthDamage: { scope: "attack", merge: "any" },
+	sneakFlat: { scope: "attack", merge: "any" },
+	hitStatus: { scope: "attack", merge: "set" },
+	hitTrip: { scope: "attack", merge: "any" },
+	squareOnly: { scope: "attack", merge: "any" },
+	// A gadget's Attack Mechanism fired as a cone blast, which spreads from the attacker (module/actions/gadgets.js, p281).
+	coneBlast: { scope: "attack", merge: "any" },
 	// What an upgrade does to the weapon it's installed in (upgradedWeapon): qualities gained and lost, keen, hook and
 	// inaccurate raised by so much (or gained at it), Recoil changed by points, a percentage (at least 1) or a
 	// multiple, the error range, fire modes added, rail and optics locations added, the range increment's feet added,
@@ -235,7 +279,26 @@ export const EFFECTS = Object.freeze({
 	reworkedAction: { scope: "item", merge: "sum" },
 	ruggedUpgrade: { scope: "item", merge: "any" },
 	// A speedloader: a revolver fully reloaded in one Reload (p321).
-	speedloader: { scope: "item", merge: "any" }
+	speedloader: { scope: "item", merge: "any" },
+	// What a vehicle upgrade does to its vehicle (module/rules/vehicle-upgrades.js upgradedVehicle, p298–299): the
+	// Acceleration and Turning Ratings (a ground vehicle's only, for groundTurning), top MPH by a percentage, fuel range in hours, the Damage save bonus by points
+	// or a percentage, firmpoints added, a hidden turret's hardpoints (p283), the Turning a punctured tire costs
+	// (run-flat), race tires, and an acceleration boost to trigger.
+	vehicleAcceleration: { scope: "item", merge: "sum" },
+	vehicleTurning: { scope: "item", merge: "sum" },
+	groundTurning: { scope: "item", merge: "sum" },
+	vehicleTopPercent: { scope: "item", merge: "sum" },
+	vehicleFuelHours: { scope: "item", merge: "sum" },
+	vehicleSave: { scope: "item", merge: "sum" },
+	vehicleSavePercent: { scope: "item", merge: "sum" },
+	firmpoints: { scope: "item", merge: "sum" },
+	hiddenHardpoints: { scope: "item", merge: "sum" },
+	tireTurning: { scope: "item", merge: "min" },
+	raceTires: { scope: "item", merge: "any" },
+	accelerationBoost: { scope: "item", merge: "any" },
+	// The action dice it costs to activate an error on the check, beyond the usual 1 (a dependable, unreliable or
+	// forgiving vehicle's Maneuver checks, p294–297).
+	errorCost: { scope: "check", merge: "sum" }
 });
 
 /** Every key an effect may use. */
@@ -430,9 +493,9 @@ export function readCell(text) {
 
 /**
  * @typedef {object} RuleSource
- * @property {string} ref     "feat:<id>", "ability:<classId>:<key>" or "gear:<id>" (module/rules/gear-rules.js).
+ * @property {string} ref     "feat:<id>", "ability:<classId>:<key>", "origin:<id>" or "gear:<id>" (module/rules/gear-rules.js).
  * @property {string} name
- * @property {"feat"|"ability"|"gear"} source
+ * @property {"feat"|"ability"|"origin"|"gear"} source
  * @property {object[]} grants
  * @property {object[]} rules
  * @property {string[]} options The options chosen, if the source has any.
@@ -503,6 +566,26 @@ export function heldFeats(feats) {
 		rules: feat.rules ?? [],
 		options: feat.choice ? [feat.choice] : [],
 		pick: feat.pick ?? "",
+		context: {}
+	}));
+}
+
+/**
+ * A character's Talent and Specialty as rule sources (p19–28): their rules
+ * only, since their grants are added up with the origin's own
+ * (module/rules/grants.js).
+ * @param {{id: string, name: string, rules?: object[]}[]} origins
+ * @returns {RuleSource[]}
+ */
+export function heldOrigins(origins) {
+	return (origins ?? []).filter((origin) => origin.rules?.length).map((origin) => ({
+		ref: `origin:${origin.id}`,
+		name: origin.name,
+		source: "origin",
+		grants: [],
+		rules: origin.rules,
+		options: [],
+		pick: "",
 		context: {}
 	}));
 }
@@ -599,6 +682,8 @@ export function sourceRules(sources, context = {}) {
 				};
 			}
 			if (entry.input) resolved.input = { ...entry.input, max: Math.max(0, Number(resolveValue(entry.input.max ?? 0, own)) || 0) };
+			// The bonus action dice a refused hint gives, which may grow with the ability (Intuition, p48).
+			if (entry.hint !== undefined) resolved.hint = Math.max(0, Number(resolveValue(entry.hint, own)) || 0);
 			if (entry.max !== undefined) resolved.max = Math.max(0, Number(resolveValue(entry.max, own)) || 0);
 			rules.push(resolved);
 		});
@@ -735,11 +820,6 @@ export function derivedModifiers(rules, context) {
 	return totals;
 }
 
-/** The derived targets that raise a resistance, and the resistance each raises. */
-const RESISTANCE_TARGETS = Object.freeze({
-	stressResistance: "stress", subdualResistance: "subdual", coldResistance: "cold", heatResistance: "heat", fallingResistance: "falling"
-});
-
 /**
  * Resistances with what the `derived` modifiers add to them; one that's total ("all") stays so.
  * @param {Record<string, number|"all">} resistances
@@ -844,10 +924,29 @@ export function hitSaves(onHit, damage) {
 /*  Checking the data                           */
 /* -------------------------------------------- */
 
+/** The packs a free pick may come from (module/actions/origin-rules.js). */
+export const FREE_PICK_PACKS = Object.freeze(["gear", "weapons"]);
+
+/**
+ * What's wrong with an action's free pick: the item an origin hands out without
+ * a Request check or a pick spent (p20). It names an entry by `name` and
+ * `caliber`, or lets the player choose a weapon by `kind` up to `maxCaliber`.
+ * @param {object} pick
+ * @returns {string[]}
+ */
+function freePickProblems(pick) {
+	const problems = [];
+	if (!FREE_PICK_PACKS.includes(pick.pack)) problems.push(`unknown free pick pack ${pick.pack}`);
+	if (!pick.name && !pick.kind) problems.push("a free pick names an item or a kind to choose from");
+	if (pick.name && !(Number(pick.caliber) >= 1)) problems.push("a named free pick needs its caliber");
+	if (pick.kind && !(Number(pick.maxCaliber) >= 1)) problems.push("a chosen free pick needs a maximum caliber");
+	return problems;
+}
+
 /**
  * What's wrong with a rule, if anything, for the pack tests.
  * @param {object} rule
- * @param {object} [owner] The feat or ability: its option keys.
+ * @param {object} [owner] The feat, ability or origin: its option keys.
  * @param {string[]} [owner.options]
  * @returns {string[]} Problems, empty when it's fine.
  */
@@ -864,7 +963,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (!MODIFIER_ROLLS.includes(rule.roll)) problems.push(`unknown roll ${rule.roll}`);
 			if (rule.field && !MODIFIER_FIELDS.includes(rule.field)) problems.push(`unknown field ${rule.field}`);
 			if (rule.type && !(rule.type in MODIFIER_TYPES)) problems.push(`unknown modifier type ${rule.type}`);
-			if (rule.roll === "derived" && !DERIVED_TARGETS.includes(rule.target)) problems.push(`unknown derived target ${rule.target}`);
+			// "@pick" is a gadget Mechanism's choice, made when it's requested (module/rules/gear-rules.js heldGear).
+			if (rule.roll === "derived" && !DERIVED_TARGETS.includes(rule.target) && rule.target !== "@pick") problems.push(`unknown derived target ${rule.target}`);
 			if (rule.value == null) problems.push("a modifier needs a value");
 			break;
 		case "effect":
@@ -883,6 +983,9 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.duration && !DURATIONS.includes(rule.duration)) problems.push(`unknown duration ${rule.duration}`);
 			// An automatic disposition shift is a grade or two either way (p459).
 			if (rule.kind === "action" && rule.shift != null && ![-2, -1, 1, 2].includes(rule.shift)) problems.push(`odd shift ${rule.shift}`);
+			if (rule.kind === "action" && rule.hint != null && !["number", "string"].includes(typeof rule.hint)) problems.push("a hint gives a number of dice");
+			if (rule.kind === "action" && rule.freePick) problems.push(...freePickProblems(rule.freePick));
+			if (rule.kind === "action" && rule.pockets != null && !(Number(rule.pockets?.bonus) > 0)) problems.push("pockets need a bonus");
 			if (["action", "stance"].includes(rule.kind) && !rule.label && rule.text?.length > LABEL_LENGTH) problems.push(`a long ${rule.kind} needs a label`);
 			if (rule.label?.length > LABEL_LENGTH) problems.push("a label should be a few words");
 			break;

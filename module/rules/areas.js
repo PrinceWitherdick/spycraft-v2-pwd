@@ -334,20 +334,19 @@ export const DOUBLE_DEVIATION = Object.freeze(["mortar", "rocketLauncher"]);
 
 /**
  * Whether a weapon's misses deviate. Launchers, mortars, flamethrowers and
- * the heavier vehicle weapons say so (p299–300, p315–317); hurled explosives
- * and caltrops do too, since a critical miss with one "goes wild" by its
- * deviation (Table 5.4, p332) and caltrops say so outright (p307).
+ * the heavier vehicle weapons say so (p299–300, p315–317); hurled weapons that
+ * fill an area do too, since a critical miss with one "goes wild" by its
+ * deviation (Table 5.4, p332), and caltrops say so outright (p307).
  * @param {object} weapon
  * @param {string} weapon.category
  * @param {string} [weapon.subCategory=""]
- * @param {boolean} [weapon.blast=false] The attack has a blast increment.
- * @param {string} [weapon.name=""]
+ * @param {boolean} [weapon.blast=false] The attack fills an area: a blast, a cloud, a square of caltrops.
  * @returns {boolean}
  */
-export function deviates({ category, subCategory = "", blast = false, name = "" }) {
+export function deviates({ category, subCategory = "", blast = false }) {
 	if (DEVIATING_CATEGORIES.includes(category)) return true;
 	if (category === "vehicle") return DEVIATING_VEHICLE_WEAPONS.includes(subCategory);
-	if (category === "hurled" || category === "exoticHurled") return blast || /caltrop/i.test(name);
+	if (category === "hurled" || category === "exoticHurled") return blast;
 	return false;
 }
 
@@ -674,17 +673,22 @@ export const INCENDIARY = Object.freeze({ dice: 1, types: Object.freeze(["fire"]
  * @param {boolean} [input.blast=false]  Whether it has a blast increment.
  * @param {string} [input.name=""]       The weapon's name, for hurled smoke and tear gas grenades.
  * @param {boolean} [input.smokeQuality=false] A "Smoke (n ft. radius)" quality.
+ * @param {boolean} [input.squareOnly=false] The attack is made at a square, never a character: caltrops (the
+ *   squareOnly effect, p307).
+ * @param {boolean} [input.cone=false]   The attack spreads as a cone from the attacker: a gadget's cone blast (p281).
  * @returns {{kind: string, smoke: boolean, contagion: string|null, fire: boolean}|null} Null for no area.
  */
-export function areaKind({ ammo = "standard", types = [], blast = false, name = "", smokeQuality = false }) {
+export function areaKind({ ammo = "standard", types = [], blast = false, name = "", smokeQuality = false, squareOnly = false, cone = false }) {
 	const fire = types.includes("fire");
-	if (ammo === "beehive") return { kind: "cone", smoke: false, contagion: null, fire: false };
+	if (ammo === "beehive" || cone) return { kind: "cone", smoke: false, contagion: null, fire: false };
 	if (ammo === "cluster") return { kind: "cluster", smoke: false, contagion: null, fire: false };
 	if (ammo === "illumination") return { kind: "light", smoke: false, contagion: null, fire: false };
 	if (ammo === "gas") return { kind: "gas", smoke: false, contagion: "blisterAgent", blinding: true, fire: false };
 	if (ammo === "chemical") return { kind: "gas", smoke: false, contagion: "any", fire: false };
 	if (ammo === "smoke" || smokeQuality || /\bsmoke\b/i.test(name)) return { kind: "gas", smoke: true, contagion: null, fire: false };
 	if (/tear gas/i.test(name)) return { kind: "gas", smoke: false, contagion: "blisterAgent", fire: false };
+	// Caltrops cover the square they land in (p307).
+	if (squareOnly) return { kind: "caltrops", smoke: false, contagion: null, fire: false };
 	if (!blast) return null;
 	// White phosphorus also works like smoke of its size (p323, p307).
 	const smoke = ammo === "whitePhosphorus" || /white phosphorus/i.test(name);

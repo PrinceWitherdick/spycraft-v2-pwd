@@ -14,12 +14,14 @@ import {
 } from "../../module/rules/weapons.js";
 
 describe("Table 4.77: weapon basics (p301)", () => {
-	it("has the 29 personal categories plus unarmed and vehicle weapons", () => {
-		expect(Object.keys(WEAPON_CATEGORIES)).toHaveLength(31);
+	it("has the 29 personal categories plus unarmed, vehicle weapons and a gadget's attack", () => {
+		expect(Object.keys(WEAPON_CATEGORIES)).toHaveLength(32);
 	});
 
 	it("names a real proficiency for every category", () => {
 		for (const [key, row] of Object.entries(WEAPON_CATEGORIES)) {
+			// A gadget's Attack Mechanism names none (p281).
+			if (key === "gadget") continue;
 			expect(PROFICIENCIES, key).toContain(row.proficiency);
 			if (row.indirect) expect(PROFICIENCIES, key).toContain(row.indirect.proficiency);
 		}

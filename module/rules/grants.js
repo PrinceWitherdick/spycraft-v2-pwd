@@ -127,8 +127,45 @@ const NOTE_UPGRADES = Object.freeze([
 			grantRecord({ type: "maxRank", key: "any", value: 1 }),
 			...parseLevels(levels).map((level) => grantRecord({ type: "maxRank", key: "any", value: 0, levels: String(level) }))
 		]
+	},
+	{
+		// Reliable's and Rowdy's later class skills, each chosen at its Career Level (p22).
+		pattern: /^Choose 1 more permanent class skill at Career Levels ([\d, ]+)$/,
+		grants: (levels) => parseLevels(levels).map((level) => grantRecord({ type: "classSkill", key: "any", levels: String(level) }))
 	}
 ]);
+
+/**
+ * The Career Level a grant that's gained later comes at: a class skill whose
+ * `levels` names one (Reliable, p22), or a grant worth nothing until its first
+ * breakpoint (Contract Professional's later skills, p24). Other grants grow
+ * with their levels instead.
+ * @param {{type: string, value?: number, levels?: string}} grant
+ * @returns {number} 0 for a grant held from the start.
+ */
+export function grantArrives(grant) {
+	const config = GRANT_TYPES[grant.type];
+	if (!config || (config.add !== "set" && (!config.value || (grant.value ?? 0) !== 0))) return 0;
+	const breakpoints = parseLevels(grant.levels);
+	return Array.isArray(breakpoints) && breakpoints.length ? Math.min(...breakpoints) : 0;
+}
+
+/**
+ * The open grants a level gaining a Career Level asks for (p15): those that
+ * come at that level, and any still unchosen from before. A "lowest" or
+ * "highest" attribute settles itself, its choice only breaking a tie (p19),
+ * so it isn't asked.
+ * @param {object[]} grants An origin's.
+ * @param {number} careerLevel The level being gained.
+ * @returns {number[]} Their indexes.
+ */
+export function grantsToChoose(grants, careerLevel) {
+	return (grants ?? []).flatMap((grant, index) => {
+		const arrives = grantArrives(grant);
+		if (!isOpenGrant(grant) || grant.key === "lowest" || grant.key === "highest" || arrives > careerLevel) return [];
+		return !grant.choice || (arrives && arrives === careerLevel) ? [index] : [];
+	});
+}
 
 /**
  * Replace the notes a typed grant now covers. Anything else is kept as it is,
@@ -149,6 +186,26 @@ export function upgradeOriginGrants(grants) {
 		return [grant];
 	});
 	return changed ? upgraded : grants;
+}
+
+/**
+ * A compendium entry's grants for an owned Talent or Specialty, keeping the
+ * player's choices: each grant takes the choice of the owned grant it matches
+ * (same type, key, levels and text), each owned grant matched once, in order.
+ * Notes the entry no longer has, now written as rules, drop out.
+ * @param {object[]} owned The owned copy's grants.
+ * @param {object[]} theirs The compendium entry's.
+ * @returns {object[]}
+ */
+export function keepGrantChoices(owned, theirs) {
+	const same = (a, b) => a.type === b.type && (a.key ?? "") === (b.key ?? "") && (a.levels ?? "") === (b.levels ?? "") && (a.text ?? "") === (b.text ?? "");
+	const used = new Set();
+	return (theirs ?? []).map((grant) => {
+		const index = (owned ?? []).findIndex((entry, at) => !used.has(at) && same(entry, grant));
+		if (index < 0) return { ...grant };
+		used.add(index);
+		return { ...grant, choice: owned[index].choice ?? "" };
+	});
 }
 
 /**
@@ -198,6 +255,8 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 	for (const grant of grants) {
 		const config = GRANT_TYPES[grant.type];
 		if (!config) continue;
+		// A class skill picked at a later Career Level is neither held nor waiting to be chosen before then.
+		if (careerLevel < grantArrives(grant)) continue;
 		const total = totals[config.into];
 		if (config.add === "list") {
 			if (grant.text) total.push(grant.text);

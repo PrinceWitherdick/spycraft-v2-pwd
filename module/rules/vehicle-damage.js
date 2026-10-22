@@ -297,11 +297,15 @@ const message = (key, data) => (data ? { key, data } : { key });
  * @param {string} [input.fuel]    A FUEL_TYPES letter.
  * @param {boolean} [input.onFire=false] The vehicle is burning, or the attack set it alight.
  * @param {boolean} [input.blast=false]
+ * @param {number|null} [input.tireTurning] Turning a punctured tire costs: run-flat tires' 1 (p299), else (unset) 2.
+ * @param {boolean} [input.tracked=false] Tracked: a traction result saves against half the damage (p296).
+ * @param {boolean} [input.groundEffect=false] A ground effect vehicle: each flotation result counts twice (p295).
  * @param {(formula: string) => number|Promise<number>} roll
  * @returns {Promise<VehicleDamagePlan>}
  */
 export async function planVehicleDamage({
-	result, failures, vehicle, harm, damage, ap = null, saveBonus, size = "", fuel = "", onFire = false, blast = false
+	result, failures, vehicle, harm, damage, ap = null, saveBonus, size = "", fuel = "", onFire = false, blast = false,
+	tireTurning = null, tracked = false, groundEffect = false
 }, roll) {
 	const next = harmOf(harm);
 	const lines = [];
@@ -351,12 +355,14 @@ export async function planVehicleDamage({
 			lines.push(message("spycraft.vehicleDamage.engine", { count: times }));
 			lose("acceleration", times);
 			break;
-		case "flotation":
-			lose("acceleration", times);
-			lose("turning", times);
-			next.flooded += 1;
+		case "flotation": {
+			const effect = groundEffect ? times * 2 : times;
+			lose("acceleration", effect);
+			lose("turning", effect);
+			next.flooded += groundEffect ? 2 : 1;
 			lines.push(message("spycraft.vehicleDamage.flooded"));
 			break;
+		}
 		case "fuel": {
 			// An hour a failed save; a part-hour left after rounds of burning goes as a whole one.
 			const lost = Math.min(times, Math.ceil(vehicle.fuelHours ?? 0));
@@ -385,8 +391,9 @@ export async function planVehicleDamage({
 			break;
 		}
 		case "traction": {
-			// Each tire hit saves against the attack's full damage, with a bonus by Size (p293).
-			const dc = damageSaveDc(damage);
+			// Each tire hit saves against the attack's full damage, with a bonus by Size (p293); a tracked vehicle's
+			// against half (p296).
+			const dc = damageSaveDc(tracked ? Math.floor(damage / 2) : damage);
 			const bonus = TIRE_SAVE_BONUS[size] ?? 0;
 			for (let index = 0; index < times; index++) {
 				const total = await roll(`1d20 + ${bonus}`);
@@ -396,7 +403,7 @@ export async function planVehicleDamage({
 				}
 				next.tires += 1;
 				lines.push(message("spycraft.vehicleDamage.tireBursts", { result: total, dc }));
-				lose("turning", TIRE_TURNING);
+				lose("turning", Math.max(0, tireTurning || TIRE_TURNING));
 			}
 			break;
 		}

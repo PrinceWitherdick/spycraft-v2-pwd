@@ -304,7 +304,7 @@ export const BYSTANDER_TIER = 4;
  * @param {number} dice
  * @returns {number} The Tier, I–V.
  */
-export const assassinTier = (dice) => Math.min(5, Math.max(1, Math.trunc(dice) || 1));
+export const assassinTier = (dice) => wholeNumber(dice, { min: 1, max: 5 });
 
 /** The most Challenges a Mistaken Identity or Undesired Attention task has (p401, p406). */
 export const EVENT_TASK_MOST = 5;

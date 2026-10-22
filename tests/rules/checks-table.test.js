@@ -14,7 +14,7 @@ import {
 const SKILL_KEYS = Object.keys(SKILLS);
 const FIELDS = new Set([
 	"key", "skill", "attributes", "modes", "time", "take10", "take20", "error", "errorFrom", "tags", "gear",
-	"gearRequired", "gearBonus", "pji", "cooperative", "cooperativeSize", "retry", "retryRules", "synergy",
+	"gearRequired", "gearBonus", "pji", "pjiFree", "cooperative", "cooperativeSize", "retry", "retryRules", "synergy",
 	"synergyWhen", "synergyFocus", "complex", "focus", "optional", "page"
 ]);
 const label = check => `${check.skill}/${check.key}`;
@@ -271,5 +271,16 @@ describe("spot checks against the book", () => {
 		const check = findCheck("tactics", "rally");
 		expect([check.take10, check.take20]).toEqual([true, false]);
 		expect(check.time).toEqual({ count: 1, unit: "full" });
+	});
+});
+
+describe("Project Investments that spend no money", () => {
+	it("are Disable, Sabotage, Mathematics and Programming (p128, p130, p141, p143, p156–158)", () => {
+		const free = CHECKS.filter((check) => check.pjiFree).map((check) => `${check.skill}.${check.key}`).sort();
+		expect(free).toEqual([
+			"electronics.disable", "electronics.sabotage", "mechanics.disable", "mechanics.sabotage",
+			"science.mathematics", "science.programming", "security.disable"
+		]);
+		for (const check of CHECKS.filter((row) => row.pjiFree)) expect(check.pji, label(check)).toBeTruthy();
 	});
 });

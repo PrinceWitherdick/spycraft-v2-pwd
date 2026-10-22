@@ -354,15 +354,17 @@ export function maxIncrements(category, thrown, strMod = 0) {
 }
 
 /**
- * The range penalty (p349): −2 per increment beyond the first.
+ * The range penalty (p349): −2 per increment beyond the first, or −3 for a
+ * mortar or rocket launcher (p317, module/rules/weapon-handling.js rangeStep).
  * @param {number} distance In feet.
  * @param {number|null} increment
+ * @param {number} [step=2] The penalty per increment.
  * @returns {{penalty: number, increments: number}}
  */
-export function rangePenalty(distance, increment) {
+export function rangePenalty(distance, increment, step = 2) {
 	if (!increment || !(distance > 0)) return { penalty: 0, increments: 1 };
 	const increments = Math.max(1, Math.ceil(distance / increment));
-	return { penalty: increments > 1 ? -2 * (increments - 1) : 0, increments };
+	return { penalty: increments > 1 ? -step * (increments - 1) : 0, increments };
 }
 
 /**
@@ -470,7 +472,8 @@ export const ATTACK_MODIFIER_LABELS = Object.freeze([
  * - `campaign`, what a campaign quality adds to every attack (subtle's −1, p410);
  * - `feats`, feats' and class abilities' modifiers, and `effects`, their effects on the attack
  *   (module/rules/feat-rules.js EFFECTS): aimBonus, flankBonus, noIntoMeleePenalty, noOutOfMeleePenalty,
- *   calledShotPenalty, cheapShotPenalty, bouncePenalty (each taken off the penalty, never past 0) and burstNoError.
+ *   calledShotPenalty, cheapShotPenalty, bouncePenalty (each taken off the penalty, never past 0), and freeTricks
+ *   (tricks with no penalty or wider error range at all).
  * @param {AttackInput} input
  */
 export function assembleAttack({
@@ -484,6 +487,8 @@ export function assembleAttack({
 	const surfaces = trick === "bounce" ? Math.max(0, options.surfaces ?? 0) : 0;
 	const autofire = action === "autofire";
 	const feat = options.effects ?? {};
+	// Autofire Mastery's Burst and Caustic's verbal Cheap Shot cost nothing (p182, p20).
+	const freeTrick = (feat.freeTricks ?? []).includes(trick);
 	// A feat's cut to a penalty brings it toward 0, never past it.
 	const eased = (penalty, cut) => (penalty < 0 ? Math.min(0, penalty + Math.max(0, cut ?? 0)) : penalty);
 	const intoMelee = ranged && options.intoMelee && !feat.noIntoMeleePenalty;
@@ -513,7 +518,7 @@ export function assembleAttack({
 			label: "calledShot",
 			value: calledShot ? eased((CALLED_SHOT_PENALTY[calledShot.armor ?? ""] ?? 0) + (calledShot.helmet ? CALLED_SHOT_HELMET : 0), feat.calledShotPenalty) : 0
 		},
-		{ label: "cheapShot", value: trick === "cheapShot" ? eased(CHEAP_SHOT.attack, feat.cheapShotPenalty) : 0 },
+		{ label: "cheapShot", value: trick === "cheapShot" && !freeTrick ? eased(CHEAP_SHOT.attack, feat.cheapShotPenalty) : 0 },
 		{ label: "convert", value: options.convert && !feat.freeConvert ? CONVERT_PENALTY : 0 },
 		{ label: "volleys", value: autofire ? AUTOFIRE.penalty * volleys : 0 },
 		{ label: "bounce", value: eased(BOUNCE_PENALTY * surfaces, feat.bouncePenalty) },
@@ -536,9 +541,9 @@ export function assembleAttack({
 		...(options.feats ?? [])
 	]);
 
-	// Ranges: the weapon's, widened by the action, being untrained, melee fire and improvising (p330–332, p354).
-	// Autofire Mastery: the Burst trick no longer widens the error range (p182).
-	const trickError = (trick === "burst" || trick === "twoShotBurst") && feat.burstNoError ? 0 : (ACTIONS[trick]?.error ?? 0);
+	// Ranges: the weapon's, widened by the action (but not a free trick), being untrained, melee fire and improvising
+	// (p330–332, p354).
+	const trickError = freeTrick ? 0 : (ACTIONS[trick]?.error ?? 0);
 	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
 	const proficiencyAction = (ACTIONS[action]?.tags ?? []).includes("PRF") || (ACTIONS[trick]?.tags ?? []).includes("PRF");
 	const error = Math.max(0, (errorRange ?? BASE_ERROR)
@@ -986,12 +991,14 @@ export function sightDefense(attacker, target, { onFocus = false } = {}) {
  * @param {number} [input.driverDex=0]
  * @param {{acceleration: number|null, turning: number|null}} [input.vehicle]
  * @param {{acceleration: number, turning: number}} [input.attacker]
+ * @param {boolean} [input.antiAircraft=false] The attack is an anti-aircraft weapon's at an air vehicle.
  * @returns {number}
  */
-export function vehicleDefense({ base, moving = false, driverDex = 0, vehicle = {}, attacker = null }) {
+export function vehicleDefense({ base, moving = false, driverDex = 0, vehicle = {}, attacker = null, antiAircraft = false }) {
 	let defense = base + (moving ? driverDex : 0);
 	if (attacker) {
-		defense += Math.max(0, (vehicle.acceleration ?? 0) - attacker.acceleration);
+		// An anti-aircraft weapon takes the Acceleration lead away from an aircraft (p303).
+		if (!antiAircraft) defense += Math.max(0, (vehicle.acceleration ?? 0) - attacker.acceleration);
 		defense += Math.max(0, (vehicle.turning ?? 0) - attacker.turning);
 	}
 	return defense;

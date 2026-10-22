@@ -125,3 +125,198 @@ export function hostModifiers(host) {
 	return [{ label: "feat", name: host.name, value: DRONE_ATTACK_PENALTY, ref: `gear:${host.id}/drone` }];
 }
 
+// ---------- The rest of the vehicle qualities (p291, p294–297, M42) ----------
+
+/**
+ * Table 4.71 (p291): each vehicle category's Drive focus, and the extra penalty an untrained check to control one
+ * takes.
+ */
+export const VEHICLE_CATEGORIES = Object.freeze({
+	personalGround: { focus: "Personal Ground Vehicles", untrained: -6 },
+	standardGround: { focus: "Standard Ground Vehicles", untrained: -4 },
+	heavyGround: { focus: "Heavy Ground Vehicles", untrained: -6 },
+	mount: { focus: "Mounts and Animal-Drawn Vehicles", untrained: -6 },
+	personalAir: { focus: "Personal Aircraft", untrained: -8 },
+	performanceAir: { focus: "Performance Aircraft", untrained: -10 },
+	serviceAir: { focus: "Service Aircraft", untrained: -8 },
+	rotaryWing: { focus: "Rotary-Wing Aircraft", untrained: -12 },
+	personalWater: { focus: "Personal Watercraft", untrained: -4 },
+	standardWater: { focus: "Standard Watercraft", untrained: -4 },
+	ship: { focus: "Ships", untrained: -8 },
+	submarine: { focus: "Submarines", untrained: -6 }
+});
+
+/** Forgiving eases the untrained penalty by this much (p295). */
+export const FORGIVING_EASE = 2;
+
+/** Unforgiving deepens the untrained penalty by this much (p296). */
+export const UNFORGIVING_DEEPEN = 4;
+
+/**
+ * The penalty an untrained Maneuver check with a vehicle takes (Table 4.71, p291, p295–296): its category's, eased by
+ * 2 for forgiving (never above 0) and deepened by 4 for unforgiving. Trained only makes the check impossible.
+ * @param {string} vehicleType
+ * @param {{code: string}[]} [qualities]
+ * @returns {{penalty: number, allowed: boolean}}
+ */
+export function untrainedManeuver(vehicleType, qualities = []) {
+	const base = VEHICLE_CATEGORIES[vehicleType]?.untrained ?? 0;
+	const eased = Math.min(0, base + (hasQuality(qualities, "FOR") ? FORGIVING_EASE : 0));
+	return { penalty: eased - (hasQuality(qualities, "UNF") ? UNFORGIVING_DEEPEN : 0), allowed: !hasQuality(qualities, "TRO") };
+}
+
+/**
+ * Whether a driver is untrained with a vehicle (Table 4.71, p291): no ranks in its Maneuver skill, or, for Drive and
+ * a personal vehicle's Acrobatics (whose focuses come from Drive), no Drive focus for its category.
+ * @param {{skill: string}} check maneuverCheck's.
+ * @param {string} vehicleType
+ * @param {Record<string, {ranks?: number, focuses?: Iterable<string>}>|undefined} skills The driver's.
+ * @param {object} [options]
+ * @param {boolean} [options.focus=true] Judge the Drive focus too. An NPC's focuses come from its stat block, which
+ *   rarely names one, so only its ranks count.
+ * @returns {boolean|null} Null when the driver's skills can't be read.
+ */
+export function untrainedDriver(check, vehicleType, skills, { focus = true } = {}) {
+	const own = skills?.[check.skill];
+	if (!own || own.ranks === undefined) return null;
+	if (!(own.ranks > 0)) return true;
+	const needsFocus = check.skill === "drive" || (check.skill === "acrobatics" && vehicleType.startsWith("personal"));
+	if (!needsFocus || !focus) return false;
+	const focuses = [...(skills.drive?.focuses ?? [])].map((focus) => String(focus).toLowerCase());
+	return !focuses.includes(String(VEHICLE_CATEGORIES[vehicleType]?.focus ?? "").toLowerCase());
+}
+
+/**
+ * The action dice it costs to activate an error on a Maneuver check made with a vehicle, beyond the usual 1
+ * (p294–297): dependable +1, unreliable −1, forgiving +1.
+ * @param {{code: string}[]} [qualities]
+ * @returns {number}
+ */
+export const maneuverErrorCost = (qualities = []) => (hasQuality(qualities, "DEP") ? 1 : 0) - (hasQuality(qualities, "UNR") ? 1 : 0)
+	+ (hasQuality(qualities, "FOR") ? 1 : 0);
+
+/**
+ * A muscle-powered vehicle's numbers (p296): its Acceleration Rating the crew's average Strength modifier, top MPH
+ * their average Constitution and cruising MPH half that, all rounded down. A crew position nobody fills counts as
+ * Strength and Constitution 0 (a −5 modifier).
+ * @param {{strMod: number, con: number}[]} crew Those aboard, driver first.
+ * @param {number|null} positions Its crew positions (the first Occupancy number).
+ * @returns {{acceleration: number, top: number, cruise: number}}
+ */
+export function musclePower(crew, positions) {
+	const count = Math.max(1, Math.trunc(positions ?? 0) || crew.length || 1);
+	const seats = Array.from({ length: count }, (_, index) => crew[index] ?? { strMod: -5, con: 0 });
+	const average = (key) => seats.reduce((sum, seat) => sum + (Number(seat[key]) || 0), 0) / count;
+	const top = Math.max(0, Math.floor(average("con")));
+	return { acceleration: Math.max(0, Math.floor(average("strMod"))), top, cruise: Math.floor(top / 2) };
+}
+
+/** Vertical takeoff and landing: up to this much of one Rating may be traded for the other, a half action (p297). */
+export const VTL_SHIFT = 2;
+
+/**
+ * A VTOL aircraft's Ratings with up to 2 traded from one to the other (p297).
+ * @param {{acceleration: number|null, turning: number|null}} ratings
+ * @param {number} shift Positive raises Acceleration and lowers Turning.
+ * @returns {{acceleration: number|null, turning: number|null}}
+ */
+export function vtlRatings({ acceleration, turning }, shift) {
+	const step = Math.max(-VTL_SHIFT, Math.min(VTL_SHIFT, Math.trunc(shift) || 0));
+	if (!step || acceleration === null || acceleration === undefined || turning === null || turning === undefined) return { acceleration, turning };
+	return { acceleration: Math.max(0, acceleration + step), turning: Math.max(0, turning - step) };
+}
+
+/** Open: the extra lethal damage each occupant takes in a crash, by the cover it gives (p296). */
+export const OPEN_CRASH_DAMAGE = Object.freeze({ none: "4d6", quarter: "3d6", half: "2d6", threeQuarters: "1d6" });
+
+/**
+ * The cover an open vehicle's occupants have (p296), from its parameter: "no cover", "1/4 cover"…
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {"none"|"quarter"|"half"|"threeQuarters"|null} Null when it isn't open.
+ */
+export function openCover(qualities = []) {
+	const quality = qualities.find((entry) => entry.code === "OPN");
+	if (!quality) return null;
+	const text = String(quality.param ?? "").replace(/\s+/g, "");
+	if (text.startsWith("3/4")) return "threeQuarters";
+	if (text.startsWith("1/2")) return "half";
+	if (text.startsWith("1/4")) return "quarter";
+	return "none";
+}
+
+/** Uncomfortable: the crash save's DC rises this much unless the vehicle is also open (p296). */
+export const UNCOMFORTABLE_CRASH_DC = 5;
+
+/**
+ * A crash's Reflex save DC for those aboard (p296, p367): 5 more in an uncomfortable vehicle that isn't open.
+ * @param {number} dc The crash's own: half the damage.
+ * @param {{code: string}[]} [qualities]
+ * @returns {number}
+ */
+export const crashDcFor = (dc, qualities = []) => dc + (hasQuality(qualities, "UNC") && !hasQuality(qualities, "OPN") ? UNCOMFORTABLE_CRASH_DC : 0);
+
+/** Redundant systems' locations as Table 4.72's results (p296): the crew's is the occupant result, steering the controls. */
+const REDUNDANT_RESULTS = Object.freeze({
+	crew: "occupant", occupant: "occupant", engine: "engine", fuel: "fuel", steering: "controls", controls: "controls",
+	traction: "traction", lift: "lift", rotors: "rotors", flotation: "flotation", cargo: "cargo"
+});
+
+/**
+ * The Table 4.72 results a vehicle's redundant systems cover (p296).
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {string[]}
+ */
+export function redundantResults(qualities = []) {
+	return qualities.filter((entry) => entry.code === "RDD")
+		.flatMap((entry) => String(entry.param ?? "").split(","))
+		.map((part) => REDUNDANT_RESULTS[part.trim().toLowerCase()])
+		.filter(Boolean);
+}
+
+/**
+ * Whether redundant systems ignore a damage result (p296): the first one in each location they list.
+ * @param {string} result A Table 4.72 result.
+ * @param {{code: string, param?: string}[]} qualities
+ * @param {string[]} [spent] Results already ignored since the vehicle was last repaired.
+ * @returns {boolean}
+ */
+export const redundantIgnores = (result, qualities, spent = []) => redundantResults(qualities).includes(result) && !spent.includes(result);
+
+/** Fire suppression: the fire damage it takes off at the start of each round the vehicle burns (p294). */
+export const FIRE_SUPPRESSION = "1d6";
+
+/**
+ * A vehicle's jamming gear's Power Rating (p296): switching it on or off takes that many half actions.
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {number} 0 without the quality.
+ */
+export function jammingPower(qualities = []) {
+	const quality = qualities.find((entry) => entry.code === "JAM");
+	return quality ? Math.max(0, Number.parseInt(quality.param, 10) || 0) : 0;
+}
+
+/**
+ * Size categories active jamming gear adds to its vehicle's radar signature (p296): half its Power Rating, rounded down.
+ * @param {number} power
+ * @returns {number}
+ */
+export const jammingGrowth = (power) => Math.floor(Math.max(0, power) / 2);
+
+/**
+ * The rules poor visibility gives those aboard (p296): its penalty with checks that need sight (the Vision tag). The
+ * vehicle's own weapons aren't hurt. With "X" there are no windows at all, which is the GC's to rule on.
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @param {string} [name] The vehicle's.
+ * @returns {object[]}
+ */
+export function visibilityRules(qualities = [], name = "") {
+	const quality = qualities.find((entry) => entry.code === "PVI");
+	if (!quality) return [];
+	const value = Number.parseInt(String(quality.param ?? "").replace("–", "-"), 10);
+	if (!Number.isFinite(value)) return [{ id: "vehicle-PVI", kind: "note", text: `${name}: no windows; nobody aboard can see out` }];
+	return [{ id: "vehicle-PVI", kind: "modifier", roll: "skill", value: Math.min(0, value), when: { tags: ["VIS"] }, text: `${name}: poor visibility` }];
+}
+
+/** Vehicle qualities the GC runs, listed on the vehicle sheet as reminders (p294–297). */
+export const REMINDER_QUALITIES = Object.freeze(["COM", "DUC", "FMP", "GEV", "LSP", "LVQ", "SEN", "UNC", "UNP", "WND", "WPN"]);
+

@@ -23,7 +23,8 @@
  * - `tags`: CHECK_TAGS codes. `gear` names the item a GER/GRO tag asks for,
  *   or lists the kits that serve when the book names several;
  *   a check with both tags uses `gearRequired` (GRO) and `gearBonus` (GER).
- *   `pji` is the Project Investment column (Table 2.8, p104).
+ *   `pji` is the Project Investment column (Table 2.8, p104); `pjiFree` marks one that spends time but no money
+ *   (Disable and Sabotage p128–143, p158; Mathematics p156; Programming p157).
  * - `cooperative`: false, true (any number of helpers), a helper cap, "cha"
  *   (cap = leader's Charisma bonus, min 0) or "special". `cooperativeSize`
  *   limits cooperation to targets of Small Size or bigger.
@@ -291,7 +292,7 @@ const ROWS = [
 	{
 		key: "disable", skill: "electronics", attributes: ["int"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Electronics Kit", pji: "low",
+		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Electronics Kit", pji: "low", pjiFree: true,
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["computers", "science", "security"],
 		synergyWhen: { security: "security devices" }, synergyFocus: { science: ["Super-Science"] },
@@ -327,7 +328,7 @@ const ROWS = [
 	{
 		key: "sabotage", skill: "electronics", attributes: ["wis"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Electronics Kit", pji: "low",
+		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Electronics Kit", pji: "low", pjiFree: true,
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["analysis", "computers", "science", "security"],
 		synergyWhen: { security: "security devices" }, synergyFocus: { science: ["Super-Science"] },
@@ -487,7 +488,7 @@ const ROWS = [
 	{
 		key: "disable", skill: "mechanics", attributes: ["int"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Mechanics Kit", pji: "low",
+		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Mechanics Kit", pji: "low", pjiFree: true,
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["drive", "science"],
 		synergyWhen: { drive: "vehicles" }, synergyFocus: { science: ["Fabrication"] }, page: 141
@@ -522,7 +523,7 @@ const ROWS = [
 	{
 		key: "sabotage", skill: "mechanics", attributes: ["wis"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
-		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Mechanics Kit", pji: "low",
+		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"], gear: "Mechanics Kit", pji: "low", pjiFree: true,
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["analysis", "drive", "science"],
 		synergyWhen: { drive: "vehicles" }, synergyFocus: { science: ["Fabrication"] }, page: 143
@@ -690,7 +691,7 @@ const ROWS = [
 		// Retry: each retry or new Challenge raises the error range by 1.
 		key: "mathematics", skill: "science", attributes: ["int"], modes: ["active"],
 		time: VARIES_PER_CHALLENGE, take10: false, take20: false, error: 2,
-		tags: ["CMT", "CNC", "GER", "PJI", "VIS"], gear: "Computer", pji: "high",
+		tags: ["CMT", "CNC", "GER", "PJI", "VIS"], gear: "Computer", pji: "high", pjiFree: true,
 		cooperative: "cha", retry: "special", synergy: ["analysis", "computers", "manipulate", "science"],
 		synergyFocus: { science: ["Super-Science"] }, complex: true, focus: "Mathematics", page: 154
 	},
@@ -706,7 +707,7 @@ const ROWS = [
 		// Cooperation follows Mechanics/Build.
 		key: "programming", skill: "science", attributes: ["int"], modes: ["active"],
 		time: VARIES_PER_CHALLENGE, take10: false, take20: false, error: 1,
-		tags: ["CMT", "CNC", "GER", "HDO", "PJI"], gear: "Computer", pji: "medium",
+		tags: ["CMT", "CNC", "GER", "HDO", "PJI"], gear: "Computer", pji: "medium", pjiFree: true,
 		cooperative: "special", retry: true, synergy: ["analysis", "computers", "science"],
 		synergyFocus: { science: ["Mathematics", "Super-Science"] }, complex: true, focus: "Programming", page: 157
 	},
@@ -735,7 +736,7 @@ const ROWS = [
 		key: "disable", skill: "security", attributes: ["int"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
 		tags: ["CNC", "XCK", "GER", "GSP", "HDO", "PJI", "VIS"],
-		gear: ["Electronics Kit", "Mechanics Kit", "Lockpicking Kit", "Demolitions Kit"], pji: "low",
+		gear: ["Electronics Kit", "Mechanics Kit", "Lockpicking Kit", "Demolitions Kit"], pji: "low", pjiFree: true,
 		cooperative: "cha", cooperativeSize: true, retry: true, retryRules: ["noRetryAfterCriticalFailure"],
 		synergy: ["computers", "electronics", "mechanics", "science"],
 		synergyWhen: {

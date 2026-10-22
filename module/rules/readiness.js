@@ -15,8 +15,11 @@ export const READINESS = Object.freeze(["stowed", "drawn", "dropped"]);
 /** Hands a character has to hold weapons in (p349). */
 export const HANDS = 2;
 
-/** Weapon categories never held in the hands: explosives are set, vehicle weapons mounted, natural attacks part of the body. */
-const NOT_HELD = Object.freeze(["explosive", "vehicle", "unarmed"]);
+/**
+ * Weapon categories never held in the hands: explosives are set, vehicle weapons mounted, natural attacks part of the
+ * body, and a gadget's Attack Mechanism fired from the gadget (p281).
+ */
+const NOT_HELD = Object.freeze(["explosive", "vehicle", "unarmed", "gadget"]);
 
 /**
  * Whether a weapon is held in the hands, so it must be drawn to attack with (p358).

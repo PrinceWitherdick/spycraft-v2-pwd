@@ -72,12 +72,14 @@ export const pairsReached = (pairs, step) => pairs.every((pair) => pair.status !
  * @param {object} input
  * @param {number|null} input.leaderResult The leader's result before any help, or null before it's rolled.
  * @param {{success: boolean|null, critical?: boolean, criticalFailure?: boolean}[]} input.helpers Those who've rolled.
+ * @param {number} [input.boost=0] What the leader's rules add to the synergy, when there is some (Student, p27).
  * @returns {{helperDc: number|null, synergy: number, unnamed: number, ruined: boolean}}
  */
-export function sideHelp({ leaderResult, helpers }) {
+export function sideHelp({ leaderResult, helpers, boost = 0 }) {
 	// An opposed check has no DC, so the helpers' comes from the leader's result (p93).
 	const dc = leaderResult == null ? null : helperDc({ dc: null, leaderResult });
-	return { helperDc: dc, ...cooperativeBonus(helpers.map((helper) => ({ ...helper, success: Boolean(helper.success) }))) };
+	const help = cooperativeBonus(helpers.map((helper) => ({ ...helper, success: Boolean(helper.success) })));
+	return { helperDc: dc, ...help, synergy: help.synergy > 0 ? help.synergy + boost : help.synergy };
 }
 
 /**

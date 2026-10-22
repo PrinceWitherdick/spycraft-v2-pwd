@@ -17,6 +17,7 @@
  */
 
 import { SIZE_ORDER } from "./gear-codes.js";
+import { wholeNumber } from "./modifiers.js";
 
 /**
  * Who may take a quality (p448: "animals only", "special NPCs only" and so on).
@@ -329,6 +330,16 @@ export function activeQualities(entries) {
 }
 
 /**
+ * Whether a fleet or sluggish entry's movement mode is Speed's own: every mode, or on foot (p449, p452).
+ * @param {string} choice
+ * @returns {boolean}
+ */
+export const landMode = (choice) => {
+	const value = String(choice ?? "").trim();
+	return !value || /\b(foot|land|ground|walk\w*)\b/i.test(value);
+};
+
+/**
  * What an NPC's quality entries do to its numbers (p448–453). What they do
  * in play is worked out from `traits` by the functions below.
  * @param {{key: string, rank?: number, choice?: string}[]} entries
@@ -338,7 +349,8 @@ export function activeQualities(entries) {
  */
 export function qualityEffects(entries, { threatLevel = 1 } = {}) {
 	const ranks = (key) => entries.filter((entry) => entry.key === key).reduce((sum, entry) => sum + entryRank(entry), 0);
-	const unlimited = (key) => entries.filter((entry) => entry.key === key && !String(entry.choice ?? "").trim())
+	// Fleet and sluggish move Speed unless limited to flying or swimming; "on foot" is Speed's own mode (p449, p452).
+	const unlimited = (key) => entries.filter((entry) => entry.key === key && landMode(entry.choice))
 		.reduce((sum, entry) => sum + entryRank(entry), 0);
 	const has = (key) => entries.some((entry) => entry.key === key);
 	const cap = (key) => Math.min(NPC_QUALITIES[key].max ?? Infinity, ranks(key));
@@ -705,7 +717,7 @@ export const NATURAL_ATTACKS = Object.freeze({
  */
 export function naturalAttack(attack, caliber) {
 	const row = NATURAL_ATTACKS[attack];
-	const cell = row?.calibers[Math.min(5, Math.max(1, Math.trunc(caliber) || 1)) - 1];
+	const cell = row?.calibers[wholeNumber(caliber, { min: 1, max: 5 }) - 1];
 	if (!cell) return null;
 	return { damage: cell[0], errorThreat: cell[1], qualities: row.quality, action: row.action };
 }
@@ -718,3 +730,99 @@ export function naturalAttack(attack, caliber) {
 export function canOpenDoors(system) {
 	return system?.category !== "animal" || (system.traits ?? []).includes("openDoors");
 }
+
+/* -------------------------------------------- */
+/*  Burrow, extended training, augmented and     */
+/*  alternate identity (M43)                     */
+/* -------------------------------------------- */
+
+/**
+ * Burrow (p448): the animal tunnels through a substance whose Damage save bonus for a 1-in. thickness is no more
+ * than half its Strength score (rounded up). It takes no Run actions while burrowing, and through a substance of +6
+ * or less, nothing without the quality can follow it, as the substance fills in behind it.
+ */
+export const BURROW = Object.freeze({ sealedUpTo: 6 });
+
+/**
+ * What a burrowing animal can tunnel through (p448).
+ * @param {number} strength Its Strength score.
+ * @returns {{through: number, sealedUpTo: number}} The highest 1-in. Damage save bonus it tunnels through, and the
+ *   highest that seals behind it.
+ */
+export function burrowing(strength) {
+	return { through: Math.ceil(Math.max(0, Math.trunc(strength) || 0) / 2), sealedUpTo: BURROW.sealedUpTo };
+}
+
+/**
+ * Whether a burrowing animal gets through a substance, and whether anyone can follow it (p448).
+ * @param {number} strength Its Strength score.
+ * @param {number} saveBonus The substance's Damage save bonus for a 1-in. thickness.
+ * @returns {{passes: boolean, sealed: boolean}}
+ */
+export function burrowThrough(strength, saveBonus) {
+	const { through, sealedUpTo } = burrowing(strength);
+	const bonus = Math.trunc(Number(saveBonus) || 0);
+	const passes = bonus <= through;
+	return { passes, sealed: passes && bonus <= sealedUpTo };
+}
+
+/** Words for the weapon proficiencies (p30) that extended training's choices may use. */
+const PROFICIENCY_WORDS = Object.freeze({
+	blunt: "blunt", edged: "edged", exoticBlunt: "exoticBlunt", exoticEdged: "exoticEdged", exoticHurled: "exoticHurled",
+	explosive: "explosives", explosives: "explosives", guided: "guided", handgun: "handgun", handguns: "handgun",
+	hurled: "hurled", indirect: "indirectFire", indirectFire: "indirectFire", rifle: "rifle", rifles: "rifle",
+	shotgun: "shotgun", shotguns: "shotgun", smg: "submachineGun", smgs: "submachineGun", submachineGun: "submachineGun",
+	submachineGuns: "submachineGun", tactical: "tactical", unarmed: "unarmed", vehicleWeapon: "vehicleWeapon",
+	vehicleWeapons: "vehicleWeapon"
+});
+
+/**
+ * What extended training gives (p449): each application 1 weapon proficiency and 1 Drive focus. The entries' choices
+ * name them together, "Hurled, Rotor-Wing Air Vehicles" (p455); a name that's a proficiency is one, and anything else
+ * is a Drive focus.
+ * @param {{key: string, choice?: string}[]} entries
+ * @returns {{proficiencies: string[], focuses: string[]}}
+ */
+export function extendedTraining(entries) {
+	const proficiencies = new Set();
+	const focuses = new Set();
+	for (const entry of entries ?? []) {
+		if (entry.key !== "extendedTraining") continue;
+		for (const part of String(entry.choice ?? "").split(/[,;/]/).map((word) => word.trim()).filter(Boolean)) {
+			const words = part.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+			const key = words.map((word, index) => (index ? word[0].toUpperCase() + word.slice(1) : word)).join("");
+			if (PROFICIENCY_WORDS[key]) proficiencies.add(PROFICIENCY_WORDS[key]);
+			else focuses.add(part);
+		}
+	}
+	return { proficiencies: [...proficiencies], focuses: [...focuses] };
+}
+
+/**
+ * The items an augmented NPC or animal has fitted (p448), as its entries' choices name them. Each is one it's
+ * always proficient with, readies as a free action, and can't be disarmed of.
+ * @param {{key: string, choice?: string}[]} entries
+ * @returns {string[]}
+ */
+export function augmentedNames(entries) {
+	return (entries ?? []).filter((entry) => entry.key === "augmented").map((entry) => String(entry.choice ?? "").trim()).filter(Boolean);
+}
+
+/**
+ * Whether an item is one an augmented NPC has fitted (p448): it's marked as fitted, or an augmented entry names it.
+ * @param {{key: string, choice?: string}[]} entries The NPC's qualities.
+ * @param {{name: string, fitted?: boolean}} item
+ * @returns {boolean}
+ */
+export function isAugmentedItem(entries, item) {
+	if (!(entries ?? []).some((entry) => entry.key === "augmented")) return false;
+	if (item?.fitted) return true;
+	const name = String(item?.name ?? "").trim().toLowerCase();
+	return Boolean(name) && augmentedNames(entries).some((choice) => name.includes(choice.toLowerCase()));
+}
+
+/**
+ * Alternate identity or form (p448): while the NPC is in it, every skill check made to see its true identity or form
+ * has its DC raised by 10, and changing between them takes 2 full rounds.
+ */
+export const ALTERNATE_IDENTITY = Object.freeze({ dc: 10, swapRounds: 2 });

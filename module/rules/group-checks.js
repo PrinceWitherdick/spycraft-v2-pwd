@@ -115,6 +115,7 @@ export function npcGroupBarred(mode, traits) {
  * @property {string} role      One of GROUP_ROLES.
  * @property {number} bonus     Their bonus with the check, before rolling.
  * @property {number} [ranks]   Ranks in the skill, for directed checks.
+ * @property {number} [synergyBoost] What their rules add to each synergy bonus this check gives them (Student, p27).
  * @property {object|null} [outcome] Their check card's outcome once rolled:
  *   `{result, bonus, success, critical, criticalFailure}`.
  */
@@ -178,7 +179,8 @@ export function mayRoll({ mode, need = "best", participants }) {
 
 /**
  * The cooperative helpers' DC and their total contribution to the leader
- * (p93). The helper DC comes from the leader's result before helpers add to it.
+ * (p93). The helper DC comes from the leader's result before helpers add to it. A leader's synergyBoost adds to the
+ * synergy, when there is some (Student, p27).
  * @param {object} options
  * @param {Participant[]} options.participants
  * @param {number|null} options.dc          The task's DC, if it has one.
@@ -194,6 +196,7 @@ export function summarizeCooperative({ participants, dc, cooperative = true, lea
 		critical: Boolean(p.outcome.critical),
 		criticalFailure: Boolean(p.outcome.criticalFailure)
 	})));
+	if (bonus.synergy > 0) bonus.synergy += leader?.synergyBoost ?? 0;
 	return {
 		leader,
 		helperDc: leader?.outcome ? helperDc({ dc, leaderResult: leader.outcome.baseResult ?? leader.outcome.result }) : null,
@@ -226,9 +229,9 @@ export function summarizeOpposed(participants, { breakTies = true } = {}) {
 
 /**
  * Who gains from a directed check (p94): watchers whose ranks are 4 or more
- * below the tutor's, once the tutor succeeds.
+ * below the tutor's, once the tutor succeeds. Each gains the benefit, and a watcher's synergyBoost on top (Student, p27).
  * @param {Participant[]} participants
- * @returns {{tutor: Participant|null, succeeded: boolean|null, critical: boolean, benefit: number, watchers: {id: string, name: string, benefits: boolean}[]}}
+ * @returns {{tutor: Participant|null, succeeded: boolean|null, critical: boolean, benefit: number, watchers: {id: string, name: string, benefits: boolean, bonus: number}[]}}
  */
 export function summarizeDirected(participants) {
 	const tutor = participants.find((p) => p.role === "tutor") ?? null;
@@ -241,7 +244,8 @@ export function summarizeDirected(participants) {
 		watchers: participants.filter((p) => p.role === "watcher").map((p) => ({
 			id: p.id,
 			name: p.name,
-			benefits: Boolean(tutor) && benefitsFromDirected(tutor.ranks ?? 0, p.ranks ?? 0)
+			benefits: Boolean(tutor) && benefitsFromDirected(tutor.ranks ?? 0, p.ranks ?? 0),
+			bonus: DIRECTED_SYNERGY + (p.synergyBoost ?? 0)
 		}))
 	};
 }

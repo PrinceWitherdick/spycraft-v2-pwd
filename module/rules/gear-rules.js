@@ -58,6 +58,8 @@ const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.st
  * @property {boolean} [worn=false]
  * @property {string} [slot]       An upgrade worn on its own (a helmet) has one.
  * @property {string} [installedIn] The owned item an upgrade or vehicle weapon is installed in, or the computer a program runs on.
+ * @property {string} [housedIn]   A Mechanism's Housing: an owned item's id, or a Common Item's name (p280).
+ * @property {string} [pick]       A Mechanism's choice when it was requested, which its rules read as @pick.
  * @property {string} [condition="intact"]
  * @property {boolean} [idle=false] Its battery has run dry, or it's software that isn't running.
  * @property {number} [caliber=0]
@@ -77,7 +79,9 @@ export function gearEntryOf(item) {
 	return {
 		id: item.id, type: item.type, name: item.name, rules: system.rules ?? [], carried: system.carried, worn: system.worn, slot: system.slot ?? "",
 		installedIn: system.installedIn || system.runsOn || "", condition: system.condition ?? "intact", idle: Boolean(system.idle), caliber: system.caliber ?? 0,
-		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready
+		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready,
+		// A Mechanism's Housing, and what was chosen when it was requested, which its rules read as @pick (p280–283).
+		...(item.type === "mechanism" ? { housedIn: system.housing ?? "", pick: system.choice ?? "" } : {})
 	};
 }
 
@@ -96,6 +100,12 @@ export function gearInUse(entry, byId, seen = new Set()) {
 		if (seen.has(entry.id)) return false;
 		seen.add(entry.id);
 		return gearInUse(byId.get(entry.installedIn), byId, seen);
+	}
+	// A Mechanism in an owned item works only while that Housing does (p280); one in a Common Item, while carried.
+	if (entry.housedIn && byId.has(entry.housedIn)) {
+		if (seen.has(entry.id)) return false;
+		seen.add(entry.id);
+		return gearInUse(byId.get(entry.housedIn), byId, seen);
 	}
 	if (entry.type === "armor" || (entry.type === "upgrade" && entry.slot)) return Boolean(entry.worn);
 	// Any other upgrade works only installed in its item (p214).
@@ -123,6 +133,7 @@ function bindItem(rule, id) {
  * guard, tripping, hook and sure grip only while the weapon is held ready (drawn);
  * - ornamented adds to Impress checks while it can be seen;
  * - a collapsible stock may be extended for less Recoil;
+ * - anti-aircraft takes an aircraft's Acceleration lead out of its Defense (the antiAircraft effect);
  * - composite, an integral suppressor and safe action are reminders.
  * @param {GearEntry} weapon
  * @param {object} [options]
@@ -150,6 +161,7 @@ export function qualityRules(weapon, { trained = false } = {}) {
 	if (has("SUR") && ready) add("SUR", { kind: "modifier", roll: "attack", type: "gear", value: SURE_GRIP, when: { item: weapon.id, action: "disarmResist" } });
 	if (has("ORN")) add("ORN", { kind: "modifier", roll: "skill", type: "gear", value: 1, when: { skill: "impress", ask: true }, text: `The ${weapon.name} in plain sight` });
 	if (has("CLS")) add("CLS", { kind: "effect", key: "recoilCut", value: 2, when: { item: weapon.id, ask: true }, text: "Stock extended (easier to spot)" });
+	if (has("AIR")) add("AIR", { kind: "effect", key: "antiAircraft", value: true, when: { item: weapon.id } });
 	if (has("CMP")) add("CMP", { kind: "note", text: "Composite: a metal detector must make a Notice check (bonus = its Power Rating × 2) against Sleight of Hand/Stash Item to spot it." });
 	if (has("INS")) add("INS", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Integral suppressor: −10 to Notice and Search checks to hear it fire (−15 with subsonic rounds)." });
 	if (has("SAF")) add("SAF", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Safe action: a critical failure can't make it explode." });
@@ -164,10 +176,9 @@ export function qualityRules(weapon, { trained = false } = {}) {
  * @param {GearEntry[]} items
  * @param {object} [options]
  * @param {string[]} [options.proficiencies] The character's weapon proficiencies.
- * @param {boolean} [options.trainedAll=false] Proficient with every weapon, as an NPC who fights is (p450).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-export function heldGear(items, { proficiencies = [], trainedAll = false } = {}) {
+export function heldGear(items, { proficiencies = [] } = {}) {
 	const byId = new Map((items ?? []).map((entry) => [entry.id, entry]));
 	const sources = [];
 	for (const entry of items ?? []) {
@@ -177,11 +188,11 @@ export function heldGear(items, { proficiencies = [], trainedAll = false } = {})
 		const own = (entry.rules ?? []).map((rule) => (weaponId ? bindItem(rule, weaponId) : rule))
 			// What an upgrade does to its weapon is the weapon's now (upgradedWeapon), not the character's.
 			.filter((rule) => rule.kind !== "effect" || !ITEM_EFFECTS.has(rule.key));
-		const qualities = entry.type === "weapon" ? qualityRules(entry, { trained: trainedAll || proficiencies.includes(entry.proficiency) }) : [];
+		const qualities = entry.type === "weapon" ? qualityRules(entry, { trained: proficiencies.includes(entry.proficiency) }) : [];
 		if (!own.length && !qualities.length) continue;
 		sources.push({
 			ref: `gear:${entry.id}`, name: entry.name, source: "gear", grants: [], rules: [...own, ...qualities], options: [],
-			context: { caliber: (host ?? entry).caliber ?? 0 }
+			pick: entry.pick ?? "", context: { caliber: (host ?? entry).caliber ?? 0 }
 		});
 	}
 	// Guard: a weapon in each hand at most, the best two (p303).
@@ -229,12 +240,14 @@ export const qualitiesText = (list) => (list ?? []).map(qualityText).join(", ");
  * imprecise or inaccurate.
  * @param {{code: string, param: string}[]} list
  * @param {{code: string, param: string}} quality
+ * @param {object} [options]
+ * @param {string[][]} [options.opposites] The pairs that cancel: a weapon's (p303), or a vehicle's (p294).
  * @returns {{code: string, param: string}[]}
  */
-export function gainQuality(list, quality) {
+export function gainQuality(list, quality, { opposites = OPPOSED_WEAPON_QUALITIES } = {}) {
 	if (list.some((entry) => entry.code === quality.code)) return list;
 	if (quality.code === "SPA" && list.some((entry) => entry.code === "IMP" || entry.code === "INA")) return list;
-	const opposite = OPPOSED_WEAPON_QUALITIES.find((pair) => pair.includes(quality.code))?.find((code) => code !== quality.code);
+	const opposite = opposites.find((pair) => pair.includes(quality.code))?.find((code) => code !== quality.code);
 	if (opposite && list.some((entry) => entry.code === opposite)) return list.filter((entry) => entry.code !== opposite);
 	return [...list, quality];
 }

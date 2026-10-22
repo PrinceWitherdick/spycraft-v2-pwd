@@ -50,7 +50,9 @@ export const WEAPON_CATEGORIES = Object.freeze({
 	},
 	missileLauncher: { proficiency: "guided", attribute: "int", untrained: -10, save: 7, modes: ["S"], fixedModes: true },
 	rocketLauncher: { proficiency: "tactical", attribute: "dex", untrained: -8, save: 7, modes: ["S"], fixedModes: true },
-	vehicle: { proficiency: "vehicleWeapon", attribute: "dex", untrained: null, save: 14, modes: [] }
+	vehicle: { proficiency: "vehicleWeapon", attribute: "dex", untrained: null, save: 14, modes: [] },
+	// A gadget's Attack Mechanism (p281): a standard ranged attack that names no proficiency, so none is needed.
+	gadget: { proficiency: null, attribute: "dex", untrained: 0, save: null, modes: ["S"] }
 });
 
 /** A vehicle weapon fired at a target out of sight uses Indirect with Int, at the same untrained penalty (p299–300). */
@@ -290,7 +292,7 @@ export function attackBasics(category, { proficiencies, qualities = [], subCateg
 	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
 	const base = vehicle ?? WEAPON_CATEGORIES[category] ?? WEAPON_CATEGORIES.unarmed;
 	const row = indirect && base.indirect ? { ...base, ...base.indirect } : base;
-	const trained = proficiencies.includes(row.proficiency);
+	const trained = row.proficiency === null || proficiencies.includes(row.proficiency);
 	const has = (code) => qualities.some((quality) => quality.code === code);
 	const penalty = trained ? 0 : (row.untrained ?? 0) - (has("QKY") ? 4 : 0);
 	return { proficiency: row.proficiency, attribute: row.attribute, trained, penalty, allowed: trained || !has("TRO") };

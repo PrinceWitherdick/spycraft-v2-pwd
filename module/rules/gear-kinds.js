@@ -9,9 +9,14 @@
 
 import { PROGRAM_KINDS, isComputer, isJammer, isSoftware, programKind } from "./electronics.js";
 import { RESOURCE_KINDS, resourceKind } from "./resources.js";
+import { SUPPORT_KINDS, supportKind } from "./resource-picks.js";
+import { COVERT_KINDS, covertKind } from "./covert-gear.js";
+
+/** The picks M43 plays: the resource picks of module/rules/resource-picks.js and the covert gear of covert-gear.js. */
+const PICK_KINDS = Object.freeze([...SUPPORT_KINDS, ...COVERT_KINDS]);
 
 /** The kinds a gear pick may be set to. Software that fights over a computer is a program kind of its own (p279). */
-export const GEAR_KINDS = Object.freeze(["computer", "software", ...PROGRAM_KINDS, "jammer", ...RESOURCE_KINDS]);
+export const GEAR_KINDS = Object.freeze(["computer", "software", ...PROGRAM_KINDS, "jammer", ...RESOURCE_KINDS, ...PICK_KINDS]);
 
 /** The stored choices: blank reads the name, and "none" says it's none of them whatever its name. */
 export const GEAR_KIND_CHOICES = Object.freeze(["", "none", ...GEAR_KINDS]);
@@ -25,7 +30,7 @@ export function kindFromName(name) {
 	if (isComputer(name)) return "computer";
 	if (isSoftware(name)) return programKind(name) ?? "software";
 	if (isJammer(name)) return "jammer";
-	return resourceKind(name);
+	return resourceKind(name) ?? supportKind(name) ?? covertKind(name);
 }
 
 /**
@@ -33,7 +38,7 @@ export function kindFromName(name) {
  * @param {string} stored The item's `gearKind`: "" reads the name.
  * @param {string} name
  * @returns {{itemKind: string, computer: boolean, software: boolean, programKind: string|null, jammer: boolean,
- *   resourceKind: string|null}} `itemKind` is "" for none.
+ *   resourceKind: string|null, pickKind: string|null}} `itemKind` is "" for none; `pickKind` is one of M43's kinds.
  */
 export function gearKindOf(stored, name) {
 	const kind = stored === "none" ? null : (GEAR_KINDS.includes(stored) ? stored : kindFromName(name));
@@ -43,6 +48,7 @@ export function gearKindOf(stored, name) {
 		software: kind === "software" || PROGRAM_KINDS.includes(kind),
 		programKind: PROGRAM_KINDS.includes(kind) ? kind : null,
 		jammer: kind === "jammer",
-		resourceKind: RESOURCE_KINDS.includes(kind) ? kind : null
+		resourceKind: RESOURCE_KINDS.includes(kind) ? kind : null,
+		pickKind: PICK_KINDS.includes(kind) ? kind : null
 	};
 }

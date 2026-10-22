@@ -6,7 +6,7 @@
  * numbers are PDF page indexes (printed page + 2).
  */
 
-import { ATTRIBUTES, SKILLS } from "../config.js";
+import { ATTRIBUTES, PROFICIENCIES, SKILLS } from "../config.js";
 import { gcDie } from "./action-dice.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -17,15 +17,19 @@ import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
-import { abilitySource, derivedModifiers, heldFeats, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, derivedModifiers, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
 	NPC_QUALITIES,
 	SKILLED_LIMIT,
 	VILLAIN_DEFENSES,
+	ALTERNATE_IDENTITY,
 	activeQualities,
+	augmentedNames,
+	burrowing,
 	entryRank,
+	extendedTraining,
 	featLimit,
 	qualityEffects,
 	qualityWarnings,
@@ -287,6 +291,7 @@ export function npcXp(input) {
  * @property {EquipmentInput} [equipment]
  * @property {object[]} [grants]              The Talent's and Specialty's grants.
  * @property {object[]} [featItems]           Its feats' data (id, name, grants, rules, choice, pick), as rule sources.
+ * @property {{id: string, name: string, rules: object[]}[]} [origins] The Talent and Specialty, for their rules.
  * @property {object[]} [gearItems]           Its gear (gear-rules.js gearEntryOf), whose rules join its feats'.
  * @property {number} [feats=0]
  * @property {boolean} [specialty=false]
@@ -367,9 +372,13 @@ export function deriveNpc(input) {
 	// Superior and inferior attributes, a Talent and a Specialty are qualities the alternate form lacks.
 	const formScores = disguised ? defaults : scores;
 	// Feats bring grants and rules as an agent's do (module/rules/feat-rules.js); an alternate form has none.
-	const sources = disguised ? [] : [...heldFeats(input.featItems ?? []), ...npcAbilities(input.classAbilities ?? [], threatLevel)];
-	// Its gear in use brings rules too (module/rules/gear-rules.js); one that fights has every weapon proficiency (p450).
-	sources.push(...heldGear(input.gearItems ?? [], { trainedAll: !effects.traits?.includes("nonCombatant") }));
+	const sources = disguised ? [] : [...heldFeats(input.featItems ?? []), ...heldOrigins(input.origins ?? []), ...npcAbilities(input.classAbilities ?? [], threatLevel)];
+	// Its weapon proficiencies: every one for an NPC that fights; for a non-combatant, its fists and natural attacks and
+	// what extended training gives (p449–450).
+	const training = extendedTraining(entries);
+	const proficiencies = effects.traits?.includes("nonCombatant") ? [...new Set(["unarmed", ...training.proficiencies])] : [...PROFICIENCIES];
+	// Its gear in use brings rules too (module/rules/gear-rules.js).
+	sources.push(...heldGear(input.gearItems ?? [], { proficiencies }));
 	const featGrants = sourceGrants(sources, { careerLevel: threatLevel });
 	const grants = totalGrants(disguised ? [] : [...(input.grants ?? []), ...featGrants], threatLevel, { scores: formScores });
 	const originGrants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
@@ -425,11 +434,12 @@ export function deriveNpc(input) {
 	}
 	// A crowd of standard NPCs has one skill bonus for every check, Table 2.7's, held here as its ranks (p103–104).
 	const crowd = category === "standard" ? crowdRow(input.crowd) : null;
+	// Extended training's Drive focuses (p449).
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const skilled = skilledBy[key];
 		const available = !animal || ANIMAL_SKILLS.includes(key);
 		const ranks = crowd ? crowd.bonus : available ? Math.max(stats.competence, skilled?.bonus ?? 0) : 0;
-		const focuses = new Set(skilled?.focuses ?? []);
+		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : [])]);
 		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
 		const skillInsight = insight(key);
 		const threatIncrease = grants.threat[key] ?? 0;
@@ -463,7 +473,8 @@ export function deriveNpc(input) {
 
 	const resistanceMap = withRuleResistances(effects.resistances, derivedBy);
 	// A Speed Push in force adds to it (p119).
-	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0));
+	// Caltrops' Speed penalty to the end of the scene (p307) comes in as `hampered`.
+	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0));
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,
@@ -546,6 +557,16 @@ export function deriveNpc(input) {
 		trainingDc: animal ? (effects.trained ? Math.max(TRAINING_DC.min, TRAINING_DC.wild - attributes.wis.value) : TRAINING_DC.wild) : null,
 		speed: conditions.speedHalf ? Math.floor(speed / 2) : speed,
 		flightSpeed: effects.flightSpeed,
+		// What it tunnels through, burrowing (p448).
+		burrow: keys.has("burrow") ? burrowing(attributes.str.value) : null,
+		// Extended training's weapon proficiencies, which count for a non-combatant (p449–450).
+		extraProficiencies: training.proficiencies,
+		// The weapon proficiencies its attacks and weapon qualities go by (module/rules/weapons.js attackBasics).
+		proficiencies,
+		// The items augmented fits it with: readied as a free action and never disarmed (p448).
+		augmented: augmentedNames(entries),
+		// What its alternate identity adds to the DCs of checks to see through it, while it's in it (p448).
+		seeThroughDc: disguised ? ALTERNATE_IDENTITY.dc : 0,
 		// Iron Will counts Wis and Con 3 higher for the thresholds, as an agent's (p176).
 		...buildUpTracks({
 			stress: input.stress, subdual: input.subdual,

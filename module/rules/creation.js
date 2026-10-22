@@ -373,6 +373,9 @@ export const LEVEL_STEPS = Object.freeze(["class", "attributes", "skills", "feat
  */
 const LEVEL_CHECKED = Object.freeze(["missingClass", "classTooEarly", "vitalityUnrolled", "increaseUnchosen", "skillPointsOver"]);
 
+/** Where level mode puts a warning whose creation step it doesn't have (WARNING_STEPS). */
+const LEVEL_WARNING_STEPS = Object.freeze({ grantsUnchosen: "skills" });
+
 /**
  * Where a level being gained stands, step by step (p15): every choice it
  * brings is made before the level is taken. Level mode blocks on:
@@ -403,9 +406,11 @@ export function levelSteps({ agent, before, entry = { allowed: true } }) {
 		const name = warning.key.split(".").at(-1);
 		const old = had.has(name);
 		if (LEVEL_CHECKED.includes(name) && !old) continue;
-		// One from a step level mode doesn't have (an origin choice a later level opens) is made on the sheet.
-		const own = LEVEL_STEPS.includes(WARNING_STEPS[name]);
-		issues[own ? WARNING_STEPS[name] : "review"].push({ ...warning, blocking: own && !old && !CONFIRMED_WARNINGS.includes(name) });
+		// One from a step level mode doesn't have is made on the sheet. An origin choice the level opens is made in its
+		// skills step, since it may price the level's ranks (Reliable, p22).
+		const step = LEVEL_WARNING_STEPS[name] ?? WARNING_STEPS[name];
+		const own = LEVEL_STEPS.includes(step);
+		issues[own ? step : "review"].push({ ...warning, blocking: own && !old && !CONFIRMED_WARNINGS.includes(name) });
 	}
 
 	if (!row || row.missing) block("class", "spycraft.builder.issues.levelClassMissing", { level });

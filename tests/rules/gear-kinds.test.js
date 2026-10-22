@@ -16,7 +16,7 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 
 	it("takes the kind entered over the name, so a renamed item keeps working", () => {
 		expect(gearKindOf("computer", "Laptop")).toEqual({
-			itemKind: "computer", computer: true, software: false, programKind: null, jammer: false, resourceKind: null
+			itemKind: "computer", computer: true, software: false, programKind: null, jammer: false, resourceKind: null, pickKind: null
 		});
 		expect(gearKindOf("featTraining", "Ausbildung").resourceKind).toBe("featTraining");
 		expect(gearKindOf("jammer", "Störsender").jammer).toBe(true);
@@ -25,7 +25,7 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 	it("falls back to the name when none is entered", () => {
 		expect(gearKindOf("", "Computer, desktop").computer).toBe(true);
 		expect(gearKindOf("", "Laptop")).toEqual({
-			itemKind: "", computer: false, software: false, programKind: null, jammer: false, resourceKind: null
+			itemKind: "", computer: false, software: false, programKind: null, jammer: false, resourceKind: null, pickKind: null
 		});
 	});
 
@@ -37,7 +37,7 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 
 	it("lets the owner say an item is none of them whatever its name", () => {
 		expect(gearKindOf("none", "Computer, laptop")).toEqual({
-			itemKind: "", computer: false, software: false, programKind: null, jammer: false, resourceKind: null
+			itemKind: "", computer: false, software: false, programKind: null, jammer: false, resourceKind: null, pickKind: null
 		});
 	});
 

@@ -334,11 +334,140 @@ export function knowledgeOf(org, members, knowers = null) {
 
 // ---------- Effects that outlast a conflict ----------
 
-/** Effects that end with the mission (p375, p379). */
-export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime"]);
+/**
+ * Effects that end with the mission (p375, p379): and a conflict's bar on trying again, which a Prey's win at a
+ * brainwashing, hack or infiltration sets (p372, p376, p381).
+ */
+export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime", "barred"]);
 
-/** Every effect: a back door stays until the GC clears it, as a system purge would (p376). */
-export const EFFECT_KINDS = Object.freeze(["backDoor", ...MISSION_EFFECTS]);
+/**
+ * Every effect: a back door stays until the GC clears it or a system purge does (p376), and an invader keeps control
+ * of a system they hacked until its owner hacks it back (p376).
+ */
+export const EFFECT_KINDS = Object.freeze(["backDoor", "control", ...MISSION_EFFECTS]);
+
+/** The conflicts a Prey's win bars the Predator from trying again this mission (p372, p376, p381). */
+export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infiltration"]);
+
+/**
+ * The bar a finished conflict sets on trying again this mission, if the Prey won one that sets one:
+ * - a brainwashing: the Prey can't be brainwashed by the Predator or anyone of their group (p372);
+ * - a hack: the invader is locked out of that system (p376);
+ * - an infiltration: the infiltrator can't infiltrate that organization again (p381).
+ * @param {string} type
+ * @param {"predator"|"prey"|null} winner The winning role.
+ * @param {object} parties
+ * @param {string[]} parties.predator The Predator side's characters.
+ * @param {string[]} parties.prey The Prey side's characters.
+ * @param {string} [parties.system] A hack's system.
+ * @param {string} [parties.organization] An infiltrated organization's UUID.
+ * @returns {object|null} The effect, without an id.
+ */
+export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }) {
+	if (winner !== "prey" || !BARRING_CONFLICTS.includes(type) || !predator?.length) return null;
+	if (type === "brainwashing") return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
+	if (type === "hacking") return system ? { kind: "barred", conflict: type, by: prey ?? [], against: predator, system } : null;
+	return organization ? { kind: "barred", conflict: type, by: [organization], against: predator, organization } : null;
+}
+
+/**
+ * The bar, if any, on a new conflict between these sides this mission (p372, p376, p381).
+ * @param {object[]} effects
+ * @param {string} type
+ * @param {object} parties As for conflictBar.
+ * @returns {object|null}
+ */
+export function barredBy(effects, type, { predator, prey, system = "", organization = "" }) {
+	return (effects ?? []).find((entry) => {
+		if (entry.kind !== "barred" || entry.conflict !== type || !overlaps(entry.against, predator)) return false;
+		if (type === "brainwashing") return overlaps(entry.by, prey);
+		if (type === "hacking") return Boolean(system) && entry.system === system;
+		return Boolean(organization) && entry.organization === organization;
+	}) ?? null;
+}
+
+/**
+ * The control an invader wins over a system by winning a hack against it (p376): its core commands at will, until
+ * its owner hacks it back with the roles reversed.
+ * @param {"predator"|"prey"|null} winner
+ * @param {object} parties
+ * @param {string[]} parties.predator The invader's characters.
+ * @param {string} parties.system The system's key.
+ * @param {string} [parties.computer] The computer item's UUID, when the system is one.
+ * @returns {object|null} The effect, without an id.
+ */
+export function hackControl(winner, { predator, system, computer = "" }) {
+	if (winner !== "predator" || !predator?.length || !system) return null;
+	return { kind: "control", by: predator, system, computer };
+}
+
+/**
+ * The effects left once a hack's winner holds the system (p376): a Predator's win takes the control others had of it,
+ * and a Prey who wins back a system someone controlled takes it from them.
+ * @param {object[]} effects
+ * @param {"predator"|"prey"|null} winner
+ * @param {object} parties
+ * @param {string[]} parties.predator
+ * @param {string[]} parties.prey
+ * @param {string} parties.system
+ * @returns {object[]}
+ */
+export function controlSettled(effects, winner, { predator, prey, system }) {
+	return (effects ?? []).filter((entry) => {
+		if (entry.kind !== "control" || entry.system !== system) return true;
+		if (winner === "predator") return false;
+		// The defender held the system off: the invader's own control, if they had it from before, goes.
+		if (winner === "prey") return !overlaps(entry.by, predator) || overlaps(entry.by, prey);
+		return true;
+	});
+}
+
+/**
+ * The effects left once a system purge cleans a computer (p376): the back doors in it are gone.
+ * @param {object[]} effects
+ * @param {string[]} systems The keys the computer goes by.
+ * @returns {object[]}
+ */
+export const purgedEffects = (effects, systems) => (effects ?? []).filter((entry) => !(entry.kind === "backDoor" && (systems ?? []).includes(entry.system)));
+
+/**
+ * The systems a user's characters control (p376).
+ * @param {object[]} effects
+ * @param {string[]|null} knowers Null for everyone.
+ * @returns {object[]}
+ */
+export const controlsOf = (effects, knowers) => (effects ?? [])
+	.filter((entry) => entry.kind === "control" && (!knowers || overlaps(entry.by, knowers)));
+
+/**
+ * The Access Point a hacker holds into an organization's system this mission (p379), if any hours are left on it.
+ * @param {object[]} effects
+ * @param {string[]} predator The hacker's knowers.
+ * @param {string} organization The organization's UUID.
+ * @returns {object|null}
+ */
+export function accessPointFor(effects, predator, organization) {
+	if (!organization) return null;
+	return (effects ?? []).find((entry) => entry.kind === "accessPoint" && entry.organization === organization
+		&& overlaps(entry.by, predator) && (entry.hours ?? 0) > 0) ?? null;
+}
+
+/**
+ * The hours left on an Access Point once a hack has used some of them (p379).
+ * @param {number} hours
+ * @param {number} seconds The hacking time spent.
+ * @returns {number} Hours, to the minute.
+ */
+export const accessPointLeft = (hours, seconds) => Math.max(0, Math.round((Number(hours) || 0) * 60 - (Number(seconds) || 0) / 60) / 60);
+
+/**
+ * The Conspiracy that turned a character this mission (p379), if one did: they stay neutral, and out of any combat or
+ * chase on the organization's behalf.
+ * @param {object[]} effects
+ * @param {string} uuid
+ * @returns {object|null}
+ */
+export const turnedBy = (effects, uuid) => (effects ?? []).find((entry) => entry.kind === "conspiracy" && (entry.turned ?? []).includes(uuid)) ?? null;
 
 /**
  * Free Time's Bluff check for coming back late (p379): DC 20 + 4 × the organization's Goals Rating.
