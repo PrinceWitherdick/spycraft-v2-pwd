@@ -889,5 +889,121 @@ before encoding it.
 - A Prey who holds out (p372, p376, p381) bars the brainwasher and their group from that Prey, the hacker from that
   system, and the infiltrator from that organization, for the mission. The GC can lift a bar in the Intel window.
 
+## Planned: the late October 2026 gap audit
+A third audit, during M44, checked each chapter in `docs/rules/`, the packs and the code's health. Every gear table,
+Table 5.15 action, NPC quality and campaign quality has code, and the npcs pack matches the book's stat blocks. What's
+left is mostly rules that are still notes. M46–M49 touch none of the files that M44 and M41 are editing, so they can be
+built alongside them. M50–M53 wait for those milestones to land. Page numbers are PDF pages; check every number on its
+page before encoding it.
+
+### M47: Subplots in play
+- Compulsion and Fear (p56–57): a passed Will save counts toward the 10 needed, a critical success makes the character
+  immune for the mission, and a failed Fear save frightens (a critical failure terrifies). Compulsion's forced rounds
+  or minutes apply.
+- Debt (p57): 2d4 stress at each scene's end, 2 Tier II thugs (the GC may add up to 4 dice for more or a higher Tier),
+  and completion checked at Award against cash on hand.
+- Discredited (p57) charges its Reputation or Net Worth drop when gained, and completes when its condition is met.
+- Wanted (p61) brings a Wanted event each mission. Nemesis and Impending Doom (p57–60) give the GC their surprise dice
+  and an NPC at the named Tier.
+- An Intel Phase flag on the mission, so the rules that apply only then can be gated or reminded: adding qualities for
+  dice (p400), Under Review, cakewalk and gear picks.
+- Romance (p60) waits for M50: it needs a lasting seduction in `conflict.js`.
+
+### M48: What skill checks do V — talking across lines
+- Mediation (p147): each side rolls one team Resist Manipulate check at its higher bonus, a crowd at its Personnel
+  Rating, and the mediator must beat both. A threat halves the time, a critical success quarters it.
+- Innuendo (p160) as a group card: sender and recipients roll against one DC. A recipient who succeeds understands, or
+  only knows there was a message if the sender failed. The GC may spend dice for an NPC in sight to roll. A threat
+  lasts a minute against the same character, a critical success the scene.
+- Communication (p125) is offered when the listener shares none of the speaker's Cultures focuses (NPCs gain a
+  region). A threat makes the message one grade simpler; a critical success ends checks with those people for the
+  scene.
+- A Sports threat (p119) moves each onlooker one disposition grade toward the player's side for the scene, or until a
+  Sports check fails.
+- Optional, behind a world setting: Linguistics (p126). Agents know Int bonus + 1 languages; success gets by in one
+  for the scene, a threat for the mission, a critical success for good; an error garbles speech for the scene, a
+  critical failure for the mission.
+
+### M49: Gear in the field
+- Holsters, slings, sheaths, the concealment case and custom grip change ready time and Initiative Count, through
+  M29's readiness (p320–322).
+- Night-vision goggles and NV or thermal sights give low-light vision to map reading (p230, p321–323).
+- Concealed armor (p229) can be spotted: its Notice DC, "D", "obvious" and clothing layers, and the holster and sheath
+  +1/+2/+4 DCs.
+- Medical shots (p235): atropine stabilizes, blood expander stops bleeding, liquid skin heals vitality. An acid
+  application makes a damage card.
+- Armor rules (p236): the flotation vest, red man suit and military flight suit's tie-break.
+- The grapple gun's attack against DC 20, and a flare as a map light (p235).
+- Bipod and tripod bracing, mount-only machine guns and mortar assembly (p272–277) touch `attack.js`, so they may
+  wait for M44.
+
+### M50: Conflict leftovers II (after M44)
+- Chase Attack and Defense Advantages (p369) give their +4 against chase participants in combat.
+- Brainwashing's Crisis (p372) deals 1d3 temporary Wis and 1d3 temporary Cha to whoever fails the save.
+- Convert (p379), Showdown (p380) and Confront (p387) are played out, not just text: Convert as seduction rounds by
+  the organization, Showdown and Confront as linked combats that decide the parent conflict.
+- Raid and a lost Showdown (p380) grant the Prey's earmarked dice, spendable only on a Surprise Chase, Surprise Combat
+  or Wanted event against the Predator.
+- Interrogation endings (p384): a Predator win makes a later interrogation of the pair start at Lead −2; a Prey win
+  bars that Predator from that Prey for the mission.
+- Free Time's late-return Bluff check (p379) is offered from the Intel window.
+- During a chase's Step 4, drivers, pilots and runners get 1 half action (p367). Smash from altitude (p367) applies
+  its 200 ft., powered-aircraft and Lead rules.
+- Romance (p60) plays one round of a lasting seduction each mission and completes or fails the Subplot.
+
+### M51: Size, villains, drain and Knowledge (after M44)
+- Size gives Reach (Table 5.13, p351).
+- A villain's threat range cut and extra activation dice apply to skill checks aimed at a henchman or mastermind, not
+  only attacks (p449–450).
+- Drained (p342–343) forfeits the latest level, recovered by Resolve (Wis) at mission end (DC 15 + 5 a level). A
+  standard NPC loses a quality and drops each grade by 1.
+- Knowledge checks (p101): a critical success answers a question more per die, or cuts travel time 10% a die (to 60%);
+  a critical failure gives false information (−2 a die on checks that rely on it); passing it on takes Table 2.6's
+  time.
+- A Complex Task with a time limit fails if its last Challenge comes too late (p101–102).
+
+### M52: Gear fit and the loadout (after M41)
+- Upgrades and ammunition are checked against Available For, and each firearm location takes 1 upgrade (p319, Table
+  4.80).
+- Small- and Large-scale melee weapons (p304): Size −1 with threat range and damage stepped down, and the Large one
+  costing 1 more upgrade.
+- An item's `includes` arrive with it, `perTeam` items come one per team member, and a vehicle's footprint sizes its
+  token.
+- Upgrades change weight, Modify reports an upgrade's install time, and grips and stocks give their penalty to anyone
+  but their owner.
+- Restricted items (p229) sell legally only through government channels. Tuxedo liner tailoring costs half.
+- The item a Request, Reputation pick or gear swap brings is added to the sheet.
+
+### M53: Vehicle, gadget and senses leftovers (after M44)
+- Travel on the clock burns fuel, 2 hours an hour above cruising (p229). Drone links check signal and control range
+  (p299).
+- Gadgets left from M42 that the engine can express now: Burrow, Remote control, Hidden compartment, Incinerator and
+  Incorporeal.
+- Table 5.14's weather and noise, and the sight and hearing range increments, use the scene flags.
+- Collisions affect those aboard, and a firmpoint gunner has ½ cover.
+- Grapple's Manipulate Gear acts on readied items. Radio encryption asks for a Decipher check. A skeleton crew boards
+  its vehicle, and a security device's area can move.
+
+### M54: Release prep
+- The Spycraft name is Product Identity: rename the system (with a migration for the id, flags, settings and the book
+  folder) or get Crafty Games' permission. The packs' `source` fields stay, as OGL attribution.
+- `system.json` gains `url`, `manifest`, `download`, `license`, `readme`, `bugs` and `changelog`. Versions are tagged,
+  with a CHANGELOG, and a release workflow zips the compiled packs and the bundle.
+- The README and CLAUDE.md describe the system as it is now.
+- The test-only macros and the `testMacros` setting stay out of a release.
+- The archetypes' subplot, contact and interest text moves to `languages/en.json`.
+
+### M55: Upkeep and content
+- Split `styles/spycraft.css`, `conflict.js`, `AgentBuilder.js` and `attack.js`.
+- Rules tests for the 16 files in `module/rules/` without one (first `gear-feats.js`, `vehicle-feats.js` and
+  `time.js`, which no test imports), and smoke tests for the largest untested action modules (social, repair,
+  medicine, resource picks).
+- Move the large world-state settings (conflicts, intel, mission, mission log, codes, inventions) into documents, so a
+  change isn't sent whole to every client.
+- A journal pack with a player and GC guide and a rules quick reference, and a premade agents pack built from the 15
+  archetypes. Sample organizations or a sample mission must be our own invention: the book's setting is Product
+  Identity.
+- Fix the stale counts in `docs/rules/gear.md` and the architecture note on Uncanny Dodge's "never flanked".
+
 ## Before going public
-See "Before any public release" in `docs/LEGAL.md`. The Spycraft name is Product Identity.
+See "Before any public release" in `docs/LEGAL.md`, and M54. The Spycraft name is Product Identity.
