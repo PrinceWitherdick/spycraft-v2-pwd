@@ -333,7 +333,11 @@ async function tickExertion() {
 async function jumpSituation(actor) {
 	return {
 		dc: JUMP_DC,
-		state: { jump: { speed: actor.system.speed ?? 30 }, apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) } }
+		state: {
+			// Wuxia's farther jumps, unlimited by height (p80).
+			jump: { speed: actor.system.speed ?? 30, bonus: actor.system.featEffects?.jumpBonus ?? 0, unbounded: Boolean(actor.system.featEffects?.jumpUnbounded) },
+			apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) }
+		}
 	};
 }
 
@@ -382,8 +386,11 @@ function bodyNotes(state, outcome) {
 		// A threat or critical success leaps farther (p110).
 		const tier = tierOf(state);
 		const distances = Object.keys(JUMPS).map((jump) => {
-			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed: state.jump.speed, tier });
-			return distance ? t("spycraft.jump.distance", { jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight }) : null;
+			const { speed, bonus = 0, unbounded = false } = state.jump;
+			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, tier, bonus, unbounded });
+			return distance ? t(unbounded ? "spycraft.jump.distanceUnbounded" : "spycraft.jump.distance", {
+				jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight
+			}) : null;
 		}).filter(Boolean);
 		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
 	}

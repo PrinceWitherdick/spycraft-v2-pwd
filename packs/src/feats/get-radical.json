@@ -12,12 +12,39 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "stunt",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "maneuver",
+						"group": "stunt",
+						"dcMod": -5,
+						"error": -1
+					}
+				],
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverFoot",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					]
+				}
+			},
+			{
+				"id": "falling",
+				"kind": "effect",
+				"key": "drivenFallingHalf"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Stunt Maneuver checks: DC −5, error range −1. Vehicle jumps go 50% farther; your vehicle takes half falling damage."
+				"text": "A vehicle you jump clears 50% more distance (rounded up)."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

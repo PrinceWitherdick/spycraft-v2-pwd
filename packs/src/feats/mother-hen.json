@@ -12,12 +12,18 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "save",
+				"kind": "effect",
+				"key": "possessionSave",
+				"value": 4
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Your Possessions gain +4 Damage save. When one you touch takes damage, a Reflex save (DC the damage) lets you take half instead, reduced by your DR unless it's armor you wear."
+				"text": "When a Possession you touch takes damage, a Reflex save (DC the damage) moves half of it, rounded up, to you; your DR applies unless it's armor you wear."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

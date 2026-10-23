@@ -441,7 +441,9 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
 			// One pick each time it was gained, or as many as its latest table entry says (Versatility's skills, p41).
 			const latest = latestText.get(key) ?? "";
-			const slots = !options.length ? 0 : ability.slots === "cell" ? cellCount(latest) : levels.filter((level) => level <= classLevel).length;
+			// "once": one pick for good however often it's gained (Field of Expertise's key skill, p86).
+			const gainedTimes = levels.filter((level) => level <= classLevel).length;
+			const slots = !options.length ? 0 : ability.slots === "cell" ? cellCount(latest) : ability.slots === "once" ? Math.min(1, gainedTimes) : gainedTimes;
 			return {
 				...ability,
 				index,

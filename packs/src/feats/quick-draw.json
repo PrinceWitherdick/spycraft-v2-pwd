@@ -12,12 +12,25 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Up to twice a round, a Draw, Holster or Pick Up Weapon or a Reload costs you only a free action."
+				"id": "free",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"draw",
+						"holster",
+						"reload"
+					],
+					"time": "free"
+				},
+				"uses": {
+					"per": "round",
+					"max": 2
+				},
+				"text": "A Draw, Holster or Pick Up Weapon, or a Reload, as a free action"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

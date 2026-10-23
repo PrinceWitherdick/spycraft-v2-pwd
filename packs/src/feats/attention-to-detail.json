@@ -12,12 +12,25 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may take 20 with an error range up to 1–2, and taking 20 ignores your result cap. Your secret checks gain the Cross-Check tag."
+				"id": "take20",
+				"kind": "effect",
+				"key": "take20Error",
+				"value": 2
+			},
+			{
+				"id": "noCap",
+				"kind": "effect",
+				"key": "take20NoCap",
+				"value": true
+			},
+			{
+				"id": "crossCheck",
+				"kind": "effect",
+				"key": "secretCrossCheck",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

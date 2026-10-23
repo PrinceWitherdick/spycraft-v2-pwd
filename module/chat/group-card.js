@@ -71,6 +71,8 @@ function participantsOf(message, state = groupState(message)) {
 			attribute: entry.attribute,
 			bonus: entry.bonus,
 			ranks: entry.ranks,
+			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83).
+			standIn: (fromUuidSync(entry.actor ?? "")?.system?.featEffects?.teamStandIn ?? []).includes(entry.skill),
 			rollOff: state.rollOffs?.[entry.actor],
 			// Secret and passive rolls stay the GC's business (p91), and so do rolls whispered to them.
 			hidden: Boolean(cardData && (cardData.mode !== "active" || privateCard(card))),

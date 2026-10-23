@@ -1,10 +1,12 @@
 import { t } from "../i18n.js";
-import { AMBUSH_SPEEDS, ambushEdge, ambushHolds } from "../rules/ambush.js";
+import { AMBUSH_SPEEDS, ambushEdge, ambushExtended, ambushHolds } from "../rules/ambush.js";
+import { dispositionSide } from "../rules/combat.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption, pickSides, registerCheckSituation } from "./check.js";
 import { actorRef, patientOf, postResult, registerResult, sceneEpoch } from "./check-results.js";
 import { combatantOf } from "./initiative.js";
+import { sideEffect } from "./team-rules.js";
 
 /**
  * Ambush (p170, module/rules/ambush.js): the check asks whether it's quick or slow; the GC sets its DC from the
@@ -25,14 +27,41 @@ const FLAG = "ambush";
 function heldEdge(actor) {
 	const edge = actor?.getFlag?.(SYSTEM_ID, FLAG);
 	if (!edge) return null;
-	let combat = null;
+	let combatant = null;
 	try {
-		combat = combatantOf(actor)?.combat ?? null;
+		combatant = combatantOf(actor) ?? null;
 	} catch {
 		// The combats may still be loading.
 	}
-	const holds = ambushHolds(edge, { scene: sceneEpoch(), combat: combat?.id ?? null, started: Boolean(combat?.started), surprise: Boolean(combat?.isSurpriseRound) });
-	return holds ? { edge, combat } : null;
+	const combat = combatant?.combat ?? null;
+	const now = { scene: sceneEpoch(), combat: combat?.id ?? null, started: Boolean(combat?.started), surprise: Boolean(combat?.isSurpriseRound) };
+	if (ambushHolds(edge, now)) return { edge, combat, live: now.surprise };
+	// Past the surprise round, a feat on the character's side may stretch the edge (Containment Basics, p174).
+	const surprise = combat?.started ? combat.getFlag(SYSTEM_ID, "surpriseRound") : null;
+	if (!Number.isFinite(surprise) || !(combat.round > surprise) || edge.combat !== combat.id || edge.scene !== now.scene) return null;
+	const stretched = { ...now, after: combat.round - surprise, extra: extension(combatant) };
+	return ambushHolds(edge, stretched) ? { edge, combat, live: ambushExtended(stretched) } : null;
+}
+
+/** The rounds past the surprise round each side's feats stretch an ambush's edge, for the fight round they were read in. */
+const stretch = { round: "", sides: new Map() };
+
+/**
+ * How many rounds past its surprise round a feat on the character's side makes an ambush's edge last (Containment
+ * Basics, p174): the best of those on their side still in the fight, read with the map's numerical advantage once a
+ * round of the fight, since every roll asks.
+ * @param {Combatant} combatant
+ * @returns {number}
+ */
+function extension(combatant) {
+	const round = `${combatant.combat.id}:${combatant.combat.round}`;
+	if (stretch.round !== round) Object.assign(stretch, { round, sides: new Map() });
+	// A character on no side has only their own feats.
+	const side = dispositionSide(combatant.token?.disposition) || combatant.id;
+	if (!stretch.sides.has(side)) {
+		stretch.sides.set(side, Number(sideEffect(combatant, "ambushRounds", { merge: "max", context: { combat: true } })) || 0);
+	}
+	return stretch.sides.get(side);
 }
 
 /**
@@ -52,10 +81,11 @@ export const ambushOf = (actor) => heldEdge(actor)?.edge ?? null;
 export function ambushRules(actor) {
 	const held = heldEdge(actor);
 	if (!held) return [];
-	const { edge, combat } = held;
+	const { edge, live } = held;
 	const rules = [
 		...(edge.initiative ? [{ kind: "modifier", roll: "initiative", value: edge.initiative }] : []),
-		...(edge.sneak && combat?.isSurpriseRound ? [{ kind: "effect", key: "sneakDice", value: edge.sneak }] : [])
+		// In the surprise round, and the rounds a feat adds to it (Containment Basics, p174).
+		...(edge.sneak && live ? [{ kind: "effect", key: "sneakDice", value: edge.sneak }] : [])
 	];
 	if (!rules.length) return [];
 	return sourceRules([{ ref: "ambush", name: t("spycraft.ambush.title"), source: "situation", grants: [], rules, options: [], context: {} }]);

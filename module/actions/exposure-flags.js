@@ -78,7 +78,9 @@ async function onFlagQuery({ actor, group, key, why }) {
 function renderFlag(state) {
 	const actor = fromUuidSync(state.actor);
 	const campaign = activeCampaign();
-	const penalty = exposurePenalty(state.group, state.key, { honorExposure: campaign.honorExposure, money: campaign.money });
+	const penalty = exposurePenalty(state.group, state.key, {
+		honorExposure: campaign.honorExposure, money: campaign.money, halved: Boolean(actor?.system.featEffects?.exposureHalf)
+	});
 	const field = standingKey(actor?.system.allegiance);
 	return renderCard("exposure-flag", {
 		title: t("spycraft.exposureFlags.title", { name: actor?.name ?? "—" }),

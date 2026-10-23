@@ -82,9 +82,10 @@ async function chargeHandling(actor, weapon = null, { readying = false } = {}) {
 	const time = readying && readiedSingly(weapon?.system) ? "half"
 		: handlingTime({ moving: system.movedHalves > 0 || system.moved > 0, incidentalUsed: system.incidental });
 	const { takeAction } = await import("./combat-actions.js");
-	await takeAction(actor, time);
+	// Drawing or holstering, for the feats that make it cheaper (Quick Draw, p177).
+	const charged = await takeAction(actor, time, { action: readying ? "draw" : "holster" });
 	if (time === "free" && combatant.isOwner) await combatant.update({ "system.incidental": true });
-	return time;
+	return charged;
 }
 
 /**

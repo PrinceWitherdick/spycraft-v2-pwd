@@ -12,12 +12,42 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "running",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "running",
+						"scale": 0
+					}
+				],
+				"when": {
+					"check": "sneak.hide"
+				}
+			},
+			{
+				"id": "invisible",
+				"kind": "effect",
+				"key": "hiddenInvisible",
+				"value": true,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"sneak.hide"
+					],
+					"ask": true
+				},
+				"text": "½ scenery cover or better against every observer"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "You may Hide with nowhere to hide, at no penalty for moving faster than your Speed; hidden with ½ scenery cover, you're invisible to that opponent."
+				"text": "You may Hide with nowhere obvious to hide. With that cover against only some observers, you're invisible to just those: the GC's call."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

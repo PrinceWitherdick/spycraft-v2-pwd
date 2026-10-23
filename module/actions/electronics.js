@@ -156,9 +156,9 @@ function jammersOnPath(from, to) {
 	for (const token of canvas.tokens.placeables) {
 		for (const item of token.actor?.items ?? []) {
 			if (!item.system.jammer || !item.system.power?.on || item.system.condition !== "intact") continue;
-			found.push({
-				name: item.name, power: item.system.powerValue ?? 0, increment: rangeFeet(item.system.range), feet: toFeet(distanceToPath(token.center, from, to))
-			});
+			// As its owner sends it, with Electronic Warrior's on their Possessions and mission gear (p199).
+			const { power, increment } = item.system.owned.signal;
+			found.push({ name: item.name, power, increment, feet: toFeet(distanceToPath(token.center, from, to)) });
 		}
 	}
 	return found;
@@ -181,6 +181,7 @@ export async function pickUpSignal(item) {
 	const measured = distanceBetween(own, target) ?? 0;
 	const jammers = own ? jammersOnPath(own.center, (target ?? own).center) : [];
 	const none = { value: "", label: t("spycraft.electronics.noInterference") };
+	const signal = item.system.owned.signal;
 	const form = await askFields({
 		title: t("spycraft.electronics.signalTitle", { item: item.name }),
 		icon: "fa-solid fa-tower-broadcast",
@@ -189,8 +190,8 @@ export async function pickUpSignal(item) {
 		}))].join(" "),
 		fields: [
 			{ name: "type", label: t("spycraft.electronics.signalType"), value: "radio", options: SIGNAL_TYPES.map((type) => ({ value: type, label: t(`spycraft.electronics.signals.${type}`) })) },
-			{ name: "power", label: t("spycraft.electronics.signalPower"), value: item.system.powerValue ?? 1, min: 1 },
-			{ name: "increment", label: t("spycraft.electronics.increment"), value: rangeFeet(item.system.range) ?? 100, min: 1 },
+			{ name: "power", label: t("spycraft.electronics.signalPower"), value: item.system.powerValue == null ? 1 : signal.power, min: 1 },
+			{ name: "increment", label: t("spycraft.electronics.increment"), value: signal.increment ?? 100, min: 1 },
 			{ name: "feet", label: t("spycraft.electronics.distance"), value: measured, min: 0 },
 			{ name: "interference", label: t("spycraft.electronics.interference"), value: "", options: [none, ...Object.keys(INTERFERENCE).map((key) => ({ value: key, label: t(`spycraft.electronics.interferences.${key}`) }))] },
 			{ name: "interferenceFeet", label: t("spycraft.electronics.interferenceFeet"), value: 0, min: 0 }

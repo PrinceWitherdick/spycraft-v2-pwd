@@ -12,12 +12,19 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Your Possessions and mission gear gain +2 Signal Rating; electronic ones +25% range increment."
+				"id": "signal",
+				"kind": "effect",
+				"key": "signalBoost",
+				"value": 2
+			},
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "electronicRange",
+				"value": 25
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

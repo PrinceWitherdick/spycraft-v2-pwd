@@ -1923,6 +1923,11 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		const filled = new Set(this.#draftItems("feat").map((feat) => feat.system.choiceTree).filter(Boolean));
 		const open = this.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
 		if (open.includes(data.system.tree)) data.system.choiceTree = data.system.tree;
+		// A feat a class ability names for an option takes it (CSI's Examiner, p72).
+		const named = (this.preview.system.allowances.feats.options ?? []).find((entry) => entry.name.toLowerCase() === data.name.toLowerCase());
+		if (named && !data.system.choice && (data.system.options ?? []).some((option) => option.key === named.option)) {
+			Object.assign(data.system, { choice: named.option, waived: true });
+		}
 		await this.#change((draft) => {
 			draft.items.push(data);
 		});

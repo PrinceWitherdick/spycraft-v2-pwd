@@ -149,9 +149,18 @@
 				"description": "<p>Choose 1 of your cover identities and, as a free action, spend and roll 1 action die; the result is added to that identity's Power Rating (maximum Power Rating 10) until the scene ends.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Spend and roll 1 action die: a cover identity's Power Rating rises by the result for the scene (at most 10)."
+						"id": "boost",
+						"kind": "action",
+						"key": "perfectCover",
+						"text": "Spend and roll 1 action die: a cover identity's Power Rating rises by the result this scene (10 at most)",
+						"label": "Perfect cover",
+						"time": "free",
+						"dice": 1,
+						"boostItem": {
+							"kind": "coverIdentity",
+							"per": "scene",
+							"die": true
+						}
 					}
 				]
 			},
@@ -160,9 +169,32 @@
 				"description": "<p>You gain 1 extra skill point per level, which must be spent on ranks in Bureaucracy. In addition, every attempt to research you or your activities (including Analysis, Investigation and Knowledge checks) has its error range increased by 2 at Level 1, by 3 at Level 5 and by 4 at Level 9.</p>",
 				"rules": [
 					{
+						"id": "error",
+						"kind": "modifier",
+						"roll": "against",
+						"field": "error",
+						"value": "@numeral + 1",
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation"
+							]
+						}
+					},
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "against",
+						"field": "error",
+						"value": "@numeral + 1",
+						"when": {
+							"knowledge": true
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "1 extra skill point a level, for Bureaucracy. Research into you adds 2, 3 or 4 to its error range, by stage."
+						"text": "1 extra skill point a level, for Bureaucracy. Other ways of researching you widen their error range by as much: the GC's call."
 					}
 				]
 			},
@@ -173,13 +205,43 @@
 					{
 						"id": "cover",
 						"kind": "note",
-						"text": "Your options that lower a cover identity's Power Rating lower it by your Wis modifier more (at least 1)."
+						"text": "Your Advantages and other options that lower a cover identity's Power Rating lower it by your Wis modifier more (at least 1)."
+					},
+					{
+						"id": "coverCut",
+						"kind": "effect",
+						"key": "coverCut",
+						"value": "max(1, @mod.wis)"
 					},
 					{
 						"id": "dossier",
-						"kind": "note",
-						"text": "Dossiers you obtain gain +1 Power Rating.",
+						"kind": "effect",
+						"key": "dossierPower",
+						"value": 1,
 						"minLevel": 7
+					},
+					{
+						"id": "dossierCap",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": 4,
+						"minLevel": 7,
+						"when": {
+							"skill": [
+								"manipulate",
+								"intimidate",
+								"investigation"
+							],
+							"conflict": [
+								"brainwashing",
+								"interrogation",
+								"manhunt"
+							],
+							"role": "predator",
+							"ask": true
+						},
+						"text": "Predator holding your dossier on the Prey (+1 Power Rating)"
 					}
 				]
 			},
@@ -188,9 +250,18 @@
 				"description": "<p>From Level 3, any time you adopt a cover identity, every teammate receives one too, at a Power Rating 1 below yours. Each of these identities must link the teammate directly to your cover, for example as a relative, employee or colleague.</p><p>From Level 7, your teammates enjoy the benefit of the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat with the identity this ability gives them. A teammate who already has Flawless Identity adds this persona to their usual choices.</p>",
 				"rules": [
 					{
+						"id": "share",
+						"kind": "action",
+						"key": "usualSuspects",
+						"text": "Using a cover identity: each teammate gains one linked to it, 1 Power Rating lower",
+						"label": "Usual suspects",
+						"time": "free",
+						"shareCover": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Taking a cover identity gives every teammate a linked one a Power Rating lower; from Level 7, they hold it as with Flawless Identity."
+						"text": "Each linked identity ties its teammate to your cover (a relative, employee or colleague); from Level 7, they hold it as with Flawless Identity."
 					}
 				]
 			},
@@ -227,9 +298,10 @@
 				"description": "<p>From Level 6, a cover identity you are using also grants you the benefit of a legal immunity Resource pick, at a Power Rating matching the cover identity's.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Your cover identity also works as a legal immunity Resource of its Power Rating."
+						"id": "immunity",
+						"kind": "effect",
+						"key": "coverImmunity",
+						"value": true
 					}
 				]
 			},
@@ -238,9 +310,13 @@
 				"description": "<p>From Level 8, every Bureaucracy check you make is rolled twice, and you keep whichever result you like better.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Roll Bureaucracy checks twice and keep either."
+						"id": "twice",
+						"kind": "effect",
+						"key": "rollTwice",
+						"value": true,
+						"when": {
+							"skill": "bureaucracy"
+						}
 					}
 				]
 			},
@@ -251,12 +327,18 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Exposure penalties against you are halved; once a session, lower a teammate's by 1 Reputation or $50,000 (not below that)."
+						"text": "Once a session, lower a teammate's exposure penalty by 1 Reputation or $50,000 (not below that)."
+					},
+					{
+						"id": "half",
+						"kind": "effect",
+						"key": "exposureHalf",
+						"value": true
 					}
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

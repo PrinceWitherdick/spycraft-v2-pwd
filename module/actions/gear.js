@@ -3,6 +3,8 @@ import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
+import { ruleEffects } from "../rules/feat-rules.js";
+import { REQUEST_POWERS, REQUEST_POWER_CATEGORIES, autoSuccessPrice, codeRequestCaliber, requestFeatures } from "../rules/gear-feats.js";
 import {
 	DELIVERY_TIMES,
 	GEAR_CHECK_TARGET,
@@ -15,14 +17,15 @@ import {
 } from "../rules/gear.js";
 import { liquidationTarget, standingKey } from "../rules/mission.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
-import { caliberNumeral } from "../rules/wealth.js";
+import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
-import { agentDice, playerAgents, spendRollerDice } from "./action-dice.js";
+import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
+import { refundTeammates, teammatesPay } from "./request-dice.js";
 import { formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
@@ -121,11 +124,31 @@ export async function postDelivery(actor, location, card, options = {}) {
 }
 
 /**
+ * What an agent's rules do to a Request check (module/rules/gear-feats.js requestFeatures): its own "request" effects
+ * and the "fieldGear" ones it shares with Gear checks (Technophile, p77), together.
+ * @param {object[]} rules The agent's (actorRules).
+ * @param {object} context What the Request knows: `gearCategory` once it's chosen.
+ * @param {object} options As for ruleEffects: the boxes ticked and the uses left.
+ * @returns {{effects: object, offered: object[], applied: object[]}}
+ */
+function requestRules(rules, context, options) {
+	const parts = ["request", "fieldGear"].map((scope) => ruleEffects(rules, scope, context, options));
+	return {
+		effects: Object.assign({}, ...parts.map((part) => part.effects)),
+		offered: parts.flatMap((part) => part.offered),
+		applied: parts.flatMap((part) => part.applied)
+	};
+}
+
+/**
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
  * the Caliber asked for, then roll d20 + the Request bonus against 10 ×
  * Caliber. No threat or error. Asking for money instead brings the result ×
  * $200 (p222). One of the agent's organization's Sites adds +4 and halves the
- * time; a Faction agent can't ask for more than its Tools allow (p221, p396).
+ * time; a Faction agent can't ask for more than its Tools allow (p221, p396). Teammates may pay some of the
+ * dice, each asked through their own player (p221); the dice paid must come to the Caliber. Feats and abilities'
+ * "request" effects add bonuses, roll the dice spent, open Caliber V, lower a code's DC or buy the success
+ * (module/rules/gear-feats.js requestFeatures).
  * @param {Actor} actor An agent.
  * @returns {Promise<ChatMessage|null>}
  */
@@ -134,7 +157,23 @@ export async function requestCheck(actor) {
 	const system = actor.system;
 	const reserve = system.gear.reserve;
 	const missionCaliber = getSetting(SETTINGS.missionCaliber);
-	const calibers = requestCalibers(missionCaliber);
+	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
+	const rules = actorRules(actor);
+	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
+	const left = usesLeftFor(actor);
+	const freeRules = rules.filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0);
+	const gearRules = (context, ticked) => requestRules(rules, context, { ticked, usesLeft: left });
+	// What feats and abilities do to it before the category's known (module/rules/gear-feats.js requestFeatures): Total
+	// Control's Caliber V (p211) and a code's or software's lower Power Rating (p38, p210).
+	const known = requestFeatures(gearRules({}).effects);
+	// The boxes: the rules still undecided once the category's known, whichever it is (Local Hero's home turf, p209;
+	// Technophile's bought success, p77). The free Requests are chosen on their own, one at most.
+	const offered = new Map();
+	for (const gearCategory of ["", ...CATEGORY_LETTERS]) {
+		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest") offered.set(entry.ref, entry);
+	}
+	const featToggles = ruleToggles(actor, [...offered.values()]);
+	const calibers = requestCalibers(missionCaliber, { caliberV: known.caliberV });
 	if (!calibers.length) {
 		warn("spycraft.request.noCaliber");
 		return null;
@@ -144,11 +183,12 @@ export async function requestCheck(actor) {
 	const teammates = playerAgents().filter((agent) => agent !== actor && !agent.system.burned && agentDice(agent).value > 0);
 	const organization = organizationOf(actor);
 	const sites = organization?.system.active.sites ?? [];
-	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
-	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
-	const left = usesLeftFor(actor);
-	const freeRules = actorRules(actor).filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0);
 	const form = await formDialog("request", {
+		featToggles,
+		codeOptions: known.codeCut ? [
+			{ value: "", label: t("spycraft.request.codeNone") },
+			...Object.keys(REQUEST_POWERS).map((kind) => ({ value: kind, label: t(`spycraft.request.codeKinds.${kind}`, { cut: known.codeCut }) }))
+		] : null,
 		freeOptions: freeRules.length ? [
 			{ value: "", label: t("spycraft.request.freeNone") },
 			...freeRules.map((rule) => ({
@@ -207,38 +247,85 @@ export async function requestCheck(actor) {
 		warn("spycraft.request.siteCategory", { category: categoryLabel(category) });
 		site = null;
 	}
-	// Dice spent on a Request pay any shaken surcharge too (p344).
-	if (!cash && paid && (await spendRollerDice(actor, paid)) === false) return null;
+	// The feats' and abilities' part, now the category's known: money comes from no gear table, so a category's bonus
+	// doesn't count for it (p68, p72).
+	const ticked = tickedRules(form, featToggles);
+	const after = gearRules({ gearCategory: cash ? "" : category }, ticked);
+	const features = requestFeatures(after.effects);
+	const codeKind = !cash && known.codeCut && REQUEST_POWERS[form.codeKind] ? String(form.codeKind) : "";
+	if (codeKind && REQUEST_POWER_CATEGORIES[codeKind] !== category) {
+		warn("spycraft.request.codeCategory", { category: categoryLabel(REQUEST_POWER_CATEGORIES[codeKind]) });
+		return null;
+	}
+	// Technophile's die buys an Electronic or Gadget Request's success (p77): its box ticked for another category, or
+	// for money, stops the Request.
+	const bought = features.autoSuccess;
+	if (!bought && requestFeatures(gearRules({}, ticked).effects).autoSuccess) {
+		warn("spycraft.request.buyCategory");
+		return null;
+	}
+	// Teammates pay first, as one may refuse; then the agent's own. Dice spent on a Request pay any shaken surcharge
+	// too (p344).
+	const teamPaid = pledges.length
+		? await teammatesPay(actor, pledges, { caliber: caliberNumeral(caliber), category: categoryLabel(category) }) : [];
+	if (!teamPaid) return null;
+	if (paid + bought && (await spendRollerDice(actor, paid + bought)) === false) {
+		await refundTeammates(teamPaid);
+		return null;
+	}
 	await actor.update(fromCategory
 		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] - 1 }
 		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });
-	if (free) await spendRuleUses(actor, [free]);
+	await spendRuleUses(actor, free ? [...after.applied, free] : after.applied);
 
-	const roll = await new Roll(`1d20 + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}`).evaluate();
-	const dc = cash ? null : requestDc(caliber);
-	const success = cash || roll.total >= dc;
+	// Priority Request's and Local Hero's bonuses (p68, p72, p209).
+	const featBonus = features.bonus ? ` + ${features.bonus}` : "";
+	const roll = await new Roll(`1d20 + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}${featBonus}`).evaluate();
+	const rolls = [roll];
+	let total = roll.total;
+	// Halls of Power: the dice the requester spent are rolled and added too (p78).
+	if (features.rollDice && paid) {
+		const extra = await rollRollerDice(actor, paid);
+		rolls.push(extra);
+		total += extra.total;
+	}
+	// A code or software counts its Power Rating lower for the DC: a lower Caliber's (Master Key, p38; Cryptographer, p210).
+	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, features.codeCut) : caliber;
+	const dc = cash ? null : requestDc(dcCaliber);
+	const success = cash || Boolean(bought) || total >= dc;
 	let delivery = null;
 	if (success) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
 		delivery = await rollDelivery(String(form.location), kind, Boolean(site));
 	}
-	// Money asked for joins the agent's cash on hand (p222).
-	if (cash && success) await recordCash(actor, roll.total * REQUEST_CASH_PER_POINT, t("spycraft.cash.reasons.request"));
+	// Money asked for joins the agent's cash on hand (p222), a Financier's 20% more (p25).
+	const cashAmount = cash ? withBonus(total * REQUEST_CASH_PER_POINT, Number(system.featEffects?.cashInBonus) || 0) : 0;
+	if (cash && success) await recordCash(actor, cashAmount, t("spycraft.cash.reasons.request"));
 	const granted = !success ? t("spycraft.request.denied")
-		: cash ? t("spycraft.request.cashGranted", { amount: (roll.total * REQUEST_CASH_PER_POINT).toLocaleString(game.i18n.lang), time: delivery.text })
+		: cash ? t("spycraft.request.cashGranted", { amount: cashAmount.toLocaleString(game.i18n.lang), time: delivery.text })
 			: t("spycraft.request.granted", { time: delivery.text });
-	const outcome = free ? `${granted} ${t("spycraft.request.freeLine", { name: free.name })}` : granted;
+	const lines = [granted];
+	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
+	const named = (key) => [...new Set(after.applied.filter((rule) => rule.key === key).map((rule) => rule.name))].join(", ");
+	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
+	if (rolls.length > 1) lines.push(t("spycraft.request.diceRolled", { names: named("requestDiceRolled"), total: rolls[1].total }));
+	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named("codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
+	if (bought) lines.push(t("spycraft.request.boughtLine", { names: named("gearAutoSuccess"), dice: bought }));
+	if (teamPaid.length) {
+		lines.push(t("spycraft.request.teammatesPaid", { names: teamPaid.map((entry) => `${entry.actor.name} (${entry.count})`).join(", ") }));
+	}
+	const outcome = lines.join(" ");
 	const content = await renderCard("gear-card", {
 		title: cash ? t("spycraft.request.cashCard", { name: actor.name }) : t("spycraft.request.card", {
 			name: actor.name,
 			caliber: caliberNumeral(caliber),
 			category: categoryLabel(category)
 		}),
-		result: dc === null ? String(roll.total) : t("spycraft.request.result", { total: roll.total, dc }),
+		result: dc === null ? String(total) : t("spycraft.request.result", { total, dc }),
 		outcome,
 		success
 	});
-	return postCard(actor, content, { rolls: [roll, ...(delivery ? [delivery.roll] : [])] });
+	return postCard(actor, content, { rolls: [...rolls, ...(delivery ? [delivery.roll] : [])] });
 }
 
 /**
@@ -254,20 +341,32 @@ export async function gearCheck(actor) {
 		warn("spycraft.gearCheck.noItems");
 		return null;
 	}
-	const form = await formDialog("gear-check", { bonus: signed(actor.system.gearCheck) }, t("spycraft.gearCheck.title"), {
+	// The "fieldGear" rules it shares with Request checks, asked about as boxes: Technophile's die buys the success (p77).
+	// A Gear check names no category, so theirs never rules one out.
+	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
+	const rules = actorRules(actor);
+	const usesLeft = usesLeftFor(actor);
+	const featToggles = ruleToggles(actor, ruleEffects(rules, "fieldGear", {}, { usesLeft }).offered);
+	const form = await formDialog("gear-check", { bonus: signed(actor.system.gearCheck), featToggles }, t("spycraft.gearCheck.title"), {
 		label: t("spycraft.gearCheck.roll"), icon: ICON
 	});
 	if (!form) return null;
+	const after = ruleEffects(rules, "fieldGear", {}, { usesLeft, ticked: tickedRules(form, featToggles) });
+	const bought = autoSuccessPrice(after.effects);
+	if (bought && (await spendRollerDice(actor, bought)) === false) return null;
 	await actor.update(reserve.items > 0
 		? { "system.gear.reserve.items": reserve.items - 1 }
 		: { "system.gear.reserve.bonusItems": reserve.bonusItems - 1 });
+	await spendRuleUses(actor, after.applied);
 	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}`).evaluate();
-	const success = roll.total >= GEAR_CHECK_TARGET;
+	const success = Boolean(bought) || roll.total >= GEAR_CHECK_TARGET;
 	const item = String(form.item ?? "").trim();
+	const outcome = [t(success ? "spycraft.gearCheck.found" : "spycraft.gearCheck.notFound", { total: roll.total })];
+	if (bought) outcome.push(t("spycraft.gearCheck.bought", { dice: bought }));
 	const content = await renderCard("gear-card", {
 		title: item ? t("spycraft.gearCheck.card", { name: actor.name, item }) : t("spycraft.gearCheck.cardUnnamed", { name: actor.name }),
 		result: "",
-		outcome: t(success ? "spycraft.gearCheck.found" : "spycraft.gearCheck.notFound", { total: roll.total }),
+		outcome: outcome.join(" "),
 		success
 	});
 	return postCard(actor, content, { rolls: [roll] });

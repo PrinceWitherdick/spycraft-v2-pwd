@@ -1,0 +1,184 @@
+/**
+ * M44's vehicles, mounts and chases (vehicles): what a driver's feats do to their own numbers and checks and to the
+ * vehicle they drive, the conflict moves taken from the sheet (calling a Strategy, holding one), The Great Escape's
+ * ending, and a Wheelman's and a Stuntman's work on a vehicle (p39, p41, p54, p83, p194–195).
+ *
+ * The rules come on homemade Chase feats, so a test needs no particular class or feat from the compendium.
+ */
+import { conflictAction, getConflict, readRoll, rollForSide, sideModifiers, sideStrategies } from "../../module/actions/conflict.js";
+import { applyDamage } from "../../module/actions/damage.js";
+import { actorRules, useFeatAction } from "../../module/actions/feat-rules.js";
+import { cardState } from "../../module/chat/check-card.js";
+import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { SLOW, cardWith, fillNext, loc, rollGcCheck, withDice } from "./helpers.js";
+
+/**
+ * Give an actor a homemade Chase feat carrying some rules, and wait for them to reach it.
+ * @param {Actor} actor
+ * @param {object[]} rules
+ * @returns {Promise<object[]>} The actor's rules from the feat.
+ */
+async function chaseFeat(actor, rules) {
+	await actor.createEmbeddedDocuments("Item", [{ name: "Smoke Chase Knack", type: "feat", system: { tree: "chase", rules } }]);
+	return waitFor(() => {
+		const held = (actor.system.rules ?? []).filter((rule) => rule.name === "Smoke Chase Knack");
+		return held.length === rules.length ? held : null;
+	}, { message: "the feat's rules" });
+}
+
+/** A mid-size car at a standstill, with a driver. */
+const sedan = (driver) => makeActor("vehicle", {
+	name: "Smoke sedan",
+	system: { vehicleType: "standardGround", size: "M", mph: "50/100", accelerationTurning: "3/3", defenseSave: "10/+5", rangeFuel: "5/G", driver: driver.uuid }
+});
+
+/** Start a conflict and return it, freshly read. */
+async function start(type, a, b) {
+	const answer = await game.system.api.startConflict({ type, name: `Smoke ${type}`, sides: { a, b } });
+	expect(answer?.id, `${type} started`).toBeTruthy();
+	return getConflict(answer.id);
+}
+
+/** A side of characters, and a flat GC side. */
+const side = (...actors) => ({ actors: actors.map((actor) => actor.uuid) });
+const flat = (bonus, label) => ({ actors: [], bonus, label });
+
+/** Wait until the conflict matches. */
+const until = (id, predicate, message) => waitFor(() => {
+	const conflict = getConflict(id);
+	return conflict && predicate(conflict) ? conflict : null;
+}, { message });
+
+/** Both sides pick, and the GC reveals. */
+async function pickAndReveal(id, strategies) {
+	for (const [key, strategy] of Object.entries(strategies)) {
+		expect((await conflictAction("pick", { id, side: key, strategy }))?.warning, `side ${key} picks ${strategy}`).toBeFalsy();
+	}
+	await conflictAction("reveal", { id });
+	return until(id, (conflict) => conflict.step === "roll" || conflict.status === "ended", "the reveal");
+}
+
+/** The flat side rolls, the character's side rolls a 15 from the default dialog, and the GC resolves. */
+async function rollAndResolve(id, flatSide, characterSide) {
+	await conflictAction("flatRoll", { id, side: flatSide });
+	await withDice([[15, 20]], () => rollForSide(getConflict(id), characterSide));
+	await waitFor(() => readRoll(getConflict(id), characterSide), { message: "the character's roll" });
+	await conflictAction("resolve", { id });
+	return until(id, (conflict) => conflict.step !== "roll", "the round to resolve");
+}
+
+describe("m44 vehicles", () => {
+	it("at the controls: Death Ride's DR, and tight Room read as close on the Maneuver table (Lane Dancer, p194)", async () => {
+		const agent = await makeActor("agent");
+		await chaseFeat(agent, [
+			{ id: "dr", kind: "modifier", roll: "derived", target: "drMelee", value: "@featCount.chase", when: { driving: true } },
+			{
+				id: "room", kind: "effect", key: "tableRows", value: [{ table: "maneuver", group: "room", row: "tight", as: "close" }],
+				when: { check: ["maneuverVehicle"], driving: ["standardGround"] }
+			}
+		]);
+		const base = agent.system.combat.dr.melee;
+		stage("taking the wheel");
+		const car = await sedan(agent);
+		await waitFor(() => agent.system.combat.dr.melee === base + 1, { message: "Death Ride's DR" });
+		const table = JSON.stringify({ name: "maneuver", picks: [{ group: "room", row: "tight" }] });
+		const card = await rollGcCheck(agent, "drive", "maneuverVehicle", { values: { dcTable: table } });
+		expect(cardState(card).dc, "tight Room's DC 40 read as close's 20").toBe(20);
+		stage("leaving the wheel");
+		await car.update({ "system.driver": "" });
+		await waitFor(() => agent.system.combat.dr.melee === base, { message: "the DR gone" });
+	});
+
+	it("a driver's Demolition Derby raises the vehicle's Damage save and cuts collision damage a die (p194)", async () => {
+		const agent = await makeActor("agent");
+		await chaseFeat(agent, [
+			{ id: "save", kind: "effect", key: "drivenSave", value: 2 },
+			{ id: "collision", kind: "effect", key: "drivenCollisionCut", value: 1 }
+		]);
+		const car = await sedan(agent);
+		const count = game.messages.size;
+		// 12 collision damage on 4 dice is 8 after the cut: DC 14, and a 10 rolls 10 + 5 + 2.
+		await withDice([[10, 20]], () => applyDamage(car, { amounts: [12], types: ["collision"], dice: 4 }));
+		await cardWith(loc("spycraft.damage.itemSaveLine", { amount: 8, result: 17, dc: 14, failures: 0 }), count);
+		expect(car.system.failedSaves).toBe(0);
+	});
+
+	it("Driving Instincts calls the Strategy from the sheet, and a right call costs the opponent's Maneuver check (p195)", async () => {
+		const agent = await makeActor("agent");
+		const [rule] = await chaseFeat(agent, [{ id: "call", kind: "action", key: "smokeCall", text: "Call their Strategy", time: "free", conflictMove: "call", value: 3 }]);
+		const conflict = await start("chase", side(agent), flat(0, "Smoke couriers"));
+		for (const [key, strategy] of Object.entries({ a: "buyTime", b: "setUp" })) await conflictAction("pick", { id: conflict.id, side: key, strategy });
+		await until(conflict.id, (entry) => entry.picked.a && entry.picked.b, "both picks");
+		stage("the call");
+		fillNext({ choice: "setUp" });
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		await until(conflict.id, (entry) => entry.calls?.a?.strategy === "setUp", "the call kept");
+		const count = game.messages.size;
+		await conflictAction("reveal", { id: conflict.id });
+		const revealed = await until(conflict.id, (entry) => entry.step === "roll", "the reveal");
+		expect(revealed.sides.b.called).toBe(-3);
+		await cardWith("called it", count);
+		expect(sideModifiers(revealed, "b").rows.find((row) => row.label === "called")?.value).toBe(-3);
+		await conflictAction("flatRoll", { id: conflict.id, side: "b" });
+		const rolled = await until(conflict.id, (entry) => entry.flat.b, "the couriers' roll");
+		expect(rolled.flat.b.bonus, "Set Up's −4 and the call's −3").toBe(-7);
+		// A second call this round is refused, and spends nothing.
+		expect(await useFeatAction(agent, rule.ref)).toBe(false);
+	}, SLOW);
+
+	it("The Great Escape ends a chase when the Prey wins the round by 4 or more (p41)", async () => {
+		const agent = await makeActor("agent");
+		await chaseFeat(agent, [{ id: "escape", kind: "effect", key: "preyEscape", value: 4, when: { conflict: "chase", role: "prey" } }]);
+		const conflict = await start("chase", flat(-100, "Smoke stragglers"), side(agent));
+		await pickAndReveal(conflict.id, { a: "buyTime", b: "buyTime" });
+		const count = game.messages.size;
+		const resolved = await rollAndResolve(conflict.id, "a", "b");
+		expect(resolved.status).toBe("ended");
+		expect(resolved.winner).toBe("b");
+		await cardWith(loc("spycraft.conflict.greatEscape"), count);
+	}, SLOW);
+
+	it("Ghost in the Machine holds the beaten opponent to their Strategy next round (p39)", async () => {
+		const agent = await makeActor("agent");
+		const [rule] = await chaseFeat(agent, [{ id: "lock", kind: "action", key: "smokeLock", text: "Hold their Strategy", time: "free", conflictMove: "lock" }]);
+		const conflict = await start("hacking", side(agent), flat(-100, "Smoke sysop"));
+		await pickAndReveal(conflict.id, { a: "codeSlinging", b: "playThrough" });
+		const resolved = await rollAndResolve(conflict.id, "b", "a");
+		expect(resolved.outcome.winner).toBe("a");
+		stage("the lock");
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		await until(conflict.id, (entry) => entry.lockNext?.b === "same", "the lock kept");
+		await conflictAction("advantages", { id: conflict.id, choices: {} });
+		await until(conflict.id, (entry) => entry.step !== "advantages", "the Advantages");
+		await conflictAction("nextRound", { id: conflict.id });
+		const next = await until(conflict.id, (entry) => entry.round === 2, "round 2");
+		expect(next.previous.b).toBe("playThrough");
+		expect(sideStrategies(next, "b").filter((option) => option.met).map((option) => option.strategy.key)).toEqual(["playThrough"]);
+		expect((await conflictAction("pick", { id: conflict.id, side: "b", strategy: "codeSlinging" }))?.warning).toBe("spycraft.conflict.requirementsUnmet");
+	}, SLOW);
+
+	it("It's All Relative halves the untrained penalty, and Soup Her Up improves the car while its Wheelman drives (p54, p83)", async () => {
+		const agent = await makeActor("agent");
+		const [feel, soup] = await chaseFeat(agent, [
+			{ id: "feel", kind: "action", key: "smokeFeel", text: "Learn the controls", time: "full", familiarize: true },
+			{ id: "soup", kind: "action", key: "smokeSoup", text: "Soup her up", soupUp: true, value: 14 }
+		]);
+		const car = await sedan(agent);
+		const untrained = () => actorRules(agent).find((rule) => rule.ref === `vehicle:${car.id}/vehicle-untrained`)?.value;
+		expect(untrained()).toBe(-4);
+		stage("getting the feel");
+		for (let index = 0; index < 3; index++) expect(await useFeatAction(agent, feel.ref)).toBe(true);
+		await waitFor(() => untrained() === -2, { message: "the penalty halved" });
+		stage("souping it up");
+		fillNext({ acceleration: 1, turning: 1, top: 2 });
+		expect(await useFeatAction(agent, soup.ref)).toBe(true);
+		await waitFor(() => car.system.acceleration === 4 && car.system.turning === 4 && car.system.top === 120, { message: "the improvements" });
+		await car.update({ "system.driver": "" });
+		expect(car.system.acceleration, "only while the Wheelman drives").toBe(3);
+		expect(car.system.top).toBe(100);
+		// One statistic may take only half the improvements: a lone one is refused.
+		await car.update({ "system.driver": agent.uuid });
+		fillNext({ acceleration: 1, turning: 0, top: 0 });
+		expect(await useFeatAction(agent, soup.ref)).toBe(false);
+	}, SLOW);
+});

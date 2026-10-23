@@ -38,7 +38,7 @@ import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
 import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, swapLines } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
@@ -1346,7 +1346,7 @@ async function onSaveChange(message) {
 async function resolveBlastStun(actor, consequence, { margin, lines }) {
 	const rounds = blastStunRounds(margin);
 	await addStatus(actor, "stunned", { rounds });
-	lines.push(t("spycraft.area.stunnedFor", { count: rounds }));
+	lines.push(t("spycraft.area.stunnedFor", { count: rounds }), ...swapLines(actor, ["stunned"]));
 }
 
 /** Called during init. */

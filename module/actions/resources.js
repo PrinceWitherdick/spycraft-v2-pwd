@@ -4,6 +4,7 @@ import { t, warn } from "../i18n.js";
 import { SQUARE_FEET } from "../rules/areas.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { parseNumber } from "../rules/gear-codes.js";
+import { missionFeatures } from "../rules/gear-feats.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import {
 	BAG_ERROR, BAG_ROLLS, SKILL_TRAINING, STRIKE_HOURS, bagWeapon, immediateStrike, pardonCovers, pardonRelease, strikePower, strikeWeapons,
@@ -307,6 +308,19 @@ function activateStrike(message, html) {
 /* -------------------------------------------- */
 
 /**
+ * What an item serves as for its owner: a resource's own kind, or legal immunity of its Power Rating for a cover
+ * identity whose owner has Circumstantial Evidence (p77; module/rules/gear-feats.js missionFeatures).
+ * @param {Item} item
+ * @returns {string|null}
+ */
+function resourceKindOf(item) {
+	const kind = item?.system.resourceKind;
+	if (kind) return kind;
+	const immune = item?.system.pickKind === "coverIdentity" && missionFeatures(item.parent?.system?.featEffects ?? {}).coverImmunity;
+	return immune ? "immunity" : null;
+}
+
+/**
  * Use a pardon or immunity (Table 4.69, p288, p290): the crime it covers, up
  * to its Power Rating. A pardon expunges an illegal action and frees the team
  * members in custody in 1d8 hours plus a fifth of its Caliber, or of its
@@ -317,7 +331,7 @@ function activateStrike(message, html) {
  */
 export async function usePardon(resource) {
 	const actor = resource?.parent;
-	const kind = resource?.system.resourceKind;
+	const kind = resourceKindOf(resource);
 	if (!actor?.isOwner || !["pardon", "immunity"].includes(kind)) return;
 	const covers = pardonCovers(resource.system.powerValue ?? 0);
 	if (!covers.length) return void warn("spycraft.pardon.nothing", { item: resource.name });
@@ -374,7 +388,7 @@ async function chooseTrainingRanks(item) {
  */
 function resourcePlay(item, { actor, editable, button }) {
 	const system = item.system;
-	const kind = system.resourceKind;
+	const kind = resourceKindOf(item);
 	if (!kind) return null;
 	const lines = [];
 	const buttons = [];

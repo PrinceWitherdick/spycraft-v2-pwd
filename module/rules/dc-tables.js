@@ -61,6 +61,7 @@ import { SIZE_MODIFIERS } from "./combat.js";
 
 /**
  * @typedef {object} DcTable
+ * @property {string} key   Its name, which a feat's row changes give (readTable's `changes`).
  * @property {string} table The book's number.
  * @property {number} page
  * @property {string[]} checks The "skill.check" keys it serves.
@@ -68,8 +69,15 @@ import { SIZE_MODIFIERS } from "./combat.js";
  * @property {{key: string, pick: "one"|"many"|"count", required?: boolean, rows: DcTableRow[]}[]} groups
  */
 
+/**
+ * Tables with their names as their `key`s.
+ * @param {Record<string, Omit<DcTable, "key">>} tables
+ * @returns {Readonly<Record<string, DcTable>>}
+ */
+const named = (tables) => Object.freeze(Object.fromEntries(Object.entries(tables).map(([key, table]) => [key, { key, ...table }])));
+
 /** @type {Record<string, DcTable>} */
-export const DC_TABLES = Object.freeze({
+export const DC_TABLES = named({
 	// Table 2.10: Balance (p108).
 	balance: {
 		table: "2.10",
@@ -901,9 +909,58 @@ for (const [name, table] of Object.entries(DC_TABLES)) {
  * @property {number} timeFactor      What the time is multiplied by.
  * @property {number|null} caliber    The highest Caliber allowed.
  * @property {string[]} missing        Required groups left unpicked.
- * @property {TablePick[]} picks      The picks that counted.
+ * @property {TablePick[]} picks      The picks that counted, as picked: a row read as another keeps its own.
  * @property {string[]} notes         Rows with a line of their own.
+ * @property {number} dcShift         What the row changes moved the DC by, already in `dc` (or `dcMod`); 0 without
+ *   any. Floored DC modifiers (`minDc`) aren't counted.
  */
+
+/**
+ * @typedef {object} RowChange A feat's change to a table's rows (the `tableRows` effect, p194, p197).
+ * @property {string} table   The table's key: a key of DC_TABLES, or "characterDetection" or "itemDetection"
+ *   (module/rules/detection.js).
+ * @property {string} group
+ * @property {string} [row]   One row of the group; every row when left out.
+ * @property {string} [as]    The row a pick of it is read as instead (Lane Dancer's tight Room as close). A change
+ *   with `as` does nothing else.
+ * @property {number} [scale] The row's check modifier and error range scaled toward 0, rounded down (Mingling
+ *   Mastery's ½, Supremacy's 0).
+ * @property {number} [dcMod] Added to the row's DC modifier (Get Radical!'s −5 for a stunt).
+ * @property {number} [modifier] Added to the row's check modifier (Ghost Mastery's running at −4, not −8).
+ * @property {number} [error] Added to the row's error range (Get Radical!'s −1).
+ * @property {number} [observerModifier] Added to the observer's modifier (Ghost Mastery's −4 for a distracted one).
+ */
+
+/** The row values a change adds to. */
+const ADDED_BY_CHANGE = Object.freeze(["dcMod", "modifier", "error", "observerModifier"]);
+
+/**
+ * A value scaled toward 0, rounded down: ½ of −4/+1 is −2/+0.
+ * @param {number|undefined} value
+ * @param {number} scale
+ * @returns {number|undefined}
+ */
+const scaled = (value, scale) => (value ? Math.sign(value) * Math.floor(Math.abs(value) * scale) || 0 : value);
+
+/**
+ * A row with a change on it: scaled first, then added to.
+ * @param {DcTableRow} row
+ * @param {RowChange} change
+ * @returns {DcTableRow}
+ */
+function changedRow(row, change) {
+	const next = { ...row };
+	if (change.scale !== undefined) {
+		const scale = Number(change.scale) || 0;
+		next.modifier = scaled(next.modifier, scale);
+		next.error = scaled(next.error, scale);
+	}
+	for (const field of ADDED_BY_CHANGE) {
+		const by = Number(change[field]) || 0;
+		if (by) next[field] = (next[field] ?? 0) + by;
+	}
+	return next;
+}
 
 /**
  * A DC with the floored modifiers on: they can't take it below their floor, nor lower one already below it.
@@ -917,33 +974,45 @@ const withFloor = (dc, floored) => (floored ? Math.max(dc + floored.mod, Math.mi
  * Read a table's picked rows (Chapter 2): a base DC from the row that sets one, plus every row's DC modifier,
  * error range and check modifier. A `per` row counts as often as its count says, up to its caps. The detection
  * tables (module/rules/detection.js) are read this way too.
+ *
+ * A character's feats may change the rows (`changes`, the `tableRows` effect): a pick read as another row of its group,
+ * then the row's values scaled or added to, before any circumstance's values take their place.
  * @param {DcTable} table
  * @param {TablePick[]} picks
  * @param {object} [options]
  * @param {string[]} [options.circumstances] Those that hold, for rows that read otherwise under one (`instead`).
+ * @param {RowChange[]} [options.changes] Changes to the rows; only those naming this table's key count.
  * @returns {TableReading}
  */
-export function readTable(table, picks, { circumstances = [] } = {}) {
+export function readTable(table, picks, { circumstances = [], changes = [] } = {}) {
+	const mine = (changes ?? []).filter((change) => change?.table && change.table === table.key);
+	const names = (change, group, row) => change.group === group && (!change.row || change.row === row);
 	// A row's values under a circumstance that holds take the place of its own.
 	const under = (row) => circumstances.reduce((read, circumstance) => (row.instead?.[circumstance] ? { ...read, ...row.instead[circumstance] } : read), row);
+	const changed = (group, row) => mine.filter((change) => !change.as && names(change, group, row.key)).reduce(changedRow, row);
+	const readAs = (pick) => mine.find((change) => change.as && names(change, pick.group, pick.row))?.as ?? pick.row;
 	const reading = {
 		dc: null, dcMod: 0, floored: null, error: 0, modifier: 0, observer: { modifier: 0, error: 0 }, opposed: Boolean(table.opposed),
 		impossible: false, kit: false, auto: null, useCheck: null, cost: null, times: [], timeFactor: 1, caliber: null,
-		missing: [], picks: [], notes: []
+		missing: [], picks: [], notes: [], dcShift: 0
 	};
 	let costFactor = 1;
 	let extraCosts = 0;
 	for (const group of table.groups) {
 		const chosen = picks.filter((pick) => pick.group === group.key);
+		const rowOf = (key) => group.rows.find((row) => row.key === key);
 		const rows = (group.pick === "one" ? chosen.slice(0, 1) : chosen)
-			.map((pick) => ({ pick, row: group.rows.find((row) => row.key === pick.row) }))
+			.map((pick) => ({ pick, own: rowOf(pick.row), row: rowOf(readAs(pick)) }))
 			.filter(({ row }) => row)
-			.map(({ pick, row }) => ({ pick, row: under(row) }));
+			.map(({ pick, own, row }) => ({ pick, own: own && under(own), row: under(changed(group.key, row)) }));
 		if (!rows.length && group.required) reading.missing.push(group.key);
-		for (const { pick, row } of rows) {
+		for (const { pick, own, row } of rows) {
 			const count = row.per ? Math.max(0, Math.trunc(Number(pick.count)) || 0) : 1;
 			if (!count) continue;
 			const capped = (value, max) => (max === undefined ? value * count : Math.sign(value) * Math.min(Math.abs(value * count), max));
+			// The DC a row gives, apart from floored modifiers: the changed row's against the row as picked.
+			const dcPart = (read) => (read ? (read.dc ?? 0) + (read.minDc === undefined ? capped(read.dcMod ?? 0, read.dcModMax) : 0) : 0);
+			if (row !== own) reading.dcShift += dcPart(row) - dcPart(own);
 			if (row.dc !== undefined) reading.dc = (reading.dc ?? 0) + row.dc;
 			const dcMod = capped(row.dcMod ?? 0, row.dcModMax);
 			if (row.minDc !== undefined) {
@@ -965,7 +1034,7 @@ export function readTable(table, picks, { circumstances = [] } = {}) {
 			if (row.timeFactor !== undefined) reading.timeFactor *= row.timeFactor;
 			if (row.caliber !== undefined) reading.caliber = row.caliber;
 			if (row.note) reading.notes.push(row.key);
-			reading.picks.push({ group: group.key, row: row.key, ...(row.per ? { count } : {}) });
+			reading.picks.push({ group: group.key, row: pick.row, ...(row.per ? { count } : {}) });
 		}
 	}
 	if (reading.dc !== null) reading.dc = withFloor(reading.dc + reading.dcMod, reading.floored);
@@ -988,9 +1057,11 @@ export function tableDc(reading, typed) {
 }
 
 /**
- * The reading of a settled card's table, when its roll dialog's picks came from that one.
- * @param {{dcTable?: {name: string, picks?: TablePick[]}}|null|undefined} state
+ * The reading of a settled card's table, when its roll dialog's picks came from that one, with the roller's feats'
+ * changes to the rows the roll was made with.
+ * @param {{dcTable?: {name: string, picks?: TablePick[], changes?: RowChange[]}}|null|undefined} state
  * @param {string} name
  * @returns {TableReading|null}
  */
-export const cardReading = (state, name) => (state?.dcTable?.name === name && DC_TABLES[name] ? readTable(DC_TABLES[name], state.dcTable.picks ?? []) : null);
+export const cardReading = (state, name) => (state?.dcTable?.name === name && DC_TABLES[name]
+	? readTable(DC_TABLES[name], state.dcTable.picks ?? [], { changes: state.dcTable.changes ?? [] }) : null);

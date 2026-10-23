@@ -13,6 +13,7 @@
 
 import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strategies.js";
 import { wholeNumber } from "./modifiers.js";
+import { easedRoom } from "./vehicle-feats.js";
 
 /** The Lead runs from 0 (the Predator wins) to 10 (the Prey wins) (p365). */
 export const LEAD_MIN = 0;
@@ -196,6 +197,16 @@ export const ROOM = Object.freeze({
 
 /** The Room grades, most room first. */
 export const ROOM_GRADES = Object.freeze(Object.keys(ROOM));
+
+/**
+ * The Maneuvering Room grade a role reads in a chase, for its top MPH bonus and Crisis DC: the chase's own, or eased
+ * (tight as close, close as open) for a role whose feats ease it (Dash, Lane Dancer, p194–195). `roomEase` holds the
+ * eased roles; module/actions/conflict.js works it out from the feats once for each copy of the conflict it reads.
+ * @param {{setup?: {room?: string}, roomEase?: Record<string, boolean>}} conflict
+ * @param {string} role
+ * @returns {string|undefined}
+ */
+export const roomFor = (conflict, role) => (conflict.roomEase?.[role] ? easedRoom(conflict.setup?.room) : conflict.setup?.room);
 
 /** Table 6.2: Chase Lead (p367): feet per Lead point. Ships and space vehicles count a mile. */
 export const CHASE_DISTANCE = Object.freeze({
@@ -808,7 +819,7 @@ export function situationModifiers(conflict, role) {
 	};
 	switch (conflict.type) {
 		case "chase": {
-			const top = topSpeedBonus(setup.room, { a: conflict.sides.a.stats?.top ?? null, b: conflict.sides.b.stats?.top ?? null });
+			const top = topSpeedBonus(roomFor(conflict, role), { a: conflict.sides.a.stats?.top ?? null, b: conflict.sides.b.stats?.top ?? null });
 			if (top && top.side === sideOf(conflict, role)) add("topSpeed", top.bonus);
 			break;
 		}
@@ -923,10 +934,9 @@ export const SOFTWARE_SKIP = 2;
  */
 export function crisisDc(conflict, role, levels) {
 	const opponent = levels[otherRole(role)] ?? 0;
-	const setup = conflict.setup ?? {};
 	switch (conflict.type) {
 		case "chase":
-			return ROOM[setup.room]?.crisisDc ?? ROOM.open.crisisDc;
+			return ROOM[roomFor(conflict, role)]?.crisisDc ?? ROOM.open.crisisDc;
 		case "brainwashing":
 			return 10 + Math.ceil(opponent / 2);
 		case "infiltration": {
@@ -1125,7 +1135,9 @@ export function hackWipes(setup, key) {
  *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
  * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
  */
-export function applyAdvantages(conflict, { winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0 }) {
+export function applyAdvantages(conflict, {
+	winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0
+}) {
 	const next = structuredClone(conflict);
 	const setup = next.setup ?? (next.setup = {});
 	const loser = otherRole(winner);

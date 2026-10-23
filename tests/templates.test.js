@@ -27,6 +27,7 @@ import { MODIFIER_TYPES } from "../module/rules/modifiers.js";
 import { OPEN_KEYS } from "../module/rules/grants.js";
 import { WEALTH_STATS } from "../module/rules/wealth.js";
 import { GEAR_KINDS } from "../module/rules/gear-kinds.js";
+import { EFFECTS } from "../module/rules/feat-rules.js";
 import { WORK_GROUPS } from "../module/rules/resource-picks.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, DELIVERY_TIMES, KIT_GRADES, LOADS, PICK_MODES, PICK_SOURCES } from "../module/rules/gear.js";
 import { DAMAGE_TYPES, SIZES } from "../module/rules/gear-codes.js";
@@ -193,6 +194,8 @@ describe("localization", () => {
 		// Every gear kind the "Works as" field offers, and the work groups (M43).
 		...under("gearKinds", ["none", ...GEAR_KINDS]),
 		...under("support.workGroups", Object.keys(WORK_GROUPS)),
+		// Every rule effect, which describeRule (module/sheets/grant-labels.js) names on item sheets.
+		...under("featRules.effects", Object.keys(EFFECTS)),
 		...under("pickModes", PICK_MODES.map((mode) => mode || "whole")),
 		...under("gear.payments", AMMO_PAYMENTS),
 		...under("gear.paidIn", AMMO_PAYMENTS),

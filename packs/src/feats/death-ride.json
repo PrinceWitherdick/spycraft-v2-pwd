@@ -12,12 +12,40 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "dr-melee",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drMelee",
+				"value": "@featCount.chase",
+				"when": {
+					"driving": true
+				}
+			},
+			{
+				"id": "dr-ranged",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "drRanged",
+				"value": "@featCount.chase",
+				"when": {
+					"driving": true
+				}
+			},
+			{
+				"id": "ride-on",
+				"kind": "effect",
+				"key": "rideOn",
+				"when": {
+					"driving": "moving"
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "At the controls of a vehicle or on a mount: DR equal to your Chase feats, and dropping to 0 wounds or less doesn't take you down until it stops or is destroyed, unless your wounds reach −Con."
+				"text": "Once what you drive stops, or is destroyed or killed, your wounds take their usual toll."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

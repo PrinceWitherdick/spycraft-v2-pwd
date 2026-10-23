@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { combatProfile } from "../../module/rules/character.js";
 import {
 	BLAST_TAKEDOWN,
+	cutHit,
 	dazzleEffect,
 	drAgainstHit,
+	ownDamageCuts,
 	planDazzle,
 	planInjury,
 	planSpecialHit,
@@ -63,6 +65,23 @@ describe("shot amounts, resistance and DR", () => {
 	it("doubles the DR against hollow-point and frangible rounds (p322–323)", () => {
 		const combat = combatProfile({ dr: { melee: 4, ranged: 2 }, naturalDr: 3 });
 		expect(drAgainstHit(combat, { against: "ranged", drMultiplier: 2 })).toBe(10);
+	});
+});
+
+describe("damage cuts by type", () => {
+	it("reads a character's own points off each die of collision and falling damage (Fall Guy, Spider Mastery, p83, p198)", () => {
+		expect(ownDamageCuts({ collisionCut: 2, fallingCut: 3 })).toEqual({ collision: { perDie: 2 }, falling: { perDie: 3 } });
+		expect(ownDamageCuts(null)).toEqual({ collision: { perDie: 0 }, falling: { perDie: 0 } });
+	});
+
+	it("cuts each die of a matching type where the hit knows its dice, never below 1 a die, then halves", () => {
+		const cuts = { collision: { perDie: 2 }, falling: { half: true } };
+		expect(cutHit({ amounts: [12, 4], types: ["collision"], dice: 3 }, cuts).amounts).toEqual([6, 3]);
+		expect(cutHit({ amounts: [9], types: ["falling"], dice: 3 }, cuts).amounts).toEqual([4]);
+		const unknown = { amounts: [12], types: ["collision"] };
+		expect(cutHit(unknown, cuts)).toBe(unknown);
+		const other = { amounts: [12], types: ["lethal"], dice: 3 };
+		expect(cutHit(other, cuts)).toBe(other);
 	});
 });
 

@@ -12,12 +12,34 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "synergy",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.sneak / 5))",
+				"when": {
+					"skill": "blend"
+				}
+			},
+			{
+				"id": "research",
+				"kind": "effect",
+				"key": "aimedTime",
+				"value": 3,
+				"when": {
+					"check": [
+						"investigation.research",
+						"investigation.canvassArea"
+					]
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Sneak gives a synergy bonus to your Blend checks. Anything used to research your past or find where you are or what you want takes three times as long."
+				"text": "Class abilities, Request checks and other ways to dig into your past or find you also take three times as long."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

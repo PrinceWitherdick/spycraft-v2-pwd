@@ -250,9 +250,15 @@
 				"description": "<p>When a teammate who can see or hear you makes a roll, you may spend and roll 1 of your own action dice to boost his result. You roll the die and apply your own action die modifiers, never the teammate's. A single roll can benefit from this only once, even if the team has several Pointmen.</p>",
 				"rules": [
 					{
+						"id": "boost",
+						"kind": "effect",
+						"key": "boostOthers",
+						"value": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Spend and roll 1 of your action dice to boost a teammate who can see or hear you (once per roll)."
+						"text": "Only a teammate who can see or hear you."
 					}
 				]
 			},
@@ -606,7 +612,20 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "The whole team starts each mission with 1 more action die (2 at Level 20), at most 3 more from all Pointmen."
+						"text": "Abilities that count a teammate's starting action dice count these extra dice too."
+					},
+					{
+						"id": "team",
+						"kind": "effect",
+						"key": "teamStartingDice",
+						"value": 1
+					},
+					{
+						"id": "team20",
+						"kind": "effect",
+						"key": "teamStartingDice",
+						"value": 1,
+						"minLevel": 20
 					}
 				]
 			},
@@ -629,7 +648,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

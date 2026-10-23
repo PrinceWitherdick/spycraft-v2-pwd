@@ -164,7 +164,7 @@ export function checkMode(row, chosen) {
  * @returns {{allowed: boolean, reason: string|null, needsApproval: boolean}}
  *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative", "campaign".
  */
-export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false }) {
+export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false, take20Error = 0 }) {
 	const refuse = (reason) => ({ allowed: false, reason, needsApproval: false });
 	if (take !== 10 && take !== 20) return refuse("check");
 	if (!allowed) return refuse("check");
@@ -173,7 +173,8 @@ export function canTake({ take, allowed, error, tags = [], mode = "active", oppo
 	if (opposed) return refuse("opposed");
 	if (cooperative) return refuse("cooperative");
 	if (tags.includes(CONCENTRATION_TAG)) return refuse("concentration");
-	if (error >= TAKE_ERROR_LIMIT) return refuse("error");
+	// A feat may let taking 20 go with a wider error range (Attention to Detail's 1–2, p202).
+	if (error >= Math.max(TAKE_ERROR_LIMIT, take === 20 ? take20Error + 1 : 0)) return refuse("error");
 	return { allowed: true, reason: null, needsApproval: allowed === "gc" };
 }
 
@@ -183,10 +184,11 @@ export function canTake({ take, allowed, error, tags = [], mode = "active", oppo
  * @param {0|10|20} take
  * @param {boolean} [forte=false]
  * @param {number} [take10Time=2] Comedy of errors makes taking 10 take 4 times as long (p408).
+ * @param {number} [take20Time=20] False Start makes taking 20 take 15 times as long (p202).
  * @returns {number}
  */
-export function takeTimeMultiplier(take, forte = false, take10Time = 2) {
-	if (take === 20) return 20;
+export function takeTimeMultiplier(take, forte = false, take10Time = 2, take20Time = 20) {
+	if (take === 20) return take20Time;
 	if (take === 10) return forte ? 1 : take10Time;
 	return 1;
 }
@@ -199,14 +201,15 @@ export function takeTimeMultiplier(take, forte = false, take10Time = 2) {
  * @param {0|10|20} [options.take=0]
  * @param {boolean} [options.forte=false]
  * @param {number} [options.take10Time=2]
+ * @param {number} [options.take20Time=20]
  * @param {number} [options.priority=1] The disposition's time multiplier (Table 7.14, p460).
  * @param {number} [options.factor=1] Anything else that multiplies it, such as a Cross-Check made actively (×3, p103).
  * @returns {{count: number|null, unit: string, multiplier: number}|null} Null with no time listed. A time that
  *   varies has no count, only the multiplier on whatever it turns out to be.
  */
-export function checkTime(time, { take = 0, forte = false, take10Time = 2, priority = 1, factor = 1 } = {}) {
+export function checkTime(time, { take = 0, forte = false, take10Time = 2, take20Time = 20, priority = 1, factor = 1 } = {}) {
 	if (!time?.unit) return null;
-	const multiplier = takeTimeMultiplier(take, forte, take10Time) * priority * factor;
+	const multiplier = takeTimeMultiplier(take, forte, take10Time, take20Time) * priority * factor;
 	const count = time.count == null ? null : Math.ceil(time.count * multiplier);
 	return { count, unit: time.unit, multiplier };
 }
@@ -536,8 +539,10 @@ export function maxHelpers(cooperative, leaderChaMod) {
 /**
  * Who rolls a team check (p93): the highest bonus when one success is enough
  * for everyone, the lowest when everyone must succeed. Ties are the team's
- * choice, so every tied member is returned.
- * @template {{bonus: number}} Member
+ * choice, so every tied member is returned. A member whose own bonus may stand
+ * in for the team's (`standIn`: Interpreter, Trust Me…, p75, p83) rolls in its
+ * place when theirs is higher; with several, the highest of them (p75).
+ * @template {{bonus: number, standIn?: boolean}} Member
  * @param {Member[]} members
  * @param {"best"|"worst"} need
  * @returns {Member[]}
@@ -546,6 +551,11 @@ export function teamRollers(members, need) {
 	if (!members.length) return [];
 	const pick = need === "worst" ? Math.min : Math.max;
 	const target = pick(...members.map((member) => member.bonus));
+	const standing = members.filter((member) => member.standIn && member.bonus > target);
+	if (standing.length) {
+		const best = Math.max(...standing.map((member) => member.bonus));
+		return standing.filter((member) => member.bonus === best);
+	}
 	return members.filter((member) => member.bonus === target);
 }
 

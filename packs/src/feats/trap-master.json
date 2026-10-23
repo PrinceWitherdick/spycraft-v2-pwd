@@ -12,12 +12,19 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Your locks, sensors and traps gain +2 Power Rating; traps you install deal 1 more per damage die."
+				"id": "power",
+				"kind": "effect",
+				"key": "devicePower",
+				"value": 2
+			},
+			{
+				"id": "damage",
+				"kind": "effect",
+				"key": "trapPerDie",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

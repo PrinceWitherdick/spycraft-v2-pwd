@@ -12,12 +12,16 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "In a chase, lower your own Acceleration and Turning by 2 to lower every other participant's by 2."
+				"id": "lower",
+				"kind": "action",
+				"key": "photoFinish",
+				"text": "Lower every chase participant's Acceleration and Turning by 2, your own included",
+				"label": "Photo Finish",
+				"time": "free",
+				"conflictMove": "photoFinish"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

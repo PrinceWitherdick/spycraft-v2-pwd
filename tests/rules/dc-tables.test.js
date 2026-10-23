@@ -152,4 +152,27 @@ describe("readTable", () => {
 		expect(tableDc(reading, null)).toBeNull();
 		expect(tableDc(readTable(DC_TABLES.balance, [pick("surface", "flat")]), 40)).toBe(5);
 	});
+
+	it("reads a feat's changes to its own rows: one read as another, then scaled and added to", () => {
+		// A made-up table and changes, to show the reading's rules apart from any feat's.
+		const table = {
+			key: "test", table: "test", page: 0, checks: [], groups: [
+				{ key: "room", pick: "one", rows: [{ key: "tight", dc: 40, error: 3 }, { key: "close", dc: 20, error: 1 }] },
+				{ key: "noise", pick: "many", rows: [{ key: "loud", dcMod: 10, modifier: -8, error: 3, observerModifier: 2 }] }
+			]
+		};
+		const picks = [pick("room", "tight"), pick("noise", "loud")];
+		const changes = [
+			{ table: "test", group: "room", row: "tight", as: "close" },
+			{ table: "test", group: "room", row: "close", dcMod: -5 },
+			{ table: "test", group: "noise", scale: 0.5 },
+			{ table: "test", group: "noise", row: "loud", error: -1, observerModifier: -4 },
+			{ table: "other", group: "noise", row: "loud", scale: 0 }
+		];
+		const reading = readTable(table, picks, { changes });
+		expect(reading).toMatchObject({ dc: 20 - 5 + 10, error: 1 + 0, modifier: -4, observer: { modifier: -2, error: 0 }, dcShift: -25 });
+		expect(reading.picks).toEqual(picks);
+		expect(readTable(table, picks)).toMatchObject({ dc: 50, dcShift: 0 });
+		expect(DC_TABLES.maneuver.key).toBe("maneuver");
+	});
 });

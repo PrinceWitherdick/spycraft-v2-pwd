@@ -150,14 +150,16 @@ export const stressAfter = (stress, amount, floor = 0) => Math.max(0, Math.min(s
  * @param {boolean} [input.interest=false] Indulging an Interest (an hour or more).
  * @param {number} [input.unslept=0] Subdual from pushing the body that only an hour's sleep heals (p116–119).
  * @param {boolean} [input.slept=false] Whether the time held an hour or more of sleep.
+ * @param {number} [input.healingRate=1] The character's own rate multiplier (Quick Healer's 2, p177).
  * @returns {{vitality: number, wounds: number, stress: number, subdual: number, held: number,
  *   healed: {vitality: number, wounds: number, stress: number, subdual: number}}}
  */
 export function passTime({
 	seconds, resting, careerLevel, health, stress, subdual, wis, con, held = -1, treatment = 1, fastHealing = false, interest = false,
-	unslept = 0, slept = false, stressFloor = 0
+	unslept = 0, slept = false, stressFloor = 0, healingRate = 1
 }) {
-	const rate = fastHealing ? DOUBLED : 1;
+	// Quick Healer halves every healing time, as a doubled rate (p177).
+	const rate = (fastHealing ? DOUBLED : 1) * Math.max(1, healingRate);
 	const regained = resting ? restHealing({ seconds, careerLevel, treatment, rate }) : { vitality: 0, wounds: 0 };
 	const vitality = Math.min(health.vitality.max, health.vitality.value + regained.vitality);
 	const wounds = Math.min(health.wounds.max, health.wounds.value + regained.wounds);

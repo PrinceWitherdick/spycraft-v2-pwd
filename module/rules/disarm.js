@@ -82,17 +82,19 @@ export function disarmInRange({ feet, ranged, reach, cqb }) {
  * @param {boolean} input.actorWon
  * @param {{threat?: boolean, critical?: boolean}} input.winner
  * @param {{error?: boolean, criticalFailure?: boolean}} input.loser
+ * @param {boolean} [input.safe=false] Losing leaves the acting character neither flat-footed nor open to a Disarm
+ *   back (Expert Disarm, p176).
  * @returns {DisarmOutcome}
  */
-export function disarmOutcome({ actorWon, winner = {}, loser = {} }) {
+export function disarmOutcome({ actorWon, winner = {}, loser = {}, safe = false }) {
 	const critical = Boolean(winner.critical || loser.criticalFailure);
 	const edge = critical || Boolean(winner.threat || loser.error);
 	return {
 		drop: actorWon,
 		landing: actorWon ? (edge ? "choose" : "adjacent") : null,
 		take: actorWon && critical,
-		flatFooted: !actorWon,
-		counter: !actorWon && edge,
+		flatFooted: !actorWon && !safe,
+		counter: !actorWon && edge && !safe,
 		finalAttack: !actorWon && critical
 	};
 }

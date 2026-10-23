@@ -2,6 +2,7 @@ import {
 	askDice,
 	refundRollerDice,
 	rollActionDice,
+	rollBoost,
 	rollerDice,
 	spendGcDice,
 	spendRollerDice,
@@ -32,7 +33,7 @@ import { appendControls, flagState, postCard, renderCard, showDice } from "./car
  */
 
 /** Flag holding the card's state. */
-const FLAG = "check";
+export const CHECK_FLAG = "check";
 
 /** GM query that records a change a user can't make to the message themself. */
 const CHANGE_QUERY = `${SYSTEM_ID}.changeCheck`;
@@ -104,7 +105,7 @@ export function registerDiceReserve(name, reserve) {
  * @param {ChatMessage|undefined} message
  * @returns {object|null}
  */
-export const cardState = (message) => flagState(message, FLAG);
+export const cardState = (message) => flagState(message, CHECK_FLAG);
 
 /**
  * Whether a check card went out for some users only (a GM roll, blind or
@@ -351,7 +352,7 @@ export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],
 		mode: messageMode ?? (hidden ? "blind" : undefined),
-		flags: { [FLAG]: card }
+		flags: { [CHECK_FLAG]: card }
 	});
 }
 
@@ -364,7 +365,7 @@ export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
 export async function checkCardUpdate(message, change) {
 	const state = changeCard(cardState(message), change);
 	if (!state) return null;
-	return { _id: message.id, content: await renderCheckCard(state), [`flags.${SYSTEM_ID}.${FLAG}`]: state };
+	return { _id: message.id, content: await renderCheckCard(state), [`flags.${SYSTEM_ID}.${CHECK_FLAG}`]: state };
 }
 
 /**
@@ -488,7 +489,12 @@ async function onChangeQuery({ messageId, change }, { user }) {
 		hasOpponent: Boolean(opponent),
 		seesCard: !message.blind
 	});
-	if (!actions.includes(change.type)) return false;
+	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41; module/actions/check-feats.js).
+	const helper = user.character;
+	// As the button does: an agent's roll the helper can see.
+	const helping = change.type === "boost" && Boolean(change.helper) && helper?.uuid === change.helper && helper !== actor
+		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind;
+	if (!actions.includes(change.type) && !helping) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
 	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc") } : change);
 }
@@ -538,7 +544,6 @@ async function spendOn(message, { payer, count, change, goal = null, reserve = n
  * @param {object|null} [reserve] Dice set aside for this card to pay with instead, as for spendOn.
  */
 export async function boost(message, actor, reserve = null) {
-	const { die, bonus, dramatic, explode } = rollerDice(actor);
 	const state = cardState(message);
 	const goal = reserve ? null : await chooseGoalDice(actor, cardGoalUse(state, "boost"));
 	if (goal === undefined) return;
@@ -548,9 +553,9 @@ export async function boost(message, actor, reserve = null) {
 		goal,
 		reserve,
 		change: async () => {
-			const roll = await rollActionDice({
-				// Related Interests add to each die boosting the check (p55).
-				count: 1, die, bonus: bonus + boostBonus(actor, state) + (state?.interestBoost ?? 0), dramatic, explode, perDie: state?.perDie ?? 1
+			// Related Interests add to each die boosting the check (p55); Calculating counts in rollBoost (p80).
+			const { roll, total } = await rollBoost(actor, 1, {
+				bonus: boostBonus(actor, state) + (state?.interestBoost ?? 0), perDie: state?.perDie ?? 1
 			});
 			await showDice(roll, message);
 			if (!goal && !reserve && !state?.attack && roll.dice[0]?.results[0]?.result === 1
@@ -558,7 +563,7 @@ export async function boost(message, actor, reserve = null) {
 				await refundRollerDice(actor, 1);
 				ui.notifications.info(t("spycraft.featRules.dieBack", { name: actor.name }));
 			}
-			return { type: "boost", total: roll.total };
+			return { type: "boost", total };
 		}
 	});
 }

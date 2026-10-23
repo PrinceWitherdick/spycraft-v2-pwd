@@ -146,9 +146,18 @@
 				"description": "<p>Spending 1 action die lets you succeed automatically with any Gear check, or with a Request check for Electronic or Gadget gear.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Spend 1 action die to succeed at a Gear check, or a Request check for Electronic or Gadget gear."
+						"id": "buy",
+						"kind": "effect",
+						"key": "gearAutoSuccess",
+						"value": 1,
+						"when": {
+							"ask": true,
+							"gearCategory": [
+								"E",
+								"G"
+							]
+						},
+						"text": "Spend 1 action die to succeed automatically"
 					}
 				]
 			},
@@ -157,9 +166,20 @@
 				"description": "<p>At Level 1, you gain extra Reserve Common Items equal to your class level. Also, the everyday items you carry are assumed to be improved: whenever a successful Gear check gives you a Reserve Common Item in the field, you gain +1 with all skill checks made using that item. This bonus rises to +2 at Level 5 and +3 at Level 9.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Reserve Common Items equal to your class level, and +1/+2/+3 (by stage) on checks with a Common Item a Gear check turns up."
+						"id": "reserve",
+						"kind": "effect",
+						"key": "extraReserveItems",
+						"value": "@classLevel"
+					},
+					{
+						"id": "bonus",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": "@cell.bonus",
+						"when": {
+							"ask": true
+						},
+						"text": "Using a Common Item a successful Gear check turned up"
 					}
 				]
 			},
@@ -170,7 +190,53 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "In the Intel Phase, mark a pick under test: its checks have 1 less error range (2 picks, or 1 pick at −2, from Level 7)."
+						"text": "In the Intel Phase, mark a requested pick under test (from Level 7, 2 picks, or 1 pick at −2)."
+					},
+					{
+						"id": "attack",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -1,
+						"when": {
+							"ask": true
+						},
+						"text": "With your pick under test"
+					},
+					{
+						"id": "skill",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -1,
+						"when": {
+							"ask": true
+						},
+						"text": "With your pick under test"
+					},
+					{
+						"id": "attack2",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -1,
+						"minLevel": 7,
+						"when": {
+							"ask": true
+						},
+						"text": "1 pick under test at −2 (with the box above)"
+					},
+					{
+						"id": "skill2",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -1,
+						"minLevel": 7,
+						"when": {
+							"ask": true
+						},
+						"text": "1 pick under test at −2 (with the box above)"
 					}
 				]
 			},
@@ -219,16 +285,11 @@
 				"grants": [
 					{
 						"type": "feat",
-						"text": "Mark of a Professional"
+						"text": "Mark of a Professional",
+						"featOption": "techie"
 					}
 				],
-				"rules": [
-					{
-						"id": "choice",
-						"kind": "note",
-						"text": "Choose Techie for the feat."
-					}
-				]
+				"rules": []
 			},
 			{
 				"name": "Wildcard Gadget",
@@ -254,25 +315,25 @@
 				"grants": [
 					{
 						"type": "feat",
-						"text": "Practice Makes Perfect"
+						"text": "Practice Makes Perfect",
+						"featOption": "techie"
 					}
 				],
-				"rules": [
-					{
-						"id": "choice",
-						"kind": "note",
-						"text": "Choose Techie for the feat."
-					}
-				]
+				"rules": []
 			},
 			{
 				"name": "Smartgun",
 				"description": "<p>At Level 8, when you attack with any Medium or smaller non-tactical weapon that you built or modified with your Assembly ability, or that you put under test with your Field Test ability, your base attack bonus counts as equal to your career level.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "With a Medium non-tactical weapon you assembled, modified or have under test, your base attack bonus equals your career level."
+						"id": "attack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "max(0, @careerLevel - @bab)",
+						"when": {
+							"ask": true
+						},
+						"text": "A Medium or smaller non-tactical weapon you assembled, modified or have under test"
 					}
 				]
 			},
@@ -288,7 +349,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

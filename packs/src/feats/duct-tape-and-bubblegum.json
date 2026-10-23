@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A vehicle you pilot or ride in gains half your Mechanics ranks (rounded up) to Damage saves; one such feat per vehicle."
+				"id": "save",
+				"kind": "effect",
+				"key": "aboardSave",
+				"value": "ceil(@ranks.mechanics / 2)"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

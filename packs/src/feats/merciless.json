@@ -12,12 +12,23 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once a round, a Coup de Grace against a helpless character costs you a free action."
+				"id": "free",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"coupDeGrace"
+					],
+					"time": "free"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "A Coup de Grace on a helpless character as a free action"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

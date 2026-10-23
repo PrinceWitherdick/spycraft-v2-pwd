@@ -10,14 +10,26 @@
 		"tree": "tradecraft",
 		"prerequisites": "Career Level 1 only",
 		"waived": false,
+		"grants": [
+			{
+				"type": "attribute",
+				"key": "lowest",
+				"value": 1
+			},
+			{
+				"type": "attribute",
+				"key": "lowest",
+				"value": 1
+			}
+		],
 		"rules": [
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "Raise your 2 lowest attributes by 1 each (you choose among ties) in the point buy."
+				"text": "Ties among your lowest bought scores go to the first in sheet order; to raise another of them instead, move the point by hand."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

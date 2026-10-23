@@ -12,12 +12,25 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "error",
+				"kind": "modifier",
+				"roll": "against",
+				"field": "error",
+				"value": "@featCount.covert",
+				"when": {
+					"skill": [
+						"analysis",
+						"investigation"
+					]
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Public records say you're dead. Only a threat or critical on a suitable Analysis or Investigation check finds proof otherwise, and such checks about you add your Covert feats to their error range."
+				"text": "Public records say you're dead. Only a threat or critical on Examine Media, Forensics, Canvass Area or Research turns up proof you aren't."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

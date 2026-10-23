@@ -146,9 +146,17 @@
 				"description": "<p>Notice and Search checks made to find you, or to uncover evidence that you were present, have their error range increased by half your class level (rounded up).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Notice and Search checks to find you or your traces add half your class level (rounded up) to their error range."
+						"id": "error",
+						"kind": "modifier",
+						"roll": "against",
+						"field": "error",
+						"value": "ceil(@classLevel / 2)",
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							]
+						}
 					}
 				]
 			},
@@ -200,9 +208,29 @@
 				"description": "<p>At Level 2, when you request items from the Vehicle or Weapon gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Gadget or Tradecraft gear tables.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Request checks for Vehicle and Weapon gear add your class level again; from Level 7, Gadget and Tradecraft gear too."
+						"id": "bonus",
+						"kind": "effect",
+						"key": "categoryRequestBonus",
+						"value": "@classLevel",
+						"when": {
+							"gearCategory": [
+								"V",
+								"W"
+							]
+						}
+					},
+					{
+						"id": "bonus7",
+						"kind": "effect",
+						"key": "categoryRequestBonus",
+						"value": "@classLevel",
+						"minLevel": 7,
+						"when": {
+							"gearCategory": [
+								"G",
+								"T"
+							]
+						}
 					}
 				]
 			},
@@ -234,9 +262,17 @@
 				"description": "<p>At Level 4, you may spend 1 full round tampering with a 5-ft. square. Skill checks made to examine that area or find physical clues in it have their DC increased by 15, and you may spend action dice to activate critical failures on those checks even when you aren't there.</p>",
 				"rules": [
 					{
+						"id": "spoil",
+						"kind": "action",
+						"key": "redHerrings",
+						"label": "Spoil a square",
+						"text": "Spoil a 5-ft. square: checks to examine it or find clues there are 15 harder",
+						"time": "full"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "A full round tampering with a 5-ft. square raises checks to examine it by 15, and you may activate their errors from afar."
+						"text": "The +15 to those checks is the GC's to add. You may spend action dice to activate their critical failures even when you aren't there."
 					}
 				]
 			},
@@ -255,9 +291,19 @@
 				"description": "<p>At Level 6, you and each teammate within 30 ft. of you gain a synergy bonus with Blend checks equal to half your class level (rounded down).</p>",
 				"rules": [
 					{
+						"id": "synergy",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "floor(@classLevel / 2)",
+						"when": {
+							"skill": "blend"
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "You and teammates within 30 ft. gain synergy with Blend equal to half your class level."
+						"text": "Teammates within 30 ft. of you gain the same synergy bonus with Blend."
 					}
 				]
 			},
@@ -266,9 +312,21 @@
 				"description": "<p>At Level 8, an injury that would normally leave you stunned leaves you nauseated instead. You also stay conscious at 0 or fewer wound points, though you still lose wound points while unstabilized and die at –10 wound points as normal.</p>",
 				"rules": [
 					{
+						"id": "nausea",
+						"kind": "effect",
+						"key": "stunNauseates",
+						"value": true
+					},
+					{
+						"id": "conscious",
+						"kind": "effect",
+						"key": "consciousAtZero",
+						"value": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Injuries that would stun you nauseate you instead, and you stay conscious at 0 wounds or less (dying at −10 as usual)."
+						"text": "Dying (below 0 wounds) you stay conscious and may act, though the system marks you unconscious: the GC lets you act. You still lose wounds until stabilized, and die at −10."
 					}
 				]
 			},
@@ -287,14 +345,55 @@
 				"description": "<p>At Level 10, when attacking a vulnerable opponent you may spend 1 action die to make a fatal Standard Attack. If the target loses at least 1 vitality or wound point after damage reduction, they must immediately make a Fortitude save (DC 10 + the damage dealt) or be reduced to –9 wound points.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Against a vulnerable opponent, spend 1 action die on a Standard Attack: if it costs them vitality or wounds, a Fortitude save (DC 10 + the damage) or they drop to −9 wounds."
+						"id": "unarmed",
+						"kind": "trick",
+						"key": "fatalAttack",
+						"group": "unarmed",
+						"text": "Fatal attack (1 action die, vulnerable target)"
+					},
+					{
+						"id": "melee",
+						"kind": "trick",
+						"key": "fatalAttack",
+						"group": "melee",
+						"text": "Fatal attack (1 action die, vulnerable target)"
+					},
+					{
+						"id": "ranged",
+						"kind": "trick",
+						"key": "fatalAttack",
+						"group": "ranged",
+						"text": "Fatal attack (1 action die, vulnerable target)"
+					},
+					{
+						"id": "die",
+						"kind": "effect",
+						"key": "diceCost",
+						"value": 1,
+						"when": {
+							"trick": "fatalAttack",
+							"targetVulnerable": true
+						}
+					},
+					{
+						"id": "save",
+						"kind": "onHit",
+						"hurt": true,
+						"when": {
+							"trick": "fatalAttack",
+							"targetVulnerable": true
+						},
+						"save": {
+							"key": "fortitude",
+							"dc": "10 + @damage",
+							"consequence": "fatal"
+						},
+						"text": "Fortitude save or drop to −9 wounds"
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

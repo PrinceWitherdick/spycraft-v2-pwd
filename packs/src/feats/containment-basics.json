@@ -12,12 +12,22 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "rounds",
+				"kind": "effect",
+				"key": "ambushRounds",
+				"value": 3,
+				"when": {
+					"odds": 2
+				},
+				"text": "Your side outnumbers the opposition 2 to 1"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Ambush benefits for you and your teammates last through the surprise round and the first 3 rounds of combat. Only while your side outnumbers the opposition 2 to 1 or more."
+				"text": "Your side's ambush benefits last through the first 3 rounds after the surprise round. The system reads the 2-to-1 advantage from the map; with that reading off, the GC extends them."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -13,6 +13,7 @@ import {
 	repeatResistBonus,
 	roundConditionFluid,
 	shakenLevel,
+	swappedCondition,
 	unfocused
 } from "../../module/rules/conditions.js";
 
@@ -281,5 +282,14 @@ describe("fixated (p343)", () => {
 		const both = conditionModifiers(["fixated", "blinded", "deafened"]);
 		expect(unfocused(both)).toBe(both);
 		expect(unfocused(null)).toBe(null);
+	});
+});
+
+describe("swappedCondition", () => {
+	it("nauseates in place of a stun with Must Complete the Mission, and leaves the rest alone (p69)", () => {
+		expect(swappedCondition("stunned", { stunNauseates: true })).toBe("nauseated");
+		expect(swappedCondition("blinded", { stunNauseates: true })).toBe("blinded");
+		expect(swappedCondition("stunned", {})).toBe("stunned");
+		expect(swappedCondition("stunned", null)).toBe("stunned");
 	});
 });

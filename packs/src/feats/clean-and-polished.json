@@ -12,12 +12,22 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "errorCost",
+				"kind": "effect",
+				"key": "errorCost",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"text": "Made with one of your Possessions: its error costs 1 more die"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Opponents pay 1 more action die to activate an error involving one of your Possessions (until it's 24 hours away from you)."
+				"text": "On an attack with one of your Possessions, its error costs 1 more die too. A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

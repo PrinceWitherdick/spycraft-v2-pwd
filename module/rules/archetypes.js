@@ -266,7 +266,7 @@ export function abilityPicks({ abilities, rows, classLevel, picks, wanted = {} }
 		const key = abilityKey(ability.name);
 		const entry = gained.get(key);
 		if (!entry) continue;
-		const slots = ability.slots === "cell" ? cellCount(entry.text) : entry.levels.length;
+		const slots = ability.slots === "cell" ? cellCount(entry.text) : ability.slots === "once" ? Math.min(1, entry.levels.length) : entry.levels.length;
 		const choices = (wanted[ability.name] ?? []).filter((option) => options.some((other) => other.key === option));
 		// A cell's slots are different choices (four skills, say); an ability gained again may take the same option again.
 		const distinct = ability.slots === "cell";

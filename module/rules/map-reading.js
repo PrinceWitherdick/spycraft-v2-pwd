@@ -77,6 +77,23 @@ export function oddsRatio(own, opposed) {
 }
 
 /**
+ * A side's numerical advantage as feats change the count: a side with Tactical Advantage counts each member as 2
+ * characters, once however many hold it (p177); against a side that can't be outnumbered (Ten Against Ten Thousand,
+ * p84), no advantage passes 1 to 1.
+ * @param {object} input
+ * @param {number} input.own
+ * @param {number} input.opposed
+ * @param {boolean} [input.ownDouble=false]
+ * @param {boolean} [input.opposedDouble=false]
+ * @param {boolean} [input.opposedUnoutnumbered=false]
+ * @returns {number}
+ */
+export function sideOdds({ own, opposed, ownDouble = false, opposedDouble = false, opposedUnoutnumbered = false }) {
+	const ratio = oddsRatio(own * (ownDouble ? 2 : 1), opposed * (opposedDouble ? 2 : 1));
+	return opposedUnoutnumbered && opposed > 0 ? Math.min(ratio, 1) : ratio;
+}
+
+/**
  * Whether a character is cornered, with nowhere to flee: every square around
  * them is walled off or taken (p344).
  * @param {boolean[]} open For each neighbouring square, whether the character could step into it.

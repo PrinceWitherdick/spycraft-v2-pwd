@@ -57,6 +57,18 @@
 		<p class="hint">{{localize "spycraft.request.siteHint"}}</p>
 	</div>
 	{{/if}}
+	{{#if codeOptions}}
+	<div class="form-group">
+		<label for="spycraft-request-code">{{localize "spycraft.request.code"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-request-code" name="codeKind">
+				{{selectOptions codeOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	{{/if}}
+	{{!-- Feats' and abilities' rules the player says hold (Local Hero's home turf, p209; Technophile's bought success, p77). --}}
+	{{> "spycraft-feat-toggles"}}
 	<label class="spycraft-checkbox"><input type="checkbox" name="delayed"> {{localize "spycraft.request.delayed"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="cash"> {{localize "spycraft.request.cash"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="electronic"> {{localize "spycraft.request.electronic"}}</label>

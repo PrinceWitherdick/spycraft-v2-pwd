@@ -12,12 +12,35 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "synergy",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.blend / 5))",
+				"when": {
+					"skill": "falsify"
+				}
+			},
+			{
+				"id": "harder",
+				"kind": "modifier",
+				"roll": "against",
+				"value": "0 - @featCount.covert",
+				"when": {
+					"check": [
+						"notice.awareness",
+						"search.perception",
+						"survival.tracking"
+					]
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Blend gives a synergy bonus to your Falsify checks. Checks to detect you or your passage are harder by your Covert feats; at DC 20+ only Tracking Basics can follow you. Analysis Complex Tasks about you need 2 more Challenges."
+				"text": "Once you've gone, a DC of 20 or more means only Tracking Basics can follow you. Complex Analysis Tasks about you need 2 more Challenges (10 at most)."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

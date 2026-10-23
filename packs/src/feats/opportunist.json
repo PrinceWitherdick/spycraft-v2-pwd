@@ -12,12 +12,31 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once a round, when a second opponent you and an opponent can both see is stunned or drops below 0 wounds, you may make 1 free final attack on the first, at half damage."
+				"id": "final",
+				"kind": "action",
+				"key": "opportunist",
+				"text": "A free final attack on an opponent when another one you both see is stunned or drops below 0 wounds",
+				"label": "Opportunist attack",
+				"time": "free",
+				"finalAttack": true,
+				"uses": {
+					"per": "round",
+					"max": 1
+				}
+			},
+			{
+				"id": "half",
+				"kind": "effect",
+				"key": "damageScale",
+				"value": 0.5,
+				"when": {
+					"action": "finalAttack",
+					"ask": true
+				},
+				"text": "Opportunist's final attack: half damage"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

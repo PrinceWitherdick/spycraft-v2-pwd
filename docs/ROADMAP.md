@@ -879,9 +879,92 @@ before encoding it.
   the manhunt itself (started from the Dramatic Conflicts window), boarding a skeleton crew, and moving a device's
   area from where its owner stood.
 
-### M44: Feats and class abilities, second pass
-- The 97 feats and 101 class abilities whose rules are all notes: write the ones the engine can express now, and list
-  the rest as the GC's.
+### M44: Feats and class abilities, second pass (built; smoke-tested in Foundry)
+The 102 feats and 109 class abilities whose rules were all notes are written as rules where the engine can apply them,
+with new engine pieces where several share a mechanism. What's still the GC's stays a short note.
+- How checks roll:
+  - Two-Faced, Keen and Cultured make Bluff or Notice checks active. Eye for Detail, Go Native and Filed in
+    Triplicate roll twice and keep the better, with both rolls on the card.
+  - Tracking Basics and Mastery, Attention to Detail, False Start and Hyperconscious open, widen or retime taking 10 or
+    20. Attention to Detail also lifts the result cap and lets secret checks be Cross-Checks.
+  - Bookworm, Charmer, Hard Core and Friends in Low Places shorten a check. Short Con and All the Right Questions trade
+    error range for time, one box a stage.
+  - Forensic Genius, Tracking Mastery and All the Right Answers cut a Complex Task's Challenges, to 1 at least.
+  - Interpreter and Trust Me… roll for the team when their bonus is higher. Generous boosts a teammate's roll with the
+    Pointman's own die, Calculating raises a boost's lowest die, …I Know What I'm Doing rolls a bonus d10, and School of
+    Hard Knocks gives a die when an opponent activates the holder's error.
+- Checks aimed at a character read that character's rules: Face in the Crowd, Plausible Deniability, Zeroed, Traceless,
+  Silver Tongue's Sense Motive, and 100 Moves Ahead's passive checks with a smaller threat range.
+- Synergy: Faceless, Polyglot, Silver Tongue, Traceless, Ghost Basics, Forensic Genius, Tracking Basics and Professional
+  Driver lend 1 per 5 ranks of their skill. Ph.D. gives half its skill's ranks to Knowledge checks about it.
+- Hiding: the Ghost and Mingling feats change Table 2.25's rows. Stealth in a crowd gains its Size Rating as synergy, and
+  a big enough crowd, cover or home turf leaves a character who escapes every observer invisible. Concealed Carry
+  shrinks stashed items 2 Sizes.
+- Dispositions: No Hard Feelings makes worsening shifts a grade smaller and, at its second stage, undoes them at the
+  mission's end. Doublespeak shifts a targeted NPC toward the whole team for the scene, either way, for an action die.
+- Combat actions:
+  - Feats that make an action cheaper are charged that way as it's taken, once a round, at 2 to 1 where the book says:
+    Containment Mastery, Fire-Team Basics, Tac-Squad Basics and Mastery, Horde Mastery, Executioner, Merciless, Quick
+    Draw, Tactical Advantage, Alpha Strike, Nimble and Wily.
+  - Fire-Team Supremacy, Mobile Offense, Opportunist and Trigger-Happy are buttons for a final attack, which now works
+    with any weapon.
+  - Tactical Advantage counts the side double, Ten Against Ten Thousand can't be outnumbered or flanked, and flat-footed
+    characters now count toward numerical advantage. Horde Basics, Portable Cover and Tac-Squad Supremacy give the side
+    cover or flank opponents.
+  - Stratagem raises the side's Initiative Counts each round, Hot-Blooded gives dice as a fight starts, and Containment
+    Basics keeps an ambush's sneak dice 3 rounds longer.
+  - Fan Service may Feint and Divert with Impress, Glint of Madness's Threaten deals stress, Expert Disarm loses safely,
+    and Combat Mobility moves away from adjacent opponents.
+- Attacks and damage:
+  - Cheap Shot deals the weapon's maximum on a threat not activated. Fatal Attack is a 1-die trick whose Fortitude save
+    drops the target to −9 wounds. Million Dollar Skill rolls twice. No Quarter trades sneak attack dice for threat
+    range, and Whack keeps a subdued target flat-footed.
+  - Uncanny Dodge keeps the Dex bonus while flat-footed and stops flanking (Triggerman, Explorer, Intruder). Fleeting
+    Shadow adds the base Reflex save against a flat-footed attacker.
+  - Juggernaut turns half the damage past DR into subdual, and Must Complete the Mission nauseates instead of stunning
+    and stays conscious at 0 wounds.
+  - Gunplay and Watchful raise the Initiative Count; Both Guns Blazing lifts the two-weapon and final-attack penalties
+    with handguns.
+  - Fall Guy and Spider Mastery cut falling and collision dice, Quick Healer heals twice as fast, Wuxia jumps farther
+    with no height cap, and Spider Basics climbs with no kit and no Hands-On or Vision penalty.
+- Vehicles and chases:
+  - Death Ride's DR and staying up at 0 wounds while driving; Demolition Derby and Duct Tape and Bubblegum on the
+    driven vehicle's saves and collisions; Get Radical!'s stunts and halved falls; Simulator Jockey's drones.
+  - Dash, Lane Dancer, Mount Up, Wave Runner and Wind Rider read tight Room as close and close as open, in a chase and
+    on the Maneuver table, with +2 synergy on Crisis checks. Need for Speed drops the speed row.
+  - Conflict moves from the sheet: Driving Instincts' call, Photo Finish, Ghost in the Machine and Shortest Way to the
+    Heart. The Great Escape ends a chase at resolve. It's All Relative and Soup Her Up work on the driven vehicle.
+  - Skill checks now know their conflict's role and prompt, and checks outside a conflict no longer ask its boxes.
+- Building:
+  - The 15 Contacts feats add their favored associate from a button, and the sheet warns until it's there. Connected
+    finds an acquaintance for an action die and 1d6 hours.
+  - Bonus skill points (Training, Evolved Mind, Hyperconscious, Field of Expertise) buy a rank a point at any level.
+    Evolved Mind makes every skill a class skill, Candidate raises the two lowest scores, Depth of Study gives a forte
+    pool, Unlocked Potential warns until its skill is raised first, and Trouble Magnet adds a Subplot and requires one.
+  - Feats an ability names an option for (CSI, Mark of a Professional, Practice Makes Perfect) take it as they're added.
+    Field of Expertise picks its key skill once.
+  - Lent feats: Professor and Trailblazer lend feats for the session, and Fire Team gives the side Autofire feats each
+    fight.
+- Gear:
+  - Electronic Warrior's signals, Mother Hen's Possession saves, Trap Master's devices and traps, Micro-Miniaturized's
+    Housings, Living Cipher's and Cryptographer's codes.
+  - Custom 'Ware and Perfect Cover boost a computer or cover identity for the mission or scene. Usual Suspects hands the
+    team linked cover identities, Permanent Record strengthens the investigator's dossier, and Eye in the Sky takes its
+    keyhole each mission.
+  - M41's Request check reads Priority Request's and Local Hero's bonuses, rolls Halls of Power's spent dice into the
+    result, offers Total Control's Caliber V, sets a lower code or software DC for Master Key and Cryptographer, and sells
+    Technophile's success for a die (its Gear checks too).
+  - Gear picks: Extra Gear's pick, Favored Gear's Possession, Utility Belt's Reserve items. Heavily Armed, Gear Prep,
+    Custom Ride and Cutting Edge choose a pick 1 Caliber higher, a new pick mode, which at Caliber V gives the starting
+    action dice in upgrades.
+  - War Chest rolls dice for $500 × the total, for the team too from Level 7. Career Agent's reward comes at the
+    mission's end, Shadow Cabinet halves exposure, Circumstantial Evidence uses a cover identity as legal immunity, and
+    Improved Fortune adds the team's session dice.
+- Left to the GC, wholly: Talented, I Can Swim, Secret Weapon's pick, both Cross-Class Abilities, Animal Partner,
+  Personal Lieutenant, Security Detail, Edison, Containment Supremacy, Undermine, Blood of Heroes, Cyclone, Take the Hit,
+  Bamboozle, Professional Courtesy, Hostile Negotiator, Terminally Harmless, Persistent (Advocate), Long Con, Assistance,
+  Brain Trust, Fortune's Fool, Tough Luck and Bait and Switch. `tests/rules/feats/m44-lead.test.js` lists them. Many
+  others keep a note for a part, such as line of sight, who can see whom, or Total Control's Caliber rise.
 
 ### M45: Dramatic Conflict leftovers (built; smoke-tested in Foundry)
 - A hack names each side's computer item: the roller's best working one, or the GC's pick in the drawer. Its Power

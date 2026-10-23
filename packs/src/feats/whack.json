@@ -12,12 +12,19 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A subdual hit on a flat-footed opponent keeps them flat-footed. Subdual sneak attack damage deals 1 more per die."
+				"id": "flatFooted",
+				"kind": "effect",
+				"key": "keepFlatFooted",
+				"value": true
+			},
+			{
+				"id": "sneak",
+				"kind": "effect",
+				"key": "subdualSneakPerDie",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

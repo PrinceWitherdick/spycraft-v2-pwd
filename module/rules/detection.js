@@ -13,6 +13,7 @@
 import { succeeded } from "./check-card.js";
 import { SIZE_MODIFIERS } from "./combat.js";
 import { readTable } from "./dc-tables.js";
+import { SIZE_ORDER } from "./gear-codes.js";
 
 /** The observer's two checks: Notice/Awareness when not looking, Search/Perception when looking (p120). */
 export const OBSERVER_CHECKS = Object.freeze({ notice: "notice.awareness", search: "search.perception" });
@@ -78,6 +79,7 @@ const DISTRACTION = Object.freeze([
  * from their Size (Table 5.13), so neither is picked here.
  */
 export const CHARACTER_DETECTION = Object.freeze({
+	key: "characterDetection",
 	table: "2.25",
 	page: 121,
 	checks: checksOf("character"),
@@ -151,6 +153,7 @@ export const CHARACTER_DETECTION = Object.freeze({
  * Size (Table 5.13) only for a stashed one, which the actions work out.
  */
 export const ITEM_DETECTION = Object.freeze({
+	key: "itemDetection",
 	table: "2.43",
 	page: 162,
 	checks: checksOf("item"),
@@ -243,12 +246,27 @@ export const sizeHideModifier = (size = "M") => SIZE_MODIFIERS[size]?.hide ?? 0;
  * @param {import("./dc-tables.js").TablePick[]} picks
  * @param {object} [options]
  * @param {boolean} [options.moving=false] The covert character leaves their square (Table 2.25's ∆).
+ * @param {import("./dc-tables.js").RowChange[]} [options.changes] The covert character's feats' changes to the rows
+ *   (the `tableRows` effect, p197): Table 2.25 is "characterDetection", Table 2.43 "itemDetection".
  * @returns {import("./dc-tables.js").TableReading|null} Null for a check that isn't covert.
  */
-export function readDetection(covertKey, picks, { moving = false } = {}) {
+export function readDetection(covertKey, picks, { moving = false, changes = [] } = {}) {
 	const table = detectionTable(covertKey);
 	if (!table) return null;
-	return readTable({ ...table, groups: detectionGroups(covertKey) }, picks, { circumstances: moving ? ["moving"] : [] });
+	return readTable({ ...table, groups: detectionGroups(covertKey) }, picks, { circumstances: moving ? ["moving"] : [], changes });
+}
+
+/**
+ * The Size an item stashed on a character counts as, so many categories smaller (Concealed Carry, p195), never below
+ * the smallest.
+ * @param {string} size
+ * @param {number} steps
+ * @returns {string}
+ */
+export function stashedSize(size, steps) {
+	const index = SIZE_ORDER.indexOf(size);
+	if (index < 0 || !(steps > 0)) return size;
+	return SIZE_ORDER[Math.max(0, index - Math.trunc(steps))];
 }
 
 /**

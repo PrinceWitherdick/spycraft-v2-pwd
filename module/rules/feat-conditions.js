@@ -82,6 +82,8 @@ export const CONDITION_READERS = Object.freeze({
 	},
 	attribute: (expected, context) => oneOf(expected, context.attribute),
 	tags: (expected, context) => anyIn(expected, context.tags),
+	// A Knowledge check rather than a skill check, as a target's `against` rules read it (Plausible Deniability, p76).
+	knowledge: (expected, context) => flag(expected, context.knowledge),
 	// A Knowledge check's synergy skill.
 	synergy: (expected, context) => oneOf(expected, context.synergy),
 	// What a Knowledge check is about ("Knowledge checks with Bluff"): true when its synergy skill is one of
@@ -125,18 +127,37 @@ export const CONDITION_READERS = Object.freeze({
 	},
 	moving: (expected, context) => flag(expected, context.moving),
 	mounted: (expected, context) => flag(expected, context.mounted),
+	// What the character operates (module/rules/vehicle-feats.js drivingFacts, null on foot): anything (true), nothing
+	// (false), or a vehicle of these categories or movements ("personalGround", "water", "mount"), or "moving" while what
+	// they operate moves (Death Ride, Lane Dancer, p194).
+	driving: (expected, context) => {
+		if (context.driving === undefined) return undefined;
+		if (typeof expected === "boolean") return Boolean(context.driving) === expected;
+		const { type, movement, moving } = context.driving ?? {};
+		return Boolean(context.driving) && list(expected).some((kind) => kind === type || kind === movement || (kind === "moving" && Boolean(moving)));
+	},
 	underwater: (expected, context) => flag(expected, context.underwater),
 	// The target: special or standard, its statuses, and whether it's flanked or adjacent.
 	targetSpecial: (expected, context) => flag(expected, context.target?.special),
 	targetStatus: (expected, context) => anyIn(expected, context.target?.statuses),
+	// The target is vulnerable, by any condition (Fatal Attack, Million Dollar Skill, p69, p82).
+	targetVulnerable: (expected, context) => flag(expected, context.target?.vulnerable),
+	// A Defense rule's attacker holds a condition (Fleeting Shadow, p80).
+	attackerStatus: (expected, context) => anyIn(expected, context.attacker?.statuses),
 	flanked: (expected, context) => flag(expected, context.target?.flanked),
 	adjacent: (expected, context) => flag(expected, context.target?.adjacent),
 	marked: (expected, context) => anyIn(expected, context.target?.marks),
+	// A targeted NPC's disposition toward the roller (module/rules/disposition.js DISPOSITIONS), such as Charmer's
+	// Neutral, Intrigued or Friendly (p204).
+	disposition: (expected, context) => oneOf(expected, context.disposition),
 	// A mark the character holds, such as a rage an action set (module/rules/feat-rules.js).
 	mark: (expected, context) => anyIn(expected, context.marks),
 	// A Dramatic Conflict's type and the character's role in it.
-	conflict: (expected, context) => oneOf(expected, context.conflict?.type),
-	role: (expected, context) => oneOf(expected, context.conflict?.role),
+	// A skill check outside any conflict has `conflict: null` (module/actions/vehicle-feats.js conflictRuleContext).
+	conflict: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.type)),
+	role: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.role)),
+	// What a conflict check answers: "crisis" for a Crisis Advantage's, "" for the round's opposed check (Lane Dancer, p194).
+	conflictPrompt: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.prompt)),
 	// The scene: dramatic, the surprise round, combat.
 	dramatic: (expected, context) => flag(expected, context.dramatic),
 	surprise: (expected, context) => flag(expected, context.surprise),
@@ -159,6 +180,9 @@ export const CONDITION_READERS = Object.freeze({
 		const held = new Set(context.feats.map((name) => String(name).toLowerCase()));
 		return !list(expected).some((name) => held.has(String(name).toLowerCase()));
 	},
+	// The gear category a Request or pick is for, by letter (CATEGORY_LETTERS): Priority Request's (p68, p72). M41's
+	// Request check puts it in the context.
+	gearCategory: (expected, context) => oneOf(expected, context.gearCategory),
 	// Always asked: whatever the rule's text says.
 	ask: () => undefined
 });

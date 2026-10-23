@@ -28,10 +28,12 @@ import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rule
 import { READINESS } from "../rules/readiness.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
 import { parseBattery } from "../rules/battery.js";
-import { computerPower, powerNumber } from "../rules/electronics.js";
+import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
 import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
 import { epochs } from "../actions/feat-rules.js";
+import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { sealedSuit } from "../rules/sealed.js";
 import { mechanismKind, miniatureChanges, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
 import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
@@ -279,6 +281,28 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return this.pick.category || this.defaultCategory;
 	}
 
+	/**
+	 * The item's numbers as its owner uses it, with their feats' and abilities' effects (module/rules/gear-feats.js
+	 * ownedNumbers): its signal, as a security device, and its Damage save's bonus. The owner's prepareDerivedData works
+	 * them out (prepareOwnedGear), since an actor's items are prepared before it; as printed for an item no agent or NPC
+	 * holds.
+	 * @returns {ReturnType<typeof ownedNumbers>}
+	 */
+	get owned() {
+		return this.ownerNumbers ?? this.ownedWith({});
+	}
+
+	/**
+	 * The item's numbers with some owner's effects.
+	 * @param {object} effects The owner's "actor" effects (`system.featEffects`).
+	 * @returns {ReturnType<typeof ownedNumbers>}
+	 */
+	ownedWith(effects) {
+		return ownedNumbers({
+			power: this.powerValue ?? 0, increment: rangeFeet(this.range), source: this.pick?.source ?? "", category: this.pickCategory ?? ""
+		}, effects);
+	}
+
 	/** @override */
 	prepareDerivedData() {
 		const value = parseStreetValue(this.streetValue);
@@ -286,6 +310,18 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		this.restricted = value.restricted;
 		this.complexityParts = parseComplexity(this.complexity);
 		this.carriedWeight = this.weight;
+	}
+}
+
+/**
+ * Work out the numbers every gear item an agent or NPC holds has as they use it (GearItemModel#owned), once their
+ * effects are known. Called by their prepareDerivedData, which runs after the items'.
+ * @param {Iterable<Item>} items
+ * @param {object} [effects] The owner's "actor" effects.
+ */
+export function prepareOwnedGear(items, effects = {}) {
+	for (const item of items) {
+		if (item.system instanceof GearItemModel) item.system.ownerNumbers = item.system.ownedWith(effects);
 	}
 }
 
@@ -344,7 +380,9 @@ export class GearModel extends GearItemModel {
 		Object.assign(this, gearKindOf(this.gearKind, this.parent?.name));
 		// The printed Power Rating, which Optimize checks and their saves read (p122, p129).
 		this.basePower = powerNumber(this.powerRating);
-		const worked = this.workedPower(this.basePower);
+		// An ability's boost for the scene or mission (Custom 'Ware, Perfect Cover, p37–38, p76), to 10 at most.
+		const boosts = this.parent?.flags?.[SYSTEM_ID]?.[BOOST_FLAG];
+		const worked = boosts ? boostedPower(this.workedPower(this.basePower), activeBoost(boosts, epochs())) : this.workedPower(this.basePower);
 		// A computer loses Power Rating to viruses, and at 0 or less is broken (p278–279).
 		const virusLost = (this.viruses ?? []).reduce((sum, virus) => sum + (virus.lost ?? 0), 0);
 		const { power, broken } = this.computer ? computerPower(worked, this.powerLost + virusLost) : { power: worked, broken: false };

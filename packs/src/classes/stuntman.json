@@ -143,9 +143,20 @@
 				"description": "<p>Losing wound points to falling damage, explosive damage or an opponent's attack earns you 1 bonus action die, which disappears if unspent when the current scene ends. You get no more than 1 die per attack or instance of falling or explosive damage, however many wound points it costs, and no more bonus dice per session from this ability than your starting action dice.</p>",
 				"rules": [
 					{
+						"id": "die",
+						"kind": "effect",
+						"key": "adrenalineDie",
+						"value": true,
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						},
+						"text": "1 action die for losing wounds to an attack, a fall or an explosion"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Losing wounds to a fall, an explosion or an attack gives 1 action die for the scene (at most your starting action dice a session)."
+						"text": "A die from this ability is lost if it isn't spent by the end of the scene."
 					}
 				]
 			},
@@ -217,9 +228,16 @@
 				"description": "<p>At Level 4, falling and collision damage you suffer decreases by 2 points per die (minimum 1 point per die).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Falling and collision damage is 2 less per die (at least 1)."
+						"id": "falling",
+						"kind": "effect",
+						"key": "fallingCut",
+						"value": 2
+					},
+					{
+						"id": "collision",
+						"kind": "effect",
+						"key": "collisionCut",
+						"value": 2
 					}
 				]
 			},
@@ -228,9 +246,14 @@
 				"description": "<p>At Level 4, when you take part in a team Acrobatics, Athletics or Drive check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In a team Acrobatics, Athletics or Drive check, your own bonus may stand in."
+						"id": "standIn",
+						"kind": "effect",
+						"key": "teamStandIn",
+						"value": [
+							"acrobatics",
+							"athletics",
+							"drive"
+						]
 					}
 				]
 			},
@@ -257,9 +280,18 @@
 				"description": "<p>At Level 6, you may spend 3 full actions getting familiar with a vehicle's controls. For the rest of the mission, any penalties you suffer when driving that vehicle for lacking the appropriate skill focus are halved (rounded down).</p>",
 				"rules": [
 					{
+						"id": "feel",
+						"kind": "action",
+						"key": "itsAllRelative",
+						"text": "A full action with the controls of the vehicle you drive: after 3, its untrained Maneuver penalty is halved this mission",
+						"label": "Learn the controls",
+						"time": "full",
+						"familiarize": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "3 full actions with a vehicle's controls halve its missing-focus penalties for the mission."
+						"text": "Once you have the feel of it, also halve that vehicle's other costs of lacking its focus (lost ranks, error range)."
 					}
 				]
 			},
@@ -268,9 +300,22 @@
 				"description": "<p>From Level 8, once per scene, a Strength- or Dexterity-based skill check whose DC exceeds your career level by more than 20 grants you 1 bonus d10 action die, which must be spent to boost that check.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a scene, a Str- or Dex-based check with a DC over career level + 20 gives a d10 action die to boost it."
+						"id": "bonusDie",
+						"kind": "effect",
+						"key": "freeBoost",
+						"value": 10,
+						"when": {
+							"attribute": [
+								"str",
+								"dex"
+							],
+							"ask": true
+						},
+						"uses": {
+							"per": "scene",
+							"max": 1
+						},
+						"text": "DC over career level + 20: a bonus d10 boosts it"
 					}
 				]
 			},
@@ -279,9 +324,10 @@
 				"description": "<p>From Level 8, you gain 1 bonus action die each time an opponent activates one of your errors as a critical failure.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "1 action die each time an opponent activates your error."
+						"id": "errorDie",
+						"kind": "effect",
+						"key": "errorDie",
+						"value": 1
 					}
 				]
 			},
@@ -304,7 +350,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

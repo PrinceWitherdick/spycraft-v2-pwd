@@ -242,6 +242,38 @@ export function legacyContact(row = {}) {
 }
 
 /**
+ * The contacts a feat's or ability's action rule brings (`contact`: the Contacts
+ * feats' associate, favored by the feat, p203–207; Connected's acquaintance with
+ * a consultant, p33) that the agent has yet to add. A rule with `repeat` may add
+ * one each time it's used, so none is owed.
+ * @param {object[]} rules From sourceRules.
+ * @param {{grantedBy?: string}[]} contacts The agent's contacts, with the rule ref that added each.
+ * @returns {object[]} The rules whose contact is missing.
+ */
+export function contactsOwed(rules, contacts = []) {
+	const added = new Set(contacts.map((contact) => contact.grantedBy).filter(Boolean));
+	return (rules ?? []).filter((rule) => rule.kind === "action" && rule.contact && !rule.contact.repeat && !added.has(rule.ref));
+}
+
+/**
+ * A contact item's data from a rule's `contact` (p146, p203–207, p460): the grade it enters play at, what gave it,
+ * whether the feat favors it, its theme as the description, and a consultant if the rule brings one.
+ * @param {{source: string, contact: {grade?: string, favored?: boolean, theme?: string, consultant?: boolean}}} rule
+ * @returns {object}
+ */
+export function ruleContactData({ source, contact }) {
+	const base = CONTACT_GRADES.includes(contact.grade) ? contact.grade : "acquaintance";
+	return {
+		base,
+		improvements: 0,
+		gainedFrom: source === "ability" ? "ability" : "feat",
+		favored: Boolean(contact.favored),
+		description: contact.theme ? `<p>${contact.theme}</p>` : "",
+		people: contact.consultant ? [{ kind: "consultant", grade: base, name: "", skill: "" }] : []
+	};
+}
+
+/**
  * A consultant's bonus with his one skill (p461).
  * @param {string} grade The consultant's own grade.
  * @param {number} threatLevel

@@ -6,6 +6,7 @@ import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
 import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
+import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { postCard, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -27,6 +28,14 @@ const ROUNDS_PER_MINUTE = 10;
 
 /** Stances that last one full round, to the start of the character's next Initiative Count (p348). */
 const ONE_ROUND_STANCES = Object.freeze(["fightDefensively", "totalDefense"]);
+
+/**
+ * A side's initiative bonuses for the round (Stratagem, p83), only for combatants with a count.
+ * @param {Combat} combat
+ * @param {Map<string, {value: number}>} bonuses By combatant id.
+ * @returns {Map<string, {value: number}>}
+ */
+const countedBonuses = (combat, bonuses) => new Map([...bonuses].filter(([id]) => Number.isFinite(combat.combatants.get(id)?.initiative)));
 
 /**
  * A combat with fluid Initiative (p325–327). Initiative order follows the
@@ -160,6 +169,14 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 			const actors = new Set(this.combatants.map((combatant) => combatant.actor).filter(Boolean));
 			await Promise.all([...actors].map((actor) => addStatus(actor, "flatFooted")));
+			// The first round's start: a side's abilities raise its counts (Stratagem, p83), and some give bonus action dice
+			// (Hot-Blooded, p73).
+			const raised = countedBonuses(this, roundInitiativeBonuses(this));
+			if (raised.size) {
+				await this.updateEmbeddedDocuments("Combatant", [...raised].map(([id, bonus]) => ({ _id: id, initiative: this.combatants.get(id).initiative + bonus.value })));
+				await noteRoundInitiative(this, raised);
+			}
+			await grantStartDice(this);
 			// With no surprise round set by hand, an ambush's favored act in one (p170).
 			if (!this.surpriseList.length) {
 				const ambushers = await claimAmbush(this);
@@ -256,6 +273,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const round = this.round;
 		const updates = [];
 		const lines = [];
+		// What a side's abilities add to its counts as the next round starts, beyond Table 5.2's ±10 (Stratagem, p83).
+		const bonuses = roundInitiativeBonuses(this);
 		for (const combatant of this.combatants) {
 			const actor = combatant.actor;
 			const system = combatant.system;
@@ -285,7 +304,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
 			updates.push({
 				_id: combatant.id,
-				initiative: result.count,
+				initiative: result.count + (bonuses.get(combatant.id)?.value ?? 0),
 				...cleared,
 				...rested,
 				"system.mustPress": result.mustPress,
@@ -307,6 +326,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			else if (result.reeling && actor) this.#reeling.add(combatant.id);
 		}
 		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+		const raised = countedBonuses(this, bonuses);
+		if (raised.size) await noteRoundInitiative(this, raised);
 		if (lines.length) {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
 			await postCard(null, content, { mode: "gm" });

@@ -12,12 +12,17 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "drone",
+				"kind": "effect",
+				"key": "droneControl"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "No penalty on attacks and skill checks through a drone, and you may Regroup while operating one."
+				"text": "You may take the Regroup action while operating a drone."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -89,6 +89,7 @@ import {
 import { terminalPower } from "../rules/core-commands.js";
 import { RATINGS } from "../rules/organizations.js";
 import { chaseRangeFeet } from "../rules/vehicles.js";
+import { PHOTO_FINISH, calledPenalty, greatEscape, lockedOptions, otherStrategyOpen, photoFinished } from "../rules/vehicle-feats.js";
 import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -106,6 +107,7 @@ import { ruleEffects } from "../rules/feat-rules.js";
 import { actorRules, workingFeatNames } from "./feat-rules.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { burnFuel, crashOnFoot, crashVehicle } from "./vehicles.js";
+import { documentOf as actorOf, sideDriving } from "./vehicle-feats.js";
 
 /**
  * Dramatic Conflicts (Chapter 6): the conflicts in play, kept in a world
@@ -218,12 +220,6 @@ export function groupPairs(conflict) {
 	const pairs = Object.values(getSetting(SETTINGS.conflicts) ?? {}).filter((entry) => entry.group?.id === conflict.group.id);
 	return pairOrder(foundry.utils.deepClone(pairs));
 }
-
-/**
- * @param {string} uuid
- * @returns {Actor|null}
- */
-const actorOf = (uuid) => (uuid ? fromUuidSync(uuid) : null) ?? null;
 
 /**
  * The characters on a side: those who can roll.
@@ -364,7 +360,44 @@ export function sideStrategies(conflict, side) {
 	const options = strategyOptions(conflict.type, role, sideFacts(conflict, side));
 	// Breaking Points and Hold Out open every Strategy of their role (p210–211).
 	const open = Boolean(conflictEffects(conflict, side).anyStrategy);
-	return open ? options.map((option) => ({ ...option, met: true })) : options;
+	// Ghost in the Machine holds a side to last round's Strategy, Shortest Way to the Heart bars it (p39, p70).
+	return lockedOptions(open ? options.map((option) => ({ ...option, met: true })) : options, conflict.locks?.[side], conflict.previous?.[side]);
+}
+
+/** The conflict each feat move belongs to (featMove). */
+export const MOVE_CONFLICTS = Object.freeze({ call: "chase", photoFinish: "chase", lock: "hacking", change: "seduction" });
+
+/**
+ * Why a side can't make a feat's move now, as a localization key, or "" when it can (p39, p70, p195): a call once
+ * both sides have picked and before the reveal, once a round; a lock by the round's winner once it's settled; a change
+ * before anyone picks, when both sides have another Strategy than last round's.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {string} move A key of MOVE_CONFLICTS.
+ * @param {string} [strategy] The Strategy called.
+ * @returns {string}
+ */
+export function featMoveProblem(conflict, side, move, strategy = "") {
+	if (conflict.status !== "active" || MOVE_CONFLICTS[move] !== conflict.type) return "spycraft.vehicleFeats.wrongConflict";
+	const other = otherSide(side);
+	switch (move) {
+		case "call":
+			if (conflict.step !== "choose" || !SIDES.every((key) => conflict.picked[key])) return "spycraft.vehicleFeats.callWhen";
+			if (conflict.calls?.[side]) return "spycraft.vehicleFeats.calledAlready";
+			if (strategy && !sideStrategies(conflict, other).some((option) => option.strategy.key === strategy)) return "spycraft.conflict.badStrategy";
+			return "";
+		case "lock":
+			if (!["advantages", "prompts", "outside"].includes(conflict.step) || conflict.outcome?.winner !== side) return "spycraft.vehicleFeats.lockWhen";
+			return conflict.lockNext?.[other] ? "spycraft.vehicleFeats.lockedAlready" : "";
+		case "change": {
+			if (conflict.step !== "choose" || SIDES.some((key) => conflict.picked[key])) return "spycraft.vehicleFeats.changeWhen";
+			if (!conflict.previous?.[other] || !conflict.previous?.[side]) return "spycraft.vehicleFeats.changeFirstRound";
+			const open = (key) => otherStrategyOpen(sideStrategies({ ...conflict, locks: {} }, key), conflict.previous[key]);
+			return SIDES.every(open) ? "" : "spycraft.vehicleFeats.noOtherStrategy";
+		}
+		default:
+			return "";
+	}
 }
 
 /**
@@ -409,6 +442,14 @@ export const canTwist = (conflict, side) => {
 };
 
 /**
+ * Whether a side's opposed check this round is a Maneuver check (a chase's, without a Strategy's other skill).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {boolean}
+ */
+const isManeuverCheck = (conflict, side) => String(sideCheck(conflict, side).check ?? "").startsWith("maneuver");
+
+/**
  * A side's modifiers this round: its Strategy's and the situation's (p365–390).
  * @param {object} conflict
  * @param {string} side
@@ -416,9 +457,12 @@ export const canTwist = (conflict, side) => {
  */
 export function sideModifiers(conflict, side) {
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
+	// A Strategy the opponent called right costs the side's next Maneuver check (Driving Instincts, p194–195).
+	const called = isManeuverCheck(conflict, side) ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
 	const rows = [
 		...(strategy ? [{ label: "strategy", value: strategy.modifier, error: 0 }] : []),
-		...situationModifiers(conflict, roleOf(conflict, side))
+		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)),
+		...(called ? [{ label: "called", value: called, error: 0 }] : [])
 	];
 	return {
 		modifier: rows.reduce((sum, row) => sum + row.value, 0),
@@ -748,11 +792,17 @@ async function runQueuedAction(action, data, user) {
 }
 
 /**
- * Save a conflict.
- * @param {object} conflict
+ * Save conflicts, in one write.
+ * @param {...object} conflicts
  */
-async function save(conflict) {
-	await setSetting(SETTINGS.conflicts, { ...allConflicts(), [conflict.id]: conflict });
+async function save(...conflicts) {
+	// The Room's ease is worked out afresh for each copy read (withRoomEase), never kept.
+	const stored = (conflict) => {
+		const copy = { ...conflict };
+		delete copy.roomEase;
+		return copy;
+	};
+	await setSetting(SETTINGS.conflicts, { ...allConflicts(), ...Object.fromEntries(conflicts.map((conflict) => [conflict.id, stored(conflict)])) });
 }
 
 /**
@@ -1436,7 +1486,25 @@ export function suggestedLead(conflict) {
  */
 function conflictEffects(conflict, sideKey) {
 	const actor = actorOf(conflict.sides[sideKey]?.roller);
-	return ruleEffects(actorRules(actor), "actor", { conflict: { type: conflict.type, role: roleOf(conflict, sideKey) } }).effects;
+	return ruleEffects(actorRules(actor), "actor", {
+		conflict: { type: conflict.type, role: roleOf(conflict, sideKey) },
+		// A chase side's vehicle, or none on foot, for rules that need one (Lane Dancer, Dash, p194).
+		...(conflict.type === "chase" ? { driving: sideDriving(conflict.sides[sideKey]) } : {})
+	}).effects;
+}
+
+/**
+ * A chase with the roles whose feats ease its Maneuvering Room as `roomEase`, for their top MPH bonus and Crisis DC
+ * (roomFor, module/rules/conflicts.js; Dash, Lane Dancer, p194). It's worked out once for this copy of the conflict,
+ * so once for each render or action, which read their own copies; save() leaves it out.
+ * @param {object} conflict Given its `roomEase`.
+ * @returns {object} The conflict.
+ */
+function withRoomEase(conflict) {
+	if (conflict.type === "chase" && !conflict.roomEase) {
+		conflict.roomEase = Object.fromEntries(ROLES.map((role) => [role, Boolean(conflictEffects(conflict, sideOf(conflict, role)).roomEase)]));
+	}
+	return conflict;
 }
 
 /**
@@ -1551,6 +1619,8 @@ function freshRound() {
 	return {
 		picked: { a: false, b: false },
 		strategies: { a: "", b: "" },
+		// Strategies called before the reveal (Driving Instincts, p195), by the calling side.
+		calls: {},
 		flat: { a: null, b: null },
 		rollOff: { a: null, b: null },
 		results: null,
@@ -1666,6 +1736,35 @@ const HANDLERS = {
 		}
 	},
 
+	/**
+	 * A feat's or class ability's move in a conflict (module/actions/vehicle-feats.js): call the opponent's Strategy
+	 * (Driving Instincts, p195), lower every chase participant's ratings (Photo Finish, p195), hold a beaten opponent to
+	 * their Strategy (Ghost in the Machine, p39), or make both sides change theirs (Shortest Way to the Heart, p70).
+	 */
+	featMove: {
+		async run(conflict, { side, move, strategy = "", value = 0 }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			const problem = featMoveProblem(conflict, side, move, strategy);
+			if (problem) return { warning: problem };
+			const other = otherSide(side);
+			const words = { name: sideName(conflict, side), other: sideName(conflict, other) };
+			if (move === "photoFinish") {
+				// Every participant of every pair, the mover's side included (p195).
+				const pairs = groupPairs(conflict);
+				for (const pair of pairs) for (const key of SIDES) pair.sides[key].stats = photoFinished(pair.sides[key].stats);
+				await save(...pairs);
+			} else {
+				if (move === "call") conflict.calls = { ...(conflict.calls ?? {}), [side]: { strategy, value: Math.max(0, Math.trunc(Number(value) || 0)) } };
+				if (move === "lock") conflict.lockNext = { ...(conflict.lockNext ?? {}), [other]: "same" };
+				if (move === "change") conflict.locks = { ...(conflict.locks ?? {}), [side]: "different", [other]: "different" };
+				await save(conflict);
+			}
+			const strategyName = strategy ? t(`spycraft.conflict.strategies.${strategy}`) : "";
+			await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t(`spycraft.vehicleFeats.moves.${move}`, { ...words, strategy: strategyName, by: PHOTO_FINISH }) }] });
+			return { done: true };
+		}
+	},
+
 	/** Both sides show their Strategies at once (p365). */
 	reveal: {
 		gm: true,
@@ -1684,6 +1783,12 @@ const HANDLERS = {
 				return { warning: "spycraft.conflict.pickLost" };
 			}
 			for (const side of SIDES) conflict.strategies[side] = mine[side].strategy;
+			// Driving Instincts: a right call costs the opponent the caller's Chase feats on their next Maneuver check (p195).
+			const calls = SIDES.filter((side) => conflict.calls?.[side]).map((side) => {
+				const penalty = calledPenalty(conflict.calls[side], conflict.strategies[otherSide(side)]);
+				if (penalty) conflict.sides[otherSide(side)].called = Math.min(conflict.sides[otherSide(side)].called ?? 0, penalty);
+				return { text: t(penalty ? "spycraft.vehicleFeats.calledRight" : "spycraft.vehicleFeats.calledWrong", { name: sideName(conflict, side), other: sideName(conflict, otherSide(side)), penalty: signed(penalty) }) };
+			});
 			delete picks[conflict.id];
 			await setSetting(SETTINGS.conflictPicks, picks);
 
@@ -1709,6 +1814,7 @@ const HANDLERS = {
 					})
 				};
 			});
+			lines.push(...calls);
 			lines.push({ text: t("spycraft.conflict.roundLength", { length: durationLabel(conflict.duration) }) });
 			await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines });
 			if (ending) await postEnding(conflict, ending);
@@ -1788,7 +1894,15 @@ const HANDLERS = {
 			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift, ruined: SIDES.filter((side) => rolls[side].ruined) };
 			conflict.lead += round.shift;
 			conflict.step = "advantages";
+			// A called Strategy's penalty lasts until the side's next Maneuver check, this one (Driving Instincts, p195).
+			for (const side of SIDES) {
+				if (conflict.sides[side].called && isManeuverCheck(conflict, side)) delete conflict.sides[side].called;
+			}
+			// The Great Escape: a Prey who wins a chase round by 4 or more gets away, as with Victory (p41).
+			const escaped = conflict.type === "chase" && round.winner === "prey" && greatEscape(round.margin, conflictEffects(conflict, winner).preyEscape);
+			if (escaped) markEnded(conflict, winner);
 			await save(conflict);
+			if (escaped) await postEnding(conflict, { winner, reason: "spycraft.conflict.greatEscape" });
 		}
 	},
 
@@ -1809,7 +1923,9 @@ const HANDLERS = {
 
 			const levels = levelsOf(conflict);
 			// Speed-frame and thriller move each Lead Advantage (p410).
-			const result = applyAdvantages(conflict, { winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage });
+			const result = applyAdvantages(withRoomEase(conflict), {
+				winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage
+			});
 			const next = result.conflict;
 			next.applied = { choices: counts, lead: result.lead };
 			// Core Command and Seize Control give the winner commands on the opponent's computer this round (p375).
@@ -1998,6 +2114,10 @@ const HANDLERS = {
 				conflict.setup.access = "external";
 				conflict.sides[conflict.predator].stats.computer = point.own ?? null;
 			}
+			// Last round's Strategies, and the locks on this one's (Ghost in the Machine, Shortest Way to the Heart, p39, p70).
+			if (checked) conflict.previous = { ...conflict.strategies };
+			conflict.locks = conflict.lockNext ?? {};
+			conflict.lockNext = {};
 			Object.assign(conflict, freshRound());
 			conflict.round += 1;
 			conflict.haste = conflict.hasteNext ?? 0;

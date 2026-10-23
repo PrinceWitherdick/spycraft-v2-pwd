@@ -516,14 +516,26 @@
 				"description": "<p>At Level 14, you gain permanent, continuous and unlimited access to a Caliber V keyhole (satellite reconnaissance) resource.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Permanent, unlimited access to a Caliber V keyhole (satellite) resource."
+						"id": "keyhole",
+						"kind": "action",
+						"key": "keyhole",
+						"text": "Take your Caliber V keyhole reconnaissance for the mission: no action die, Request check or pick spent",
+						"label": "Spy satellite",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"freePick": {
+							"pack": "gear",
+							"name": "Reconnaissance, keyhole",
+							"caliber": 5
+						}
 					}
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

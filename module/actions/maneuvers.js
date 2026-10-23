@@ -3,11 +3,12 @@ import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
 import { actorSize } from "./grapple.js";
 import { MANEUVERS, maneuverEffects, sizeAllows, sizeModifiers } from "../rules/maneuvers.js";
+import { confirm } from "./check.js";
 import { addStatusFor } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { applyDamage } from "./damage.js";
 import { combatantOf } from "./initiative.js";
-import { actorToken, currentTargets } from "./scene.js";
+import { currentTargets, shownName } from "./scene.js";
 
 /**
  * Combat maneuvers settled by opposed checks (module/rules/maneuvers.js): the
@@ -36,22 +37,37 @@ export async function startManeuver(actor, key) {
 		return warn("spycraft.maneuvers.already", { name: target.token.name, maneuver: t(`spycraft.maneuvers.names.${key}`) });
 	}
 	const { takeAction } = await import("./combat-actions.js");
-	await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time);
+	await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time, { action: key });
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
-	const self = { uuid: actor.uuid, name: actorToken(actor)?.name ?? actor.name };
+	const self = { uuid: actor.uuid, name: shownName(actor) };
+	const swap = await impressSwap(actor, key);
 	return postContest({
 		kind: "maneuver",
 		maneuver: key,
 		round: 1,
 		combatRound: round,
 		sides: [
-			{ key: "a", name: self.name, members: [self], modifiers: sizes.actor ? [{ label: "size", value: sizes.actor }] : [] },
+			{ key: "a", name: self.name, members: [self], modifiers: sizes.actor ? [{ label: "size", value: sizes.actor }] : [], ...(swap ? { swap } : {}) },
 			{
 				key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }],
 				modifiers: sizes.target ? [{ label: "size", value: sizes.target }] : []
 			}
 		]
 	});
+}
+
+/**
+ * Whether a character makes a maneuver with Impress (Cha) in place of its skill, as a feat lets them (Fan Service,
+ * p205): asked, since it's their choice. The skill and attribute the acting side's check takes, or null.
+ * @param {Actor} actor
+ * @param {string} key "feint", "diversion" or another maneuver's key.
+ * @returns {Promise<{skill: string, attribute: string, tags: string[]}|null>}
+ */
+export async function impressSwap(actor, key) {
+	if (!(actor?.system?.featEffects?.impressFor ?? []).includes(key)) return null;
+	const title = key === "diversion" ? t("spycraft.combat.diversionTitle") : t(`spycraft.maneuvers.names.${key}`);
+	const yes = await confirm(title, t("spycraft.maneuvers.useImpress"));
+	return yes ? { skill: "impress", attribute: "cha", tags: ["VIS"] } : null;
 }
 
 /**
@@ -77,7 +93,9 @@ async function resolveManeuver(_message, state, summary) {
 			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));
 		}
 		if (effect.damage) {
-			const roll = await new Roll(effect.damage.formula).evaluate();
+			// A feat's stress on top of a won Threaten's (Glint of Madness's Cha modifier, p205).
+			const extra = state.maneuver === "threaten" && actorWon ? Math.max(0, Number(actor?.system.featEffects?.threatenStress) || 0) : 0;
+			const roll = await new Roll(extra ? `${effect.damage.formula} + ${extra}` : effect.damage.formula).evaluate();
 			await applyDamage(who, { amounts: [roll.total], types: effect.damage.types, reason: t(`spycraft.maneuvers.names.${state.maneuver}`) });
 			lines.push(t("spycraft.maneuvers.damage", { name: names[effect.to], amount: roll.total, type: t(`spycraft.damageTypes.${effect.damage.types[0]}`) }));
 		}
@@ -109,6 +127,8 @@ export function registerManeuvers() {
 			return {
 				...part,
 				tags: [...part.tags],
+				// Impress (Cha) in place of the maneuver's own skill (Fan Service, p205).
+				...(side.key === "a" ? side.swap : {}),
 				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js).
 				...(side.key === "a" ? { action: state.maneuver } : { action: `${state.maneuver}Resist` }),
 				reason: t(side.key === "a" ? "spycraft.maneuvers.reason" : "spycraft.maneuvers.resist", {

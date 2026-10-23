@@ -12,12 +12,33 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "stress",
+				"kind": "effect",
+				"key": "threatenStress",
+				"value": "max(0, @mod.cha)"
+			},
+			{
+				"id": "free",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"threaten"
+					],
+					"time": "free"
+				},
+				"when": {
+					"ask": true
+				},
+				"text": "Your attack just dropped an opponent to 0 wounds or less"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "You may Threaten an opponent you haven't hurt. When your attack drops an opponent to 0 wounds or less, Threaten as a free action. Each successful Threaten deals extra stress equal to your Cha modifier (if positive)."
+				"text": "You may Threaten an opponent you haven't hurt."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

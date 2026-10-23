@@ -192,9 +192,10 @@
 				"description": "<p>Each action die you spend to attempt a Request check is also rolled, and the roll is added to that check's result.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Action dice you spend on a Request check are also rolled and added to it."
+						"id": "roll",
+						"kind": "effect",
+						"key": "requestDiceRolled",
+						"value": true
 					}
 				]
 			},
@@ -213,9 +214,29 @@
 				"description": "<p>Starting at Level 3, you can tap deep financial backing during the Intel Phase: spend and roll action dice (no more than your Charisma modifier) and receive cash equal to $500 × the total. From Level 7, whenever you do this, every teammate also receives that same sum.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In the Intel Phase, spend and roll up to your Cha modifier in action dice for $500 × the total (each teammate too from Level 7)."
+						"id": "use",
+						"kind": "action",
+						"key": "warChest",
+						"label": "War Chest",
+						"text": "In the Intel Phase, spend and roll up to your Cha modifier in action dice for $500 × the total in cash",
+						"uses": {
+							"max": 1,
+							"per": "mission"
+						},
+						"warChest": true
+					},
+					{
+						"id": "dice",
+						"kind": "effect",
+						"key": "warChest",
+						"value": "max(0, @mod.cha)"
+					},
+					{
+						"id": "team",
+						"kind": "effect",
+						"key": "warChestTeam",
+						"value": true,
+						"minLevel": 7
 					}
 				]
 			},
@@ -224,9 +245,35 @@
 				"description": "<p>From Level 4, on an opposed Charisma-based skill check you may widen both your error range and your threat range by 3; a success on that check completes 2 Challenges rather than 1. In a Dramatic Conflict, you may likewise add 3 to your error range on a Charisma-based skill check, and a success then earns 1 extra Advantage.</p>",
 				"rules": [
 					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 3,
+						"box": "closedDoors",
+						"when": {
+							"attribute": "cha",
+							"ask": true
+						},
+						"text": "Opposed check: +3 error and threat range"
+					},
+					{
+						"id": "error",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 3,
+						"box": "closedDoors",
+						"when": {
+							"attribute": "cha",
+							"ask": true
+						},
+						"text": "Opposed check: +3 error and threat range"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "On an opposed Cha-based check, take +3 error and threat range: a success counts 2 Challenges, or 1 more Advantage in a Conflict."
+						"text": "A success taken this way completes 2 Challenges. In a Dramatic Conflict, a Cha-based check may take +3 error range; its success gains 1 more Advantage."
 					}
 				]
 			},
@@ -236,13 +283,15 @@
 				"rules": [
 					{
 						"id": "smaller",
-						"kind": "note",
-						"text": "Worsening dispositions toward you shift 1 grade less."
+						"kind": "effect",
+						"key": "worseningCut",
+						"value": 1
 					},
 					{
 						"id": "undone",
-						"kind": "note",
-						"text": "No worsening is permanent: each is undone at the mission's end.",
+						"kind": "effect",
+						"key": "worseningUndone",
+						"value": true,
 						"minLevel": 8
 					}
 				]
@@ -310,7 +359,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

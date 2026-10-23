@@ -43,12 +43,14 @@ export function temporaryAttributes(conditions, injuries = [], damage = {}) {
  * @param {import("./conditions.js").ConditionModifiers} input.conditions
  * @param {number} [input.size=0]  The Size modifier (Table 5.13).
  * @param {number} [input.base=BASE_DEFENSE]
+ * @param {boolean} [input.keepDex=false] The Dex bonus stays though vulnerable (Uncanny Dodge while only flat-footed, p86).
  * @returns {{base: number, class: number, mod: number, origin: number, armor: number, size: number, dodge: number, conditions: number, total: number}}
  */
-export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, conditions, size = 0, base = BASE_DEFENSE }) {
+export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, conditions, size = 0, base = BASE_DEFENSE, keepDex = false }) {
 	const vulnerable = conditions?.vulnerable ?? false;
 	const dodge = vulnerable ? 0 : (conditions?.dodge ?? 0);
-	const lostDex = vulnerable && dexMod > 0 ? -dexMod : 0;
+	// Uncanny Dodge keeps the Dex bonus while flat-footed (p86): the caller says when that's all that's wrong.
+	const lostDex = vulnerable && dexMod > 0 && !keepDex ? -dexMod : 0;
 	// An action die's +2 isn't a dodge bonus, so being vulnerable leaves it (p64).
 	const boost = conditions?.defense ?? 0;
 	return {

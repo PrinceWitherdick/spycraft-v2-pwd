@@ -118,7 +118,7 @@ export async function passTimeFor(actor, { seconds, resting, treated = false, in
 	const system = actor.system;
 	const unslept = unsleptSubdual(actor);
 	const result = passTime({
-		seconds, resting, interest, fastHealing: hasFastHealing(actor),
+		seconds, resting, interest, fastHealing: hasFastHealing(actor), healingRate: actor.system.featEffects?.healingRate ?? 1,
 		// The day's Treatment rate, if a check gave one (p145), at least doubled in hospital (p284), and halved on a day the
 		// party's foraging left them hungry (p168).
 		treatment: hospitalRate(treatmentRate(actor) ?? (treated ? DOUBLED : 1), Boolean(hospitalStay(actor))) * forageRateOf(actor),

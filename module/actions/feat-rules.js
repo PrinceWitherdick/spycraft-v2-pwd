@@ -1,5 +1,5 @@
 import { signed, t } from "../i18n.js";
-import { armedWith, hitSaves, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { EFFECTS, armedWith, hitSaves, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -7,7 +7,7 @@ import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
-import { registerSaveConsequence, targetKind } from "./damage.js";
+import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
 import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS } from "../rules/feat-rules.js";
@@ -20,6 +20,7 @@ const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", 
 import { mapContext } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
+import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
 
 /**
@@ -82,6 +83,20 @@ export function epochs({ conflict = "", actor = null } = {}) {
 		round: combat ? `${combat.id}:${combat.round}` : "",
 		conflict: conflict || conflictOf(actor)
 	};
+}
+
+/**
+ * The ids of the world's combats that have started, viewed or not: what a feat lent for a combat lasts through
+ * (module/rules/lent-feats.js lentInForce). Empty before the combats are ready.
+ * @param {string} [ended] A combat being deleted, left out.
+ * @returns {string[]}
+ */
+export function runningCombats(ended = "") {
+	try {
+		return (game.combats?.contents ?? []).filter((combat) => combat.started && combat.id !== ended).map((combat) => combat.id);
+	} catch {
+		return [];
+	}
 }
 
 /**
@@ -163,6 +178,10 @@ export async function refundRuleUses(actor, spent) {
  * What a character's rules do to one roll: its modifiers, what they add to
  * the threat and error ranges and the result cap, the effects in its scope
  * if asked for, and every rule it had to ask about.
+ *
+ * A check aimed at another character also takes that character's `against` rules (againstRules), merged into the
+ * same modifiers, ranges, cap and effects, as defenseRulesFor gives an attack its target's side. They're the
+ * target's, so none of them is offered, and none is among those `applied` whose uses the roller spends.
  * @param {Actor} actor
  * @param {string} roll One of MODIFIER_ROLLS.
  * @param {object} context What the roll knows (module/rules/feat-conditions.js).
@@ -171,21 +190,24 @@ export async function refundRuleUses(actor, spent) {
  * @param {string|null} [options.scope] The effects' scope to gather ("attack", "check"), or null for none.
  * @param {object} [options.base] Effects to start from.
  * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
+ * @param {Actor|null} [options.target] The character the check is aimed at, if any; the roller themself counts as none.
  * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
  */
-export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor) } = {}) {
+export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null } = {}) {
 	const options = { ticked, usesLeft: usesLeftFor(actor) };
 	const parts = Object.fromEntries(["bonus", "threat", "error", "cap"].map((field) => [field, rollModifiers(rules, roll, context, { ...options, field })]));
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
 	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };
 	const offered = new Map();
 	for (const entry of [...Object.values(parts).flatMap((part) => part.offered), ...effects.offered]) offered.set(entry.ref, entry);
+	const aimed = target && target !== actor ? againstRules(target, context) : null;
 	return {
-		modifiers: parts.bonus.modifiers,
-		threat: sum("threat"),
-		error: sum("error"),
-		cap: sum("cap"),
-		effects: effects.effects,
+		modifiers: aimed ? [...parts.bonus.modifiers, ...aimed.modifiers] : parts.bonus.modifiers,
+		threat: sum("threat") + (aimed?.threat ?? 0),
+		error: sum("error") + (aimed?.error ?? 0),
+		cap: sum("cap") + (aimed?.cap ?? 0),
+		// `against` effects have keys of their own (aimedPassive, aimedTime), so they never meet the roller's.
+		effects: aimed ? { ...effects.effects, ...aimed.effects } : effects.effects,
 		offered: [...offered.values()],
 		applied: [...Object.values(parts).flatMap((part) => part.applied), ...effects.applied]
 	};
@@ -198,7 +220,34 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
  */
 export function targetContext(actor) {
 	if (!actor) return undefined;
-	return { special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])] };
+	return {
+		special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])],
+		// Vulnerable by any condition that brings it, flat-footed or helpless among them (p344).
+		vulnerable: Boolean(actor.system?.conditionEffects?.vulnerable)
+	};
+}
+
+/**
+ * What the rules of the character a check is aimed at do to it (`against` modifiers and effects): such as Silver
+ * Tongue's wider error range for Sense Motive (p207), or 100 Moves Ahead's passive Investigation (p69). Read with the
+ * check's skill, key, attribute and tags (`knowledge` for a Knowledge check), and the target's own state. Only what
+ * certainly applies counts, as with a target's Defense, since nobody is asked. A check takes these through rollRules'
+ * `target`.
+ * @param {Actor|null} target
+ * @param {{skill?: string, check?: string, attribute?: string, tags?: string[], knowledge?: boolean}} check
+ * @param {object} [options]
+ * @param {object[]} [options.rules] The target's rules, when already read (actorRules).
+ * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object}}
+ */
+export function againstRules(target, { skill = "", check = "", attribute = "", tags = [], knowledge = false }, { rules = null } = {}) {
+	const none = { modifiers: [], threat: 0, error: 0, cap: 0, effects: {} };
+	if (!target) return none;
+	// The target's rules are read once, for the test, their context and the roll.
+	const held = rules ?? actorRules(target);
+	if (!held.some((rule) => rule.roll === "against" || EFFECTS[rule.key]?.scope === "against")) return none;
+	const context = { ...rollerContext(target, { rules: held }), skill, check, attribute, tags, knowledge };
+	const { modifiers, threat, error, cap, effects } = rollRules(target, "against", context, { scope: "against", rules: held });
+	return { modifiers, threat, error, cap, effects };
 }
 
 /**
@@ -213,18 +262,22 @@ const MAP_CONDITIONS = Object.freeze(["terrain", "light", "odds"]);
 /**
  * What every roll's rules may read about the roller and the moment.
  * @param {Actor} actor
+ * @param {object} [options]
+ * @param {object[]} [options.rules] The actor's rules, when the roll has already read them (actorRules).
  * @returns {object}
  */
-export function rollerContext(actor) {
+export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 	return {
 		statuses: [...(actor?.statuses ?? [])],
-		stance: currentStance(actor)?.key ?? "",
+		stance: currentStance(actor, rules)?.key ?? "",
 		marks: activeMarks(actor),
 		feats: workingFeatNames(actor),
 		armor: actor?.system?.combat?.armorType || "none",
 		armed: armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? []),
+		// The vehicle or mount the character drives, or null (Death Ride, Lane Dancer, p194).
+		driving: drivingOf(actor),
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
-		...(actorRules(actor).some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {}),
+		...(rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {}),
 		combat: Boolean(game.combat?.started),
 		dramatic: Boolean(getSetting(SETTINGS.dramaticScene))
 	};
@@ -251,6 +304,7 @@ export function registerFeatRules() {
 	Hooks.on("createActiveEffect", (effect, _options, userId) => onStatusGained(effect, userId));
 	registerCardControls(reactionControls);
 	registerSaveConsequence("featCondition", resolveFeatCondition);
+	onHitLanded(adrenalineDie);
 	// A mark runs out with its period, so the characters holding one are worked out again as a period ends.
 	Hooks.on(PERIOD_HOOK, rederiveMarked);
 	Hooks.on("updateCombat", (_combat, changed) => {
@@ -349,11 +403,12 @@ export async function syncRules() {
 /**
  * The stance rule a character is in, if any.
  * @param {Actor|null} actor
+ * @param {object[]} [rules] The actor's rules, when already read (actorRules).
  * @returns {object|null}
  */
-export function currentStance(actor) {
+export function currentStance(actor, rules = null) {
 	const ref = actor?.system?.stance;
-	return ref ? actorRules(actor).find((rule) => rule.kind === "stance" && rule.ref === ref) ?? null : null;
+	return ref ? (rules ?? actorRules(actor)).find((rule) => rule.kind === "stance" && rule.ref === ref) ?? null : null;
 }
 
 /**
@@ -453,6 +508,12 @@ export async function useFeatAction(actor, ref) {
 		ui.notifications.warn(t("spycraft.featRules.noUses", { name: rule.text }));
 		return false;
 	}
+	// Its circumstances, when they're known to fail: a 2-to-1 advantage the map doesn't show (Fire-Team Supremacy,
+	// p176), a handgun not in hand (Trigger-Happy, p85). What can't be told is the player's to judge.
+	if (rule.when && matchWhen(rule.when, rollerContext(actor)) === false) {
+		ui.notifications.warn(t("spycraft.featRules.notNow", { name: rule.name, text: rule.text }));
+		return false;
+	}
 	// What the rule's own fields do (ACTION_PARTS), asked first, so a refusal spends nothing.
 	const parts = [];
 	for (const part of ACTION_PARTS.filter((entry) => (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule))) {
@@ -473,7 +534,41 @@ export async function useFeatAction(actor, ref) {
 		if (picked === null) return false;
 		value = Math.max(0, Math.min(max, Math.trunc(picked)));
 	}
-	await spendRuleUses(actor, [rule]);
+	// Action dice the action costs (Trigger-Happy's 1, p85), then what its parts cost (War Chest's dice, p79), paid
+	// before its use is spent; a payment that fails gives back those made before it.
+	const dice = Math.max(0, Number(rule.dice) || 0);
+	const paid = [];
+	const refundPaid = async () => {
+		for (const { part, state } of paid.reverse()) await part.refund?.(actor, rule, state);
+		if (dice) {
+			const { refundRollerDice } = await import("./action-dice.js");
+			await refundRollerDice(actor, dice);
+		}
+	};
+	if (dice) {
+		const { spendRollerDice } = await import("./action-dice.js");
+		if ((await spendRollerDice(actor, dice)) === false) return false;
+	}
+	for (const entry of parts.filter(({ part }) => part.pay)) {
+		if ((await entry.part.pay(actor, rule, entry.state)) === false) {
+			await refundPaid();
+			return false;
+		}
+		paid.push(entry);
+	}
+	const spent = await spendRuleUses(actor, [rule]);
+	// A final attack the action gives (Fire-Team Supremacy, Mobile Offense, p176–177): the attack dialog opens for it
+	// before the action does anything else, and closing it gives back the use and what was paid.
+	if (rule.finalAttack) {
+		const { rollAttack } = await import("./attack.js");
+		const weapon = await finalWeapon(actor, rule);
+		const message = weapon === false ? null : await rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat" } });
+		if (!message) {
+			await refundRuleUses(actor, spent);
+			await refundPaid();
+			return false;
+		}
+	}
 	if (rule.time && rule.time !== "free") {
 		const { takeAction } = await import("./combat-actions.js");
 		await takeAction(actor, rule.time);
@@ -497,9 +592,27 @@ export async function useFeatAction(actor, ref) {
 	}
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
 	const posting = parts.filter(({ part }) => part.posts);
-	if (!posting.length) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	if (!posting.length && !rule.finalAttack) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	for (const { part, state } of [...posting, ...parts.filter(({ part }) => !part.posts)]) await part.run(actor, rule, state);
 	return true;
+}
+
+/**
+ * The weapon a final attack from an action is made with: a ready one that meets the rule's `armed` condition (a
+ * handgun for Trigger-Happy, p85), asked when there's more than one, or unarmed when the rule allows it and none is ready.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<string|null|false>} The weapon's id, null unarmed, false when the player closed the choice.
+ */
+async function finalWeapon(actor, rule) {
+	const ready = armedWith(actor.items.filter((item) => item.type === "weapon"))
+		.filter((weapon) => !rule.when?.armed || matchWhen({ armed: rule.when.armed }, { armed: [weapon] }) === true);
+	const choices = [...ready.map((weapon) => ({ value: weapon.id, label: weapon.name })),
+		...(rule.when?.armed ? [] : [{ value: "", label: t("spycraft.attack.unarmed") }])];
+	if (choices.length <= 1) return choices[0]?.value || null;
+	const { chooseOption } = await import("./check.js");
+	const picked = await chooseOption({ title: rule.text, label: t("spycraft.featRules.finalWeapon"), options: choices });
+	return picked === null || picked === undefined ? false : picked || null;
 }
 
 /**
@@ -508,7 +621,12 @@ export async function useFeatAction(actor, ref) {
  * @typedef {object} ActionPart
  * @property {string} field The rule field that brings it in.
  * @property {(rule: object) => boolean} [applies] Whether the rule has it; by default, whether `rule[field]` is set.
- * @property {(actor: Actor, rule: object) => unknown} prepare Its state for `run`, or false to refuse the action.
+ * @property {(actor: Actor, rule: object) => unknown} prepare Its state for `run`, or false to refuse the action. It
+ *   spends nothing, so a later refusal costs nothing.
+ * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [pay] What it costs, once every part has
+ *   prepared; false refuses the action, and what was paid before is refunded.
+ * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [refund] Gives back what `pay` spent,
+ *   when a later payment fails or a final attack is closed.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
  * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
  */
@@ -545,6 +663,25 @@ export async function forceHitSaves(target, onHit, damage) {
 	for (const entry of hitSaves(onHit, damage)) {
 		await rollSave(target, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
 	}
+}
+
+/**
+ * Adrenaline Junkie (p83): losing wounds to an opponent's attack, a fall or an explosion gives 1 action die, once per
+ * hit, within the rule's uses a session. The die is the scene's; the card says it goes if unspent.
+ * @param {Actor} actor
+ * @param {{types?: string[], attack?: boolean}} hit
+ * @param {{wounds: number}} lost
+ */
+async function adrenalineDie(actor, hit, lost) {
+	if (!(lost.wounds > 0) || !actor?.isOwner) return;
+	if (!hit.attack && !(hit.types ?? []).some((type) => type === "falling" || type === "explosive")) return;
+	const rule = actorRules(actor).find((entry) => entry.kind === "effect" && entry.key === "adrenalineDie"
+		&& (!entry.when || matchWhen(entry.when, rollerContext(actor)) !== false));
+	if (!rule || (rule.uses && usesLeftFor(actor)(rule) <= 0)) return;
+	await spendRuleUses(actor, [rule]);
+	const { giveRollerDice } = await import("./action-dice.js");
+	await giveRollerDice(actor, 1);
+	await postNote(actor, t("spycraft.featRules.adrenalineDie", { name: actor.name, rule: rule.name }));
 }
 
 /**

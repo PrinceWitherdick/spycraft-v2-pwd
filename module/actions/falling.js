@@ -2,7 +2,8 @@ import { appendControls, flagState, postCard, renderCard } from "../chat/cards.j
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, resultTier, succeeded } from "../rules/check-card.js";
-import { FALL, SURFACES, dive, fallAp, fallDamage, fallDice, fallFeet, fallRounds, fallSaveDcBonus, fallSprawls, fallStress } from "../rules/falling.js";
+import { FALL, SURFACES, cutDice, dive, fallAp, fallDamage, fallDice, fallFeet, fallRounds, fallSaveDcBonus, fallSprawls, fallStress } from "../rules/falling.js";
+import { ownDamageCuts } from "../rules/hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { formDialog, num, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
@@ -101,7 +102,9 @@ async function land(message, uuid) {
 		const count = fallDice(feet);
 		const roll = count ? await new Roll(`${count}${FALL.die}`).evaluate() : null;
 		if (roll) rolls.push(roll);
-		const results = roll ? roll.dice[0].results.map((die) => die.result) : [];
+		// Fall Guy and Spider Mastery take points off each die, never below 1 (p83, p198). The dice are known here, so
+		// they're cut one by one before the check's cut, and the hit leaves out `dice` so applyDamage cuts no more.
+		const results = cutDice(roll ? roll.dice[0].results.map((die) => die.result) : [], ownDamageCuts(actor.system.featEffects).falling.perDie);
 		// A dive's check doesn't cut the damage of a fall it failed to make safe.
 		const cutBy = state.dive ? null : tier;
 		const { total, reduced } = fallDamage(results, cutBy, outcome?.result ?? 0);

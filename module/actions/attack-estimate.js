@@ -28,6 +28,7 @@ import { actionBlock } from "./combat-actions.js";
 import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { isCornered } from "./map-reading.js";
 import { interruptsStandOff } from "./stand-off.js";
+import { cachedHolders, flanksInCqb } from "./team-rules.js";
 
 /**
  * What a plain Standard Attack would come to with each of an attacker's
@@ -171,9 +172,13 @@ export function estimateTargets(actor, from, targets) {
 	const weapons = [...carriedWeapons(actor), null];
 	const roller = rollerContext(actor);
 	const standing = attackerStanding(actor);
+	// Whether the attacker flanks everyone in CQB Range is theirs alone (Tac-Squad Supremacy, p177): read once.
+	const inCqb = flanksInCqb(actor);
+	// Each side's holders of side-wide rules, read once for all its members targeted.
+	const holders = cachedHolders();
 	return targets.map((target) => {
 		// The distance is the chase's in one (p367), as the attack dialog starts from.
-		const situation = targetSituation(actor, target, from);
+		const situation = targetSituation(actor, target, from, { inCqb, holders });
 		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
 		return { token: target.token, distance: situation.distance, estimates, block };

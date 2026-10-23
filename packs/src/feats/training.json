@@ -12,13 +12,14 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "5 skill points, each buying a full rank even in a cross-class skill (enter them as misc ranks)."
+				"id": "points",
+				"kind": "effect",
+				"key": "bonusSkillPoints",
+				"value": 5
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

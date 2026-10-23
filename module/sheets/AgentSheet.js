@@ -690,7 +690,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			...gearPicksContext(this.actor),
 			missionGear,
 			missionUnassigned: missionGear.some((row) => row.unassigned),
-			reserveLine: t("spycraft.loadout.reserveLimit", loadout.reserve),
+			// Utility Belt's Common Items held beyond the limit (p77).
+			reserveLine: t(loadout.reserve.extraItems ? "spycraft.loadout.reserveLimitExtra" : "spycraft.loadout.reserveLimit", loadout.reserve),
 			reserveOver: loadout.reserve.held > loadout.reserve.limit,
 			reservePicks: Object.values(system.gear.reserve.picks).reduce((sum, count) => sum + count, 0),
 			requestBonus: signed(system.request),

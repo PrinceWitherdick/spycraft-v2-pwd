@@ -126,7 +126,7 @@
 				"initiative": 5,
 				"wealth": 4,
 				"gear": "2T, 2R, 1S",
-				"abilities": "Bait and switch, short con II (1/10 time)"
+				"abilities": "Bait and switch, short con III (1/10 time)"
 			},
 			{
 				"bab": 5,
@@ -146,9 +146,112 @@
 				"description": "<p>When you make an Impress, Intimidate or Manipulate check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 1, +1 error range cuts the time to 1/2 standard. At Level 5, you may instead take +2 error range to cut it to 1/4 standard. At Level 9, you may instead take +3 error range to cut it to 1/10 standard.</p>",
 				"rules": [
 					{
+						"id": "halfError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 1,
+						"box": "half",
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+1 error range for 1/2 the time"
+					},
+					{
+						"id": "halfTime",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"box": "half",
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+1 error range for 1/2 the time"
+					},
+					{
+						"id": "quarterError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 2,
+						"box": "quarter",
+						"minStage": 2,
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+2 error range for 1/4 the time"
+					},
+					{
+						"id": "quarterTime",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.25,
+						"box": "quarter",
+						"minStage": 2,
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+2 error range for 1/4 the time"
+					},
+					{
+						"id": "tenthError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 3,
+						"box": "tenth",
+						"minStage": 3,
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+3 error range for 1/10 the time"
+					},
+					{
+						"id": "tenthTime",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.1,
+						"box": "tenth",
+						"minStage": 3,
+						"when": {
+							"skill": [
+								"impress",
+								"intimidate",
+								"manipulate"
+							],
+							"ask": true
+						},
+						"text": "+3 error range for 1/10 the time"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Impress, Intimidate and Manipulate checks may take more error range for less time: +1 for 1/2, +2 for 1/4, +3 for 1/10, by stage."
+						"text": "Pick one Short Con trade a check. The time cut rounds down, to at least 1 round."
 					}
 				]
 			},
@@ -157,9 +260,13 @@
 				"description": "<p>All of your Bluff checks are active checks.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "All your Bluff checks are active checks."
+						"id": "active",
+						"kind": "effect",
+						"key": "activeMode",
+						"value": true,
+						"when": {
+							"skill": "bluff"
+						}
 					}
 				]
 			},
@@ -206,13 +313,15 @@
 				"rules": [
 					{
 						"id": "smaller",
-						"kind": "note",
-						"text": "Worsening dispositions toward you shift 1 grade less."
+						"kind": "effect",
+						"key": "worseningCut",
+						"value": 1
 					},
 					{
 						"id": "undone",
-						"kind": "note",
-						"text": "No worsening is permanent: each is undone at the mission's end.",
+						"kind": "effect",
+						"key": "worseningUndone",
+						"value": true,
 						"minLevel": 7
 					}
 				]
@@ -275,9 +384,13 @@
 				"description": "<p>At Level 6, during a seduction, before Strategies are chosen in each Conflict round, you may force your opponent to choose a different Strategy from the one they chose last round, unless they have no other Strategy available. When you do this, you must also choose a different Strategy from your own choice last round.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In a seduction, make your opponent pick a different Strategy from last round (and pick a different one yourself)."
+						"id": "change",
+						"kind": "action",
+						"key": "shortestWay",
+						"text": "Before Strategies are chosen in a seduction, make both sides choose a different one from last round",
+						"label": "Change Strategies",
+						"time": "free",
+						"conflictMove": "change"
 					}
 				]
 			},
@@ -297,14 +410,39 @@
 				"description": "<p>At Level 10, whenever an opponent targets you with an Investigation or Sense Motive check, their threat range decreases by 2 and the check becomes passive. If the check fails, you decide what it reveals about you and your activities, if anything, and none of it has to be true. This works even when you don't know you're being targeted.</p>",
 				"rules": [
 					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "against",
+						"field": "threat",
+						"value": -2,
+						"when": {
+							"skill": [
+								"investigation",
+								"senseMotive"
+							]
+						}
+					},
+					{
+						"id": "passive",
+						"kind": "effect",
+						"key": "aimedPassive",
+						"value": true,
+						"when": {
+							"skill": [
+								"investigation",
+								"senseMotive"
+							]
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Investigation and Sense Motive against you threaten on 2 less and are passive; if they fail, you decide what they learn."
+						"text": "When such a check fails, you decide what it reveals about you, true or not."
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

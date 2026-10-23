@@ -502,9 +502,34 @@
 				"description": "<p>At Level 10, you and every teammate within 10 ft. of you always count as having 1/4 scenery cover, even out in the open. Being flat-footed strips the benefit from you and your teammates until your next action begins. Level 20 upgrades it to 1/2 scenery cover and extends it to teammates within 15 ft.</p>",
 				"rules": [
 					{
+						"id": "quarter",
+						"kind": "effect",
+						"key": "sideCover",
+						"value": {
+							"steps": 1,
+							"within": 10
+						},
+						"when": {
+							"notStatus": "flatFooted"
+						}
+					},
+					{
+						"id": "half",
+						"kind": "effect",
+						"key": "sideCover",
+						"value": {
+							"steps": 2,
+							"within": 15
+						},
+						"when": {
+							"notStatus": "flatFooted"
+						},
+						"minLevel": 20
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "You and teammates within 10 ft. always have ¼ scenery cover (½ within 15 ft. at Level 20); being flat-footed loses it until your next action."
+						"text": "Scenery cover for you and teammates near you. Once you're flat-footed it's gone until your next action starts."
 					}
 				]
 			},
@@ -550,7 +575,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

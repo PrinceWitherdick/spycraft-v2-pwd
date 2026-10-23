@@ -276,9 +276,19 @@
 				"description": "<p>At the start of each session, select Basic Skill feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate may use the selected feats as temporary feats.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Each session, Basic Skill feats you have, up to your starting action dice, are temporary feats for every teammate."
+						"id": "lend",
+						"kind": "action",
+						"key": "professor",
+						"label": "Lend feats",
+						"text": "Lend Basic Skill feats you hold, up to your starting action dice, to every teammate as temporary feats for the session",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"max": "@startingDice",
+						"lend": {
+							"tree": "basicSkill"
+						}
 					}
 				]
 			},
@@ -470,8 +480,15 @@
 				"rules": [
 					{
 						"id": "knowledge",
-						"kind": "note",
-						"text": "Knowledge checks about the chosen skills gain synergy equal to half your ranks in them."
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "synergy",
+						"value": "floor(@ranks.@option / 2)",
+						"eachOption": true,
+						"when": {
+							"topic": "@option"
+						},
+						"text": "About one of your Ph.D. skills"
 					}
 				],
 				"options": [
@@ -785,7 +802,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

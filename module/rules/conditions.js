@@ -302,6 +302,18 @@ export function conditionModifiers(statuses) {
 	return total;
 }
 
+/**
+ * Whether a character is vulnerable only by being flat-footed (Concentration's included), which Uncanny Dodge keeps
+ * the Dex bonus through; held and the rest still take it (p86, p344).
+ * @param {Iterable<string>} statuses
+ * @returns {boolean}
+ */
+export function vulnerableOnlyFlatFooted(statuses) {
+	const held = [...(statuses ?? [])];
+	if (!conditionModifiers(held).vulnerable) return false;
+	return !conditionModifiers(held.filter((id) => id !== "flatFooted" && id !== "concentrating")).vulnerable;
+}
+
 /** What a fixated character is to all but the source of their fixation (p343). */
 export const FIXATED_SENSES = Object.freeze(["blinded", "deafened"]);
 
@@ -502,6 +514,27 @@ export function gainCondition(statuses, id) {
 			break;
 	}
 	return has.has(id) ? none : { add: [id], remove: [] };
+}
+
+/**
+ * Conditions a character suffers in place of others, by the feat effect (module/rules/feat-rules.js) that swaps them:
+ * with Must Complete the Mission, harm that would stun nauseates instead (p69).
+ */
+export const CONDITION_SWAPS = Object.freeze({
+	stunNauseates: Object.freeze({ stunned: "nauseated" })
+});
+
+/**
+ * The condition a character suffers in place of one, by their feat effects (CONDITION_SWAPS); the same one otherwise.
+ * @param {string} id
+ * @param {Record<string, unknown>|null|undefined} effects The character's featEffects.
+ * @returns {string}
+ */
+export function swappedCondition(id, effects) {
+	for (const [key, swaps] of Object.entries(CONDITION_SWAPS)) {
+		if (effects?.[key] && swaps[id]) return swaps[id];
+	}
+	return id;
 }
 
 /**

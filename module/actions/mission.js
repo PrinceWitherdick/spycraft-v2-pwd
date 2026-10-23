@@ -17,6 +17,7 @@ import {
 	standingWorsened,
 	subplotCounts
 } from "../rules/mission.js";
+import { missionFeatures } from "../rules/gear-feats.js";
 import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -282,7 +283,9 @@ export function missionTotals(ledger = currentMission()) {
 			caliber,
 			threatShift: threat.value - threat.default,
 			accomplishment: own.accomplishment ?? "none",
-			money: campaign.money
+			money: campaign.money,
+			// Career Agent's +1 Reputation or +$50,000 Net Worth (p210).
+			career: missionFeatures(system.featEffects ?? {}).missionReward
 		});
 		return { actor, own, xp: earned, reward };
 	});
@@ -407,7 +410,11 @@ export function exposureChoices(ledger) {
 export async function chargeExposure(actor, group, key, preventing = false) {
 	if (!game.user.isGM || actor?.type !== "agent") return;
 	const campaign = activeCampaign();
-	const penalty = exposurePenalty(group, key, { honorExposure: campaign.honorExposure, preventing, money: campaign.money });
+	const penalty = exposurePenalty(group, key, {
+		honorExposure: campaign.honorExposure, preventing, money: campaign.money,
+		// Shadow Cabinet halves it, rounded up (p77).
+		halved: missionFeatures(actor.system.featEffects ?? {}).exposureHalf
+	});
 	if (!penalty) return;
 	const field = standingKey(actor.system.allegiance);
 	const loss = penalty[field];

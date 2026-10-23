@@ -12,12 +12,24 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "crack",
+				"kind": "effect",
+				"key": "codePowerCut",
+				"value": 2
+			},
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "codeRequestCut",
+				"value": 2
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Codes you break, write or request count their Power Rating 2 lower."
+				"text": "Codes you write count their Power Rating 2 lower."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

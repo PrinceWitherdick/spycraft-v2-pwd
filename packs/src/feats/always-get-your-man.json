@@ -25,12 +25,31 @@
 				"text": "You're the Predator in a manhunt"
 			},
 			{
+				"id": "chase",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.investigation / 5))",
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverFoot",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					],
+					"conflict": "chase",
+					"role": "predator"
+				},
+				"text": "You're the Predator in a chase"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "As a manhunt's Predator your synergy maximum is 5 + your Terrain feats; as a chase's Predator, Investigation gives synergy to Maneuver checks."
+				"text": "As a manhunt's Predator your synergy maximum is 5 + your Terrain feats."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

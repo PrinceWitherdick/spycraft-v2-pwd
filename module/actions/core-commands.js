@@ -14,6 +14,7 @@ import { commandsLeft, spendCommand } from "./conflict.js";
 import { antiVirusOn, bestComputer, programsOn, runningPowers } from "./electronics.js";
 import { intelStore, settleEffects, userKnowers } from "./intel.js";
 import { organizationById } from "./membership.js";
+import { documentOf } from "./vehicle-feats.js";
 import { currentThreatLevel } from "./threat-level.js";
 
 /**
@@ -25,12 +26,6 @@ import { currentThreatLevel } from "./threat-level.js";
  */
 
 const QUERY = `${SYSTEM_ID}.coreCommand`;
-
-/**
- * @param {string} uuid
- * @returns {Document|null}
- */
-const documentOf = (uuid) => (uuid ? fromUuidSync(uuid) : null) ?? null;
 
 /**
  * What a computer holds, as the user choosing a command needs it: its programs running, the foreign ones with

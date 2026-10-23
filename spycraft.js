@@ -18,6 +18,7 @@ import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerResourcePicks } from "./module/actions/resource-picks.js";
 import { registerCovertGear } from "./module/actions/covert-gear.js";
+import { registerGearFeats } from "./module/actions/gear-feats.js";
 import { registerGadgets } from "./module/actions/gadgets.js";
 import { registerCompanions } from "./module/actions/companions.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
@@ -95,12 +96,15 @@ import { registerGroupCard } from "./module/chat/group-card.js";
 import { registerTaskCard, startComplexTask } from "./module/chat/task-card.js";
 import { postWelcome, registerWelcomeCard } from "./module/chat/welcome-card.js";
 import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
+import { registerCheckFeats } from "./module/actions/check-feats.js";
 import { registerOriginRules } from "./module/actions/origin-rules.js";
+import { registerLentFeats } from "./module/actions/lent-feats.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
 import { registerTargeting } from "./module/actions/targeting.js";
 import { registerVehicleCrew } from "./module/actions/vehicle-crew.js";
+import { registerVehicleFeats } from "./module/actions/vehicle-feats.js";
 import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { defaultTokenRotation, registerActor } from "./module/documents/actor.js";
@@ -242,7 +246,10 @@ Hooks.once("init", () => {
 	registerGroupCard();
 	registerTaskCard();
 	registerFeatRules();
+	registerCheckFeats();
 	registerOriginRules();
+	// Feats lent to the team, and the contacts feats bring (M44).
+	registerLentFeats();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
@@ -270,6 +277,8 @@ Hooks.once("init", () => {
 	registerVehicles();
 	// Vehicle upgrades, mounts and the rest of the vehicle qualities (M42).
 	registerVehicleUpgrades();
+	// The Chase feats and the vehicle and conflict class abilities (M44).
+	registerVehicleFeats();
 	registerConcentration();
 	registerSocial();
 	registerMorale();
@@ -311,6 +320,8 @@ Hooks.once("init", () => {
 	registerResources();
 	registerResourcePicks();
 	registerCovertGear();
+	// M44: abilities that boost a computer or cover identity for a while (Custom 'Ware, Perfect Cover).
+	registerGearFeats();
 	registerGadgets();
 	registerCompanions();
 	// M34: Chapter 2's DC tables, hiding, inventions and money.

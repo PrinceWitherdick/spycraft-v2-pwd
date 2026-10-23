@@ -97,12 +97,19 @@ export function walkedSquares(waypoints) {
  * @param {{x: number, y: number}[]} input.path      Squares in order, the starting one first.
  * @param {{x: number, y: number}[]} input.opponents The squares of opponents able to act.
  * @param {boolean} [input.withdrawing=false]
+ * @param {boolean} [input.moveAway=false] A Standard Move a feat lets leave the opponents beside its start (Combat
+ *   Mobility, p174): those don't hold or stop it, though others still stop it as it comes beside them.
  * @returns {{stop: number|null, pinned: boolean}} `stop` is the index of the square to stop in, or null to go on;
  *   `pinned` when the character starts beside an opponent and moves more than a step without a Withdraw.
  */
-export function adjacencyStop({ path, opponents, withdrawing = false }) {
+export function adjacencyStop({ path, opponents, withdrawing = false, moveAway = false }) {
 	if (!path?.length || !opponents?.length || withdrawing) return { stop: null, pinned: false };
-	const beside = (square) => opponents.some((opponent) => touching(square, opponent) || (opponent.x === square.x && opponent.y === square.y));
+	const near = (square, opponent) => touching(square, opponent) || (opponent.x === square.x && opponent.y === square.y);
+	if (moveAway) {
+		const others = opponents.filter((opponent) => !near(path[0], opponent));
+		return others.length ? adjacencyStop({ path, opponents: others }) : { stop: null, pinned: false };
+	}
+	const beside = (square) => opponents.some((opponent) => near(square, opponent));
 	const pinned = beside(path[0]) && path.length > 2;
 	for (let index = 1; index < path.length - 1; index++) {
 		if (beside(path[index])) return { stop: index, pinned };

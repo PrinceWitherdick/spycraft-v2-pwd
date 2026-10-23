@@ -8,6 +8,8 @@ import { complexChallenges } from "../rules/campaign-qualities.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { CHALLENGES, ERROR_RISES, challengeDelta, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
+import { taskChallengesWith } from "../rules/check-feats.js";
+import { taskChallengeShift } from "../actions/check-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, toneLine } from "./cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
@@ -203,8 +205,9 @@ export async function postTaskCard({
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
-		// Speed-frame takes a Challenge off and thriller adds one (p101, p410).
-		need: Math.min(CHALLENGES.most, complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min))),
+		// Speed-frame takes a Challenge off and thriller adds one (p101, p410); the character's rules may take more off (p211).
+		need: Math.min(CHALLENGES.most, taskChallengesWith(complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min)),
+			taskChallengeShift(fromUuidSync(actor), { skill, check, attribute }))),
 		stressed: [],
 		...(bomb ? { bomb } : {})
 	};

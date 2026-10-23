@@ -239,9 +239,15 @@
 				"description": "<p>At Level 4, an opponent must spend 2 extra action dice to make one of your attacks hit anyone other than your intended target. Also, when you attack someone who is using a human shield for cover, the Defense bonus from the human shield is halved (rounded down).</p>",
 				"rules": [
 					{
+						"id": "shield",
+						"kind": "effect",
+						"key": "halveShieldCover",
+						"value": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Opponents pay 2 more action dice to make your attack hit someone else; a human shield's Defense bonus is halved against you."
+						"text": "Opponents pay 2 more action dice to make your attack hit someone other than your target."
 					}
 				]
 			},
@@ -320,7 +326,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

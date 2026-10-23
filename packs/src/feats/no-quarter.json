@@ -12,12 +12,14 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Before a sneak attack, give up any of your sneak attack dice for +1 threat range each."
+				"id": "trade",
+				"kind": "tradeoff",
+				"trade": "sneak",
+				"max": 20,
+				"text": "Sneak attack dice given up, +1 threat range each"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

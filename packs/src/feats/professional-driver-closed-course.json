@@ -12,12 +12,35 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Impress gives synergy to your Maneuver checks; Acrobatics or Drive gives synergy to Impress when the target sees you and your vehicle."
+				"id": "maneuver",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.impress / 5))",
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverFoot",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					]
+				}
+			},
+			{
+				"id": "impress",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(max(@ranks.acrobatics, @ranks.drive) / 5))",
+				"when": {
+					"skill": "impress",
+					"ask": true
+				},
+				"text": "The target can see you and your vehicle"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

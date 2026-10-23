@@ -1,9 +1,11 @@
-import { epochs } from "../actions/feat-rules.js";
+import { epochs, runningCombats } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
+import { lentInForce } from "../rules/lent-feats.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
+import { drivingOf } from "../actions/vehicle-feats.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
@@ -11,7 +13,7 @@ import { deriveAgent } from "../rules/agent.js";
 import { tallySpentDice } from "../rules/action-dice.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { spreadRanks } from "../rules/skills.js";
-import { contactAllowance, originContactsHeld } from "../rules/contacts.js";
+import { contactAllowance, contactsOwed, originContactsHeld } from "../rules/contacts.js";
 import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
@@ -27,6 +29,7 @@ import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
 import { caliberRecord } from "../rules/gear.js";
+import { prepareOwnedGear } from "./gear.js";
 
 const fields = foundry.data.fields;
 
@@ -339,6 +342,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.toolLimits = this.allegiance === "faction" ? (organizationById(this.organization.id)?.system.tools ?? null) : null;
 		// The periods feats' marks last (module/actions/feat-rules.js).
 		const now = epochs();
+		// A feat lent for a combat counts while that combat runs, viewed or not (p73).
+		const running = runningCombats();
 		// Table 7.8's restrictions and a review's lower Caliber (p406, p439); burned, no mission gear at all (p442).
 		const { restrictions, review } = missionGearRules();
 		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
@@ -376,7 +381,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			}])),
 			wealth: this.wealth,
 			interestsTaken: this.interests.size,
-			feats: ofType("feat").map((item) => ({
+			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
+			feats: ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
 				id: item.id,
 				name: item.name,
 				tree: item.system.tree,
@@ -424,6 +430,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			marks: marksInForce(this.marks, now),
 			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(ofType("weapon")),
+			// The vehicle or mount the agent drives (module/actions/vehicle-feats.js).
+			driving: drivingOf(this.parent),
 			actionDiceHeld: this.actionDice.value,
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
@@ -454,6 +462,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
+		// The gear's numbers as the agent uses it, with their feats' and abilities' effects (Electronic Warrior, Trap
+		// Master, Mother Hen, p199–200).
+		prepareOwnedGear(gearItems, this.featEffects);
 		this.#prepareDossier(ofType);
 	}
 
@@ -470,6 +481,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.subplotsOpen = subplots.filter((item) => item.system.open).length + this.subplots.filter((row) => row.name && !row.completed).length;
 		this.subplotsCompleted = subplots.filter((item) => item.system.completed && !item.system.failed).length
 			+ this.subplots.filter((row) => row.completed).length;
+		// Trouble Magnet: always at least 1 Subplot in play (p193).
+		if (this.featEffects?.subplotRequired && this.careerLevel >= 1 && !this.subplotsOpen) this.warnings.push({ key: "spycraft.warnings.subplotRequired", data: {} });
 		const contacts = ofType("contact");
 		const contactSources = contacts.map(({ system }) => ({ source: system.gainedFrom, base: system.base, improvements: system.improvements }));
 		this.contactAllowance = contactAllowance({
@@ -486,6 +499,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		if (this.originContacts.held > this.originContacts.granted) {
 			this.warnings.push({ key: "spycraft.warnings.originContactsOver", data: this.originContacts });
 		}
+		// A Contacts feat's contact not added yet (p203–207): its button on the feat adds it.
+		const owed = contactsOwed(this.rules ?? [], contacts.map((item) => ({ grantedBy: item.flags?.[SYSTEM_ID]?.grantedBy })));
+		if (owed.length) this.warnings.push({ key: "spycraft.warnings.featContactMissing", data: { names: [...new Set(owed.map((rule) => rule.name))].join(", ") } });
 		for (const item of contacts) {
 			const { tooMany, tooHigh } = item.system.peopleWarnings;
 			if (tooMany || tooHigh) this.warnings.push({ key: "spycraft.warnings.contactPeople", data: { name: item.name } });

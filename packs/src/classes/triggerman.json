@@ -143,9 +143,21 @@
 				"description": "<p>Once per round, by spending 1 action die, you may take a final attack with a readied handgun as a free action during your Initiative Count.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a round, spend 1 action die for a final attack with a readied handgun as a free action."
+						"id": "final",
+						"kind": "action",
+						"key": "triggerHappy",
+						"text": "A free final attack with a readied handgun for 1 action die, on your Initiative Count",
+						"label": "Trigger-happy shot",
+						"time": "free",
+						"dice": 1,
+						"finalAttack": true,
+						"when": {
+							"armed": "handgun"
+						},
+						"uses": {
+							"per": "round",
+							"max": 1
+						}
 					}
 				]
 			},
@@ -164,9 +176,15 @@
 				"description": "<p>Every hit you land on an opponent with a handgun raises your Initiative Count: by 1 from Level 2, and by 2 from Level 7.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Each handgun hit raises your Initiative Count by the table's bonus."
+						"id": "initiative",
+						"kind": "effect",
+						"key": "hitInitiative",
+						"value": "@cell.bonus",
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
 					}
 				]
 			},
@@ -176,8 +194,14 @@
 				"rules": [
 					{
 						"id": "disarm",
+						"kind": "effect",
+						"key": "gunFu",
+						"value": true
+					},
+					{
+						"id": "pickUp",
 						"kind": "note",
-						"text": "Disarming an adjacent opponent of a firearm lets you ready it and fire it at them as a free action; picking up a firearm within 5 ft. is free."
+						"text": "Picking up and readying a firearm within 5 ft. is a free action."
 					},
 					{
 						"id": "vengeance",
@@ -231,13 +255,15 @@
 				"rules": [
 					{
 						"id": "keep",
-						"kind": "note",
-						"text": "You keep your Dex bonus to Defense when flat-footed or attacked by an invisible opponent (not while held)."
+						"kind": "effect",
+						"key": "keepDex",
+						"value": true
 					},
 					{
 						"id": "flank",
-						"kind": "note",
-						"text": "You can't be flanked.",
+						"kind": "effect",
+						"key": "neverFlanked",
+						"value": true,
 						"minStage": 2
 					}
 				]
@@ -282,14 +308,64 @@
 				"description": "<p>At Level 10, you suffer no penalties to attack checks, skill checks or your Initiative Count for making multiple attacks or final attacks with a handgun.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "No penalties to attacks, checks or Initiative Count for several attacks or final attacks with a handgun."
+						"id": "final",
+						"kind": "effect",
+						"key": "noFinalPenalty",
+						"value": true,
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					},
+					{
+						"id": "twoWeapon",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": 2,
+						"when": {
+							"mark": "twoWeapon",
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					},
+					{
+						"id": "twoWeaponMore",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": 2,
+						"when": {
+							"mark": "twoWeaponMore",
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					},
+					{
+						"id": "twoWeaponSkill",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 2,
+						"when": {
+							"mark": "twoWeapon",
+							"armed": "handgun"
+						}
+					},
+					{
+						"id": "twoWeaponMoreSkill",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 2,
+						"when": {
+							"mark": "twoWeaponMore",
+							"armed": "handgun"
+						}
 					}
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

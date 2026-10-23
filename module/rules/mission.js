@@ -237,15 +237,18 @@ export const EXPOSURE_OBJECTIVES = Object.freeze(Object.keys(EXPOSURE).filter((k
  * @param {number} [options.honorExposure=1] From campaignEffects.
  * @param {boolean} [options.preventing=false]
  * @param {number} [options.money=1] Historical money's multiplier on Net Worth (Table 7.4, p409), from campaignEffects.
+ * @param {boolean} [options.halved=false] The agent suffers half of each, rounded up (Shadow Cabinet, p77).
  * @returns {{reputation: number, netWorth: number}|null} Both as losses (positive numbers).
  */
-export function exposurePenalty(group, key, { honorExposure = 1, preventing = false, money = 1 } = {}) {
+export function exposurePenalty(group, key, { honorExposure = 1, preventing = false, money = 1, halved = false } = {}) {
 	const row = EXPOSURE[group]?.infractions[key];
 	if (!row) return null;
+	const half = (value) => Math.ceil(value / 2);
 	const scale = (value) => {
 		let result = value;
 		if (EXPOSURE[group].honor && honorExposure !== 1) result = honorExposure < 1 ? Math.floor(result * honorExposure) : result * honorExposure;
-		return preventing ? Math.ceil(result / 2) : result;
+		if (preventing) result = half(result);
+		return halved ? half(result) : result;
 	};
 	return { reputation: scale(row[0]), netWorth: Math.round(scale(row[1]) * money) };
 }
@@ -604,16 +607,21 @@ export const standingKey = (allegiance) => (allegiance === "freelance" ? "netWor
  * @param {number} [input.threatShift=0] The mission's Threat Level less the team's default (−2 to +2).
  * @param {string} [input.accomplishment="none"] A key of ACCOMPLISHMENT.
  * @param {number} [input.money=1] Historical money's multiplier on Net Worth (Table 7.4, p409), from campaignEffects.
- * @returns {{key: "reputation"|"netWorth", base: number, shift: number, accomplishment: number, total: number}}
+ * @param {number} [input.career=0] Career Agent's extra rewards (module/rules/gear-feats.js missionFeatures, p210).
+ * @returns {{key: "reputation"|"netWorth", base: number, shift: number, accomplishment: number, career: number, total: number}}
  */
-export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1 }) {
+export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1, career = 0 }) {
 	const key = standingKey(allegiance);
 	const scale = (value) => (key === "netWorth" ? Math.round(value * money) : value);
 	const base = CALIBER_REWARDS[key][wholeNumber(caliber, { min: 1, max: 5 })];
 	const shift = Math.max(-2, Math.min(2, Math.trunc(threatShift) || 0)) * THREAT_SHIFT_REWARD[key];
 	const check = (ACCOMPLISHMENT[accomplishment] ?? ACCOMPLISHMENT.none)[key];
-	return { key, base: scale(base), shift: scale(shift), accomplishment: scale(check), total: scale(base + shift + check) };
+	const extra = wholeNumber(career) * CAREER_REWARD[key];
+	return { key, base: scale(base), shift: scale(shift), accomplishment: scale(check), career: scale(extra), total: scale(base + shift + check + extra) };
 }
+
+/** Career Agent's extra reward at each mission's end: +1 Reputation or +$50,000 Net Worth (p210). */
+export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
 
 /**
  * @typedef {object} Ledger What the mission ledger stores in its world setting.

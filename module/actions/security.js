@@ -60,7 +60,7 @@ const REACH = Object.freeze({ detect: 30, disable: 10 });
 export const deviceState = (message) => flagState(message, FLAG);
 
 /** @param {object} state @returns {import("../rules/security.js").DeviceNumbers|null} */
-const numbersOf = (state) => deviceNumbers(state.key, state.pr, { dice: state.dice, hidden: state.hidden });
+const numbersOf = (state) => deviceNumbers(state.key, state.pr, { dice: state.dice, hidden: state.hidden, perDie: state.perDie ?? 0 });
 
 /** @param {object} state @returns {string} The device's name as the card shows it. */
 const deviceName = (state) => state.label || t(`spycraft.mission.devices.${state.key}`);
@@ -93,13 +93,14 @@ const placedDevices = (sceneId) => flaggedMessages(FLAG).filter((message) => {
  * @param {string} [preset.key]
  * @param {number} [preset.pr=2]
  * @param {number} [preset.dice=1]
+ * @param {number} [preset.perDie=0] A trap's damage more a die, from the agent who installs it (Trap Master, p200).
  * @param {object} [options]
  * @param {object} [options.values] The dialog's answers, to place it without asking (macros, tests).
  * @param {{x: number, y: number}} [options.point] Where it goes, in pixels, without picking.
  * @param {string|null} [options.owner] The UUID of the agent whose own device it is (p285); null for the GC's.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values = null, point: at = null, owner = null } = {}) {
+export async function placeDevice({ key = "", pr = 2, dice = 1, perDie = 0 } = {}, { values = null, point: at = null, owner = null } = {}) {
 	if (!game.user.isGM) return null;
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -119,6 +120,7 @@ export async function placeDevice({ key = "", pr = 2, dice = 1 } = {}, { values 
 		key: form.key,
 		pr: wholeNumber(Number(form.pr)),
 		dice: Math.max(1, Math.trunc(Number(form.dice)) || 1),
+		perDie: Math.max(0, Math.trunc(Number(perDie)) || 0),
 		hidden: form.hidden === "" || form.hidden == null ? null : Math.trunc(Number(form.hidden)) || null,
 		label: String(form.label ?? "").trim(),
 		damage: String(form.damage ?? "").trim(),
@@ -347,7 +349,7 @@ async function senseCharacter(message, actor) {
 	if (mask) {
 		const pr = maskedPower(state.pr, mask);
 		if (pr <= 0) return updateDevice(message, {}, t("spycraft.gadgets.masked", { name: actor.name }));
-		numbers = deviceNumbers(state.key, pr, { dice: state.dice, hidden: state.hidden });
+		numbers = deviceNumbers(state.key, pr, { dice: state.dice, hidden: state.hidden, perDie: state.perDie ?? 0 });
 	}
 	if (numbers.trips === "save") {
 		const card = await rollSave(actor, "reflex", { dc: numbers.saveDc, reason: name });

@@ -49,12 +49,20 @@ export function ambushEdge(tier, speed) {
  * Whether a character's ambush edge still holds (module/actions/ambush.js): from the scene it was set in, until the
  * fight it opens has had its surprise round.
  * @param {{scene: string, combat?: string|null}|null} edge
- * @param {{scene: string, combat: string|null, started: boolean, surprise: boolean}} now Where things stand: the
- *   scene, and the character's fight, if any.
+ * @param {{scene: string, combat: string|null, started: boolean, surprise: boolean, after?: number|null, extra?: number}} now
+ *   Where things stand: the scene, and the character's fight, if any; with `after`, the rounds since its surprise round
+ *   (0 in it), and `extra`, the rounds past it a feat makes the edge last (Containment Basics' 3, p174).
  * @returns {boolean}
  */
 export function ambushHolds(edge, now) {
 	if (!edge || edge.scene !== now.scene) return false;
 	if (!edge.combat) return !now.started || now.combat === null;
-	return edge.combat === now.combat && (!now.started || now.surprise);
+	return edge.combat === now.combat && (!now.started || now.surprise || ambushExtended(now));
 }
+
+/**
+ * Whether a fight is within the rounds past its surprise round that a feat makes an ambush's edge last (p174).
+ * @param {{after?: number|null, extra?: number}} now
+ * @returns {boolean}
+ */
+export const ambushExtended = ({ after = null, extra = 0 } = {}) => after !== null && after >= 0 && after <= extra && extra > 0;

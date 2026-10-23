@@ -23,13 +23,16 @@
 		],
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Nothing else raises this skill's maximum. Each level, raise it to its maximum before spending points elsewhere."
+				"id": "maxFirst",
+				"kind": "effect",
+				"key": "maxFirst",
+				"value": [
+					"@pick"
+				]
 			}
 		],
 		"pickKind": "skill",
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

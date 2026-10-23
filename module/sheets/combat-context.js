@@ -205,7 +205,7 @@ export function bindConditionSearch(sheet) {
  */
 async function giveCondition(actor, id) {
 	if (SHAKEN.includes(id)) await removeStatuses(actor, SHAKEN);
-	await addStatus(actor, id);
+	await addStatus(actor, id, { swap: false });
 }
 
 /**

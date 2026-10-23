@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, unfocused } from "../rules/conditions.js";
+import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, swappedCondition, unfocused } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 
 /**
@@ -112,18 +112,44 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 }
 
 /**
+ * The status an actor suffers in place of one, by its feats: nauseated for stunned with Must Complete the Mission
+ * (p69). addStatuses swaps every status it gives, whatever brings it.
+ * @param {Actor} actor
+ * @param {string} id
+ * @returns {string}
+ */
+export const statusInPlaceOf = (actor, id) => swappedCondition(id, actor?.system?.featEffects);
+
+/**
+ * Report lines for the statuses an actor suffers in place of some, such as "Nauseated in place of Stunned", for a
+ * report that names the ones asked for.
+ * @param {Actor} actor
+ * @param {string[]} ids
+ * @returns {string[]}
+ */
+export function swapLines(actor, ids) {
+	return [...new Set(ids)].flatMap((id) => {
+		const swapped = statusInPlaceOf(actor, id);
+		if (swapped === id) return [];
+		return [t("spycraft.damage.inPlaceOf", { condition: t(`spycraft.conditions.${swapped}`), original: t(`spycraft.conditions.${id}`) })];
+	});
+}
+
+/**
  * Give an actor the statuses it hasn't got, all at once. One it has for a
- * shorter time than this gives lasts the longer time instead (p342).
+ * shorter time than this gives lasts the longer time instead (p342). Each
+ * is the one the actor suffers in its place, if any (statusInPlaceOf).
  * @param {Actor} actor
  * @param {string[]} ids
  * @param {object} [options]
  * @param {number} [options.rounds] How long they last, in rounds.
  * @param {object} [options.flags] The system's flags for new statuses: `source` (a fixated character's focus), `from`
  *   (whom a hidden character is hidden from).
+ * @param {boolean} [options.swap=true] False gives the statuses named, as one picked by hand should be.
  * @returns {Promise<string[]>} The statuses added or lengthened.
  */
-export async function addStatuses(actor, ids, { rounds, flags = null } = {}) {
-	const unique = [...new Set(ids)];
+export async function addStatuses(actor, ids, { rounds, flags = null, swap = true } = {}) {
+	const unique = [...new Set(swap ? ids.map((id) => statusInPlaceOf(actor, id)) : ids)];
 	const changes = await Promise.all(unique.map((id) => statusEffectChange(actor, id, rounds, flags)));
 	const created = changes.flatMap((change) => (change?.create ? [change.create] : []));
 	const updated = changes.flatMap((change) => (change?.update ? [change.update] : []));

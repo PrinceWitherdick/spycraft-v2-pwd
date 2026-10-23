@@ -12,12 +12,23 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "ambush",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 2,
+				"when": {
+					"check": "tactics.ambush",
+					"ask": true
+				},
+				"text": "Planned at night or in darkness"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Visual range penalties for dawn, dusk and night are halved; ambushes at night give opponents −2 to determine surprise; smell range 3 ft. × Wis; within 10 ft. you're never blinded for targeting unless deafened."
+				"text": "Dawn, dusk and night visual range penalties are halved; smell range 3 ft. × Wis; within 10 ft. you're never blinded for targeting unless deafened."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

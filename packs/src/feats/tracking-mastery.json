@@ -12,12 +12,47 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may take 20 on Survival/Tracking with any error range; following a trail, +5 insight to determine surprise; Complex Analysis/Forensics Tasks need 1 fewer Challenge."
+				"id": "take20",
+				"kind": "effect",
+				"key": "mayTake",
+				"value": [
+					20
+				],
+				"when": {
+					"check": "survival.tracking"
+				}
+			},
+			{
+				"id": "take20Error",
+				"kind": "effect",
+				"key": "take20Error",
+				"value": 20,
+				"when": {
+					"check": "survival.tracking"
+				}
+			},
+			{
+				"id": "surprise",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 5,
+				"when": {
+					"ask": true
+				},
+				"text": "Determining surprise while following a trail"
+			},
+			{
+				"id": "forensics",
+				"kind": "effect",
+				"key": "taskChallenges",
+				"value": -1,
+				"when": {
+					"check": "analysis.forensics"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

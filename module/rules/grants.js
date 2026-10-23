@@ -74,11 +74,14 @@ export function grantTarget({ key, choice }) {
  * choose otherwise (p19).
  * @param {"lowest"|"highest"} which
  * @param {Record<string, number>} scores Scores before the Talent applies.
+ * @param {Set<string>} [taken] Attributes left out: those another grant of the same feat already raised (Candidate's
+ *   2 lowest, p210).
  * @returns {string|null}
  */
-export function extremeAttribute(which, scores) {
+export function extremeAttribute(which, scores, taken = new Set()) {
 	let best = null;
 	for (const [key, score] of Object.entries(scores)) {
+		if (taken.has(key)) continue;
 		if (best === null) best = key;
 		else if (which === "lowest" ? score < scores[best] : score > scores[best]) best = key;
 	}
@@ -248,6 +251,8 @@ export function keepGrantChoices(owned, theirs) {
  */
 export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 	const totals = { unchosen: 0, forteLimits: {} };
+	// The attributes each feat's or ability's "lowest" and "highest" grants have raised, so a second takes the next one.
+	const extremes = new Map();
 	for (const { into, add, keys } of Object.values(GRANT_TYPES)) {
 		totals[into] ??= add === "list" ? [] : add === "set" ? new Set() : keys ? {} : 0;
 	}
@@ -270,7 +275,9 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 
 		let target = config.anyPool && grant.key === "any" ? "any" : grantTarget(grant);
 		if (config.keys === "attribute" && !target && (grant.key === "lowest" || grant.key === "highest")) {
-			target = extremeAttribute(grant.key, scores);
+			const taken = grant.source ? extremes.get(grant.source) ?? new Set() : new Set();
+			target = extremeAttribute(grant.key, scores, taken);
+			if (grant.source && target) extremes.set(grant.source, taken.add(target));
 		}
 		// A choice that brings nothing until a later Career Level can wait until then.
 		if (!target) {

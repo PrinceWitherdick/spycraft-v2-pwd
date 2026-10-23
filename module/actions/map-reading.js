@@ -2,7 +2,8 @@ import { t } from "../i18n.js";
 import { blastMovement } from "../rules/areas.js";
 import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
-import { ambientLight, coverFromCorners, cornered, lightFor, oddsRatio } from "../rules/map-reading.js";
+import { ambientLight, coverFromCorners, cornered, lightFor, sideOdds } from "../rules/map-reading.js";
+import { inFight } from "../rules/team.js";
 import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
@@ -11,6 +12,7 @@ import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
+import { sideEffect } from "./team-rules.js";
 
 /**
  * Reading the map (M22): cover from walls, blasts that walls stop, how
@@ -339,10 +341,17 @@ export function oddsFor(token) {
 	const side = token.document.disposition;
 	const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
 	if (side !== FRIENDLY && side !== HOSTILE) return 0;
-	const tokens = canvas.tokens.placeables.filter(able);
-	const own = tokens.filter((other) => other.document.disposition === side).length;
-	const opposed = tokens.filter((other) => other.document.disposition === (side === FRIENDLY ? HOSTILE : FRIENDLY)).length;
-	return oddsRatio(own, opposed);
+	// Those physically in the fight count (p174): a flat-footed or stunned character still does, a fallen one doesn't.
+	const tokens = canvas.tokens.placeables.filter((other) => other.actor && inFight(other.actor.statuses));
+	const ours = tokens.filter((other) => other.document.disposition === side);
+	const theirs = tokens.filter((other) => other.document.disposition === (side === FRIENDLY ? HOSTILE : FRIENDLY));
+	// A side with Tactical Advantage counts each member twice (p177); one with Ten Against Ten Thousand can't be
+	// outnumbered (p84). Their rules are read without the map, whose odds these make.
+	const holds = (members, key) => Boolean(sideEffect(null, key, { members, map: false }));
+	return sideOdds({
+		own: ours.length, opposed: theirs.length, ownDouble: holds(ours, "sideCountsDouble"), opposedDouble: holds(theirs, "sideCountsDouble"),
+		opposedUnoutnumbered: holds(theirs, "sideNeverOutnumbered")
+	});
 }
 
 /**

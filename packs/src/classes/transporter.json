@@ -176,9 +176,10 @@
 				"description": "<p>When you boost your Defense by spending 1 action die, roll that die too; you may add the roll to your Initiative Count.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "When a die boosts your Defense, roll it too: you may add it to your Initiative Count."
+						"id": "initiative",
+						"kind": "effect",
+						"key": "watchful",
+						"value": true
 					}
 				]
 			},
@@ -282,7 +283,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

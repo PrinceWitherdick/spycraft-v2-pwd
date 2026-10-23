@@ -13,16 +13,63 @@
 		"rules": [
 			{
 				"id": "room",
-				"kind": "note",
-				"text": "At the controls of a water vehicle, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+				"kind": "effect",
+				"key": "roomEase",
+				"when": {
+					"conflict": "chase",
+					"driving": "water"
+				}
+			},
+			{
+				"id": "room-table",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "maneuver",
+						"group": "room",
+						"row": "tight",
+						"as": "close"
+					},
+					{
+						"table": "maneuver",
+						"group": "room",
+						"row": "close",
+						"as": "open"
+					}
+				],
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverFoot",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					],
+					"driving": "water"
+				}
+			},
+			{
+				"id": "crisis",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 2,
+				"when": {
+					"conflict": "chase",
+					"conflictPrompt": "crisis",
+					"driving": "water"
+				},
+				"text": "A Crisis check in a chase, at a water vehicle's controls"
 			},
 			{
 				"id": "breath",
-				"kind": "note",
-				"text": "Holding your breath, your Con counts higher by your Chase feats."
+				"kind": "effect",
+				"key": "breathCon",
+				"value": "@featCount.chase"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

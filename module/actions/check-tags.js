@@ -257,17 +257,24 @@ async function setFlatFooted(message, state) {
 export function registerCheckTags() {
 	// A Flat-Footed check made in a fight marks its card, whose failure or error offers the button (p103).
 	for (const key of taggedKeys("FLT")) {
-		registerCheckSituation(key, async (actor) => (inCombat(actor) ? { state: { flatFootedTag: true } } : null), { everyRoll: true });
+		// Unless the roller's rules take the tag away (Mingling Basics' Stealth, p197): the check's tags as they leave them.
+		registerCheckSituation(key, async (actor, { tags } = {}) => (inCombat(actor) && (!tags || tags.includes("FLT"))
+			? { state: { flatFootedTag: true } } : null), { everyRoll: true });
 	}
 	registerCardAction("flatFooted", { icon: "fa-solid fa-person-falling", label: () => t("spycraft.checkTags.flatFooted"), run: setFlatFooted });
 	registerCheckDialogPart(TAG_BOXES);
 	for (const key of taggedKeys("HDO")) {
-		registerCheckSituation(key, async (actor, { form }) => (form?.oneHand
+		// No penalty when the roller's rules take the tag's away (Spider Basics' Climb, p198).
+		registerCheckSituation(key, async (actor, { form, tags }) => (form?.oneHand && (!tags || tags.includes("HDO"))
 			? { modifier: HANDS_ON_PENALTY, reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(HANDS_ON_PENALTY) }) } : null), { everyRoll: true });
 	}
 	for (const key of taggedKeys("LNG")) {
-		registerCheckSituation(key, async (actor, { form }) => (form?.noLanguage
-			? { cap: LANGUAGE_CAP, reason: t("spycraft.checkTags.noLanguageLine", { cap: signed(LANGUAGE_CAP) }) } : null), { everyRoll: true });
+		registerCheckSituation(key, async (actor, { form, ruleEffects }) => {
+			if (!form?.noLanguage) return null;
+			// A feat may soften the cut (Silver Tongue's −5 with Impress/Persuasion, p207).
+			const cap = Math.max(LANGUAGE_CAP, Number(ruleEffects?.languageCap ?? LANGUAGE_CAP) || LANGUAGE_CAP);
+			return { cap, reason: t("spycraft.checkTags.noLanguageLine", { cap: signed(cap) }) };
+		}, { everyRoll: true });
 	}
 	for (const [name, group] of Object.entries(LINGERING_GROUPS)) {
 		// Before the check's own prompts, so a bar calls it off first.

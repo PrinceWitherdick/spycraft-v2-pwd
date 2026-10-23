@@ -33,7 +33,7 @@ import {
 	subplotLimit
 } from "./core-tables.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers } from "./conditions.js";
+import { conditionModifiers, vulnerableOnlyFlatFooted } from "./conditions.js";
 import { agingModifiers, checkPointBuy } from "./creation.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
@@ -52,7 +52,8 @@ import {
 	sourceRules,
 	withRuleResistances
 } from "./feat-rules.js";
-import { deriveLoadout } from "./gear.js";
+import { deriveLoadout, withFavoredGear } from "./gear.js";
+import { pickFeatures } from "./gear-feats.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
@@ -62,6 +63,7 @@ import {
 	ORIGIN_RESULT_CAP_LIMIT,
 	focusesEarned,
 	freeFocuses,
+	maxFirstProblems,
 	rankCost,
 	ranksHeld,
 	spendSkillPoints
@@ -300,6 +302,7 @@ function deriveOnce(input, lapsed) {
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
 	const levelRules = sourceRules(sources, { careerLevel });
+	const allClassSkillsFrom = classSkillsEverywhere(levelRules);
 	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const featGrants = sourceGrants(sources, { careerLevel, startingDice: actionDice(careerLevel).count });
@@ -377,6 +380,8 @@ function deriveOnce(input, lapsed) {
 		}
 		const classLevel = (running.get(entry.class) ?? 0) + 1;
 		running.set(entry.class, classLevel);
+		// Every skill is a class skill for this class's levels from an ability's class level on (Evolved Mind, p80).
+		if (classLevel >= (allClassSkillsFrom.get(entry.class) ?? Infinity)) row.classSkills = Object.keys(SKILLS);
 
 		const rules = tierRules(cls.tier);
 		if (classLevel === 1 && level < rules.minCareerLevel) {
@@ -424,9 +429,18 @@ function deriveOnce(input, lapsed) {
 	const unspentWealth = wealthTotal - allocated - (input.wealth.liquidated ?? 0);
 	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
 
+	// The starting action dice (p63). Bleak and spirited change every player character's dice (p408, p410); a
+	// Crossroads Title adds some (p56).
+	const dice = actionDice(careerLevel);
+	const crossroads = crossroadsBenefits(campaign.noCrossroads ? "" : input.crossroads ?? "");
+	const diceCount = Math.max(0, dice.count + grants.actionDice + crossroads.dice + campaign.sessionDice);
+
 	// Gear (Chapter 4): picks, Possessions, weight, armor and kits. Size scales what the agent carries (p219).
 	const size = input.size || "M";
 	const sizeMod = sizeModifier(size);
+	// What feats and abilities add to the picks, Possessions, Reserve and Housings (module/rules/gear-feats.js, p39–80, p199).
+	const featPicks = pickFeatures(ruleEffects(levelRules, "picks", {}).effects, careerLevel);
+	const levelEffects = ruleEffects(levelRules, "actor", {}).effects;
 	const loadout = deriveLoadout({
 		inventory: input.inventory ?? [],
 		stored: input.gear ?? NO_GEAR,
@@ -446,7 +460,10 @@ function deriveOnce(input, lapsed) {
 		caliberFellAt: input.caliberFellAt ?? 0,
 		toolLimits: input.toolLimits ?? null,
 		restrictions: input.restrictions ?? null,
-		burned: Boolean(input.burned)
+		burned: Boolean(input.burned),
+		featPicks,
+		startingDice: diceCount,
+		extraMechanisms: Number(levelEffects.extraMechanisms) || 0
 	});
 	warnings.push(...loadout.warnings);
 	const { protection } = loadout;
@@ -467,12 +484,20 @@ function deriveOnce(input, lapsed) {
 	if ((input.training?.count ?? 0) > 1) warnings.push(warning("spycraft.training.oneAtATime"));
 	const spending = spendSkillPoints({
 		levels: levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus })),
-		bought: boughtRanks
+		bought: boughtRanks,
+		// Points no level owns, 1 rank a point (Training, Evolved Mind, Hyperconscious, p80, p203).
+		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0)
 	});
+	// Skills each level raises to their maximum before any other (Unlocked Potential, p203).
+	const maxFirstLevels = maxFirstProblems(levels.map((row) => ({ maxBonus: row.maxBonus })), boughtRanks,
+		levelEffects.maxFirst ?? []);
+	if (maxFirstLevels.length) warnings.push(warning("spycraft.warnings.maxFirst", { levels: maxFirstLevels.join(", ") }));
 	levels.forEach((row, index) => Object.assign(row, { skillSpent: spending.levels[index].spent, skillRemaining: spending.levels[index].remaining }));
 	// The class skills of the level being gained now, which is where new ranks go.
 	const currentClassSkills = new Set(levels.at(-1)?.classSkills ?? levelClassSkills(null));
 	let focusOverflow = 0;
+	// Fortes beyond those granted that the skill's own focuses don't cover, which a feat's free fortes may (Depth of Study, p202).
+	let forteOverflow = 0;
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const { misc = 0, focuses = [], fortes = [] } = input.skills[key] ?? {};
 		const trained = training.ranks[key] ?? 0;
@@ -514,8 +539,10 @@ function deriveOnce(input, lapsed) {
 			const earned = focusesEarned(ranks, careerLevel) + (grants.focuses[key] ?? 0);
 			// Fortes the origin gives take none of the skill's focuses (p20).
 			const fortesGranted = grants.fortes[key] ?? 0;
-			const used = focuses.length + Math.max(0, fortes.length - fortesGranted);
+			const extraFortes = Math.max(0, fortes.length - fortesGranted);
+			const used = focuses.length + extraFortes;
 			focusOverflow += Math.max(0, used - earned);
+			forteOverflow += Math.min(extraFortes, Math.max(0, used - earned));
 			Object.assign(skill, {
 				focusesEarned: earned,
 				focusesUsed: used,
@@ -532,6 +559,8 @@ function deriveOnce(input, lapsed) {
 	if (Object.values(skills).some((skill) => skill.overMax)) warnings.push(warning("spycraft.warnings.ranksOverMax", { max: maxRanks }));
 	if (spending.stale) warnings.push(warning("spycraft.warnings.ranksStale", { count: spending.stale }));
 	if (spending.waiting) warnings.push(warning("spycraft.warnings.ranksWaiting", { count: spending.waiting }));
+	// Fortes a feat gives in any focus held take none of the focuses (Depth of Study, p202).
+	focusOverflow -= Math.min(forteOverflow, grants.fortes.any ?? 0);
 	const focusPool = freeFocuses(intModAt(1), careerLevel) + (grants.focuses.any ?? 0);
 	if (focusOverflow > focusPool) warnings.push(warning("spycraft.warnings.focusesOver"));
 
@@ -564,9 +593,12 @@ function deriveOnce(input, lapsed) {
 	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
 	const missingOriginFeats = namedOriginFeats.filter((text) => !ownedNames.has(text.toLowerCase()));
 	if (missingOriginFeats.length) warnings.push(warning("spycraft.warnings.originFeatMissing", { names: missingOriginFeats.join(", ") }));
-	const dice = actionDice(careerLevel);
+	// Feats a class ability names for one of their options, such as CSI's skill masteries for Examiner (p72, p77).
+	const featOptions = unmetFeatOptions(featGrants, owned);
+	if (featOptions.length) {
+		warnings.push(warning("spycraft.warnings.featOptionNamed", { names: featOptions.map(({ name, option }) => `${name} (${option})`).join(", ") }));
+	}
 	// Routine: no Crossroads Subplots, so no Title to earn (p410).
-	const crossroads = crossroadsBenefits(campaign.noCrossroads ? "" : input.crossroads ?? "");
 	if (campaign.noCrossroads && input.crossroads) warnings.push(warning("spycraft.warnings.noCrossroads"));
 	// Levels come between missions: 1, or 2 under fast growth (p29, p409).
 	if (input.missionLevel != null && careerLevel > input.missionLevel + campaign.levelsBetweenMissions) {
@@ -576,8 +608,6 @@ function deriveOnce(input, lapsed) {
 	if ((input.cakewalkChecks ?? 0) > cakewalkLimit(campaign, mod("int"))) {
 		warnings.push(warning("spycraft.warnings.cakewalkOver", { max: cakewalkLimit(campaign, mod("int")) }));
 	}
-	// Bleak and spirited change every player character's dice (p408, p410); a Crossroads Title adds some (p56).
-	const diceCount = Math.max(0, dice.count + grants.actionDice + crossroads.dice + campaign.sessionDice);
 	if (campaign.allegiance && campaign.allegiance !== "hybrid" && input.allegiance && input.allegiance !== campaign.allegiance) {
 		warnings.push(warning("spycraft.warnings.allegianceCampaign", { allegiance: campaign.allegiance }));
 	}
@@ -605,7 +635,9 @@ function deriveOnce(input, lapsed) {
 	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
 	const derivedContext = {
 		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: activeFeats.map((feat) => feat.name),
-		armed: input.armed ?? []
+		armed: input.armed ?? [],
+		// What the agent drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
+		driving: input.driving ?? null
 	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// What the rules do to the agent whatever the roll (the "actor" effects, module/rules/feat-rules.js).
@@ -695,7 +727,8 @@ function deriveOnce(input, lapsed) {
 		// The armor check penalty applies to every Reflex save (p225).
 		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
-			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod
+			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
+			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(input.conditions ?? [])
 		}),
 		armorCheckPenalty: armorAcp,
 		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
@@ -738,12 +771,14 @@ function deriveOnce(input, lapsed) {
 			housing: lifestyle.housing,
 			vehicle: lifestyle.vehicle,
 			alternatives: lifestyle.alternatives ?? 0,
-			possessionPicks: formatPossessions(possessionPicks(input.wealth.possessions + grants.possessions)),
+			// Favored Gear's extra ones among them (p199).
+			possessionPicks: formatPossessions(withFavoredGear(possessionPicks(input.wealth.possessions + grants.possessions), featPicks)),
 			// Origin bonuses to Spending Cash raise the statistic too (p23, p25).
 			cash: missionCash(input.wealth.spendingCash + grants.spendingCash)
 		},
 		skills,
-		skillPoints: { budget: skillPoints, spent, remaining: skillPoints - spent },
+		// `bonus`: the points no level owns, and those used (Training, p203).
+		skillPoints: { budget: skillPoints, spent, remaining: skillPoints - spent, bonus: spending.bonus },
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
 		allowances: {
@@ -751,8 +786,10 @@ function deriveOnce(input, lapsed) {
 			interests: { allowed: interests, taken: input.interestsTaken },
 			// `classes` of the allowed feats come from class abilities; `temporary` ones may be held beyond it for a mission.
 			// `named` are those the origin and class abilities give by name, which the agent must take (p23, p31).
-			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats },
-			subplots: subplotLimit(careerLevel) + campaign.subplots
+			// `options`: feats a class ability names for an option, not yet held with it (unmetFeatOptions).
+			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats, options: featOptions },
+			// Trouble Magnet adds 1 a copy (p193).
+			subplots: subplotLimit(careerLevel) + campaign.subplots + fromRules("subplots")
 		},
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
 		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring.
@@ -781,6 +818,43 @@ function deriveOnce(input, lapsed) {
 		warnings
 	};
 	return { derived, featSources, classSources };
+}
+
+/**
+ * The feats a class ability names for one of their options (a `feat` grant's `featOption`: CSI's skill masteries
+ * for Examiner, the Inventor's for Techie, p72, p77) that no feat held of that name has chosen. Each grant needs a
+ * feat of its own, so two grants of one feat for the same option need two.
+ * @param {object[]} grants From sourceGrants.
+ * @param {{name: string, choice?: string}[]} feats The feats owned.
+ * @returns {{name: string, option: string}[]}
+ */
+export function unmetFeatOptions(grants, feats) {
+	const left = [...(feats ?? [])];
+	const unmet = [];
+	for (const grant of grants ?? []) {
+		if (grant.type !== "feat" || !grant.featOption || !grant.text) continue;
+		const index = left.findIndex((feat) => feat.name.toLowerCase() === grant.text.toLowerCase() && feat.choice === grant.featOption);
+		if (index >= 0) left.splice(index, 1);
+		else unmet.push({ name: grant.text, option: grant.featOption });
+	}
+	return unmet;
+}
+
+/**
+ * The classes whose levels count every skill as a class skill, and from which class level (Evolved Mind, p80): an
+ * ability's `allClassSkills` effect, its class read from the rule's ref ("ability:<classId>:<key>/<id>").
+ * @param {object[]} rules From sourceRules.
+ * @returns {Map<string, number>}
+ */
+function classSkillsEverywhere(rules) {
+	const from = new Map();
+	for (const rule of rules ?? []) {
+		if (rule.kind !== "effect" || rule.key !== "allClassSkills" || rule.source !== "ability") continue;
+		const classId = String(rule.ref).split(":")[1];
+		const level = Math.max(1, Number(rule.value) || 1);
+		from.set(classId, Math.min(from.get(classId) ?? Infinity, level));
+	}
+	return from;
 }
 
 /**

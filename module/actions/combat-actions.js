@@ -22,10 +22,12 @@ import {
 	spendAction
 } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
+import { timeOverrides } from "../rules/action-time.js";
+import { matchWhen } from "../rules/feat-conditions.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
+import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
-import { chooseMany, rollQuickCheck } from "./check.js";
+import { chooseMany, confirm, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { applyDamage } from "./damage.js";
@@ -35,6 +37,7 @@ import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
 import { squareOccupied } from "./suppression.js";
+import { sideEffect } from "./team-rules.js";
 import { FORCED_MOVE } from "./token-moves.js";
 
 /**
@@ -127,15 +130,55 @@ export function actionUpdate(combatant, time) {
 }
 
 /**
+ * What an action costs the character, once their feats and abilities have their say (module/rules/action-time.js):
+ * the cheapest `actionTime` rule with a use left whose circumstances don't fail. One that certainly applies and costs
+ * nothing more is taken without asking; one that can't be told, or costs action dice, is asked. Its use (and dice) are
+ * spent, and a note says so. Only in a started fight.
+ * @param {Actor} actor
+ * @param {string|null|undefined} action A key of ACTIONS.
+ * @param {"free"|"half"|"full"|"round"} time What it costs otherwise.
+ * @returns {Promise<string>}
+ */
+export async function actionTimeFor(actor, action, time) {
+	if (!action || !actor?.isOwner || !combatantOf(actor)?.combat?.started) return time;
+	const { actorRules, rollerContext, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const candidates = timeOverrides(actorRules(actor), action, time);
+	if (!candidates.length) return time;
+	const left = usesLeftFor(actor);
+	const context = { ...rollerContext(actor), action };
+	for (const rule of candidates) {
+		if (rule.uses && left(rule) <= 0) continue;
+		const match = matchWhen(rule.when, context);
+		if (match === false) continue;
+		const dice = Math.max(0, Number(rule.value.dice) || 0);
+		if (match !== true || dice) {
+			const cost = dice ? ` ${t("spycraft.featRules.cheaperDice", { count: dice })}` : "";
+			const yes = await confirm(t("spycraft.featRules.cheaperTitle", { name: rule.name }),
+				`${t("spycraft.featRules.cheaperAsk", { text: rule.text || rule.name })}${cost}`);
+			if (!yes) continue;
+		}
+		if (dice && (await spendRollerDice(actor, dice)) === false) continue;
+		await spendRuleUses(actor, [rule]);
+		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${rule.text || rule.value.time}` }));
+		return rule.value.time;
+	}
+	return time;
+}
+
+/**
  * Count an action against the character's round (p325, Table 5.15).
  * @param {Actor} actor
  * @param {"free"|"half"|"full"|"round"} time
  * @param {object} [options]
  * @param {Combatant} [options.combatant]
+ * @param {string} [options.action] Which action it is (a key of ACTIONS), for the feats that make it cheaper.
+ * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor) } = {}) {
-	const update = actionUpdate(combatant, time);
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null } = {}) {
+	const charged = await actionTimeFor(actor, action, time);
+	const update = actionUpdate(combatant, charged);
 	if (update && combatant.isOwner) await combatant.update(update);
+	return charged;
 }
 
 /**
@@ -147,12 +190,13 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor) }
  * @param {"free"|"half"|"full"|"round"} time
  * @param {object} [options]
  * @param {string|null} [options.untrained] The weapon's id, or "unarmed", when it was used untrained.
+ * @param {string|null} [options.action] The attack's action, for the feats that make it cheaper (actionTimeFor).
  */
 export async function recordAttack(actor, time, { untrained = null, action = null } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
 	const system = combatant.system;
-	const update = { ...actionUpdate(combatant, time), ...(system.attacked ? {} : { "system.attacked": true }) };
+	const update = { ...actionUpdate(combatant, await actionTimeFor(actor, action, time)), ...(system.attacked ? {} : { "system.attacked": true }) };
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
 	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
@@ -180,7 +224,7 @@ async function beginAction(combatant, action, { update = {}, fluid = null } = {}
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;
-	const changes = { ...actionUpdate(combatant, ACTIONS[action].time), ...earned, ...update };
+	const changes = { ...actionUpdate(combatant, await actionTimeFor(combatant.actor, action, ACTIONS[action].time)), ...earned, ...update };
 	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes);
 	return true;
 }
@@ -400,8 +444,8 @@ async function spendRefresh(message, choice) {
 	if (spent === false) return;
 	// A Refresh gives one roll (p361): the card is claimed once the die is paid, and the die handed back if it's gone.
 	if (!(await claimRefresh(message))) return refundRollerDice(actor, spent);
-	const { die, bonus, explode } = rollerDice(actor);
-	const roll = await rollActionDice({ count: 1, die, bonus, explode });
+	// An NPC's die is the GC's, which explodes on its lowest face too in a dramatic scene (p426).
+	const roll = await rollRollerDice(actor, 1);
 	const healing = refreshHealing({ kind: state.kind, die: roll.total, choice });
 	const system = actor.system;
 	if ("sceneDamage" in healing) await actor.update({ "system.sceneDamage": Math.max(0, (system.sceneDamage ?? 0) + healing.sceneDamage) });
@@ -460,8 +504,11 @@ export async function jointAction(combatant, members) {
 	if (traits.has("uncoordinated")) return warn("spycraft.combat.jointUncoordinated", { name: actor.name });
 	if (members.length > limit) return warn("spycraft.combat.jointTooMany", { count: limit });
 	if (!(await beginAction(combatant, "jointAction"))) return;
+	// A participant's feat may make it easier, to no less than 0 (Tactical Advantage, p177): the participants count,
+	// not the whole side.
+	const ease = Number(sideEffect(combatant, "jointActionEase", { merge: "max", members: [combatant, ...members] })) || 0;
 	await rollQuickCheck(actor, {
-		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: jointActionDc(members.length, { synchronized: traits.has("synchronized") }),
+		skill: "tactics", attribute: "int", tags: ["DSP", "HER", "LNG"], dc: Math.max(0, jointActionDc(members.length, { synchronized: traits.has("synchronized") }) - ease),
 		reason: t("spycraft.combat.jointReason", { names: members.map((member) => member.name).join(", ") }),
 		extra: {
 			jointAction: {
@@ -566,12 +613,14 @@ export async function divert(combatant) {
 	if (theirs && theirs.system.divertedRound === round) return warn("spycraft.combat.divertedAlready", { name: target.token.name });
 	if (!(await beginAction(combatant, "diversion"))) return;
 	const self = { uuid: combatant.actor.uuid, name: actorToken(combatant.actor)?.name ?? combatant.name };
+	const { impressSwap } = await import("./maneuvers.js");
+	const swap = await impressSwap(combatant.actor, "diversion");
 	await postContest({
 		kind: "diversion",
 		round: 1,
 		combatRound: round,
 		sides: [
-			{ key: "a", name: self.name, members: [self] },
+			{ key: "a", name: self.name, members: [self], ...(swap ? { swap } : {}) },
 			{ key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }] }
 		]
 	});
@@ -690,7 +739,8 @@ async function syncAttack(message, state, created) {
 	for (const { uuid, hit } of attackTargets(state)) {
 		const target = fromUuidSync(uuid);
 		if (!target) continue;
-		if (hit && flatFootedBefore(target, message)) await removeStatuses(target, ["flatFooted"]);
+		// Whack's subdual hit leaves the target flat-footed (p198).
+		if (hit && !state.attack.keepFlatFooted && flatFootedBefore(target, message)) await removeStatuses(target, ["flatFooted"]);
 		const combatant = created ? combatantOf(target) : null;
 		if (combatant && combatant.system.refreshRound !== null && !combatant.system.refreshSpoiled) {
 			await combatant.update({ "system.refreshSpoiled": true });
@@ -924,7 +974,7 @@ export function registerCombatActions() {
 		title: () => t("spycraft.combat.diversionTitle"),
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => (side.key === "a"
-			? { skill: "bluff", attribute: "dex", tags: ["VIS"], reason: t("spycraft.combat.diversionReason", { name: state.sides[1].name }) }
+			? { skill: "bluff", attribute: "dex", tags: ["VIS"], ...side.swap, reason: t("spycraft.combat.diversionReason", { name: state.sides[1].name }) }
 			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),
 		resolve: resolveDiversion
 	});

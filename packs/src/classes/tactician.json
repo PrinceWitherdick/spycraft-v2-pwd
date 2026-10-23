@@ -146,9 +146,22 @@
 				"description": "<p>From Level 1, your @UUID[Compendium.spycraft-v2-pwd.feats.Item.a859244a3d98c51f]{Surge of Speed} feat ability gains extra uses per session equal to your class level. From Level 5, each time Surge of Speed grants you an additional action, pick 1 teammate who can see or hear you: they gain 1 additional non-attack half action as a free action, taken during your Initiative Count immediately after your additional action. From Level 9, the additional actions from Surge of Speed may be used for final attack actions.</p>",
 				"rules": [
 					{
+						"id": "surge",
+						"kind": "action",
+						"key": "tempoSurge",
+						"text": "A Surge of Speed past the feat's own uses: an extra half action that isn't an attack",
+						"label": "Extra Surge of Speed",
+						"time": "free",
+						"extraHalf": true,
+						"uses": {
+							"per": "session",
+							"max": "@classLevel"
+						}
+					},
+					{
 						"id": "uses",
 						"kind": "note",
-						"text": "Surge of Speed gains uses equal to your class level each session."
+						"text": "These are extra uses of Surge of Speed, which is still once a round in all."
 					},
 					{
 						"id": "teammate",
@@ -159,7 +172,7 @@
 					{
 						"id": "attack",
 						"kind": "note",
-						"text": "Surge of Speed's actions may be final attacks.",
+						"text": "Surge of Speed's actions may be final attacks: make one with the attack dialog's Final Attack (a feat or ability).",
 						"minLevel": 9
 					}
 				]
@@ -169,9 +182,22 @@
 				"description": "<p>Once per round, taking a Joint Action or Regroup action costs you only a free action if you spend 1 action die.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a round, a Joint Action or Regroup costs you a free action and 1 action die."
+						"id": "free",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"jointAction",
+								"regroup"
+							],
+							"time": "free",
+							"dice": 1
+						},
+						"uses": {
+							"per": "round",
+							"max": 1
+						},
+						"text": "A Joint Action or Regroup as a free action for 1 action die"
 					}
 				]
 			},
@@ -180,9 +206,15 @@
 				"description": "<p>From Level 2, you and every teammate who can see or hear you add 1 to your Initiative Counts at the start of each round. From Level 7, the bonus becomes +2.</p>",
 				"rules": [
 					{
+						"id": "count",
+						"kind": "effect",
+						"key": "roundInitiative",
+						"value": "@cell.bonus"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "You and teammates who see or hear you add the stage's bonus to your Initiative Counts each round."
+						"text": "Only teammates who can see or hear you gain it; the system raises your whole side's counts, and the GC takes it back from any out of touch."
 					}
 				]
 			},
@@ -210,7 +242,7 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Each combat, you and teammates who see or hear you gain temporary vitality equal to your class level."
+						"text": "As each combat starts, you and teammates who see or hear you gain temporary vitality equal to your class level. The system doesn't track temporary vitality, so the GC adds it."
 					}
 				]
 			},
@@ -253,9 +285,21 @@
 				"description": "<p>At Level 8, you and each teammate who can see or hear you can never be flanked or outnumbered.</p>",
 				"rules": [
 					{
+						"id": "flanked",
+						"kind": "effect",
+						"key": "sideNeverFlanked",
+						"value": true
+					},
+					{
+						"id": "outnumbered",
+						"kind": "effect",
+						"key": "sideNeverOutnumbered",
+						"value": true
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "You and teammates who see or hear you can't be flanked or outnumbered."
+						"text": "Only teammates who can see or hear you; the system covers your whole side on the map."
 					}
 				]
 			},
@@ -278,7 +322,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

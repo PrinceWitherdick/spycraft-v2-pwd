@@ -12,12 +12,27 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once a round, a Diversion or Taunt costs you only a free action. Only while your side outnumbers the opposition 2 to 1 or more."
+				"id": "free",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"diversion",
+						"taunt"
+					],
+					"time": "free"
+				},
+				"when": {
+					"odds": 2
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "A Diversion or Taunt as a free action, while your side outnumbers the opposition 2 to 1"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

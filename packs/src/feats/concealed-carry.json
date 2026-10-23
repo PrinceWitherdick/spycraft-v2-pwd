@@ -12,12 +12,16 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "When you're frisked, items stashed on you count as 2 Size categories smaller."
+				"id": "smaller",
+				"kind": "effect",
+				"key": "stashSizeSteps",
+				"value": 2,
+				"when": {
+					"check": "sleightOfHand.stashItemPerson"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

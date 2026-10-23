@@ -33,6 +33,8 @@ import { heldGoalDice, organizationById, organizationOptions } from "./membershi
 import { attemptsAt, lastFailure } from "./check-fields.js";
 import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
+import { keptNatural } from "../rules/check-feats.js";
+import { conflictRuleContext } from "./vehicle-feats.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -58,6 +60,7 @@ const NO_FOCUS = "";
  * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27).
  * @property {number} [cap]       What it does to the result cap, such as Table 2.25's to a Hide check (p163).
  * @property {number} [threat]    Threat range it adds, such as a bluff's at a gambling table (p166).
+ * @property {number} [synergy]   A synergy bonus it gives, such as a crowd's Size Rating to Stealth (Mingling Basics, p197).
  * @property {string} [reason]    A line for the card saying where the DC came from.
  * @property {object} [state]     More for the card's state, such as its `apply` part.
  * @property {boolean} [retryHandled] The situation counts the check's retries itself (a social check's, Therapy's).
@@ -87,6 +90,8 @@ const NO_FOCUS = "";
  *   it (module/actions/vehicles.js).
  * @property {object} [ruleEffects] What the roller's feats', abilities' and origin's rules do to the check
  *   (module/rules/feat-rules.js EFFECTS), such as a Suit's free bribe.
+ * @property {string[]} [tags] The check's tags as the roller's rules leave them (withoutTags), such as Stealth without
+ *   Flat-Footed under Mingling Basics (p197).
  * @property {boolean} [quick] A check rolled without a dialog (rollQuickCheck), which has only imedAt besides:
  *   a situation that counts there asks nothing.
  */
@@ -139,6 +144,8 @@ function mergeSituations(parts) {
 		error: sum("error"),
 		cap: sum("cap"),
 		threat: sum("threat"),
+		// Synergy a situation gives, such as a crowd's Size Rating to Stealth (Mingling Basics, p197): only the best counts.
+		synergy: Math.max(0, ...parts.map((part) => part.synergy ?? 0)),
 		reason: parts.map((part) => part.reason).filter(Boolean).join(" · "),
 		state: Object.assign({}, ...parts.map((part) => part.state ?? {})),
 		retryHandled: parts.some((part) => part.retryHandled),
@@ -183,6 +190,7 @@ async function checkSituation(actor, key, context, own) {
  * @property {() => {check: string|null, attribute: string|null}} chosen The check and attribute chosen.
  * @property {(extra?: number) => number|null} bonus The roller's bonus with the chosen check, plus `extra`; null with none.
  * @property {() => void} refresh Update the dialog's odds and every part, as after a change made from code.
+ * @property {() => object} effects The roller's rule effects that certainly apply to the chosen check (quickRules).
  */
 
 /**
@@ -617,8 +625,16 @@ function wireCheckDialog(actor, skill, parts) {
 			if (!bonuses.has(key)) bonuses.set(key, previewCheck(actor, skill, check, attribute).bonus);
 			return bonuses.get(key) + extra;
 		};
+		// The rules that certainly apply to the chosen check, kept the same way.
+		const effectsByCheck = new Map();
+		const effects = () => {
+			const { check, attribute } = chosen();
+			const key = `${check ?? ""}|${attribute ?? ""}`;
+			if (!effectsByCheck.has(key)) effectsByCheck.set(key, quickRules(actor, skill, check ? findCheck(skill, check) : null, attribute ?? "").effects);
+			return effectsByCheck.get(key);
+		};
 		let update = () => {};
-		const helpers = { actor, skill, field, chosen, bonus, refresh: () => update() };
+		const helpers = { actor, skill, field, chosen, bonus, effects, refresh: () => update() };
 		// The parts listen first, so a part's own reaction to a change comes before the odds are worked out again.
 		const wired = parts.map((part) => part.render?.(root, helpers) ?? {});
 		update = liveSummary(root, ".spycraft-check-dialog__odds", () => {
@@ -710,14 +726,19 @@ export const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 
 export const coverOptions = () => COVER_LEVELS.map((level, quarters) => ({ value: quarters, label: t(`spycraft.cover.${level}`) }));
 
 /**
- * Roll the d20, or stand in for it when taking 10 or 20.
+ * Roll the d20, or stand in for it when taking 10 or 20. Rolled twice, it keeps the better and names the other
+ * (`rolledTwice`, Eye for Detail, p73).
  * @param {0|10|20} take
- * @returns {Promise<{natural: number, roll: Roll|null}>}
+ * @param {boolean} [twice=false]
+ * @returns {Promise<{natural: number, roll: Roll|null, rolledTwice?: {kept: number, other: number}}>}
  */
-async function rollD20(take) {
+async function rollD20(take, twice = false) {
 	if (take) return { natural: take, roll: null };
 	const roll = await new Roll("1d20").evaluate();
-	return { natural: roll.total, roll };
+	if (!twice) return { natural: roll.total, roll };
+	const second = await new Roll("1d20").evaluate();
+	const kept = keptNatural(roll.total, second.total);
+	return { natural: kept.natural, roll: kept.keptSecond ? second : roll, rolledTwice: { kept: kept.natural, other: kept.other } };
 }
 
 /**
@@ -750,11 +771,22 @@ const gearOptions = () => [
 ];
 
 /**
+ * A check's row as the roller's rules leave it: without the tags they take away (rollRules' `dropTags`), such as
+ * Spider Basics' Hands-On and Vision on Climb (p198), which lose their penalties, or Mingling's Flat-Footed and
+ * Disposition on Stealth (p197), which lose the tag outright. The row itself when nothing is taken away.
+ * @param {object|null} row
+ * @param {string[]} [dropped]
+ * @returns {object|null}
+ */
+const withoutTags = (row, dropped) => (row?.tags?.some((tag) => dropped?.includes(tag))
+	? { ...row, tags: row.tags.filter((tag) => !dropped.includes(tag)) } : row);
+
+/**
  * What an agent's gear and armor do to a check: a kit's modifier and cap, or
  * the no-gear penalty (p103, p215); armor's check penalty on a check with the
  * ACP tag (p103), and a helmet's on one with the Vision tag (p235).
  * @param {Actor} actor
- * @param {object|null} row
+ * @param {object|null} row The check's row as its rules leave it (withoutTags).
  * @param {string} [gearChoice="auto"] The dialog's gear choice.
  * @param {string[]} [dropped=[]] Gear the feats free the check from (Bandage's First Aid Kit, p174): rollRules' `dropGear`.
  * @returns {{gear: {fails: boolean, name: string}, choices: {kit: number, capBonus: number, armor: number}}}
@@ -810,17 +842,42 @@ export function underwaterOf(actor) {
 }
 
 /**
+ * Whether a check may be made actively as a Cross-Check (p103): one with the Cross-Check tag, or any secret one when the
+ * roller's rules give their secret checks the tag (Attention to Detail, p202).
+ * @param {object|null} row
+ * @param {{effects: object}} featRules As rollRules gives them.
+ * @returns {boolean}
+ */
+const crossCheckFor = (row, featRules) => crossCheckable(row) || Boolean(featRules.effects.secretCrossCheck && row?.modes?.includes("secret"));
+
+/**
+ * What a check's rules do to its time, as checkTime takes it: taking 10 without doubling it (Tracking Basics, p209),
+ * taking 20 in fewer times it (False Start's 15, p202), and a fraction of it (Bookworm, Short Con, p35, p70).
+ * @param {object} effects The check's rule effects.
+ * @param {{take10Time: number, factor: number}} base The campaign's take-10 multiple and the time's other factor.
+ * @returns {{take10Time: number, take20Time: number, factor: number}}
+ */
+const ruleTimes = (effects, { take10Time, factor }) => ({
+	take10Time: effects.take10NoDouble ? 1 : take10Time,
+	take20Time: Number.isFinite(effects.take20Time) ? effects.take20Time : 20,
+	// The target's rules may lengthen it too (Faceless' ×3, p197).
+	factor: factor * (effects.timeScale ?? 1) * (effects.aimedTime ?? 1)
+});
+
+/**
  * The rules of a check made with no dialog: only those that certainly apply, since nobody is asked.
  * @param {Actor} actor
  * @param {string} skill
  * @param {object|null} row
  * @param {string} attribute
  * @param {object} [options] As for defaultCheck.
+ * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, whose `against` rules count too.
  * @returns {ReturnType<typeof rollRules>}
  */
-function quickRules(actor, skill, row, attribute, { tags = [], action = "" } = {}) {
+function quickRules(actor, skill, row, attribute, { tags = [], action = "", aimedAt = null } = {}) {
 	const tagged = row ?? (tags.length ? { tags } : null);
-	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action }, { scope: "check" });
+	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action },
+		{ scope: "check", target: aimedAt });
 }
 
 /**
@@ -865,7 +922,8 @@ function ruleCardFields(actor, featRules, { attribute, skill, check = null, doub
 export function defaultCheck(actor, skill, row, attribute, { tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }) } = {}) {
 	const data = actor.system.skills[skill];
 	const tagged = row ?? (tags.length ? { tags } : null);
-	const gear = gearChoices(actor, tagged, "auto", featRules.effects.dropGear).choices;
+	const kept = withoutTags(tagged, featRules.effects.dropTags);
+	const gear = gearChoices(actor, kept, "auto", featRules.effects.dropGear).choices;
 	const quality = qualityChoices(actor, tagged);
 	return assembleCheck({
 		skill: { ...data, focusSkill: SKILLS[skill].focus },
@@ -873,11 +931,13 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
 		check: row ?? {},
 		ranksBySkill: ranksBySkill(actor),
 		choices: {
-			mode: checkMode(row),
+			// A target's rules may make it passive (100 Moves Ahead, p69); otherwise Two-Faced and Keen make every Bluff or
+			// Notice check active, passive ones too (p69, p72). rollSkillCheck's mode follows the same order.
+			mode: featRules.effects.aimedPassive ? "passive" : featRules.effects.activeMode ? "active" : checkMode(row),
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
 			...gear,
-			...conditionChoices(actor, tagged, attribute).choices,
+			...conditionChoices(actor, tagged, attribute, null, kept).choices,
 			...quality,
 			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
 			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
@@ -921,18 +981,21 @@ export async function rollQuickCheck(actor, {
 	// The situations that count without a dialog, such as an earlier threat or error lingering (p148, p151, p160).
 	const situation = row ? await checkSituation(actor, `${skill}.${check}`, { aimedAt, quick: true }, "quick") : null;
 	if (situation === false) return null;
-	const featRules = quickRules(actor, skill, row, attribute, { tags, action });
+	// The rules of the character it's aimed at count too, such as Face in the Crowd's to an observer (p68).
+	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt });
 	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action, featRules });
-	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])].filter((modifier) => modifier.value);
+	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
+		.filter((modifier) => modifier.value);
 	const added = errorIncrease + (situation?.error ?? 0);
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
-	const { natural, roll } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0);
+	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0, Boolean(featRules.effects.rollTwice));
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
 		check,
 		attribute,
 		focus: "",
+		...(rolledTwice ? { rolledTwice } : {}),
 		...assembled,
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
 		// A cut (a Morale threat's -1) stops at 1, as on a check rolled from the sheet.
@@ -1050,12 +1113,16 @@ export async function rollSkillCheck(actor, skill, {
 	const ruleContext = {
 		...rollerContext(actor), skill, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
 		ranks: actor.system.skills?.[skill]?.ranks,
-		conflict: conflict ? { type: conflict.type, role: conflict.role } : undefined,
+		// The conflict's type, the roller's role and what the check answers, or null outside one (Lane Dancer, p194).
+		...conflictRuleContext(conflict),
 		// A tutor's directed check, the member making a team check (Instructor, p25).
 		groupRole: group?.role ?? "",
-		retry: failed ? undefined : false
+		retry: failed ? undefined : false,
+		// A targeted NPC's disposition toward the roller (Charmer, Hard Core, p204–205); asked with none targeted.
+		disposition: npc && !npc.system.dispositionImmune ? npc.system.dispositionToward(actor.id) : undefined
 	};
-	const featToggles = ruleToggles(actor, rollRules(actor, "skill", ruleContext, { scope: "check" }).offered);
+	const earlyRules = rollRules(actor, "skill", ruleContext, { scope: "check" });
+	const featToggles = ruleToggles(actor, earlyRules.offered);
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
 	const imageTarget = checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)) ? {
 		organizationOptions: organizationOptions({ none: "spycraft.organization.noTarget" }),
@@ -1127,7 +1194,7 @@ export async function rollSkillCheck(actor, skill, {
 			{ value: "", label: t("spycraft.check.bribeInsteadNone") },
 			...BRIBE_SKILLS.map((key) => ({ value: key, label: t("spycraft.check.bribeInsteadWith", { skill: t(`spycraft.skills.${key}`) }) }))
 		] : null,
-		crossCheck: !forceMode && offered.some(crossCheckable),
+		crossCheck: !forceMode && offered.some((entry) => crossCheckFor(entry, earlyRules)),
 		sizeOptions: building ? ["M", ...Object.keys(INVESTMENT_SIZE_MULTIPLIERS)].map((size) => ({
 			value: size, label: size === "M" ? t("spycraft.investment.sizeNone") : t(`spycraft.sizes.${size}`)
 		})) : null,
@@ -1163,14 +1230,19 @@ export async function rollSkillCheck(actor, skill, {
 	}
 	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
 	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
-	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckable(row) && !row.modes.includes("active");
-	const mode = forceMode ?? (crossCheck ? "active" : checkMode(row, form.mode));
+	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules) && !row.modes.includes("active");
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
-	// A retry, whose Retry entry's penalties Persistent may take away (p22).
+	// A retry, whose Retry entry's penalties Persistent may take away (p22). The rules of the character it's aimed at
+	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207).
 	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
-		{ ticked: tickedRules(form, featToggles), scope: "check" });
-	const { gear, choices: gearModifiers } = gearChoices(actor, tagged, form.gearGrade, featRules.effects.dropGear);
+		{ ticked: tickedRules(form, featToggles), scope: "check", target: aimedAt });
+	// The check's tags as the roller's rules leave them (Spider Basics, Mingling, p197–198).
+	const kept = withoutTags(tagged, featRules.effects.dropTags);
+	// The GC's or a group's mode stands; then a target's rules may make it passive (100 Moves Ahead, p69); Two-Faced and
+	// Keen make every Bluff or Notice check active (p69, p72), as defaultCheck has it.
+	const mode = forceMode ?? (featRules.effects.aimedPassive ? "passive" : crossCheck || featRules.effects.activeMode ? "active" : checkMode(row, form.mode));
+	const { gear, choices: gearModifiers } = gearChoices(actor, kept, form.gearGrade, featRules.effects.dropGear);
 	if (gear.fails) {
 		warn("spycraft.check.gearFails", { gear: gear.name });
 		return null;
@@ -1179,7 +1251,7 @@ export async function rollSkillCheck(actor, skill, {
 	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
-	const conditions = conditionChoices(actor, tagged, attribute, aimedAt);
+	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept);
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
 	// may take no actions still makes passive checks (p342–344).
 	if (conditions.blocked) return warn("spycraft.check.conditionBlocked", { name: actor.name });
@@ -1194,8 +1266,8 @@ export async function rollSkillCheck(actor, skill, {
 	const situation = row ? await checkSituation(actor, `${skill}.${row.key}`, {
 		aimedAt, patient: aimedAt ?? actor, typedDc, insteadOf, standIn, complexTask: complexTask ?? null, attribute,
 		skill, check: row.key, form, request: request ?? null, gear, cardExtra: cardExtra ?? null,
-		// What the roller's rules do to the check (a Suit's free bribe, p27).
-		ruleEffects: featRules.effects
+		// What the roller's rules do to the check (a Suit's free bribe, p27), and the tags they leave it.
+		ruleEffects: featRules.effects, tags: kept?.tags ?? []
 	},!conflict && (!group || ["leader", "member"].includes(group.role))) : null;
 	if (situation === false) return null;
 	if (situation && "rolledInstead" in situation) return situation.rolledInstead;
@@ -1213,7 +1285,8 @@ export async function rollSkillCheck(actor, skill, {
 	const picked = actor.type === "agent" && Boolean(row) && actor.system.cakewalkChecks?.has(`${skill}.${row.key}`);
 	const fromCampaign = campaignCheck(campaign, { skill, attribute, scores, picked });
 	// A targeted NPC's disposition, or how a targeted player character or villain stands toward the roller (p459–460).
-	const disposition = !form.useDisposition ? null
+	// Only a Disposition-tagged check reads one, so one that loses the tag reads none (Mingling Mastery's Stealth, p197).
+	const disposition = !form.useDisposition || !kept?.tags.includes("DSP") ? null
 		: npc && !npc.system.dispositionImmune ? dispositionFor(actor, npc, skill, row?.key ?? null)
 			: personalFor(actor, aimedAt, skill, row?.key ?? null);
 	// An honorable NPC makes a bribe 15 harder, with 2 more error range (p123).
@@ -1256,7 +1329,9 @@ export async function rollSkillCheck(actor, skill, {
 		...quality,
 		// A trained animal's rider raises its Morale result cap (p447).
 		capBonus: gearModifiers.capBonus + quality.qualityCap + featRules.cap + (situation?.cap ?? 0),
-		featModifiers: featRules.modifiers,
+		// The rules' modifiers, the target's among them, and a situation's synergy, which stacks as synergy does (Mingling
+		// Basics, p197).
+		featModifiers: [...featRules.modifiers, ...(situation?.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy }] : [])],
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,
@@ -1288,19 +1363,23 @@ export async function rollSkillCheck(actor, skill, {
 	if (take) {
 		const allowed = canTake({
 			take,
-			allowed: row ? row[`take${take}`] : true,
+			// A feat may allow taking 10 or 20 where the check's entry doesn't (Tracking Basics and Mastery, p209).
+			allowed: !row || (featRules.effects.mayTake ?? []).includes(take) || row[`take${take}`],
 			error: assembled.error,
 			tags: tagged?.tags ?? [],
 			mode: assembled.mode,
 			opposed: Boolean(role?.opposed),
 			cooperative: Boolean(role?.cooperative),
-			noTake10: fromCampaign.noTake10
+			noTake10: fromCampaign.noTake10,
+			take20Error: featRules.effects.take20Error ?? 0
 		});
 		if (!allowed.allowed) {
 			warn(`spycraft.check.cantTake.${allowed.reason}`, { take });
 			return null;
 		}
 		if (allowed.needsApproval) ui.notifications.info(t("spycraft.check.takeNeedsApproval", { take }));
+		// Attention to Detail lifts the result cap of a check taken as 20 (p202).
+		if (take === 20 && featRules.effects.take20NoCap) assembled.cap = null;
 	}
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
 	const hailMaryCost = assembled.hailMaryCost ? await spendRollerDice(actor, assembled.hailMaryCost) : 0;
@@ -1314,7 +1393,7 @@ export async function rollSkillCheck(actor, skill, {
 	const interestBoost = await takeInterests(actor, interests, assembled.boostable);
 
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
-	const { natural, roll } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take);
+	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take, Boolean(featRules.effects.rollTwice));
 	const catchPhrase = catchPhraseOffer(actor);
 	// A feat's or ability's use is spent as its card posts, and given back if the card is deleted.
 	const ruleUses = await spendRuleUses(actor, featRules.applied);
@@ -1327,6 +1406,7 @@ export async function rollSkillCheck(actor, skill, {
 		...assembled,
 		hailMaryCost,
 		natural,
+		...(rolledTwice ? { rolledTwice } : {}),
 		take,
 		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), a DC the GC
 		// sets on the card later as well; an honorable bribe's target adds 15 (p123).
@@ -1335,10 +1415,13 @@ export async function rollSkillCheck(actor, skill, {
 		dcTyped,
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		time: checkTime(row?.time, {
-			take, forte: Boolean(form.forte), take10Time: fromCampaign.take10Time,
-			priority: disposition?.time ?? (row?.tags.includes("DSP") && npc && !npc.system.dispositionImmune
+			take, forte: Boolean(form.forte),
+			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197).
+			priority: disposition?.time ?? (kept?.tags.includes("DSP") && npc && !npc.system.dispositionImmune
 				? DISPOSITIONS[npc.system.dispositionToward(actor.id)].priority : 1),
-			factor: crossCheck ? CROSS_CHECK_TIME : 1
+			// Feats' and abilities' times: taking 10 undoubled, taking 20 in 15×, a fraction of the time (p35, p70, p202, p209),
+			// and the target's, which may lengthen it (Faceless' ×3, p197).
+			...ruleTimes(featRules.effects, { take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
 		}),
 		...(attempts.failures ? {
 			retry: {
@@ -1357,7 +1440,11 @@ export async function rollSkillCheck(actor, skill, {
 		...(aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? { target: { uuid: aimedAt.uuid, name: aimedAt.name } } : {}),
 		...(honorable ? { honorable } : {}),
 		// Speed-frame and thriller change how many Challenges a Complex Task needs (p101, p410); a task card counts them.
-		...(row?.complex && campaign.complexChallenges && !complexTask ? { complexShift: campaign.complexChallenges } : {}),
+		// The roller's rules may cut them too (Forensic Genius, p211).
+		...(row?.complex && (campaign.complexChallenges || featRules.effects.taskChallenges) && !complexTask
+			? { complexShift: campaign.complexChallenges + (featRules.effects.taskChallenges ?? 0) } : {}),
+		// …I Know What I'm Doing's bonus d10, rolled into the result as the card posts (p83; module/actions/check-feats.js).
+		...(featRules.effects.freeBoost ? { freeBoost: featRules.effects.freeBoost } : {}),
 		...(complexTask ? { complexTask: { message: complexTask.message ?? null, subplot: complexTask.subplot ?? null, kind: complexTask.kind } } : {}),
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
@@ -1393,7 +1480,7 @@ export async function rollSkillCheck(actor, skill, {
 export async function rollKnowledgeCheck(actor, { request } = {}) {
 	// Feats' and abilities' rules: a Knowledge check "with" a skill is one that skill gives synergy to.
 	const ruleContext = { ...rollerContext(actor), knowledge: true };
-	const featToggles = ruleToggles(actor, rollRules(actor, "knowledge", ruleContext).offered);
+	const featToggles = ruleToggles(actor, rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" }).offered);
 	const form = await formDialog("knowledge", {
 		featToggles,
 		request: requestNote(request),
@@ -1404,7 +1491,9 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 	if (!form || requestClosed(request)) return null;
 
 	const synergy = form.synergy || null;
-	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" }, { ticked: tickedRules(form, featToggles) });
+	// A Knowledge check about a targeted character reads their rules too (Plausible Deniability, p76).
+	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" },
+		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: targetedActor() });
 	const interests = interestPlan(actor, form, { knowledge: true });
 	await takeInterests(actor, interests);
 	const assembled = assembleKnowledgeCheck({
@@ -1422,7 +1511,9 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 			errorIncrease: (request?.error ?? 0) + featRules.error
 		}
 	});
-	const { natural, roll } = await rollD20(0);
+	// Overland Shortcut takes 10 with a Knowledge check to navigate (p75).
+	const take = featRules.effects.knowledgeTake10 ? 10 : 0;
+	const { natural, roll } = await rollD20(take);
 	const ruleUses = await spendRuleUses(actor, featRules.applied);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
@@ -1431,7 +1522,7 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 		attribute: "int",
 		...assembled,
 		natural,
-		take: 0,
+		take,
 		dc: requestDc(request, form.dc),
 		...requestLink(request)
 	}, roll);

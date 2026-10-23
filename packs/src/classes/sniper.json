@@ -351,14 +351,46 @@
 				"description": "<p>At Level 10, once per round, when you attack a vulnerable opponent with a 2-handed firearm or hurled weapon, you may roll twice and keep the result you prefer.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a round, against a vulnerable opponent, roll a 2-handed firearm's or hurled weapon's attack twice and keep either."
+						"id": "firearm",
+						"kind": "effect",
+						"key": "attackTwice",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": "firearm",
+								"hands": 2
+							},
+							"targetVulnerable": true
+						},
+						"uses": {
+							"per": "round",
+							"max": 1,
+							"pool": "millionDollarSkill"
+						},
+						"text": "Roll the attack twice and keep the better"
+					},
+					{
+						"id": "hurled",
+						"kind": "effect",
+						"key": "attackTwice",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": "hurled"
+							},
+							"targetVulnerable": true
+						},
+						"uses": {
+							"per": "round",
+							"max": 1,
+							"pool": "millionDollarSkill"
+						},
+						"text": "Roll the attack twice and keep the better"
 					}
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

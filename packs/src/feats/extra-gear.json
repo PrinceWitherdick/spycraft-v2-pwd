@@ -12,9 +12,67 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "1 extra gear pick in the chosen category every Intel Phase."
+				"id": "picks-electronics",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "electronics",
+				"value": [
+					"E"
+				]
+			},
+			{
+				"id": "picks-gadgets",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "gadgets",
+				"value": [
+					"G"
+				]
+			},
+			{
+				"id": "picks-resources",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "resources",
+				"value": [
+					"R"
+				]
+			},
+			{
+				"id": "picks-security",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "security",
+				"value": [
+					"S"
+				]
+			},
+			{
+				"id": "picks-tradecraft",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "tradecraft",
+				"value": [
+					"T"
+				]
+			},
+			{
+				"id": "picks-vehicles",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "vehicles",
+				"value": [
+					"V"
+				]
+			},
+			{
+				"id": "picks-weapons",
+				"kind": "effect",
+				"key": "extraPicks",
+				"option": "weapons",
+				"value": [
+					"W"
+				]
 			}
 		],
 		"options": [
@@ -48,7 +106,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

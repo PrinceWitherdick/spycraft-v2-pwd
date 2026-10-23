@@ -1,11 +1,12 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
-import { refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "../actions/action-dice.js";
+import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-dice.js";
 import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
 import { injuryPrice } from "../rules/combat.js";
 import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage } from "../rules/damage.js";
+import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
@@ -131,7 +132,11 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		muscle: state.muscle,
 		half,
 		reason: state.weapon || "",
-		source: message.id
+		source: message.id,
+		// The dice each shot rolled, for damage cut a die (Fall Guy's collisions, p83), and whether an attacker dealt it
+		// (Adrenaline Junkie, p83).
+		dice: formulaDice(state.formula),
+		attack: Boolean(state.attacker)
 	};
 }
 
@@ -156,10 +161,15 @@ async function applyTo(message, actors, options) {
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
+		const health = () => (actor.system.vitality?.value ?? 0) + (actor.system.wounds?.value ?? 0);
+		const before = health();
 		const landed = await applyDamage(actor, dealt);
 		await afterHit(actor, dealt, landed);
-		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js).
-		if (landed && state.onHit?.length) await forceHitSaves(actor, state.onHit, total);
+		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
+		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
+		const hurt = actor.system.damageKind !== "special" || health() < before;
+		const onHit = (state.onHit ?? []).filter((rule) => !rule.hurt || hurt);
+		if (landed && onHit.length) await forceHitSaves(actor, onHit, total);
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));
@@ -297,15 +307,15 @@ async function boostHit(message, index) {
 	if (!actor || !hit || hit.boosted || !message.isOwner) return;
 	const spent = await spendRollerDice(actor, 1);
 	if (spent === false) return;
-	const { die, bonus, dramatic, explode } = rollerDice(actor);
-	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, explode, perDie: state.perDie ?? 1 });
+	// Calculating counts the lowest die as the Intelligence modifier when that's more (p80), in rollBoost.
+	const { roll, total } = await rollBoost(actor, 1, { perDie: state.perDie ?? 1 });
 	await showDice(roll, message);
 	const fresh = damageState(message);
 	if (!fresh?.hits[index] || fresh.hits[index].boosted) {
 		await refundRollerDice(actor, spent);
 		return;
 	}
-	fresh.hits[index] = { total: fresh.hits[index].total + roll.total, boosted: true };
+	fresh.hits[index] = { total: fresh.hits[index].total + total, boosted: true };
 	await saveState(message, fresh);
 }
 

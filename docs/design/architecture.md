@@ -3301,6 +3301,185 @@ is gone; tracer and white phosphorus keep shorter ones.
 found, white phosphorus that won't go out, a mortar's open sky, dropped caltrops being picked up (the Region is
 deleted), whether a net or bola that missed is recovered, and the targets of a flurry's second and third attacks.
 
+## Feats and class abilities, second pass (M44)
+
+M44 wrote the 102 feats and 109 class abilities that were only notes. Each area added a block of EFFECTS keys to
+`module/rules/feat-rules.js`, under a `// M44 (<area>)` comment. Notes are left only for what the GC settles.
+`tests/rules/feats/m44-*.test.js` spot-check the entries, and `tests/foundry/m44-*.smoke.js` the flows.
+
+**New rule fields that any area may use:**
+- `eachOption`: a rule or grant that counts once for each option chosen, with the option's key in place of "@option".
+  An example is Ph.D.'s synergy with each skill picked.
+- `box`: rules of one source that share a box are offered as one dialog box. Short Con's error range and time are
+  ticked together.
+- An `action` rule's `when` is now checked, and an action is refused when a condition is known to fail
+  (`spycraft.featRules.notNow`). `dice` costs action dice, and `finalAttack` opens the attack dialog for a final attack
+  from a feat with a ready weapon that meets `when.armed`. Closing the dialog refunds both.
+- New conditions:
+  - `disposition`: a targeted NPC's grade toward the roller.
+  - `knowledge`: the roll is a Knowledge check.
+  - `targetVulnerable`.
+  - `attackerStatus`: what a Defense rule reads.
+  - `driving`: the category, movement or motion of what the character drives.
+  - `conflictPrompt`.
+  - `gearCategory`: the category a Request asks for.
+
+**How checks roll.** These check-scope effects are read by `rollSkillCheck`:
+- `activeMode` makes the check active, passive ones too (Keen).
+- `rollTwice` rolls the d20 twice and keeps the better, naming both on the card.
+- `mayTake`, `take20Error`, `take20NoCap`, `take10NoDouble` and `take20Time` open taking 10 or 20 where the check's
+  entry bars it, widen taking 20's error limit, lift its cap and change its time.
+- `timeScale` multiplies the check's time.
+- `taskChallenges` cuts the Challenges a Complex Task posted for the character needs, to 1 at least
+  (`taskChallengeShift`).
+
+`module/actions/check-feats.js` handles what happens on the card:
+- it rolls a card's `freeBoost` die into it (…I Know What I'm Doing);
+- it gives `errorDie` dice when an opponent activates the roller's error (School of Hard Knocks);
+- it offers a Generous teammate a boost button (`boostOthers`), paid from their own dice, once per roll per helper.
+  The GC's change query takes such a boost only from the asker's own agent holding it, on an agent's card the helper
+  can see.
+
+Boosts count their lowest die as `lowDieValue` when that's higher (Calculating). In a team check, a member whose
+`teamStandIn` names the skill rolls for the team when their bonus is higher.
+
+**Checks aimed at a character.** A character's rules may change checks others aim at them, the way a target's
+`defense` rules change attacks:
+- `against` modifiers (bonus, threat, error, cap) and `against` effects (`aimedPassive`, `aimedTime`);
+- `againstRules` (module/actions/feat-rules.js) reads them from the target, with the check's skill, key, attribute and
+  tags. Only what certainly holds counts.
+- `rollRules` takes the check's `target` and merges its `against` rules into the roll's own modifiers, threat, error,
+  cap and effects, so every check entry point gets them. The target's rules are never offered or spent.
+- The skill check dialog, quick checks and Knowledge checks pass their target. Quick checks include an opposed Sense Motive
+  and a detection observer, which is now aimed at the hiding character. Knowledge checks read the user's target.
+
+**Hiding.**
+- `tableRows` changes a table's rows as `readTable` reads them (module/rules/dc-tables.js `changes`), by the table's key:
+  `characterDetection` and `itemDetection` for Table 2.25, any DC table by its name.
+- `crowdSynergy` asks the detection window for the people around the character and gives the crowd's Size Rating as a
+  situation `synergy`, which is typed, so the best counts.
+- `crowdInvisible` and `hiddenInvisible` make Apply give invisible to a character who escapes every observer.
+- `dropTags` takes FLT, DSP, HDO or VIS off a check, and `languageCap` softens the no-common-language cap.
+
+**Dispositions.**
+- `worseningCut` and `worseningUndone` soften worsening shifts toward the character (`softenedShift`), in social checks
+  and automatic shifts.
+- An action's shift may last the scene (`shiftLasts`), reach the whole team (`shiftTeam`), go either way
+  (`shiftEither`) and stop at a grade (`shiftCap`).
+
+**Combat actions, odds and the side.** A feat that makes an action cheaper is an `actionTime` effect,
+`{actions, time, dice}`, with its own `uses` and `when` (module/rules/action-time.js). `takeAction`, `recordAttack` and
+`beginAction` take the action's key, and `actionTimeFor` picks the cheapest such rule with a use left:
+- one that certainly holds and costs no dice applies at once;
+- one that can't be told, or costs dice, is asked about.
+
+Feats that reach the whole side (module/actions/team-rules.js, module/rules/team.js) count as teammates everyone on the
+holder's side who is still in the fight (`inFight`: not dead, dying, unconscious or helpless). One reading serves them
+all: `sideOf` gives the side (a fight's combatants, or the scene's tokens), `effectNow` reads one effect from an
+actor's rules with their `when`, and `sideEffect` merges it across the side (`mergeSide`: any, max, sum or set). "Who can see or hear
+you" is left to the GC.
+- `sideCountsDouble` and `sideNeverOutnumbered` change `oddsFor`.
+- `sideNeverFlanked`, `sideCover` and `flankInCqb` change `targetSituation` and `flanking`.
+- `roundInitiative` raises the side's counts as the fight starts and at each round's end.
+- `combatStartDice` hands out dice as the fight starts.
+- `ambushRounds` keeps an ambush's sneak dice for rounds past the surprise round.
+- Numerical advantage now counts flat-footed characters.
+
+Maneuvers read `threatenStress`, `impressFor` and `safeDisarm`, and token moves read `moveAway`.
+
+**Attacks, Defense and damage.**
+- Attacks:
+  - `attackTwice` rolls the d20 twice, and `diceCost` spends dice before the card posts.
+  - `threatMaxDamage` makes `damageFor` keep a `maxFormula` (the weapon's dice maxed, bonus dice still rolled), which
+    `rollDamage` uses on a threat not activated.
+  - `hitInitiative` adds to the Initiative Count on a hit, through the card's `hitFluid`.
+  - `noFinalPenalty` waives a final attack's penalty and Initiative cost, and `keepFlatFooted` keeps a subdued target
+    flat-footed.
+  - A `damageScale` below 1 scales the whole damage, rounded up, to 1 at least.
+- `onHit` rules may land only on a threat left unactivated (`on: "unactivated"`), or only when the hit cost a special
+  character vitality or wounds (`hurt`). A `tradeoff` with `trade: "sneak"` gives up sneak attack dice for threat range.
+- Defense: `keepDex` keeps the Dex bonus when flat-footed is all that makes a character vulnerable, and `neverFlanked`
+  turns flanking off against them.
+- Damage taken:
+  - hits.js reads the target's `lethalToSubdual`, `consciousAtZero` and (while driving) `rideOn`.
+  - `stunNauseates` swaps stunned for nauseated wherever a status is added (`addStatuses`, rules/conditions.js
+    `CONDITION_SWAPS`), so every stun source swaps; a condition given by hand from the sheet doesn't.
+  - Damage cuts by type go through one `cutHit` in `applyDamage` (rules/hits.js `DamageCuts`): a character's own
+    `collisionCut` and `fallingCut`, a vehicle's crew's (`crewEffects().cuts`). Hits carry their `dice`, so a cut takes
+    points off each die; the fall card cuts its own dice exactly.
+  - The save consequence `fatal` drops a special character to −9 wounds.
+- Out of combat: healing takes a rate (`healingRate`), and jumps a percentage and no height limit (`jumpBonus`,
+  `jumpUnbounded`).
+
+**Vehicles, mounts and chases.** `module/rules/vehicle-feats.js` and `module/actions/vehicle-feats.js`:
+- A character's `driving` reaches every roll's context, the agent's and NPC's derivation and a chase side's effects.
+  `driving` is the category, movement and motion of what they drive, and null on foot. Drivers are worked out again as
+  vehicles change.
+- A conflict check reads its conflict, role and prompt. A check outside a conflict reads `conflict: null`, so its rules
+  drop instead of being asked.
+- `roomEase` lets a side read tight Room as close and close as open, for its Crisis DC and top MPH bonus.
+- `tableRows` changes a Chapter 2 table's picked rows (`as`, `dcMod`, `error`).
+- A vehicle reads its crew's feats when it takes damage (`vehicleCrewEffects`).
+- Conflict moves are action rules with `conflictMove`, run by the GC's `featMove` handler: a call before the reveal,
+  Photo Finish, and `lockNext`/`locks` on last round's Strategy. `preyEscape` ends a chase at resolve.
+- `familiarize` and `soupUp` keep It's All Relative's and Soup Her Up's progress as flags.
+
+**Building, contacts and lent feats.**
+- Bonus skill points (`bonusSkillPoints`) belong to no Career Level. `spendSkillPoints` spends them on a short level's
+  cross-class ranks first, 1 rank a point.
+- `allClassSkills` makes every skill a class skill for its class's levels from a class level on.
+- `maxFirst` warns when a level buys other ranks before a skill reaches its maximum.
+- A `forte` grant keyed "any" is a pool of fortes.
+- A feat's two "lowest" grants raise different attributes.
+- A class ability's `feat` grant may name the option the feat takes (`featOption`). `unmetFeatOptions` warns until it's
+  taken.
+- `slots: "once"` asks for one pick however often the ability is gained.
+- The grants schema now has a `minLevel` field, so owned copies of a class keep it.
+- An action's `contact` part adds a contact to the Dossier, stamped with the rule ref. A Contacts feat's associate is
+  favored, and the agent warns until it's added (`contactsOwed`).
+- A lent feat is a copy on the borrower, temporary and waived, with the flag `lent` {per, until}.
+  - It counts only in its session or combat (`lentInForce`), and the GC's client deletes it on `PERIOD_HOOK` and
+    deleteCombat.
+  - Professor and Trailblazer lend through an action's `lend` part, and Fire Team's `combatFeats` go to the side as
+    round 1 starts.
+
+**Gear.** `module/rules/gear-feats.js` reads what feats do to the character's own gear, from `system.featEffects`:
+- `signalBoost` and `electronicRange` change `pickUpSignal` and the jammers on a path.
+- `possessionSave` applies in the item-saves dialog.
+- `devicePower` and `trapPerDie` apply to the agent's own Security Devices.
+- `codePowerCut` and `cipherPower` apply to codes.
+- `extraMechanisms` adds to a Housing.
+- `dossierPower` and `coverCut` apply when a cover identity is looked into.
+
+Two action parts are in `module/actions/gear-feats.js`:
+- `boostItem` puts a boost on a chosen computer or cover identity for the scene or mission, kept in the item's
+  `powerBoosts` flag, which `GearModel` adds to its Power Rating, to 10 at most.
+- `shareCover` copies a cover identity to each teammate, 1 Power Rating lower.
+
+**Gear feats in M41's code.** M41's code reads the gear feats through gear-feats.js's `requestFeatures`,
+`pickFeatures` and `missionFeatures`.
+- The Request check works out the requester's "request" effects twice:
+  - before the dialog, to offer Caliber V (Total Control), a code or software choice (Master Key, Cryptographer), the
+    feat toggles (`ruleToggles`, as every roll dialog), Local Hero and Technophile's bought success
+    (`gearAutoSuccess`, scope "fieldGear") among them;
+  - after it, with the chosen `gearCategory` and the ticked boxes, for Priority Request's bonus and the rest. Money has
+    no category.
+- Halls of Power rolls the requester's spent dice into the result. A code's or software's lowered Power Rating sets the
+  DC by the lowest Caliber that reaches it (`codeRequestCaliber`). A Gear check may buy its success too, through the
+  same "fieldGear" toggle.
+- `deriveAgent` hands the "picks" effects to `deriveLoadout`:
+  - Extra Gear adds class picks;
+  - Favored Gear adds a Possession slot;
+  - Utility Belt adds Reserve Common Items beyond the Wisdom limit;
+  - Micro-Miniaturized adds a Mechanism per Housing.
+- Raised picks use the pick mode `up`, 1 Caliber higher. Their number is limited by category, with "any" counted last.
+  At Caliber V they turn into the starting dice in upgrades.
+- At mission's end and for exposure:
+  - Career Agent goes through `standingReward({career})`, and Shadow Cabinet through `exposurePenalty({halved})`.
+  - Circumstantial Evidence makes a cover identity an immunity in the resources gear play.
+  - War Chest is an action part, and Improved Fortune is added in `startSession`.
+  - Improved Fortune doesn't reach `@startingDice`, since an agent's derivation doesn't see its teammates.
+
 ## Conditions in play, second pass (M46)
 
 **Table entries.** `CONDITIONS` (`module/rules/conditions.js`) gains five effect keys, which `conditionModifiers`

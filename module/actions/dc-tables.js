@@ -74,9 +74,10 @@ export function readingLine(reading) {
  * Read a table's picks, with the table's name kept for its labels.
  * @param {string} name
  * @param {import("./table-picker.js").Pick[]} picks
+ * @param {import("../rules/dc-tables.js").RowChange[]} [changes] The roller's feats' changes to the rows (`tableRows`).
  * @returns {import("../rules/dc-tables.js").TableReading & {name: string}}
  */
-export const readPicks = (name, picks) => ({ ...readTable(DC_TABLES[name], picks), name });
+export const readPicks = (name, picks, changes) => ({ ...readTable(DC_TABLES[name], picks, { changes }), name });
 
 /**
  * Ask which of a table's rows apply.
@@ -84,16 +85,18 @@ export const readPicks = (name, picks) => ({ ...readTable(DC_TABLES[name], picks
  * @param {object} [options]
  * @param {import("./table-picker.js").Pick[]} [options.picked]
  * @param {(reading: object) => number|null} [options.odds] The roller's chance against a reading's DC (Table 7.1).
+ * @param {import("../rules/dc-tables.js").RowChange[]} [options.changes] The roller's feats' changes to the rows, which
+ *   the summary and odds read; the reading returned is the table's own, since the DC it fills in is moved at the roll.
  * @returns {Promise<(import("../rules/dc-tables.js").TableReading & {name: string})|null>}
  */
-export async function pickFromTable(name, { picked = [], odds: oddsOf } = {}) {
+export async function pickFromTable(name, { picked = [], odds: oddsOf, changes = [] } = {}) {
 	const result = await pickTableRows({
 		title: label(name, "title"),
 		groups: tableGroups(name),
 		picked,
 		hint: DC_TABLES[name].opposed ? t("spycraft.tables.opposedHint") : t("spycraft.tables.hint"),
 		summary: (picks) => {
-			const reading = readPicks(name, picks);
+			const reading = readPicks(name, picks, changes);
 			const line = readingLine(reading);
 			const odds = reading.dc !== null && oddsOf ? oddsOf(reading) : null;
 			return odds === null || odds === undefined ? line : `${line} · ${t("spycraft.tables.chance", { chance: odds })}`;
@@ -103,15 +106,16 @@ export async function pickFromTable(name, { picked = [], odds: oddsOf } = {}) {
 }
 
 /**
- * The DC a check takes from its table's picks: the table's own, unless the DC field was changed after picking,
- * or the typed DC with the table's modifiers when it sets none.
+ * The DC a check takes from its table's picks: the table's own, or the typed DC with the table's modifiers when it
+ * sets none. The DC field holds the table's own as picked, or one typed over it, so the roller's feats' changes to
+ * the rows (`dcShift`) move it.
  * @param {object} reading
  * @param {number|null} typed
  * @returns {number|null}
  */
 export function checkDcFrom(reading, typed) {
 	if (!reading) return typed;
-	if (reading.dc !== null) return typed ?? reading.dc;
+	if (reading.dc !== null) return typed == null ? reading.dc : typed + (reading.dcShift ?? 0);
 	return tableDc(reading, typed);
 }
 
@@ -149,11 +153,12 @@ function refuse(key, data) {
  * @returns {(actor: Actor, context: import("./check.js").SituationContext) => Promise<object|null|false>}
  */
 function tableSituation(name) {
-	return async (actor, { skill, check, form, request, gear }) => {
+	return async (actor, { skill, check, form, request, gear, ruleEffects }) => {
 		const saved = request ? null : storedTable(form.dcTable);
 		// Only picks from the chosen check's own table count.
 		if (saved?.name !== name || tableFor(skill, check) !== name) return null;
-		const reading = readPicks(name, saved.picks);
+		// The roller's feats may read some rows otherwise (Get Radical!, Lane Dancer, p194).
+		const reading = readPicks(name, saved.picks, ruleEffects?.tableRows);
 		if (reading.impossible) return refuse("spycraft.tables.impossibleWarn", { check: checkTitle(skill, check) });
 		if (reading.useCheck) {
 			const [useSkill, useCheck] = reading.useCheck.split(".");
@@ -165,7 +170,8 @@ function tableSituation(name) {
 			adjustDc: (typed) => checkDcFrom(reading, typed),
 			modifier: reading.modifier,
 			error: reading.error,
-			state: { dcTable: { name, picks: reading.picks } }
+			// The feats' changes go with the picks, so the card reads the table as the roll did.
+			state: { dcTable: { name, picks: reading.picks, ...(ruleEffects?.tableRows?.length ? { changes: ruleEffects.tableRows } : {}) } }
 		};
 	};
 }
@@ -180,10 +186,12 @@ const TABLE_BUTTON = {
 	applies: ({ skill, checks, request }) => !request && checks.some((row) => tableFor(skill, row.key)),
 	template: "dialogs/dc-table-button.hbs",
 	hint: "spycraft-check-dialog__table",
-	render(root, { skill, field, chosen, bonus, refresh }) {
+	render(root, { skill, field, chosen, bonus, refresh, effects }) {
 		const button = root.querySelector("[data-dc-table]");
 		const line = root.querySelector(".spycraft-check-dialog__table");
 		const stored = () => storedTable(field("dcTable")?.value);
+		// The roller's feats may read some rows otherwise (Get Radical!, Ghost Mastery, p194, p197).
+		const changes = () => effects().tableRows ?? [];
 		// The DC the dialog opened with, and the one the table last filled in, which a new check takes back.
 		const openingDc = field("dc")?.value ?? "";
 		let filledDc = null;
@@ -201,6 +209,7 @@ const TABLE_BUTTON = {
 			const saved = stored();
 			const reading = await pickFromTable(name, {
 				picked: saved?.name === name ? saved.picks : [],
+				changes: changes(),
 				odds: (picked) => {
 					const total = bonus(picked.modifier ?? 0);
 					return total === null ? null : chanceOfSuccess(picked.dc, total);
@@ -212,16 +221,23 @@ const TABLE_BUTTON = {
 				field("dc").value = reading.dc;
 				filledDc = field("dc").value;
 			}
-			if (line) line.textContent = readingLine(reading);
+			if (line) line.textContent = readingLine(readPicks(name, reading.picks, changes()));
 			refresh();
 		});
 		return {
 			refresh: () => {
 				if (button) button.hidden = !tableFor(skill, chosen().check);
 			},
+			// The odds read the DC typed, so what the roll does to it (the feats' shift, or a table that only modifies
+			// one) counts here as a modifier the other way.
 			modifier: () => {
 				const saved = stored();
-				return saved ? readPicks(saved.name, saved.picks).modifier : 0;
+				if (!saved) return 0;
+				const reading = readPicks(saved.name, saved.picks, changes());
+				const value = field("dc")?.value;
+				const typed = value === "" || value == null ? null : Number(value);
+				const dc = typed === null ? null : checkDcFrom(reading, typed);
+				return reading.modifier - (dc === null ? 0 : dc - typed);
 			}
 		};
 	}
@@ -235,7 +251,7 @@ const TABLE_BUTTON = {
 function tableNotes(state) {
 	const used = state.dcTable;
 	if (!used || !DC_TABLES[used.name]) return [];
-	const reading = readPicks(used.name, used.picks ?? []);
+	const reading = readPicks(used.name, used.picks ?? [], used.changes ?? []);
 	const picks = reading.picks.map((pick) => `${rowLabel(used.name, pick.group, pick.row)}${pick.count ? ` ×${pick.count}` : ""}`);
 	const lines = [t("spycraft.tables.cardLine", { table: label(used.name, "title"), picks: picks.join("; ") || t("spycraft.tables.nothing") })];
 	if (reading.observer.modifier || reading.observer.error) {

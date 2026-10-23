@@ -148,6 +148,33 @@ export const dispositionSteps = (from, to) =>
 	DISPOSITION_ORDER.indexOf(dispositionOrNeutral(from)) - DISPOSITION_ORDER.indexOf(dispositionOrNeutral(to));
 
 /**
+ * A shift toward a character whose rules soften a worsening (No Hard Feelings, p69, p78): it moves `cut` grades
+ * less, never turning into an improvement, and with `undone` lasts only until the mission ends, unless it ends
+ * sooner anyway. An improvement is left alone.
+ * @param {{steps: number, lasts?: "scene"|"mission"|null}} shift
+ * @param {{cut?: number, undone?: boolean}} [softening] The character's `worseningCut` and `worseningUndone` effects.
+ * @returns {{steps: number, lasts: "scene"|"mission"|null}}
+ */
+export function softenedShift({ steps, lasts = null }, { cut = 0, undone = false } = {}) {
+	if (!(steps < 0)) return { steps, lasts };
+	const softened = Math.min(0, Math.trunc(steps) + Math.max(0, Math.trunc(Number(cut) || 0)));
+	return { steps: softened, lasts: undone && softened && lasts !== "scene" ? "mission" : lasts };
+}
+
+/**
+ * An improvement held to a best grade (Doublespeak's Supportive, p35): the steps it may still take from `grade`,
+ * never fewer than 0. A worsening, or one with no cap, is left alone.
+ * @param {string} grade
+ * @param {number} steps Positive is better.
+ * @param {string|null} [cap]
+ * @returns {number}
+ */
+export function cappedSteps(grade, steps, cap = null) {
+	if (!cap || !(steps > 0)) return steps;
+	return Math.max(0, Math.min(steps, dispositionSteps(grade, cap)));
+}
+
+/**
  * Player characters and villains have no disposition (p460). A rule that
  * would shift one instead moves how the shifter fares against them, by one
  * step each time, up to 2 either way; opposite shifts cancel step by step.

@@ -29,13 +29,14 @@
 		],
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
+				"id": "reward",
+				"kind": "effect",
+				"key": "missionReward",
 				"limit": true,
-				"text": "At each mission's end, +1 Reputation or +$50,000 Net Worth."
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

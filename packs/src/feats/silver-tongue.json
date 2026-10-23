@@ -12,12 +12,44 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
+				"id": "synergy",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.manipulate / 5))",
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					]
+				}
+			},
+			{
+				"id": "language",
+				"kind": "effect",
+				"key": "languageCap",
+				"value": -5,
+				"when": {
+					"check": "impress.persuasion"
+				}
+			},
+			{
+				"id": "senseMotive",
+				"kind": "modifier",
+				"roll": "against",
+				"field": "error",
+				"value": "@mod.cha",
+				"when": {
+					"skill": "senseMotive"
+				}
+			},
+			{
+				"id": "seduction",
 				"kind": "note",
-				"text": "Manipulate gives a synergy bonus to your Bluff and Impress checks. Winning a seduction Conflict deals 1 temporary Wis damage (not below 6). With no shared language, your Impress/Persuasion cap drops by only 5. Sense Motive checks against you add your Cha modifier to their error range."
+				"text": "Winning a seduction Conflict deals 1 temporary Wis damage to the loser, not below 6."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

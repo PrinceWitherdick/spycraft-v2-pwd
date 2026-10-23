@@ -35,9 +35,11 @@ import {
 	stressFromDamage,
 	thresholdSave
 } from "./damage.js";
+import { cutTotal } from "./falling.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
 import { FLUID_EVENTS, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
+import { rideOnConditions } from "./vehicle-feats.js";
 
 /**
  * @typedef {object} Hit
@@ -64,6 +66,8 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
  * @property {number} [drMultiplier=1]     The target's DR is multiplied, as by hollow-point rounds (p323).
  * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
+ * @property {number} [dice]               How many dice each shot rolled, for damage cut a die (DamageCuts); left out
+ *                                        when the dice are cut already, as a fall's are (module/actions/falling.js).
  */
 
 /**
@@ -91,6 +95,9 @@ import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, i
  * @property {{injury: number, severe: number}} [massiveDamage] Where bulletproof or gritty put the massive damage
  *   save (p408–409); the book's 25 and 50 otherwise.
  * @property {Record<string, number>} [exposure] Uninterrupted cold and heat so far (p336, p339).
+ * @property {boolean} [lethalToSubdual=false] Half of each shot's damage past DR becomes subdual (Juggernaut, p68).
+ * @property {boolean} [consciousAtZero=false] 0 wounds doesn't knock the character out (Must Complete the Mission, p69).
+ * @property {number|null} [rideOn=null] On Death Ride, the Constitution score whose negative kills (p194).
  */
 
 /**
@@ -177,6 +184,42 @@ const hitKind = (hit, type) => {
  */
 export function shotAmount(amount, half = false) {
 	return half ? Math.max(1, Math.floor(amount / 2)) : Math.max(0, Math.trunc(amount));
+}
+
+/**
+ * @typedef {Record<string, {perDie?: number, half?: boolean}>} DamageCuts  What feats do to damage of a type before it
+ *   lands, by type: points off each die, never below 1 a die, and halving (rounded down).
+ */
+
+/**
+ * The cuts a character's own feats make (p83, p198): Fall Guy's and Spider Mastery's points off each die of falling
+ * damage, and Fall Guy's off each die of collision damage. A vehicle's come from its crew (crewEffects,
+ * module/rules/vehicle-feats.js).
+ * @param {Record<string, unknown>|null|undefined} effects The character's featEffects.
+ * @returns {DamageCuts}
+ */
+export function ownDamageCuts(effects) {
+	return {
+		collision: { perDie: Math.max(0, Number(effects?.collisionCut) || 0) },
+		falling: { perDie: Math.max(0, Number(effects?.fallingCut) || 0) }
+	};
+}
+
+/**
+ * A hit with the cuts its damage types meet: points off each die where the hit knows its dice (cutTotal), then halved.
+ * @template {Hit} T
+ * @param {T} hit
+ * @param {DamageCuts} cuts
+ * @returns {T} The same hit when nothing is cut.
+ */
+export function cutHit(hit, cuts) {
+	let amounts = hit.amounts;
+	for (const type of hit.types ?? []) {
+		const { perDie = 0, half = false } = cuts?.[type] ?? {};
+		if (perDie > 0 && hit.dice > 0) amounts = amounts.map((amount) => cutTotal(amount, hit.dice, perDie));
+		if (half) amounts = amounts.map((amount) => Math.floor(amount / 2));
+	}
+	return amounts === hit.amounts ? hit : { ...hit, amounts };
 }
 
 /**
@@ -369,11 +412,11 @@ function specialState(target) {
  * @param {object} state  specialState's, changed in place.
  * @param {HitPlan} plan  Changed in place.
  * @param {{injury: number, severe?: boolean}} request
- * @param {Record<string, number>} scores
+ * @param {HitTarget} target Its scores, and whether it's a construct.
  * @param {Dice} dice
  * @returns {Promise<number>} The stress the injury brings.
  */
-async function injure(state, plan, { injury, severe = false }, scores, { roll, random = Math.random }, { construct = false } = {}) {
+async function injure(state, plan, { injury, severe = false }, { scores, construct = false }, { roll, random = Math.random }) {
 	const result = await roll(`1d20 + ${injury}`);
 	const row = criticalInjury(result);
 	// A construct's result of 51 or more also costs it 4 points of Str, Dex or Con for good (p449).
@@ -430,8 +473,12 @@ function finishSpecial(target, state, plan, { stress, critical = false }) {
 		plan.lines.push(message("spycraft.damage.totals", { stress: state.stress, subdual: state.subdual }));
 	}
 	const statuses = new Set(target.statuses);
-	const conditions = healthConditions({ vitality: state.vitality, wounds: state.wounds, woundsMax: target.woundsMax, size: target.size ?? "M" })
-		.filter((condition) => condition !== "fatigued" || !(statuses.has("fatigued") || statuses.has("exhausted")));
+	const health = healthConditions({ vitality: state.vitality, wounds: state.wounds, woundsMax: target.woundsMax, size: target.size ?? "M" });
+	// Death Ride keeps a driver going below 0 wounds until −Con (p194).
+	const conditions = (Number.isFinite(target.rideOn) ? rideOnConditions(health, state.wounds, target.rideOn) : health)
+		.filter((condition) => condition !== "fatigued" || !(statuses.has("fatigued") || statuses.has("exhausted")))
+		// Must Complete the Mission keeps the character conscious at 0 wounds (p69).
+		.filter((condition) => condition !== "unconscious" || !target.consciousAtZero);
 	if (conditions.includes("dead") || conditions.includes("destroyed")) plan.remove.push("dying");
 	plan.add.push(...conditions.map((id) => ({ id })));
 	return plan;
@@ -512,7 +559,14 @@ export async function planSpecialHit(target, hit, dice) {
 			}) : { toWounds: false, injury: null };
 			const wantsInjury = effect.injury === "extra" || (effect.injury === "choice" && hit.critical === "injury");
 			const toWounds = hit.toWounds || (effect.toWounds && !(effect.injury === "choice" && hit.critical === "injury"));
-			const result = applyToHealth({ vitality: state.vitality, wounds: state.wounds, amount: reduction.amount, toWounds });
+			// Juggernaut turns up to half the damage past DR, rounded down, into subdual (p68).
+			const moved = target.lethalToSubdual ? Math.floor(reduction.amount / 2) : 0;
+			if (moved) {
+				state.subdual += moved;
+				added.subdual += moved;
+				plan.lines.push(message("spycraft.damage.toSubdual", { amount: moved }));
+			}
+			const result = applyToHealth({ vitality: state.vitality, wounds: state.wounds, amount: reduction.amount - moved, toWounds });
 			Object.assign(state, { vitality: result.vitality, wounds: result.wounds });
 			plan.lines.push(message("spycraft.damage.healthLine", {
 				amount: reduction.amount, raw: amount, stopped: amount - reduction.amount,
@@ -543,7 +597,7 @@ export async function planSpecialHit(target, hit, dice) {
 
 	// Critical injuries the hit brings go in with it (Table 5.5, p334).
 	for (const request of injuries) {
-		const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice, { construct: target.construct }));
+		const stress = scaleStress(target, await injure(state, plan, request, target, dice));
 		sufferStress(state, plan, stress);
 		added.stress += stress;
 	}
@@ -585,9 +639,22 @@ export async function planSpecialHit(target, hit, dice) {
 export async function planInjury(target, request, dice) {
 	const plan = emptyPlan();
 	const state = specialState(target);
-	const stress = scaleStress(target, await injure(state, plan, request, target.scores, dice, { construct: target.construct }));
+	const stress = scaleStress(target, await injure(state, plan, request, target, dice));
 	sufferStress(state, plan, stress);
 	return finishSpecial(target, state, plan, { stress });
+}
+
+/**
+ * A failed save against a fatal attack (Fatal Attack, p69): wounds drop to −9, with the conditions that brings.
+ * @param {HitTarget} target A special character.
+ * @returns {HitPlan}
+ */
+export function planFatal(target) {
+	const plan = emptyPlan();
+	const state = specialState(target);
+	state.wounds = Math.min(state.wounds, MASSIVE_DAMAGE.severeWounds);
+	plan.lines.push(message("spycraft.damage.fatal", { wounds: state.wounds }));
+	return finishSpecial(target, state, plan, { stress: 0 });
 }
 
 /**

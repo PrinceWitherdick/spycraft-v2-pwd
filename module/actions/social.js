@@ -27,7 +27,7 @@ import { sizeSteps } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendGcDice, spendRollerDice } from "./action-dice.js";
 import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
-import { changeDisposition } from "./disposition.js";
+import { changeDisposition, softenedShifts } from "./disposition.js";
 import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { lingeringBarred } from "./check-tags.js";
 import { actorRef, missionEpoch, postResult, refuse, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
@@ -433,12 +433,14 @@ async function rollOpposition(message) {
  * @param {Actor} target
  * @param {string} towardId
  * @param {string} kind
- * @param {import("../rules/social.js").Shift[]} shifts
+ * @param {import("../rules/social.js").Shift[]} given
  * @param {{won: boolean, adversarial?: boolean}} outcome
  * @returns {Promise<string[]>} Lines for the report.
  */
-async function applyShifts(target, towardId, kind, shifts, { won, adversarial = false }) {
+async function applyShifts(target, towardId, kind, given, { won, adversarial = false }) {
 	const toward = game.actors.get(towardId)?.name ?? "";
+	// A worsening toward someone whose rules soften it shifts less, or lasts only the mission (No Hard Feelings, p69, p78).
+	const shifts = softenedShifts(given, game.actors.get(towardId));
 	if (takesPersonalShifts(target)) {
 		const lines = [];
 		for (const { steps } of shifts.filter((entry) => entry.steps)) {

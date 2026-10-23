@@ -19,7 +19,7 @@ import {
 } from "../rules/organizations.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
-import { adjustAgentDice, adjustGcDice, rollActionDice, rollerDice } from "./action-dice.js";
+import { adjustAgentDice, adjustGcDice, rollRollerDice } from "./action-dice.js";
 import { formDialog, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { heldGoalDice, membersOf, organizationById, organizationOf, spendGoalDice } from "./membership.js";
@@ -156,8 +156,7 @@ export async function useGoalDice(member) {
 			hint: t("spycraft.organization.eventHint")
 		}), { mode });
 	}
-	const { die, bonus, dramatic, explode } = rollerDice(member);
-	const roll = await rollActionDice({ count, die, bonus, dramatic, explode });
+	const roll = await rollRollerDice(member, count);
 	// The boost lasts as boostDefenseWithDice's does: +2 for the rounds it rolled (p64).
 	if (!npc) await addStatus(member, "defenseBoost", { rounds: roll.total });
 	const title = npc

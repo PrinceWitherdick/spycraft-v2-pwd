@@ -56,23 +56,31 @@ export function ranksHeld(bought, careerLevel) {
  * own, so what one level leaves unspent doesn't pay for another's ranks. No
  * skill may have more than Career Level + 3 ranks, counting only the levels up
  * to the one the ranks were bought at (p89).
+ *
+ * Bonus skill points (Training, Evolved Mind, Hyperconscious, p80, p203) belong
+ * to no level: they buy 1 rank a point whatever the skill, so they pay first for
+ * the cross-class ranks of a level that's short, earliest level first.
  * @param {object} input
  * @param {SkillLevel[]} input.levels         One per Career Level, Level 1 first.
  * @param {Record<string, number[]>} input.bought Ranks bought per skill at each Career Level.
+ * @param {number} [input.bonus=0]            Bonus skill points.
  * @returns {{
- *   levels: {budget: number, spent: number, remaining: number}[],
+ *   levels: {budget: number, spent: number, remaining: number, bonus?: number}[],
  *   budget: number, spent: number,
+ *   bonus: {total: number, used: number},
  *   overspent: number[],
  *   overMax: string[],
  *   stale: number,
  *   waiting: number
  * }} `overspent` lists the Career Levels spending more than they have, `overMax` the skills over
  *   the limit at some level, `stale` the ranks recorded against levels the agent no longer has, and
- *   `waiting` those a Level 0 agent has recorded for Level 1, which count once it's taken.
+ *   `waiting` those a Level 0 agent has recorded for Level 1, which count once it's taken. A level's `bonus` is the
+ *   bonus points it used, and its `remaining` counts what they paid for.
  */
-export function spendSkillPoints({ levels, bought }) {
+export function spendSkillPoints({ levels, bought, bonus = 0 }) {
 	const classSets = levels.map((level) => new Set(level.classSkills));
 	const spending = levels.map((level) => ({ budget: level.budget, spent: 0, remaining: level.budget }));
+	const cross = levels.map(() => 0);
 	const overMax = [];
 	let stale = 0;
 	let waiting = 0;
@@ -90,21 +98,56 @@ export function spendSkillPoints({ levels, bought }) {
 				return;
 			}
 			spending[index].spent += ranks * rankCost(classSets[index].has(key));
+			if (!classSets[index].has(key)) cross[index] += ranks;
 			held += ranks;
 			if (held > levelMax(levels[index], index, key)) over = true;
 		});
 		if (over) overMax.push(key);
 	}
+	let pool = Math.max(0, bonus);
+	let covered = 0;
+	spending.forEach((level, index) => {
+		const short = level.spent - level.budget;
+		if (short <= 0 || !pool) return;
+		// A bonus point buys a cross-class rank whole (saving 2) or a class skill's rank (saving 1).
+		const needed = short <= 2 * cross[index] ? Math.ceil(short / 2) : cross[index] + (short - 2 * cross[index]);
+		const used = Math.min(pool, needed);
+		const value = Math.min(short, used <= cross[index] ? 2 * used : 2 * cross[index] + (used - cross[index]));
+		level.bonus = used;
+		level.spent -= value;
+		covered += used;
+		pool -= used;
+	});
 	for (const level of spending) level.remaining = level.budget - level.spent;
 	return {
 		levels: spending,
-		budget: spending.reduce((sum, level) => sum + level.budget, 0),
-		spent: spending.reduce((sum, level) => sum + level.spent, 0),
+		budget: spending.reduce((sum, level) => sum + level.budget, 0) + Math.max(0, bonus),
+		spent: spending.reduce((sum, level) => sum + level.spent, 0) + covered,
+		bonus: { total: Math.max(0, bonus), used: covered },
 		overspent: spending.flatMap((level, index) => (level.remaining < 0 ? [index + 1] : [])),
 		overMax,
 		stale,
 		waiting
 	};
+}
+
+/**
+ * The Career Levels that bought ranks in other skills while a skill that must
+ * come first was short of its maximum there (Unlocked Potential, p203).
+ * @param {SkillLevel[]|{maxBonus?: Record<string, number>}[]} levels One per Career Level, Level 1 first.
+ * @param {Record<string, number[]>} bought Ranks bought per skill at each Career Level.
+ * @param {string[]} first The skills that come first.
+ * @returns {number[]}
+ */
+export function maxFirstProblems(levels, bought, first) {
+	const wanted = (first ?? []).filter(Boolean);
+	if (!wanted.length) return [];
+	return levels.flatMap((level, index) => {
+		const short = wanted.some((key) => (bought[key] ?? []).slice(0, index + 1).reduce((sum, ranks) => sum + (ranks || 0), 0)
+			< levelMax(level, index, key));
+		const elsewhere = Object.entries(bought).some(([key, perLevel]) => !wanted.includes(key) && (perLevel?.[index] ?? 0) > 0);
+		return short && elsewhere ? [index + 1] : [];
+	});
 }
 
 /**

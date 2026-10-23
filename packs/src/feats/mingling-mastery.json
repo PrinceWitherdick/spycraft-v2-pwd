@@ -12,12 +12,74 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Balancing, moving and speaking cost half as much on Blend/Stealth; Stealth loses the Disposition tag; in a crowd of 500+, success makes you invisible."
+				"id": "halved",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "balanceStill",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "balancing",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "fullSpeed",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "running",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "actions",
+						"row": "voice",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "actions",
+						"row": "scream",
+						"scale": 0.5
+					}
+				],
+				"when": {
+					"check": "blend.stealth",
+					"withoutFeat": "Mingling Supremacy"
+				}
+			},
+			{
+				"id": "disposition",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"DSP"
+				],
+				"when": {
+					"check": "blend.stealth"
+				}
+			},
+			{
+				"id": "invisible",
+				"kind": "effect",
+				"key": "crowdInvisible",
+				"value": 500,
+				"when": {
+					"check": "blend.stealth"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -14,10 +14,20 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "On your home turf, Networking may oppose Investigation, Notice, Sneak, Streetwise or Survival checks aimed at you, and Request checks gain your Terrain feats."
+				"text": "On your home turf, Networking may oppose Investigation, Notice, Sneak, Streetwise or Survival checks aimed at you."
+			},
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "categoryRequestBonus",
+				"value": "@featCount.terrain",
+				"when": {
+					"ask": true
+				},
+				"text": "Making it on your home turf"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

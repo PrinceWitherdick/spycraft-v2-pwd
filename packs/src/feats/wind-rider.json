@@ -13,8 +13,54 @@
 		"rules": [
 			{
 				"id": "room",
-				"kind": "note",
-				"text": "At the controls of an air vehicle, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+				"kind": "effect",
+				"key": "roomEase",
+				"when": {
+					"conflict": "chase",
+					"driving": "air"
+				}
+			},
+			{
+				"id": "room-table",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "maneuver",
+						"group": "room",
+						"row": "tight",
+						"as": "close"
+					},
+					{
+						"table": "maneuver",
+						"group": "room",
+						"row": "close",
+						"as": "open"
+					}
+				],
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverFoot",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					],
+					"driving": "air"
+				}
+			},
+			{
+				"id": "crisis",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 2,
+				"when": {
+					"conflict": "chase",
+					"conflictPrompt": "crisis",
+					"driving": "air"
+				},
+				"text": "A Crisis check in a chase, at an air vehicle's controls"
 			},
 			{
 				"id": "note",
@@ -22,7 +68,7 @@
 				"text": "Visual range penalties to Notice are halved; gliding's lateral distance multiplier is 2 higher."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -12,12 +12,21 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "impress",
+				"kind": "effect",
+				"key": "impressFor",
+				"value": [
+					"diversion",
+					"feint"
+				]
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Diversion and Feint may use Impress (Cha) and its synergies. As a full action, either may target every opponent in range, each resisting separately."
+				"text": "As a full action, a Diversion or Feint may target every opponent in its range (never only some), each resisting with its own check: the GC runs one contest per opponent."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

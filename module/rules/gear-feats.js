@@ -1,0 +1,277 @@
+import { markInForce } from "./feat-uses.js";
+import { MISSION_SOURCES } from "./gear.js";
+import { withBonus } from "./wealth.js";
+
+/**
+ * What feats and class abilities do to the character's own gear (M44): signals, security devices, codes, Possessions'
+ * saves, gadget Housings, and Power Ratings an ability raises for a while. Each reads the character's "actor" effects
+ * (module/rules/feat-rules.js EFFECTS, kept as `system.featEffects`). Pure functions with no Foundry dependency. Page
+ * numbers are PDF page indexes (printed page + 2).
+ */
+
+/** The highest Power Rating an ability's boost reaches (Custom 'Ware, Perfect Cover, p37–38, p76). */
+export const BOOSTED_POWER_MAX = 10;
+
+/** The item flag holding an item's ability boosts. */
+export const BOOST_FLAG = "powerBoosts";
+
+/** The periods an item's boost may last. */
+export const BOOST_PERIODS = Object.freeze(["scene", "mission"]);
+
+/**
+ * Whether an item is among the character's Possessions or mission gear, by its pick source (p219, p224). Gear found in
+ * the field, or the Lifestyle vehicle, is neither.
+ * @param {string} source
+ * @returns {boolean}
+ */
+export const ownGear = (source) => source === "possession" || MISSION_SOURCES.includes(source);
+
+/**
+ * A signal's Power Rating (its Signal Rating) and range increment for its owner (Electronic Warrior, p199): +2 Signal
+ * Rating on any of their Possessions or mission gear, and an Electronic item's increment 25% longer, rounded up.
+ * @param {object} signal
+ * @param {number} signal.power
+ * @param {number|null} signal.increment Feet.
+ * @param {string} [signal.source]   The item's pick source.
+ * @param {string} [signal.category] The item's gear category letter.
+ * @param {object} [effects] The owner's.
+ * @returns {{power: number, increment: number|null}}
+ */
+export function signalOf({ power, increment, source = "", category = "" }, effects = {}) {
+	if (!ownGear(source)) return { power, increment };
+	const percent = category === "E" ? Number(effects.electronicRange) || 0 : 0;
+	return {
+		power: power + (Number(effects.signalBoost) || 0),
+		increment: increment ? withBonus(increment, percent) : increment
+	};
+}
+
+/**
+ * An item's Damage save bonus for its owner: a Possession's raised (Mother Hen's +4, p199).
+ * @param {number} save
+ * @param {string} source The item's pick source.
+ * @param {object} [effects]
+ * @returns {number}
+ */
+export const possessionSave = (save, source, effects = {}) => (source === "possession" ? save + (Number(effects.possessionSave) || 0) : save);
+
+/**
+ * A security device's Power Rating when its owner sets it up from their Possessions or mission gear (Trap Master's +2,
+ * p200), and the damage each die of a trap they install deals more (+1). A device found in the field gains neither.
+ * @param {number} power
+ * @param {object} [effects]
+ * @param {string} [source="possession"] The device's pick source.
+ * @returns {{power: number, perDie: number}}
+ */
+export function deviceBoost(power, effects = {}, source = "possession") {
+	const own = ownGear(source);
+	return {
+		power: Math.max(0, Math.trunc(power) || 0) + (own ? Number(effects.devicePower) || 0 : 0),
+		perDie: own ? Number(effects.trapPerDie) || 0 : 0
+	};
+}
+
+/**
+ * An item's numbers as its owner uses it, with their effects: its signal (signalOf, p199), its Power Rating and damage
+ * a die as a security device they set up (deviceBoost, p200), and what its Damage save gains (possessionSave, p199).
+ * Without effects, as printed. Worked out for every gear item an agent or NPC holds (module/data-models/gear.js
+ * prepareOwnedGear).
+ * @param {object} item
+ * @param {number} item.power             Its Power Rating.
+ * @param {number|null} item.increment    Its range increment, in feet.
+ * @param {string} [item.source]          Its pick source.
+ * @param {string} [item.category]        Its gear category letter.
+ * @param {object} [effects] The owner's.
+ * @returns {{signal: {power: number, increment: number|null}, device: {power: number, perDie: number}, saveBonus: number}}
+ */
+export const ownedNumbers = ({ power, increment, source = "", category = "" }, effects = {}) => ({
+	signal: signalOf({ power, increment, source, category }, effects),
+	device: deviceBoost(power, effects, source),
+	saveBonus: possessionSave(0, source, effects)
+});
+
+/**
+ * A code's Power Rating as its breaker counts it (Cryptographer's 2 lower, p210), never below 0.
+ * @param {number} power
+ * @param {object} [effects] The breaker's.
+ * @returns {number}
+ */
+export const codePowerFor = (power, effects = {}) => Math.max(0, (Math.trunc(power) || 0) - (Number(effects.codePowerCut) || 0));
+
+/**
+ * The computer's Power Rating a code is written or cracked with (Living Cipher, p211): with none, the Intelligence
+ * modifier (at least 0); with one, 1 higher, 10 at most.
+ * @param {number|null} power The computer's, null for none.
+ * @param {object} [effects]
+ * @returns {number|null} Null without a computer, as before.
+ */
+export function cipherComputer(power, effects = {}) {
+	if (!("cipherPower" in effects)) return power;
+	if (power == null) return Math.max(0, Number(effects.cipherPower) || 0);
+	return Math.max(power, Math.min(BOOSTED_POWER_MAX, power + 1));
+}
+
+/**
+ * The most Mechanisms a gadget Housing holds for its owner: Table 4.66's, and 1 more with Micro-Miniaturized (p199).
+ * @param {number|null} max
+ * @param {object} [effects]
+ * @returns {number|null}
+ */
+export const housingMax = (max, effects = {}) => (max == null ? null : max + (Number(effects.extraMechanisms) || 0));
+
+/**
+ * What a dossier takes off a cover identity's Power Rating for whoever holds it (p236, p288): its own Power Rating, 1
+ * more for a holder with Permanent Record at Level 7, and the holder's Wisdom modifier more (at least 1) at Level 2.
+ * Nothing without a dossier.
+ * @param {number} dossier Its Power Rating.
+ * @param {object} [effects] The holder's.
+ * @returns {number}
+ */
+export function dossierCut(dossier, effects = {}) {
+	const power = Math.max(0, Math.trunc(dossier) || 0);
+	if (!power) return 0;
+	return power + (Number(effects.dossierPower) || 0) + (Number(effects.coverCut) || 0);
+}
+
+/* -------------------------------------------- */
+/*  What M41's Request, pick and mission code reads */
+/* -------------------------------------------- */
+
+/** The most starting action dice Improved Fortune adds to one character, from every Pointman together (p43). */
+export const TEAM_DICE_MAX = 3;
+
+/**
+ * What a Request check gains from the requester's "request" effects, worked out with the category asked for in the
+ * context (`gearCategory`): Priority Request's bonus (p68, p72), Halls of Power's dice rolled into the result (p78),
+ * Total Control's Caliber V (p211), and how much lower a code's or software's Power Rating counts for its DC (Master
+ * Key, p38; Cryptographer, p210), and, from the "fieldGear" effects it shares with Gear checks, the action dice that
+ * buy an outright success (Technophile, p77; 0 for none).
+ * @param {object} [effects] The "request" and "fieldGear" effects of ruleEffects(rules, scope, {gearCategory}), together.
+ * @returns {{bonus: number, rollDice: boolean, caliberV: boolean, codeCut: number, autoSuccess: number}}
+ */
+export const requestFeatures = (effects = {}) => ({
+	bonus: Number(effects.categoryRequestBonus) || 0,
+	rollDice: Boolean(effects.requestDiceRolled),
+	caliberV: Boolean(effects.caliberVRequests),
+	codeCut: Number(effects.codeRequestCut) || 0,
+	autoSuccess: autoSuccessPrice(effects)
+});
+
+/**
+ * The action dice that buy a Request's or Gear check's success outright (Technophile, p77): 0 for none.
+ * @param {object} [effects] ruleEffects(rules, "fieldGear", context).effects.
+ * @returns {number}
+ */
+export const autoSuccessPrice = (effects = {}) => Math.max(0, Number(effects.gearAutoSuccess) || 0);
+
+/**
+ * The highest Power Rating a code or a piece of software has at each Caliber (Tables 4.9 and 4.15, p229, p237): a
+ * code's is fixed, software's is the top of the range chosen when it's requested.
+ */
+export const REQUEST_POWERS = Object.freeze({
+	code: Object.freeze([1, 2, 4, 6, 8]),
+	software: Object.freeze([2, 4, 5, 6, 7])
+});
+
+/** The gear category each kind is requested from: codes are Tradecraft, software Electronic. */
+export const REQUEST_POWER_CATEGORIES = Object.freeze({ code: "T", software: "E" });
+
+/**
+ * The Caliber whose Request DC a code or software is requested at when its Power Rating counts lower (Master Key, p38;
+ * Cryptographer, p210): the lowest Caliber whose Power Rating reaches the lowered one, Caliber I at least.
+ * @param {"code"|"software"} kind
+ * @param {number} caliber The Caliber asked for.
+ * @param {number} cut     How much lower its Power Rating counts.
+ * @returns {number}
+ */
+export function codeRequestCaliber(kind, caliber, cut) {
+	const powers = REQUEST_POWERS[kind];
+	const at = Math.max(1, Math.min(powers?.length ?? 1, Math.trunc(caliber) || 1));
+	if (!powers || !(cut > 0)) return at;
+	const lowered = powers[at - 1] - cut;
+	return Math.min(at, Math.max(1, powers.findIndex((power) => power >= lowered) + 1));
+}
+
+/** War Chest's cash for each point the dice roll (p79). */
+export const WAR_CHEST_CASH = 500;
+
+/**
+ * War Chest's cash (p79): $500 × the dice's total.
+ * @param {number} total
+ * @returns {number}
+ */
+export const warChestCash = (total) => Math.max(0, Math.trunc(total) || 0) * WAR_CHEST_CASH;
+
+/**
+ * What the character's gear picks gain from their "picks" effects (p39, p52, p74, p77, p80, p199, p211): the category
+ * letters of Extra Gear's extra picks; Favored Gear's extra Possessions, each of Caliber ⅓ the career level at most
+ * (rounded up); the picks chosen as if the Caliber were 1 higher, by category ("" any), which at Caliber V give the
+ * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; and Total Control's rise.
+ * @param {object} [effects] ruleEffects(rules, "picks", {}).effects.
+ * @param {number} [careerLevel=1]
+ * @returns {{extraPicks: string[], favored: number, favoredCaliber: number, caliberUp: {category: string, picks: number}[],
+ *   reserveItems: number, teamCaliberRise: boolean}}
+ */
+export const pickFeatures = (effects = {}, careerLevel = 1) => ({
+	extraPicks: [effects.extraPicks ?? []].flat().filter(Boolean),
+	favored: Number(effects.favoredGear) || 0,
+	favoredCaliber: Math.ceil(Math.max(1, Math.trunc(careerLevel) || 1) / 3),
+	caliberUp: [effects.caliberUpPicks ?? []].flat().filter((entry) => entry && Number(entry.picks) > 0),
+	reserveItems: Number(effects.extraReserveItems) || 0,
+	teamCaliberRise: Boolean(effects.teamCaliberRise)
+});
+
+/**
+ * What the character's "actor" effects do between and around missions: Career Agent's rewards a mission (p210), War
+ * Chest's dice and whether the team gets the same (p79), Circumstantial Evidence's legal immunity (p77), Shadow
+ * Cabinet's halved exposure penalties (p77).
+ * @param {object} [effects]
+ * @returns {{missionReward: number, warChest: {dice: number, team: boolean}|null, coverImmunity: boolean, exposureHalf: boolean}}
+ */
+export const missionFeatures = (effects = {}) => ({
+	missionReward: Number(effects.missionReward) || 0,
+	warChest: "warChest" in effects ? { dice: Math.max(0, Number(effects.warChest) || 0), team: Boolean(effects.warChestTeam) } : null,
+	coverImmunity: Boolean(effects.coverImmunity),
+	exposureHalf: Boolean(effects.exposureHalf)
+});
+
+/**
+ * The starting action dice Improved Fortune adds to each teammate (p43): every Pointman's, 3 at most.
+ * @param {object[]} teamEffects Each teammate's "actor" effects, the character's own among them.
+ * @returns {number}
+ */
+export const teamStartingDice = (teamEffects) => Math.min(TEAM_DICE_MAX,
+	(teamEffects ?? []).reduce((sum, effects) => sum + (Number(effects?.teamStartingDice) || 0), 0));
+
+/**
+ * @typedef {object} PowerBoost A boost an ability put on an item's Power Rating for a while.
+ * @property {number} boost
+ * @property {"scene"|"mission"} per
+ * @property {string} until The period's epoch it was put on in.
+ */
+
+/**
+ * What an item's ability boosts add to its Power Rating now: those put on in the current scene or mission.
+ * @param {Record<string, PowerBoost>|null|undefined} boosts By the rule's key.
+ * @param {Record<string, string>} now The current epochs (module/actions/feat-rules.js epochs).
+ * @returns {number}
+ */
+export function activeBoost(boosts, now) {
+	let total = 0;
+	for (const entry of Object.values(boosts ?? {})) {
+		if (!entry || !BOOST_PERIODS.includes(entry.per) || !markInForce({ per: entry.per, until: String(entry.until ?? "") }, now ?? {})) continue;
+		total += Math.max(0, Math.trunc(entry.boost) || 0);
+	}
+	return total;
+}
+
+/**
+ * An item's Power Rating with its ability boosts: never past 10 from them, and never lowered (p37–38, p76).
+ * @param {number|null} power
+ * @param {number} boost activeBoost's.
+ * @returns {number|null}
+ */
+export function boostedPower(power, boost) {
+	if (power == null || !boost) return power;
+	return Math.max(power, Math.min(BOOSTED_POWER_MAX, power + boost));
+}

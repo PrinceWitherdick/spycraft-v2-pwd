@@ -520,7 +520,10 @@ function ruleDataProblems(name, data) {
 		const config = GRANT_TYPES[grant.type];
 		if (!config) problems.push(`${name}: grant type ${grant.type}`);
 		else {
-			if (config.keys && grant.key !== "@pick" && !grantKeys(grant.type).includes(grant.key)) problems.push(`${name}: ${grant.type} key ${grant.key}`);
+			// "@option" is each option chosen, for a grant marked `eachOption`, whose options must be keys it may take.
+			const each = grant.eachOption && grant.key === "@option";
+			if (each && !options.every((option) => grantKeys(grant.type).includes(option))) problems.push(`${name}: ${grant.type} options`);
+			if (config.keys && grant.key !== "@pick" && !each && !grantKeys(grant.type).includes(grant.key)) problems.push(`${name}: ${grant.type} key ${grant.key}`);
 			if (config.text && !grant.text) problems.push(`${name}: ${grant.type} needs text`);
 		}
 		if (grant.option && !options.includes(grant.option)) problems.push(`${name}: grant option ${grant.option}`);

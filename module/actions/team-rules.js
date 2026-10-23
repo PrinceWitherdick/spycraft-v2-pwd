@@ -1,0 +1,219 @@
+import { postNote } from "../chat/cards.js";
+import { t } from "../i18n.js";
+import { dispositionSide } from "../rules/combat.js";
+import { ruleEffects } from "../rules/feat-rules.js";
+import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.js";
+import { SETTINGS, getSetting } from "../settings.js";
+import { giveRollerDice } from "./action-dice.js";
+import { mapContext } from "./map-reading.js";
+
+/**
+ * Feats and class abilities that reach a character's whole side (module/rules/team.js): a side that can't be
+ * flanked or outnumbered, one that counts double, cover for those near a holder, opponents a holder counts as flanked,
+ * an ambush's edge that lasts longer, easier Joint Actions, Initiative Counts raised as each round starts, and bonus
+ * action dice as a fight starts. A teammate "who can see or hear you" is taken to be anyone on the holder's side on
+ * the scene, or in the fight, still in it; the GC settles the rest.
+ *
+ * Every holder's effect is read one way (effectNow): their own feats' and abilities' rules for that effect, worked
+ * out with what's known now. Only what certainly applies counts, since nobody is asked.
+ */
+
+/** The `when` conditions read from the map, which only the rules that use them pay for. */
+const MAP_CONDITIONS = Object.freeze(["terrain", "light", "odds"]);
+
+/**
+ * The members of a character's side, itself always included: given a combatant, its fight's combatants on its side;
+ * given a token (placeable or document), the tokens on the scene the canvas shows on its side. A side is the tokens'
+ * disposition; with none (neutral), or no canvas, the character stands alone.
+ * @param {Token|TokenDocument|Combatant|null|undefined} subject
+ * @param {object} [options]
+ * @param {boolean} [options.able=true] Only those still in the fight (inFight, p174); false keeps the fallen too.
+ * @returns {(Token|Combatant)[]}
+ */
+export function sideOf(subject, { able = true } = {}) {
+	if (!subject) return [];
+	const keeps = (actor) => !able || inFight(actor.statuses);
+	if (subject.documentName === "Combatant") {
+		const side = dispositionSide(subject.token?.disposition);
+		return subject.combat.combatants.filter((other) => other === subject
+			|| (side && other.actor && other.token && dispositionSide(other.token.disposition) === side && keeps(other.actor)));
+	}
+	const doc = subject.document ?? subject;
+	const side = dispositionSide(doc.disposition);
+	if (!side || !canvas.ready) return [subject];
+	return canvas.tokens.placeables.filter((other) => other.actor && dispositionSide(other.document.disposition) === side
+		&& (other.document === doc || keeps(other.actor)));
+}
+
+/**
+ * What a character's `when` conditions read for a side-wide effect: their statuses, whether a fight is on, whether the
+ * scene is dramatic, and the map (their terrain, light and side's numerical advantage) when a rule reads it.
+ * @param {Actor} actor
+ * @param {object[]} rules The rules being read.
+ * @param {boolean} map Whether to read the map.
+ * @returns {object}
+ */
+function sideContext(actor, rules, map) {
+	return {
+		statuses: [...(actor.statuses ?? [])],
+		combat: Boolean(game.combat?.started),
+		dramatic: Boolean(getSetting(SETTINGS.dramaticScene)),
+		...(map && rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {})
+	};
+}
+
+/**
+ * One actor-scope effect a character's own feats and abilities give now, and the rules it came from. Read from their
+ * rules, not as the actor was prepared, so circumstances the preparation can't know (the map's numerical advantage, a
+ * dramatic scene) count; never the rules an ambush or a vehicle adds, which bring no such effect.
+ * @param {Actor|null|undefined} actor
+ * @param {string} key An "actor" scope EFFECTS key.
+ * @param {object} [options]
+ * @param {boolean} [options.map=true] Read the map for the rules' conditions; false leaves those that need it out
+ *   (the numerical advantage itself can't depend on the map's odds).
+ * @param {object} [options.context] What the caller knows better, over what's read.
+ * @returns {{value: unknown, sources: string[]}|null} Null when nothing gives it.
+ */
+export function effectNow(actor, key, { map = true, context = {} } = {}) {
+	const rules = (actor?.system?.rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === key);
+	if (!rules.length) return null;
+	const read = rules.some((rule) => rule.when) ? { ...sideContext(actor, rules, map), ...context } : context;
+	const { effects, applied } = ruleEffects(rules, "actor", read);
+	if (!applied.length) return null;
+	return { value: effects[key], sources: [...new Set(applied.map((rule) => rule.name).filter(Boolean))] };
+}
+
+/**
+ * The members whose own rules give an effect now (effectNow), each with its value and source rules' names.
+ * @param {(Token|Combatant|Actor)[]} members
+ * @param {string} key
+ * @param {object} [options] As for effectNow.
+ * @returns {{member: Token|Combatant|Actor, actor: Actor, value: unknown, sources: string[]}[]}
+ */
+export function holdersOf(members, key, options) {
+	const held = [];
+	for (const member of members ?? []) {
+		const actor = member?.documentName === "Actor" ? member : member?.actor;
+		const found = effectNow(actor, key, options);
+		if (found) held.push({ member, actor, ...found });
+	}
+	return held;
+}
+
+/**
+ * holdersOf, with each member's effect read only once, for many targets read together (the targeting readout): the
+ * same side's holders, and the map their rules read, aren't read again for each target.
+ * @returns {(members: (Token|Combatant|Actor)[], key: string) => ReturnType<typeof holdersOf>}
+ */
+export function cachedHolders() {
+	const read = new Map();
+	return (members, key) => (members ?? []).flatMap((member) => {
+		const id = `${key}|${member?.document?.uuid ?? member?.uuid ?? member?.id}`;
+		if (!read.has(id)) read.set(id, holdersOf([member], key));
+		return read.get(id);
+	});
+}
+
+/**
+ * What an effect its holders on a character's side give the whole side, merged (mergeSide).
+ * @param {Token|TokenDocument|Combatant|null|undefined} subject
+ * @param {string} key
+ * @param {object} [options] As for effectNow, and:
+ * @param {"any"|"max"|"sum"|"set"} [options.merge="any"]
+ * @param {(Token|Combatant|Actor)[]} [options.members] Those to count instead of sideOf(subject): a Joint Action's
+ *   participants, a side already read.
+ * @returns {boolean|number|unknown[]}
+ */
+export function sideEffect(subject, key, { merge = "any", members, ...options } = {}) {
+	return mergeSide(holdersOf(members ?? sideOf(subject), key, options).map((entry) => entry.value), merge);
+}
+
+/**
+ * Whether a target can't be flanked: someone on its side holds Ten Against Ten Thousand (p84).
+ * @param {Token|null|undefined} token
+ * @param {Token[]} [side] sideOf(token), when already read.
+ * @param {typeof holdersOf} [holders] How the holders are read: cachedHolders() for many targets.
+ * @returns {boolean}
+ */
+export function sideNeverFlanked(token, side, holders = holdersOf) {
+	if (!token) return false;
+	return Boolean(mergeSide(holders(side ?? sideOf(token), "sideNeverFlanked").map((entry) => entry.value), "any"));
+}
+
+/**
+ * The cover in quarters a target's side gives it whatever the walls say (Horde Basics, Portable Cover, p176, p51).
+ * @param {Token|null|undefined} token
+ * @param {Token[]} [side] sideOf(token), when already read.
+ * @param {typeof holdersOf} [holders] How the holders are read: cachedHolders() for many targets.
+ * @returns {number}
+ */
+export function sideCoverOf(token, side, holders = holdersOf) {
+	if (!token) return 0;
+	const entries = holders(side ?? sideOf(token), "sideCover").flatMap(({ member, value }) => {
+		const feet = member === token ? 0 : canvas.grid.measurePath([member.center, token.center]).distance;
+		return (value ?? []).map((entry) => ({ ...entry, feet }));
+	});
+	return sideCoverSteps(entries);
+}
+
+/**
+ * Whether an attacker counts every opponent within their CQB Range as flanked (Tac-Squad Supremacy, p177).
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const flanksInCqb = (actor) => Boolean(effectNow(actor, "flankInCqb")?.value);
+
+/**
+ * What each round's start adds to the side's Initiative Counts (Stratagem, p83), by combatant id.
+ * @param {Combat} combat
+ * @returns {Map<string, {value: number, from: string}>}
+ */
+export function roundInitiativeBonuses(combat) {
+	return sideBonuses(combat.combatants.map((combatant) => ({
+		id: combatant.id,
+		side: dispositionSide(combatant.token?.disposition),
+		value: Number(effectNow(combatant.actor, "roundInitiative")?.value) || 0,
+		able: Boolean(combatant.actor) && !combatant.isDefeated && inFight(combatant.actor.statuses)
+	})));
+}
+
+/**
+ * Post who gained what at a round's start, by the holder whose ability it was.
+ * @param {Combat} combat
+ * @param {Map<string, {value: number, from: string}>} bonuses
+ */
+export async function noteRoundInitiative(combat, bonuses) {
+	const byHolder = Map.groupBy([...bonuses], ([, bonus]) => bonus.from);
+	for (const [from, entries] of byHolder) {
+		const who = entries.map(([id]) => combat.combatants.get(id)?.name).filter(Boolean).join(", ");
+		await postNote(null, t("spycraft.featRules.roundInitiative", { names: who, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }));
+	}
+}
+
+/**
+ * Bonus action dice for those whose abilities give some as a fight starts (Hot-Blooded's 1, 2 in a dramatic scene,
+ * p73), and one note for each count and source. GM's client, as the fight starts.
+ * @param {Combat} combat
+ */
+export async function grantStartDice(combat) {
+	const grants = [];
+	for (const actor of new Set(combat.combatants.map((combatant) => combatant.actor).filter(Boolean))) {
+		const held = effectNow(actor, "combatStartDice", { context: { combat: true } });
+		const count = Math.max(0, Number(held?.value) || 0);
+		if (count) grants.push({ actor, count, source: held.sources.join(", ") });
+	}
+	if (!grants.length) return;
+	// Agents' pools are their own; every NPC's dice go to the GC's one pool, given at once.
+	const gc = grants.filter((grant) => grant.actor.type !== "agent").reduce((total, grant) => total + grant.count, 0);
+	await Promise.all([
+		...grants.filter((grant) => grant.actor.type === "agent").map((grant) => giveRollerDice(grant.actor, grant.count)),
+		...(gc ? [giveRollerDice(null, gc)] : [])
+	]);
+	const groups = Map.groupBy(grants, (grant) => `${grant.count}\u0000${grant.source}`);
+	await Promise.all([...groups.values()].map((group) => {
+		const { actor, count, source } = group[0];
+		return group.length === 1
+			? postNote(actor, t("spycraft.featRules.combatStartDice", { name: actor.name, count, source }))
+			: postNote(null, t("spycraft.featRules.combatStartDiceMany", { names: group.map((grant) => grant.actor.name).join(", "), count, source }));
+	}));
+}

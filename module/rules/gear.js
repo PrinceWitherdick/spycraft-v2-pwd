@@ -8,6 +8,7 @@
 
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
 import { WORTHLESS } from "./events.js";
+import { housingMax } from "./gear-feats.js";
 import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
@@ -299,8 +300,11 @@ export function tradeDown(caliber) {
  * - `down`: a pick traded down for an item up to 1 Caliber below the mission's,
  *   with 1 or 2 upgrades that go with it (p214). Only categories with
  *   upgrades offer it.
+ * - `up`: a pick chosen as if the mission's Caliber were 1 higher, as a feat or
+ *   ability allows (Gear Prep, Custom Ride, Heavily Armed, Cutting Edge, p39,
+ *   p52, p74, p80; module/rules/gear-feats.js pickFeatures).
  */
-export const PICK_MODES = Object.freeze(["", "split", "down"]);
+export const PICK_MODES = Object.freeze(["", "split", "down", "up"]);
 
 /** Categories whose tables have split picks (p228–237). */
 export const SPLIT_PICK_CATEGORIES = Object.freeze(["E", "G", "S", "T"]);
@@ -308,7 +312,8 @@ export const SPLIT_PICK_CATEGORIES = Object.freeze(["E", "G", "S", "T"]);
 /**
  * The highest Caliber an item may have for how its pick was made, at a
  * mission's Caliber: a split pick's items are 2 lower than the pick, a pick
- * traded down gives one up to 1 lower (p214, p228).
+ * traded down gives one up to 1 lower (p214, p228), and one taken up as a feat
+ * allows 1 higher, V at most (p39).
  * @param {string} mode One of PICK_MODES.
  * @param {number} caliber The Caliber the pick itself may have.
  * @returns {number}
@@ -316,6 +321,7 @@ export const SPLIT_PICK_CATEGORIES = Object.freeze(["E", "G", "S", "T"]);
 export function pickModeCaliber(mode, caliber) {
 	if (mode === "split") return caliber - 2;
 	if (mode === "down") return caliber - 1;
+	if (mode === "up") return Math.min(MAX_PICK_CALIBER, caliber + 1);
 	return caliber;
 }
 
@@ -456,12 +462,15 @@ export function kitFor(row, kits, kitItems) {
 export const REQUEST_MAX_CALIBER = 4;
 
 /**
- * The Calibers a Request check may ask for.
+ * The Calibers a Request check may ask for: Caliber V too for a requester with Total Control (p211).
  * @param {number} missionCaliber
+ * @param {object} [options]
+ * @param {boolean} [options.caliberV=false]
  * @returns {number[]}
  */
-export function requestCalibers(missionCaliber) {
-	return Array.from({ length: Math.min(REQUEST_MAX_CALIBER, missionCaliber) }, (_, index) => index + 1);
+export function requestCalibers(missionCaliber, { caliberV = false } = {}) {
+	const most = caliberV ? MAX_PICK_CALIBER : REQUEST_MAX_CALIBER;
+	return Array.from({ length: Math.max(0, Math.min(most, missionCaliber)) }, (_, index) => index + 1);
 }
 
 /** A Gear check succeeds on a result higher than 20 (p222). */
@@ -831,6 +840,73 @@ export const restrictedName = (name) => String(name ?? "").trim().replace(/\s+/g
  */
 const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolean(item.vehicleWeapon);
 
+/* -------------------------------------------- */
+/*  What feats and abilities add to the picks     */
+/* -------------------------------------------- */
+
+/**
+ * The class tables' picks with Extra Gear's: 1 more in each category named, every Intel Phase (p199).
+ * @param {Record<string, number>} classPicks
+ * @param {string[]} [extra] Category letters (module/rules/gear-feats.js pickFeatures).
+ * @returns {Record<string, number>}
+ */
+export function withExtraPicks(classPicks, extra = []) {
+	const picks = { ...classPicks };
+	for (const letter of extra ?? []) if (CATEGORY_LETTERS.includes(letter)) picks[letter] = (picks[letter] ?? 0) + 1;
+	return picks;
+}
+
+/**
+ * Table 4.2's Possessions with Favored Gear's: each an extra one of ⅓ the career level's Caliber at most (p199).
+ * @param {{count: number, caliber: number}[]} slots
+ * @param {{favored?: number, favoredCaliber?: number}|null} [features] pickFeatures's.
+ * @returns {{count: number, caliber: number}[]}
+ */
+export function withFavoredGear(slots, features) {
+	const count = Math.max(0, Math.trunc(features?.favored ?? 0) || 0);
+	if (!count) return slots;
+	return [...slots, { count, caliber: Math.min(MAX_PICK_CALIBER, Math.max(1, features.favoredCaliber ?? 1)) }];
+}
+
+/**
+ * How many mission picks taken a Caliber higher go beyond what the feats and abilities allow (p39, p52, p74, p80): a
+ * category's own allowance first, then those for any category.
+ * @param {string[]} categories The raised picks' category letters.
+ * @param {{category: string, picks: number}[]} [allowed] pickFeatures's `caliberUp`; "" is any category.
+ * @returns {number}
+ */
+export function raisedPicksOver(categories, allowed = []) {
+	const left = {};
+	for (const { category, picks } of allowed ?? []) left[category ?? ""] = (left[category ?? ""] ?? 0) + Math.max(0, Math.trunc(picks) || 0);
+	let over = 0;
+	for (const category of categories) {
+		if (left[category] > 0) left[category]--;
+		else if (left[""] > 0) left[""]--;
+		else over++;
+	}
+	return over;
+}
+
+/**
+ * The upgrades the raised picks give instead in a Caliber V mission (p39, p52, p74, p80): the starting action dice for
+ * each, for that category's mission gear ("" any). Only Security, Vehicle and Weapon gear take upgrades (p214), so a
+ * Gadget pick's (Cutting Edge) gives none here.
+ * @param {{category: string, picks: number}[]} [allowed]
+ * @param {number} startingDice
+ * @returns {{categories: Record<string, number>, any: number}}
+ */
+export function raisedPickUpgrades(allowed = [], startingDice = 0) {
+	const dice = Math.max(0, Math.trunc(startingDice) || 0);
+	const categories = {};
+	let any = 0;
+	for (const { category, picks } of allowed ?? []) {
+		const count = Math.max(0, Math.trunc(picks) || 0) * dice;
+		if (!category) any += count;
+		else if (UPGRADE_CATEGORIES.includes(category)) categories[category] = (categories[category] ?? 0) + count;
+	}
+	return { categories, any };
+}
+
 /**
  * @typedef {object} StoredGear  What the agent records by hand.
  * @property {{picks: Record<string, number>, bonusPicks: number, items: number, bonusItems: number}} reserve
@@ -871,14 +947,20 @@ const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolea
  * @param {object} [input.restrictions] The mission's Table 7.8 gear restrictions (p439), from
  *   module/rules/mission.js gearRestrictionEffects: picks taken and the only weapons and Mechanisms allowed.
  * @param {boolean} [input.burned=false] Burned or targeted for liquidation: no mission gear or resources (p442).
+ * @param {object|null} [input.featPicks] What feats and abilities add to the picks (module/rules/gear-feats.js pickFeatures).
+ * @param {number} [input.startingDice=0] The starting action dice: the upgrades a raised pick gives at Caliber V (p39).
+ * @param {number} [input.extraMechanisms=0] Mechanisms a gadget Housing holds beyond Table 4.66's (Micro-Miniaturized, p199).
  */
 export function deriveLoadout({
-	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
-	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false
+	inventory, stored, classPicks: tablePicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
+	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false,
+	featPicks = null, startingDice = 0, extraMechanisms = 0
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
 	const byId = new Map(inventory.map((item) => [item.id, item]));
+	// Extra Gear's pick in its category every Intel Phase (p199).
+	const classPicks = withExtraPicks(tablePicks, featPicks?.extraPicks);
 
 	// Mission picks (p220–221), two split items sharing one (p228).
 	const picked = inventory.filter((item) => item.source === "mission" && !boughtWithUpgrades(item));
@@ -930,6 +1012,11 @@ export function deriveLoadout({
 	const over = inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.caliber > caliberLimit(item));
 	const tooHigh = over.map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
+	// Picks taken a Caliber higher only as the feats and abilities allow, and none at Caliber V, where they give
+	// upgrades instead (p39, p52, p74, p80).
+	const caliberV = missionCaliber >= MAX_PICK_CALIBER;
+	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => item.category), caliberV ? [] : featPicks?.caliberUp);
+	if (raised) warning("spycraft.warnings.raisedPicksOver", { count: raised });
 	// Nor above what the Faction's Tools make available in its category (p221).
 	const outsideTools = toolLimits ? inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.category
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
@@ -938,7 +1025,7 @@ export function deriveLoadout({
 
 	// Possessions (p219).
 	const personal = inventory.filter((item) => item.source === "possession");
-	const fitted = fitPossessions(possessionPicks(possessions), personal.map((item) => item.caliber));
+	const fitted = fitPossessions(withFavoredGear(possessionPicks(possessions), featPicks), personal.map((item) => item.caliber));
 	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
 
 	// The personal vehicles Lifestyle gives (Table 4.1, p218): only vehicles, none above its Caliber.
@@ -983,7 +1070,10 @@ export function deriveLoadout({
 	if (stored.commonItems > allowance.creation) warning("spycraft.warnings.commonItemsOver", { allowed: allowance.creation });
 	if (missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
 	const limit = reserveLimit(wisMod);
-	const held = Object.values(stored.reserve.picks).reduce((sum, count) => sum + count, 0) + stored.reserve.items;
+	// Utility Belt's extra Reserve Common Items don't count against it (p77).
+	const extraItems = Math.max(0, Math.trunc(featPicks?.reserveItems ?? 0) || 0);
+	const held = Object.values(stored.reserve.picks).reduce((sum, count) => sum + count, 0) + stored.reserve.items
+		- Math.min(stored.reserve.items, extraItems);
 	if (held > limit) warning("spycraft.warnings.reserveOver", { limit });
 
 	// Upgrades (p214): an item's own upgrades, and those a pick traded down brings with it, go
@@ -1011,14 +1101,20 @@ export function deriveLoadout({
 		const beyond = Math.max(0, entry.used - entry.allowed);
 		if (beyond) pooled[entry.category] = (pooled[entry.category] ?? 0) + beyond;
 	}
+	// At Caliber V, a pick a feat would raise gives the starting action dice in upgrades instead (p39, p52, p74).
+	const bonusUpgrades = caliberV ? raisedPickUpgrades(featPicks?.caliberUp, startingDice) : { categories: {}, any: 0 };
 	const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((key) => {
 		const traded = (stored.upgradeTrades[key] ?? 0) * upgradesPerPick(missionCaliber);
+		const bonus = bonusUpgrades.categories[key] ?? 0;
 		const entries = Object.values(itemUpgrades).filter((entry) => entry.category === key);
 		const own = entries.reduce((sum, entry) => sum + entry.allowed, 0);
 		const used = entries.reduce((sum, entry) => sum + entry.used, 0)
 			+ charges.filter((charge) => charge.category === key && !byId.has(charge.host)).reduce((sum, charge) => sum + charge.cost, 0);
-		return [key, { allowed: own + traded, used, traded, over: (pooled[key] ?? 0) > traded }];
+		return [key, { allowed: own + traded + bonus, used, traded, bonus, over: (pooled[key] ?? 0) > traded + bonus }];
 	}));
+	// Those for any category (Gear Prep) cover what's over in all of them together.
+	const short = Object.entries(upgrades).reduce((sum, [key, entry]) => sum + Math.max(0, (pooled[key] ?? 0) - entry.traded - entry.bonus), 0);
+	if (bonusUpgrades.any && short <= bonusUpgrades.any) for (const entry of Object.values(upgrades)) entry.over = false;
 	for (const entry of Object.values(itemUpgrades)) {
 		entry.over = entry.used > entry.allowed && Boolean(upgrades[entry.category]?.over ?? true);
 		delete entry.category;
@@ -1077,7 +1173,8 @@ export function deriveLoadout({
 		housings[key].count++;
 		if (item.housingSize) housings[key].size = item.housingSize;
 	}
-	for (const entry of Object.values(housings)) entry.max = GADGET_HOUSINGS[entry.size]?.mechanisms ?? null;
+	// Micro-Miniaturized's 1 more in each (p199).
+	for (const entry of Object.values(housings)) entry.max = housingMax(GADGET_HOUSINGS[entry.size]?.mechanisms ?? null, { extraMechanisms });
 	const overfull = Object.values(housings).filter((entry) => entry.max !== null && entry.count > entry.max).length;
 	if (overfull) warning("spycraft.warnings.housingsOver", { count: overfull });
 	const unsized = Object.values(housings).filter((entry) => entry.max === null).length;
@@ -1099,7 +1196,7 @@ export function deriveLoadout({
 		possessions: fitted,
 		vehicles,
 		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
-		reserve: { limit, held },
+		reserve: { limit, held, extraItems },
 		upgrades,
 		itemUpgrades,
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },

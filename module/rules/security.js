@@ -223,12 +223,15 @@ export function areaSize(area, pr) {
  * A trap's damage dice at a Power Rating, as a roll formula, e.g. "4d6".
  * @param {{per: number, add: number, die: number}|undefined} damage
  * @param {number} pr
+ * @param {number} [perDie=0] Points more a die, from whoever installed it (Trap Master's 1, p200).
  * @returns {string} "" when it deals none of its own.
  */
-export function trapDamage(damage, pr) {
+export function trapDamage(damage, pr, perDie = 0) {
 	if (!damage) return "";
 	const count = rating(pr) * damage.per + damage.add;
-	return count > 0 ? `${count}d${damage.die}` : "";
+	if (count <= 0) return "";
+	const extra = Math.max(0, Math.trunc(perDie) || 0) * count;
+	return extra ? `${count}d${damage.die} + ${extra}` : `${count}d${damage.die}`;
 }
 
 /**
@@ -268,9 +271,10 @@ export function trapDamage(damage, pr) {
  * @param {object} [options]
  * @param {number} [options.dice=1]        An automated explosive's damage dice, which multiply its XP (at most 10, §§).
  * @param {number|null} [options.hidden]   A hider's Stash Item (Scenery) result, which is its Detect DC instead (∆).
+ * @param {number} [options.perDie=0]      A trap's damage more a die (trapDamage).
  * @returns {DeviceNumbers|null}
  */
-export function deviceNumbers(key, pr, { dice = 1, hidden = null } = {}) {
+export function deviceNumbers(key, pr, { dice = 1, hidden = null, perDie: extraPerDie = 0 } = {}) {
 	const found = findDevice(key);
 	if (!found) return null;
 	const { group, device } = found;
@@ -303,7 +307,7 @@ export function deviceNumbers(key, pr, { dice = 1, hidden = null } = {}) {
 		...(device.save != null ? { saveDc: device.save + p } : {}),
 		auto: Boolean(device.auto),
 		none: Boolean(device.none),
-		damage: trapDamage(device.damage, p),
+		damage: trapDamage(device.damage, p, extraPerDie),
 		types: device.damage?.types ?? [],
 		threat: trapThreat(device, p),
 		repeats: Boolean(device.repeats),

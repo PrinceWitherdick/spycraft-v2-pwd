@@ -12,12 +12,32 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "crowd",
+				"kind": "effect",
+				"key": "crowdSynergy",
+				"value": true,
+				"when": {
+					"check": "blend.stealth"
+				}
+			},
+			{
+				"id": "footing",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"FLT"
+				],
+				"when": {
+					"check": "blend.stealth"
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Blend/Stealth may always use Dex. Stealth in public gains a synergy bonus equal to the crowd's Size Rating, and failing it doesn't leave you flat-footed."
+				"text": "Stealth may always use Dex, however crowded it is."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

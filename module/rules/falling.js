@@ -60,6 +60,32 @@ export function dive(feet) {
 }
 
 /**
+ * Dice cut by so many points each, never below 1 a die (Fall Guy's 2, Spider Mastery's 1, p83, p198).
+ * @param {number[]} dice Each die's roll.
+ * @param {number} cut
+ * @returns {number[]}
+ */
+export const cutDice = (dice, cut) => (cut > 0 ? dice.map((value) => Math.max(1, value - cut)) : [...dice]);
+
+/**
+ * Damage of so many dice cut by points a die, never below 1 a die, when only the total is known: a hit's total less
+ * the cut on each die, at least the dice (as Bail Out! does, p193).
+ * @param {number} total
+ * @param {number} dice
+ * @param {number} cut
+ * @returns {number}
+ */
+export const cutTotal = (total, dice, cut) =>
+	(cut > 0 && dice > 0 ? Math.max(Math.min(total, dice), total - cut * dice) : total);
+
+/**
+ * How many dice a damage formula rolls: "2d6 + 1d4" rolls 3.
+ * @param {string} formula
+ * @returns {number}
+ */
+export const formulaDice = (formula) => [...String(formula ?? "").matchAll(/(\d*)d\d+/g)].reduce((sum, match) => sum + (Number(match[1]) || 1), 0);
+
+/**
  * The damage a fall deals after the Falling check (p108–109). Success takes a
  * quarter of the result off (half on a threat), never below 1 a die; a
  * critical success takes the whole result off, never below 1 for the fall. A

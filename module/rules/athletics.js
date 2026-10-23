@@ -258,14 +258,16 @@ export const JUMP_SPEED = 30;
  * @param {number|null} [input.height=null] The jumper's height in feet.
  * @param {string|null} [input.tier=null] A threat adds the jump's least distance over and above; a critical success
  *   leaps the most the jumper's height allows, or the result's distance past it (p110).
+ * @param {number} [input.bonus=0] Percent farther every jump carries, rounded down (Wuxia's 50 or 100, p80).
+ * @param {boolean} [input.unbounded=false] Height doesn't limit the jump (Wuxia, p80).
  * @returns {{feet: number, max: number|null}|null} Null when the check failed.
  */
-export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null, tier = null }) {
+export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null, tier = null, bonus = 0, unbounded = false }) {
 	const row = JUMPS[jump];
 	if (!row || result < dc) return null;
 	const base = row.min + Math.floor((result - dc) / row.interval);
-	const scaled = Math.floor((base * Math.max(0, speed)) / JUMP_SPEED);
-	const max = height > 0 ? Math.ceil(height * row.maxHeight) : null;
+	const scaled = Math.floor((base * Math.max(0, speed) * (100 + Math.max(0, bonus))) / (JUMP_SPEED * 100));
+	const max = height > 0 && !unbounded ? Math.ceil(height * row.maxHeight) : null;
 	const capped = max === null ? scaled : Math.min(scaled, max);
 	if (tier === "criticalSuccess") return { feet: Math.max(scaled, max ?? 0), max };
 	return { feet: capped + (tier === "threat" ? row.min : 0), max };

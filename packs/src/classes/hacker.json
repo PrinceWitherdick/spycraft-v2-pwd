@@ -259,9 +259,26 @@
 				"description": "<p>Once per mission during the Intel Phase, choose 1 computer to load with your personal software. Until the mission ends, its Power Rating rises by your starting action dice (maximum 10), and it counts as running security software with a Power Rating equal to the computer's. That security software doesn't count toward the system's software limit. If the computer is lost or destroyed, you can't customize another until your next Intel Phase.</p>",
 				"rules": [
 					{
+						"id": "load",
+						"kind": "action",
+						"key": "customWare",
+						"text": "Load a computer with your software: its Power Rating rises by your starting action dice this mission (10 at most)",
+						"label": "Custom 'ware",
+						"time": "free",
+						"value": "@startingDice",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"boostItem": {
+							"kind": "computer",
+							"per": "mission"
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Once a mission in the Intel Phase, a computer of yours gains your starting action dice to its Power Rating (at most 10) and runs security software as strong."
+						"text": "Load it in the Intel Phase. It also runs security software of its Power Rating, outside the software limit."
 					}
 				]
 			},
@@ -307,7 +324,13 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Codes and software you create, crack or request count their Power Rating lower by the stage for DCs."
+						"text": "Codes and software you create or crack count their Power Rating lower by the stage for skill check DCs."
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "codeRequestCut",
+						"value": "@numeral"
 					}
 				]
 			},
@@ -481,14 +504,18 @@
 				"description": "<p>Starting at Level 14, each time you beat an opponent in an opposed skill check during a hacking Conflict, you can lock him into repeating his current Strategy in the next Conflict, overriding the usual Dramatic Conflict rule against picking the same Strategy twice running.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Beating an opponent's opposed check in a hacking Conflict locks them into their Strategy for the next round."
+						"id": "lock",
+						"kind": "action",
+						"key": "ghostInTheMachine",
+						"text": "Having won this round's opposed check in a hack, hold the opponent to their Strategy next round",
+						"label": "Hold their Strategy",
+						"time": "free",
+						"conflictMove": "lock"
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -13,11 +13,23 @@
 		"rules": [
 			{
 				"id": "contact",
+				"kind": "action",
+				"key": "contact",
+				"label": "Add the contact",
+				"text": "Add this feat's associate-grade contact (law enforcement or security theme), favored by it: half the time and 2 less error range calling on it",
+				"contact": {
+					"grade": "associate",
+					"favored": true,
+					"theme": "Law enforcement or security theme, from Police Contacts."
+				}
+			},
+			{
+				"id": "later",
 				"kind": "note",
-				"text": "Add an associate-grade contact with a law enforcement or security theme on the Dossier, gained from this feat and favored by it: its Networking/Contact checks take half the time and 2 less error range. With the GC's approval, later law enforcement or security contacts from Networking start at associate grade."
+				"text": "With the GC's approval, later law enforcement or security contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -4,6 +4,7 @@ import {
 	DEFAULT_DISPOSITION,
 	DISPOSITIONS,
 	automaticShiftAllowed,
+	cappedSteps,
 	dispositionCheck,
 	dispositionOrNeutral,
 	dispositionSteps,
@@ -13,6 +14,7 @@ import {
 	moveDisposition,
 	newMissionDisposition,
 	snitchKnowledge,
+	softenedShift,
 	strongestDisposition
 } from "../rules/disposition.js";
 import { playerAgents } from "./action-dice.js";
@@ -247,35 +249,61 @@ export function shiftRefusal(npc) {
  * @param {Actor} npc
  * @param {Actor} toward Whose standing it improves or worsens.
  * @param {number} steps Positive is better.
+ * @param {object} [options]
+ * @param {"scene"|"mission"|null} [options.lasts=null] A shift undone as the scene or mission ends (Doublespeak's scene, p35).
+ * @param {boolean} [options.team=false] Toward the players' other agents too (Doublespeak's allies).
+ * @param {string|null} [options.cap=null] The best grade an improvement may reach (Doublespeak's Supportive).
  * @returns {Promise<boolean>}
  */
-export async function automaticShift(npc, toward, steps) {
+export async function automaticShift(npc, toward, steps, { lasts = null, team = false, cap = null } = {}) {
 	const refusal = shiftRefusal(npc);
 	if (refusal) return warn(refusal.key, refusal.data);
 	const mission = Number(missionEpoch());
 	if (!npc.isOwner) {
 		const { askActiveGm } = await import("../queries.js");
-		return Boolean(await askActiveGm(SHIFT_QUERY, { npc: npc.uuid, toward: toward.uuid, steps }));
+		return Boolean(await askActiveGm(SHIFT_QUERY, { npc: npc.uuid, toward: toward.uuid, steps, lasts, team, cap }));
 	}
-	const written = await changeDisposition(npc, toward.id, (entry) => {
-		const result = moveDisposition(entry, { steps });
+	const towardIds = [toward.id, ...(team ? playerAgents().filter((agent) => agent.id !== toward.id && agent.id !== npc.id).map((agent) => agent.id) : [])];
+	const written = await changeDispositions(npc, towardIds, (entry) => {
+		// A worsening toward someone whose rules soften it shifts less (No Hard Feelings, p69, p78).
+		const shift = softenedShifts([{ steps, lasts }], game.actors.get(entry.actor))[0];
+		const result = moveDisposition(entry, { steps: cappedSteps(entry.grade, shift.steps, cap), lasts: shift.lasts });
 		if (result.limited) warn("spycraft.disposition.limited", { name: npc.name });
 		return result.moved ? result.entry : null;
 	}, { "system.automaticShift": mission });
-	if (written) await postNote(npc, t("spycraft.disposition.automaticShifted", { npc: npc.name, name: toward.name, grade: t(`spycraft.disposition.grades.${written.grade}`) }));
-	return Boolean(written);
+	// One note for each grade reached, naming everyone the NPC now holds at it.
+	const byGrade = Map.groupBy(Object.entries(written), ([, entry]) => entry.grade);
+	await Promise.all([...byGrade].map(([grade, entries]) => postNote(npc, t("spycraft.disposition.automaticShifted", {
+		npc: npc.name, name: entries.map(([id]) => game.actors.get(id)?.name ?? "").filter(Boolean).join(", "), grade: t(`spycraft.disposition.grades.${grade}`)
+	}))));
+	return !foundry.utils.isEmpty(written);
+}
+
+/**
+ * Shifts toward a character, as their rules soften a worsening (No Hard Feelings, p69, p78): the `worseningCut` and
+ * `worseningUndone` effects that certainly hold for them.
+ * @param {{steps: number, lasts?: string|null}[]} shifts
+ * @param {Actor|null|undefined} toward
+ * @returns {object[]}
+ */
+export function softenedShifts(shifts, toward) {
+	const effects = toward?.system?.featEffects ?? {};
+	if (!effects.worseningCut && !effects.worseningUndone) return shifts;
+	return shifts.map((shift) => ({ ...shift, ...softenedShift(shift, { cut: effects.worseningCut, undone: effects.worseningUndone }) }));
 }
 
 /**
  * The GM's side of automaticShift.
- * @param {{npc: string, toward: string, steps: number}} data
+ * @param {{npc: string, toward: string, steps: number, lasts?: string|null, team?: boolean, cap?: string|null}} data
  * @returns {Promise<boolean>}
  */
-async function onShiftQuery({ npc, toward, steps }) {
+async function onShiftQuery({ npc, toward, steps, lasts = null, team = false, cap = null }) {
 	const target = fromUuidSync(npc);
 	const actor = fromUuidSync(toward);
 	if (!target || !actor) return false;
-	return automaticShift(target, actor, Math.max(-2, Math.min(2, Math.trunc(steps) || 0)));
+	return automaticShift(target, actor, Math.max(-2, Math.min(2, Math.trunc(steps) || 0)), {
+		lasts: ["scene", "mission"].includes(lasts) ? lasts : null, team: Boolean(team), cap: Object.hasOwn(DISPOSITIONS, cap ?? "") ? cap : null
+	});
 }
 
 /** Called during init. */
@@ -285,14 +313,24 @@ export function registerDisposition() {
 	// useFeatAction): refused before anything is spent when the target can't take one.
 	registerActionPart({
 		field: "shift",
-		prepare: () => {
+		prepare: async (_actor, rule) => {
 			const shifted = targetedActor();
 			const refusal = shifted?.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.targetNpc" };
-			if (!refusal) return shifted;
-			ui.notifications.warn(t(refusal.key, refusal.data));
-			return false;
+			if (refusal) {
+				ui.notifications.warn(t(refusal.key, refusal.data));
+				return false;
+			}
+			if (!rule.shiftEither) return { npc: shifted, steps: rule.shift };
+			// A shift the player may make either way (Doublespeak, p35).
+			const { chooseOption } = await import("./check.js");
+			const way = await chooseOption({
+				title: rule.text, label: t("spycraft.disposition.shiftWay", { name: foundry.utils.escapeHTML(shifted.name) }),
+				options: [{ value: "better", label: t("spycraft.disposition.shiftBetter") }, { value: "worse", label: t("spycraft.disposition.shiftWorse") }]
+			});
+			if (!way) return false;
+			return { npc: shifted, steps: way === "worse" ? -Math.abs(rule.shift) : Math.abs(rule.shift) };
 		},
-		run: (actor, rule, shifted) => automaticShift(shifted, actor, rule.shift)
+		run: (actor, rule, { npc, steps }) => automaticShift(npc, actor, steps, { lasts: rule.shiftLasts ?? null, team: Boolean(rule.shiftTeam), cap: rule.shiftCap ?? null })
 	});
 }
 

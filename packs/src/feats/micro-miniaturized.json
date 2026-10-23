@@ -12,12 +12,18 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "mechanisms",
+				"kind": "effect",
+				"key": "extraMechanisms",
+				"value": 1
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Gadgets you build or request count each Mechanism a Size smaller and hold 1 more Mechanism."
+				"text": "Each Mechanism of a gadget you build or request counts 1 Size smaller."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

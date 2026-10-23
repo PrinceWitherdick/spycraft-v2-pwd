@@ -12,12 +12,28 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "No Maneuver penalty for going faster than half the top MPH."
+				"id": "speed",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "maneuver",
+						"group": "speed",
+						"row": "overHalf",
+						"as": "halfOrLess"
+					}
+				],
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverAnimal",
+						"maneuverCrewedVehicle"
+					]
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

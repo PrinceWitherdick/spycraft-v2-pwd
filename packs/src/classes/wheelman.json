@@ -256,9 +256,15 @@
 				"description": "<p>Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Vehicle mission gear picks.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "1 Vehicle pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades equal to your starting action dice."
+						"id": "picks",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "V",
+								"picks": 1
+							}
+						]
 					}
 				]
 			},
@@ -538,14 +544,23 @@
 				"description": "<p>At Level 14, you may make improvements to vehicles you're familiar with, up to a total number of improvements across all of them equal to your class level. Each improvement adds 1 to a vehicle's Acceleration, Turning, Defense or Damage save, or adds 1/10 to its top speed (rounded up). Any one statistic can receive at most half of that vehicle's improvements (rounded down). The improvements only work while you're controlling the vehicle. Each one takes 30 minutes to make and 30 minutes to change. Mounts can't be improved.</p>",
 				"rules": [
 					{
+						"id": "improve",
+						"kind": "action",
+						"key": "soupHerUp",
+						"text": "Set your improvements to the vehicle you drive (30 minutes each)",
+						"label": "Soup her up",
+						"soupUp": true,
+						"value": "@classLevel"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Improvements to familiar vehicles, up to your class level in all, each +1 Acceleration, Turning, Defense or Damage save, or +1/10 top speed, only while you drive."
+						"text": "Only a vehicle you know well can be improved."
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

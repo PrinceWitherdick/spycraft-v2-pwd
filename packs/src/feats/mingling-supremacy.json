@@ -12,12 +12,86 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Balancing, moving and speaking cost nothing on Blend/Stealth; team and sparse or barren terrain penalties are halved; in a crowd of 50+, success makes you invisible."
+				"id": "rows",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "balanceStill",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "balancing",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "fullSpeed",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "running",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "actions",
+						"row": "voice",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "actions",
+						"row": "scream",
+						"scale": 0
+					},
+					{
+						"table": "characterDetection",
+						"group": "team",
+						"row": "pair",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "team",
+						"row": "group",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "terrain",
+						"row": "sparse",
+						"scale": 0.5
+					},
+					{
+						"table": "characterDetection",
+						"group": "terrain",
+						"row": "barren",
+						"scale": 0.5
+					}
+				],
+				"when": {
+					"check": "blend.stealth"
+				}
+			},
+			{
+				"id": "invisible",
+				"kind": "effect",
+				"key": "crowdInvisible",
+				"value": 50,
+				"when": {
+					"check": "blend.stealth"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

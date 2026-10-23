@@ -12,12 +12,22 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "With a Neutral, Intrigued or Friendly target, a 1-minute Impress/Influence check takes a full action, and a 10-minute one takes 1 minute."
+				"id": "time",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.1,
+				"when": {
+					"check": "impress.influence",
+					"disposition": [
+						"neutral",
+						"intrigued",
+						"friendly"
+					]
+				},
+				"text": "Influence on a Neutral, Intrigued or Friendly NPC: 1/10 the time"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

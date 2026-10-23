@@ -125,7 +125,13 @@ function grantsField() {
 		// A feat's or class ability's: a formula for the value (module/rules/feat-rules.js resolveValue), and the
 		// option it belongs to, "" for always.
 		formula: textField(),
-		option: textField()
+		option: textField(),
+		// A class ability's: the class level it comes at (Glib Explanation's later masteries, p68), and for a feat it
+		// names, the option that feat must take (CSI's Examiner, p72).
+		minLevel: countField(),
+		featOption: textField(),
+		// One copy for each option chosen, its key in place of "@option" (Field of Expertise's key skill, p86).
+		eachOption: new fields.BooleanField({ required: true, initial: false })
 	}));
 }
 
@@ -223,6 +229,20 @@ export class FeatModel extends DescribedModel {
 	prepareDerivedData() {
 		this.requirements = parsePrerequisites(this.prerequisites);
 		this.chain = featChain(this.parent?.name);
+	}
+
+	/**
+	 * A feat an agent's class ability names for one of its options takes that option, its prerequisites waived
+	 * (CSI's skill masteries for Examiner, p72; module/rules/agent.js unmetFeatOptions).
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		const actor = this.parent?.actor;
+		if (actor?.type !== "agent" || this.choice) return;
+		const name = String(this.parent.name ?? "").toLowerCase();
+		const named = (actor.system.allowances?.feats?.options ?? []).find((entry) => entry.name.toLowerCase() === name);
+		if (named && this.options.some((option) => option.key === named.option)) this.parent.updateSource({ "system.choice": named.option, "system.waived": true });
 	}
 
 	/** Whether the feat's option or pick is still to be made; until then it does only what needs neither. */

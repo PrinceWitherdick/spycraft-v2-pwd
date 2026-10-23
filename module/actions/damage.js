@@ -16,17 +16,18 @@ import {
 	qualitySaveBonus
 } from "../rules/damage.js";
 import { hasQuality } from "../rules/gear-codes.js";
-import { planDazzle, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
+import { cutHit, ownDamageCuts, planDazzle, planFatal, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
 import { REACTIVE_ARMOR_DR, flammableFire } from "../rules/vehicle-qualities.js";
 import { CONSTRUCT_INTERNAL_DAMAGE, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { electricalFluid } from "../rules/initiative.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { activeCampaign } from "./campaign.js";
 import { campaignHit } from "../rules/campaign-qualities.js";
-import { addStatus, addStatuses, gainConditionOn, removeStatuses } from "./conditions.js";
+import { addStatus, addStatuses, gainConditionOn, removeStatuses, swapLines } from "./conditions.js";
 import { setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { registerVehicleDamage, vehicleCritical } from "./vehicle-damage.js";
+import { vehicleCrewEffects } from "./vehicle-feats.js";
 
 /**
  * Applying damage (p331–342). A hit is a list of per-shot totals with their
@@ -86,7 +87,12 @@ function hitTarget(actor) {
 		failedSaves: system.failedSaves ?? 0,
 		// Campaign qualities (p408–410): mellow and tense, bulletproof and gritty.
 		stressScale: activeCampaign().stress,
-		massiveDamage: activeCampaign().massiveDamage
+		massiveDamage: activeCampaign().massiveDamage,
+		// Juggernaut and Must Complete the Mission (p68–69).
+		lethalToSubdual: Boolean(system.featEffects?.lethalToSubdual),
+		consciousAtZero: Boolean(system.featEffects?.consciousAtZero),
+		// Death Ride: at the controls of something moving, only −Con wounds take the character down (p194).
+		rideOn: system.featEffects?.rideOn ? (system.attributes?.con?.value ?? 0) : null
 	};
 }
 
@@ -152,12 +158,14 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	if (plan.remove.length) await removeStatuses(actor, plan.remove);
 
 	const lines = plan.lines.map(localizeMessage);
-	// Statuses that last as long go on together; the report already says how long timed ones last.
+	// Statuses that last as long go on together; the report already says how long timed ones last, by the statuses
+	// asked for, so it names any suffered in their place (Must Complete the Mission, p69).
 	const added = [];
 	const byRounds = Map.groupBy(plan.add, (entry) => entry.rounds ?? 0);
 	for (const [rounds, entries] of byRounds) {
 		const ids = await addStatuses(actor, entries.map((entry) => entry.id), { rounds: rounds || undefined });
 		if (!rounds) added.push(...ids);
+		else lines.push(...swapLines(actor, entries.map((entry) => entry.id)));
 	}
 	for (const id of plan.gain) added.push(...(await gainConditionOn(actor, id)));
 	for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
@@ -213,7 +221,7 @@ export async function applyDamage(actor, hit) {
 	}
 	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	if (kind === "item") {
-		const { vehicleHit, ...report } = await damageItem(actor, hit);
+		const { vehicleHit, ...report } = await damageItem(actor, hit, vehicleCrewEffects(actor));
 		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, ...report });
 		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
 		return false;
@@ -226,7 +234,9 @@ export async function applyDamage(actor, hit) {
 	}
 	const dice = foundryDice();
 	const target = hitTarget(actor);
-	const plan = kind === "standard" ? await planStandardHit(target, landed, dice) : await planSpecialHit(target, landed, dice);
+	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
+	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
+	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
 	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });
 	const lost = {
@@ -262,15 +272,17 @@ export async function applyDamage(actor, hit) {
  * else (p291–292, module/actions/vehicle-damage.js).
  * @param {Actor} actor
  * @param {Hit} hit
+ * @param {{save: number, cuts: import("../rules/hits.js").DamageCuts}} crew What a vehicle's crew's feats do to it: a
+ *   Damage save bonus, collision damage cut a die and falling damage halved (Demolition Derby, Get Radical!, p194).
  * @returns {Promise<{lines: string[], rolls: Roll[], vehicleHit: object|null}>} `vehicleHit` is
  *   vehicleCritical's input, for a Table 4.72 result to follow the report.
  */
-async function damageItem(actor, hit) {
+async function damageItem(actor, hit, crew) {
 	const system = actor.system;
 	const types = (hit.types?.length ? hit.types : ["lethal"])
 		.filter((type) => DAMAGE_KINDS[type]?.track === "health" || type === "electric");
 	const size = system.sizeCategory ?? "";
-	const saveBonus = (system.save ?? 0) + qualitySaveBonus(system.qualityList, size);
+	const saveBonus = (system.save ?? 0) + qualitySaveBonus(system.qualityList, size) + crew.save;
 	const bonus = itemSaveBonus({ bonus: saveBonus, ap: hit.ap, muscle: hit.muscle, strength: hit.strength });
 	const vehicle = actor.type === "vehicle";
 	let failures = 0;
@@ -279,7 +291,7 @@ async function damageItem(actor, hit) {
 	const rolls = [];
 	// Reactive armor answers a tactical weapon's HE or HEAT warhead with 2d10 DR/— a hit (p296).
 	const reactive = vehicle && hit.warhead && hasQuality(system.qualityList, "RAR");
-	for (const [index, raw] of hit.amounts.entries()) {
+	for (const [index, raw] of cutHit(hit, crew.cuts).amounts.entries()) {
 		let amount = shotAmount(raw, hit.half);
 		if (reactive) {
 			const armor = await new Roll(REACTIVE_ARMOR_DR).evaluate();
@@ -391,6 +403,11 @@ async function resolveSave(message, state) {
 			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls });
 			break;
 		}
+		case "fatal":
+			// A fatal attack drops a special character to −9 wounds, dying; a standard NPC is simply dying (p69).
+			if (targetKind(actor) === "special") await applyPlan(actor, planFatal(hitTarget(actor)), { title: actor.name });
+			else lines.push(...(await addStatuses(actor, ["dying"])).map((id) => t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${id}`) })));
+			break;
 		case "knockout": {
 			const time = knockoutTime(SUBDUAL_THRESHOLDS.find((row) => row.knockout === consequence.knockout), state.dc, outcome.result);
 			await addStatus(actor, "unconscious", { rounds: time.unit === "round" ? time.count : undefined });

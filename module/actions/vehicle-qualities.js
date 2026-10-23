@@ -6,6 +6,8 @@ import {
 	aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
 import { BOOST_MANEUVER_ERROR } from "../rules/vehicle-upgrades.js";
+import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
+import { SYSTEM_ID } from "../system-id.js";
 import {
 	GUIDANCE_SIGNATURE, hazardSpeeds, maneuverCheck, maneuverRules, movementOf, signatureDefense, vehicleHazards
 } from "../rules/vehicles.js";
@@ -79,11 +81,20 @@ export function vehicleAboard(actor) {
 }
 
 /**
- * Who is aboard which vehicle, by uuid. Built once per task: rules are read many times in one roll or one
- * targeting readout, and each would otherwise scan every actor and token.
+ * Who is aboard which vehicle, by uuid. Built when first read and kept until a vehicle's crew, a vehicle token or
+ * the scene on the canvas changes (forgetAboard): every agent's and NPC's preparation reads it (drivingOf), and
+ * would otherwise scan every actor and token.
  * @type {Map<string, {vehicle: Actor, driver: boolean}>|null}
  */
 let aboard = null;
+
+/**
+ * Let the aboard index go, to be built afresh when next read. It covers what actorsInPlay({type: "vehicle"}) does:
+ * the world's vehicles, and those of the unlinked tokens on the scene being viewed.
+ */
+export function forgetAboard() {
+	aboard = null;
+}
 
 /** @returns {Map<string, {vehicle: Actor, driver: boolean}>|null} Null before the world is ready. */
 function aboardIndex() {
@@ -104,8 +115,41 @@ function aboardIndex() {
 			if (uuid && !aboard.has(uuid)) aboard.set(uuid, { vehicle, driver: isDriver });
 		}
 	}
-	queueMicrotask(() => aboard = null);
+	// Before the world is ready its actors are still arriving, so the index lasts only the task.
+	if (!game.ready) queueMicrotask(forgetAboard);
 	return aboard;
+}
+
+/**
+ * Whether a change to a vehicle actor changes who is aboard it. A synthetic actor's restored delta reports its whole
+ * data, which includes the crew.
+ * @param {object} changed
+ * @returns {boolean}
+ */
+const crewChanged = (changed) => ["driver", "occupants"].some((key) => key in (changed?.system ?? {}));
+
+/** Called during init: forget the aboard index whenever what it was built from changes. */
+export function registerAboardIndex() {
+	Hooks.on("updateActor", (actor, changed) => {
+		if (actor.type === "vehicle" && crewChanged(changed)) forgetAboard();
+	});
+	for (const hook of ["createActor", "deleteActor"]) {
+		Hooks.on(hook, (actor) => {
+			if (actor.type === "vehicle") forgetAboard();
+		});
+	}
+	// An unlinked vehicle token's actor is one of its own; a token whose actor or link changes gets a new one.
+	const vehicleToken = (token) => token.baseActor?.type === "vehicle" || token.actor?.type === "vehicle";
+	for (const hook of ["createToken", "deleteToken"]) {
+		Hooks.on(hook, (token) => {
+			if (vehicleToken(token)) forgetAboard();
+		});
+	}
+	Hooks.on("updateToken", (token, changed) => {
+		if (vehicleToken(token) && ["actorId", "actorLink", "delta"].some((key) => key in changed)) forgetAboard();
+	});
+	// The unlinked tokens counted are the viewed scene's.
+	for (const hook of ["canvasReady", "canvasTearDown", "ready"]) Hooks.on(hook, forgetAboard);
 }
 
 /**
@@ -192,6 +236,19 @@ export function untrainedWith(actor, vehicle) {
 }
 
 /**
+ * Table 4.71's untrained penalty, halved for a character who got the feel of the vehicle this mission (It's All
+ * Relative, p83; module/actions/vehicle-feats.js).
+ * @param {Actor} actor
+ * @param {Actor} vehicle
+ * @param {{penalty: number, allowed: boolean}} untrained
+ * @returns {{penalty: number, allowed: boolean}}
+ */
+function familiarUntrained(actor, vehicle, untrained) {
+	const records = actor.flags?.[SYSTEM_ID]?.[FAMILIAR_FLAG];
+	return familiarWith(records, vehicle.uuid, epochs().mission) ? { ...untrained, penalty: halvedPenalty(untrained.penalty) } : untrained;
+}
+
+/**
  * The roll rules of the upgrades dropped on a vehicle (a custom appearance's Impress or Intimidate, p298), for those
  * aboard. Their "item" effects are already in the vehicle's numbers.
  * @param {Actor} vehicle
@@ -223,9 +280,11 @@ export function aboardVehicleRules(actor) {
 		...visibilityRules(qualities, vehicle.name),
 		...upgradeRollRules(vehicle),
 		...(driver ? maneuverRules({
-			name: vehicle.name, hazards: hazardsOf(vehicle), liftError: system.liftError ?? 0, drone: hasQuality(qualities, "DRN"),
+			name: vehicle.name, hazards: hazardsOf(vehicle), liftError: system.liftError ?? 0,
+			// Simulator Jockey takes no penalty through a drone (p195).
+			drone: hasQuality(qualities, "DRN") && !actor.system?.featEffects?.droneControl,
 			boostError: system.hasBoost && system.boost > 0 ? BOOST_MANEUVER_ERROR : 0,
-			untrained: untrainedWith(actor, vehicle) ? untrainedManeuver(system.vehicleType, qualities) : null,
+			untrained: untrainedWith(actor, vehicle) ? familiarUntrained(actor, vehicle, untrainedManeuver(system.vehicleType, qualities)) : null,
 			errorCost: maneuverErrorCost(qualities)
 		}) : [])
 	];

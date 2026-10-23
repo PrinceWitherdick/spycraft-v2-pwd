@@ -14,10 +14,15 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "A Cheap Shot against a vulnerable opponent adds another −1 to each affected check, or −5 ft. Speed."
+				"scope": "attack",
+				"when": {
+					"trick": "cheapShot",
+					"targetVulnerable": true
+				},
+				"text": "A Cheap Shot that hits a vulnerable opponent adds another −1 to each affected check, or −5 ft. to Speed."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

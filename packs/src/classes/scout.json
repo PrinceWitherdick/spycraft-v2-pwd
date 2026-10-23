@@ -276,9 +276,19 @@
 				"description": "<p>At the start of each session, select Terrain feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate has the selected feats as temporary feats.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Each session, Terrain feats you have, up to your starting action dice, are temporary feats for every teammate."
+						"id": "lend",
+						"kind": "action",
+						"key": "trailblazer",
+						"label": "Lend feats",
+						"text": "Lend Terrain feats you hold, up to your starting action dice, to every teammate as temporary feats for the session",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"max": "@startingDice",
+						"lend": {
+							"tree": "terrain"
+						}
 					}
 				]
 			},
@@ -472,7 +482,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

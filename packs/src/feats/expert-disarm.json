@@ -12,12 +12,31 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Disarm attacks gain +2; losing one doesn't leave you flat-footed or give your opponent a free Disarm; a critical on one costs 1 fewer action die."
+				"id": "bonus",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 2,
+				"when": {
+					"action": "disarm"
+				}
+			},
+			{
+				"id": "critical",
+				"kind": "effect",
+				"key": "critCost",
+				"value": -1,
+				"when": {
+					"action": "disarm"
+				}
+			},
+			{
+				"id": "safe",
+				"kind": "effect",
+				"key": "safeDisarm",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

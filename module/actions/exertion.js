@@ -314,7 +314,10 @@ function moveLimit(token, combatant, path, feet) {
 			const down = Math.max(1, Math.round(other.height));
 			return Array.from({ length: across * down }, (_, index) => ({ x: corner.x + (index % across), y: corner.y + Math.floor(index / across) }));
 		});
-	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing) });
+	// A feat may let a Standard Move leave the opponents beside its start (Combat Mobility, p174).
+	const moveAway = Boolean(token.actor.system.featEffects?.moveAway)
+		&& ["step", "standardMove"].includes(moveFor(token, combatant, combatant.system.travelled + feet).action);
+	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing), moveAway });
 	if (pinned) return "adjacent";
 	return stop === null ? null : "mustStop";
 }

@@ -12,12 +12,19 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Vehicles you operate gain +2 Damage save, and collision damage to them is 1 less per die (at least 1)."
+				"id": "save",
+				"kind": "effect",
+				"key": "drivenSave",
+				"value": 2
+			},
+			{
+				"id": "collision",
+				"kind": "effect",
+				"key": "drivenCollisionCut",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

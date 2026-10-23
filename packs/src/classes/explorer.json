@@ -279,9 +279,24 @@
 				"description": "<p>By spending 1d6 hours and 1 action die, you track down someone you've dealt with before. This NPC works as an acquaintance-grade contact whose consultant has 1 skill of your choice. His starting disposition toward you is Friendly, but you must pay him $100 per hour of help, plus the cost of any of his gear or materials used up or destroyed along the way (a Streetwise/Haggle check can lower this cost). You can use this even somewhere remote, as long as at least 40 people are within 25 miles of you at the time.</p>",
 				"rules": [
 					{
+						"id": "find",
+						"kind": "action",
+						"key": "connected",
+						"label": "Find a contact",
+						"text": "Spend 1 action die and 1d6 hours to find someone you've dealt with: an acquaintance-grade contact with a consultant",
+						"dice": 1,
+						"contact": {
+							"grade": "acquaintance",
+							"consultant": true,
+							"repeat": true,
+							"hours": "1d6",
+							"theme": "Someone you've dealt with before (Connected). Friendly to you; paid $100 an hour of help, plus gear or materials used up."
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Spend 1d6 hours and 1 action die to find someone you've dealt with: an acquaintance-grade contact with one consultant skill, Friendly, paid $100 an hour."
+						"text": "Only with at least 40 people within 25 miles. Pick the consultant's skill on the contact, and pay him $100 an hour plus what he uses up (a Streetwise/Haggle check may cut it)."
 					}
 				]
 			},
@@ -290,9 +305,38 @@
 				"description": "<p>At Level 2, your Investigation/Research checks take 1/2 the standard time. At Level 11 they take 1/4 the standard time, and at Level 19 1/10 the standard time. In every case the minimum is 5 minutes.</p>",
 				"rules": [
 					{
+						"id": "half",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"when": {
+							"check": "investigation.research"
+						}
+					},
+					{
+						"id": "quarter",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"minStage": 2,
+						"when": {
+							"check": "investigation.research"
+						}
+					},
+					{
+						"id": "tenth",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.4,
+						"minStage": 3,
+						"when": {
+							"check": "investigation.research"
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Investigation/Research takes 1/2 the time at the first stage, 1/4 at the second and 1/10 at the third (at least 5 minutes)."
+						"text": "Research cut this way still takes at least 5 minutes."
 					}
 				]
 			},
@@ -319,13 +363,15 @@
 				"rules": [
 					{
 						"id": "keep",
-						"kind": "note",
-						"text": "You keep your Dex bonus to Defense when flat-footed or attacked by an invisible opponent (not while held)."
+						"kind": "effect",
+						"key": "keepDex",
+						"value": true
 					},
 					{
 						"id": "flank",
-						"kind": "note",
-						"text": "You can't be flanked.",
+						"kind": "effect",
+						"key": "neverFlanked",
+						"value": true,
 						"minStage": 2
 					},
 					{
@@ -413,7 +459,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

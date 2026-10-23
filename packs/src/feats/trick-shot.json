@@ -12,9 +12,36 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "hold",
+				"kind": "effect",
+				"key": "hitStatus",
+				"value": [
+					"held"
+				],
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
+			},
+			{
 				"id": "held",
 				"kind": "note",
-				"text": "A hit with a non-grenade hurled weapon dealing lethal damage may leave the target held instead: a half-action Athletics (Str) check against the damage frees them, one check against all such hits that round."
+				"scope": "attack",
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				},
+				"text": "Only with lethal damage. Holding the target replaces the damage: roll it anyway, as the DC of the half-action Athletics (Str) check that frees them. Several such hits in a round are one check against their total."
 			},
 			{
 				"id": "strafe",
@@ -22,7 +49,7 @@
 				"text": "You may Strafe with a non-grenade hurled weapon: 1 shot in all, half damage (rounded up) per hit."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

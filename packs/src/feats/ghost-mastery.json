@@ -12,12 +12,75 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "running",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "characterDetection",
+						"group": "movement",
+						"row": "running",
+						"modifier": 4
+					}
+				],
+				"when": {
+					"check": "sneak.hide",
+					"withoutFeat": "Ghost Supremacy"
+				}
+			},
+			{
+				"id": "distracted",
+				"kind": "effect",
+				"key": "tableRows",
+				"value": [
+					{
+						"table": "characterDetection",
+						"group": "distraction",
+						"row": "minor",
+						"observerModifier": -4
+					},
+					{
+						"table": "characterDetection",
+						"group": "distraction",
+						"row": "moderate",
+						"observerModifier": -4
+					},
+					{
+						"table": "characterDetection",
+						"group": "distraction",
+						"row": "major",
+						"observerModifier": -4
+					}
+				],
+				"when": {
+					"check": [
+						"blend.stealth",
+						"sneak.hide"
+					]
+				}
+			},
+			{
+				"id": "invisible",
+				"kind": "effect",
+				"key": "hiddenInvisible",
+				"value": true,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"sneak.hide"
+					],
+					"ask": true,
+					"withoutFeat": "Ghost Supremacy"
+				},
+				"text": "¾ scenery cover against every observer"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Hiding while moving faster than your Speed costs −4, not −8; a distracted observer takes −4 more to spot you; hidden with ¾ scenery cover, you're invisible to that opponent."
+				"text": "With that cover against only some observers, you're invisible to just those: the GC's call."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

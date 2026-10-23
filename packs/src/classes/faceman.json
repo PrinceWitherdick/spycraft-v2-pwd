@@ -262,9 +262,16 @@
 				],
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A special character you've disguised yourself as becomes an extra persona until the mission ends, as many times a mission as your starting action dice."
+						"id": "persona",
+						"kind": "action",
+						"key": "thousandFaces",
+						"label": "Add a persona",
+						"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						},
+						"time": "free"
 					}
 				]
 			},
@@ -273,9 +280,18 @@
 				"description": "<p>As a free action, you may spend 1 action die to shift a target's disposition toward you and each of your allies 1 grade better or worse until the end of the scene. You can't use this on the same character more than once per scene, and it can't raise anyone's disposition toward you or your allies above Supportive.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "As a free action, spend 1 action die to shift a target's disposition toward you and your allies 1 grade either way for the scene (once per character a scene, not above Supportive)."
+						"id": "shift",
+						"kind": "action",
+						"key": "doublespeak",
+						"label": "Doublespeak",
+						"text": "Shift a targeted NPC's disposition toward your team 1 grade either way for the scene, no better than Supportive",
+						"time": "free",
+						"dice": 1,
+						"shift": 1,
+						"shiftLasts": "scene",
+						"shiftTeam": true,
+						"shiftEither": true,
+						"shiftCap": "supportive"
 					}
 				]
 			},
@@ -495,7 +511,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

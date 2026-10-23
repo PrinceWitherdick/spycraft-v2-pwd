@@ -19,8 +19,25 @@
 			},
 			{
 				"id": "room",
-				"kind": "note",
-				"text": "In a chase on foot, maneuvering room counts a step roomier for you, and checks and saves from a Crisis Advantage in a chase gain +2 synergy."
+				"kind": "effect",
+				"key": "roomEase",
+				"when": {
+					"conflict": "chase",
+					"driving": false
+				}
+			},
+			{
+				"id": "crisis",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": 2,
+				"when": {
+					"conflict": "chase",
+					"conflictPrompt": "crisis",
+					"driving": false
+				},
+				"text": "A Crisis check in a chase, on foot"
 			},
 			{
 				"id": "jump",
@@ -28,7 +45,7 @@
 				"text": "Running jumps go 25% farther."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -275,9 +275,15 @@
 				"description": "<p>At Level 1, you may choose 1 mission gear pick as though the mission's Caliber were 1 higher. On a Caliber V mission, you instead gain extra upgrades, up to your starting action dice, which you may apply to any of your mission gear picks.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "1 mission gear pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades up to your starting action dice."
+						"id": "picks",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "",
+								"picks": 1
+							}
+						]
 					}
 				]
 			},
@@ -322,13 +328,15 @@
 				"rules": [
 					{
 						"id": "keep",
-						"kind": "note",
-						"text": "You keep your Dex bonus to Defense when flat-footed or attacked by an invisible opponent (not while held)."
+						"kind": "effect",
+						"key": "keepDex",
+						"value": true
 					},
 					{
 						"id": "flank",
-						"kind": "note",
-						"text": "You can't be flanked.",
+						"kind": "effect",
+						"key": "neverFlanked",
+						"value": true,
 						"minStage": 2
 					},
 					{
@@ -491,14 +499,19 @@
 				"description": "<p>From Level 14, when you're the Prey in a chase, a result 4 or more higher than your pursuer's lets you get away automatically, as though you had chosen the Victory Advantage.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "As a chase's Prey, beating your pursuer's result by 4+ gets you away, as the Victory Advantage."
+						"id": "escape",
+						"kind": "effect",
+						"key": "preyEscape",
+						"value": 4,
+						"when": {
+							"conflict": "chase",
+							"role": "prey"
+						}
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -103,12 +103,14 @@ import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, co
 import { driverOf, roundKey, signatureOf } from "./vehicle-qualities.js";
 import { guidanceFinds, movementOf } from "../rules/vehicles.js";
 import { chaseRange } from "./conflict.js";
-import { availableTricks, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
+import { availableTricks, maximizeDice, perDieDamage, ruleNotes, trickActionsOf, weaponDescriptor } from "../rules/feat-rules.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets, distanceBetween } from "./scene.js";
 import { isCornered, lightDefense, wallCover } from "./map-reading.js";
+import { flanksInCqb, sideCoverOf, sideNeverFlanked, sideOf } from "./team-rules.js";
+import { keptNatural } from "../rules/check-feats.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "./readiness.js";
 import { heldOneHanded } from "../rules/readiness.js";
 import { readiedSingly, rangeStep, weaponAttackTime } from "../rules/weapon-handling.js";
@@ -199,15 +201,18 @@ export function engagedInMelee(token) {
  * @param {boolean} input.melee  A melee or unarmed attack.
  * @param {number} input.reach   The attacker's Reach in feet.
  * @param {boolean} [input.hidden=false] The attacker is hidden.
+ * @param {boolean} [input.inCqb] flanksInCqb(attacker.actor), when already read.
  * @returns {boolean}
  */
-export function flanking(attacker, target, { melee, reach, hidden = false }) {
+export function flanking(attacker, target, { melee, reach, hidden = false, inCqb }) {
 	if (!attacker || !target || !canvas.ready || canvas.grid.isGridless) return false;
 	const near = (token) => edgeDistance(token, target);
 	const cqb = cqbRangeOf(attacker.actor);
 	const distance = near(attacker);
 	if (hidden && distance <= reach) return true;
 	if (melee ? distance > reach : distance > cqb) return false;
+	// A feat may count every opponent within the attacker's CQB Range as flanked (Tac-Squad Supremacy, p177).
+	if (distance <= cqb && (inCqb ?? flanksInCqb(attacker.actor))) return true;
 	const width = (target.document.width * canvas.grid.size) / 2 + canvas.grid.size / 2;
 	return canvas.tokens.placeables.some((ally) => ally !== attacker && ally !== target && fighting(ally)
 		&& dispositionSide(ally.document.disposition) === dispositionSide(attacker.document.disposition) && near(ally) <= cqb
@@ -219,7 +224,8 @@ export function flanking(attacker, target, { melee, reach, hidden = false }) {
  * @property {number|null} distance  Feet between the tokens, or null off the map; in a chase, the chase's range (p367).
  * @property {boolean} aimed         The attacker aimed at this target this round (p356).
  * @property {boolean} hidden        The attacker is hidden from the target (p344).
- * @property {boolean} flankedStatus The target has the flanked status.
+ * @property {boolean} unflankable   The target can't be flanked, by its own ability or its side's (p84, p86).
+ * @property {boolean} flankedStatus The target has the flanked status, and can be flanked.
  * @property {boolean} intoMelee     The target is engaged in melee (p330).
  * @property {boolean} outOfMelee    The attacker is engaged in melee (p330).
  * @property {number} coverStep      The target's cover in quarters, from a hostage and walls (p344, p347).
@@ -238,16 +244,25 @@ export function flanking(attacker, target, { melee, reach, hidden = false }) {
  * @param {Actor} actor
  * @param {{token: Token, actor: Actor}|null} target
  * @param {Token|undefined} from The attacker's token.
+ * @param {object} [options]
+ * @param {boolean} [options.inCqb] flanksInCqb(actor), when read once for many targets.
+ * @param {Function} [options.holders] cachedHolders(), shared by many targets, so each side's holders are read once.
  * @returns {TargetSituation}
  */
-export function targetSituation(actor, target, from) {
+export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
 	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
 	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
 	const flanks = new Map();
 	// In a chase, the distance is the Lead's, with the target pilot's Smash added (p367).
 	const chase = target ? chaseRange(actor, target.actor) : null;
+	// The target's side on the map, read once for what it gives the target.
+	const side = target ? sideOf(target.token) : [];
+	// A target that can't be flanked: by its own ability (Uncanny Dodge II, p86) or its side's (Ten Against Ten
+	// Thousand, p84).
+	const unflankable = Boolean(target) && (neverFlanked(target.actor) || sideNeverFlanked(target.token, side, holders));
 	return {
+		unflankable,
 		distance: chase ? chase.feet : distanceBetween(from, target?.token),
 		edge: chase ? null : edgeDistance(from, target?.token),
 		chase,
@@ -255,15 +270,17 @@ export function targetSituation(actor, target, from) {
 		// Hidden from the target, a hidden attacker flanks it (p344).
 		hidden,
 		// A flanked status marks flanking the map can't show, such as on a gridless scene.
-		flankedStatus: Boolean(target && hasCondition(target.actor, "flanked")),
+		flankedStatus: !unflankable && Boolean(target && hasCondition(target.actor, "flanked")),
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: Boolean(target && engagedInMelee(target.token)),
 		outOfMelee: engagedInMelee(from),
 		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
-		coverStep: Math.max(hostage ? 2 : 0, wallCover(from, target?.token) ?? 0),
+		coverStep: Math.max(hostage ? (actor.system.featEffects?.halveShieldCover ? 1 : 2) : 0, wallCover(from, target?.token) ?? 0,
+			// The target's side may give it cover wherever it stands (Horde Basics, Portable Cover, p176, p51).
+			target ? sideCoverOf(target.token, side, holders) : 0),
 		flanksWith: ({ melee, reach }) => {
 			const key = `${melee}:${reach}`;
-			if (!flanks.has(key)) flanks.set(key, Boolean(target) && flanking(from, target.token, { melee, reach, hidden }));
+			if (!flanks.has(key)) flanks.set(key, Boolean(target) && !unflankable && flanking(from, target.token, { melee, reach, hidden, inCqb }));
 			return flanks.get(key);
 		}
 	};
@@ -301,9 +318,32 @@ export function inReach(feet, situation, { reach, melee }) {
 export function weaponSituation(situation, { qualityList, trained, kind }, target) {
 	const reach = SQUARE + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
 	const melee = kind === "melee" || kind === "unarmed";
+	// Neither counts against a target that can't be flanked (situation.unflankable).
 	const flanks = target ? situation.flankedStatus || situation.flanksWith({ melee, reach }) : false;
 	return { reach, melee, flanks };
 }
+
+/**
+ * Roll an attack check's d20: a natural 20 One in a Million makes it (p51), or rolled twice keeping the better
+ * (Million Dollar Skill, p82), whose card names both rolls as a check's does (`rolledTwice`, module/actions/check-feats.js).
+ * @param {{attackNatural20?: boolean, attackTwice?: boolean}} effects The attack's rule effects.
+ * @returns {Promise<{natural: number, roll: Roll, rolledTwice?: {kept: number, other: number}}>}
+ */
+async function rollAttackD20(effects) {
+	if (effects.attackNatural20) return { natural: 20, roll: await new Roll("20").evaluate() };
+	const roll = await new Roll("1d20").evaluate();
+	if (!effects.attackTwice) return { natural: roll.total, roll };
+	const second = await new Roll("1d20").evaluate();
+	const kept = keptNatural(roll.total, second.total);
+	return { natural: kept.natural, roll: kept.keptSecond ? second : roll, rolledTwice: { kept: kept.natural, other: kept.other } };
+}
+
+/**
+ * Whether a character can't be flanked, by their own ability (Uncanny Dodge II, p86).
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const neverFlanked = (actor) => Boolean(actor?.system?.featEffects?.neverFlanked);
 
 /**
  * A range penalty as the attacker's eyes leave it: improved vision takes 2
@@ -325,10 +365,12 @@ export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
  * @param {string|null} attack.band rangeBand().
  * @param {string} attack.action
  * @param {string} attack.trick
+ * @param {Actor} [attack.attacker] Whose conditions the rules may read (Fleeting Shadow, p80).
  * @returns {{modifiers: object[], threat: number}}
  */
-export function defenseRulesFor(target, { weapon, band, action, trick }) {
-	return rollRules(target, "defense", { ...rollerContext(target), weapon, band, action, trick });
+export function defenseRulesFor(target, { weapon, band, action, trick, attacker = null }) {
+	const from = attacker ? { statuses: attacker.system?.conditionEffects?.active ?? [...(attacker.statuses ?? [])] } : undefined;
+	return rollRules(target, "defense", { ...rollerContext(target), weapon, band, action, trick, attacker: from });
 }
 
 /**
@@ -564,7 +606,8 @@ export const combatOf = (actor) => actor?.system.combat ?? combatProfile();
  */
 export function installedModifiers(actor, weapon) {
 	const host = weapon?.system.installedIn ? actor.items.get(weapon.system.installedIn) : null;
-	return host ? hostModifiers(gearEntryOf(host)) : [];
+	// Simulator Jockey ignores a drone's penalty (p195).
+	return host && !actor.system?.featEffects?.droneControl ? hostModifiers(gearEntryOf(host)) : [];
 }
 
 /**
@@ -848,7 +891,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
 		if (action === "strafe") return firearm && modes.includes("F") && squareLimit > 0;
 		if (action === "suppressiveFire" || action === "coverFire") return firearm && loaded >= shotsUsed({ action });
-		if (action === "finalAttack") return firearm && loaded >= 1;
+		// A feat's or ability's final attack may be made with any weapon (Combat Instincts, Mobile Offense, p174, p177);
+		// Cover Fire's and Suppressive Fire's come from a firearm.
+		if (action === "finalAttack") return (firearm || preset?.finalFrom === "feat") && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
 		// Only against a helpless target in reach (p358).
 		if (action === "coupDeGrace") return !target || hasCondition(target.actor, "helpless");
@@ -883,8 +928,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	].map((entry) => [entry.ref, entry]));
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
 	// Tradeoffs the player may take on this attack: a penalty for damage (All-Out Attack, Bullseye).
-	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false)
-		.map((rule, index) => ({ index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.max, rule }));
+	// No Quarter gives up sneak attack dice, as many as the character has (p197).
+	const sneakHeld = (actor.system.sneakAttack ?? 0) + (standardEffects.sneakDice ?? 0);
+	const tradeoffs = dialogRules.filter((rule) => rule.kind === "tradeoff" && matchWhen(rule.when, attackContext) !== false && (rule.trade !== "sneak" || sneakHeld > 0))
+		.map((rule, index) => ({ index, ref: rule.ref, name: rule.name, text: rule.text, max: rule.trade === "sneak" ? Math.min(rule.max, sneakHeld) : rule.max, rule }));
 
 	// Adjusted fire's morale on this target so far (p302).
 	const adjustedMorale = indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0;
@@ -945,6 +992,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		aimed,
 		braced: actor.statuses.has("braced"),
 		flanks,
+		// A target that can't be flanked (p84, p86) leaves the box off, and it can't be ticked.
+		unflankable: situation.unflankable,
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: situation.intoMelee,
 		outOfMelee: situation.outOfMelee,
@@ -1053,7 +1102,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const volleys = action === "autofire" ? Math.max(1, Math.min(volleyLimit, Math.trunc(num(form.volleys)) || 1))
 		: action === "strafe" ? Math.max(lastSquare, Math.min(squareLimit, Math.trunc(num(form.squares)) || 1))
 			: 1;
-	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, form.finalFrom) ? form.finalFrom : null;
+	// A weapon other than a firearm has no choice of where its final attack comes from: a feat's (p174–177).
+	const chosenFinal = form.finalFrom ?? preset?.finalFrom;
+	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, chosenFinal) ? chosenFinal : null;
 	const adjacent = inReach(feet, situation, { reach, melee });
 	// Melee, CQB or beyond (p329); gladiators bring CQB's edge in to 20 ft., gunmen out to 60 ft. (p409).
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
@@ -1083,21 +1134,33 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// The range as the round alone leaves it, for gear that works within so many feet or increments (a laser or red dot
 	// sight, p319–320), and the round's kind (a duckbill's shot, p318).
 	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects });
+	// The flanking box, which a target that can't be flanked never lets count (p84, p86).
+	const flanked = Boolean(form.flanking) && !situation.unflankable;
 	const finalContext = {
 		// The opponent's side of a Disarm is a Standard Attack made to resist it, as sure grip names it (p304).
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
-		target: target ? { ...attackContext.target, flanked: Boolean(form.flanking), adjacent } : undefined
+		target: target ? { ...attackContext.target, flanked, adjacent } : undefined
 	};
 	const rules = actorRules(actor);
 	const attackRules = rollRules(actor, "attack", finalContext, { ticked, scope: "attack", base: profile.effects, rules });
 	const damageRules = rollRules(actor, "damage", finalContext, { ticked, rules });
+	// Sneak attack dice given up for threat range (No Quarter, p197): only those the attack would deal (p341).
+	let sneakGiven = 0;
+	const sneakDealt = action === "standardAttack" && !form.convert && !(ranged && band === "long")
+		? Math.max(0, Math.trunc(num(form.sneak))) + (attackRules.effects.sneakDice ?? 0) : 0;
 	// The tradeoffs taken: the penalty on the attack, the damage for it, and a miss that leaves the attacker flat-footed.
 	for (const tradeoff of tradeoffs) {
 		if (matchWhen(tradeoff.rule.when, finalContext) === false) continue;
 		const amount = Math.max(0, Math.min(tradeoff.max, Math.trunc(num(form[`tradeoff-${tradeoff.index}`]))));
 		if (!amount) continue;
+		if (tradeoff.rule.trade === "sneak") {
+			const given = Math.min(amount, sneakDealt - sneakGiven);
+			sneakGiven += given;
+			attackRules.threat += given;
+			continue;
+		}
 		attackRules.modifiers.push({ label: "feat", name: tradeoff.name, value: -amount, ref: tradeoff.ref });
 		damageRules.modifiers.push({ label: "feat", name: tradeoff.name, value: amount * (tradeoff.rule.damage ?? 1), ref: tradeoff.ref });
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
@@ -1108,8 +1171,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
 	const onHit = rules.filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
-		.map(({ name, text, save, status, rounds, on }) => ({
-			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {})
+		.map(({ name, text, save, status, rounds, on, hurt }) => ({
+			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {}), ...(hurt ? { hurt } : {})
 		}));
 	// A Coup de Grace knocks the target out, or lands a free critical that the target must survive (p358).
 	const coup = action === "coupDeGrace" ? (COUP_DE_GRACE.modes.includes(form.coupMode) ? form.coupMode : "critical") : null;
@@ -1168,7 +1231,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules,
 				choices: {
 					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
-					flanking: Boolean(form.flanking), mode, twoHands, calculated: Boolean(form.calculated)
+					flanking: flanked, mode, twoHands, calculated: Boolean(form.calculated)
 				}
 			}, standing),
 			oneHand: Boolean(form.oneHand) && system?.hands === 2,
@@ -1189,7 +1252,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
 				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
 				+ (weapon?.system.addedError ?? 0),
-			finalPenalty: finalFrom ? FINAL_ATTACK[finalFrom].penalty : 0,
+			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
+			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
 			morale: num(form.morale) + (indirect ? adjustedMorale : 0)
 		}
@@ -1211,7 +1275,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	const damageAt = (distance) => damageFor(actor, {
 		weapon, kind, basics, action, trick, form, twoHands, strength, profile: { ...profile, effects }, qualities: qualityList, feet: distance,
-		increments: incrementsTo(distance).increments, command, thrown, featDamage: damageRules.modifiers
+		increments: incrementsTo(distance).increments, command, thrown, featDamage: damageRules.modifiers, sneakGiven
 	});
 	const damage = damageAt(feet);
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
@@ -1221,7 +1285,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
 	const targetRules = new Map();
 	const defenseRules = (actorTarget) => targetRules.get(actorTarget) ?? targetRules.set(actorTarget,
-		defenseRulesFor(actorTarget, { weapon: { ...weaponContext, ranged }, band, action, trick })).get(actorTarget);
+		defenseRulesFor(actorTarget, { weapon: { ...weaponContext, ranged }, band, action, trick, attacker: actor })).get(actorTarget);
 	/** @param {Actor} actorTarget @returns {number} The target's Defense against this attack. */
 	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, { ignoreDodge, effects, ranged, rules: defenseRules(actorTarget) });
 	/**
@@ -1283,7 +1347,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const cost = (event) => ({ event, value: FLUID_EVENTS[event].value });
 	const fluid = [];
 	if (action === "kick" && !effects.noKickFluid) fluid.push(cost("kick"));
-	if (action === "finalAttack") fluid.push(cost("finalAttack"));
+	if (action === "finalAttack" && !effects.noFinalPenalty) fluid.push(cost("finalAttack"));
 	if (trick === "calledShot") fluid.push(cost("calledShot"));
 	if (twoHands) fluid.push(cost("twoHands"));
 	if (isTactical(category, indirect)) fluid.push(cost("tactical"));
@@ -1299,6 +1363,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// Cover Fire's final attack costs 1 action die (p358).
 	if (finalFrom && FINAL_ATTACK[finalFrom].dice && (await spendRollerDice(actor, FINAL_ATTACK[finalFrom].dice)) === false) return null;
+	// A feat's or ability's own price in action dice (Fatal Attack's 1, p69).
+	if (effects.diceCost > 0 && (await spendRollerDice(actor, effects.diceCost)) === false) return null;
 	// A feat's or ability's use is spent as the card posts, and given back if it's deleted.
 	const ruleUses = await spendRuleUses(actor, [...attackRules.applied, ...damageRules.applied]);
 	// The shots are gone once the attack is made, before its card posts.
@@ -1326,6 +1392,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0)),
 		// A miss leaves the attacker flat-footed (All-Out Attack, Bullseye, a Driving Punch…).
 		...(effects.missFlatFooted ? { missFlatFooted: true } : {}),
+		// A hit's Initiative Count gain (Gunplay, p85; module/rules/check-card.js cardFluid).
+		...(effects.hitInitiative > 0 ? { hitFluid: { value: effects.hitInitiative, label: attackRules.applied.find((rule) => rule.key === "hitInitiative")?.name ?? "" } } : {}),
 		// A standard NPC's threats stay threats unless it's treacherous (p331).
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.treacherous,
 		// Accurate rolls 2 dice a boost (p51, p65); the box stands for any other ability that does.
@@ -1380,6 +1448,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(effects.hitStatus?.length ? { hitStatus: [...effects.hitStatus] } : {}),
 			...(effects.hitTrip ? { hitTrip: true } : {}),
 			...(effects.lethalOnError ? { lethalOnError: effects.lethalOnError } : {}),
+			// A subdual hit that leaves a flat-footed target so (Whack, p198; module/actions/combat-actions.js syncAttack).
+			...(effects.keepFlatFooted && damage.types.includes("subdual") ? { keepFlatFooted: true } : {}),
 			// No damage to roll: a net's or caltrops' hit does what its rules say (p307).
 			...(!damage.formula && (effects.hitStatus?.length || effects.squareOnly) ? { noDamage: true } : {}),
 			// The range increment, for a deviating miss once the weapon may be gone (a thrown grenade, p306).
@@ -1406,9 +1476,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	let message;
 	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
 	else {
-		// One in a Million makes the attack check a natural 20 (p51).
-		const roll = await new Roll(attackRules.effects.attackNatural20 ? "20" : "1d20").evaluate();
-		message = await postCheckCard(actor, { ...card, natural: attackRules.effects.attackNatural20 ? 20 : roll.total }, roll);
+		const { natural, roll, rolledTwice } = await rollAttackD20(attackRules.effects);
+		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
 			await postCheckCard(actor, { ...card, ruleUses: undefined, attack: { ...card.attack, fired: null }, natural: again.total }, again);
@@ -1528,7 +1597,7 @@ async function layDownFire(actor, weapon, action, { target, feet, category, strM
 	});
 	// Suppressive fire goes into a square, which A-A can't aim at; there's no damage roll to wait for either way.
 	animateAttack(actor, weapon, action === "coverFire" ? [target.token] : [], { damage: false, rounds: shots });
-	await recordAttack(actor, ACTIONS[action].time);
+	await recordAttack(actor, ACTIONS[action].time, { action });
 	if (action !== "coverFire") return note;
 	return rollSave(target.actor, "will", {
 		dc: coverFireDc(attackBonus(actor, weapon)),
@@ -1553,7 +1622,7 @@ async function layDownFire(actor, weapon, action, { target, feet, category, strM
  * @returns {object} What the damage card needs; see rollDamage.
  */
 function damageFor(actor, {
-	weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments, command = null, thrown = 0, featDamage = []
+	weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments, command = null, thrown = 0, featDamage = [], sneakGiven = 0
 }) {
 	const system = weapon?.system;
 	const effects = profile.effects;
@@ -1610,7 +1679,11 @@ function damageFor(actor, {
 	// gladiators and gunmen move (p341, p409).
 	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: SQUARE, cqb: cqbRangeOf(actor) }) === "long";
 	// Feats' sneak attack dice (Wolf Pack Mastery's against the flanked, p178) join the player's own.
-	const sneak = action === "standardAttack" && !farShot && !form.convert ? Math.max(0, Math.trunc(num(form.sneak))) + (effects.sneakDice ?? 0) : 0;
+	// No Quarter's dice given up for threat range don't roll (p197).
+	const sneak = action === "standardAttack" && !farShot && !form.convert
+		? Math.max(0, Math.max(0, Math.trunc(num(form.sneak))) + (effects.sneakDice ?? 0) - sneakGiven) : 0;
+	// Whack adds to each die of subdual sneak attack damage (p198).
+	const sneakPerDie = (effects.sneakPerDie ?? 0) + (types.includes("subdual") ? effects.subdualSneakPerDie ?? 0 : 0);
 	const apQuality = qualities.find((quality) => quality.code === "AP");
 	const keen = has("KEN") && basics.trained ? qualityValue(qualities, "KEN") ?? 0 : 0;
 	const strMod = actor.system.attributes.str.mod;
@@ -1624,9 +1697,11 @@ function damageFor(actor, {
 	// Deadly Precision adds to each sneak attack die (p196).
 	// Darts and shuriken deal 1 point a die of it (p306–307).
 	if (text && sneak) {
-		text = effects.sneakFlat ? `${text} + ${sneak * (1 + (effects.sneakPerDie ?? 0))}`
-			: `${text} + ${sneak}d6${effects.sneakPerDie ? ` + ${sneak * effects.sneakPerDie}` : ""}`;
+		text = effects.sneakFlat ? `${text} + ${sneak * (1 + sneakPerDie)}`
+			: `${text} + ${sneak}d6${sneakPerDie ? ` + ${sneak * sneakPerDie}` : ""}`;
 	}
+	// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
+	if (text && multiplier > 0 && multiplier < 1) text = `ceil((${text}) * ${multiplier})`;
 	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
 	if (text && effects.blank) {
 		const fraction = blankFraction(feet > 0 ? feet : null);
@@ -1636,6 +1711,8 @@ function damageFor(actor, {
 	const unnerving = unnervingStress(actor, kind);
 	return {
 		formula: text,
+		// The weapon's own dice at their highest, bonus dice still rolled, for an unactivated threat (Cheap Shot, p68).
+		...(effects.threatMaxDamage && formula && text && !effects.blank ? { maxFormula: text.replace(formula, () => maximizeDice(formula)) } : {}),
 		types,
 		ap: ammoAp(ap, effects),
 		against: drAgainst(kind, types),
@@ -1717,6 +1794,16 @@ function threatened(state) {
 }
 
 /**
+ * Whether an attack card's check scored a threat that wasn't activated as a critical hit (Cheap Shot, p68).
+ * @param {object} state
+ * @returns {boolean}
+ */
+function unactivatedThreat(state) {
+	const outcome = cardOutcome(state);
+	return Boolean(outcome.threat) && !outcome.critical && outcome.success === true;
+}
+
+/**
  * Post a damage card for some rolled hits on one target.
  * @param {object} state        The attack card's state.
  * @param {object} input
@@ -1771,7 +1858,7 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		perDie: doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
 			|| (attack.improvised && doublesDice(attacker?.system.doubledDice, { damage: attack.kind })) ? 2 : 1,
 		// A feat's or trick's saves on a hit (module/actions/feat-rules.js).
-		onHit: (damage.onHit ?? []).filter((rule) => rule.on !== "threat" || threatened(state)),
+		onHit: (damage.onHit ?? []).filter((rule) => (rule.on !== "threat" || threatened(state)) && (rule.on !== "unactivated" || unactivatedThreat(state))),
 		// An unarmed hit touches the target, which passes contagious diseases (p337).
 		touch: attack.kind === "unarmed",
 		source,
@@ -1842,7 +1929,8 @@ async function rollDamage(message, state) {
 	const posted = [];
 	for (const volley of volleys) {
 		const damage = volley.target?.damage ?? attack.damage;
-		const own = damage.formula || formula;
+		// An unactivated threat may deal the weapon's dice at their highest (Cheap Shot, p68).
+		const own = (damage.maxFormula && unactivatedThreat(state) ? damage.maxFormula : null) ?? (damage.formula || formula);
 		const rolls = await roll(own, volley.count);
 		posted.push(await postHits(state, {
 			formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id, cover: coverCard

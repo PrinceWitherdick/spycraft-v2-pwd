@@ -1,10 +1,13 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
+import { calculatedGain } from "../rules/check-feats.js";
+import { teamStartingDice } from "../rules/gear-feats.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { askNumber } from "./check.js";
 import { addStatus } from "./conditions.js";
-import { inCombat } from "./initiative.js";
+import { addFluid, inCombat } from "./initiative.js";
+import { holdersOf } from "./team-rules.js";
 
 /**
  * Spending, refunding and handing out action dice (p63–65, p399–400). An
@@ -86,6 +89,35 @@ export function rollerDice(actor) {
 	if (actor?.type === "agent") return { ...agentDice(actor), gc: false, dramatic: false };
 	const die = actor?.system?.gcDie ?? GC_DICE.standard;
 	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)), explode: "max" };
+}
+
+/**
+ * Roll a roller's own action dice (rollerDice): their size, their action die bonus to each (Daring's insight, p21), how
+ * they explode, and the GC's lowest face too in a dramatic scene (p426).
+ * @param {Actor} actor
+ * @param {number} count
+ * @param {object} [options]
+ * @param {number} [options.bonus=0]  More to add to each die besides the roller's own bonus, such as an Interest's (p55).
+ * @param {number} [options.perDie=1] 2 when an ability doubles the dice (p65).
+ * @returns {Promise<Roll>}
+ */
+export function rollRollerDice(actor, count, { bonus = 0, perDie = 1 } = {}) {
+	const own = rollerDice(actor);
+	return rollActionDice({ count, die: own.die, bonus: own.bonus + bonus, perDie, dramatic: own.dramatic, explode: own.explode });
+}
+
+/**
+ * Roll a roller's own action dice to boost a check or save result or a damage roll (p63), with the lowest die counted
+ * as Calculating's Intelligence modifier when that's more (p80). Calculating names only those three boosts, so other
+ * rolls of the dice (Defense, healing, a Refresh) roll with rollRollerDice.
+ * @param {Actor} actor
+ * @param {number} count
+ * @param {object} [options] As for rollRollerDice.
+ * @returns {Promise<{roll: Roll, total: number}>} The roll, and what it adds.
+ */
+export async function rollBoost(actor, count, options) {
+	const roll = await rollRollerDice(actor, count, options);
+	return { roll, total: roll.total + calculatedGain(roll.dice[0]?.results, actor.system?.featEffects?.lowDieValue) };
 }
 
 /**
@@ -238,9 +270,11 @@ export async function startSession(agents) {
 	if (!game.user.isGM) return;
 	const threatLevel = missionThreatLevel(agents).value;
 	const teamLevels = agents.map((actor) => actor.system.careerLevel);
+	// Each Pointman's Improved Fortune adds to every teammate's dice, 3 at most in all (p43).
+	const fortune = teamStartingDice(holdersOf(agents, "teamStartingDice").map(({ value }) => ({ teamStartingDice: value })));
 	await Actor.implementation.updateDocuments(agents.map((actor) => ({
 		_id: actor.id,
-		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count, threatLevel, teamLevels }),
+		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count + fortune, threatLevel, teamLevels }),
 		"system.actionDice.spent": 0,
 		// Interest bonuses are counted per session (p55).
 		"system.interestUses": 0
@@ -313,8 +347,7 @@ export async function healWithDice(actor, count, track = "vitality") {
 		await postNote(actor, t("spycraft.dice.healedWounds", { name: actor.name, count, total: WOUNDS_PER_DIE * count }), { mode: agent ? undefined : "gm" });
 		return;
 	}
-	const { die, bonus, dramatic, explode } = rollerDice(actor);
-	const roll = await rollActionDice({ count, die, bonus, dramatic, explode });
+	const roll = await rollRollerDice(actor, count);
 	await actor.update({
 		...pay,
 		...(standard
@@ -340,11 +373,14 @@ export async function boostDefenseWithDice(actor) {
 	if (actor.type !== "agent" && !game.user.isGM) return false;
 	const spent = await spendRollerDice(actor, 1);
 	if (spent === false) return false;
-	const { die, bonus, dramatic, explode } = rollerDice(actor);
-	const roll = await rollActionDice({ count: 1, die, bonus, dramatic, explode });
+	const roll = await rollRollerDice(actor, 1);
 	await addStatus(actor, "defenseBoost", { rounds: roll.total });
 	await postNote(actor, t("spycraft.dice.defenseBoostNote", { name: actor.name, bonus: DEFENSE_BOOST, rounds: roll.total }), {
 		rolls: [roll], mode: actor.type === "agent" ? undefined : "gm"
 	});
+	// Watchful adds the die's roll to the Initiative Count (p85).
+	if (actor.system.featEffects?.watchful && (await addFluid(actor, "other", roll.total, t("spycraft.featRules.watchful")))) {
+		await postNote(actor, t("spycraft.featRules.watchfulNote", { name: actor.name, value: roll.total }), { mode: actor.type === "agent" ? undefined : "gm" });
+	}
 	return true;
 }

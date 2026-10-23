@@ -195,7 +195,8 @@ export const GRANT_TYPES = {
 	focus: { keys: "focusSkill", value: true, into: "focuses", anyPool: true },
 	// A forte the origin names, such as Authority's in its Profession focus (p23): it takes none of the
 	// skill's focuses. Its text says which part of the skill it must go in, such as Pilot's air vehicles.
-	forte: { keys: "focusSkill", value: true, into: "fortes", limit: true },
+	// "any" is a pool of fortes in any focus held, as a feat gives them (Depth of Study, p202).
+	forte: { keys: "focusSkill", value: true, into: "fortes", limit: true, anyPool: true },
 	// One skill's maximum rank rises by the value, not with other rises (Contract Professional, p24). A skill
 	// chosen from a later Career Level is its own grant, with a value of 0 and that level as its breakpoint.
 	maxRank: { keys: "skill", value: true, levels: true, into: "maxRank", add: "best" },

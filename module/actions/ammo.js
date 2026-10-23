@@ -173,7 +173,10 @@ export async function reloadWeapon(actor, weapon) {
 	if (result.current) merge(sourceUpdate(actor, weapon, currentId, result.current));
 	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	// A Reload is a half action, or as many as slow loading says (p304, p361).
-	for (let half = 0; half < reloadHalves(weapon.system.qualityList); half++) await takeAction(actor, "half");
+	// The Reload as one action, for the feats that make it cheaper (Quick Draw, p177).
+	const halves = reloadHalves(weapon.system.qualityList);
+	if (halves > 0) await takeAction(actor, halves > 1 ? "full" : "half", { action: "reload" });
+	for (let half = 2; half < halves; half++) await takeAction(actor, "half");
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
 }
 

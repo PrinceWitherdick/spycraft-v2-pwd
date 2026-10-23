@@ -44,11 +44,14 @@ export function grantChoiceOptions(type) {
  */
 export function describeGrant(grant, careerLevel) {
 	const config = GRANT_TYPES[grant.type] ?? {};
+	// A feat a class ability names for one of its options, such as CSI's Advanced Skill Mastery (Examiner) (p72).
+	if (config.text && grant.featOption) return `${grant.text} (${grant.featOption.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())})`;
 	if (config.text) return grant.text || t(`spycraft.grants.types.${grant.type}`);
 
 	const amount = scaledValue({ value: grant.value, levels: grant.levels }, careerLevel);
 	const target = grantTarget(grant);
-	const what = target ? grantKeyLabel(target) : `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
+	const what = grant.eachOption ? t("spycraft.grants.optionPicked")
+		: target ? grantKeyLabel(target) : `${grantKeyLabel(grant.key)} (${t("spycraft.grants.unchosen")})`;
 	const breakpoints = parseLevels(grant.levels);
 	// A class skill gained at a later Career Level comes then, rather than growing (Reliable, p22).
 	const arrives = grantArrives(grant);

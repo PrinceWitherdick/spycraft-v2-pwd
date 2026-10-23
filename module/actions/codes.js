@@ -4,6 +4,7 @@ import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
 import { checkLabel, t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
+import { cipherComputer, codePowerFor } from "../rules/gear-feats.js";
 import { BASE_ERROR } from "../rules/skills.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -35,9 +36,13 @@ const codeState = (message) => flagState(message, FLAG);
  */
 function computerOptions(actor) {
 	const computers = runningComputers(actor).filter((item) => !item.system.powerBroken);
+	// Living Cipher counts the coder as a computer without one, and one used as 1 higher (p211).
+	const effects = actor.system.featEffects ?? {};
+	const bare = cipherComputer(null, effects);
+	const powerOf = (item) => cipherComputer(item.system.powerValue ?? 0, effects);
 	return [
-		{ value: "", label: t("spycraft.code.noComputer"), power: 0 },
-		...computers.map((item) => ({ value: item.id, label: t("spycraft.code.computerOption", { name: item.name, power: item.system.powerValue ?? 0 }), power: item.system.powerValue ?? 0 }))
+		{ value: "", label: bare == null ? t("spycraft.code.noComputer") : t("spycraft.code.noComputerCipher", { power: bare }), power: bare ?? 0, card: bare },
+		...computers.map((item) => ({ value: item.id, label: t("spycraft.code.computerOption", { name: item.name, power: powerOf(item) }), power: powerOf(item), card: powerOf(item) }))
 	];
 }
 
@@ -224,7 +229,7 @@ async function mathematicsSituation(actor, { complexTask, cardExtra }) {
 	});
 	if (!form) return false;
 	const computer = computers.find((option) => option.value === form.computer);
-	await postCodeCard(actor, { name: form.name.trim() || t("spycraft.code.unnamed"), power: computer?.value ? computer.power : null });
+	await postCodeCard(actor, { name: form.name.trim() || t("spycraft.code.unnamed"), power: computer?.card ?? null });
 	return false;
 }
 
@@ -265,11 +270,13 @@ async function decipherSituation(actor, { complexTask }) {
 	const code = worldCodes()[form.code];
 	if (!code) return false;
 	const power = computers.find((option) => option.value === form.computer)?.power ?? 0;
+	// Cryptographer counts the code's Power Rating 2 lower (p210).
+	const codePower = codePowerFor(code.power, actor.system.featEffects ?? {});
 	await postTaskCard({
 		actor: actor.uuid, skill: "analysis", check: "decipher", attribute: "int", dc: code.dc, challenges: code.challenges,
 		name: t("spycraft.code.crackName", { name: code.name }), kind: "decipher",
 		// The code sets the base error range (p113), which the check's own default stands in for until here.
-		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, code.power), maker: code.maker, done: false }
+		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, codePower), maker: code.maker, done: false }
 	});
 	return false;
 }

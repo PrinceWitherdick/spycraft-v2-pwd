@@ -12,12 +12,31 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "For numerical advantage, you and each teammate count as 2 characters (this doesn't stack). Joint Actions you take part in are 10 easier, and you may lead one as a half action."
+				"id": "double",
+				"kind": "effect",
+				"key": "sideCountsDouble",
+				"value": true
+			},
+			{
+				"id": "ease",
+				"kind": "effect",
+				"key": "jointActionEase",
+				"value": 10
+			},
+			{
+				"id": "lead",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"jointAction"
+					],
+					"time": "half"
+				},
+				"text": "Lead a Joint Action as a half action"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -151,35 +151,36 @@
 					{
 						"type": "feat",
 						"text": "Advanced Skill Mastery",
-						"minLevel": 1
+						"minLevel": 1,
+						"featOption": "examiner"
 					},
 					{
 						"type": "feat",
 						"text": "Grand Skill Mastery",
-						"minLevel": 5
+						"minLevel": 5,
+						"featOption": "examiner"
 					},
 					{
 						"type": "feat",
 						"text": "Perfect Skill Mastery",
-						"minLevel": 9
+						"minLevel": 9,
+						"featOption": "examiner"
 					}
 				],
-				"rules": [
-					{
-						"id": "choice",
-						"kind": "note",
-						"text": "Choose Examiner for each of these feats."
-					}
-				]
+				"rules": []
 			},
 			{
 				"name": "Keen",
 				"description": "<p>All of your Notice checks are active checks.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "All your Notice checks are active checks."
+						"id": "active",
+						"kind": "effect",
+						"key": "activeMode",
+						"value": true,
+						"when": {
+							"skill": "notice"
+						}
 					}
 				]
 			},
@@ -188,9 +189,29 @@
 				"description": "<p>At Level 2, when you request items from the Electronic or Resources gear tables, your Request check bonus increases by an extra amount equal to your class level. At Level 7, the same extra bonus applies when you request items from the Tradecraft or Vehicle gear tables.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Request checks for Electronic and Resources gear add your class level again; from Level 7, Tradecraft and Vehicle gear too."
+						"id": "bonus",
+						"kind": "effect",
+						"key": "categoryRequestBonus",
+						"value": "@classLevel",
+						"when": {
+							"gearCategory": [
+								"E",
+								"R"
+							]
+						}
+					},
+					{
+						"id": "bonus7",
+						"kind": "effect",
+						"key": "categoryRequestBonus",
+						"value": "@classLevel",
+						"minLevel": 7,
+						"when": {
+							"gearCategory": [
+								"T",
+								"V"
+							]
+						}
 					}
 				]
 			},
@@ -199,9 +220,77 @@
 				"description": "<p>When making an Analysis, Investigation or Search check, you may accept a larger error range to finish it faster (time rounded down, minimum 1 round). At Level 3, +1 error range cuts the time to 1/2 standard. At Level 7, you may instead take +2 error range to cut it to 1/4 standard.</p>",
 				"rules": [
 					{
+						"id": "halfError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 1,
+						"box": "half",
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "+1 error range for 1/2 the time"
+					},
+					{
+						"id": "halfTime",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"box": "half",
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "+1 error range for 1/2 the time"
+					},
+					{
+						"id": "quarterError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 2,
+						"box": "quarter",
+						"minStage": 2,
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "+2 error range for 1/4 the time"
+					},
+					{
+						"id": "quarterTime",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.25,
+						"box": "quarter",
+						"minStage": 2,
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "+2 error range for 1/4 the time"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Analysis, Investigation and Search checks may take more error range for less time: +1 for 1/2, +2 for 1/4, by stage."
+						"text": "Pick one trade a check. The time cut rounds down, to at least 1 round."
 					}
 				]
 			},
@@ -246,9 +335,17 @@
 				"description": "<p>From Level 6, a Complex Task keyed to Analysis, Investigation or Search starts with fewer Challenges for you: subtract your Wisdom modifier (minimum 1).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Complex Tasks keyed to Analysis, Investigation or Search start with your Wis modifier fewer Challenges (at least 1)."
+						"id": "challenges",
+						"kind": "effect",
+						"key": "taskChallenges",
+						"value": "-max(0, @mod.wis)",
+						"when": {
+							"skill": [
+								"analysis",
+								"investigation",
+								"search"
+							]
+						}
 					}
 				]
 			},
@@ -257,9 +354,13 @@
 				"description": "<p>At Level 8, whenever you make a Search check, you may roll twice and keep the result you prefer.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Roll Search checks twice and keep either."
+						"id": "twice",
+						"kind": "effect",
+						"key": "rollTwice",
+						"value": true,
+						"when": {
+							"skill": "search"
+						}
 					}
 				]
 			},
@@ -282,7 +383,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

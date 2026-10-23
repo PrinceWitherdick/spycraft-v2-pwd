@@ -1,11 +1,12 @@
 import { t, warn } from "../i18n.js";
 import { DISARM_FLIGHT, disarmModifiers, disarmOutcome } from "../rules/disarm.js";
+import { attackKind } from "../rules/combat.js";
 import { addStatusFor } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption } from "./check.js";
 import { drawnWeapons, dropWeapon, fittedWeapon, handsFreeFor } from "./readiness.js";
-import { shownName } from "./scene.js";
+import { actorToken, shownName } from "./scene.js";
 
 /**
  * The Disarm action (module/rules/disarm.js, p358): the acting character and
@@ -84,13 +85,16 @@ async function resolveDisarm(_message, state, summary) {
 	const outcomes = Object.fromEntries(summary.sides.map((side) => [side.key, side.outcome ?? {}]));
 	const winner = outcomes[actorWon ? first.key : second.key];
 	const loser = outcomes[actorWon ? second.key : first.key];
-	const result = disarmOutcome({ actorWon, winner, loser });
+	const result = disarmOutcome({ actorWon, winner, loser, safe: Boolean(actor?.system.featEffects?.safeDisarm) });
 	const names = { actor: first.name, target: second.name, weapon: state.targetWeaponName };
 	const lines = [t("spycraft.contest.won", { name: (actorWon ? first : second).name })];
 	const weapon = target?.items.get(state.targetWeapon);
 	if (result.drop && weapon) {
-		// A weapon the winner takes goes straight into their hands; otherwise it falls.
-		const taking = result.take ? await takeWeapon(actor, weapon, names) : null;
+		// A weapon the winner takes goes straight into their hands; otherwise it falls. Gun-Fu takes an adjacent
+		// opponent's firearm and fires it back as a free final attack (p85).
+		const gunFu = actorWon && !result.take && await gunFuTakes(actor, target, weapon);
+		const taking = result.take || gunFu ? await takeWeapon(actor, weapon, names) : null;
+		if (gunFu && taking?.taken) lines.push(t("spycraft.disarm.gunFu", names));
 		if (!taking?.taken) await dropWeapon(target, weapon, { reason: "disarm" });
 		if (result.landing === "choose") {
 			const flight = await new Roll(DISARM_FLIGHT).evaluate();
@@ -108,6 +112,21 @@ async function resolveDisarm(_message, state, summary) {
 	if (result.counter) lines.push(t("spycraft.disarm.counter", names));
 	if (result.finalAttack) lines.push(t("spycraft.disarm.finalAttack", names));
 	return { over: true, lines };
+}
+
+/**
+ * Whether Gun-Fu lets the winner of a Disarm take the weapon (p85): a firearm, from an opponent next to them, as far
+ * as the map shows.
+ * @param {Actor|null} actor
+ * @param {Actor|null} target
+ * @param {Item} weapon
+ * @returns {Promise<boolean>}
+ */
+async function gunFuTakes(actor, target, weapon) {
+	if (!actor?.system.featEffects?.gunFu || attackKind(weapon.system.category) !== "firearm" || !handsFreeFor(actor, weapon)) return false;
+	const { edgeDistance } = await import("./attack.js");
+	const feet = edgeDistance(actorToken(actor)?.object, actorToken(target)?.object);
+	return feet === null || feet <= 5;
 }
 
 /**

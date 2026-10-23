@@ -12,12 +12,17 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Call your opponent's Strategy before the reveal; if right, their next Maneuver check takes your Chase feats as a penalty."
+				"id": "call",
+				"kind": "action",
+				"key": "drivingInstincts",
+				"text": "Call the opponent's chase Strategy before the reveal",
+				"label": "Call their Strategy",
+				"time": "free",
+				"conflictMove": "call",
+				"value": "@featCount.chase"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

@@ -194,13 +194,42 @@
 				"rules": [
 					{
 						"id": "max",
-						"kind": "note",
-						"text": "An unarmed or melee threat you don't activate deals maximum damage from the weapon's dice."
+						"kind": "effect",
+						"key": "threatMaxDamage",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": [
+									"unarmed",
+									"melee"
+								]
+							}
+						}
 					},
 					{
 						"id": "flatFooted",
-						"kind": "note",
-						"text": "An unarmed or improvised threat you don't activate also leaves the target flat-footed.",
+						"kind": "onHit",
+						"on": "unactivated",
+						"status": "flatFooted",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							}
+						},
+						"text": "A threat you don't activate leaves the target flat-footed",
+						"minStage": 2
+					},
+					{
+						"id": "flatFootedImprovised",
+						"kind": "onHit",
+						"on": "unactivated",
+						"status": "flatFooted",
+						"when": {
+							"weapon": {
+								"improvised": true
+							}
+						},
+						"text": "A threat you don't activate leaves the target flat-footed",
 						"minStage": 2
 					}
 				]
@@ -413,14 +442,15 @@
 				"description": "<p>At Level 10, whenever you take lethal damage, you may turn up to half of the damage that gets past your damage reduction (rounded down) into subdual damage instead.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Up to half the lethal damage past your DR (rounded down) may become subdual instead."
+						"id": "subdual",
+						"kind": "effect",
+						"key": "lethalToSubdual",
+						"value": true
 					}
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

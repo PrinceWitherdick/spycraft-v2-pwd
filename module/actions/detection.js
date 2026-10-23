@@ -14,14 +14,16 @@ import {
 	modeRow,
 	readDetection,
 	sizeHideModifier,
+	stashedSize,
 	stationaryMinutes,
 	successStreak
 } from "../rules/detection.js";
+import { crowdRow } from "../rules/social.js";
 import { registerCheckSituation, rollQuickCheck } from "./check.js";
 import { lingeringBarred } from "./check-tags.js";
 import { sceneTiers } from "./check-fields.js";
 import { actorRef, postResult, registerResult } from "./check-results.js";
-import { hideFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { addStatus, hideFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { actorToken, sceneCharacters } from "./scene.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
@@ -88,7 +90,10 @@ function detectionPickerGroups(key) {
  */
 function detectionSituation(key) {
 	const covert = COVERT_CHECKS[key];
-	return async (actor) => {
+	return async (actor, { ruleEffects = {} } = {}) => {
+		// The covert character's feats: rows they change, a crowd they melt into (Ghost and Mingling feats, p197).
+		const changes = ruleEffects.tableRows ?? [];
+		const crowd = covert.character && Boolean(ruleEffects.crowdSynergy || ruleEffects.crowdInvisible);
 		const result = await pickTableRows({
 			title: t("spycraft.detection.title", { check: checkName(key), table: detectionTable(key).table }),
 			groups: detectionPickerGroups(key),
@@ -97,9 +102,11 @@ function detectionSituation(key) {
 				+ `${covert.item ? `<div class="form-group"><label>${escape(t("spycraft.detection.itemSize"))}</label><div class="form-fields"><select name="itemSize">`
 					+ SIZE_ORDER.map((size) => `<option value="${size}"${size === "S" ? " selected" : ""}>${escape(t(`spycraft.sizes.${size}`))}</option>`).join("")
 					+ "</select></div></div>" : ""}`
+				+ `${crowd ? `<div class="form-group"><label>${escape(t("spycraft.detection.crowdPeople"))}</label><div class="form-fields">`
+					+ "<input type=\"number\" name=\"crowdPeople\" min=\"0\" step=\"1\" value=\"0\"></div></div>" : ""}`
 				+ observersHtml(actor),
 			summary: (picks, root) => {
-				const reading = readDetection(key, picks, { moving: Boolean(root.querySelector("[name=moving]")?.checked) });
+				const reading = readDetection(key, picks, { moving: Boolean(root.querySelector("[name=moving]")?.checked), changes });
 				const auto = detectionAuto(reading);
 				if (auto) return t(`spycraft.detection.auto.${auto}`);
 				return t("spycraft.detection.summary", {
@@ -110,7 +117,7 @@ function detectionSituation(key) {
 			ok: t("spycraft.check.roll")
 		});
 		if (!result) return false;
-		const reading = readDetection(key, result.picks, { moving: Boolean(result.form.moving) });
+		const reading = readDetection(key, result.picks, { moving: Boolean(result.form.moving), changes });
 		const observers = possibleObservers(actor)
 			.filter((token) => result.form[`obs__${token.id}`])
 			.map((token) => {
@@ -124,24 +131,33 @@ function detectionSituation(key) {
 					shift: mode?.covert[0] ?? 0
 				};
 			});
-		// The covert character's own Size, or the stashed item's (Table 5.13).
-		const size = covert.item ? sizeHideModifier(String(result.form.itemSize || "S")) : covert.character ? sizeHideModifier(actor.system.size ?? "M") : 0;
+		// The covert character's own Size, or the stashed item's (Table 5.13), smaller on a character with Concealed Carry (p195).
+		const itemSize = key === "sleightOfHand.stashItemPerson" ? stashedSize(String(result.form.itemSize || "S"), ruleEffects.stashSizeSteps ?? 0) : String(result.form.itemSize || "S");
+		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actor.system.size ?? "M") : 0;
 		const tableModifier = reading.modifier + size;
 		const lines = [t("spycraft.detection.reason", {
 			table: detectionTable(key).table,
 			modifier: signed(tableModifier), error: signed(reading.error),
 			observers: observers.map((observer) => observer.name).join(", ") || t("spycraft.detection.nobody")
 		})];
+		// Stealth in a crowd: synergy from its Size Rating, and invisibility past a size (Mingling feats, p197, p104).
+		const people = crowd ? Math.max(0, Math.trunc(Number(result.form.crowdPeople) || 0)) : 0;
+		const synergy = ruleEffects.crowdSynergy ? crowdRow(people)?.rating ?? 0 : 0;
+		if (synergy) lines.push(t("spycraft.detection.crowdSynergy", { synergy: signed(synergy) }));
+		const invisible = covert.character && Boolean(ruleEffects.hiddenInvisible
+			|| (key === "blend.stealth" && ruleEffects.crowdInvisible && people >= ruleEffects.crowdInvisible));
 		return {
 			// Hide's table modifiers go to its result cap (p163); Stealth's and the rest to the result.
 			modifier: covert.toCap ? 0 : tableModifier,
 			cap: covert.toCap ? tableModifier : 0,
 			error: reading.error,
+			synergy,
 			reason: lines.join(" · "),
 			state: {
 				apply: {
 					kind: "detection", by: "gm", noDc: true, covert: key, auto: detectionAuto(reading), observers,
-					streak: covert.barrable ? successStreak(sceneTiers(actor, BARRABLE_CHECKS)) : 0
+					streak: covert.barrable ? successStreak(sceneTiers(actor, BARRABLE_CHECKS)) : 0,
+					...(invisible ? { invisible: true } : {})
 				}
 			}
 		};
@@ -174,6 +190,8 @@ async function rollObservers(message) {
 			skill, check, attribute: findCheck(skill, check).attributes[0],
 			modifiers: [{ label: "unnamed", value: observer.modifier }],
 			errorIncrease: observer.error,
+			// Aimed at the covert character, whose rules may change it (Face in the Crowd, Traceless, p68, p198).
+			aimedAt: fromUuidSync(state.actor),
 			reason: t("spycraft.detection.observing", { name: fromUuidSync(state.actor)?.name ?? "" }),
 			extra: { detection: { message: message.id } }
 		});
@@ -217,6 +235,10 @@ async function applyDetection(message, state, tier) {
 	const covert = COVERT_CHECKS[apply.covert];
 	const lines = [];
 	if (covert.character) {
+		// Escaping everyone where a feat makes the hidden invisible (Mingling Mastery and Supremacy, Master of Camouflage,
+		// p74, p197). Given before hidden changes, while the token is drawn as it was.
+		const invisible = Boolean(apply.invisible) && escaped.length > 0 && !spotted.length && !exposed;
+		if (invisible) await addStatus(roller, "invisible");
 		const was = roller.statuses?.has("hidden") ? statusFocus(roller, "hidden", "from") : [];
 		// Hidden from everyone before: from each of the others on the scene now, so those who noticed can come off.
 		const before = Array.isArray(was) ? was : possibleObservers(roller).map((token) => token.actor.uuid);
@@ -226,6 +248,7 @@ async function applyDetection(message, state, tier) {
 		else await removeStatuses(roller, ["hidden"]);
 		if (escaped.length) lines.push(t("spycraft.detection.hiddenFrom", { name: roller.name, observers: escaped.map((observer) => observer.name).join(", ") }));
 		if (spotted.length) lines.push(t("spycraft.detection.spottedBy", { name: roller.name, observers: spotted.map((observer) => observer.name).join(", ") }));
+		if (invisible) lines.push(t("spycraft.detection.invisible", { name: roller.name }));
 		// Standing still, each success in a row hides them twice as long as the last (p122, p163).
 		if (escaped.length && !exposed) lines.push(t("spycraft.detection.stationary", { minutes: stationaryMinutes((apply.streak ?? 0) + 1) }));
 	} else {

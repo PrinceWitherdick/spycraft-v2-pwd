@@ -149,9 +149,13 @@
 				"description": "<p>All of your Notice checks are active checks.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "All your Notice checks are active checks."
+						"id": "active",
+						"kind": "effect",
+						"key": "activeMode",
+						"value": true,
+						"when": {
+							"skill": "notice"
+						}
 					}
 				]
 			},
@@ -160,9 +164,76 @@
 				"description": "<p>At Level 1, Canvass Area checks take you 1/2 the standard time and money (rounded down, minimum 10 minutes and $10). In addition, for the rest of a mission after you make a successful Canvass Area check, Black Market checks you make in the same area take 1/2 the standard time (rounded down, minimum 1 hour).</p><p>At Level 5, both reductions become 1/4 standard, and at Level 9 they become 1/10 standard, with the same minimums.</p>",
 				"rules": [
 					{
+						"id": "canvassHalf",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"when": {
+							"check": "investigation.canvassArea"
+						}
+					},
+					{
+						"id": "canvassQuarter",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"minStage": 2,
+						"when": {
+							"check": "investigation.canvassArea"
+						}
+					},
+					{
+						"id": "canvassTenth",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.4,
+						"minStage": 3,
+						"when": {
+							"check": "investigation.canvassArea"
+						}
+					},
+					{
+						"id": "marketHalf",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"box": "market",
+						"when": {
+							"check": "streetwise.blackMarket",
+							"ask": true
+						},
+						"text": "Black Market where you've canvassed this mission: less time"
+					},
+					{
+						"id": "marketQuarter",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"box": "market",
+						"minStage": 2,
+						"when": {
+							"check": "streetwise.blackMarket",
+							"ask": true
+						},
+						"text": "Black Market where you've canvassed this mission: less time"
+					},
+					{
+						"id": "marketTenth",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.4,
+						"box": "market",
+						"minStage": 3,
+						"when": {
+							"check": "streetwise.blackMarket",
+							"ask": true
+						},
+						"text": "Black Market where you've canvassed this mission: less time"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Canvass Area, and Black Market after it in the same area, take 1/2, 1/4 or 1/10 the time and money, by stage."
+						"text": "Canvass Area also costs 1/2, 1/4 or 1/10 the money, by stage (at least 10 minutes and $10); a Black Market check cut this way takes at least 1 hour."
 					}
 				]
 			},
@@ -216,9 +287,14 @@
 				"description": "<p>At Level 4, when you take part in a team Cultures, Streetwise or Survival check, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character on the team has this ability, the one with the highest applicable bonus may use it.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In a team Cultures, Streetwise or Survival check, your own bonus may stand in."
+						"id": "standIn",
+						"kind": "effect",
+						"key": "teamStandIn",
+						"value": [
+							"cultures",
+							"streetwise",
+							"survival"
+						]
 					}
 				]
 			},
@@ -245,9 +321,19 @@
 				"description": "<p>At Level 6, you may always take 10 on Knowledge checks made to navigate or work out where you are. Also, when your team travels overland, it moves as though the terrain were 1 grade less rugged: jungle, swamp or mountain counts as arctic or forest; arctic or forest counts as plains or desert; and plains or desert allows travel at your base rate (see Overland Travel).</p>",
 				"rules": [
 					{
+						"id": "navigate",
+						"kind": "effect",
+						"key": "knowledgeTake10",
+						"value": true,
+						"when": {
+							"ask": true
+						},
+						"text": "Navigating or finding your position: take 10"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Take 10 on navigation Knowledge checks; your team travels as if the terrain were a grade easier."
+						"text": "Your team travels overland as if the terrain were a grade less rugged."
 					}
 				]
 			},
@@ -266,9 +352,13 @@
 				"description": "<p>From Level 8, you roll Cultures checks twice and may keep whichever result you prefer.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Roll Cultures checks twice and keep either."
+						"id": "twice",
+						"kind": "effect",
+						"key": "rollTwice",
+						"value": true,
+						"when": {
+							"skill": "cultures"
+						}
 					}
 				]
 			},
@@ -277,14 +367,28 @@
 				"description": "<p>From Level 10, being hidden makes you invisible instead, provided you are in an area you've designated as your home turf or in non-urban terrain matching a terrain feat you have. Moving at more than 1/2 your standard speed (rounded up), taking any attack action, or drawing attention in some other way (such as shouting or pulling a weapon) switches this benefit off for 1 minute.</p>",
 				"rules": [
 					{
+						"id": "invisible",
+						"kind": "effect",
+						"key": "hiddenInvisible",
+						"value": true,
+						"when": {
+							"check": [
+								"blend.stealth",
+								"sneak.hide"
+							],
+							"ask": true
+						},
+						"text": "On your home turf, or in a terrain of your Terrain feats"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Hidden on your home turf or in your Terrain feats' terrain, you're invisible instead, until you move fast, attack or draw attention."
+						"text": "Moving faster than half your Speed, attacking or drawing attention ends the invisibility for 1 minute."
 					}
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

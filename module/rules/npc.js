@@ -12,7 +12,7 @@ import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers } from "./conditions.js";
+import { conditionModifiers, vulnerableOnlyFlatFooted } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
@@ -404,7 +404,11 @@ export function deriveNpc(input) {
 		bdb: stats.defense,
 		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }
 	});
-	const derivedContext = { armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [] };
+	const derivedContext = {
+		armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [],
+		// What it drives, or null (Death Ride, p194).
+		driving: input.driving ?? null
+	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// What its rules do to it whatever the roll (the "actor" effects, module/rules/feat-rules.js).
 	const featEffects = ruleEffects(rules, "actor", derivedContext).effects;
@@ -507,7 +511,11 @@ export function deriveNpc(input) {
 		stats,
 		attributes,
 		size: effects.size,
-		defense: defenseParts({ classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size }),
+		defense: defenseParts({
+			classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size,
+			// Uncanny Dodge keeps the Dex bonus while only flat-footed (p86).
+			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(statuses)
+		}),
 		attackBonus: { melee: stats.attack + mod("str") + size, ranged: stats.attack + mod("dex") + size },
 		// The damage reduction quality is the NPC's own toughness, not armor (p449); NPCs wear no armor items.
 		combat: combatProfile({

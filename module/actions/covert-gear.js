@@ -1,6 +1,7 @@
 import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
 import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
+import { dossierCut } from "../rules/gear-feats.js";
 import { ALTERNATE_IDENTITY } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -55,7 +56,7 @@ async function setUpDevice(item) {
 	const devices = agentDevices(threatLevel);
 	const key = await chooseOption({
 		title: item.name, label: t("spycraft.covert.device"),
-		hint: t("spycraft.covert.deviceHint", { most: agentDeviceLimit(threatLevel), pr: item.system.powerValue ?? 0 }),
+		hint: t("spycraft.covert.deviceHint", { most: agentDeviceLimit(threatLevel), pr: item.system.owned.device.power }),
 		options: devices.map((device) => ({
 			value: device.key, label: `${t(`spycraft.mission.devices.${device.key}`)} (${t(`spycraft.mission.deviceGroups.${device.group}`)}, ×${device.xp})`
 		}))
@@ -65,7 +66,7 @@ async function setUpDevice(item) {
 	const id = await askOrRun(QUERY, answer, request);
 	if (!id) return null;
 	await item.setFlag(SYSTEM_ID, DEVICE_FLAG, id);
-	return postResult(actor, item.name, [t("spycraft.covert.deviceSet", { name: actor.name, device: t(`spycraft.mission.devices.${key}`), pr: item.system.powerValue ?? 0 })]);
+	return postResult(actor, item.name, [t("spycraft.covert.deviceSet", { name: actor.name, device: t(`spycraft.mission.devices.${key}`), pr: item.system.owned.device.power })]);
 }
 
 /* -------------------------------------------- */
@@ -142,7 +143,9 @@ async function lookInto(item) {
 		]
 	});
 	if (!form) return null;
-	const task = unmaskTask(item.system.powerValue ?? 0, Number(form.dossier) || 0);
+	// The investigator's Permanent Record takes more off with their dossier (p76).
+	const investigator = fromUuidSync(form.investigator);
+	const task = unmaskTask(item.system.powerValue ?? 0, dossierCut(Number(form.dossier) || 0, investigator?.system?.featEffects ?? {}));
 	return postTaskCard({
 		actor: form.investigator, skill: "investigation", check: "research", attribute: "int", dc: task.dc, challenges: task.challenges,
 		name: t("spycraft.covert.unmaskName", { name: owner?.name ?? "—" }), kind: "unmask",
@@ -197,7 +200,9 @@ async function answer(request, { user }) {
 		}
 		case "device": {
 			if (!game.user.isGM) return null;
-			const message = await placeDevice({ key: request.key, pr: item.system.powerValue ?? 0, dice: 1 }, {
+			// Its Power Rating as its owner sets it up, and what a trap of theirs deals more a die: Trap Master's +2 and +1 (p200).
+			const { power, perDie } = item.system.owned.device;
+			const message = await placeDevice({ key: request.key, pr: power, dice: 1, perDie }, {
 				values: { hidden: "", label: "", damage: "", increment: 1, contagion: "", rotation: 0, links: [] },
 				point: request.point, owner: item.parent?.uuid ?? null
 			});
@@ -224,7 +229,7 @@ function covertPlay(item, { editable, button }) {
 	const buttons = [];
 	if (kind === "securityDevice") {
 		const placed = game.messages.get(item.getFlag(SYSTEM_ID, DEVICE_FLAG) ?? "");
-		lines.push(placed ? t("spycraft.covert.devicePlaced") : t("spycraft.covert.deviceLine", { most: agentDeviceLimit(currentThreatLevel()), pr: item.system.powerValue ?? 0 }));
+		lines.push(placed ? t("spycraft.covert.devicePlaced") : t("spycraft.covert.deviceLine", { most: agentDeviceLimit(currentThreatLevel()), pr: item.system.owned.device.power }));
 		if (editable && !placed) buttons.push(button("setUpDevice", "spycraft.covert.setUp", "fa-solid fa-shield-halved"));
 	}
 	if (kind === "drone") {

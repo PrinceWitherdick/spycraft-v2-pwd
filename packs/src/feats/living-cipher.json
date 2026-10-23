@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Coding without a computer counts as one of Power Rating = your Int modifier; with one, its Power Rating is 1 higher (at most 10)."
+				"id": "computer",
+				"kind": "effect",
+				"key": "cipherPower",
+				"value": "max(0, @mod.int)"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

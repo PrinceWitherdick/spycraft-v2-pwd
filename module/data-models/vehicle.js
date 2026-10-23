@@ -6,6 +6,8 @@ import { harmedVehicle } from "../rules/vehicle-damage.js";
 import { musclePower, vtlRatings } from "../rules/vehicle-qualities.js";
 import { boostedVehicle } from "../rules/vehicle-upgrades.js";
 import { currentSpeed } from "../rules/vehicles.js";
+import { SOUPED_FLAG, soupCounts, soupedNumbers } from "../rules/vehicle-feats.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { deriveVehicleStats, vehicleStatFields, vehicleUpgradesIn } from "./gear.js";
 import { countField, htmlField, signedField, textField } from "./fields.js";
 
@@ -117,6 +119,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			if (hasQuality(this.qualityList, "VTL")) Object.assign(this, vtlRatings(this, this.vtlShift));
 			if (this.hasBoost) Object.assign(this, boostedVehicle(this, this.boost));
 		}
+		// A Wheelman's improvements count while they drive it (Soup Her Up, p54; module/actions/vehicle-feats.js).
+		const souped = this.parent?.flags?.[SYSTEM_ID]?.[SOUPED_FLAG];
+		if (souped?.by && souped.by === this.driver && this.vehicleType !== "mount") Object.assign(this, soupedNumbers(this, soupCounts(souped)));
 		// The speed it travels at, which a crash and a spin-out read (p293, p367).
 		this.mph = currentSpeed(this);
 		this.state = itemCondition(this.failedSaves, this.sizeCategory);

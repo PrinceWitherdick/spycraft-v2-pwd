@@ -1,9 +1,11 @@
-import { epochs } from "../actions/feat-rules.js";
+import { epochs, runningCombats } from "../actions/feat-rules.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
+import { lentInForce } from "../rules/lent-feats.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { armedWith } from "../rules/feat-rules.js";
+import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, GEAR_TYPES, ORIGIN_TYPES, SKILLS } from "../config.js";
@@ -16,6 +18,7 @@ import { attributeDamageField, countField, exposureField, featStateFields, featU
 import { membershipField } from "./organization.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
+import { prepareOwnedGear } from "./gear.js";
 
 const fields = foundry.data.fields;
 
@@ -262,6 +265,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		this.equipmentCounts = Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, CALIBER_KEYS.map((key) => this.equipment[kind][key])]));
 		// The periods feats' marks last (module/actions/feat-rules.js).
 		const now = epochs();
+		// A feat lent for a combat counts while that combat runs, viewed or not (p73).
+		const running = runningCombats();
 		const derived = deriveNpc({
 			category: this.category,
 			group: this.group,
@@ -280,7 +285,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Class ability qualities with their written data, once the classes compendium is read (p448).
 			classAbilities: this.qualities.filter((entry) => entry.key === "classAbility" && entry.choice)
 				.map((entry) => ({ choice: entry.choice, definition: classAbilityDefinition(entry.choice) })),
-			featItems: items.filter((item) => item.type === "feat").map((item) => ({
+			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
+			featItems: items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
 				id: item.id, name: item.name, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
 			})),
 			// Gear in use brings its rules, as feats do (module/rules/gear-rules.js).
@@ -296,6 +302,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			marks: marksInForce(this.marks, now),
 			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
 			armed: armedWith(items.filter((item) => item.type === "weapon")),
+			// The vehicle or mount it drives (module/actions/vehicle-feats.js).
+			driving: drivingOf(this.parent),
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
@@ -315,5 +323,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality);
 		Object.assign(this.wounds, wounds);
 		Object.assign(this, rest);
+		// The gear's numbers as the NPC uses it, with its feats' and abilities' effects (p199–200).
+		prepareOwnedGear(items, this.featEffects);
 	}
 }

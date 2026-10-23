@@ -22,15 +22,21 @@
 				"key": "any",
 				"value": 1,
 				"option": "both"
-			}
-		],
-		"rules": [
+			},
 			{
-				"id": "fortes",
-				"kind": "note",
-				"text": "Fortes from this feat are added on the skills panel, in focuses you hold."
+				"type": "forte",
+				"key": "any",
+				"value": 2,
+				"option": "fortes"
+			},
+			{
+				"type": "forte",
+				"key": "any",
+				"value": 1,
+				"option": "both"
 			}
 		],
+		"rules": [],
 		"options": [
 			{
 				"key": "focuses",
@@ -46,7 +52,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

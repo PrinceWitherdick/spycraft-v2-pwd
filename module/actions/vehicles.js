@@ -382,7 +382,10 @@ export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason =
 		occupants: occupants.map((actor) => ({ uuid: actor.uuid, name: actor.name }))
 	};
 	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
-	if (damage > 0) await applyDamage(vehicle, { amounts: [damage], types: ["collision"], ap: hit.ap || null, reason: t("spycraft.crash.title", { name: vehicle.name }) });
+	if (damage > 0) {
+		// Its dice, for collision damage cut a die (Demolition Derby, p194).
+		await applyDamage(vehicle, { amounts: [damage], types: ["collision"], ap: hit.ap || null, dice: state.dice, reason: t("spycraft.crash.title", { name: vehicle.name }) });
+	}
 	// An open vehicle throws its occupants about: more lethal damage by the cover it gives (p296).
 	const cover = openCover(qualities);
 	if (hit && cover) {
@@ -456,7 +459,9 @@ async function resolveCrash(actor, consequence, { lines }) {
 	});
 	lines.push(t("spycraft.crash.hurt", { name: actor.name, amount }));
 	if (amount > 0) {
-		await applyDamage(actor, { amounts: [amount], types: ["collision"], ap: consequence.ap || null, reason: t("spycraft.crash.title", { name: consequence.name }) });
+		await applyDamage(actor, {
+			amounts: [amount], types: ["collision"], ap: consequence.ap || null, dice: consequence.dice ?? 0, reason: t("spycraft.crash.title", { name: consequence.name })
+		});
 	}
 }
 

@@ -12,13 +12,21 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may pursue 1 more Subplot at a time, and must always have at least 1 in play."
+				"id": "subplots",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "subplots",
+				"value": 1
+			},
+			{
+				"id": "required",
+				"kind": "effect",
+				"key": "subplotRequired",
+				"value": true
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

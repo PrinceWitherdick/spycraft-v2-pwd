@@ -455,9 +455,9 @@ describe("deriveLoadout", () => {
 				item({ name: "sight", type: "upgrade", category: "W", cost: 2 })
 			]
 		});
-		expect(loadout.reserve).toEqual({ limit: 2, held: 3 });
+		expect(loadout.reserve).toEqual({ limit: 2, held: 3, extraItems: 0 });
 		expect(loadout.commonItems).toEqual({ allowed: { creation: 14, mission: 5 }, taken: { creation: 15, mission: 6 }, ammunition: 0 });
-		expect(loadout.upgrades.W).toEqual({ allowed: 0, used: 2, traded: 0, over: true });
+		expect(loadout.upgrades.W).toEqual({ allowed: 0, used: 2, traded: 0, bonus: 0, over: true });
 		expect(loadout.warnings.map((warning) => warning.key)).toEqual([
 			"spycraft.warnings.possessionsOver", "spycraft.warnings.commonItemsOver", "spycraft.warnings.missionItemsOver",
 			"spycraft.warnings.reserveOver", "spycraft.warnings.upgradesOver"

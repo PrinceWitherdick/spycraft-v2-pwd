@@ -14,10 +14,22 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "In the Intel Phase, one teammate may raise the mission Caliber by 1, discarding 2 action dice each session of the mission. You may request Caliber V gear."
+				"text": "In the Intel Phase, one teammate may raise the mission Caliber by 1, discarding 2 action dice each session of the mission."
+			},
+			{
+				"id": "caliber",
+				"kind": "effect",
+				"key": "teamCaliberRise",
+				"value": true
+			},
+			{
+				"id": "caliberV",
+				"kind": "effect",
+				"key": "caliberVRequests",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

@@ -6,6 +6,7 @@ import { THREAT_COST } from "../rules/action-dice.js";
 import { checkRanges } from "../rules/checks.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { RESISTANCE_TARGETS } from "../rules/feat-rules.js";
+import { housingMax } from "../rules/gear-feats.js";
 import {
 	ATTACK_TYPES,
 	MASKED_SENSORS,
@@ -92,7 +93,9 @@ export function gadgetOf(item) {
 		id: entry.id, key: kindOf(entry)?.key ?? "", power: entry.system.powerValue, save: entry.system.saveBoost, lost: entry.system.lost
 	}));
 	const readied = mechanisms.some((entry) => MINIATURES.includes(kindOf(entry)?.key) && entry.getFlag(SYSTEM_ID, READIED_FLAG));
-	return { key, housing, name: housing?.name ?? key, mechanisms, ...gadgetNumbers({ size, listedSave, parts, readied }) };
+	const numbers = gadgetNumbers({ size, listedSave, parts, readied });
+	// Micro-Miniaturized fits 1 more Mechanism in each Housing (p199).
+	return { key, housing, name: housing?.name ?? key, mechanisms, ...numbers, max: housingMax(numbers.max, actor.system.featEffects ?? {}) };
 }
 
 /**
@@ -109,9 +112,9 @@ export function saveUnits(actor) {
 		const housing = item.type === "mechanism" ? item.system.housing : "";
 		if (housing && (actor.items.has(housing) || seen.has(housing))) continue;
 		if (housing) seen.add(housing);
-		units.push({
-			item, name: housing ? t("spycraft.gadgets.gadgetIn", { housing }) : item.name, save: gadgetOf(item)?.save ?? (Number(item.system.save) || 0)
-		});
+		// Mother Hen raises a Possession's save (p199).
+		const save = (gadgetOf(item)?.save ?? (Number(item.system.save) || 0)) + item.system.owned.saveBonus;
+		units.push({ item, name: housing ? t("spycraft.gadgets.gadgetIn", { housing }) : item.name, save });
 	}
 	return units;
 }

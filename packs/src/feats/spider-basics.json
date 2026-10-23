@@ -12,12 +12,35 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "kit",
+				"kind": "effect",
+				"key": "dropGear",
+				"value": [
+					"Climbing Kit"
+				],
+				"when": {
+					"check": "athletics.climb"
+				}
+			},
+			{
+				"id": "tags",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"HDO",
+					"VIS"
+				],
+				"when": {
+					"check": "athletics.climb"
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Climbing, opponents get no bonus to attack you, and you ignore the Hands-On and Vision tags and the no-kit penalty. If combat starts while you climb, add your Covert feats to Initiative."
+				"text": "While you climb, opponents gain no bonus to attack you. If combat starts while you climb, add your Covert feats to your Initiative check."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -143,9 +143,21 @@
 				"description": "<p>From Level 1, you may use a half action to take an Autofire or Strafe action, once each round.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a round, Autofire or Strafe costs a half action."
+						"id": "half",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"autofire",
+								"strafe"
+							],
+							"time": "half"
+						},
+						"uses": {
+							"per": "round",
+							"max": 1
+						},
+						"text": "Autofire or Strafe as a half action"
 					}
 				]
 			},
@@ -154,9 +166,24 @@
 				"description": "<p>At the start of each combat, you gain 1 bonus action die in a standard scene or 2 in a dramatic scene. At that moment only, you may pass 1 of these dice to a teammate taking part in the same combat. No character can receive more than 1 die from this ability per combat, however many characters on the team have it. Dice from this ability are lost if they aren't used by the end of the combat.</p>",
 				"rules": [
 					{
+						"id": "dice",
+						"kind": "effect",
+						"key": "combatStartDice",
+						"value": 1
+					},
+					{
+						"id": "dramatic",
+						"kind": "effect",
+						"key": "combatStartDice",
+						"value": 1,
+						"when": {
+							"dramatic": true
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Each combat starts with 1 bonus action die (2 in a dramatic scene); you may pass 1 to a teammate then."
+						"text": "As the fight starts you may pass 1 of these dice to a teammate in it (each takes 1 from a Grunt at most). Those left at the fight's end are lost."
 					}
 				]
 			},
@@ -220,9 +247,21 @@
 				"description": "<p>At Level 4, at the start of each combat, you and each teammate taking part in it gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.bb4023ba496eb40f]{Autofire Basics} feat as a temporary feat until the combat ends. At Level 8, you and those teammates also gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.54f981a736b627cc]{Autofire Mastery} feat the same way.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Each combat, you and every teammate in it hold Autofire Basics (and Autofire Mastery at Level 8) as temporary feats."
+						"id": "basics",
+						"kind": "effect",
+						"key": "combatFeats",
+						"value": [
+							"Autofire Basics"
+						]
+					},
+					{
+						"id": "mastery",
+						"kind": "effect",
+						"key": "combatFeats",
+						"value": [
+							"Autofire Mastery"
+						],
+						"minLevel": 8
 					}
 				]
 			},
@@ -231,9 +270,27 @@
 				"description": "<p>From Level 5, 1 of your Weapon gear picks may be chosen as though the mission were 1 Caliber higher. If the mission is already Caliber V, you instead get a number of extra upgrades equal to your starting action dice, to spread across any of your Weapon mission gear picks. From Level 9, 1 more Weapon gear pick benefits.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Weapon picks as if the Caliber were 1 higher (1 pick, 2 at Level 9); at Caliber V, extra upgrades."
+						"id": "picks",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "W",
+								"picks": 1
+							}
+						]
+					},
+					{
+						"id": "picks9",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"minLevel": 9,
+						"value": [
+							{
+								"category": "W",
+								"picks": 1
+							}
+						]
 					}
 				]
 			},
@@ -298,7 +355,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

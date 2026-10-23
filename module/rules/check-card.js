@@ -213,6 +213,8 @@ export function cardFluid(state) {
 	}
 	const entries = [...(state.attack?.fluid ?? [])];
 	if (state.attack && outcome.triumph) entries.push({ event: "triumph", value: FLUID_EVENTS.triumph.value });
+	// A hit that raises the attacker's count (Gunplay, p85).
+	if (state.hitFluid?.value && outcome.success === true) entries.push({ event: "other", value: state.hitFluid.value, label: state.hitFluid.label ?? "" });
 	if (state.errorDice > 0) entries.push({ event: "criticalMiss", value: FLUID_EVENTS.criticalMiss.value * state.errorDice });
 	return entries;
 }
@@ -382,7 +384,9 @@ export function changeCard(state, change) {
 	switch (change.type) {
 		case "boost":
 			if (!outcome.canBoost || !Number.isFinite(change.total)) return null;
-			return { ...state, boosts: [...state.boosts, change.total] };
+			// A teammate's own die boosts a roll once from each of them (Generous, p41).
+			if (change.helper && (state.helpers ?? []).includes(change.helper)) return null;
+			return { ...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}) };
 		case "threat": {
 			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;
 			// The first activation costs the full price, which may be nothing; more dice can follow for a bigger effect.
