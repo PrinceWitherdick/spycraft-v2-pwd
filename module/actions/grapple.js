@@ -40,7 +40,7 @@ import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
 import { readsMap } from "./map-reading.js";
-import { actorToken } from "./scene.js";
+import { actorToken, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { spreadByTouch } from "./hazards.js";
 import { pickSquare } from "./suppression.js";
@@ -108,7 +108,6 @@ export const actorSize = (actor) => actor.system.sizeCategory || actor.system.si
  * @param {Actor} actor
  * @returns {string}
  */
-const nameOf = (actor) => actorToken(actor)?.name ?? actor.name;
 
 /**
  * Whether a character's check against an opponent is for a second one, or
@@ -129,7 +128,7 @@ const secondOpponent = (record, opponent) => (record.holding.includes(opponent) 
  * @param {boolean} [options.convert=false]
  * @returns {{uuid: string, name: string, modifiers: {label: string, value: number}[]}}
  */
-function memberOf(actor, opponent, { name = nameOf(actor), convert = false } = {}) {
+function memberOf(actor, opponent, { name = shownName(actor), convert = false } = {}) {
 	const record = grappleOf(actor);
 	return {
 		uuid: actor.uuid,
@@ -195,7 +194,7 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
  * @param {boolean} [options.convert=false]
  * @returns {Promise<ChatMessage>}
  */
-function postGrapple(actor, target, { name = nameOf(target), weapon = null, convert = false } = {}) {
+function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false } = {}) {
 	const record = grappleOf(actor);
 	const ongoing = grapplingWith(record, target.uuid);
 	const self = memberOf(actor, target, { convert });
@@ -273,7 +272,7 @@ async function joinHold(actor, target, name) {
 	const data = { joiner: actor.uuid, target: target.uuid };
 	const answer = game.user.isGM ? await onJoinQuery(data, { user: game.user }) : await askActiveGm(JOIN_QUERY, data);
 	if (answer === true) return true;
-	if (answer) warn(`spycraft.grapple.joinRefused.${answer}`, { name: nameOf(actor), target: name });
+	if (answer) warn(`spycraft.grapple.joinRefused.${answer}`, { name: shownName(actor), target: name });
 	return null;
 }
 
@@ -292,7 +291,7 @@ async function onJoinQuery({ joiner: joinerId, target: targetId }, { user }) {
 	const problem = joinProblem(joiner, target, { grapplers: holders });
 	if (problem) return problem;
 	const lines = await holdTogether([joiner], target);
-	await postNote(joiner, [t("spycraft.grapple.joinedHold", { name: nameOf(joiner), target: nameOf(target) }), ...lines].join(" "));
+	await postNote(joiner, [t("spycraft.grapple.joinedHold", { name: shownName(joiner), target: shownName(target) }), ...lines].join(" "));
 	return true;
 }
 
@@ -865,7 +864,7 @@ const ACTIONS = {
 		const target = fromUuidSync(theirs.members[0]?.uuid);
 		if (!joiner || !target || state.phase !== "start" || !(user.isGM || joiner.testUserPermission(user, "OWNER"))) return null;
 		if (state.sides.some((side) => side.members.some((member) => member.uuid === uuid))) return null;
-		const label = name || nameOf(joiner);
+		const label = name || shownName(joiner);
 		const grapplers = [...sideActors(ours), ...grappleOf(target).heldBy.map((id) => fromUuidSync(id)).filter(Boolean)];
 		const problem = joinProblem(joiner, target, { grapplers, leader: user.isGM ? null : fromUuidSync(ours.members[0].uuid) });
 		if (problem) return { lines: [...(state.lines ?? []), t(`spycraft.grapple.joinRefused.${problem}`, { name: label, target: theirs.name })] };

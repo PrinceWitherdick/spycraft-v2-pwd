@@ -11,6 +11,7 @@ import { subplotProgress } from "../rules/subplots.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, toneLine } from "./cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
+import { actingActor } from "../actions/scene.js";
 
 /**
  * Complex Tasks (p101–102) as a chat card: the GC posts one for a character,
@@ -365,9 +366,8 @@ async function rollNext(message) {
  */
 function teamRoller() {
 	const agents = new Set(playerAgents());
-	const selected = canvas.tokens?.controlled.map((token) => token.actor).find((actor) => agents.has(actor) && actor.isOwner);
-	if (selected) return selected;
-	if (game.user.character && agents.has(game.user.character)) return game.user.character;
+	const own = actingActor((actor) => agents.has(actor));
+	if (own) return own;
 	return game.user.isGM ? null : [...agents].find((actor) => actor.isOwner) ?? null;
 }
 

@@ -13,7 +13,7 @@ import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { characterMoved } from "./exertion.js";
 import { sceneEpoch } from "./check-results.js";
 import { actorSize } from "./grapple.js";
-import { actorsInPlay, actorToken, rederiveActors, regionHolds } from "./scene.js";
+import { actorsInPlay, rederiveActors, regionHolds, shownName } from "./scene.js";
 
 /**
  * Weapons handled beyond their columns, in play (module/rules/weapon-handling.js):
@@ -64,7 +64,7 @@ async function bolaTrip(message, actor, target) {
 	const state = cardState(message);
 	const outcome = cardOutcome(state);
 	const sizes = sizeModifiers(actorSize(actor), actorSize(target));
-	const self = { uuid: actor.uuid, name: actorToken(actor)?.name ?? actor.name };
+	const self = { uuid: actor.uuid, name: shownName(actor) };
 	const targetName = state.attack.target?.name ?? target.name;
 	const contest = await postContest({
 		kind: "maneuver",

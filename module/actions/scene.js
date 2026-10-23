@@ -85,6 +85,25 @@ export function actorsInPlay({ allScenes = false, type = null } = {}) {
 export const actorToken = (actor) => actor?.token ?? actor?.getActiveTokens?.(false, true)[0] ?? null;
 
 /**
+ * A character's name as shown on the map: their token's, else the actor's.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+export const shownName = (actor) => actorToken(actor)?.name ?? actor.name;
+
+/**
+ * The character this user acts with: the first token they control whose actor they own and that `accept` allows, else
+ * their own character if it qualifies.
+ * @param {(actor: Actor) => boolean} [accept]
+ * @returns {Actor|null}
+ */
+export function actingActor(accept = () => true) {
+	const ok = (actor) => Boolean(actor?.isOwner) && accept(actor);
+	const controlled = canvas.ready ? canvas.tokens.controlled.map((token) => token.actor).find(ok) : undefined;
+	return controlled ?? (ok(game.user.character) ? game.user.character : null);
+}
+
+/**
  * The characters' tokens on the scene being viewed: agents' and NPCs', but for the GM those hidden.
  * @param {(token: TokenDocument) => boolean} [keep] Which of them to list.
  * @returns {TokenDocument[]}

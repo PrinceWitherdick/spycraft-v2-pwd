@@ -15,7 +15,7 @@ import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseMany, rollSkillCheck } from "./check.js";
 import { rollAmount } from "./check-results.js";
 import { onHitLanded } from "./damage.js";
-import { actorToken, panToPoint, regionHolds } from "./scene.js";
+import { actingActor, actorToken, panToPoint, regionHolds } from "./scene.js";
 
 /**
  * Explosives in play (module/rules/explosives.js, p314–315): setting a charge,
@@ -338,10 +338,7 @@ export async function disarmCharge(message, actor) {
  * The character a user disarms with: their selected token's actor, or their own character.
  * @returns {Actor|null}
  */
-function disarmer() {
-	const controlled = canvas.tokens?.controlled.map((token) => token.actor).find((actor) => actor?.isOwner);
-	return controlled ?? (game.user.character?.isOwner ? game.user.character : null);
-}
+const disarmer = () => actingActor();
 
 /**
  * Add the charge card's buttons: Detonate, Disarm, Show on the map, and for the GC, show the card to everyone.

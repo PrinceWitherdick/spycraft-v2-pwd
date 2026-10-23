@@ -22,7 +22,7 @@ import { applyDamage, targetKind } from "./damage.js";
 import { dropVulnerable } from "./grapple.js";
 import { addFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
-import { actorToken } from "./scene.js";
+import { shownName } from "./scene.js";
 
 /**
  * Stand offs (p361–362). When an attack targets a special character from
@@ -142,7 +142,7 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 		return false;
 	}
 	if (!answer?.success) return false;
-	const attackerName = actorToken(attacker)?.name ?? attacker.name;
+	const attackerName = shownName(attacker);
 	await postContest({
 		kind: "standOff",
 		waiting: true,

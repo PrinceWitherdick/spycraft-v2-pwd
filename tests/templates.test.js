@@ -464,6 +464,24 @@ describe("localization", () => {
 		expect(typeof lookup(key)).toBe("object");
 	});
 
+	it("names each key once in its object, since a later copy silently replaces an earlier one", () => {
+		const stack = [];
+		const twice = [];
+		readFileSync(join(root, "languages/en.json"), "utf8").split("\n").forEach((line, index) => {
+			const key = /^\s*"((?:[^"\\]|\\.)*)"\s*:/.exec(line);
+			const seen = stack.at(-1);
+			if (key && seen) {
+				if (seen.has(key[1])) twice.push(`${key[1]} (lines ${seen.get(key[1])} and ${index + 1})`);
+				else seen.set(key[1], index + 1);
+			}
+			for (const char of line.replace(/"(?:[^"\\]|\\.)*"/g, "")) {
+				if (char === "{") stack.push(new Map());
+				if (char === "}") stack.pop();
+			}
+		});
+		expect(twice).toEqual([]);
+	});
+
 	it("passes a value for every placeholder a template's string has", () => {
 		for (const file of templates) {
 			for (const [, key] of readFileSync(file, "utf8").matchAll(/\{\{localize ["'](spycraft\.[\w.]+)["']\s*\}\}/g)) {

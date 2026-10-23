@@ -117,8 +117,9 @@ describe("classic-sheet", () => {
 	it("draws the vehicles on the Back, not the Front", async () => {
 		const agent = await makeActor("agent", { flags: { core: { sheetClass: `${SYSTEM_ID}.ClassicAgentSheet` } } });
 		const [car] = await giveItems(agent, "vehicles", "Car, compact");
-		const [pistol] = await giveItems(agent, "weapons", "Beretta 92, 9mm P");
-		await pistol.update({ "system.installedIn": car.id });
+		// A vehicle weapon on one of the car's spots: a pistol has no firmpoint to go on (p295–296).
+		const [gun] = await giveItems(agent, "upgrades", "Machine gun, general purpose");
+		await gun.update({ "system.installedIn": car.id });
 		const [mount] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke mount", type: "weapon", system: { category: "vehicle" } }]);
 		const sheet = await renderSheet(agent);
 		expect(sheet.element.querySelector(".tab[data-tab=front] .spycraft-vehicle-slot"), "no Vehicle box on the Front").toBe(null);
@@ -127,14 +128,14 @@ describe("classic-sheet", () => {
 		const [, right] = back.querySelectorAll(".spycraft-classic-column");
 		expect(shown(find(right, `.spycraft-vehicle-slot tbody[data-item-id="${car.id}"]`)), "the car in the Vehicle box").toBe(true);
 		const weapons = find(right, ".spycraft-weapons--vehicle");
-		expect(shown(find(weapons, `tbody[data-item-id="${pistol.id}"]`)), "the installed weapon").toBe(true);
+		expect(shown(find(weapons, `tbody[data-item-id="${gun.id}"]`)), "the installed weapon").toBe(true);
 		// Laid out like the weapon boxes (p502): the vehicle's row runs to MPH, with Def/Save, Cargo, Rng/Fuel and
 		// Qualities in the band under it, and each weapon's runs to Blast, with its two ammo slots under it.
 		const vehicle = find(right, `.spycraft-vehicle-slot tbody[data-item-id="${car.id}"]`);
 		expect(vehicle.querySelectorAll("tr:first-child > td")).toHaveLength(4);
 		expect(vehicle.querySelectorAll(".spycraft-ammo-band__head")).toHaveLength(4);
 		expect(vehicle.closest(".spycraft-record__box").querySelector("th.spycraft-grid-table__title")).toBeTruthy();
-		const installed = find(weapons, `tbody[data-item-id="${pistol.id}"]`);
+		const installed = find(weapons, `tbody[data-item-id="${gun.id}"]`);
 		expect(installed.querySelectorAll("tr:first-child > td")).toHaveLength(6);
 		expect(installed.querySelectorAll(".spycraft-ammo-band__head")).toHaveLength(6);
 		expect(installed.querySelector(".spycraft-ammo__shots input[data-item-field='system.shots']")).toBeTruthy();

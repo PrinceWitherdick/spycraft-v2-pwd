@@ -100,7 +100,7 @@ describe("building", () => {
 		// As the task card rolls its next Challenge (module/chat/task-card.js).
 		fillNext({ hailMaryNoCap: true });
 		const complexTask = { message: task.id, kind: "challenge", error: 0 };
-		expect(await rollSkillCheck(agent, "electronics", { check: "build", attribute: "int", dc: 1, complexTask })).toBeNull();
+		expect(await rollSkillCheck(agent, "electronics", { check: "build", attribute: "int", dc: 1, complexTask })).toBe(null);
 		expect(cashOf(agent).onHand).toBe(start);
 	});
 

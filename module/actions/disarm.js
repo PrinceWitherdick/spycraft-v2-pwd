@@ -5,7 +5,7 @@ import { postContest, registerContestKind } from "./contest.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption } from "./check.js";
 import { drawnWeapons, dropWeapon, fittedWeapon, handsFreeFor } from "./readiness.js";
-import { actorToken } from "./scene.js";
+import { shownName } from "./scene.js";
 
 /**
  * The Disarm action (module/rules/disarm.js, p358): the acting character and
@@ -53,7 +53,7 @@ export async function startDisarm(actor, { weapon, target, targetName, twoHands,
 		// A 2-handed weapon held alone is held in both hands (p349).
 		opponent: { weapon: targetWeapon.system, size: actorSize(target), twoHands: (targetWeapon.system.hands ?? 1) >= 2 && held.length === 1 }
 	});
-	const self = { uuid: actor.uuid, name: actorToken(actor)?.name ?? actor.name };
+	const self = { uuid: actor.uuid, name: shownName(actor) };
 	const message = await postContest({
 		kind: "disarm",
 		round: 1,
