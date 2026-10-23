@@ -30,6 +30,7 @@ const PARTIALS = Object.freeze({
 	"spycraft-subplot-tags": "actor/agent/parts/subplot-tags.hbs",
 	"spycraft-contact-actions": "actor/agent/parts/contact-actions.hbs",
 	"spycraft-wealth-summary": "actor/agent/parts/wealth-summary.hbs",
+	"spycraft-wealth-actions": "actor/agent/parts/wealth-actions.hbs",
 	"spycraft-lifestyle-facts": "actor/agent/parts/lifestyle-facts.hbs",
 	"spycraft-possession-items": "actor/agent/parts/possession-items.hbs",
 	// The Modern sheet's skills, focuses and fortes, on its Agent tab.
@@ -67,6 +68,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-request-note": "dialogs/request-note.hbs",
 	// Feats' and class abilities' rules a roll dialog asks about (module/actions/feat-rules.js).
 	"spycraft-feat-toggles": "dialogs/feat-toggles.hbs",
+	// Where a pick is delivered, on the Request and field pick dialogs.
+	"spycraft-delivery-location": "dialogs/delivery-location.hbs",
 	// Their stance and action buttons, on a feat's or class ability's row.
 	"spycraft-rule-buttons": "actor/rule-buttons.hbs",
 	// A Strategy card and its back, in the Dramatic Conflicts window and on the Strategy item's sheet.

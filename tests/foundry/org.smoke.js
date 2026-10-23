@@ -196,7 +196,9 @@ describe("org", () => {
 		const organization = await importFromPack("organizations", "Isolated Cell");
 		await setSetting("missionCaliber", 5);
 		const agent = await makeActor("agent", {
-			system: { allegiance: "faction", organization: { id: organization.id, leader: false }, gear: { reserve: { bonusPicks: 2 } } }
+			system: {
+				allegiance: "faction", organization: { id: organization.id, leader: false }, gear: { reserve: { bonusPicks: 2 } }, actionDice: { value: 3 }
+			}
 		});
 		expect(agent.system.toolLimits?.E).toBe(3);
 		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke scanner", type: "gear", system: { category: "E", caliber: 4, pick: { source: "mission" } } }]);
@@ -217,7 +219,8 @@ describe("org", () => {
 		expect(messagesSince(before)).toHaveLength(0);
 		expect(agent.system.gear.reserve.bonusPicks).toBe(2);
 		// Within the Tools it goes ahead.
-		fillNext({ category: "E", caliber: 3, diceSpent: 0 });
+		// The dice paid come to the Caliber (p221).
+		fillNext({ category: "E", caliber: 3, diceSpent: 3 });
 		await click(sheet, "[data-action=requestCheck]");
 		await waitFor(() => messagesSince(before).length === 1, { message: "the Request card" });
 		expect(agent.system.gear.reserve.bonusPicks).toBe(1);

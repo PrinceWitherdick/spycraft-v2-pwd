@@ -1,0 +1,31 @@
+{{!-- Selling the home, the personal vehicle, Possessions, Common Items or mission gear with a Haggle check (p222–224). --}}
+<div class="spycraft-sell-dialog">
+	<p class="hint">{{localize "spycraft.sell.intro"}}</p>
+	<div class="form-group">
+		<label for="spycraft-sell-what">{{localize "spycraft.sell.what"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-sell-what" name="what">
+				{{selectOptions whatOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-sell-value">{{localize "spycraft.sell.value"}}</label>
+		<div class="form-fields">
+			<input id="spycraft-sell-value" type="number" name="value" value="0" min="0" step="1">
+		</div>
+		<p class="hint">{{localize "spycraft.sell.valueHint"}}</p>
+	</div>
+	<div class="form-group">
+		<label for="spycraft-sell-haste">{{localize "spycraft.sell.hasteLabel"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-sell-haste" name="haste">
+				{{selectOptions hasteOptions valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<ul class="hint spycraft-sell-dialog__times">
+			{{#each times}}<li>{{this}}</li>{{/each}}
+		</ul>
+	</div>
+	<p class="hint">{{localize "spycraft.sell.costs"}}</p>
+</div>

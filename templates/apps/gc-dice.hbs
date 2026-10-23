@@ -13,6 +13,9 @@
 		<button type="button" data-action="raiseCaliber" {{#unless canRaise}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.raiseCaliberHint'}}">
 			<i class="fa-solid fa-arrow-up" inert></i> {{localize "spycraft.dice.raiseCaliber"}}
 		</button>
+		<button type="button" data-action="lowerCaliber" {{#unless canLower}}disabled{{/unless}} data-tooltip="{{localize 'spycraft.dice.lowerCaliberHint'}}">
+			<i class="fa-solid fa-arrow-down" inert></i> {{localize "spycraft.dice.lowerCaliber"}}
+		</button>
 		<button type="button" data-action="hint" data-tooltip="{{localize 'spycraft.dice.hintHint'}}">
 			<i class="fa-solid fa-lightbulb" inert></i> {{localize "spycraft.dice.hint"}}
 		</button>

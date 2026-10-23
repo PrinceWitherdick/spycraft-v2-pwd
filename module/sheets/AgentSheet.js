@@ -6,7 +6,8 @@ import { isPending } from "../actions/build-review.js";
 import { askText } from "../actions/check.js";
 import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
 import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js";
-import { liquidateAgentWealth } from "../actions/wealth.js";
+import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
+import { buyPickWithStanding } from "../actions/field-picks.js";
 import { openLedger } from "../actions/cash.js";
 import { AgentBuilder } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
@@ -26,6 +27,7 @@ import { pointBuyCost } from "../rules/core-tables.js";
 import { distributeRanks } from "../rules/skills.js";
 import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
 import { MAX_RAISE } from "../rules/subplots.js";
+import { standingKey } from "../rules/mission.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -37,6 +39,13 @@ import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
 import { membershipContext } from "./membership-context.js";
 import { qualityTags } from "./quality-tags.js";
+
+/**
+ * The button that buys a pick with Reputation or Net Worth (p223), whichever the agent has.
+ * @param {object} system
+ * @returns {string}
+ */
+const standingPickLabel = (system) => t(`spycraft.standingPick.button.${standingKey(system.allegiance)}`);
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -151,6 +160,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			openBuilder: AgentSheet.#onOpenBuilder,
 			levelUp: AgentSheet.#onLevelUp,
 			liquidateWealth: AgentSheet.#onLiquidateWealth,
+			moveWealth: AgentSheet.#onMoveWealth,
+			sellAsset: AgentSheet.#onSellAsset,
+			standingPick: AgentSheet.#onStandingPick,
 			openCashLedger: AgentSheet.#onOpenCashLedger,
 			respecRanks: AgentSheet.#onRespecRanks,
 			openGearPicks: AgentSheet.#onOpenGearPicks,
@@ -236,6 +248,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			appearanceLabel: signed(system.wealth.appearance),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
+			// A pick bought with Reputation or Net Worth (p223), whichever the agent has.
+			standingPickLabel: standingPickLabel(system),
 			// Cash on hand this mission, after the ledger's entries (p219–222), as the agent worked it out.
 			onHandLabel: money(system.cashOnHand ?? 0),
 			possessionItems: actor.items.filter((item) => WEALTH_SOURCES.includes(item.system.pick?.source))
@@ -681,6 +695,8 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			reservePicks: Object.values(system.gear.reserve.picks).reduce((sum, count) => sum + count, 0),
 			requestBonus: signed(system.request),
 			gearCheckBonus: signed(system.gearCheck),
+			// A pick bought with Reputation or Net Worth (p223), whichever the agent has.
+			standingPickLabel: standingPickLabel(system),
 			personalItems: [...system.gear.commonItems].join(","),
 			missionItems: [...system.gear.missionItems].join(","),
 			personalLabel: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
@@ -1304,9 +1320,24 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await openLedger(this.actor);
 	}
 
-	/** Liquidate Wealth points in the field for money (p222). */
+	/** Cash in Wealth points, Reputation, Net Worth or Reserve Common Items in the field (p222). */
 	static async #onLiquidateWealth() {
 		await liquidateAgentWealth(this.actor);
+	}
+
+	/** Move Wealth between statistics between missions, 2 points for 1 (p217). */
+	static async #onMoveWealth() {
+		await moveWealth(this.actor);
+	}
+
+	/** Sell the home, the vehicle, Possessions, Common Items or mission gear with a Haggle check (p222–224). */
+	static async #onSellAsset() {
+		await sellAsset(this.actor);
+	}
+
+	/** Buy a gear pick with Reputation or Net Worth (Table 4.6, p223). */
+	static async #onStandingPick() {
+		await buyPickWithStanding(this.actor);
 	}
 
 	static async #onRequestCheck() {

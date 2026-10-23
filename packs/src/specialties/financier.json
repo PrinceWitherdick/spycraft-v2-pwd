@@ -25,14 +25,6 @@
 				"text": ""
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "+20% Spending Cash (rounded up) when sacrificing Reputation, Net Worth, Reserve picks or Reserve Common Items"
-			},
-			{
 				"type": "spendingCash",
 				"key": "",
 				"choice": "",
@@ -40,7 +32,17 @@
 				"levels": "4/8/12/16/20",
 				"text": ""
 			}
-		]
+		],
+		"rules": [
+			{
+				"id": "cashIn",
+				"kind": "effect",
+				"key": "cashInBonus",
+				"value": 20,
+				"text": "20% more money (rounded up) cashing in Reputation, Net Worth, a Reserve gear pick or a Reserve Common Item"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

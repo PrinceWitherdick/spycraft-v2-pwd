@@ -103,11 +103,19 @@ export async function openLedger(actor) {
 
 /**
  * A Haggle check's situation: buying or selling, the street value and how many items, and who's on the other side.
+ * An agent selling their own things or mission gear (module/actions/wealth.js) sells one, from its starting price.
  * @param {Actor} actor
- * @param {{aimedAt: Actor|null}} context
+ * @param {{aimedAt: Actor|null, cardExtra: object|null}} context
  */
-async function haggleSituation(actor, { aimedAt }) {
+async function haggleSituation(actor, { aimedAt, cardExtra }) {
 	const other = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
+	const sale = cardExtra?.sale ?? null;
+	if (sale) {
+		return {
+			reason: t("spycraft.sell.reason", { name: sale.name, price: money(sale.price), value: money(sale.value) }),
+			state: { apply: { kind: "haggle", by: "owner", side: "seller", value: sale.price, items: 1, sale, ...(other ? { patient: actorRef(other) } : {}) } }
+		};
+	}
 	const form = await askFields({
 		title: t("spycraft.haggle.title"),
 		icon: "fa-solid fa-handshake",
@@ -164,8 +172,13 @@ async function applyHaggle(message, state, tier) {
 	const lines = [t(`spycraft.haggle.price.${apply.side}`, { price: money(price), percent, value: money(apply.value) })];
 	if (await confirm(t("spycraft.haggle.dealTitle"), t(`spycraft.haggle.deal.${apply.side}`, { name: roller.name, price: money(price) }))) {
 		const reason = t(`spycraft.haggle.ledger.${apply.side}`, { items: apply.items });
-		const done = await recordCash(roller, apply.side === "buyer" ? -price : price, reason);
+		const done = await recordCash(roller, apply.side === "buyer" ? -price : price, apply.sale ? t("spycraft.sell.ledger", { name: apply.sale.name }) : reason);
 		lines.push(done ? t(`spycraft.haggle.done.${apply.side}`, { name: roller.name, price: money(price) }) : t("spycraft.haggle.notPaid"));
+		// A sale of the agent's own things or mission gear closes now, with what it costs (p222–224).
+		if (done && apply.sale) {
+			const { completeSale } = await import("./wealth.js");
+			lines.push(...await completeSale(roller, apply.sale));
+		}
 	} else lines.push(t("spycraft.haggle.walkedAway", { name: roller.name }));
 	await postResult(roller, t("spycraft.haggle.resultTitle", { name: roller.name }), lines);
 }

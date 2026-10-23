@@ -12,6 +12,9 @@ import { SYSTEM_ID } from "./system-id.js";
 export const SETTINGS = Object.freeze({
 	gcActionDice: "gcActionDice",
 	missionCaliber: "missionCaliber",
+	// How the Caliber moved this mission: {mission, peak, roseScene} (module/actions/caliber.js). Gear picked at the
+	// highest Caliber stays when it falls (p223), and a scene it rose in ends with a gear swap (p224).
+	caliberChanges: "caliberChanges",
 	// 0 means the team's default Threat Level (p425).
 	threatLevel: "threatLevel",
 	dramaticScene: "dramaticScene",
@@ -161,6 +164,9 @@ export function registerSettings() {
 			Hooks.callAll(CAMPAIGN_HOOK);
 		}
 	});
+	// Written only with the mission's Caliber, just before it (module/actions/field-picks.js moveCaliber), so the
+	// Caliber's hook covers both.
+	game.settings.register(SYSTEM_ID, SETTINGS.caliberChanges, { scope: "world", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
 	// A review outlasts the mission, so it isn't in the ledger; the ledger shows it, and agents' picks read it.
 	game.settings.register(SYSTEM_ID, SETTINGS.review, {
@@ -229,5 +235,7 @@ export function safeSetting(key, fallback) {
 /**
  * @param {string} key One of SETTINGS.
  * @param {*} value
+ * @param {object} [options] As for game.settings.set: `document: true` returns the Setting document.
  */
-export const setSetting = (key, value) => game.settings.set(SYSTEM_ID, key, value);
+export const setSetting = (key, value, options) => (options
+	? game.settings.set(SYSTEM_ID, key, value, options) : game.settings.set(SYSTEM_ID, key, value));

@@ -1,0 +1,9 @@
+{{!-- Where a pick is delivered (Table 4.5, p221), on the Request and field pick dialogs. Takes the select's id. --}}
+<div class="form-group">
+	<label for="{{id}}">{{localize "spycraft.request.location"}}</label>
+	<div class="form-fields">
+		<select id="{{id}}" name="location">
+			{{selectOptions locationOptions valueAttr="value" labelAttr="label"}}
+		</select>
+	</div>
+</div>

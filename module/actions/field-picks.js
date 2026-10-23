@@ -1,0 +1,264 @@
+import { appendControls, flagState, postNote } from "../chat/cards.js";
+import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
+import { t, warn } from "../i18n.js";
+import { GC_GAINS } from "../rules/action-dice.js";
+import { caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
+import { standingKey } from "../rules/mission.js";
+import { canAffordPick, caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { categoryLabel } from "../sheets/gear-labels.js";
+import { adjustGcDice, playerAgents } from "./action-dice.js";
+import { chooseOption, formDialog } from "./check.js";
+import { missionEpoch, refuse, sceneEpoch } from "./check-results.js";
+import {
+	controls, deliveryLocationOptions, formatStanding, grantCaliberRise, hasMissionAccess, postDelivery, removeGear, withinTools
+} from "./gear.js";
+
+/**
+ * Gear in the field beyond the Request check (p223–224, p400): the mission's Caliber rising and falling, the gear
+ * swap at the end of a scene it rose in, and picks bought with Reputation or Net Worth.
+ */
+
+const MIN_CALIBER = Math.min(...CALIBERS);
+const MAX_CALIBER = Math.max(...CALIBERS);
+
+/** The dialogs' window icon. */
+const ICON = "fa-solid fa-briefcase";
+
+/** Flags on the swap offer's and a Reputation pick's cards. */
+const SWAP_FLAG = "gearSwap";
+const STANDING_FLAG = "standingPick";
+
+/** Mission gear that can be turned in for a new pick: not a team pick, whose Caliber was raised, nor an origin's item. */
+const SWAP_SOURCES = Object.freeze(["mission", "request", "reputation", "bundle"]);
+
+/** @returns {import("../rules/gear.js").CaliberRecord} How the Caliber has moved this mission. */
+export const currentCaliberRecord = () => caliberRecord(getSetting(SETTINGS.caliberChanges), missionEpoch());
+
+/**
+ * Set the mission's Caliber, keeping its record: the highest it reached, and the scene it last rose in.
+ * @param {number} to
+ * @returns {Promise<number>} The Caliber it was.
+ */
+async function moveCaliber(to) {
+	const from = getSetting(SETTINGS.missionCaliber);
+	// The record first: the Caliber's change fires the hook agents re-derive on, and they read the record's peak.
+	const record = caliberMoved(currentCaliberRecord(), from, to, sceneEpoch());
+	const saved = await setSetting(SETTINGS.caliberChanges, record, { document: true });
+	// A fall is timed by the server's clock, as the items' own creation times are, so gear picked a moment before
+	// it isn't read as picked after.
+	if (to < from) await setSetting(SETTINGS.caliberChanges, { ...record, fellAt: saved?._stats?.modifiedTime || Date.now() });
+	await setSetting(SETTINGS.missionCaliber, to);
+	return from;
+}
+
+/**
+ * Raise the mission Caliber by one (p400): the GC gains 2 action dice, each agent 1 Reserve pick and 3 Reserve Common
+ * Items (p223), and the scene ends with a gear swap (p224). GM only.
+ * @returns {Promise<boolean>}
+ */
+export async function raiseCaliber() {
+	const caliber = getSetting(SETTINGS.missionCaliber);
+	if (!game.user.isGM || caliber >= MAX_CALIBER) return false;
+	await moveCaliber(caliber + 1);
+	await Promise.all([
+		adjustGcDice(GC_GAINS.caliberStep),
+		grantCaliberRise(1),
+		postNote(null, t("spycraft.dice.caliberRisen", { caliber: caliberNumeral(caliber + 1) }))
+	]);
+	return true;
+}
+
+/**
+ * Lower the mission Caliber by one (p223): gear already chosen stays, but Reserve picks, Requests and Reputation
+ * picks reach only the lower Caliber. The GC gains no dice. GM only.
+ * @returns {Promise<boolean>}
+ */
+export async function lowerCaliber() {
+	const caliber = getSetting(SETTINGS.missionCaliber);
+	if (!game.user.isGM || caliber <= MIN_CALIBER) return false;
+	await moveCaliber(caliber - 1);
+	await postNote(null, t("spycraft.dice.caliberFallen", { caliber: caliberNumeral(caliber - 1) }));
+	return true;
+}
+
+/* -------------------------------------------- */
+/*  The gear swap after a Caliber rise (p224)    */
+/* -------------------------------------------- */
+
+/**
+ * At the end of a scene the Caliber rose in, offer the agents a gear swap with their Faction or network (p224, p400).
+ * Called by endScene (module/actions/scene.js) once the next scene has begun.
+ * @param {string} ended The scene that ended.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function offerGearSwap(ended) {
+	if (!game.user.isGM || currentCaliberRecord().roseScene !== ended) return null;
+	const caliber = caliberNumeral(getSetting(SETTINGS.missionCaliber));
+	return postNote(null, t("spycraft.swap.offer", { caliber }), {
+		flags: { [SWAP_FLAG]: { scene: sceneEpoch() } }
+	});
+}
+
+/**
+ * Turn in a piece of mission gear for a new pick from its category, at no cost and with no Request check (p224). The
+ * Caliber and Tools limits apply, and it arrives in a Request's delivery time.
+ * @param {Actor} actor An agent.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function swapGear(actor) {
+	if (!controls(actor) || !hasMissionAccess(actor)) return null;
+	const items = actor.items.filter((item) => SWAP_SOURCES.includes(item.system.pick?.source));
+	if (!items.length) {
+		warn("spycraft.swap.nothing", { name: actor.name });
+		return null;
+	}
+	const missionCaliber = getSetting(SETTINGS.missionCaliber);
+	const calibers = CALIBERS.filter((caliber) => caliber <= missionCaliber);
+	const form = await formDialog("field-pick", {
+		intro: t("spycraft.swap.intro"),
+		choice: {
+			name: "item",
+			label: t("spycraft.swap.item"),
+			options: items.map((item) => ({
+				value: item.id,
+				label: `${item.name} (${categoryLabel(item.system.pickCategory)} ${caliberNumeral(item.system.caliber)})`
+			}))
+		},
+		caliberLabel: t("spycraft.swap.caliber"),
+		caliberHint: t("spycraft.swap.caliberHint"),
+		caliberOptions: calibers.map((caliber) => ({ value: caliber, label: caliberNumeral(caliber) })),
+		caliber: missionCaliber,
+		locationOptions: deliveryLocationOptions()
+	}, t("spycraft.swap.title", { name: actor.name }), { label: t("spycraft.swap.confirm"), icon: ICON, okIcon: "fa-solid fa-right-left" });
+	if (!form) return null;
+	const item = actor.items.get(String(form.item));
+	if (!item) return null;
+	const category = item.system.pickCategory;
+	const caliber = Math.clamp(Number(form.caliber) || missionCaliber, MIN_CALIBER, missionCaliber);
+	if (category && !withinTools(actor, category, caliber)) return null;
+	const source = item.system.pick.source;
+	await removeGear(actor, [item]);
+	return postDelivery(actor, form.location, (time) => ({
+		title: t("spycraft.swap.card", { name: actor.name, item: item.name }),
+		result: "",
+		outcome: t("spycraft.swap.outcome", {
+			caliber: caliberNumeral(caliber),
+			category: category ? categoryLabel(category) : t("spycraft.swap.anyCategory"),
+			time,
+			source: t(`spycraft.pickSources.${source}`)
+		})
+	}));
+}
+
+/**
+ * The agent a user swaps gear for: their own, or one of the player agents they own (all of them, for the GC).
+ * @returns {Promise<Actor|null>}
+ */
+async function swapper() {
+	const owned = playerAgents().filter((actor) => actor.isOwner);
+	const own = owned.find((actor) => actor === game.user.character);
+	if (own || owned.length === 1) return own ?? owned[0];
+	if (!owned.length) {
+		warn("spycraft.swap.noAgent");
+		return null;
+	}
+	const id = await chooseOption({ title: t("spycraft.swap.who"), options: owned.map((actor) => ({ value: actor.id, label: actor.name })) });
+	return id ? game.actors.get(id) ?? null : null;
+}
+
+/* -------------------------------------------- */
+/*  Picks bought with Reputation or Net Worth    */
+/* -------------------------------------------- */
+
+/**
+ * Buy a gear pick with Reputation or Net Worth (Table 4.6, p223): no Request check and no dice, up to the mission's
+ * Caliber (and a Faction's Tools), paid in full by this agent from what they have. It arrives in Table 4.5's time, and
+ * the GC may deny it, which refunds the cost.
+ * @param {Actor} actor An agent.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function buyPickWithStanding(actor) {
+	if (!controls(actor) || !hasMissionAccess(actor)) return null;
+	const key = standingKey(actor.system.allegiance);
+	const have = actor.system[key];
+	const missionCaliber = getSetting(SETTINGS.missionCaliber);
+	const affordable = CALIBERS.filter((caliber) => caliber <= missionCaliber && canAffordPick(have, pickPrice(caliber)[key]));
+	if (!affordable.length) {
+		warn("spycraft.standingPick.cantAfford", { name: actor.name, have: formatStanding(key, have), cost: formatStanding(key, pickPrice(MIN_CALIBER)[key]) });
+		return null;
+	}
+	const form = await formDialog("field-pick", {
+		intro: t("spycraft.standingPick.intro", { have: formatStanding(key, have) }),
+		choice: {
+			name: "category",
+			label: t("spycraft.request.category"),
+			options: CATEGORY_LETTERS.map((letter) => ({ value: letter, label: categoryLabel(letter) }))
+		},
+		caliberLabel: t("spycraft.request.caliber"),
+		caliberHint: t("spycraft.standingPick.caliberHint"),
+		caliberOptions: affordable.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${formatStanding(key, pickPrice(caliber)[key])})` })),
+		caliber: affordable[0],
+		locationOptions: deliveryLocationOptions()
+	}, t(`spycraft.standingPick.title.${key}`, { name: actor.name }), { label: t("spycraft.standingPick.confirm"), icon: ICON, okIcon: "fa-solid fa-handshake" });
+	if (!form) return null;
+	const category = CATEGORY_LETTERS.includes(form.category) ? form.category : CATEGORY_LETTERS[0];
+	const caliber = Math.clamp(Number(form.caliber) || MIN_CALIBER, MIN_CALIBER, missionCaliber);
+	if (!withinTools(actor, category, caliber)) return null;
+	const cost = pickPrice(caliber)[key];
+	// One agent pays it all, in one currency (p223).
+	if (!canAffordPick(actor.system[key], cost)) {
+		warn("spycraft.standingPick.cantAfford", { name: actor.name, have: formatStanding(key, actor.system[key]), cost: formatStanding(key, cost) });
+		return null;
+	}
+	await actor.update({ [`system.${key}`]: actor.system[key] - cost });
+	return postDelivery(actor, form.location, (time) => ({
+		title: t("spycraft.standingPick.card", { name: actor.name, caliber: caliberNumeral(caliber), category: categoryLabel(category) }),
+		result: t("spycraft.standingPick.paid", { cost: formatStanding(key, cost), left: formatStanding(key, actor.system[key]) }),
+		outcome: t("spycraft.standingPick.outcome", { time })
+	}), { flags: { [STANDING_FLAG]: { actor: actor.uuid, key, cost, refunded: false } } });
+}
+
+/**
+ * The GC denies a pick bought with Reputation or Net Worth (p223): the cost goes back.
+ * @param {ChatMessage} message
+ * @returns {Promise<boolean>}
+ */
+export async function denyStandingPick(message) {
+	const state = flagState(message, STANDING_FLAG);
+	if (!game.user.isGM || !state || state.refunded) return false;
+	const actor = fromUuidSync(state.actor);
+	if (!actor) return refuse("spycraft.check.gone");
+	// Marked first, so a second click can't refund it twice.
+	await message.setFlag(SYSTEM_ID, STANDING_FLAG, { ...state, refunded: true });
+	await actor.update({ [`system.${state.key}`]: actor.system[state.key] + state.cost });
+	await postNote(actor, t("spycraft.standingPick.denied", { name: actor.name, cost: formatStanding(state.key, state.cost) }));
+	return true;
+}
+
+/**
+ * The cards' buttons: the swap for agents' owners while the next scene lasts, the denial for the GC.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateCards(message, html) {
+	const swap = flagState(message, SWAP_FLAG);
+	if (swap && swap.scene === sceneEpoch() && playerAgents().some((actor) => actor.isOwner)) {
+		appendControls(html, [{ action: "swap", icon: "fa-solid fa-right-left", label: t("spycraft.swap.button") }], "swapAction", async () => {
+			// The swap happens at the scene's end, before the next one ends (p224).
+			if (flagState(message, SWAP_FLAG)?.scene !== sceneEpoch()) return warn("spycraft.swap.over");
+			const actor = await swapper();
+			return actor ? swapGear(actor) : null;
+		});
+	}
+	const bought = flagState(message, STANDING_FLAG);
+	if (bought && !bought.refunded && game.user.isGM) {
+		appendControls(html, [{ action: "deny", icon: "fa-solid fa-ban", label: t("spycraft.standingPick.deny") }], "standingAction", () => denyStandingPick(message));
+	}
+}
+
+/** Called during init. */
+export function registerFieldPicks() {
+	Hooks.on("renderChatMessageHTML", activateCards);
+}

@@ -3033,8 +3033,8 @@ the "used" note.
   come at (`grantArrives`). They count, and wait to be chosen, only from that level, and price only that level's
   ranks and later. Level mode lists the picks a level brings (`grantsToChoose`) in its skills step, and blocks on
   them.
-- Left as notes, for the GC: Clergyman's religion, Test Subject's approval and NPC qualities, and Financier's 20%
-  (cashing in is M41's).
+- Left as notes, for the GC: Clergyman's religion, and Test Subject's approval and NPC qualities. Financier's 20%
+  became the `cashInBonus` effect in M41.
 
 **Sheets.** The Feat Abilities panel lists the Talent and Specialty above the feats when they have buttons or
 reminders. An origin's item sheet lists its rules under its grants.
@@ -3042,6 +3042,59 @@ reminders. An origin's item sheet lists its rules under its grants.
 **Owned copies.** `syncRules` brings Talents and Specialties up to their pack entry by `rulesVersion`. It keeps the
 player's choices on the grants that match (`keepGrantChoices`), and finds a copy with no compendium link by name, as
 the sample NPCs' are. The parse stage keeps an origin's `rules` and `rulesVersion`.
+
+## Wealth and standing (M41)
+
+What an agent's Wealth, Reputation and Net Worth do in the field and between missions (p217, p222–224, p400). The
+pure parts are in `module/rules/wealth.js` (`redistributeWealth`, `reserveItemCash`, `withBonus`, `SALES`,
+`saleStartingPrice`, `saleWealthLoss`, `canAffordPick`) and `module/rules/gear.js` (`pickPrice`, `LIQUIDATION`,
+`saleLoss`, `caliberRecord`, `caliberMoved`).
+
+**Stored.** Wealth points given up for good count in `system.wealth.liquidated`, which unspent Wealth subtracts: those
+liquidated, lost to a sale, or lost moving Wealth. `system.wealth.sales` counts the Possessions and personal Common
+Items sold this mission (`{mission, possessions, commonItems}`, reset when the mission number changes).
+`system.gear.sold` lists mission gear and mission Common Items sold, with the Reputation and Net Worth each costs. It's
+a mission gear field, so End Mission charges it and clears it. The world setting `caliberChanges`
+(`{mission, peak, roseScene}`) records the highest Caliber this mission and the scene it last rose in. It goes stale
+when the mission number changes.
+
+**Cashing in** (`module/actions/wealth.js` `liquidateAgentWealth`, the Wealth banner's sack icon). One dialog takes a
+Wealth statistic, the agent's Reputation or Net Worth (by allegiance, positive only), or Reserve Common Items (not while
+burned). Each Reserve Common Item rolls its own d20. The money goes to the cash ledger. A Financier's `cashInBonus`
+(an actor-scope `sum` effect, read from `system.featEffects`) adds its percentage, rounded up, to Reputation, Net
+Worth, Reserve Common Items and a Request for money, but not to Wealth points.
+
+**Moving Wealth** (`moveWealth`). 2 points from one statistic buy 1 in another. The point lost goes to `liquidated`.
+The dialog says it's between missions, but nothing enforces that, as no state marks the gap between missions.
+
+**Selling** (`sellAsset`, `completeSale`). The Sell dialog lists the home, every gear item with a pick, and both kinds
+of Common Item. The kind comes from the pick source: `possession`, `lifestyle` (the vehicle), any other source (mission
+gear), or none (treated as a Possession). The street value is the item's price, or the typed one for the home, Common
+Items (capped at $250) and gear without one. How soon it must sell sets the starting price. The dialog then rolls
+Streetwise/Haggle with `cardExtra.sale`. The Haggle situation (`module/actions/cash.js`) skips its questions for a sale,
+and its Apply calls `completeSale` once the deal is made and the money is in. That lowers Lifestyle or Possessions
+now, or adds the item to `gear.sold` to be charged at the mission's end, then removes the item or tag. Items go with
+what's attached to them (`removeGear` in `module/actions/gear.js`, shared with returning mission gear).
+
+**Picks with Reputation or Net Worth** (`module/actions/field-picks.js` `buyPickWithStanding`). The dialog offers only
+the Calibers up to the mission's that the agent can pay in full. The Tools limit a Faction agent's choice. The card
+rolls Table 4.5's delivery time and carries a `standingPick` flag. The GC's "Deny and refund" marks it refunded, then
+gives the cost back.
+
+**The Caliber** (`raiseCaliber`, `lowerCaliber`, the GC panel's Raise and Lower). Both update `caliberChanges`
+first. Gear warnings measure mission picks against the peak (`peakCaliber` into `deriveLoadout`), so gear picked
+before a fall stays legal. Requests and Reputation picks read the current Caliber. A rise still gives the GC 2 dice and
+each player agent their Reserve. `endScene` (`module/actions/scene.js`) passes the scene that ended to
+`offerGearSwap`. When the Caliber rose in it, a card with a `gearSwap` flag offers each owner a swap while the next
+scene lasts. `swapGear` turns in one piece of mission gear (not a team pick or an origin's item) for a new pick from
+its category, up to the mission's Caliber and the Tools, and rolls a Request's delivery time.
+
+**Teammates' dice for a Request** (`module/actions/request-dice.js`). The Request dialog gives every other player agent
+with dice a `team-<id>` field. The dice paid must come to the Caliber, unless the Request is free or for money.
+`teammatesPay` asks each teammate in turn through the `requestDice` query. The answer comes from their player's client,
+or the GC's when no player of theirs is on, as `answererFor` picks for a stand off. That client confirms, then spends
+from its own agent. A refusal refunds those who already paid, and the Request goes no further. Teammates pay before the
+requester, so the requester's refund is the only local one.
 
 ## Gadgets, vehicle upgrades and qualities as data (M42)
 

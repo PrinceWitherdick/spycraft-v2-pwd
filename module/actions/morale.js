@@ -18,7 +18,7 @@ import { askFields, previewCheck, registerCheckSituation, rollQuickCheck } from 
 import { actorRef, postResult, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
-import { answererFor } from "./stand-off.js";
+import { askAnswerer } from "../queries.js";
 
 /**
  * Morale and Rally (p149–150, p171). A Resolve/Morale check reads Table
@@ -192,15 +192,9 @@ export async function moraleSelected() {
  * @returns {Promise<boolean>}
  */
 async function buyOff(actor, effect) {
-	const user = answererFor(actor);
-	if (!user || user === game.user) return answerBuyOff({ actor: actor.uuid, effect: effect.key });
-	ui.notifications.info(t("spycraft.morale.buyOffWaiting", { name: actor.name }));
-	try {
-		return Boolean(await user.query(BUY_OFF_QUERY, { actor: actor.uuid, effect: effect.key }, { timeout: BUY_OFF_TIMEOUT }));
-	} catch (error) {
-		console.warn(error);
-		return false;
-	}
+	return Boolean(await askAnswerer(actor, BUY_OFF_QUERY, answerBuyOff, { actor: actor.uuid, effect: effect.key }, {
+		timeout: BUY_OFF_TIMEOUT, waiting: t("spycraft.morale.buyOffWaiting", { name: actor.name }), fallback: false
+	}));
 }
 
 /**

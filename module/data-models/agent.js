@@ -26,6 +26,7 @@ import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
+import { caliberRecord } from "../rules/gear.js";
 
 const fields = foundry.data.fields;
 
@@ -63,6 +64,32 @@ function missionCaliber() {
 		return getSetting(SETTINGS.missionCaliber) ?? 1;
 	} catch {
 		return 1;
+	}
+}
+
+/**
+ * The highest Caliber the mission has reached, at least the current one: gear picked before it fell stays (p223).
+ * @param {number} current
+ * @returns {number}
+ */
+function peakCaliber(current) {
+	try {
+		return Math.max(current, caliberRecord(getSetting(SETTINGS.caliberChanges), epochs().mission).peak);
+	} catch {
+		return current;
+	}
+}
+
+/**
+ * When the mission's Caliber last fell (server time, ms), 0 for never: gear picked since reaches only the Caliber
+ * now (p223).
+ * @returns {number}
+ */
+function caliberFellAt() {
+	try {
+		return caliberRecord(getSetting(SETTINGS.caliberChanges), epochs().mission).fellAt;
+	} catch {
+		return 0;
 	}
 }
 
@@ -179,8 +206,15 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				lifestyle: wealthStatField(),
 				possessions: wealthStatField(),
 				spendingCash: wealthStatField(),
-				// Wealth points liquidated in the field (p222), which stay lost until earned again with levels.
-				liquidated: countField()
+				// Wealth points given up (p217, p222–223): liquidated, lost selling the home, vehicle, Possessions or
+				// Common Items, or lost moving Wealth. They stay lost until earned again with levels.
+				liquidated: countField(),
+				// Possessions and personal Common Items sold this mission: every 3rd and 5th costs a point (p222–223).
+				sales: new fields.SchemaField({
+					mission: new fields.StringField({ required: true, blank: true, initial: "" }),
+					possessions: countField(),
+					commonItems: countField()
+				})
 			}),
 			// Money in and out on top of the mission's Spending Cash (p219–222): purchases, bribes, winnings, assets
 			// liquidated. Only the mission's own entries count (module/rules/cash.js); a new mission starts afresh.
@@ -200,6 +234,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 					bonusPicks: countField(),
 					bonusItems: countField()
 				}),
+				// Mission gear and Common Items sold this mission, and the Reputation or Net Worth each costs at its
+				// end (p224).
+				sold: new fields.ArrayField(new fields.SchemaField({
+					name: textField(),
+					reputation: countField(),
+					netWorth: countField()
+				})),
 				// The category this agent gave to the team pick, if any (p221).
 				teamPick: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...CATEGORY_LETTERS] }),
 				// Picks traded for upgrades at 2 × Caliber each (p214).
@@ -305,7 +346,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.standing = standing(this[key], key);
 		// Burned or targeted alike: no mission gear or resources (p442).
 		this.burned = this.standing !== "good";
-		const shifted = missionCaliber() + activeCampaign().caliberShift;
+		const caliberShift = activeCampaign().caliberShift;
+		const shifted = missionCaliber() + caliberShift;
 		const gearItems = items.filter((item) => GEAR_TYPES.includes(item.type));
 		const origins = items.filter((item) => ORIGIN_TYPES.includes(item.type));
 		const derived = deriveAgent({
@@ -368,6 +410,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			missionCaliber: reviewCaliber(Math.clamp(shifted, Math.min(...CALIBERS), Math.max(...CALIBERS)), review.dice),
 			// Past Caliber V a pick brings an extra Caliber I item; below Caliber I it's lost (p408, p410).
 			pickCaliber: reviewCaliber(shifted, review.dice),
+			peakCaliber: reviewCaliber(Math.clamp(peakCaliber(missionCaliber()) + caliberShift, Math.min(...CALIBERS), Math.max(...CALIBERS)), review.dice),
+			caliberFellAt: caliberFellAt(),
 			restrictions,
 			burned: this.burned,
 			modularFeats: this.modularFeats,
@@ -484,6 +528,8 @@ function inventoryEntry(item) {
 		category: system.pickCategory,
 		source: system.pick.source,
 		mode: system.pick.mode ?? "",
+		// Gear picked after the Caliber fell reaches only the lower Caliber (p223).
+		pickedAt: item._stats?.createdTime ?? 0,
 		// A miniature gear pick in a gadget weighs half (p281).
 		weight: system.carriedWeight,
 		quantity: system.quantity,

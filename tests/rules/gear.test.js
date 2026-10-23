@@ -4,6 +4,8 @@ import {
 	LIQUIDATION,
 	ammunitionCost,
 	bundleXpCost,
+	caliberMoved,
+	caliberRecord,
 	caliberRiseReserve,
 	carryingCapacity,
 	checkGearEffect,
@@ -399,6 +401,30 @@ describe("deriveLoadout", () => {
 		expect(loadout.warnings.map((warning) => warning.key)).toEqual([
 			"spycraft.warnings.pickCategory", "spycraft.warnings.caliberOver"
 		]);
+	});
+
+	it("lets gear picked before the Caliber fell keep the peak, but holds gear picked since to the Caliber now (p223)", () => {
+		const fell = { ...base, missionCaliber: 2, peakCaliber: 3, caliberFellAt: 1000 };
+		const inventory = [
+			item({ name: "before", type: "weapon", category: "W", source: "mission", caliber: 3, pickedAt: 500 }),
+			item({ name: "after", category: "T", source: "request", caliber: 3, pickedAt: 2000 })
+		];
+		const loadout = deriveLoadout({ ...fell, inventory });
+		expect(loadout.tooHigh).toEqual(["after"]);
+		expect(loadout.warnings.find((warning) => warning.key === "spycraft.warnings.caliberOver").data).toEqual({ count: 1, caliber: 2 });
+		expect(loadout.teamCaliber).toBe(3);
+		// With no fall recorded, the peak holds for everything, as before.
+		expect(deriveLoadout({ ...fell, caliberFellAt: 0, inventory }).tooHigh).toEqual([]);
+	});
+
+	it("records when the Caliber fell, and keeps it through a rise (p223)", () => {
+		const fresh = caliberRecord(null, "2");
+		expect(fresh).toEqual({ mission: "2", peak: 0, roseScene: "", fellAt: 0 });
+		const fallen = caliberMoved(fresh, 3, 2, "4", 1000);
+		expect(fallen).toMatchObject({ peak: 3, fellAt: 1000, roseScene: "" });
+		expect(caliberMoved(fallen, 2, 3, "5", 2000)).toMatchObject({ peak: 3, fellAt: 1000, roseScene: "5" });
+		expect(caliberRecord({ mission: "2", peak: 3, roseScene: "", fellAt: 1000 }, "2").fellAt).toBe(1000);
+		expect(caliberRecord({ mission: "1", peak: 3, fellAt: 1000 }, "2").fellAt).toBe(0);
 	});
 
 	it("keeps a Faction agent's mission gear within the organization's Tools (p221, p396)", () => {

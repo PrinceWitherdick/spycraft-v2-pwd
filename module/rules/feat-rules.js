@@ -213,6 +213,9 @@ export const EFFECTS = Object.freeze({
 	// A Request check that costs no action dice, in these gear categories (CATEGORY_LETTERS), or any when the list is
 	// empty (Veteran, Contract Professional, Geek, p23–25). Read by the Request dialog (module/actions/gear.js).
 	freeRequest: { scope: "request", merge: "set" },
+	// A percentage more money from Reputation, Net Worth, a Reserve pick or a Reserve Common Item cashed in (Financier,
+	// p25). Read by module/actions/wealth.js and the Request for money (module/actions/gear.js).
+	cashInBonus: { scope: "actor", merge: "sum" },
 	// Dramatic Conflicts (module/actions/conflict.js), for the conflicts and roles `when` names: the starting Lead moved,
 	// every Strategy open whatever its requirements, chase ratings counted higher (p194, p210–211).
 	leadShift: { scope: "actor", merge: "sum" },

@@ -1,0 +1,8 @@
+{{!-- Money and standing in the field (p222–224), and moving Wealth between missions (p217). --}}
+{{#if editable}}
+<div class="spycraft-buttons spycraft-wealth-actions">
+	<button type="button" data-action="sellAsset" data-tooltip="{{localize 'spycraft.sell.hint'}}"><i class="fa-solid fa-tags" inert></i> {{localize "spycraft.sell.button"}}</button>
+	<button type="button" data-action="standingPick" data-tooltip="{{localize 'spycraft.standingPick.hint'}}"><i class="fa-solid fa-handshake" inert></i> {{standingPickLabel}}</button>
+	<button type="button" data-action="moveWealth" data-tooltip="{{localize 'spycraft.moveWealth.hint'}}"><i class="fa-solid fa-right-left" inert></i> {{localize "spycraft.moveWealth.button"}}</button>
+</div>
+{{/if}}

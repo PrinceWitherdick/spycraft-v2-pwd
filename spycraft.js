@@ -30,6 +30,8 @@ import { registerInventions } from "./module/actions/inventions.js";
 import { registerBuilding } from "./module/actions/building.js";
 import { registerCodes } from "./module/actions/codes.js";
 import { registerCash } from "./module/actions/cash.js";
+import { registerFieldPicks } from "./module/actions/field-picks.js";
+import { registerRequestDice } from "./module/actions/request-dice.js";
 import { registerFalsify } from "./module/actions/falsify.js";
 import { registerForaging } from "./module/actions/foraging.js";
 import { setInventedContagions } from "./module/rules/contagions.js";
@@ -316,6 +318,8 @@ Hooks.once("init", () => {
 	registerDetection();
 	registerInventions();
 	registerCash();
+	registerFieldPicks();
+	registerRequestDice();
 	// Disguises and forgeries as standing DCs, Cover Up on a Forensics mystery, and Foraging (M38).
 	registerFalsify();
 	registerForaging();

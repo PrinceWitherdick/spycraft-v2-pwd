@@ -64,15 +64,45 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
   - Delivery time comes from Table 4.5.
   - Retrying costs a new pick and new dice.
 - **Gear check** (for Reserve Items): d20 + gear check bonus, needing more than 20.
-- **Other options:**
-  - liquidating Wealth;
-  - spending Reputation or Net Worth for picks: Caliber I–V costs 2/4/6/8/10 Reputation, or
-    $100k–$500k;
-  - trading picks in for others from the same category;
-  - the mission's Caliber changing.
+- **Other options (M41):**
+  - **Cashing in** (p222):
+    - a Wealth point raises $10,000 × the statistic's score;
+    - positive Reputation raises $5,000 a point;
+    - positive Net Worth raises a tenth of what's given up, rounded up;
+    - a Reserve Common Item raises (1d20 + Wis modifier) × $25, already on the agent;
+    - a Request for money raises its result × $200;
+    - Financier adds 20%, rounded up, to all but Wealth points (p25).
+  - **Spending Reputation or Net Worth for picks** (Table 4.6, p223):
+    - Caliber I–V costs 2/4/6/8/10 Reputation, or $100k–$500k;
+    - no check or dice, and no higher than the mission's Caliber;
+    - one agent pays in full, in one currency, and the GC may deny it;
+    - it arrives in Table 4.5's time.
+  - **Teammates** may pay a Request's dice. Only one rolls (p221).
+  - **Selling** with Streetwise/Haggle (p222–223). The starting price drops to 3/4 or 1/4 of street value when the
+    sale must close soon:
+
+    | What | 3/4 within | 1/4 within | Costs |
+    |---|---|---|---|
+    | Home | 1 month | 1 week | 1/3 of the Wealth points in Lifestyle (up) |
+    | Personal vehicle | 1 week | 1 day | 1/4 of the Wealth points in Lifestyle (up) |
+    | Possession | 1 day | 1 hour | 1 Possessions point for every 3 sold a mission (2 free) |
+    | Common Item (≤ $250, GC's value) | 1 hour | 10 minutes | 1 Possessions point for every 5 sold a mission (4 free) |
+
+    Mission gear and Common Items sell the same way, but cost Reputation or Net Worth instead (p224).
+    No statistic drops below 1.
+  - **The Caliber changing** (p223–224, p400):
+    - gear already chosen stays;
+    - Reserve picks reach only the new Caliber;
+    - each rise gives every agent 1 Reserve pick and 3 Reserve Common Items, and the GC 2 dice;
+    - at the end of a scene the Caliber rose in, each piece of mission gear turned in buys a new pick from its
+      category, at no cost and with no check, in a Request's delivery time.
+
+**Between missions (p217):** Wealth moves between statistics at 2 points for 1. The point lost stays lost until
+levels raise Wealth.
 
 **End of mission:**
-- All mission gear is lost. Selling it off costs Reputation or Net Worth.
+- All mission gear is lost. Each item sold costs 1 Reputation per $50,000 of street value or part
+  of it, or its street value to the nearest $50,000 (at least $50,000) of Net Worth (p224).
 - Reputation below 0 means the character is burned. Below −20 means they're targeted for
   liquidation.
 

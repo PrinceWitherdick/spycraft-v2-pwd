@@ -196,6 +196,46 @@ export function caliberRiseReserve(steps) {
 }
 
 /**
+ * @typedef {object} CaliberRecord How the Caliber moved in a mission (p223–224).
+ * @property {string} mission   The mission's number.
+ * @property {number} peak      The highest Caliber it reached, 0 before any change.
+ * @property {string} roseScene The scene it last rose in, "" for none.
+ * @property {number} fellAt    When it last fell (server time, ms), 0 for never: gear picked after keeps only the
+ *   Caliber then in force (p223).
+ */
+
+/**
+ * The Caliber's record for this mission: what was stored, or a fresh one when it was another mission's.
+ * @param {Partial<CaliberRecord>|null} stored
+ * @param {string} mission
+ * @returns {CaliberRecord}
+ */
+export function caliberRecord(stored, mission) {
+	if (stored?.mission !== mission) return { mission, peak: 0, roseScene: "", fellAt: 0 };
+	return { mission, peak: Math.trunc(stored.peak) || 0, roseScene: String(stored.roseScene ?? ""), fellAt: Number(stored.fellAt) || 0 };
+}
+
+/**
+ * The record after the Caliber moves from one value to another: a rise marks the scene, so it ends with a gear swap
+ * (p224), and the peak keeps the gear picked at the higher Caliber within limits after a fall (p223), which marks
+ * the time, so gear picked later is held to the lower Caliber.
+ * @param {CaliberRecord} record
+ * @param {number} from
+ * @param {number} to
+ * @param {string} scene The scene's number.
+ * @param {number} [at=0] The time of a fall (server time, ms); the caller may set it once the server has said.
+ * @returns {CaliberRecord}
+ */
+export function caliberMoved(record, from, to, scene, at = 0) {
+	return {
+		...record,
+		peak: Math.max(record.peak, from, to),
+		roseScene: to > from ? scene : record.roseScene,
+		fellAt: to < from ? at : record.fellAt ?? 0
+	};
+}
+
+/**
  * Fit Possessions into Table 4.2's personal gear picks (p219). An item fits a
  * pick of its own Caliber or higher; the smallest pick that fits is used.
  * @param {{count: number, caliber: number}[]} slots As possessionPicks returns them.
@@ -729,6 +769,7 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {number} caliber
  * @property {string} category   The category its pick counts against, or "".
  * @property {string} source     One of PICK_SOURCES, or "".
+ * @property {number} [pickedAt] When the item came to the agent (server time, ms), 0 when unknown.
  * @property {string} [mode]     How its pick was made, one of PICK_MODES.
  * @property {number} weight     Pounds each.
  * @property {number} quantity
@@ -822,6 +863,9 @@ const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolea
  *   personal vehicles; without it they aren't checked.
  * @param {Record<string, number>|null} [input.toolLimits] A Faction agent's organization's Tools: the best
  *   Caliber in each category (p221, p396).
+ * @param {number} [input.peakCaliber] The highest Caliber the mission reached, which gear picked then may keep (p223).
+ * @param {number} [input.caliberFellAt=0] When the Caliber last fell (server time, ms): gear picked after is held to
+ *   the mission's Caliber (p223).
  * @param {number} [input.pickCaliber] The mission's Caliber after big budget or shoe string, not held to I–V:
  *   past V each pick brings a Caliber I item too, below I the picks are lost (p408, p410).
  * @param {object} [input.restrictions] The mission's Table 7.8 gear restrictions (p439), from
@@ -830,7 +874,7 @@ const boughtWithUpgrades = (item) => UPGRADE_TYPES.includes(item.type) || Boolea
  */
 export function deriveLoadout({
 	inventory, stored, classPicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
-	toolLimits = null, pickCaliber = missionCaliber, restrictions = null, burned = false
+	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -877,12 +921,15 @@ export function deriveLoadout({
 
 	// Mission gear can't be above the mission's Caliber, or 1 above it for the team pick (p221); an
 	// item from a split pick or one traded down sits lower still (p214, p228).
-	const teamCaliber = teamPickCaliber(missionCaliber);
-	const caliberLimit = (item) => (item.source === "team" ? teamCaliber
-		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", missionCaliber));
-	const tooHigh = inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.caliber > caliberLimit(item))
-		.map((item) => item.id);
-	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: missionCaliber });
+	// Gear picked before the Caliber fell stays (p223): its limit is the mission's highest Caliber. Gear picked since
+	// reaches only the Caliber now.
+	const pickedSinceFall = (item) => caliberFellAt > 0 && (Number(item.pickedAt) || 0) > caliberFellAt;
+	const baseLimit = (item) => (pickedSinceFall(item) ? missionCaliber : Math.max(missionCaliber, peakCaliber));
+	const caliberLimit = (item) => (item.source === "team" ? teamPickCaliber(baseLimit(item))
+		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", baseLimit(item)));
+	const over = inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.caliber > caliberLimit(item));
+	const tooHigh = over.map((item) => item.id);
+	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
 	// Nor above what the Faction's Tools make available in its category (p221).
 	const outsideTools = toolLimits ? inventory.filter((item) => LIMITED_SOURCES.includes(item.source) && item.category
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
@@ -1044,7 +1091,8 @@ export function deriveLoadout({
 
 	return {
 		missionCaliber,
-		teamCaliber,
+		// What a team pick taken now may reach (p221).
+		teamCaliber: teamPickCaliber(missionCaliber),
 		picks,
 		tooHigh,
 		restricted,

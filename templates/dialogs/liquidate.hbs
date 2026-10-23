@@ -1,4 +1,4 @@
-{{!-- Liquidating Wealth points in the field (p222). --}}
+{{!-- Cashing in Wealth points, Reputation, Net Worth or Reserve Common Items in the field (p222). --}}
 <div class="spycraft-liquidate-dialog">
 	<p class="hint">{{localize "spycraft.liquidate.intro"}}</p>
 	<div class="form-group">
@@ -12,9 +12,10 @@
 	<div class="form-group">
 		<label for="spycraft-liquidate-points">{{localize "spycraft.liquidate.points"}}</label>
 		<div class="form-fields">
-			<input id="spycraft-liquidate-points" type="number" name="points" value="1" min="1" max="9" step="1">
+			<input id="spycraft-liquidate-points" type="number" name="points" value="1" min="1" step="1">
 		</div>
 		<p class="hint">{{localize "spycraft.liquidate.pointsHint"}}</p>
 	</div>
+	{{#if financier}}<p class="hint">{{localize "spycraft.liquidate.financier" bonus=financier}}</p>{{/if}}
 	{{#if liquidated}}<p class="hint">{{localize "spycraft.liquidate.already" count=liquidated}}</p>{{/if}}
 </div>

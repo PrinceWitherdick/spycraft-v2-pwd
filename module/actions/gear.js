@@ -1,7 +1,7 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
-import { signed, t, warn } from "../i18n.js";
+import { money, signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
 import {
 	DELIVERY_TIMES,
@@ -13,7 +13,7 @@ import {
 	deliveryTime,
 	requestCalibers
 } from "../rules/gear.js";
-import { liquidationTarget } from "../rules/mission.js";
+import { liquidationTarget, standingKey } from "../rules/mission.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -37,6 +37,16 @@ import { actorsInPlay } from "./scene.js";
  * when the mission ends.
  */
 
+/**
+ * An agent's Reputation or Net Worth as text, e.g. "4 Reputation" or "$150,000 Net Worth".
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} value
+ * @returns {string}
+ */
+export function formatStanding(key, value) {
+	return t(`spycraft.standing.${key}`, { value: key === "netWorth" ? money(value) : value.toLocaleString(game.i18n.lang) });
+}
+
 /** The gear dialogs' window icon. */
 const ICON = "fa-solid fa-briefcase";
 
@@ -45,7 +55,7 @@ const ICON = "fa-solid fa-briefcase";
  * @param {Actor} actor
  * @returns {boolean}
  */
-function controls(actor) {
+export function controls(actor) {
 	if (actor.isOwner) return true;
 	warn("spycraft.dice.notOwner", { name: actor.name });
 	return false;
@@ -57,9 +67,23 @@ function controls(actor) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-function hasMissionAccess(actor) {
+export function hasMissionAccess(actor) {
 	if (!actor.system.burned) return true;
 	warn("spycraft.mission.burnedNoGear", { name: actor.name });
+	return false;
+}
+
+/**
+ * Whether a pick's Caliber is within the agent's organization's Tools for its category (p396), warning if not.
+ * @param {Actor} actor
+ * @param {string} category A gear category letter.
+ * @param {number} caliber
+ * @returns {boolean}
+ */
+export function withinTools(actor, category, caliber) {
+	const limit = toolLimit(actor.system.toolLimits, category);
+	if (caliber <= limit) return true;
+	warn("spycraft.request.outsideTools", { name: organizationOf(actor)?.name ?? "", category: categoryLabel(category), caliber: caliberNumeral(limit) });
 	return false;
 }
 
@@ -71,11 +95,29 @@ function hasMissionAccess(actor) {
  * @param {boolean} [site=false]
  * @returns {Promise<{roll: Roll, text: string}>}
  */
-async function rollDelivery(location, kind, site = false) {
+export async function rollDelivery(location, kind, site = false) {
 	const { formula, unit } = DELIVERY_TIMES[location] ?? DELIVERY_TIMES.city;
 	const roll = await new Roll(formula).evaluate();
 	const time = site ? siteDeliveryTime(deliveryTime(roll.total, kind)) : deliveryTime(roll.total, kind);
 	return { roll, text: t(`spycraft.request.${unit}`, { count: time }) };
+}
+
+/** @returns {{value: string, label: string}[]} Table 4.5's locations (p221), for a dialog's delivery select. */
+export const deliveryLocationOptions = () => Object.keys(DELIVERY_TIMES).map((key) => ({ value: key, label: t(`spycraft.deliveryLocations.${key}`) }));
+
+/**
+ * Post a pick that comes without a Request check, as a gear swap's or a Reputation pick's does (p223–224): roll its
+ * delivery time from Table 4.5 and post its gear card, a success.
+ * @param {Actor} actor
+ * @param {string} location A key of DELIVERY_TIMES.
+ * @param {(time: string) => {title: string, result: string, outcome: string}} card The card's text, given the time.
+ * @param {object} [options] postCard's.
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postDelivery(actor, location, card, options = {}) {
+	const delivery = await rollDelivery(String(location), "standard");
+	const content = await renderCard("gear-card", { ...card(delivery.text), success: true });
+	return postCard(actor, content, { ...options, rolls: [delivery.roll] });
 }
 
 /**
@@ -98,6 +140,8 @@ export async function requestCheck(actor) {
 		return null;
 	}
 	const dice = agentDice(actor);
+	// Teammates who could pay some of the dice (p221).
+	const teammates = playerAgents().filter((agent) => agent !== actor && !agent.system.burned && agentDice(agent).value > 0);
 	const organization = organizationOf(actor);
 	const sites = organization?.system.active.sites ?? [];
 	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
@@ -124,9 +168,10 @@ export async function requestCheck(actor) {
 		bonusPicks: reserve.bonusPicks,
 		caliberOptions: calibers.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${t("spycraft.request.dc", { dc: requestDc(caliber) })})` })),
 		caliber: calibers.at(-1),
-		locationOptions: Object.keys(DELIVERY_TIMES).map((key) => ({ value: key, label: t(`spycraft.deliveryLocations.${key}`) })),
+		locationOptions: deliveryLocationOptions(),
 		bonus: signed(system.request),
-		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die })
+		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
+		teammates: teammates.map((agent) => ({ field: `team-${agent.id}`, name: agent.name, max: agentDice(agent).value }))
 	}, t("spycraft.request.title"), { label: t("spycraft.request.roll"), icon: ICON });
 	if (!form) return null;
 
@@ -147,14 +192,16 @@ export async function requestCheck(actor) {
 		warn("spycraft.request.freeCategory", { name: free.name, categories: freeCategories.map(categoryLabel).join(", ") });
 		return null;
 	}
-	const paid = free ? 0 : Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
-	const tools = system.toolLimits;
-	if (!cash && caliber > toolLimit(tools, category)) {
-		warn("spycraft.request.outsideTools", {
-			name: organization.name, category: categoryLabel(category), caliber: caliberNumeral(toolLimit(tools, category))
-		});
+	const paid = free || cash ? 0 : Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
+	// What each teammate offered to pay, and the dice in all: the Caliber's worth (p221).
+	const pledges = free || cash ? [] : teammates.map((agent) => ({ actor: agent, count: Math.clamp(Math.trunc(Number(form[`team-${agent.id}`]) || 0), 0, caliber) }))
+		.filter((pledge) => pledge.count > 0);
+	const pledged = pledges.reduce((sum, pledge) => sum + pledge.count, 0);
+	if (!free && !cash && paid + pledged !== caliber) {
+		warn("spycraft.request.diceShort", { dice: paid + pledged, caliber });
 		return null;
 	}
+	if (!cash && !withinTools(actor, category, caliber)) return null;
 	let site = cash || !form.site ? null : (sites[Number(form.site)] ?? null);
 	if (site && !SITES[site.key].includes(category)) {
 		warn("spycraft.request.siteCategory", { category: categoryLabel(category) });
@@ -253,7 +300,18 @@ const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing"];
  * @returns {{ids: string[], detach: object[]}} Items to delete, and updates for the ones to detach.
  */
 function missionGearOf(actor) {
-	const ids = new Set(actor.items.filter((item) => MISSION_SOURCES.includes(item.system.pick?.source)).map((item) => item.id));
+	return withAttachments(actor, actor.items.filter((item) => MISSION_SOURCES.includes(item.system.pick?.source)));
+}
+
+/**
+ * Items and what's installed in, loaded into or housed in them, which go with them (p214). Personal gear attached to
+ * them stays, and is detached.
+ * @param {Actor} actor
+ * @param {Item[]} items
+ * @returns {{ids: string[], detach: object[]}} Items to delete, and updates for the ones to detach.
+ */
+function withAttachments(actor, items) {
+	const ids = new Set(items.map((item) => item.id));
 	const attachedTo = (item) => ATTACHMENT_FIELDS.filter((field) => ids.has(item.system[field]));
 	// Follow the attachments down: a face shield in a helmet that came with a returned vest goes too.
 	let more;
@@ -267,6 +325,32 @@ function missionGearOf(actor) {
 }
 
 /**
+ * Hand items back, with what goes with them, as a gear swap or sale does (p222–224). Weapons kept start loaded.
+ * @param {Actor} actor
+ * @param {Item[]} items
+ * @returns {Promise<number>} Items removed.
+ */
+export async function removeGear(actor, items) {
+	const { ids, detach } = withAttachments(actor, items);
+	return removeItems(actor, ids, detach);
+}
+
+/**
+ * Delete items and detach what was attached to them, and load the weapons kept.
+ * @param {Actor} actor
+ * @param {string[]} ids
+ * @param {object[]} detach
+ * @returns {Promise<number>}
+ */
+async function removeItems(actor, ids, detach) {
+	if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+	const updates = new Map();
+	for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
+	if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
+	return ids.length;
+}
+
+/**
  * Take an agent's mission gear back (p224), as the end of a mission does, or
  * when the agent is burned and loses all access to it (p442). Their Possessions
  * stay, and weapons kept start loaded. GM only.
@@ -276,15 +360,25 @@ function missionGearOf(actor) {
 export async function returnMissionGear(actor) {
 	if (!game.user.isGM || actor?.type !== "agent") return 0;
 	const { ids, detach } = missionGearOf(actor);
-	if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
-	const updates = new Map();
-	for (const update of [...detach, ...refillUpdates(actor, new Set(ids))]) updates.set(update._id, { ...updates.get(update._id), ...update });
-	if (updates.size) await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
-	return ids.length;
+	return removeItems(actor, ids, detach);
 }
 
 /** The Intel Phase leftovers an agent records, reset to their defaults at the end of a mission. */
-const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems"];
+const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems", "sold"];
+
+/**
+ * What selling mission gear and Common Items costs an agent at the mission's end (p224): Reputation or Net Worth
+ * for each, whatever they hold. The update lowers it.
+ * @param {Actor} actor
+ * @returns {object} An empty update when nothing was sold.
+ */
+function soldGearUpdate(actor) {
+	const sold = actor.system.gear.sold ?? [];
+	if (!sold.length) return {};
+	const key = standingKey(actor.system.allegiance);
+	const loss = sold.reduce((sum, entry) => sum + (entry[key] ?? 0), 0);
+	return loss ? { [`system.${key}`]: actor.system[key] - loss } : {};
+}
 
 /** @returns {object} The update that resets MISSION_GEAR_FIELDS. */
 function clearedGear() {
@@ -295,8 +389,9 @@ function clearedGear() {
 /**
  * End the mission (p224): every agent loses their mission gear and this
  * mission's Common Items, Reserve, team pick and upgrade trades. Possessions
- * and personal Common Items stay. Agents and NPCs heal temporary attribute
- * damage and exposure. The GM confirms first.
+ * and personal Common Items stay. Mission gear sold costs Reputation or Net
+ * Worth now (p224). Agents and NPCs heal temporary attribute damage and
+ * exposure. The GM confirms first.
  * @returns {Promise<number|null>} Items removed, or null if cancelled.
  */
 export async function endMission() {
@@ -312,7 +407,13 @@ export async function endMission() {
 	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
 	const healed = healedAttributes();
 	const cleared = { ...clearedGear(), ...healed };
-	await Actor.implementation.updateDocuments(gear.map(({ actor }) => ({ _id: actor.id, ...cleared })));
+	// Sales show the GC's note on whoever they burn (module/actions/mission.js), as any fall in standing does.
+	const charges = gear.map(({ actor }) => ({ actor, items: actor.system.gear.sold?.length ?? 0, update: soldGearUpdate(actor) }));
+	await Actor.implementation.updateDocuments(charges.map(({ actor, update }) => ({ _id: actor.id, ...cleared, ...update })));
+	await Promise.all(charges.filter(({ items }) => items).map(({ actor, items }) => {
+		const key = standingKey(actor.system.allegiance);
+		return postNote(actor, t("spycraft.sell.charged", { name: actor.name, items, now: formatStanding(key, actor.system[key]) }), { mode: "gm" });
+	}));
 	await Promise.all(actorsInPlay({ allScenes: true, type: "npc" })
 		.filter((actor) => Object.entries(healed).some(([path, value]) => (foundry.utils.getProperty(actor._source, path) ?? value) !== value))
 		.map((actor) => actor.update(healed)));

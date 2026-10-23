@@ -24,6 +24,16 @@
 		</div>
 		<p class="hint">{{localize "spycraft.request.cost"}}</p>
 	</div>
+	{{!-- Teammates may pay some of the dice; each one's player is asked (p221). --}}
+	{{#each teammates}}
+	<div class="form-group">
+		<label for="spycraft-request-{{field}}">{{localize "spycraft.request.teammatePays" name=name}}</label>
+		<div class="form-fields">
+			<input id="spycraft-request-{{field}}" type="number" name="{{field}}" value="0" min="0" max="{{max}}" step="1">
+		</div>
+	</div>
+	{{/each}}
+	{{#if teammates.length}}<p class="hint">{{localize "spycraft.request.teammatesHint"}}</p>{{/if}}
 	{{#if freeOptions}}
 	<div class="form-group">
 		<label for="spycraft-request-free">{{localize "spycraft.request.free"}}</label>
@@ -35,14 +45,7 @@
 		<p class="hint">{{localize "spycraft.request.freeHint"}}</p>
 	</div>
 	{{/if}}
-	<div class="form-group">
-		<label for="spycraft-request-location">{{localize "spycraft.request.location"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-request-location" name="location">
-				{{selectOptions locationOptions valueAttr="value" labelAttr="label"}}
-			</select>
-		</div>
-	</div>
+	{{> "spycraft-delivery-location" id="spycraft-request-location"}}
 	{{#if siteOptions}}
 	<div class="form-group">
 		<label for="spycraft-request-site">{{localize "spycraft.request.site"}}</label>

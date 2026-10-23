@@ -307,10 +307,9 @@ describe("origins (p19–28)", () => {
 	it("leave as notes only what's the GC's to settle (M40)", () => {
 		const notes = [...items("talents"), ...items("specialties")].flatMap((doc) => doc.system.grants
 			.filter((grant) => grant.type === "note").map((grant) => `${doc.name}: ${grant.text.split(" ").slice(0, 3).join(" ")}`));
-		// A religion the GC approves, Financier's cashing in (M41), and Test Subject's NPC qualities and approval (p27).
+		// A religion the GC approves, and Test Subject's NPC qualities and approval (p27). Financier's cashing in is a rule (M41).
 		expect(notes.sort()).toEqual([
-			"Clergyman: Choose 1 organized", "Financier: +20% Spending Cash", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required",
-			"Test Subject: The +2 to"
+			"Clergyman: Choose 1 organized", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required", "Test Subject: The +2 to"
 		]);
 	});
 

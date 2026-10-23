@@ -30,3 +30,44 @@ export async function askOrRun(query, handler, data, { local = game.user.isGM, w
 	if (local) return handler(data, { user: game.user });
 	return askActiveGm(query, data, warning);
 }
+
+/**
+ * The user who answers for a character: a logged-in player who owns it
+ * (their own character first), or the active GM.
+ * @param {Actor} actor
+ * @returns {User|null}
+ */
+export function answererFor(actor) {
+	const players = game.users.filter((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER"));
+	return players.find((user) => user.character === actor) ?? players[0] ?? game.users.activeGM ?? null;
+}
+
+/**
+ * Ask whoever answers for a character (answererFor) to run one of the system's queries: here when that's this user,
+ * and otherwise on their client, with a notice while the asker waits.
+ * @param {Actor} actor
+ * @param {string} query A key of CONFIG.queries.
+ * @param {(data: object) => unknown} handler The query's handler, run here when this user answers.
+ * @param {object} data
+ * @param {object} [options]
+ * @param {number} [options.timeout]  How long to wait for another user's answer, in ms.
+ * @param {string} [options.waiting]  Shown while another user is asked; nothing when empty.
+ * @param {string} [options.away]     Warned when no one can answer; nothing when empty.
+ * @param {unknown} [options.fallback=null] The answer when no one can answer, or the asking fails or times out.
+ * @returns {Promise<unknown>}
+ */
+export async function askAnswerer(actor, query, handler, data, { timeout, waiting = "", away = "", fallback = null } = {}) {
+	const user = answererFor(actor);
+	if (!user) {
+		if (away) ui.notifications.warn(away);
+		return fallback;
+	}
+	try {
+		if (user === game.user) return await handler(data);
+		if (waiting) ui.notifications.info(waiting);
+		return await user.query(query, data, { timeout });
+	} catch (error) {
+		console.warn(error);
+		return fallback;
+	}
+}

@@ -122,6 +122,8 @@ export const BASE_INTERESTS = 2;
  * @property {import("./gear.js").OwnedGear[]} [inventory] Gear the agent owns.
  * @property {import("./gear.js").StoredGear} [gear]       Reserve, team pick, upgrade trades and Common Items.
  * @property {number} [missionCaliber=1]
+ * @property {number} [peakCaliber] The highest Caliber the mission reached (p223); missionCaliber when it never fell.
+ * @property {number} [caliberFellAt] When the Caliber last fell (server time, ms), 0 for never (p223).
  * @property {string[]} [conditions]  The agent's statuses (module/rules/conditions.js).
  * @property {number} [stress=0]      Stress damage built up (p341).
  * @property {number} [subdual=0]     Subdual damage built up (p341).
@@ -440,6 +442,8 @@ function deriveOnce(input, lapsed) {
 		possessions: input.wealth.possessions + grants.possessions,
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
 		pickCaliber: input.pickCaliber ?? input.missionCaliber ?? 1,
+		peakCaliber: input.peakCaliber ?? input.missionCaliber ?? 1,
+		caliberFellAt: input.caliberFellAt ?? 0,
 		toolLimits: input.toolLimits ?? null,
 		restrictions: input.restrictions ?? null,
 		burned: Boolean(input.burned)

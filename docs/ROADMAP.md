@@ -751,7 +751,7 @@ before encoding it.
 A second audit after M36 checked every check in `module/rules/checks-table.js` for a DC source and an Apply, and
 Chapters 4–7, the data flags and the packs against the code. 55 of the 100 checks carry out their result. The rest of
 the gaps are mostly data: rules that are only notes on feats, class abilities, origins, gadgets and vehicle upgrades.
-The milestones below are in the suggested order; M37–M40 came first and are built. Check every number on its page
+The milestones below are in the suggested order; all but M44 are built. Check every number on its page
 before encoding it.
 
 ### M40: Talents and Specialties as data (built; smoke-tested in Foundry)
@@ -774,16 +774,32 @@ before encoding it.
   trip are each once a session.
 - Reliable and Rowdy pick another class skill at Career Levels 4, 8, 12, 16 and 20. Level mode asks for it in the
   skills step, and it prices only that level's ranks and later.
-- Clergyman's religion and Test Subject's approval and NPC qualities stay with the GC. Financier's +20% waits for
+- Clergyman's religion and Test Subject's approval and NPC qualities stay with the GC. Financier's +20% came with
   M41's cashing in.
 
-### M41: Wealth and standing
-- Table 4.6's picks bought with Reputation or Net Worth, delivered by Table 4.5 (p223).
-- Cashing in Reputation, Net Worth and Reserve Common Items (p222), and what selling gear or Possessions costs
-  (p222–224).
-- Lowering the Caliber, and the end-of-scene pick swap after a rise (p223–224).
-- Moving Wealth between pools (p217), and teammates paying the dice they put into a Request (p221).
-- Financier's +20% Spending Cash when cashing in (p24), still a note on the Specialty from M40.
+### M41: Wealth and standing (built; smoke-tested in Foundry)
+- Spend Reputation or Net Worth (Table 4.6, p223), from the Wealth panel or the Reserve:
+  - a gear pick costs 2 Reputation or $100,000 a Caliber, up to the mission's Caliber and a Faction's Tools;
+  - one agent pays it all, from what they have, with no check or dice;
+  - it arrives in Table 4.5's time, and the GC's "Deny and refund" gives the cost back.
+- Cash In (p222) takes Wealth points as before, and now also positive Reputation ($5,000 a point), positive Net
+  Worth (a tenth of it) and Reserve Common Items ((1d20 + Wis) × $25 each). The money joins the cash on hand.
+- Financier's 20% more (p25) is a rule now. It applies to Reputation, Net Worth, Reserve Common Items and a Request
+  for money.
+- Sell (p222–224) starts a Streetwise/Haggle check as the seller, from a starting price that drops to 3/4 or 1/4 for
+  a quick or rushed sale. When the deal is made, the item goes, and:
+  - the home costs 1/3 of the Wealth points in Lifestyle, the personal vehicle 1/4;
+  - every 3rd Possession and 5th Common Item sold in a mission costs a point of Possessions;
+  - mission gear and mission Common Items cost Reputation or Net Worth (p224), charged when the mission ends.
+- Move Wealth (p217) gives 1 point to a statistic for 2 from another, between missions. The point lost stays lost.
+- The GC panel lowers the Caliber as well as raising it (p223). Gear picked at the higher Caliber stays within
+  limits, while Requests and Reputation picks reach only the lower one.
+- A scene the Caliber rose in ends with a gear swap card (p224, p400). Each agent's owner may turn in mission gear for
+  a new pick from its category, at no cost and with no check, before the next scene ends.
+- Teammates may pay a Request's dice (p221). Each one's player is asked and pays from their own agent, and a refusal
+  calls the Request off. The dice paid must now come to the Caliber.
+- Left to the GC: the home's street value and a Common Item's (Table 4.1 gives none), and adding the item a Request,
+  Reputation pick or swap brings to the sheet.
 
 ### M42: Gadgets, vehicle upgrades and qualities as data (built; smoke-tested in Foundry)
 - Gadgets (p280–283):

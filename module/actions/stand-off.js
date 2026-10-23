@@ -14,6 +14,7 @@ import {
 	standOffStress
 } from "../rules/stand-off.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { answererFor, askAnswerer } from "../queries.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { addStatus } from "./conditions.js";
@@ -65,16 +66,8 @@ function resolveBonus(actor) {
 	return actor?.system.skills?.resolve?.bonuses?.find((entry) => entry.attribute === STAND_OFF.attribute)?.total ?? 0;
 }
 
-/**
- * The user who answers for a character: a logged-in player who owns it
- * (their own character first), or the active GM.
- * @param {Actor} actor
- * @returns {User|null}
- */
-export function answererFor(actor) {
-	const players = game.users.filter((user) => user.active && !user.isGM && actor.testUserPermission(user, "OWNER"));
-	return players.find((user) => user.character === actor) ?? players[0] ?? game.users.activeGM ?? null;
-}
+/** The user who answers for a character (module/queries.js), as the modules that ask one have imported it from here. */
+export { answererFor };
 
 /**
  * Ask whether to answer an attack with a stand off, and if so spend the die
@@ -127,20 +120,10 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 	if (!target || targetKind(target.actor) !== "special" || target.actor === attacker) return false;
 	const cqb = cqbRange(activeCampaign());
 	if (!canStandOff({ special: true, dice: rollerDice(target.actor).value, distance, cqb })) return false;
-	const user = answererFor(target.actor);
-	if (!user) return false;
 	const data = { attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0) };
-	let answer;
-	try {
-		if (user === game.user) answer = await answerOffer(data);
-		else {
-			ui.notifications.info(t("spycraft.standOff.waiting", { name: target.token.name }));
-			answer = await user.query(OFFER_QUERY, data, { timeout: OFFER_TIMEOUT });
-		}
-	} catch (error) {
-		console.warn(error);
-		return false;
-	}
+	const answer = await askAnswerer(target.actor, OFFER_QUERY, answerOffer, data, {
+		timeout: OFFER_TIMEOUT, waiting: t("spycraft.standOff.waiting", { name: target.token.name })
+	});
 	if (!answer?.success) return false;
 	const attackerName = shownName(attacker);
 	await postContest({

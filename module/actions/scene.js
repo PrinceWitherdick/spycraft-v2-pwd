@@ -188,6 +188,7 @@ export function rederiveActors(actors) {
  */
 export async function endScene() {
 	if (!game.user.isGM) return;
+	const ended = String(getSetting(SETTINGS.sceneCount) ?? 1);
 	// A new scene: what feats and abilities allow once a scene may happen again.
 	await setSetting(SETTINGS.sceneCount, (getSetting(SETTINGS.sceneCount) ?? 1) + 1);
 	// A dramatic scene ends with the scene (p426).
@@ -232,4 +233,7 @@ export async function endScene() {
 	const calmed = await endSceneConditions(actors);
 	if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
 	await postNote(null, t("spycraft.combat.sceneEnded", { npcs, injuries }), { mode: "gm" });
+	// A scene the Caliber rose in ends with a gear swap (p224).
+	const { offerGearSwap } = await import("./field-picks.js");
+	await offerGearSwap(ended);
 }

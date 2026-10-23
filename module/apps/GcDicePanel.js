@@ -12,7 +12,8 @@ import {
 } from "../actions/action-dice.js";
 import { chooseOption, formDialog } from "../actions/check.js";
 import { terminalSituation } from "../actions/combat-actions.js";
-import { endMission, grantCaliberRise, newMission } from "../actions/gear.js";
+import { endMission, newMission } from "../actions/gear.js";
+import { lowerCaliber, raiseCaliber } from "../actions/field-picks.js";
 import { endScene, targetedActor } from "../actions/scene.js";
 import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { postNote } from "../chat/cards.js";
@@ -54,6 +55,7 @@ export class GcDicePanel extends SingletonApp {
 			adjust: GcDicePanel.#onAdjust,
 			hint: GcDicePanel.#onHint,
 			raiseCaliber: GcDicePanel.#onRaiseCaliber,
+			lowerCaliber: GcDicePanel.#onLowerCaliber,
 			newMission: GcDicePanel.#onNewMission,
 			endMission: GcDicePanel.#onEndMission,
 			startSession: GcDicePanel.#onStartSession,
@@ -109,6 +111,7 @@ export class GcDicePanel extends SingletonApp {
 			dice: gcDice(),
 			caliber: caliberNumeral(caliber),
 			canRaise: caliber < MAX_CALIBER,
+			canLower: caliber > Math.min(...CALIBERS),
 			threatLevel,
 			threatLevelMin: range.min,
 			threatLevelMax: range.max,
@@ -141,18 +144,17 @@ export class GcDicePanel extends SingletonApp {
 	}
 
 	/**
-	 * Raise the mission Caliber by one, which earns the GC 2 dice (p400) and
-	 * gives each agent 1 Reserve pick and 3 Reserve Common Items (p223).
+	 * Raise the mission Caliber by one, which earns the GC 2 dice (p400),
+	 * gives each agent 1 Reserve pick and 3 Reserve Common Items (p223), and
+	 * ends the scene with a gear swap (p224).
 	 */
 	static async #onRaiseCaliber() {
-		const caliber = getSetting(SETTINGS.missionCaliber);
-		if (caliber >= MAX_CALIBER) return;
-		await setSetting(SETTINGS.missionCaliber, caliber + 1);
-		await Promise.all([
-			adjustGcDice(GC_GAINS.caliberStep),
-			grantCaliberRise(1),
-			postNote(null, t("spycraft.dice.caliberRisen", { caliber: caliberNumeral(caliber + 1) }))
-		]);
+		await raiseCaliber();
+	}
+
+	/** Lower the mission Caliber by one (p223): gear already chosen stays. */
+	static async #onLowerCaliber() {
+		await lowerCaliber();
 	}
 
 	/** Set the Caliber for a new mission (p429). */
