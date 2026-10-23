@@ -32,7 +32,11 @@ import { SMASH_DEFENSE } from "./vehicles.js";
  *   - `dodge`: a dodge bonus to Defense; `defense`: a bonus to Defense that being vulnerable doesn't take away;
  *   - `fluid`: a fluid Initiative modifier each round (Table 5.2);
  *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
- *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent).
+ *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent);
+ *   - `noChecks`: skill checks ruled out, by the check's key (enraged's Tumble);
+ *   - `barredActions`: combat actions ruled out, by ACTIONS key (enraged's Withdraw);
+ *   - `finalAttacks`: the most final attacks a round (nauseated's 1); `noHold`: nothing may be held;
+ *   - `rage`: whom an enraged character must attack, the nearest "opponent" or, frenzied, "character".
  * - `overlay`: the token shows it over its whole image.
  * - `notCondition`: a stance, a catch phrase, breathing gear or a marker of the system's, which Regroup and
  *   Refresh don't count as a condition (p361).
@@ -63,10 +67,17 @@ export const CONDITIONS = Object.freeze({
 	// Every Dex- and Wis-based check: skill checks and the attacks keyed to them (p343).
 	drunk: { img: "icons/svg/tankard.svg", effects: { skillAttributes: { dex: -2, wis: -2 }, attackAttributes: { dex: -2, wis: -2 } } },
 	dying: { img: "icons/svg/hazard.svg", implies: ["unconscious"] },
-	enraged: { img: "icons/svg/fire.svg" },
+	// No Tumble, Concentration or Language checks, nor Regroup, Refresh or Withdraw; attacks only on the nearest
+	// opponent (p343, module/actions/condition-play.js). Fight Defensively is an attack's trick, which the attack
+	// refuses (module/rules/condition-play.js rageAttackProblem).
+	enraged: {
+		img: "icons/svg/fire.svg",
+		effects: { noTags: ["CNC", "LNG"], noChecks: ["tumble"], barredActions: ["regroup", "refresh", "withdraw"], rage: "opponent" }
+	},
+	// No Refresh, Regroup, Run, Jump or Tumble (p343).
 	entangled: {
 		img: "icons/svg/net.svg",
-		effects: { attack: -2, skillAttributes: { dex: -4 }, speedHalf: true, noRun: true }
+		effects: { attack: -2, skillAttributes: { dex: -4 }, speedHalf: true, noRun: true, noChecks: ["jump", "tumble"], barredActions: ["refresh", "regroup"] }
 	},
 	exhausted: {
 		img: "icons/svg/downgrade.svg",
@@ -78,7 +89,8 @@ export const CONDITIONS = Object.freeze({
 	// the status marks it where the map can't show it, and ticks the attack's flanking box.
 	flanked: { img: "icons/svg/thrust.svg" },
 	flatFooted: { img: "icons/svg/dice-target.svg", implies: ["vulnerable"] },
-	frenzied: { img: "icons/svg/fire-shield.svg", implies: ["enraged"] },
+	// Enraged, but attacking the nearest character of any side (p344).
+	frenzied: { img: "icons/svg/fire-shield.svg", implies: ["enraged"], effects: { rage: "character" } },
 	frightened: { img: "icons/svg/cowled.svg" },
 	// A held character may only try to break free (p344).
 	held: {
@@ -91,8 +103,10 @@ export const CONDITIONS = Object.freeze({
 	hidden: { img: "icons/svg/mystery-man.svg" },
 	incompetent: { img: "icons/svg/stoned.svg", effects: { noSkills: true } },
 	invisible: { img: "icons/svg/invisible.svg" },
-	mute: { img: "icons/svg/silenced.svg" },
-	nauseated: { img: "icons/svg/poison.svg" },
+	// No speaking, and no Language checks (p344).
+	mute: { img: "icons/svg/silenced.svg", effects: { noTags: ["LNG"] } },
+	// 1 half action a round (actionBudget), 1 final attack, and no Concentration checks (p344).
+	nauseated: { img: "icons/svg/poison.svg", effects: { noTags: ["CNC"], finalAttacks: 1 } },
 	// A paralyzed character may take only mental actions (p344).
 	paralyzed: {
 		img: "icons/svg/paralysis.svg",
@@ -111,9 +125,13 @@ export const CONDITIONS = Object.freeze({
 	sleeping: { img: "icons/svg/sleep.svg", implies: ["blinded", "helpless"] },
 	// Sprawled characters may only Crouch, Drop Prone or Stand Up, none of which moves them (p344).
 	sprawled: { img: "icons/svg/stone-path.svg", implies: ["vulnerable"], effects: { attack: -2, immobile: true } },
-	stunned: { img: "icons/svg/daze.svg", implies: ["vulnerable"], effects: { noActions: true } },
+	// Stunned and terrified characters hold nothing in their hands (p344).
+	stunned: { img: "icons/svg/daze.svg", implies: ["vulnerable"], effects: { noActions: true, noHold: true } },
 	// Terrified with nowhere to run, a character may only Fight Defensively or take Total Defense (p344).
-	terrified: { img: "icons/svg/terror.svg", implies: ["frightened"], effects: { attackLimits: [{ only: [], reason: "terrifiedTrapped", trapped: true }] } },
+	terrified: {
+		img: "icons/svg/terror.svg", implies: ["frightened"],
+		effects: { noHold: true, attackLimits: [{ only: [], reason: "terrifiedTrapped", trapped: true }] }
+	},
 	unconscious: { img: "icons/svg/unconscious.svg", implies: ["helpless"], effects: { noActions: true } },
 	vulnerable: { img: "icons/svg/target.svg", effects: { vulnerable: true } },
 	// Stances rather than conditions, kept here because attackers need to see their Defense.
@@ -234,6 +252,11 @@ export function expandConditions(statuses) {
  * @property {string[]} noTags     Skill tags whose checks can't be made (bound's Grasp and Hands-On).
  * @property {{only: string[], reason: string, trapped?: boolean}[]} attackLimits The attacks conditions rule out.
  * @property {number} diceSurcharge
+ * @property {string[]} noChecks   Checks that can't be made, by key (enraged's and entangled's Tumble).
+ * @property {string[]} barredActions Combat actions that can't be taken, by ACTIONS key.
+ * @property {number} finalAttacks The most final attacks a round; Infinity for no limit.
+ * @property {boolean} noHold      Nothing may be held in the hands (stunned, terrified).
+ * @property {"opponent"|"character"|null} rage Whom an enraged character must attack.
  * @property {string[]} active     Every condition in effect, implied ones included.
  */
 
@@ -250,7 +273,7 @@ export function conditionModifiers(statuses) {
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
-		diceSurcharge: 0, active: [...active]
+		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, rage: null, active: [...active]
 	};
 	const addAll = (target, source) => {
 		for (const [key, value] of Object.entries(source ?? {})) target[key] = (target[key] ?? 0) + value;
@@ -262,10 +285,13 @@ export function conditionModifiers(statuses) {
 			total[key] += effects[key] ?? 0;
 		}
 		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);
-		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun"]) {
+		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold"]) {
 			total[key] ||= Boolean(effects[key]);
 		}
-		for (const key of ["noAttributes", "noTags"]) total[key] = [...new Set([...total[key], ...(effects[key] ?? [])])];
+		for (const key of ["noAttributes", "noTags", "noChecks", "barredActions"]) total[key] = [...new Set([...total[key], ...(effects[key] ?? [])])];
+		total.finalAttacks = Math.min(total.finalAttacks, effects.finalAttacks ?? Infinity);
+		// Frenzied's "any character" outranks enraged's "opponent" (p344).
+		if (effects.rage && total.rage !== "character") total.rage = effects.rage;
 		total.attackLimits.push(...(effects.attackLimits ?? []));
 		total.smoke = Math.max(total.smoke, effects.smoke ?? 0);
 		// Shaken's surcharges replace each other rather than adding up (p344).
@@ -329,17 +355,19 @@ export const underwaterPenalty = (athleticsRanks) => (athleticsRanks >= UNDERWAT
  * by the check's key attribute and tags, lower result caps for Vision and
  * Hearing checks, no taking 10 or 20 while shaken, the skill bonus halved
  * while baffled or dropped to +0 while incompetent, and checks a condition
- * rules out (paralyzed's Str and Dex, bound's Grasp and Hands-On). The
+ * rules out (paralyzed's Str and Dex, bound's Grasp and Hands-On, mute's
+ * Language, nauseated's Concentration, enraged's Tumble). The
  * conditions of whoever the check is aimed at may lower its cap too
  * (deafened's against Language checks).
  * @param {ConditionModifiers} mods
  * @param {object} check
  * @param {string} check.attribute
  * @param {string[]} [check.tags]
+ * @param {string|null} [check.check] The check's key, such as "tumble".
  * @param {ConditionModifiers|null} [check.aimedAt] The conditions of the character the check is aimed at.
  * @returns {{modifier: number, cap: number, noTake: boolean, rule: "zero"|"half"|null, blocked: boolean}}
  */
-export function checkConditions(mods, { attribute, tags = [], aimedAt = null }) {
+export function checkConditions(mods, { attribute, tags = [], check = null, aimedAt = null }) {
 	if (!mods) return { modifier: 0, cap: 0, noTake: false, rule: null, blocked: false };
 	const byTag = (table) => tags.reduce((sum, tag) => sum + (table[tag] ?? 0), 0);
 	return {
@@ -348,8 +376,18 @@ export function checkConditions(mods, { attribute, tags = [], aimedAt = null }) 
 		noTake: mods.noTake,
 		rule: mods.noSkills ? "zero" : mods.halfSkills ? "half" : null,
 		blocked: (mods.noAttributes ?? []).includes(attribute) || tags.some((tag) => (mods.noTags ?? []).includes(tag))
+			|| (Boolean(check) && (mods.noChecks ?? []).includes(check))
 	};
 }
+
+/**
+ * Whether a character's conditions rule out a combat action (p343): enraged's Fight Defensively, Regroup, Refresh
+ * and Withdraw, entangled's Refresh and Regroup.
+ * @param {ConditionModifiers|null} mods
+ * @param {string} action A key of ACTIONS.
+ * @returns {boolean}
+ */
+export const actionBarred = (mods, action) => (mods?.barredActions ?? []).includes(action);
 
 /**
  * A character's bonus with a save made to resist a condition they already

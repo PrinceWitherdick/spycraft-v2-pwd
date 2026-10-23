@@ -3464,6 +3464,55 @@
         "fixatedHint": "They're blinded and deafened to everything else (p343).",
         "unknownSource": "Nothing on the map: blinded and deafened to everyone"
       },
+      "play": {
+        "offer": {
+          "enraged": "{name} is enraged (p343). Each round they attack the nearest opponent with their most damaging lethal attack, or run toward them, and ignore anyone dying, helpless, sleeping or unconscious. No Tumble, Concentration or Language checks, Fight Defensively, Regroup, Refresh or Withdraw. Five rounds with no opponent in sight knocks them out. Another character calms them with a 1-round Tactics (Cha) check, DC {dc}.",
+          "frenzied": "{name} is frenzied (p344): enraged, and they can't tell friend from foe, so they attack the nearest character of any side. Another character calms them with a 1-round Tactics (Cha) check, DC {dc}.",
+          "fixated": "{name} is fixated (p343): blinded and deafened to all but what holds their attention, and they move toward it each round. It ends after 5 rounds out of range, with any damage, at the scene's end, or with another character's 1-round Tactics (Cha) check, DC {dc}.",
+          "frightened": "{name} is frightened (p344): they flee the source of their fear, and are sickened if they can't. It ends after 10 rounds out of sight, at the scene's end, or with another character's 1-minute Impress (Cha) check, DC {dc}.",
+          "terrified": "{name} is terrified (p344): frightened, holding nothing, and with nowhere to run they may only Fight Defensively or take Total Defense. It ends after 10 rounds out of sight, at the scene's end, or with another character's 1-minute Impress (Cha) check, DC {dc}."
+        },
+        "button": {
+          "enraged": "Calm them",
+          "fixated": "Distract them",
+          "frightened": "Pacify them"
+        },
+        "reason": {
+          "enraged": "Calming {name}",
+          "fixated": "Distracting {name}",
+          "frightened": "Pacifying {name}"
+        },
+        "calmed": {
+          "enraged": "{name} calms down.",
+          "fixated": "{name} looks away.",
+          "frightened": "{name} is no longer afraid."
+        },
+        "calmGone": "{name} no longer needs calming.",
+        "calmNoRoller": "Select the token of the character who makes the check.",
+        "wakes": "{name} wakes up.",
+        "hurtEnds": {
+          "sleeping": "The damage wakes {name}.",
+          "fixated": "The damage breaks {name}'s fixation."
+        },
+        "drops": "{name} drops what they held: {items}.",
+        "handsEmpty": "{name} can't hold anything while stunned or terrified.",
+        "buried": "{name} is buried (p342). The air around them lasts {minutes} minutes before they suffocate. Others dig them out with Athletics/Smash, or they try it themselves at {penalty}.",
+        "airOut": "{name}'s air runs out. They hold their breath, and suffocate if no one digs them out.",
+        "invisibleHides": "{name} moved unseen, and is hidden again (p344).",
+        "outOfSight": {
+          "enraged": "{name} has seen no opponent for {rounds} rounds, and passes out.",
+          "fixated": "What fixated {name} has been out of range for {rounds} rounds, so the fixation ends.",
+          "frightened": "What frightened {name} has been out of sight for {rounds} rounds, so the fear ends."
+        },
+        "sceneEnds": "As the scene ends, {names} calm down.",
+        "rageSubdual": "{name} is enraged and must deal lethal damage (p343).",
+        "rageDefensive": "{name} is enraged and can't Fight Defensively (p343).",
+        "ragePenalty": "{name} is enraged and can't take an option that costs the attack check (p343).",
+        "rageNearest": "{name} is enraged and must attack the nearest opponent: {nearest} (p343).",
+        "frenziedNearest": "{name} is frenzied and must attack the nearest character: {nearest} (p344).",
+        "finalAttackSpent": "{name} is nauseated and has made their {count} final attack this round (p344).",
+        "actionBarred": "{name}'s condition rules out {action}."
+      },
       "baffled": "Baffled",
       "bleeding": "Bleeding",
       "blinded": "Blinded",
@@ -6922,6 +6971,10 @@
         "doors": {
           "name": "Map reading: doors",
           "hint": "An animal without the open doors quality can't open a door while it's the only token controlled (p450). Release it to open the door yourself."
+        },
+        "sight": {
+          "name": "Map reading: who sees whom",
+          "hint": "Walls decide who's in sight, and distances who's nearest: an enraged character must attack the nearest opponent and passes out after 5 rounds with none in sight, and fixation and fear end once their source has been out of sight long enough (p343–344)."
         }
       },
       "vehicleGround": "Ground for vehicles",
@@ -10223,7 +10276,17 @@
       "scenerySaves": "The scenery makes a Damage save at DC {dc}. If it fails, it's broken, or a hole opens for one person to pass each half action.",
       "sceneryBreaks": "The scenery breaks: no save.",
       "unaffected": "{target} is unaffected, and {name} hurts themselves.",
-      "cantBreak": "{name} can't break {target} and hurts themselves. Someone else may still try."
+      "cantBreak": "{name} can't break {target} and hurts themselves. Someone else may still try.",
+      "digOut": "Dig out {name}",
+      "freeSelf": "Dig yourself out ({penalty})",
+      "reasonDigOut": "Digging out {name}",
+      "reasonFreeSelf": "{name} digs themselves out",
+      "rubble": "The rubble",
+      "rubbleTitle": "The rubble's Damage save",
+      "rubbleBonus": "Damage save bonus",
+      "rubbleHint": "The rubble saves against DC {dc}. Give its Damage save bonus, as for scenery (p224).",
+      "dugOut": "{name} is dug out.",
+      "rubbleHolds": "The rubble holds, and {name} is still buried."
     },
     "maneuverMishap": {
       "apply": "Take the mishap",

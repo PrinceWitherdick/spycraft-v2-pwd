@@ -896,6 +896,37 @@ left is mostly rules that are still notes. M46–M49 touch none of the files tha
 built alongside them. M50–M53 wait for those milestones to land. Page numbers are PDF pages; check every number on its
 page before encoding it.
 
+### M46: Conditions, second pass (built; smoke-tested in Foundry)
+- Checks and actions conditions rule out (p343–344):
+  - mute bars Language checks, and nauseated bars Concentration checks and allows 1 final attack a round;
+  - enraged and frenzied bar Tumble, Concentration and Language checks, and Fight Defensively, Regroup, Refresh and
+    Withdraw (the book adds Regroup and Refresh to the audit's list);
+  - entangled, and so bound, bars Jump and Tumble checks, which the system had missed.
+- Any damage wakes a sleeper and breaks a fixation, and a passed Notice/Awareness check wakes a sleeper too (p343–344).
+- Stunned and terrified characters drop what they hold, and can't draw while it lasts (p344).
+- Calming: as a character becomes enraged, frenzied, fixated, frightened or terrified, a card says what that does.
+  Its button rolls another character's 1-round Tactics (Cha) at DC 20 (30 frenzied) to calm them, Tactics (Cha) at
+  DC 30 to distract the fixated, or 1-minute Impress (Cha) at DC 20 to pacify the frightened. Passing ends the
+  condition (p343–344).
+- Enraged, frenzied, fixated, frightened and terrified end with the scene. With the new `mapReadingSight` setting,
+  walls decide who's in sight:
+  - an enraged character passes out after 5 rounds with no opponent in sight;
+  - fixation ends after 5 rounds without its source in sight, and fear after 10 (p343–344);
+  - fearsome's fear now knows its source, as captivating's fixation did.
+- An enraged character's attack (p343–344):
+  - a player is stopped from dealing subdual damage, Fighting Defensively, or taking a feat's tradeoff penalty;
+  - with the map read, they must attack the nearest opponent it doesn't ignore (dying, helpless, sleeping or
+    unconscious), or when frenzied the nearest character;
+  - the GC is warned and may go on.
+- An invisible character whose last action of the round was a move of 5 ft. or more is hidden from everyone as the
+  next round starts, and a skill check aimed at an invisible character is made as if blinded (p344).
+- Buried (p342): the air lasts 2 × Con minutes, then the character holds their breath and suffocates (p351). Smash
+  offers "Dig out" for each buried character on the scene, and "Dig yourself out" at −8. The GC gives the rubble's
+  Damage save bonus, and a failed save frees them.
+- Left to the GC: "touched" waking a sleeper, which attack is the most damaging, an enraged character's Run when no
+  one is in reach, a fixated character's move toward their focus, and invisibility lost to cover or a disturbed
+  surface.
+
 ### M47: Subplots in play
 - Compulsion and Fear (p56–57): a passed Will save counts toward the 10 needed, a critical success makes the character
   immune for the mission, and a failed Fear save frightens (a critical failure terrifies). Compulsion's forced rounds

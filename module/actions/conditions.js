@@ -1,6 +1,6 @@
 import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { CONDITIONS, expandConditions, gainCondition, unfocused } from "../rules/conditions.js";
+import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, unfocused } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 
 /**
@@ -209,6 +209,33 @@ export function effectsToward(actor, other) {
 	const source = statusFocus(actor, "fixated", "source");
 	return source && other?.uuid === source ? mods : unfocused(mods);
 }
+
+/**
+ * A character's conditions on a skill check aimed at someone (p343–344): as effectsToward, and blinded as well when
+ * the one aimed at is invisible.
+ * @param {Actor|null} actor
+ * @param {Actor|null} other
+ * @returns {import("../rules/conditions.js").ConditionModifiers|null}
+ */
+export function effectsAiming(actor, other) {
+	const mods = effectsToward(actor, other);
+	// Blinded already, or toward this one: a fixated character looking past their focus (unfocused) is.
+	if (!mods || !other || !hasCondition(other, "invisible") || mods.active.includes("blinded") || mods !== actor.system.conditionEffects) return mods;
+	const blind = conditionModifiers(["blinded"]);
+	const add = (own, more) => Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(more)])]
+		.map((key) => [key, (own[key] ?? 0) + (more[key] ?? 0)]));
+	return { ...mods, tags: add(mods.tags, blind.tags), caps: add(mods.caps, blind.caps) };
+}
+
+/** Actor flag: a buried character's air pocket, `{airUntil, out}` (world time in seconds; module/actions/condition-play.js). */
+export const BURIED_FLAG = "buried";
+
+/**
+ * Whether a buried character's air has run out, so they can't breathe (p342, p351).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const buriedAirless = (actor) => Boolean(actor?.statuses?.has("buried") && actor.getFlag(SYSTEM_ID, BURIED_FLAG)?.out);
 
 /**
  * Whether a hidden character is hidden from someone (p344): from everyone unless the status names whom.

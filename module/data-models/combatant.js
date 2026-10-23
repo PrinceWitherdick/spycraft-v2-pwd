@@ -64,7 +64,11 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			moveKind: moveKindField(),
 			moveFrom: pointField(),
 			moveTo: pointField(),
-			lastMove: new fields.SchemaField({ kind: moveKindField(), from: pointField(), to: pointField() }),
+			// `last`: the round's last action was a move, which hides an invisible character as it ends (p344).
+			lastMove: new fields.SchemaField({ kind: moveKindField(), from: pointField(), to: pointField(), last: new fields.BooleanField({ initial: false }) }),
+			// Whether the round's last action so far was a move (p344), and the final attacks made this round (nauseated: 1, p344).
+			movedLast: new fields.BooleanField({ initial: false }),
+			finalAttacks: countField(),
 			// Token moves this round that a special surface slowed, for Table 5.2's −2 each (p326–327).
 			slowedMoves: countField(),
 			// Whether a flier did anything but fly straight and level this round, which costs 1 subdual as it ends (p449).

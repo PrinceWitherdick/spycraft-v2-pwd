@@ -331,8 +331,8 @@ async function resolvePresence(message, actor, consequence, success, lines) {
 	const def = PRESENCE_QUALITIES[consequence.quality];
 	if (!def) return;
 	if (!success) {
-		// Fixated is fixed on the NPC that brought it (p343, p448).
-		const added = await gainConditionOn(actor, def.failure, def.failure === "fixated" && consequence.npc ? { flags: { source: consequence.npc } } : {});
+		// Fixated is fixed on the NPC that brought it, and fear knows its source (p343–344, p448–449).
+		const added = await gainConditionOn(actor, def.failure, ["fixated", "frightened"].includes(def.failure) && consequence.npc ? { flags: { source: consequence.npc } } : {});
 		for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
 		return;
 	}

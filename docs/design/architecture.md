@@ -3248,6 +3248,59 @@ is gone; tracer and white phosphorus keep shorter ones.
 found, white phosphorus that won't go out, a mortar's open sky, dropped caltrops being picked up (the Region is
 deleted), whether a net or bola that missed is recovered, and the targets of a flurry's second and third attacks.
 
+## Conditions in play, second pass (M46)
+
+**Table entries.** `CONDITIONS` (`module/rules/conditions.js`) gains five effect keys, which `conditionModifiers`
+gathers like the others:
+- `noChecks` holds check keys, and `checkConditions` blocks them when given the check's key. `conditionChoices` and
+  `rollQuickCheck` in `check.js` now pass it.
+- `barredActions` holds ACTIONS keys, which `beginAction` refuses (`actionBarred`).
+- `finalAttacks` is the lowest limit held, Infinity for none.
+- `noHold` is a flag.
+- `rage` is "opponent", or "character" when frenzied.
+
+Mute, nauseated, enraged, frenzied, entangled, stunned and terrified carry them.
+
+**`module/actions/condition-play.js`** holds the rest, with its pure parts in `module/rules/condition-play.js`
+(`CALMING`, `OUT_OF_SIGHT`, `SCENE_ENDS`, `rageTargets`, `rageAttackProblem`, `invisibleHides`, `buriedAirMinutes`).
+It registers these hooks at init, each on the active GM unless said otherwise:
+- `createActiveEffect`:
+  - posts the calming card (flag `calm`: `{actor, kind}`), whose button any user may press;
+  - drops a stunned or terrified character's drawn weapons, except fitted ones;
+  - starts a buried character's air (actor flag `buried`: `{airUntil, out}`).
+- `deleteActiveEffect` ends the air record (and the held breath it forced), and an out-of-sight count.
+- Check cards: a passed calming check (`calm` in the card's state) ends the statuses it names, and a passed
+  Notice/Awareness check wakes a sleeper.
+- `preUpdateActor` and `updateActor`, on the updating client: an update that raises vitality or wound damage, subdual,
+  stress or scene damage ends sleeping and fixated.
+- The clock tick runs out a buried character's air and gives them `holdingBreath`. `canBreathe` in `hazards.js` reads
+  `buriedAirless`, so suffocation follows its usual course.
+- At each round's start:
+  - `hideInvisible` reads the combatant's `lastMove.last` and how far `lastMove` went;
+  - `countOutOfSight` keeps the actor flag `unseen` (rounds by condition), with `inSight` (`map-reading.js`, walls
+    between token centers) behind the `mapReadingSight` setting.
+
+The rolling half lives in other modules:
+- The calming roll is `rollCalming`. In a fight it charges a round for Tactics.
+- `endScene` passes the actors it already swept to `endSceneConditions`.
+- `attack.js` asks `finalAttackBlock` and `rageBlock` after its action limits. `rageBlock` gets the base damage types
+  and the convert box (`convertsToSubdual`), the trick, and whether a non-sneak tradeoff was taken. A player is
+  refused; the GC is warned.
+
+**Combatant fields.** `movedLast` is set by a move (`exertion.js`) and cleared by any `actionUpdate`. `finalAttacks` is
+counted by `recordAttack`. `roundEndReset` keeps `movedLast` as `lastMove.last` and zeroes both.
+
+**Elsewhere:**
+- `effectsAiming` (`actions/conditions.js`) adds blinded's Vision penalty and cap to a check aimed at an invisible
+  character. `effectsToward`, which attacks use, is left alone: attacks already read invisibility in `sightDefense`.
+- `drawWeapon` refuses while `noHold`.
+- Smash's situation offers `buried:<uuid>` choices. Its Apply asks the rubble's Damage save bonus and removes buried on
+  a failed save.
+- Fearsome's frightened gets the NPC as its `source`, as captivating's fixated did.
+- `SingletonApp.refresh` also re-renders a window still on its first render. Core registers a window in
+  `foundry.applications.instances` only after that render has read its data, so a change arriving in between was
+  lost. A player's Intel window could show nothing they'd learned.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):

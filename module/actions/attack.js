@@ -86,6 +86,8 @@ import { askText, chooseMany, chooseOption, coverOptions, formDialog, modifierFi
 import { SETTINGS, getSetting } from "../settings.js";
 import { UNDERWATER, attackBlock, conditionModifiers } from "../rules/conditions.js";
 import { addStatus, effectsToward, hasCondition, hiddenFrom, removeStatuses, statusFocus } from "./conditions.js";
+import { finalAttackBlock, rageBlock } from "./condition-play.js";
+import { convertsToSubdual } from "../rules/condition-play.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { actorSize, grappleOf, isGrappling, registerGrapples, startGrapple } from "./grapple.js";
 import { rollMorale } from "./morale.js";
@@ -994,6 +996,21 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A held character may only try to break free; a bound one can still kick (p342, p344, p360).
 	const limited = attackBlock(actor.system.conditionEffects, action, { cornered });
 	if (limited) return warn(`spycraft.combat.${limited}`, { name: actor.name });
+	// A nauseated character makes 1 final attack a round (p344).
+	const finalSpent = finalAttackBlock(actor, action);
+	if (finalSpent) return warn(finalSpent.key, finalSpent.data);
+	// An enraged character attacks the nearest opponent with lethal damage, taking no option that costs the attack
+	// (p343). A player is stopped; the GC is told, and may go on.
+	const rage = rageBlock(actor, {
+		target: untargeted ? null : target,
+		subdual: convertsToSubdual({ action, command, convert: Boolean(form.convert), types: weapon ? parseDamage(profile.damage ?? system.damage).types : ["lethal"] }),
+		trick: action === "standardAttack" ? form.trick ?? "none" : "none",
+		penalty: tradeoffs.some((tradeoff) => tradeoff.rule.trade !== "sneak" && num(form[`tradeoff-${tradeoff.index}`]) > 0)
+	});
+	if (rage) {
+		warn(rage.key, rage.data);
+		if (!game.user.isGM) return null;
+	}
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
@@ -1416,7 +1433,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
 		const time = featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
 		await recordAttack(actor, charge ? "round" : time, {
-			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null
+			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
+			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196).
+			action: charge ? null : action
 		});
 	}
 	// A grenade, molotov cocktail or thrown bomb is used up, and the next isn't in hand (p306).

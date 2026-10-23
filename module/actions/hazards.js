@@ -32,7 +32,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
-import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
+import { addStatus, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
@@ -1193,6 +1193,8 @@ async function resolveBreath(actor, consequence, { lines }) {
  * @returns {boolean}
  */
 function canBreathe(actor) {
+	// A buried character whose air pocket has run out can't (p342).
+	if (buriedAirless(actor)) return false;
 	return !actor.statuses.has("underwater") || actor.statuses.has("airSupply") || onWornAir(actor) || Boolean(actor.system.traits?.includes("aquatic"));
 }
 

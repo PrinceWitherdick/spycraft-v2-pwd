@@ -197,7 +197,8 @@ export async function endScene() {
 	const worldUpdates = [];
 	const tokenUpdates = [];
 	const bleeding = [];
-	for (const actor of actorsInPlay({ allScenes: true })) {
+	const actors = actorsInPlay({ allScenes: true });
+	for (const actor of actors) {
 		const system = actor.system;
 		const update = {};
 		if (actor.type === "npc" && !system.special && (system.sceneDamage || system.toughUsed)) {
@@ -226,5 +227,9 @@ export async function endScene() {
 	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
 	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
 	await endSceneContacts();
+	// Rage, fixation and fear end with the scene (p343–344).
+	const { endSceneConditions } = await import("./condition-play.js");
+	const calmed = await endSceneConditions(actors);
+	if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
 	await postNote(null, t("spycraft.combat.sceneEnded", { npcs, injuries }), { mode: "gm" });
 }

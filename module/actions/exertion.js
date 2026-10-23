@@ -98,7 +98,8 @@ async function onMoveToken(token, movement, operation, user) {
 	// Special surfaces use more Speed than the distance walked (Table 5.3, p327).
 	const surfaces = moveSurfaces(token, movePath(token, movement));
 	const feet = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
-	const update = feet ? { "system.travelled": combatant.system.travelled + feet } : {};
+	// A move is the round's latest action until another is taken, for an invisible character (p344).
+	const update = feet ? { "system.travelled": combatant.system.travelled + feet, ...(combatant.system.movedLast ? {} : { "system.movedLast": true }) } : {};
 	// Flight (p449): anything but straight, level flight costs 1 subdual as the round ends, and a turn sharper than 45°
 	// per 15 ft. is warned of.
 	const flight = flightPath(token, movement);

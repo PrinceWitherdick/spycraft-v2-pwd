@@ -27,7 +27,7 @@ import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
 import { lightCheck } from "./map-reading.js";
-import { effectsToward } from "./conditions.js";
+import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
 import { attemptsAt, lastFailure } from "./check-fields.js";
@@ -782,18 +782,21 @@ function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
  * @param {object|null} row
  * @param {string} attribute
  * @param {Actor|null} [aimedAt]
+ * @param {object|null} [kept=row] The row as the roller's rules leave it (withoutTags): the penalties are read from its
+ *   tags (Spider Basics' Hands-On and Vision, p198), while what a condition rules out still holds by the row's own.
  * @returns {{noTake: boolean, blocked: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute, aimedAt = null) {
+function conditionChoices(actor, row, attribute, aimedAt = null, kept = row) {
 	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
-	const effect = checkConditions(effectsToward(actor, other), {
-		attribute, tags: row?.tags ?? [], aimedAt: other ? effectsToward(other, actor) : null
-	});
+	// A check aimed at an invisible character is made as if blinded (p344).
+	const conditionsOf = (tags) => checkConditions(effectsAiming(actor, other), { attribute, tags, check: row?.key ?? null, aimedAt: other ? effectsToward(other, actor) : null });
+	const effect = conditionsOf(row?.tags ?? []);
+	const eased = kept === row ? effect : conditionsOf(kept?.tags ?? []);
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
-	const light = row?.tags?.includes("VIS") ? lightCheck(actor) : 0;
-	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: effect.modifier + underwater + light, capPenalty: effect.cap, skillRule: effect.rule } };
+	const light = kept?.tags?.includes("VIS") ? lightCheck(actor) : 0;
+	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: eased.modifier + underwater + light, capPenalty: eased.cap, skillRule: eased.rule } };
 }
 
 /**
@@ -912,7 +915,7 @@ export async function rollQuickCheck(actor, {
 	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
 	// A paralyzed character makes no Str or Dex checks, nor a bound one any with the Grasp or Hands-On tags (p342–344).
-	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags }).blocked) {
+	if (checkConditions(actor.system.conditionEffects, { attribute, tags: row?.tags ?? tags, check: row?.key ?? check }).blocked) {
 		return warn("spycraft.check.conditionBlocked", { name: actor.name });
 	}
 	// The situations that count without a dialog, such as an earlier threat or error lingering (p148, p151, p160).

@@ -111,6 +111,11 @@ async function announce(actor, key, weapon, time) {
 export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 	if (!actor?.isOwner || !handHeld(weapon)) return false;
 	if (weapon.system.ready === "drawn") return true;
+	// Stunned and terrified characters hold nothing (p344).
+	if (actor.system.conditionEffects?.noHold) {
+		warn("spycraft.conditions.play.handsEmpty", { name: actor.name });
+		return false;
+	}
 	if (!handsFreeFor(actor, weapon)) {
 		warn("spycraft.readiness.handsFull", { name: actor.name, weapon: weapon.name });
 		return false;

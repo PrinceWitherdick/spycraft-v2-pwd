@@ -203,7 +203,23 @@ Points that are easy to miss:
 - **Paralyzed** rules out Str and Dex checks, and **bound** checks with the Grasp or Hands-On tags.
 - **Sprawled, held, pinned, bound and buried** characters can't move, and **prone** ones only by the
   5-ft. step. **Fatigued, exhausted and entangled** ones can't Run.
-- **Invisible:** the attacker counts as blinded (+8 to the target's Defense).
+- **Mute** rules out Language checks, and **nauseated** Concentration checks and more than 1 final
+  attack a round.
+- **Enraged** (and frenzied) rules out Tumble, Concentration and Language checks, Fight Defensively,
+  Regroup, Refresh and Withdraw. The character attacks the nearest opponent (frenzied: the nearest
+  character) with lethal damage, ignoring anyone dying, helpless, sleeping or unconscious. Five
+  rounds with no opponent in sight knock them out. Another character calms them with a 1-round
+  Tactics (Cha) check, DC 20 (30 frenzied).
+- **Entangled** also rules out Jump and Tumble checks, Refresh and Regroup.
+- **Fixated** ends after 5 rounds with the source out of range, on any damage, or with another's
+  Tactics (Cha) check, DC 30. **Frightened** ends after 10 rounds with the source out of sight, or
+  with another's 1-minute Impress (Cha) check, DC 20. Rage, fixation and fear all end with the scene.
+- **Sleeping** ends when touched, on any damage, or with a passed Notice/Awareness check.
+- **Stunned** and **terrified** characters hold nothing.
+- **Buried:** the air lasts 2 × Con minutes, then suffocation. Others dig the character out with
+  Athletics/Smash, or they dig themselves out at −8.
+- **Invisible:** the attacker counts as blinded (+8 to the target's Defense), as does anyone aiming a
+  skill check at them. Ending a round with a move of 5 ft. or more hides them again.
 - **Frightened:** a character who can't flee becomes sickened.
 - **First Aid:** a check of 20 or more stops bleeding.
 - **Smoke** between attacker and target adds its Defense bonus once, at its thickest (Table 5.14).

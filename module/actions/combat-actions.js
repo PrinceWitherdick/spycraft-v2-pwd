@@ -6,7 +6,7 @@ import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ranThisMove } from "../rules/bleeding.js";
 import { ACTIONS, TERMINAL, dispositionSide, strafeHits } from "../rules/combat.js";
-import { expandConditions, freeOfConditions } from "../rules/conditions.js";
+import { actionBarred, expandConditions, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
 	FLUID_EVENTS,
@@ -122,7 +122,8 @@ export function actionUpdate(combatant, time) {
 	if (!combatant?.combat?.started || !time) return null;
 	const result = spendAction({ spent: combatant.system.spent, actions: combatant.system.actions, time, budget: combatantBudget(combatant) });
 	if (result.over) warn("spycraft.combat.overBudget", { name: combatant.name });
-	return { "system.spent": result.spent, "system.actions": result.actions };
+	// Any action taken means the round's last action is no longer a move, which hides an invisible character (p344).
+	return { "system.spent": result.spent, "system.actions": result.actions, ...(combatant.system.movedLast ? { "system.movedLast": false } : {}) };
 }
 
 /**
@@ -147,12 +148,14 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor) }
  * @param {object} [options]
  * @param {string|null} [options.untrained] The weapon's id, or "unarmed", when it was used untrained.
  */
-export async function recordAttack(actor, time, { untrained = null } = {}) {
+export async function recordAttack(actor, time, { untrained = null, action = null } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
 	const system = combatant.system;
 	const update = { ...actionUpdate(combatant, time), ...(system.attacked ? {} : { "system.attacked": true }) };
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
+	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).
+	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
 	if (combatant.isOwner && !foundry.utils.isEmpty(update)) await combatant.update(update);
 }
 
@@ -169,6 +172,11 @@ export async function recordAttack(actor, time, { untrained = null } = {}) {
  */
 async function beginAction(combatant, action, { update = {}, fluid = null } = {}) {
 	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
+	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343).
+	if (actionBarred(combatant.actor.system.conditionEffects, action)) {
+		warn("spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+		return false;
+	}
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;

@@ -26,7 +26,7 @@ import { actorToken } from "./scene.js";
 
 /** The parts of the map the system reads, each with its world setting. */
 export const MAP_FEATURES = Object.freeze([
-	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors"
+	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors", "sight"
 ]);
 
 /** @param {string} feature @returns {string} */
@@ -89,6 +89,18 @@ function walled(from, to, type = "sight") {
  * @returns {boolean}
  */
 export const moveWalled = (scene, from, to) => canvas.ready && canvas.scene === scene && walled(from, to, "move");
+
+/**
+ * Whether one token can see another on the canvas: no wall that blocks sight stands between their centers. Used by
+ * the conditions that end out of sight (module/actions/condition-play.js, p343–344).
+ * @param {Token|TokenDocument} from
+ * @param {Token|TokenDocument} to
+ * @returns {boolean}
+ */
+export function inSight(from, to) {
+	if (!onCanvas(from) || !onCanvas(to)) return false;
+	return !walled(tokenCenter(docOf(from)), tokenCenter(docOf(to)), "sight");
+}
 
 /**
  * The cover walls give a target against an attacker (p347): corner to corner, as coverFromCorners counts it.

@@ -18,12 +18,13 @@ import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, chooseOption, registerCheckSituation } from "./check.js";
 import { actorRef, applyOnly, harmTracks, patientOf, postResult, refuse, registerResult } from "./check-results.js";
-import { addStatus } from "./conditions.js";
+import { addStatus, removeStatuses } from "./conditions.js";
+import { BURIED } from "../rules/condition-play.js";
 import { registerSaveConsequence } from "./damage.js";
 import { tokensAdjacent } from "./grapple.js";
 import { failedSaveUpdate, itemSave, saveBonusOf } from "./repair.js";
 import { rollSave } from "./save.js";
-import { actorToken, actorsInPlay } from "./scene.js";
+import { actorsInPlay, actorToken, shownName } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 
 /**
@@ -38,6 +39,9 @@ import { vehicleAboard } from "./vehicle-qualities.js";
 
 const SMASH_BARRED_FLAG = "smashBarred";
 const SCENERY = "scenery";
+
+/** A Smash choice that digs out a buried character, followed by their UUID (p342). */
+const BURIED_CHOICE = "buried:";
 
 /* -------------------------------------------- */
 /*  Skydiving (p110–111)                         */
@@ -167,12 +171,28 @@ async function smashSituation(actor, { aimedAt }) {
 	const owners = [actor, ...(aimedAt && aimedAt !== actor ? [aimedAt] : [])];
 	const items = owners.flatMap((owner) => owner.items.filter((item) => ["gear", "weapon", "armor"].includes(item.type)
 		&& item.system.condition !== "destroyed" && !barred.includes(item.uuid) && smashable(saveBonusOf(item), strength)));
+	// A buried character on the scene is dug out of the rubble, or digs themselves out at −8 (p342, p118).
+	const buried = actorsInPlay().filter((other) => other.statuses?.has("buried"));
 	const choice = await chooseOption({
 		title: t("spycraft.smash.title"), label: t("spycraft.smash.target"), hint: t("spycraft.smash.hint", { strength }),
 		options: [{ value: SCENERY, label: t("spycraft.smash.scenery") },
+			...buried.map((other) => ({
+				value: `${BURIED_CHOICE}${other.uuid}`,
+				label: other === actor ? t("spycraft.smash.freeSelf", { penalty: BURIED.freeSelf }) : t("spycraft.smash.digOut", { name: shownName(other) })
+			})),
 			...items.map((item) => ({ value: item.uuid, label: item.parent === actor ? item.name : `${item.name} (${item.parent.name})` }))]
 	});
 	if (!choice) return false;
+	if (choice.startsWith(BURIED_CHOICE)) {
+		const other = fromUuidSync(choice.slice(BURIED_CHOICE.length));
+		if (!other) return refuse("spycraft.check.gone");
+		const name = shownName(other);
+		return {
+			...(other === actor ? { modifier: BURIED.freeSelf } : {}),
+			reason: t(other === actor ? "spycraft.smash.reasonFreeSelf" : "spycraft.smash.reasonDigOut", { name }),
+			state: { apply: { kind: "smash", by: "gm", noDc: true, item: null, buried: other.uuid, patient: actorRef(actor) } }
+		};
+	}
 	const item = choice === SCENERY ? null : fromUuidSync(choice);
 	if (choice !== SCENERY && !item) return refuse("spycraft.check.gone");
 	return {
@@ -194,6 +214,22 @@ async function applySmash(message, state, tier) {
 		await harmTracks(actor, outcome.harm, t("spycraft.smash.reasonHurt"), rolls);
 		lines.push(t(outcome.barred ? "spycraft.smash.cantBreak" : "spycraft.smash.unaffected", { name: actor.name, target: name }));
 		if (outcome.barred && item) await actor.setFlag(SYSTEM_ID, SMASH_BARRED_FLAG, [...new Set([...smashBarredOf(actor), item.uuid])]);
+	} else if (state.apply.buried) {
+		// The rubble saves against the result like scenery; failing, the buried character is free (p118, p342).
+		const buried = fromUuidSync(state.apply.buried);
+		const dc = damageSaveDc(outcome.damage);
+		const who = buried ? shownName(buried) : "";
+		let freed = outcome.autoFail;
+		if (!freed) {
+			const bonus = await askNumber({ title: t("spycraft.smash.rubbleTitle"), label: t("spycraft.smash.rubbleBonus"), hint: t("spycraft.smash.rubbleHint", { dc }), value: 0 });
+			if (bonus === null) return;
+			const save = await new Roll(`1d20 + ${Math.trunc(bonus) || 0}`).evaluate();
+			rolls.push(save);
+			freed = save.total < dc;
+			lines.push(t("spycraft.smash.save", { target: t("spycraft.smash.rubble"), dc, result: save.total }));
+		}
+		if (freed && buried?.statuses?.has("buried")) await removeStatuses(buried, ["buried"]);
+		lines.push(t(freed ? "spycraft.smash.dugOut" : "spycraft.smash.rubbleHolds", { name: who }));
 	} else {
 		const dc = damageSaveDc(outcome.damage);
 		if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
