@@ -35,6 +35,7 @@ import {
 import { sizeModifier } from "./combat.js";
 import { conditionModifiers, vulnerableOnlyFlatFooted } from "./conditions.js";
 import { agingModifiers, checkPointBuy } from "./creation.js";
+import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { buildUpTracks } from "./damage.js";
@@ -136,6 +137,8 @@ export const BASE_INTERESTS = 2;
  * @property {number} [pickCaliber]   The mission's Caliber with big budget's or shoe string's shift, not held to I–V (p408, p410).
  * @property {number} [modularFeats=0] Modular: feats bought (positive) or feat choices given up (negative) at creation (p410).
  * @property {number} [purchasedFeats=0] Feats bought with XP under feat purchase (p409).
+ * @property {number} [drained=0] Career Levels drained (p342–343): the latest that many are forfeit, the first never.
+ *   A feat's `created` time orders which feats go with them, the latest first.
  * @property {number|null} [missionLevel] The Career Level when the last mission paid out (p29, p409).
  * @property {number} [cakewalkChecks=0] Checks picked for cakewalk this mission (p408).
  * @property {string} [size="M"]      The agent's Size letter (module/rules/gear-codes.js SIZES).
@@ -262,7 +265,10 @@ function deriveOnce(input, lapsed) {
 	const warnings = [];
 	const campaign = input.campaign ?? NO_CAMPAIGN;
 	const increaseLevels = campaign.levels.attributes;
-	const advancement = input.advancement.slice(0, MAX_LEVEL);
+	const recorded = input.advancement.slice(0, MAX_LEVEL);
+	// A drain forfeits the latest levels, never the first (p342–343); the record keeps them for their recovery.
+	const drained = drainedLevels(recorded.length, input.drained ?? 0);
+	const advancement = recorded.slice(0, recorded.length - drained);
 	const careerLevel = advancement.length;
 	const classOf = (id) => input.classes[id];
 
@@ -484,7 +490,8 @@ function deriveOnce(input, lapsed) {
 	if ((input.training?.count ?? 0) > 1) warnings.push(warning("spycraft.training.oneAtATime"));
 	const spending = spendSkillPoints({
 		levels: levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus })),
-		bought: boughtRanks,
+		// The ranks bought at drained levels wait for their recovery rather than go stale (p343).
+		bought: drained ? Object.fromEntries(Object.entries(boughtRanks).map(([key, list]) => [key, list.slice(0, careerLevel)])) : boughtRanks,
 		// Points no level owns, 1 rank a point (Training, Evolved Mind, Hyperconscious, p80, p203).
 		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0)
 	});
@@ -585,8 +592,12 @@ function deriveOnce(input, lapsed) {
 	const originFeats = new Set(namedOriginFeats.map((text) => text.toLowerCase()));
 	// A feat a class ability names comes on top of the agent's choices; the origin's are counted in `feats` already.
 	// Temporary and virtual feats marked as such come from abilities and resources, not the choices (p173).
-	const featsTaken = owned.filter((feat) => heldAs(feat) === "permanent"
-		&& (!feat.waived || originFeats.has(feat.name.toLowerCase()))).length;
+	const chosenFeats = owned.filter((feat) => heldAs(feat) === "permanent"
+		&& (!feat.waived || originFeats.has(feat.name.toLowerCase())));
+	// A drain forfeits the feats the lost levels gave, the latest taken first (p342).
+	const forfeit = drained ? forfeitFeats(chosenFeats.filter((feat) => !originFeats.has(feat.name.toLowerCase())),
+		feats + fromClasses.temporary - chosenFeats.filter((feat) => originFeats.has(feat.name.toLowerCase())).length) : new Set();
+	const featsTaken = chosenFeats.length - forfeit.size;
 	if (featsTaken > feats + fromClasses.temporary) {
 		warnings.push(warning("spycraft.warnings.featsOver", { taken: featsTaken, allowed: feats + fromClasses.temporary }));
 	}
@@ -686,10 +697,12 @@ function deriveOnce(input, lapsed) {
 		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
 		return [feat.id, {
 			...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? ""),
-			lapsed: lapsed.feats.has(feat.id) || (!waived && !result.met), duplicate: duplicates.has(feat.id), restrictedBy
+			lapsed: lapsed.feats.has(feat.id) || forfeit.has(feat.id) || (!waived && !result.met), duplicate: duplicates.has(feat.id), restrictedBy,
+			...(forfeit.has(feat.id) ? { drained: true } : {})
 		}];
 	}));
-	const unmetFeats = Object.values(featChecks).filter((check) => check.lapsed).length;
+	const unmetFeats = Object.values(featChecks).filter((check) => check.lapsed && !check.drained).length;
+	if (drained) warnings.push(warning("spycraft.warnings.drained", { levels: drained, level: careerLevel, feats: forfeit.size }));
 	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
 	const unchosen = owned.filter((feat) => feat.unchosen).length;
 	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
@@ -712,6 +725,8 @@ function deriveOnce(input, lapsed) {
 
 	const derived = {
 		careerLevel,
+		// Levels a drain holds, and the Career Level they come back to (p342–343).
+		drain: { levels: drained, recorded: recorded.length },
 		attributes,
 		pointBuy,
 		levels,

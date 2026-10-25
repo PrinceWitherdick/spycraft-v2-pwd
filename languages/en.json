@@ -1097,7 +1097,8 @@
       "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
       "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
       "restrictedOptions": "{count} mission items aren't on the GC's restricted list (Table 7.8).",
-      "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60)."
+      "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60).",
+      "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}."
     },
     "class": {
       "tier": "Tier",
@@ -1430,7 +1431,8 @@
       "timeLine": "Takes {count} {unit}",
       "timeVaries": "Takes ×{multiplier} the usual time",
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
-      "conditionBlocked": "{name}'s condition rules that check out."
+      "conditionBlocked": "{name}'s condition rules that check out.",
+      "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450)."
     },
     "checks": {
       "balance": "Balance",
@@ -2061,7 +2063,19 @@
       "sameCheckTwice": "No two Challenges in a row may use the same check.",
       "checkTooOften": "That check has been used for half the Challenges already.",
       "noTeamRoller": "Select your agent first.",
-      "dcStep": "Each Challenge completed raises the next one's DC by {step}."
+      "dcStep": "Each Challenge completed raises the next one's DC by {step}.",
+      "timeLimit": "Time limit",
+      "noLimit": "None",
+      "timeLimitUnit": "Time limit unit",
+      "timeLimitHint": "The last Challenge must be done before it runs out on the game clock. Each check takes its own time from when it's rolled, or from when the one before is done (p102).",
+      "limitUnits": {
+        "round": "Rounds",
+        "minute": "Minutes",
+        "hour": "Hours",
+        "day": "Days"
+      },
+      "late": "Out of time: the last Challenge came too late (p102).",
+      "timeLeft": "Time left: {time}."
     },
     "group": {
       "appTitle": "Group Check",
@@ -4323,7 +4337,9 @@
         "animalGear": "Animals start with no gear; give it the augmented quality instead.",
         "tooManySkills": "More than {max} skilled skills.",
         "tooManyFeats": "More than {max} feats.",
-        "commanderQuality": "A squad commander needs the commander quality."
+        "commanderQuality": "A squad commander needs the commander quality.",
+        "drainedLevels": "Drained of {levels} level(s): its Threat Level counts as {level} until a mission's end recovers them (p343).",
+        "drainedGrades": "Drained {levels} time(s): each grade is {levels} lower (never below I), and the qualities drained are gone until recovered (p343)."
       },
       "animalCantUse": "Animals can't use {skill}.",
       "constructMorale": "{name} is a construct and never makes Resolve/Morale checks.",
@@ -11459,6 +11475,46 @@
         }
       },
       "chaseAttack": "Chase Attack Advantage"
+    },
+    "drain": {
+      "button": "Drain a level",
+      "recoverButton": "Recover a drained level",
+      "pickTitle": "Drain {name}",
+      "pickHint": "A standard character loses 1 quality of the GC's choice each time they're drained, and each grade drops by 1 (p343).",
+      "pickLabel": "Quality lost",
+      "pickOk": "Drain",
+      "construct": "{name} is a construct, and can't be drained (p449).",
+      "floor": "{name} can't be drained any further: no character drops below Level 1 (p343).",
+      "notDrained": "{name} isn't drained.",
+      "drainedLevel": "{name} is drained of a level, and now counts as Level {level} (p342).",
+      "drainedQuality": "{name} is drained: every grade drops by 1, and they lose {quality} (p343).",
+      "drainedGrades": "{name} is drained: every grade drops by 1 (p343).",
+      "recoveredOne": "{name} recovers their latest drained level; {count} still drained.",
+      "recoveredAll": "{name} is no longer drained.",
+      "offer": "The mission is over. {name} is drained of {count} level(s), and may make a Resolve (Wis) check at DC {dc} to recover the latest (p343).",
+      "roll": "Roll Resolve (Wis), DC {dc}",
+      "reason": "Recovering a drained level (p343)"
+    },
+    "knowledge": {
+      "kind": "What it's for",
+      "kindHint": "A question's critical success answers 1 more question a die; a route's finds a shortcut, 10% off the travel time a die (to 60%); another task's gains 1 increment a die (p101).",
+      "kinds": {
+        "question": "A question",
+        "navigate": "Finding the way",
+        "task": "Another simple task"
+      },
+      "relayFree": "Passing the answer on is a free action (Table 2.6).",
+      "relay": "Passing the answer on takes {time} full actions (Table 2.6).",
+      "questions": "Answers {count} more question(s) than asked (p101).",
+      "shortcut": "A shortcut: the trip takes {percent}% of the usual time, rounded up (p101).",
+      "increments": "{count} more increment(s) of the task (p101).",
+      "falseInformation": "The GC gives false information: each check that relies on it takes {penalty} (p101).",
+      "astray": {
+        "navigate": "The way goes astray, to the wrong destination (p101).",
+        "task": "The task goes astray (p101)."
+      },
+      "noRetry": "A question can't be asked again, and can't become a team or cooperative check (p101).",
+      "retry": "It may be tried again only with the GC's leave, once every {minutes} minutes (p101)."
     }
   }
 }

@@ -6,14 +6,15 @@ import { applyDamage } from "../actions/damage.js";
 import { checkLabel, checkTitle, t, warn } from "../i18n.js";
 import { complexChallenges } from "../rules/campaign-qualities.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { CHALLENGES, ERROR_RISES, challengeDelta, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
+import { CHALLENGES, ERROR_RISES, LIMIT_UNITS, challengeDelta, checkSeconds, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
 import { taskChallengesWith } from "../rules/check-feats.js";
 import { taskChallengeShift } from "../actions/check-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, renderCard, toneLine } from "./cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, renderCard, toneLine } from "./cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
-import { actingActor } from "../actions/scene.js";
+import { actingActor, onClockTick } from "../actions/scene.js";
+import { durationLabel } from "../actions/conflict.js";
 
 /**
  * Complex Tasks (p101–102) as a chat card: the GC posts one for a character,
@@ -113,7 +114,10 @@ function resultOf(card) {
 		critical: outcome.critical && outcome.success !== false,
 		criticalFailure: outcome.criticalFailure,
 		errorDice: state.errorDice ?? 0,
-		card: card.id
+		card: card.id,
+		// When it was rolled and how long it takes, for a task with a time limit (p102).
+		...(Number.isFinite(state[FLAG].at) ? { at: state[FLAG].at } : {}),
+		seconds: checkSeconds(state.time)
 	};
 }
 
@@ -125,7 +129,45 @@ function resultOf(card) {
  */
 function progressOf(message, state = taskState(message)) {
 	const results = taskCards(message).map(resultOf);
-	return { progress: taskProgress(state, results), results };
+	return { progress: taskProgress(state, results, { now: game.time.worldTime }), results };
+}
+
+/**
+ * What's left of a task's time limit (p102), from the clock now or when the checks so far are done.
+ * @param {number} deadline
+ * @param {number|null} [busyUntil]
+ * @returns {string}
+ */
+const timeLeftText = (deadline, busyUntil = null) => t("spycraft.complex.timeLeft", {
+	time: durationLabel(Math.max(0, deadline - Math.max(game.time.worldTime, busyUntil ?? -Infinity)))
+});
+
+/**
+ * A task's time limit line (p102). The time left carries its deadline, so each client counts it down as the clock
+ * moves (refreshCountdowns) and the card is only rewritten when the task runs out of time.
+ * @param {object} state
+ * @param {import("../rules/complex-tasks.js").TaskProgress} progress
+ * @returns {{text: string, tone?: string, countdown?: {deadline: number, busy: number|string}}|null}
+ */
+function limitLine(state, progress) {
+	if (!Number.isFinite(state.deadline)) return null;
+	if (progress.late) return { text: t("spycraft.complex.late"), tone: "bad" };
+	if (progress.complete) return null;
+	return {
+		text: timeLeftText(state.deadline, progress.busyUntil),
+		countdown: { deadline: state.deadline, busy: progress.busyUntil ?? "" }
+	};
+}
+
+/**
+ * Count down the time left on the task cards under a root, from the clock now.
+ * @param {HTMLElement|Document} root
+ */
+function refreshCountdowns(root) {
+	for (const element of root.querySelectorAll(".spycraft-task-card [data-deadline]")) {
+		const busy = element.dataset.busy === "" ? null : Number(element.dataset.busy);
+		element.textContent = timeLeftText(Number(element.dataset.deadline), busy);
+	}
 }
 
 /**
@@ -141,6 +183,8 @@ function renderTaskCard(state, progress) {
 	else if (progress.failed) line(t("spycraft.complex.failed"), "bad");
 	else line(t(progress.next === "pressure" ? "spycraft.complex.nextPressure" : "spycraft.complex.nextChallenge"));
 	if (progress.immune) line(t("spycraft.complex.immune"), "good");
+	const limit = limitLine(state, progress);
+	if (limit) lines.push({ ...toneLine(limit.text, limit.tone), countdown: limit.countdown });
 	for (const { text, tone } of handlerOf(state).lines?.(state) ?? []) line(text, tone);
 	if (progress.errorIncrease) line(t("spycraft.complex.errorUp", { value: progress.errorIncrease }), "bad");
 	for (const part of partsOf(state)) for (const { text, tone } of part.lines?.(state) ?? []) line(text, tone);
@@ -192,16 +236,19 @@ const challengeDc = (state, progress) => (state.dc == null ? null : state.dc + (
  * @param {string|null} [input.kind] Another kind of task registered with registerTaskKind, such as networking
  *   computers (module/actions/electronics.js), with what it keeps in `data`.
  * @param {object|null} [input.data] The kind's own state, kept on the card under the kind's name.
+ * @param {number} [input.limit=0] Its time limit in seconds from now (p102); 0 for none.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function postTaskCard({
 	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null, dcStep = 0, team = false,
-	anyCheck = false, event = null, kind: named = null, data = null
+	anyCheck = false, event = null, kind: named = null, data = null, limit = 0
 }) {
 	const kind = named ?? (bomb ? "bomb" : event ? "event" : null);
 	const state = {
 		...(kind ? { kind } : {}),
 		...(named && data ? { [named]: data } : {}),
+		// The game clock its time limit runs out at (p102).
+		...(limit > 0 ? { deadline: game.time.worldTime + limit } : {}),
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
@@ -212,7 +259,7 @@ export async function postTaskCard({
 		...(bomb ? { bomb } : {})
 	};
 	if (!game.user.isGM && !handlerOf(state).mayPost?.(state, fromUuidSync(actor))) return null;
-	const progress = taskProgress(state, []);
+	const progress = taskProgress(state, [], { now: game.time.worldTime });
 	return postCard(fromUuidSync(actor), await renderTaskCard(state, progress), { mode: "public", flags: { [FLAG]: { ...state, progress } } });
 }
 
@@ -238,15 +285,20 @@ export async function startComplexTask(preset = {}) {
 		most: CHALLENGES.most,
 		shift: shift ? t("spycraft.complex.shift", { change: shift > 0 ? `+${shift}` : String(shift) }) : "",
 		riseOptions: ERROR_RISES.map((value) => ({ value, label: t(`spycraft.complex.rises.${value}`) })),
+		limit: preset.limit ?? "",
+		limitUnit: preset.limitUnit ?? "minute",
+		limitUnits: Object.keys(LIMIT_UNITS).map((value) => ({ value, label: t(`spycraft.complex.limitUnits.${value}`) })),
 		pressure: Boolean(preset.pressure)
 	}, t("spycraft.complex.start"), { label: t("spycraft.complex.post"), icon: "fa-solid fa-list-check", okIcon: "fa-solid fa-list-check" });
 	if (!form) return null;
 	const parsed = parseCheck(form.check);
 	if (!parsed) return warn("spycraft.group.noCheck");
 	const dc = form.dc === "" || form.dc == null ? null : Math.trunc(Number(form.dc));
+	// A time limit the last Challenge must beat (p102), counted on the game clock.
+	const limit = Math.max(0, Math.trunc(Number(form.limit)) || 0) * (LIMIT_UNITS[form.limitUnit] ?? LIMIT_UNITS.minute);
 	return postTaskCard({
 		actor: form.actor, ...parsed, dc: Number.isFinite(dc) ? dc : null, challenges: Number(form.challenges),
-		pressure: Boolean(form.pressure), errorRise: Number(form.errorRise) || 0, name: String(form.name ?? "").trim()
+		pressure: Boolean(form.pressure), errorRise: Number(form.errorRise) || 0, name: String(form.name ?? "").trim(), limit
 	});
 }
 
@@ -381,14 +433,16 @@ async function rollNext(message) {
 	const { progress, results } = progressOf(message, state);
 	if (!progress.next) return warn("spycraft.complex.over");
 	const dc = challengeDc(state, progress);
+	// A timed task's checks note the clock as they're rolled (p102).
+	const at = Number.isFinite(state.deadline) ? { at: game.time.worldTime } : {};
 	if (progress.next === "pressure") {
-		return rollSkillCheck(actor, "resolve", { attribute: "con", dc, complexTask: { message: message.id, kind: "pressure" } });
+		return rollSkillCheck(actor, "resolve", { attribute: "con", dc, complexTask: { message: message.id, kind: "pressure", ...at } });
 	}
 	// The task's kind may widen each Challenge's error range, as a bomb's components do (p315), and so may the parts it
 	// carries, as a Cover Up on a Forensics mystery does (p131).
 	const extraError = [handlerOf(state), ...partsOf(state)].reduce((sum, handler) => sum + (handler.error?.(state) ?? 0), 0);
 	const investment = handlerOf(state).investment?.(state) ?? null;
-	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}) };
+	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}), ...at };
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
 		if (!picked) return null;
@@ -444,6 +498,7 @@ async function pickAnyCheck(state, results) {
 function activateTaskCard(message, html) {
 	const state = taskState(message);
 	if (!state?.progress?.next) return;
+	if (Number.isFinite(state.deadline)) refreshCountdowns(html);
 	if (state.team ? !playerAgents().some((actor) => actor.isOwner) : !fromUuidSync(state.actor)?.isOwner) return;
 	const pressure = state.progress.next === "pressure";
 	appendControls(html, [{
@@ -453,10 +508,24 @@ function activateTaskCard(message, html) {
 	}], "taskAction", () => rollNext(message));
 }
 
+/**
+ * The clock passing a timed task's limit with the task still going fails it (p102). Active GC. Each client counts the
+ * time left down itself (refreshCountdowns), so the card is written once, as the limit passes.
+ */
+async function tickTimedTasks() {
+	const now = game.time.worldTime;
+	for (const message of flaggedMessages(FLAG)) {
+		const state = taskState(message);
+		if (Number.isFinite(state?.deadline) && state.progress?.next && now > state.deadline) await syncTask(message);
+	}
+}
+
 /** Called during init. */
 export function registerTaskCard() {
 	Hooks.on("renderChatMessageHTML", activateTaskCard);
 	watchLinkedChecks(FLAG, syncTask);
+	onClockTick(tickTimedTasks);
+	Hooks.on("updateWorldTime", () => refreshCountdowns(document));
 	Hooks.on("createChatMessage", (message) => syncSubplotCard(message));
 	Hooks.on("updateChatMessage", (message) => syncSubplotCard(message));
 	Hooks.on("deleteChatMessage", (message) => syncSubplotCard(message, true));

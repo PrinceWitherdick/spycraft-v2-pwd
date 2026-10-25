@@ -36,6 +36,7 @@ import {
 	qualityXp
 } from "./npc-qualities.js";
 import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGradeBonus } from "./npc-tables.js";
+import { drainedGrade, drainedLevels } from "./drain.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
 
@@ -307,6 +308,7 @@ export function npcXp(input) {
  * @property {boolean} [alternateForm=false]  It's in its alternate identity or form (p448).
  * @property {{cost: number, exposure?: string}[]} [reputationCosts] Reputation costs it paid this mission (p454).
  * @property {number} [failedSaves=0]         A construct's failed Damage saves, as an item's (p449, p226).
+ * @property {number} [drained=0]             Levels drained (p342–343).
  */
 
 /**
@@ -353,10 +355,16 @@ export function deriveNpc(input) {
 	// A lost item takes its removable quality away (p450); an alternate form has only that quality (p448).
 	const entries = disguised ? allEntries.filter((entry) => entry.key === "alternateIdentity") : activeQualities(allEntries);
 	const keys = new Set(entries.map((entry) => entry.key));
-	const threatLevel = npcThreatLevel(input.threatLevel ?? 1, {
+	const levelled = npcThreatLevel(input.threatLevel ?? 1, {
 		tier: input.tier, commander: Boolean(input.commander) && keys.has("commander")
 	});
-	const grade = (key) => (disguised ? MIN_GRADE : Math.min(MAX_GRADE, Math.max(MIN_GRADE, Math.trunc(input.grades?.[key] ?? MIN_GRADE))));
+	// A drain (p342–343) costs a special NPC levels, its Threat Level standing in for them, never below 1; a standard
+	// NPC or animal 1 from each grade instead (its qualities go in the entries, activeQualities).
+	const drainedBy = special ? drainedLevels(levelled, input.drained ?? 0) : 0;
+	const threatLevel = levelled - drainedBy;
+	const gradeDrop = special ? 0 : Math.max(0, Math.trunc(input.drained ?? 0));
+	const grade = (key) => (disguised ? MIN_GRADE
+		: Math.min(MAX_GRADE, Math.max(MIN_GRADE, drainedGrade(Math.trunc(input.grades?.[key] ?? MIN_GRADE), gradeDrop))));
 	const stats = Object.fromEntries(NPC_STATS.map((key) => [key, gradeBonus(key, grade(key), threatLevel)]));
 	// An animal never has a Competence bonus (p447).
 	if (animal) stats.competence = 0;
@@ -429,7 +437,7 @@ export function deriveNpc(input) {
 	const skilledBy = {};
 	for (const entry of disguised ? [] : input.skilled ?? []) {
 		if (!SKILLS[entry.skill]) continue;
-		const bonus = skillGradeBonus(entry.grade, threatLevel);
+		const bonus = skillGradeBonus(drainedGrade(entry.grade, gradeDrop), threatLevel);
 		const current = skilledBy[entry.skill];
 		skilledBy[entry.skill] = {
 			bonus: Math.max(current?.bonus ?? 0, bonus),
@@ -588,7 +596,11 @@ export function deriveNpc(input) {
 		rules,
 		featEffects,
 		xp,
-		warnings: npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) })
+		warnings: [
+			...npcWarnings({ ...input, category, group, scores, keys: new Set(allEntries.map((entry) => entry.key)) }),
+			// A drain shows until it's recovered (p343).
+			...(drainedBy || gradeDrop ? [{ key: special ? "drainedLevels" : "drainedGrades", data: { levels: drainedBy || gradeDrop, level: threatLevel } }] : [])
+		]
 	};
 }
 

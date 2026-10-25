@@ -25,6 +25,7 @@ import {
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
 import { actionBlock } from "./combat-actions.js";
+import { actorSize } from "./grapple.js";
 import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { isCornered, sightsOf } from "./map-reading.js";
 import { interruptsStandOff } from "./stand-off.js";
@@ -92,7 +93,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const guidance = weapon ? selfGuidance(qualityList) : null;
 	if (tooSmallToGuide(guidance, target.actor)) flags.push("tooSmall");
 	if (guidedBlind(guidance, target.actor)) flags.push("guidanceBlind");
-	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
+	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind, size: actorSize(actor) }, target);
 	const feet = situation.distance ?? 0;
 	// A melee or unarmed attack must reach the target; Large and bigger tokens are measured edge to edge (p329).
 	const adjacent = inReach(feet, situation, { reach, melee });

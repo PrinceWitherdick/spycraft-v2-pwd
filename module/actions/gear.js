@@ -526,6 +526,9 @@ export async function endMission() {
 	await Promise.all(actorsInPlay({ allScenes: true, type: "npc" })
 		.filter((actor) => Object.entries(healed).some(([path, value]) => (foundry.utils.getProperty(actor._source, path) ?? value) !== value))
 		.map((actor) => actor.update(healed)));
+	// A drained character may roll to recover their latest level (p343).
+	const { offerDrainRecovery } = await import("./drain.js");
+	await offerDrainRecovery();
 	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
 	return count;
 }

@@ -26,12 +26,15 @@ const DAY = HEALING_SECONDS.day;
 /** Treatment, fast healing and an Interest each double a rate (p143, p449, p55). */
 export const DOUBLED = 2;
 
-/** The stress conditions in Table 5.8's order: shaken I–IV, then drained. */
-export const STRESS_CONDITIONS = Object.freeze([...SHAKEN, "drained"]);
+/**
+ * The stress conditions that wear off as stress does, in Table 5.8's order: shaken I–IV. Drained, the fifth row's,
+ * lingers whatever the stress until a mission's end (p341–343, module/actions/drain.js).
+ */
+export const STRESS_CONDITIONS = Object.freeze([...SHAKEN]);
 
 /**
- * The Table 5.8 row a character's stress condition stands at: shaken I–IV
- * are rows 0–3, drained row 4; -1 with none.
+ * The Table 5.8 row a character's shaken condition stands at: shaken I–IV
+ * are rows 0–3; -1 with none.
  * @param {Iterable<string>} statuses
  * @returns {number}
  */
@@ -57,7 +60,7 @@ export function wearOffRow(level, held = -1) {
  * The rate follows the total down: each point comes off at the rate of the
  * row it stands at then. As stress drops below a threshold, the condition
  * that threshold brought goes (a shaken numeral is held to the thresholds
- * still exceeded, and drained ends below the fifth).
+ * still exceeded).
  * @param {object} input
  * @param {number} input.total
  * @param {number} input.score   Wisdom for stress, Constitution for subdual.
@@ -78,7 +81,7 @@ export function wearOff({ total, score, seconds, track, held = -1, rate = 1 }) {
 		if (time < per) break;
 		time -= per;
 		left -= 1;
-		// Shaken's numeral (row + 1) and drained (row 4) need as many thresholds still exceeded.
+		// Shaken's numeral (row + 1) needs as many thresholds still exceeded.
 		if (condition >= 0) condition = Math.min(condition, thresholdsExceeded(left, score) - 1);
 	}
 	return { total: left, healed: wholeNumber(total) - left, held: Math.max(-1, condition) };
@@ -86,7 +89,7 @@ export function wearOff({ total, score, seconds, track, held = -1, rate = 1 }) {
 
 /**
  * The stress statuses a character should hold once stress wears off to a new
- * row (wearOff's `held`): none, a shaken numeral, or drained.
+ * row (wearOff's `held`): none, or a shaken numeral.
  * @param {number} held
  * @returns {string[]}
  */

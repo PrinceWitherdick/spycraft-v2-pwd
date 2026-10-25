@@ -21,6 +21,8 @@ import {
 	dispositionSide,
 	laserDamage,
 	opposedSides,
+	footprintsOverlap,
+	sizeReach,
 	squaresApart,
 	standsOpposite,
 	attackDefense,
@@ -69,7 +71,7 @@ import { doublesDice } from "../rules/classes.js";
 import { DAMAGE_KINDS, parseDamage } from "../rules/damage.js";
 import { hasQuality, parseErrorThreat, parseQualities, qualityValue } from "../rules/gear-codes.js";
 import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../rules/initiative.js";
-import { ALL_THUMBS_ERROR, visionRangePenalty } from "../rules/npc-qualities.js";
+import { ALL_THUMBS_ERROR, villainCheck, visionRangePenalty } from "../rules/npc-qualities.js";
 import { BASE_THREAT } from "../rules/skills.js";
 import { WEAPON_CATEGORIES, attackBasics } from "../rules/weapons.js";
 import { sizeSteps } from "../rules/grapple.js";
@@ -151,14 +153,17 @@ function footprint(token) {
 
 /**
  * How far one token's nearest square is from another's, in feet: 5 ft. when
- * adjacent, whatever their Size (p329). Null on a gridless scene.
+ * adjacent, whatever their Size (p329), and 0 when they share a square, which
+ * is all a Tiny or smaller character reaches (p351). Null on a gridless scene.
  * @param {Token|undefined} from
  * @param {Token|undefined} to
  * @returns {number|null}
  */
 export function edgeDistance(from, to) {
 	if (!from || !to || !canvas.ready || canvas.grid.isGridless) return null;
-	return (squaresApart(footprint(from), footprint(to)) + 1) * canvas.grid.distance;
+	const [a, b] = [footprint(from), footprint(to)];
+	if (from !== to && footprintsOverlap(a, b)) return 0;
+	return (squaresApart(a, b) + 1) * canvas.grid.distance;
 }
 
 /**
@@ -305,18 +310,19 @@ export function inReach(feet, situation, { reach, melee }) {
 
 /**
  * What a weapon makes of a target's situation: the attacker's Reach with it,
- * which the reach quality lengthens when trained (p304, p329), and whether
- * they flank the target (p343).
+ * which their Size sets (Table 5.13, p351) and the reach quality lengthens when
+ * trained (p304, p329), and whether they flank the target (p343).
  * @param {TargetSituation} situation
  * @param {object} weapon
  * @param {{code: string}[]} weapon.qualityList The weapon's qualities, with its round's.
  * @param {boolean} weapon.trained
  * @param {string} weapon.kind attackKind().
+ * @param {string} [weapon.size="M"] The attacker's Size (actorSize).
  * @param {{token: Token, actor: Actor}|null} target
  * @returns {{reach: number, melee: boolean, flanks: boolean}}
  */
-export function weaponSituation(situation, { qualityList, trained, kind }, target) {
-	const reach = SQUARE + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
+export function weaponSituation(situation, { qualityList, trained, kind, size = "M" }, target) {
+	const reach = sizeReach(size, SQUARE) + (trained && qualityList.some((quality) => quality.code === "RCH") ? qualityValue(qualityList, "RCH") ?? 0 : 0);
 	const melee = kind === "melee" || kind === "unarmed";
 	// Neither counts against a target that can't be flanked (situation.unflankable).
 	const flanks = target ? situation.flankedStatus || situation.flanksWith({ melee, reach }) : false;
@@ -889,7 +895,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const distance = situation.distance ?? aimFeet;
 	const { aimed, chase } = situation;
 	// Reach quality adds its feet (p304); flanking needs a teammate opposite, or hiding (p343–344).
-	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind }, target);
+	const { reach, melee, flanks } = weaponSituation(situation, { qualityList, trained: sighted.trained, kind, size: actorSize(actor) }, target);
 	const armor = combatOf(target?.actor);
 	const firearm = kind === "firearm";
 	// A Disarm's opposed check, a commanded Disarm (p448, p358) and a charge's setting check have one action each.
@@ -1309,15 +1315,15 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	 * @param {string[]} types The damage types that reach it.
 	 */
 	const criticalAgainst = (actorTarget, types) => {
-		const villain = actorTarget?.system.criticalDefense ?? { threat: 0, criticalCost: 0 };
+		const villain = villainCheck({ threat: assembled.threat, threatCost: 0 }, actorTarget?.system.criticalDefense);
 		const vehicle = actorTarget?.type === "vehicle";
 		const heavyArmor = vehicle ? qualityValue(actorTarget.system.qualityList ?? [], "HAR") ?? 0 : 0;
 		const cut = actorTarget ? anticipatedBy(actorTarget, actor).threatCut + defenseRules(actorTarget).threat : 0;
 		return {
 			// Capital scale: unarmed attacks, melee weapons and firearms never score a critical hit against it (p294).
 			threat: vehicle && capitalScaleBlocks(actorTarget.system.qualityList, kind) ? NO_THREAT
-				: anticipatedThreat(Math.min(BASE_THREAT, assembled.threat + villain.threat), cut),
-			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null }) + heavyArmor + villain.criticalCost),
+				: anticipatedThreat(Math.min(BASE_THREAT, villain.threat), cut),
+			threatCost: Math.max(0, threatCost({ types, itemSize: vehicle ? actorTarget.system.sizeCategory || "M" : null }) + heavyArmor + villain.extraCost),
 			injuryCost: targetKind(actorTarget) === "special" ? campaign.criticalInjuryCost : 0
 		};
 	};
@@ -1689,7 +1695,7 @@ function damageFor(actor, {
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
 	// converted between lethal and subdual. A ranged or thrown attack adds them only within CQB Range, which
 	// gladiators and gunmen move (p341, p409).
-	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: SQUARE, cqb: cqbRangeOf(actor) }) === "long";
+	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: sizeReach(actorSize(actor), SQUARE), cqb: cqbRangeOf(actor) }) === "long";
 	// Feats' sneak attack dice (Wolf Pack Mastery's against the flanked, p178) join the player's own.
 	// No Quarter's dice given up for threat range don't roll (p197).
 	const sneak = action === "standardAttack" && !farShot && !form.convert

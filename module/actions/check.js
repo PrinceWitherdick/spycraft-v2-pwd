@@ -11,7 +11,8 @@ import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS } from "../rules/npc.js";
-import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS } from "../rules/npc-qualities.js";
+import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS, villainCheck } from "../rules/npc-qualities.js";
+import { KNOWLEDGE_KINDS } from "../rules/knowledge.js";
 import { cakewalkError, campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
 import { HONORABLE } from "../rules/check-card.js";
 import { narrowedError } from "../rules/core-tables.js";
@@ -949,6 +950,23 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
 }
 
 /**
+ * What a henchman or mastermind the check is aimed at does to it (p449–450): the threat range narrows and a critical
+ * success costs more dice. Changes `assembled` in place.
+ * @param {{threat: number, threatCost: number}} assembled
+ * @param {Actor|null|undefined} aimedAt
+ * @param {Actor} actor The roller, who isn't aimed at themself.
+ * @returns {{rank: string, cut: number, extraCost: number}|null} For the card's note; null when nothing changed.
+ */
+function againstVillain(assembled, aimedAt, actor) {
+	if (!aimedAt || aimedAt === actor || aimedAt.type !== "npc") return null;
+	const changed = villainCheck(assembled, aimedAt.system.criticalDefense);
+	if (!changed.cut && !changed.extraCost) return null;
+	assembled.threat = changed.threat;
+	assembled.threatCost = changed.threatCost;
+	return { rank: aimedAt.system.villain, cut: changed.cut, extraCost: changed.extraCost };
+}
+
+/**
  * Roll a check put together as defaultCheck does, with no dialog, and post
  * its card, which action dice may still boost. Contests (p98), Initiative
  * actions and a Triumph's Morale checks roll this way. Nobody takes 10 or 20
@@ -987,6 +1005,8 @@ export async function rollQuickCheck(actor, {
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);
 	const added = errorIncrease + (situation?.error ?? 0);
+	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
+	const villain = againstVillain(assembled, aimedAt, actor);
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
 	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0, Boolean(featRules.effects.rollTwice));
 	return postCheckCard(actor, {
@@ -1010,6 +1030,7 @@ export async function rollQuickCheck(actor, {
 		...ruleCardFields(actor, featRules, { attribute, skill, check }),
 		noCritical: actor.type === "npc" && !actor.system.special && !actor.system.prodigy,
 		reason: [reason, situation?.reason].filter(Boolean).join(" · "),
+		...(villain ? { villain } : {}),
 		...(situation?.state ?? {}),
 		...extra
 	}, roll);
@@ -1360,6 +1381,8 @@ export async function rollSkillCheck(actor, skill, {
 	if (fromCampaign.cakewalk) assembled.error = cakewalkError(assembled.error);
 	// A threat's lower error range against the same target never goes below 1 (p121–171).
 	if (situationError < 0) assembled.error = narrowedError(assembled.error - situationError, -situationError);
+	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
+	const villain = againstVillain(assembled, aimedAt, actor);
 
 	if (take) {
 		const allowed = canTake({
@@ -1439,6 +1462,7 @@ export async function rollSkillCheck(actor, skill, {
 		...(standIn ? { standIn: standIn.key } : {}),
 		...(catchPhrase ? { catchPhrase } : {}),
 		...(aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? { target: { uuid: aimedAt.uuid, name: aimedAt.name } } : {}),
+		...(villain ? { villain } : {}),
 		...(honorable ? { honorable } : {}),
 		// Speed-frame and thriller change how many Challenges a Complex Task needs (p101, p410); a task card counts them.
 		// The roller's rules may cut them too (Forensic Genius, p211).
@@ -1446,7 +1470,13 @@ export async function rollSkillCheck(actor, skill, {
 			? { complexShift: campaign.complexChallenges + (featRules.effects.taskChallenges ?? 0) } : {}),
 		// …I Know What I'm Doing's bonus d10, rolled into the result as the card posts (p83; module/actions/check-feats.js).
 		...(featRules.effects.freeBoost ? { freeBoost: featRules.effects.freeBoost } : {}),
-		...(complexTask ? { complexTask: { message: complexTask.message ?? null, subplot: complexTask.subplot ?? null, kind: complexTask.kind } } : {}),
+		...(complexTask ? {
+			complexTask: {
+				message: complexTask.message ?? null, subplot: complexTask.subplot ?? null, kind: complexTask.kind,
+				// The game clock as a timed task's check was rolled (p102).
+				...(Number.isFinite(complexTask.at) ? { at: complexTask.at } : {})
+			}
+		} : {}),
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
@@ -1486,6 +1516,8 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 		featToggles,
 		request: requestNote(request),
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
+		// A question, a route or another task: what a critical result brings (p101).
+		kindOptions: KNOWLEDGE_KINDS.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
 		modifierFields: modifierFields(["discretionary", "unnamed"]),
 		interests: interestDialog(actor, { knowledge: true })
 	}, t("spycraft.check.knowledge"));
@@ -1519,6 +1551,7 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		knowledge: true,
+		knowledgeKind: KNOWLEDGE_KINDS.includes(form.kind) ? form.kind : "question",
 		...(ruleUses.length ? { ruleUses } : {}),
 		attribute: "int",
 		...assembled,

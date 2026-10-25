@@ -4,10 +4,11 @@ import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/rea
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { cureInjury } from "../actions/medicine.js";
 import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
+import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
 import { SAVES } from "../config.js";
-import { signed, t } from "../i18n.js";
+import { signed, t, warn } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN, expandConditions } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
@@ -277,7 +278,10 @@ export const DICE_CONTROLS = Object.freeze([
 	{ action: "healWounds", icon: "fa-solid fa-kit-medical", label: "spycraft.dice.healWounds", ownership: "OWNER" },
 	{ action: "boostDefense", icon: "fa-solid fa-shield-halved", label: "spycraft.dice.boostDefenseControl", ownership: "OWNER" },
 	// An improvised weapon found nearby for 1 action die and a Gear check (Table 5.12, p349).
-	{ action: "findImprovised", icon: "fa-solid fa-chair", label: "spycraft.improvised.find", ownership: "OWNER" }
+	{ action: "findImprovised", icon: "fa-solid fa-chair", label: "spycraft.improvised.find", ownership: "OWNER" },
+	// The GC drains a level, or gives one back, beyond what the drained status does itself (p342–343).
+	{ action: "drainLevel", icon: "fa-solid fa-droplet-slash", label: "spycraft.drain.button", visible: () => game.user.isGM },
+	{ action: "recoverLevel", icon: "fa-solid fa-droplet", label: "spycraft.drain.recoverButton", visible: () => game.user.isGM }
 ]);
 
 /**
@@ -293,6 +297,17 @@ export const combatActions = {
 	/** Look for an improvised weapon (Table 5.12, p349). */
 	async findImprovised() {
 		await findImprovised(this.actor);
+	},
+
+	/** The GC drains a level (p342–343). */
+	async drainLevel() {
+		await drainLevel(this.actor);
+	},
+
+	/** The GC gives the latest drained level back (p343). */
+	async recoverLevel() {
+		if (!(this.actor.system.drained > 0)) return warn("spycraft.drain.notDrained", { name: this.actor.name });
+		await recoverLevel(this.actor);
 	},
 
 	/** Draw, holster or pick up a weapon (p358). */

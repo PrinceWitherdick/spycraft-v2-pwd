@@ -123,6 +123,12 @@ function fieldNotes(state) {
 		lines.push(parts.join(" · "));
 	}
 	if (state.crossCheck) lines.push(t("spycraft.check.crossCheckLine"));
+	// A check aimed at a henchman or mastermind (p449–450): its threat range and activation price as rolled.
+	if (state.villain) {
+		lines.push(t("spycraft.check.villainLine", {
+			rank: t(`spycraft.npc.villains.${state.villain.rank}`), cut: state.villain.cut, cost: state.villain.extraCost
+		}));
+	}
 	const project = state.investment;
 	if (project) {
 		const multiplier = INVESTMENT_SIZE_MULTIPLIERS[project.size] ?? 1;

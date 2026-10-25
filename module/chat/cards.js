@@ -65,7 +65,29 @@ export function renderCard(template, context) {
  * @param {string[]} [options.whisper] Ids of the only users who see it, whatever the mode.
  * @returns {Promise<ChatMessage>}
  */
-export async function postCard(actor, content, { rolls = [], mode, flags, whisper } = {}) {
+export async function postCard(actor, content, options) {
+	return ChatMessage.implementation.create(cardData(actor, content, options));
+}
+
+/**
+ * Post several one-line notes at once, in order.
+ * @param {{actor: Actor|null, text: string, options?: object}[]} notes As for postNote.
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function postNotes(notes) {
+	if (!notes.length) return [];
+	const data = await Promise.all(notes.map(async ({ actor, text, options }) => cardData(actor, await renderCard("dice-note", { text }), options)));
+	return ChatMessage.implementation.createDocuments(data);
+}
+
+/**
+ * A chat card's message data, as postCard posts it.
+ * @param {Actor|null} actor
+ * @param {string} content
+ * @param {object} [options] As for postCard.
+ * @returns {object}
+ */
+function cardData(actor, content, { rolls = [], mode, flags, whisper } = {}) {
 	const data = {
 		// Without an actor, Foundry would speak for whichever Token is selected.
 		speaker: actor ? ChatMessage.implementation.getSpeaker({ actor }) : { alias: game.user.name },
@@ -76,7 +98,7 @@ export async function postCard(actor, content, { rolls = [], mode, flags, whispe
 	if (rolls.length) data.sound = CONFIG.sounds.dice;
 	ChatMessage.implementation.applyMode(data, mode ?? game.settings.get("core", "messageMode"));
 	if (whisper) data.whisper = whisper;
-	return ChatMessage.implementation.create(data);
+	return data;
 }
 
 /**

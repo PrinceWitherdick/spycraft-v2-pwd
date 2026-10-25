@@ -1,4 +1,5 @@
 import { wholeNumber } from "./modifiers.js";
+import { TIME_UNITS } from "./time.js";
 /**
  * Complex Tasks (p101–102): a long job broken into 2–10 Challenges, each one
  * skill check, done in order. A success completes 1 Challenge and a critical
@@ -25,6 +26,22 @@ export const PRESSURE_ERROR = 1;
 /** How much a failed Challenge may raise the error range of the ones after it, at the GC's choice (p101). */
 export const ERROR_RISES = Object.freeze([0, 1, 2]);
 
+/** The units a task's time limit is set in, in seconds (a round is 6). */
+export const LIMIT_UNITS = Object.freeze(Object.fromEntries(["round", "minute", "hour", "day"].map((unit) => [unit, TIME_UNITS[unit]])));
+
+/** Seconds a check's time takes, by Table 2.9's units; one that varies counts none, so the GC moves the clock. */
+const CHECK_SECONDS = Object.freeze({ free: 0, half: TIME_UNITS.round / 2, full: TIME_UNITS.round, ...TIME_UNITS });
+
+/**
+ * How long a check takes, in seconds, from its card's time (module/rules/checks.js checkTime).
+ * @param {{count: number|null, unit: string}|null|undefined} time
+ * @returns {number}
+ */
+export function checkSeconds(time) {
+	if (!time?.unit || !(time.count > 0)) return 0;
+	return time.count * (CHECK_SECONDS[time.unit] ?? 0);
+}
+
 /**
  * @typedef {object} TaskResult
  * @property {"challenge"|"pressure"} kind
@@ -32,6 +49,8 @@ export const ERROR_RISES = Object.freeze([0, 1, 2]);
  * @property {boolean} [critical]
  * @property {boolean} [criticalFailure]
  * @property {number} [errorDice]        Dice spent activating a critical failure.
+ * @property {number} [at]               The game clock (seconds) when it was rolled, for a timed task.
+ * @property {number} [seconds=0]        How long the check takes (checkSeconds).
  */
 
 /**
@@ -44,23 +63,44 @@ export const ERROR_RISES = Object.freeze([0, 1, 2]);
  * @property {number} errorIncrease What the next Challenge's error range rises by.
  * @property {"pressure"|"challenge"|null} next What to roll next, or null once it's over.
  * @property {number} pending       Checks that still wait for a DC.
+ * @property {boolean} [late]       It failed because its time limit ran out first (p102).
+ * @property {number} [busyUntil]   On a timed task, the game clock when the checks so far are done.
  */
 
 /**
  * Where a Complex Task stands after its checks so far.
+ *
+ * A task with a time limit is complete only if its last Challenge is done
+ * before the limit runs out (p102). Each check starts when it was rolled, or
+ * once the one before it is done if that's later, and takes its own time; a
+ * check that would end after the limit, or the clock passing it with the task
+ * unfinished, fails the task.
  * @param {object} task
  * @param {number} task.need          Challenges it needs.
  * @param {boolean} [task.pressure=false]
  * @param {number} [task.errorRise=0] What each failed Challenge adds to the error range after it.
+ * @param {number|null} [task.deadline] The game clock (seconds) its time runs out at; none without a limit.
  * @param {TaskResult[]} results      In the order they were rolled.
+ * @param {object} [options]
+ * @param {number|null} [options.now] The game clock now, which may pass the deadline with no check rolled.
  * @returns {TaskProgress}
  */
-export function taskProgress({ need, pressure = false, errorRise = 0 }, results) {
+export function taskProgress({ need, pressure = false, errorRise = 0, deadline = null }, results, { now = null } = {}) {
 	const total = Math.max(1, Math.trunc(need) || 1);
 	const progress = { done: 0, need: total, complete: false, failed: false, immune: false, errorIncrease: 0, next: null, pending: 0 };
+	const timed = Number.isFinite(deadline);
+	let clock = -Infinity;
 	let cleared = false;
 	for (const result of results ?? []) {
 		if (progress.complete || progress.failed) break;
+		if (timed) {
+			clock = Math.max(clock, Number.isFinite(result.at) ? result.at : clock) + Math.max(0, result.seconds ?? 0);
+			if (clock > deadline) {
+				progress.failed = true;
+				progress.late = true;
+				break;
+			}
+		}
 		if (result.success == null) {
 			progress.pending += 1;
 			continue;
@@ -79,6 +119,14 @@ export function taskProgress({ need, pressure = false, errorRise = 0 }, results)
 		else if (progress.done >= total) progress.complete = true;
 	}
 	progress.done = Math.max(0, Math.min(total, progress.done));
+	// Checks rolled in time but still waiting for a DC may yet finish it (a critical success counts 2), so the clock
+	// passing the limit fails it only once they couldn't.
+	const couldFinish = progress.done + 2 * progress.pending >= total;
+	if (timed && !progress.complete && !progress.failed && !couldFinish && Number.isFinite(now) && now > deadline) {
+		progress.failed = true;
+		progress.late = true;
+	}
+	if (timed && Number.isFinite(clock)) progress.busyUntil = clock;
 	if (!progress.complete && !progress.failed) progress.next = pressure && !progress.immune && !cleared ? "pressure" : "challenge";
 	return progress;
 }

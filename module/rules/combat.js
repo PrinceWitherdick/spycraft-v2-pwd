@@ -133,6 +133,34 @@ export function sizeModifier(size = "M") {
 }
 
 /**
+ * Table 5.13: Size (p351). Each Size's Reach in squares: Tiny and smaller
+ * reach only their own square (0), Small and Medium 1, Large and Huge 2,
+ * Gargantuan and Colossal 3, Enormous and Vast 4.
+ */
+export const SIZE_REACH = Object.freeze({ N: 0, F: 0, D: 0, T: 0, S: 1, M: 1, L: 2, H: 2, G: 3, C: 3, E: 4, V: 4 });
+
+/**
+ * A Size's Reach in feet (Table 5.13, p351). An unknown Size reaches as Medium.
+ * @param {string} [size="M"]
+ * @param {number} [square=5] Feet in a square.
+ * @returns {number}
+ */
+export function sizeReach(size = "M", square = 5) {
+	return (SIZE_REACH[size] ?? SIZE_REACH.M) * square;
+}
+
+/**
+ * Whether two footprints share a square, as a Tiny or smaller attacker must
+ * with its target, its Reach being its own square (p351). Rectangles in squares.
+ * @param {{x: number, y: number, w: number, h: number}} a
+ * @param {{x: number, y: number, w: number, h: number}} b
+ * @returns {boolean}
+ */
+export function footprintsOverlap(a, b) {
+	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/**
  * Table 5.15: Actions (p354–355). `group`: attack, initiative, movement or
  * trick. `time`: free, half, full or round. `shots`: shots used (per volley
  * or per square where noted). `modes`: the fire modes it takes. `error`:

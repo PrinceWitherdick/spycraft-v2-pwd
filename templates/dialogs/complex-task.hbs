@@ -41,6 +41,15 @@
 </div>
 
 <div class="form-group">
+	<label for="spycraft-complex-limit">{{localize "spycraft.complex.timeLimit"}}</label>
+	<div class="form-fields">
+		<input id="spycraft-complex-limit" type="number" name="limit" min="0" step="1" value="{{limit}}" placeholder="{{localize 'spycraft.complex.noLimit'}}">
+		<select name="limitUnit" aria-label="{{localize 'spycraft.complex.timeLimitUnit'}}">{{selectOptions limitUnits selected=limitUnit valueAttr="value" labelAttr="label"}}</select>
+	</div>
+	<p class="hint">{{localize "spycraft.complex.timeLimitHint"}}</p>
+</div>
+
+<div class="form-group">
 	<label for="spycraft-complex-pressure">{{localize "spycraft.complex.pressure"}}</label>
 	<div class="form-fields"><input id="spycraft-complex-pressure" type="checkbox" name="pressure" {{checked pressure}}></div>
 	<p class="hint">{{localize "spycraft.complex.pressureHint"}}</p>

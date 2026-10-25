@@ -18,6 +18,7 @@
 
 import { SIZE_ORDER } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
+import { BASE_THREAT } from "./skills.js";
 
 /**
  * Who may take a quality (p448: "animals only", "special NPCs only" and so on).
@@ -319,14 +320,16 @@ const namesQuality = (choice, key) => String(choice ?? "").replace(/[\s\-/]/g, "
 
 /**
  * The entries that work now: a removable quality whose item is lost takes the
- * quality it names away until the item comes back (p450). The XP reward still
+ * quality it names away until the item comes back (p450), and a quality a
+ * drain took is gone until that level is recovered (p343). The XP reward still
  * counts every entry.
- * @param {{key: string, rank?: number, choice?: string, lost?: boolean}[]} entries
+ * @param {{key: string, rank?: number, choice?: string, lost?: boolean, drained?: number}[]} entries
  * @returns {{key: string, rank?: number, choice?: string}[]}
  */
 export function activeQualities(entries) {
-	const lost = entries.filter((entry) => entry.key === "removableQuality" && entry.lost).map((entry) => entry.choice);
-	return entries.filter((entry) => !lost.some((choice) => namesQuality(choice, entry.key)));
+	const kept = entries.filter((entry) => !(entry.drained > 0));
+	const lost = kept.filter((entry) => entry.key === "removableQuality" && entry.lost).map((entry) => entry.choice);
+	return kept.filter((entry) => !lost.some((choice) => namesQuality(choice, entry.key)));
 }
 
 /**
@@ -416,6 +419,21 @@ export const VILLAIN_DEFENSES = Object.freeze({
 	henchman: { threat: 1, criticalCost: 1 },
 	mastermind: { threat: 2, criticalCost: 2 }
 });
+
+/**
+ * A skill check aimed at a henchman or mastermind (p449–450): its threat range
+ * narrows as an attack's does, never past 20, and activating its critical
+ * success costs the extra dice.
+ * @param {{threat: number, threatCost: number}} ranges The check's lowest threatening roll and activation price.
+ * @param {{threat: number, criticalCost: number}|null|undefined} defense The target's VILLAIN_DEFENSES entry.
+ * @returns {{threat: number, threatCost: number, cut: number, extraCost: number}} `cut` and `extraCost` are what the
+ *   villain changed; both 0 against anyone else.
+ */
+export function villainCheck({ threat, threatCost = 1 }, defense) {
+	const cut = Math.max(0, Math.min(defense?.threat ?? 0, BASE_THREAT - threat));
+	const extraCost = Math.max(0, defense?.criticalCost ?? 0);
+	return { threat: threat + cut, threatCost: threatCost + extraCost, cut, extraCost };
+}
 
 /* -------------------------------------------- */
 /*  Qualities in play                            */

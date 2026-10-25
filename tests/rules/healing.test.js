@@ -9,7 +9,9 @@ describe("stress and subdual wearing off (Tables 5.8–5.9, p341–342)", () => 
 	it("reads the stress condition's row", () => {
 		expect(stressConditionRow([])).toBe(-1);
 		expect(stressConditionRow(["shaken1", "shaken2"])).toBe(1);
-		expect(stressConditionRow(["drained"])).toBe(4);
+		// Drained lingers whatever the stress (p341–343), so it sets no row.
+		expect(stressConditionRow(["drained"])).toBe(-1);
+		expect(stressConditionRow(["shaken3", "drained"])).toBe(2);
 	});
 
 	it("wears off at the condition's row, or else the highest threshold exceeded", () => {
@@ -39,7 +41,7 @@ describe("stress and subdual wearing off (Tables 5.8–5.9, p341–342)", () => 
 	it("names the statuses left", () => {
 		expect(stressStatuses(-1)).toEqual([]);
 		expect(stressStatuses(0)).toEqual(["shaken1"]);
-		expect(stressStatuses(4)).toEqual(["drained"]);
+		expect(stressStatuses(3)).toEqual(["shaken4"]);
 	});
 });
 

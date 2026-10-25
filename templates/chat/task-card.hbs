@@ -16,7 +16,7 @@
 
 	<ul class="spycraft-card__outcome">
 		{{#each lines}}
-		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}">{{text}}</li>
+		<li class="{{#if good}}spycraft-outcome--good{{/if}}{{#if bad}}spycraft-outcome--bad{{/if}}"{{#if countdown}} data-deadline="{{countdown.deadline}}" data-busy="{{countdown.busy}}"{{/if}}>{{text}}</li>
 		{{/each}}
 	</ul>
 </div>

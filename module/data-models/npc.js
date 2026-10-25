@@ -75,8 +75,12 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				rank: signedField(1),
 				choice: textField(),
 				// A removable quality's item is lost, taking the quality it names with it (p450).
-				lost: new fields.BooleanField({ initial: false })
+				lost: new fields.BooleanField({ initial: false }),
+				// The drain (1st, 2nd…) that took it from a standard NPC, until that level is recovered; 0 if none (p343).
+				drained: countField()
 			})),
+			// Levels drained (p342–343): a special NPC's Threat Level drops, a standard NPC's grades and qualities.
+			drained: countField(),
 			// The skilled quality (p452): one entry per skill.
 			skilled: new fields.ArrayField(new fields.SchemaField({
 				skill: new fields.StringField({ required: true, initial: "notice", choices: Object.keys(SKILLS) }),
@@ -279,6 +283,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			tier: this.tier,
 			commander: this.commander,
 			crowd: this.crowd,
+			drained: this.drained,
 			grades: this.grades,
 			attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, this.attributes[key].base])),
 			qualities: this.qualities.filter((entry) => NPC_QUALITIES[entry.key]),

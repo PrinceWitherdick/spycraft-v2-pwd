@@ -180,6 +180,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			crossroads: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...CROSSROADS_ORDER] }),
 			// Consecutive missions spent targeted for liquidation (p442).
 			liquidationMissions: countField(),
+			// Career Levels drained (p342–343): the latest are forfeit until a mission's end recovers them.
+			drained: countField(),
 			// Medium unless the GC says otherwise: Size scales carrying capacity and changes Defense and attacks (p219, p351).
 			size: new fields.StringField({ required: true, initial: "M", choices: SIZE_ORDER }),
 			// The Career Level when the last mission paid out; 1 level may follow before the next, 2 under
@@ -360,6 +362,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		const derived = deriveAgent({
 			attributes: this.attributes,
 			advancement: this.advancement,
+			drained: this.drained,
 			classes: Object.fromEntries(ofType("class").map((item) => [item.id, {
 				name: item.name,
 				tier: item.system.tier,
@@ -396,7 +399,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				rules: item.system.rules,
 				choice: item.system.choice,
 				pick: item.system.pick,
-				unchosen: item.system.unchosen
+				unchosen: item.system.unchosen,
+				// When it was taken: a drain forfeits the latest first (p342).
+				created: item._stats?.createdTime ?? 0
 			})),
 			proficiencies: [...this.proficiencies],
 			proficiencyFortes: [...this.proficiencyFortes],
