@@ -1,3 +1,4 @@
+import { inIntelPhase } from "../actions/campaign.js";
 import { archetypeOf } from "../actions/archetypes.js";
 import { t } from "../i18n.js";
 import { UPGRADE_CATEGORIES } from "../rules/gear.js";
@@ -35,6 +36,8 @@ export function gearPicksContext(actor) {
 			caliber: caliberNumeral(loadout.missionCaliber),
 			team: caliberNumeral(loadout.teamCaliber)
 		}),
+		// Picks are made in the Intel Phase; after it, gear comes by Request check (p219–221).
+		intelOver: inIntelPhase() ? "" : t("spycraft.loadout.intelOver"),
 		classPicksLine: system.gearPicks ? t("spycraft.loadout.classPicks", { picks: system.gearPicks }) : t("spycraft.loadout.noClassPicks"),
 		charismaLine: charisma.bonus
 			? t("spycraft.loadout.charismaBonus", { count: charisma.bonus, categories: charisma.categories.map(categoryLabel).join(", "), used: charisma.used })

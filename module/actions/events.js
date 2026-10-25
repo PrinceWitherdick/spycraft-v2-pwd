@@ -49,7 +49,7 @@ import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
-import { activeCampaign, currentMission, currentReview } from "./campaign.js";
+import { activeCampaign, currentMission, currentReview, inIntelPhase } from "./campaign.js";
 import { askNumber, chooseOption, formDialog, registerCheckSituation } from "./check.js";
 import { missionEpoch, sceneEpoch } from "./check-results.js";
 import { addStatus } from "./conditions.js";
@@ -212,9 +212,11 @@ function detectTrigger(event, { target = null, item = null } = {}) {
  * @param {object} [options]
  * @param {Actor} [options.target] The character it's aimed at.
  * @param {boolean} [options.prompted=false] Brought about by another rule, such as liquidation's roll (p442): free.
+ * @param {number|null} [options.budget=null] Dice set aside for it, such as a Nemesis' surprise dice (p60): it spends
+ *   no more than these, and nothing from the GC's pool.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function promptEvent(preset, { target = null, prompted = false } = {}) {
+export async function promptEvent(preset, { target = null, prompted = false, budget = null } = {}) {
 	if (!game.user.isGM) return null;
 	const event = preset ?? (await chooseOption({
 		title: t("spycraft.events.title"),
@@ -235,13 +237,15 @@ export async function promptEvent(preset, { target = null, prompted = false } = 
 	const [itemActor, itemId] = firstItem.split(".");
 	const trigger = detectTrigger(event, { target: selected, item: game.actors.get(itemActor)?.items.get(itemId) ?? null });
 	const rule = GC_EVENTS[event];
+	if (rule.when === "intel" && !inIntelPhase()) return warn("spycraft.events.intelOnly");
 	const form = await formDialog("gc-event", {
 		event,
 		[event]: true,
 		hint: t(`spycraft.events.hints.${event}`, { page: rule.page }),
 		dice: 1,
 		// A hazard's dice run past the limit for a contagion (Table 7.2 *); the form says which hazard.
-		diceMax: event === "hazard" ? Math.max(...HAZARD_KINDS.map(hazardMax)) : EVENT_DICE_LIMIT,
+		diceMax: Math.min(event === "hazard" ? Math.max(...HAZARD_KINDS.map(hazardMax)) : EVENT_DICE_LIMIT, budget ?? Infinity),
+		budget: budget == null ? "" : t("spycraft.events.budget", { dice: budget }),
 		triggers: rule.triggers ? t(`spycraft.events.triggerText.${event}`) : "",
 		trigger,
 		prompted,
@@ -258,7 +262,8 @@ export async function promptEvent(preset, { target = null, prompted = false } = 
 		review: currentReview().dice ? t("spycraft.events.alreadyReviewed", { dice: currentReview().dice }) : ""
 	}, t(`spycraft.events.names.${event}`), { label: t("spycraft.events.bring"), icon: ICON, okIcon: ICON, width: 480 });
 	if (!form) return null;
-	return bringEvent(event, form);
+	// Dice set aside for the event pay for it, not the GC's pool.
+	return bringEvent(event, budget == null ? form : { ...form, prompted: true }, { budget });
 }
 
 /**
@@ -287,12 +292,16 @@ function formDice(event, form) {
  * do what it does and post its card.
  * @param {string} event
  * @param {object} form
+ * @param {object} [options]
+ * @param {number|null} [options.budget=null] The most dice set aside for it (promptEvent).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function bringEvent(event, form) {
+export async function bringEvent(event, form, { budget = null } = {}) {
 	if (!game.user.isGM) return null;
+	// Under Review comes only in the Intel Phase (p406).
+	if (GC_EVENTS[event]?.when === "intel" && !inIntelPhase()) return warn("spycraft.events.intelOnly");
 	const dice = formDice(event, form);
-	const limit = event === "hazard" ? hazardMax(form.hazard) : EVENT_DICE_LIMIT;
+	const limit = Math.min(event === "hazard" ? hazardMax(form.hazard) : EVENT_DICE_LIMIT, budget ?? Infinity);
 	if (dice > limit) return warn("spycraft.events.tooManyDice", { max: limit });
 	if (dice < 1) return warn("spycraft.events.tooFewDice", { min: 1 });
 	const target = game.actors.get(form.agent) ?? null;
@@ -698,7 +707,20 @@ const CONTROL_ICONS = Object.freeze({
  * @returns {Promise<ChatMessage>}
  */
 export async function postMarkedPrompt(actor, text, roll) {
-	return postNote(actor, text, { rolls: [roll], mode: "gm", flags: { [PROMPT_FLAG]: { event: "markedForDeath", target: actor.uuid } } });
+	return postEventPrompt(actor, text, "markedForDeath", { rolls: [roll] });
+}
+
+/**
+ * Post the GC a note with a button that brings an event another rule prompts, free (p401), aimed at a character:
+ * liquidation's Marked for Death (p442), a Wanted Subplot's Wanted event (p61).
+ * @param {Actor} actor
+ * @param {string} text
+ * @param {string} event
+ * @param {{rolls?: Roll[]}} [options]
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postEventPrompt(actor, text, event, { rolls = [] } = {}) {
+	return postNote(actor, text, { rolls, mode: "gm", flags: { [PROMPT_FLAG]: { event, target: actor.uuid } } });
 }
 
 /**
@@ -712,6 +734,52 @@ function activatePrompt(message, html) {
 	appendControls(html, [{ action: "bring", icon: ICON, label: t(`spycraft.events.names.${prompt.event}`) }], "eventPrompt", async () => {
 		const target = prompt.target ? fromUuidSync(prompt.target) : null;
 		return promptEvent(prompt.event, { target, prompted: true });
+	});
+}
+
+/** Flag on the GC's note holding dice only some events may spend: {events, target, left, source}. */
+const BUDGET_FLAG = "eventBudget";
+
+/** Each budgeted event's button icon. */
+const BUDGET_ICONS = Object.freeze({ surpriseChase: "fa-solid fa-car-side", surpriseCombat: "fa-solid fa-crosshairs", wanted: "fa-solid fa-handcuffs" });
+
+/**
+ * Post the GC a note holding dice that may only bring some events on a character, whose buttons spend them:
+ * a Nemesis' or Impending Doom's surprise dice (p60–61), the Prey's dice for the Predator alone (p379–380). GM only.
+ * @param {object} input
+ * @param {Actor|null} input.actor   Who the note is about.
+ * @param {string} input.text
+ * @param {string[]} input.events    The events the dice may bring.
+ * @param {number} input.dice
+ * @param {Actor|null} input.target  Who the events are aimed at.
+ * @param {string} [input.source]    The UUID of a Subplot the dice last only while it's active.
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postEventBudget({ actor = null, text, events, dice, target, source = "" }) {
+	return postNote(actor, text, { mode: "gm", flags: { [BUDGET_FLAG]: { events, target: target?.uuid ?? "", left: dice, source } } });
+}
+
+/**
+ * The budget note's buttons, for the GC: each event, paid from the dice left.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateBudget(message, html) {
+	const state = flagState(message, BUDGET_FLAG);
+	if (!state || !game.user.isGM || !(state.left > 0)) return;
+	const controls = state.events.map((event) => ({
+		action: event, icon: BUDGET_ICONS[event] ?? ICON,
+		label: t("spycraft.conflictScenes.diceButton", { event: t(`spycraft.events.names.${event}`), left: state.left })
+	}));
+	appendControls(html, controls, "eventBudget", async (button) => {
+		const current = flagState(game.messages.get(message.id) ?? message, BUDGET_FLAG);
+		if (!(current?.left > 0)) return null;
+		if (current.source && !fromUuidSync(current.source)?.system.active) return warn("spycraft.subplot.surpriseGone");
+		const target = current.target ? fromUuidSync(current.target) : null;
+		const card = await promptEvent(button.dataset.eventBudget, { target, prompted: true, budget: current.left });
+		const spent = eventState(card)?.dice ?? 0;
+		if (!spent) return null;
+		return message.setFlag(SYSTEM_ID, BUDGET_FLAG, { ...current, left: Math.max(0, current.left - spent) });
 	});
 }
 
@@ -807,6 +875,7 @@ export async function eventTaskFailed(task) {
 export function registerEvents() {
 	Hooks.on("renderChatMessageHTML", activateEventCard);
 	Hooks.on("renderChatMessageHTML", activatePrompt);
+	Hooks.on("renderChatMessageHTML", activateBudget);
 	Hooks.on("createChatMessage", recordError);
 	registerCheckSituation("profession.accomplishment", accomplishmentSituation);
 	registerTaskKind("event", { onFailed: eventTaskFailed });

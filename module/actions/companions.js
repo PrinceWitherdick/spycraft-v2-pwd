@@ -53,20 +53,33 @@ const FOLDER = "Sent by Gear";
  */
 
 /**
+ * A sample NPC from the npcs compendium, by name or UUID.
+ * @param {string} npc
+ * @returns {Promise<Actor|null>}
+ */
+export async function sampleNpc(npc) {
+	return (String(npc).startsWith("Compendium.") ? await fromUuid(npc) : await packDocumentByName("npcs", npc)) ?? null;
+}
+
+/**
  * A sample NPC's data from the npcs compendium, by name or UUID.
  * @param {string} npc
  * @returns {Promise<object|null>}
  */
 async function sampleData(npc) {
-	const sample = String(npc).startsWith("Compendium.") ? await fromUuid(npc) : await packDocumentByName("npcs", npc);
-	return sample?.toObject() ?? null;
+	return (await sampleNpc(npc))?.toObject() ?? null;
 }
 
-/** @returns {Promise<string|null>} The id of the world folder companions go in, made when missing. GM only. */
-async function folderId() {
-	const found = game.folders.find((folder) => folder.type === "Actor" && folder.getFlag(SYSTEM_ID, "companions"));
+/**
+ * The id of a world Actor folder the system keeps NPCs in, found by its flag and made when missing. GM only.
+ * @param {string} name The folder's name, when it's made.
+ * @param {string} flag
+ * @returns {Promise<string|null>}
+ */
+export async function npcFolderId(name, flag) {
+	const found = game.folders.find((folder) => folder.type === "Actor" && folder.getFlag(SYSTEM_ID, flag));
 	if (found) return found.id;
-	const folder = await foundry.documents.Folder.implementation.create({ name: FOLDER, type: "Actor", flags: { [SYSTEM_ID]: { companions: true } } });
+	const folder = await foundry.documents.Folder.implementation.create({ name, type: "Actor", flags: { [SYSTEM_ID]: { [flag]: true } } });
 	return folder?.id ?? null;
 }
 
@@ -90,7 +103,7 @@ async function makeCompanion(request, user) {
 	const players = request.ownerControls === false ? [] : game.users.filter((other) => !other.isGM
 		&& (other.id === user.id || owner?.testUserPermission?.(other, "OWNER")));
 	data.name = request.name || data.name;
-	data.folder = await folderId();
+	data.folder = await npcFolderId(FOLDER, "companions");
 	data.system = foundry.utils.mergeObject(data.system ?? {}, {
 		...(request.tier ? { tier: request.tier } : {}),
 		...(request.crowd ? { crowd: request.crowd } : {}),

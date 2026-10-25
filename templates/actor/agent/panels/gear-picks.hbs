@@ -6,6 +6,7 @@
 		<span class="spycraft-muted {{#if gear.picks.over}}spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
 	</h2>
 	<p class="spycraft-hint">{{gear.caliberLine}} {{gear.classPicksLine}}</p>
+	{{#if gear.intelOver}}<p class="spycraft-hint">{{gear.intelOver}}</p>{{/if}}
 	{{#if gear.kit}}
 	<button type="button" class="spycraft-button spycraft-gear-picks__kit" data-action="missionKit" data-tooltip="{{gear.kit.hint}}">
 		<i class="fa-solid fa-briefcase" inert></i> {{localize "spycraft.archetypes.kit"}}

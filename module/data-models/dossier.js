@@ -46,15 +46,25 @@ export class SubplotModel extends foundry.abstract.TypeDataModel {
 			// Challenges or Will saves won, and a Complex Task's length (3–7, p56–59).
 			progress: countField(),
 			challenges: countField({ max: 7 }),
-			// What each Challenge card counted toward `progress`, so a card boosted or deleted later changes it by the
-			// difference (module/chat/task-card.js); `applied` is what it really moved the count by, within 0 and need.
+			// What each Challenge or save card counted toward `progress`, so a card boosted or deleted later changes it
+			// by the difference (module/chat/task-card.js, module/actions/subplot-play.js); `applied` is what it really
+			// moved the count by, within 0 and need, `immune` whether a save card's critical success made the
+			// character immune, and `activated` whether it was the save that activated the Subplot this mission.
 			challengeCards: new fields.ArrayField(new fields.SchemaField({
 				card: new fields.StringField({ required: true, blank: false }),
 				delta: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
-				applied: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null })
+				applied: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null }),
+				immune: new fields.BooleanField({ initial: false }),
+				activated: new fields.BooleanField({ initial: false })
 			})),
-			// A Discredited Subplot's Reputation or Net Worth to win back (p57).
+			// A Discredited Subplot's Reputation or Net Worth to win back (p57), and what it cost when gained (0 until
+			// charged, module/actions/subplot-play.js).
 			target: signedField(),
+			drop: countField(),
+			// A critical success against a Compulsion or Fear makes the character immune until the mission ends (p56–57).
+			immune: new fields.BooleanField({ initial: false }),
+			// The nemesis the GC made from the sample special NPCs, whose Tier climbs with the missions (p60).
+			npc: textField(),
 			completed: new fields.BooleanField({ initial: false }),
 			// A Complex Task or Conflict lost: the Subplot ends without XP (p56–61).
 			failed: new fields.BooleanField({ initial: false }),

@@ -642,6 +642,9 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  * @property {"split"|"defeated"|"lump"} distribution How the XP is handed out (p442); NPCs and objectives carry
  *   `done` (defeated or met) and, when split, a `share` the GC may set.
  * @property {Record<string, {accomplishment: string, active: number, completed: number, adjustment: number}>} agents
+ * @property {boolean} intelPhase Whether the mission is still in its Intel Phase (p219, p400): from New Mission until
+ *   the GC ends it or the first scene ends. Some rules apply only then: adding qualities for dice, Under Review, Subplot
+ *   activations and raises, gear and cakewalk picks.
  */
 
 /** @returns {Ledger} A new mission, with the exposure objectives the book recommends for every one (p439). */
@@ -660,7 +663,8 @@ export function emptyMission() {
 		bundle: { calibers: [], commonItems: 0 },
 		triumph: false,
 		distribution: "lump",
-		agents: {}
+		agents: {},
+		intelPhase: false
 	};
 }
 
@@ -685,7 +689,10 @@ export function normalizeMission(stored) {
 		qualities: list("qualities"),
 		bundle: { ...base.bundle, ...(value.bundle ?? {}) },
 		distribution: XP_DISTRIBUTIONS.includes(value.distribution) ? value.distribution : base.distribution,
-		agents: value.agents && typeof value.agents === "object" ? value.agents : {}
+		agents: value.agents && typeof value.agents === "object" ? value.agents : {},
+		// A ledger saved before the Intel Phase was tracked, or none at all, counts as in it, so nothing it gates is
+		// locked until the GC or the first scene's end closes it.
+		intelPhase: "intelPhase" in value ? value.intelPhase === true : true
 	};
 }
 

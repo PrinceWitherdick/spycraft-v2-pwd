@@ -6,6 +6,7 @@
  * those tests make a player of their own and delete it afterwards.
  */
 import { currentMission, saveSeason } from "../../module/actions/campaign.js";
+import { setIntelPhase } from "../../module/actions/mission.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { CAMPAIGN_QUALITIES } from "../../module/rules/campaign-qualities.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -94,8 +95,16 @@ describe("gc", () => {
 			&& !["spirited", "bleak"].includes(entry) && game.system.api.rules.campaign.qualityConflicts(["bleak", entry]).length === 0);
 		await setSetting("gcActionDice", 10);
 		const shown = await waitFor(() => app.element.querySelector(`[data-new-quality] option[value=${key}]`) && app, { message: `${key} offered` });
+		// Only during the Intel Phase (p400, M47).
 		shown.element.querySelector("[data-new-quality]").value = key;
 		await click(shown, "[data-action=addQuality][data-how=play]");
+		await pause();
+		expect(currentMission().qualities.some((entry) => entry.key === key), "a quality for dice outside the Intel Phase").toBe(false);
+		expect(setting("gcActionDice")).toBe(10);
+		await setIntelPhase(true);
+		const again = await waitFor(() => app.element.querySelector(`[data-new-quality] option[value=${key}]`) && app, { message: `${key} offered again` });
+		again.element.querySelector("[data-new-quality]").value = key;
+		await click(again, "[data-action=addQuality][data-how=play]");
 		await waitFor(() => currentMission().qualities.some((entry) => entry.key === key && !entry.scripted), { message: `${key} in play` });
 		expect(setting("gcActionDice")).toBe(10 - CAMPAIGN_QUALITIES[key].gcDice);
 		await waitFor(() => app.element.querySelectorAll(".spycraft-ledger__qualities li[data-index]").length === 2, { message: "both qualities listed" });
@@ -281,6 +290,8 @@ describe("gc", () => {
 		await subplot.update({ name: "Smoke double", "system.kind": "mistakenIdentity" });
 		await agent.createEmbeddedDocuments("Item", [{ name: "Smoke second", type: "subplot", system: { kind: "amnesia" } }]);
 		await setSetting("gcActionDice", 0);
+		// The GC activates Subplots in the Intel Phase (p55, M47).
+		await setIntelPhase(true);
 		await click(sheet, `.spycraft-subplots [data-item-id="${subplot.id}"] [data-action=toggleSubplot]`);
 		await waitFor(() => subplot.system.active && setting("gcActionDice") === 1, { message: "the Subplot to activate" });
 		// One Subplot a character each mission (p55).

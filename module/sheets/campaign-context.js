@@ -1,4 +1,4 @@
-import { activeCampaign } from "../actions/campaign.js";
+import { activeCampaign, inIntelPhase } from "../actions/campaign.js";
 import { NATURES } from "../data-models/campaign-fields.js";
 import { checkTitle, t } from "../i18n.js";
 import { cakewalkLimit } from "../rules/campaign-qualities.js";
@@ -39,7 +39,9 @@ export function campaignRecordContext(actor) {
 		cakewalk: agent && campaign.cakewalkPicks ? {
 			limit: cakewalkLimit(campaign, system.attributes.int.mod),
 			selected: [...(system.cakewalkChecks ?? [])],
-			options: cakewalkOptions()
+			options: cakewalkOptions(),
+			// Picked in the Intel Phase (p408): a player can't change them after it; the GC still can.
+			locked: !inIntelPhase() && !game.user.isGM
 		} : null,
 		featPurchase: agent && campaign.featPurchase ? { bought: system.purchasedFeats } : null
 	};

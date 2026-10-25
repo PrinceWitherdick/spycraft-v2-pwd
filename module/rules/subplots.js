@@ -134,9 +134,87 @@ export const nemesisTier = (missionsActive) => Math.min(NEMESIS.maxTier, NEMESIS
 
 /**
  * @param {number} careerLevel
+ * @param {number} [money=1] Historical money's multiplier (Table 7.4).
  * @returns {number} What a Debt Subplot's character owes (p57).
  */
-export const debtOwed = (careerLevel) => Math.max(0, careerLevel) * DEBT.perLevel;
+export const debtOwed = (careerLevel, money = 1) => Math.round(Math.max(0, careerLevel) * DEBT.perLevel * money);
+
+/**
+ * The collectors a Debt sends to "check in" (p57): 2 Tier II thugs, 1 more
+ * per die the GC spends (at most 5) or every thug 1 Tier higher per die (at
+ * most Tier IV), with no more than 4 dice on both.
+ * @param {object} [input]
+ * @param {number} [input.moreThugs=0]  Dice on more thugs.
+ * @param {number} [input.higherTier=0] Dice on a higher Tier.
+ * @returns {{count: number, tier: number, dice: number, allowed: boolean}}
+ */
+export function debtCollectors({ moreThugs = 0, higherTier = 0 } = {}) {
+	const whole = (value, most) => Math.min(most, Math.max(0, Math.trunc(Number(value)) || 0));
+	const more = whole(moreThugs, DEBT.maxThugs - DEBT.thugs);
+	const up = whole(higherTier, DEBT.maxTier - DEBT.tier);
+	const dice = more + up;
+	return { count: DEBT.thugs + more, tier: DEBT.tier + up, dice, allowed: dice <= DEBT.maxDice };
+}
+
+/**
+ * Whether a Discredited Subplot's drop is one the book allows (p57): at
+ * least 10 Reputation, or $500,000 of Net Worth in $50,000 steps (scaled by
+ * historical money).
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} amount
+ * @param {number} [money=1]
+ * @returns {{amount: number, min: number, step: number, valid: boolean}}
+ */
+export function discreditedDrop(key, amount, money = 1) {
+	const value = Math.trunc(Number(amount)) || 0;
+	if (key === "reputation") return { amount: value, min: DISCREDITED.reputation, step: 1, valid: value >= DISCREDITED.reputation };
+	const step = Math.max(1, Math.round(DISCREDITED.step * money));
+	const min = Math.max(step, Math.round(DISCREDITED.netWorth * money));
+	return { amount: value, min, step, valid: value >= min && value % step === 0 };
+}
+
+/**
+ * Compulsion and Fear's Will saves threaten and err as a skill check does
+ * (p56–57), though saves otherwise can't (p349): the Subplot names their
+ * critical successes and failures, so its own rule stands.
+ */
+export const SAVE_RANGES = Object.freeze({ threat: 20, error: 1 });
+
+/**
+ * What one Compulsion or Fear save counts for (p56–57): a success is 1 of the
+ * 10 needed; a critical success is one too, and makes the character immune
+ * until the mission ends, which stops any more saves.
+ * @param {{success: boolean|null, critical?: boolean}} outcome
+ * @returns {{counts: number, immune: boolean}}
+ */
+export function subplotSaveCount(outcome) {
+	const success = outcome?.success === true;
+	return { counts: success ? 1 : 0, immune: success && Boolean(outcome.critical) };
+}
+
+/**
+ * What failing a Compulsion or Fear save does (p56–57). Fear frightens, or
+ * terrifies on a critical failure. A Compulsion holds the character to its
+ * focus for at least as many rounds as the save missed the DC by, or minutes
+ * on a critical failure: they act only for it, and those actions take twice
+ * as long.
+ * @param {string} kind
+ * @param {{margin: number, criticalFailure?: boolean}} failure The DC less the result.
+ * @returns {{condition?: string, compelled?: {count: number, unit: "round"|"minute"}}}
+ */
+export function subplotSaveFailure(kind, { margin, criticalFailure = false }) {
+	if (kind === "fear") return { condition: criticalFailure ? "terrified" : "frightened" };
+	if (kind === "compulsion") return { compelled: { count: Math.max(1, Math.trunc(margin) || 0), unit: criticalFailure ? "minute" : "round" } };
+	return {};
+}
+
+/**
+ * The Subplots whose completion the mission's end checks for itself (p57): a
+ * Debt paid from cash on hand, a Discredited character's standing won back.
+ * @param {string} kind
+ * @returns {boolean}
+ */
+export const completesAtAward = (kind) => ["debt", "standing"].includes(SUBPLOT_KINDS[kind]?.progress);
 
 /**
  * A Challenge or save DC for a Subplot kind, at its Threat Level (p56–59).
@@ -152,26 +230,41 @@ export function subplotDc(kind, threatLevel) {
 }
 
 /**
- * How far a Subplot has come, for the sheet (p56–61).
+ * Whether a Discredited Subplot's fall is charged (p57): what it cost recorded, or a target to win back entered by hand.
+ * @param {{drop?: number, target?: number}} subplot
+ * @returns {boolean}
+ */
+export const discreditedCharged = ({ drop = 0, target = 0 } = {}) => Boolean(drop || target);
+
+/**
+ * How far a Subplot has come, for the sheet (p56–61). An uncharged Discredited Subplot has nothing to win back yet.
  * @param {object} subplot
  * @param {string} subplot.kind
  * @param {number} [subplot.progress=0]   Challenges or saves won.
  * @param {number} [subplot.challenges=0] The Complex Task's length.
  * @param {number} [subplot.target=0]     A Discredited Subplot's Reputation or Net Worth to win back.
+ * @param {number} [subplot.drop=0]       What its fall cost.
  * @param {object} [context]
  * @param {number} [context.careerLevel=0]
  * @param {number} [context.standing=0]   The agent's Reputation or Net Worth now.
+ * @param {number|null} [context.cash=null] Cash on hand, which pays a Debt off (p57).
+ * @param {number} [context.money=1]      Historical money's multiplier.
  * @returns {{done: number|null, need: number|null, met: boolean}}
  */
-export function subplotProgress({ kind, progress = 0, challenges = 0, target = 0 }, { careerLevel = 0, standing = 0 } = {}) {
+export function subplotProgress({ kind, progress = 0, challenges = 0, target = 0, drop = 0 }, { careerLevel = 0, standing = 0, cash = null, money = 1 } = {}) {
 	switch (SUBPLOT_KINDS[kind]?.progress) {
 		case "challenges": {
 			const need = Math.min(CHALLENGES.max, Math.max(CHALLENGES.min, challenges || CHALLENGES.min));
 			return { done: progress, need, met: progress >= need };
 		}
 		case "saves": return { done: progress, need: SAVES_TO_COMPLETE, met: progress >= SAVES_TO_COMPLETE };
-		case "debt": return { done: null, need: debtOwed(careerLevel), met: false };
-		case "standing": return { done: standing, need: target, met: standing >= target };
+		case "debt": {
+			const need = debtOwed(careerLevel, money);
+			return { done: cash, need, met: cash != null && cash >= need };
+		}
+		case "standing": return discreditedCharged({ drop, target })
+			? { done: standing, need: target, met: standing >= target }
+			: { done: standing, need: null, met: false };
 		default: return { done: null, need: null, met: false };
 	}
 }

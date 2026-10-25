@@ -81,8 +81,8 @@
 		{{/if}}
 		{{#if cakewalk}}
 		<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.campaign.cakewalkHint'}}">
-			<multi-select name="system.cakewalkChecks">{{selectOptions cakewalk.options selected=cakewalk.selected valueAttr="value" labelAttr="label"}}</multi-select>
-			<span class="spycraft-line__caption">{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}</span>
+			<multi-select name="system.cakewalkChecks"{{#if cakewalk.locked}} disabled{{/if}}>{{selectOptions cakewalk.options selected=cakewalk.selected valueAttr="value" labelAttr="label"}}</multi-select>
+			<span class="spycraft-line__caption">{{#if cakewalk.locked}}{{localize "spycraft.campaign.cakewalkLocked" limit=cakewalk.limit}}{{else}}{{localize "spycraft.campaign.cakewalkPicks" limit=cakewalk.limit}}{{/if}}</span>
 		</div>
 		{{/if}}
 		{{/with}}

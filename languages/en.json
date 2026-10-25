@@ -514,6 +514,52 @@
       "npcHint": "What this NPC cares about, separated by commas. An agent who shares one gains +1 with Disposition checks to win it over (p55)."
     },
     "subplot": {
+      "intelOnly": "The GC activates Subplots at the start of a mission, in its Intel Phase (p55). A Compulsion or Fear activates itself when its focus turns up.",
+      "raiseIntelOnly": "The GC raises a Subplot's Threat Level before the mission begins, in its Intel Phase (p55).",
+      "rollClimax": "Roll for the climax (1d20)",
+      "immune": "{name} is immune to {subplot} until the mission ends, and makes no more saves against it.",
+      "immuneLine": "Immune until the mission ends.",
+      "encountered": "{name} ({agent}) turned up, so it's active this mission. The GC gains {dice} action dice.",
+      "encounterUndone": "The save that activated {name} ({agent}) was deleted, so it's no longer active. The GC loses {dice} action dice.",
+      "compelled": "{name} must give in to {focus} for at least {time}: only actions for it, each taking twice as long.",
+      "compelledEffect": "Compelled: {focus}",
+      "compelledText": "Only actions that indulge {focus}, each taking twice the standard time (p57).",
+      "harassment": "Collectors ({name})",
+      "harassed": "{name}'s collectors ({subplot}) deal {stress} stress as the scene ends.",
+      "collectors": "Send the collectors",
+      "collectorsHint": "{name} owes {owed}. The collectors send 2 Tier II thugs with a weapon each of the mission's Caliber or less. Unless paid, they fight until the agent is unconscious, wounded or critically injured, then leave (p57).",
+      "moreThugs": "More thugs (1 die each)",
+      "higherTier": "Tier higher (1 die each)",
+      "collectorsDiceHint": "At most 5 thugs, Tier IV, and 4 dice in all.",
+      "collectorsDice": "The GC may spend no more than {max} action dice on the collectors.",
+      "collectorName": "Collector ({name})",
+      "collectorsSent": "{count} Tier {tier} collectors come for {name} ({dice} GC dice).",
+      "nemesis": "The nemesis",
+      "nemesisHint": "A sample special NPC at Tier {tier}, a Tier higher every 3 missions this Subplot is active (Tier V at most). A nemesis built as a special character 2 levels higher is yours to make (p60).",
+      "nemesisSample": "Sample NPC",
+      "nemesisName": "Name",
+      "nemesisMade": "{name}, {agent}'s nemesis, stands at Tier {tier}.",
+      "nemesisRises": "{name} stands at Tier {tier}.",
+      "noNemesis": "The npcs compendium has no sample special NPCs.",
+      "nemesisNamedLine": "{name} stands at Tier {tier}.",
+      "debtCashLine": "Owes {amount}; {cash} on hand.",
+      "dropUncharged": "The Reputation or Net Worth lost isn't charged yet.",
+      "wantedPrompt": "{name} is wanted ({subplot}): a Wanted event comes this mission, free (p61).",
+      "surprisePrompt": {
+        "nemesis": "{name}'s nemesis ({subplot}) may make a guest appearance: the GC has {dice} dice for Surprise Chases and Combats (p60). Or the nemesis is the threat behind the mission.",
+        "impendingDoom": "{name}'s Impending Doom ({subplot}): for hunters, the GC has {dice} dice that only Surprise Chases and Combats may spend (p57)."
+      },
+      "surpriseGone": "That Subplot isn't active any more.",
+      "drop": {
+        "charge": "Charge the fall",
+        "reputation": "Reputation lost",
+        "netWorth": "Net Worth lost",
+        "reputationHint": "At least {min} Reputation (p57).",
+        "netWorthHint": "At least {min} of Net Worth, in {step} steps (p57).",
+        "reputationInvalid": "A Discredited agent loses at least {min} Reputation.",
+        "netWorthInvalid": "A Discredited agent loses at least {min} of Net Worth, in {step} steps.",
+        "charged": "{name} is discredited: {loss}, now {now}. Winning back {target} completes the Subplot."
+      },
       "kind": "Kind",
       "details": "Plot details",
       "detailsHint": "What the kind asks the player to define, such as who is owed or what the character fears.",
@@ -531,8 +577,8 @@
       "failedHint": "A lost Complex Task or Conflict ends the Subplot with no more XP.",
       "active": "Active",
       "inactive": "Inactive",
-      "toggleHint": "Activate this Subplot for the mission (1 GC die, 1 per character and 3 a mission), or take it back.",
-      "raiseHint": "Raise its Threat Level by up to 2, for 1 more GC die each.",
+      "toggleHint": "Activate this Subplot for the mission in its Intel Phase (1 GC die, 1 per character and 3 a mission), or take it back.",
+      "raiseHint": "Raise its Threat Level by up to 2 in the Intel Phase, for 1 more GC die each.",
       "raiseLabel": "TL {raise}",
       "noRaise": "TL +0",
       "roll": "Roll for this Subplot",
@@ -590,7 +636,9 @@
         "romance": "Winning or keeping someone's heart is a seduction Dramatic Conflict, a round each active mission.",
         "wanted": "Wanted for a crime: a Wanted event each active mission until the character clears his name.",
         "custom": "A Subplot the player and GC make up together (p56, p61)."
-      }
+      },
+      "romanceRound": "Play this mission's round",
+      "romanceLine": "Romancing {name}."
     },
     "contacts": {
       "base": "Entered play as",
@@ -1521,6 +1569,8 @@
       "unslept": "{amount} subdual from pushing the body heals only after an hour's sleep."
     },
     "dice": {
+      "intelPhase": "Intel Phase",
+      "intelPhaseHint": "The mission's briefing and gear picks (p219, p400). New Mission starts it and the first scene's end ends it. Qualities for dice, Under Review, Subplot activations and raises, and cakewalk picks come only now.",
       "panelTitle": "Action Dice",
       "gc": "GC",
       "add": "Add a die",
@@ -2902,6 +2952,7 @@
       "masked": "{name}'s sensor mask hides them from it."
     },
     "loadout": {
+      "intelOver": "The Intel Phase is over: gear now comes by Request check (p221).",
       "mission": "Mission gear",
       "noMissionGear": "No mission gear yet. Drop items from the Gear compendiums onto the sheet, then choose where each one came from.",
       "unassignedHint": "Gear with no source doesn't count against any picks yet.",
@@ -4555,6 +4606,7 @@
       "applied": "Applied: {consequence}",
       "apply": "Apply: {consequence}",
       "consequences": {
+        "subplot": "The Subplot's hold",
         "ouch": "critical injury",
         "knockout": "knocked out",
         "shaken": "shaken",
@@ -5780,6 +5832,7 @@
       "crafty": "Crafty"
     },
     "campaign": {
+      "cakewalkLocked": "Cakewalk checks (up to {limit}), picked in the Intel Phase",
       "appTitle": "Campaign Qualities",
       "menuName": "Campaign qualities",
       "menuLabel": "Choose qualities",
@@ -6202,6 +6255,7 @@
       "shiftWorse": "Worse, 1 grade"
     },
     "mission": {
+      "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on the dice panel, or start a New Mission.",
       "appTitle": "Mission Ledger",
       "ledger": "Mission ledger",
       "ledgerHint": "Design the mission's XP reward, charge exposure, and pay the agents out (p428–442).",
@@ -8386,6 +8440,8 @@
       "noTargets": "Target the tokens the vehicle runs into first."
     },
     "events": {
+      "intelOnly": "Under Review comes only in a mission's Intel Phase (p406).",
+      "budget": "Paid from the {dice} dice set aside for it, not the GC's pool.",
       "title": "GC Event",
       "button": "Event",
       "buttonHint": "Spend GC action dice on an event: a hazard, the weather, a surprise attack, a shoddy item and the rest (p401–406).",
@@ -9320,9 +9376,9 @@
         "bribe": "Bribe to {name}",
         "liquidated": "Liquidated {stat}",
         "request": "Request for money",
-      "reputation": "Reputation cashed in",
-      "netWorth": "Net Worth cashed in",
-      "reserveItems": "{count} Reserve Common Item(s) given up"
+        "reputation": "Reputation cashed in",
+        "netWorth": "Net Worth cashed in",
+        "reserveItems": "{count} Reserve Common Item(s) given up"
       }
     },
     "haggle": {
@@ -11073,6 +11129,67 @@
       "caltropsAgain": "{weapon}: this square already has caltrops, so these add nothing.",
       "caltropsSave": "{weapon}: stepped into caltrops",
       "caltropsHurt": "Takes {amount} lethal damage, and −{speed} ft. Speed to the end of the scene."
+    },
+    "conflictScenes": {
+      "diceNote": "The Prey gains {dice} action dice ({reason}) that may only bring a Surprise Chase, Surprise Combat or Wanted event on {target}.",
+      "diceButton": "{event} ({left} left)",
+      "fromRaid": "the Predator's Raid",
+      "fromShowdown": "a lost Showdown",
+      "fromFreeTime": "a failed late return",
+      "noFoes": "No NPCs to fight: give the organization members, or put NPCs on the scene.",
+      "showdownHint": "Tick 1 of the organization's special NPCs and, if it has minions, 1 squad of them. The mastermind may fight only if the infiltrator was transferred to the HQ.",
+      "foeKinds": {
+        "special": "{name} (special)",
+        "minion": "{name} (minion)",
+        "standard": "{name}"
+      },
+      "startFight": "Start the fight",
+      "oneSpecial": "Tick exactly 1 special NPC for a Showdown.",
+      "noFighters": "Both sides need a character to fight.",
+      "noTokens": "None of the fighters has a token on this scene, so no combat was made: fight it out, then say how it went in the tracker.",
+      "noLateRoller": "You play none of the characters on this Free Time.",
+      "lateReturn": "Back late: roll the Bluff check",
+      "settleLate": "Settle the late return",
+      "backInTime": "{name} talks their way back in after their Free Time.",
+      "lateUnmasked": "{name}'s excuse falls flat: {organization} knows there's a mole.",
+      "unmasked": "The infiltrator came back late and was unmasked.",
+      "breakFree": "Breaking free of {organization}",
+      "stillConverted": "{name} is still the organization's loyal servant.",
+      "brokeFree": "{name} breaks free of the conversion.",
+      "noRomanceNpc": "A Romance needs an NPC to win over: make one first.",
+      "romanceWho": "Who is the romance with?",
+      "romanceWhoHint": "The NPC is recorded on the Subplot.",
+      "romanceDone": "This Romance has had its round this mission.",
+      "romanceName": "{name}",
+      "romanceBegins": "{name} sets out to win {target}'s heart. The seduction plays one round each mission the Subplot is active.",
+      "smashNeedsAircraft": "Only the pilot of a powered air vehicle gains Smash.",
+      "fightFirst": "Settle the fight first.",
+      "snapped": "{name} snaps under the strain.",
+      "roundsGiven": "{count} more round(s) of the seduction.",
+      "convertName": "Converting: {name}",
+      "convertBarred": "The infiltrator already saw through the organization's seduction this mission.",
+      "convertBegins": "{name} works on turning {target}, at +{bonus} for every check. The seduction plays only a round for each Convert chosen.",
+      "convertOver": "The infiltration it came from is over.",
+      "fightBegins": {
+        "showdown": "{predator} is locked in a fight with {prey}.",
+        "confront": "{predator} and {prey} come face to face, carrying only their Possessions."
+      },
+      "confrontAmbush": "{name} gets the drop: a quick ambush for the fight.",
+      "fightCombat": "A combat has been made for it. When it ends, the fight decides the conflict.",
+      "fightByHand": "When it's over, say how it went in the tracker.",
+      "fightDecides": "The fight decided it.",
+      "fightOver": {
+        "showdown": {
+          "none": "The organization's fighters are captured or dead. The infiltration goes on, with the Lead now {lead}.",
+          "prey": "The infiltrator didn't put the organization's fighters down, and must escape."
+        },
+        "confront": {
+          "predator": "The hunter put the Prey down and wins the manhunt.",
+          "prey": "The Prey put the hunter down and wins the manhunt.",
+          "none": "Neither put the other down. The manhunt goes on."
+        }
+      },
+      "chaseAttack": "Chase Attack Advantage"
     }
   }
 }

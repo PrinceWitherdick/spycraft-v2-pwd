@@ -63,6 +63,10 @@ describe("mission tools", () => {
 		const agent = await ownedAgent();
 		await setSetting("missionCaliber", 4);
 		await setSetting("gcActionDice", 4);
+		// Only in the Intel Phase (p406, M47).
+		await bringEvent("underReview", { dice: 2 });
+		expect(currentReview().dice, "a review outside the Intel Phase").toBeFalsy();
+		await changeMission((ledger) => { ledger.intelPhase = true; });
 		await bringEvent("underReview", { dice: 2 });
 		expect(currentReview().dice).toBe(2);
 		await waitFor(() => agent.system.loadout.missionCaliber === 2, { message: `picks at Caliber II (${agent.system.loadout.missionCaliber})` });

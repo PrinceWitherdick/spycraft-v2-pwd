@@ -73,13 +73,14 @@ function outlasts(held, rounds) {
 }
 
 /**
- * A status's duration in rounds, or none. The expiry event has to be named:
+ * An effect's duration in rounds (or minutes), or none. A rounds expiry event has to be named:
  * Foundry only fills it in for a duration given at construction.
- * @param {number} [rounds]
+ * @param {number} [value]
+ * @param {"rounds"|"minutes"} [units="rounds"]
  * @returns {object}
  */
-const durationOf = (rounds) => (rounds > 0
-	? { value: rounds, units: "rounds", expiry: "turnStart", expired: false }
+export const durationOf = (value, units = "rounds") => (value > 0
+	? { value, units, expiry: units === "rounds" ? "turnStart" : null, expired: false }
 	: { value: null, units: "seconds", expiry: null, expired: false });
 
 /**

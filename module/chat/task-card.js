@@ -303,33 +303,67 @@ export async function amendTask(message, changes) {
 	await syncTask(message);
 }
 
+/** Each Subplot's cards in turn, by the Subplot's UUID: two changes to one card mustn't both count it. */
+const subplotQueue = new Map();
+
+/**
+ * Work a card out for its Subplot after any earlier card for the same Subplot. Active GM only.
+ * @param {string|undefined} uuid The Subplot's.
+ * @param {() => Promise<void>} task
+ * @returns {Promise<void>}
+ */
+export function queueSubplotCard(uuid, task) {
+	if (!uuid || game.user !== game.users.activeGM) return Promise.resolve();
+	const next = (subplotQueue.get(uuid) ?? Promise.resolve()).then(() => task().catch((error) => console.error(error)));
+	subplotQueue.set(uuid, next);
+	next.then(() => subplotQueue.get(uuid) === next && subplotQueue.delete(uuid));
+	return next;
+}
+
+/**
+ * The Subplot update a Challenge or save card makes as it now counts `after` (p56–59): the count moves by the
+ * difference from what the card last moved it by, which the 0 and need limits may have cut short. The Subplot
+ * completes at `need` and fails below 0.
+ * @param {object} system The Subplot's.
+ * @param {string} card The card's message id.
+ * @param {object} input
+ * @param {number} input.after
+ * @param {number} input.need
+ * @param {boolean} [input.deleted=false]
+ * @param {object} [input.entry] More to record with the card.
+ * @returns {object}
+ */
+export function subplotCardUpdate(system, card, { after, need, deleted = false, entry = {} }) {
+	const recorded = system.challengeCards.find((row) => row.card === card);
+	const before = recorded ? recorded.applied ?? recorded.delta : 0;
+	const next = subplotChallenge({ progress: system.progress, need, before, after });
+	const cards = system.challengeCards.filter((row) => row.card !== card);
+	return {
+		"system.progress": next.progress,
+		"system.challengeCards": deleted ? cards : [...cards, { card, delta: after, applied: next.applied, ...entry }],
+		...(next.completed && !system.completed ? { "system.completed": true } : {}),
+		...(next.failed && !system.failed ? { "system.failed": true } : {})
+	};
+}
+
 /**
  * A Subplot's Challenge card moves its count by the difference it makes now
  * (p56–59): a boost or an activated error later changes it, and deleting the
- * card takes it back. The Subplot completes at its last Challenge and fails
- * below 0. Active GM only.
+ * card takes it back. Active GM only.
  * @param {ChatMessage} message The check card.
  * @param {boolean} [deleted=false]
+ * @returns {Promise<void>}
  */
-async function syncSubplotCard(message, deleted = false) {
-	const link = cardState(message)?.[FLAG];
-	if (!link?.subplot || game.user !== game.users.activeGM) return;
-	const subplot = fromUuidSync(link.subplot);
-	if (subplot?.type !== "subplot") return;
-	const system = subplot.system;
-	const recorded = system.challengeCards.find((entry) => entry.card === message.id);
-	const after = deleted ? 0 : challengeDelta(resultOf(message));
-	if (after === (recorded?.delta ?? 0) && (recorded || deleted)) return;
-	const need = subplotProgress(system).need;
-	// What the card really moved the count by, which the 0 and need limits may have cut short.
-	const before = recorded ? recorded.applied ?? recorded.delta : 0;
-	const next = subplotChallenge({ progress: system.progress, need, before, after });
-	const cards = system.challengeCards.filter((entry) => entry.card !== message.id);
-	await subplot.update({
-		"system.progress": next.progress,
-		"system.challengeCards": deleted ? cards : [...cards, { card: message.id, delta: after, applied: next.applied }],
-		...(next.completed && !system.completed ? { "system.completed": true } : {}),
-		...(next.failed && !system.failed ? { "system.failed": true } : {})
+function syncSubplotCard(message, deleted = false) {
+	const uuid = cardState(message)?.[FLAG]?.subplot;
+	return queueSubplotCard(uuid, async () => {
+		const subplot = fromUuidSync(uuid);
+		if (subplot?.type !== "subplot") return;
+		const system = subplot.system;
+		const recorded = system.challengeCards.find((entry) => entry.card === message.id);
+		const after = deleted ? 0 : challengeDelta(resultOf(message));
+		if (after === (recorded?.delta ?? 0) && (recorded || deleted)) return;
+		await subplot.update(subplotCardUpdate(system, message.id, { after, need: subplotProgress(system).need, deleted }));
 	});
 }
 

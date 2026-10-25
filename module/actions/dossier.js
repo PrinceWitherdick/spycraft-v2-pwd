@@ -6,22 +6,25 @@ import {
 	SUBPLOT_KINDS,
 	activationDice,
 	climaxReached,
+	discreditedCharged,
 	legacySubplot,
 	subplotDc,
 	subplotThreatLevel
 } from "../rules/subplots.js";
 import { adjustGcDice, playerAgents } from "./action-dice.js";
+import { inIntelPhase } from "./campaign.js";
 import { rollSkillCheck } from "./check.js";
-import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
+import { bringNemesis, chargeDiscredited, postActivationPrompts, rollSubplotSave, sendCollectors } from "./subplot-play.js";
 import { currentThreatLevel } from "./threat-level.js";
 
 /**
  * Subplots in play (p55–61) and moving the Dossier's old rows into items.
- * The GC activates Subplots at the start of each mission, gaining a die for
- * each and one per level he raises its Threat Level; the agent rolls its
- * Challenges and saves from the Dossier; paying the mission out marks
- * completed Subplots paid and clears the activations.
+ * The GC activates Subplots at the start of each mission, in its Intel Phase,
+ * gaining a die for each and one per level he raises its Threat Level; the
+ * agent rolls its Challenges and saves from the Dossier; paying the mission
+ * out marks completed Subplots paid and clears the activations. What each
+ * kind does past that is in module/actions/subplot-play.js.
  */
 
 /**
@@ -45,9 +48,11 @@ function activeCounts(actor) {
 
 /**
  * Activate a Subplot for this mission, or take it back (p55). The GC gains
- * 1 die, and 1 per level raised; taking it back returns them. He may choose
- * 1 per character and 3 per mission; a Compulsion or Fear activates itself
- * when its focus turns up, so it doesn't count. GM only.
+ * 1 die, and 1 per level raised; taking it back returns them. He chooses at
+ * the start of the mission, in its Intel Phase, 1 per character and 3 per
+ * mission; a Compulsion or Fear activates itself when its focus turns up, so
+ * it doesn't count and may come at any time. Activating a Wanted, Nemesis or
+ * Impending Doom Subplot posts what it brings the GC (p57, p60–61). GM only.
  * @param {Item} item
  * @returns {Promise<boolean>}
  */
@@ -62,6 +67,7 @@ export async function toggleSubplot(item) {
 		return true;
 	}
 	if (!SUBPLOT_KINDS[system.kind]?.encounter) {
+		if (!inIntelPhase()) { warn("spycraft.subplot.intelOnly"); return false; }
 		const counts = activeCounts(item.parent);
 		if (counts.mine >= ACTIVATION_LIMITS.character) { warn("spycraft.subplot.limitCharacter", { name: item.parent.name }); return false; }
 		if (counts.team >= ACTIVATION_LIMITS.mission) { warn("spycraft.subplot.limitMission"); return false; }
@@ -69,28 +75,56 @@ export async function toggleSubplot(item) {
 	await item.update({ "system.active": true, "system.missionsActive": system.missionsActive + 1 });
 	await adjustGcDice(dice);
 	await postNote(null, t("spycraft.subplot.activated", { name: item.name, agent: item.parent.name, dice }), { mode: "gm" });
+	await postActivationPrompts(item);
 	return true;
 }
 
 /**
  * Raise or lower an active Subplot's Threat Level (p55): the GC's dice
- * follow, 1 a level. GM only.
+ * follow, 1 a level. He raises it before the mission begins, in its Intel
+ * Phase; lowering it gives the dice back at any time. GM only.
  * @param {Item} item
  * @param {number} raise 0–2.
  */
 export async function setSubplotRaise(item, raise) {
 	if (!game.user.isGM || item.type !== "subplot") return;
 	const before = item.system.raise;
+	if (raise > before && !inIntelPhase()) { warn("spycraft.subplot.raiseIntelOnly"); return; }
 	await item.update({ "system.raise": raise });
 	const after = item.system.raise;
 	if (item.system.active && after !== before) await adjustGcDice(after - before);
 }
 
 /**
- * Roll what the Subplot calls for (p56–61): a Challenge's check, a Will save
- * against a Compulsion or Fear, or the GC's climax roll.
+ * What the Dossier's button does for a Subplot (p56–61), and so whether it
+ * shows: a Challenge's check or a Compulsion's or Fear's Will save for its
+ * owner while open; a Discredited Subplot's fall to charge while it's not;
+ * and for the GC, the climax roll, a Debt's collectors or the nemesis while
+ * active.
  * @param {Item} item
- * @returns {Promise<ChatMessage|null>}
+ * @param {boolean} [isGM=game.user.isGM]
+ * @returns {""|"roll"|"climax"|"collectors"|"nemesis"|"discredited"}
+ */
+export function subplotButton(item, isGM = game.user.isGM) {
+	const system = item.system;
+	if (!system.open) return "";
+	const progress = SUBPLOT_KINDS[system.kind]?.progress;
+	if (progress === "challenges" || progress === "saves") return "roll";
+	if (progress === "standing" && !discreditedCharged(system)) return "discredited";
+	if (!isGM || !system.active) return "";
+	if (progress === "climax") return "climax";
+	if (progress === "debt") return "collectors";
+	if (progress === "nemesis") return "nemesis";
+	return "";
+}
+
+/**
+ * Do what the Subplot's button does (subplotButton): roll a Challenge's
+ * check, a Will save against a Compulsion or Fear, or the GC's climax roll;
+ * send a Debt's collectors; make the nemesis; charge a Discredited fall;
+ * play a Romance's round this mission.
+ * @param {Item} item
+ * @returns {Promise<unknown>}
  */
 export async function rollSubplot(item) {
 	const actor = item.parent;
@@ -104,7 +138,13 @@ export async function rollSubplot(item) {
 				check: rules.check.check, attribute: rules.check.attribute, dc, complexTask: { subplot: item.uuid, kind: "challenge" }
 			});
 		case "saves":
-			return rollSave(actor, "will", { dc, reason: t("spycraft.subplot.saveReason", { name: item.name }) });
+			return rollSubplotSave(item);
+		case "standing":
+			return chargeDiscredited(item);
+		case "debt":
+			return sendCollectors(item);
+		case "nemesis":
+			return bringNemesis(item);
 		case "climax": {
 			if (!game.user.isGM) return warn("spycraft.subplot.gmRolls");
 			const roll = await new Roll("1d20").evaluate();
@@ -130,6 +170,8 @@ export function subplotPayoutUpdates(actor) {
 		const update = {};
 		if ((system.completed || system.failed) && !system.awarded) update["system.awarded"] = true;
 		if (system.active || system.raise || system.finale) Object.assign(update, { "system.active": false, "system.raise": 0, "system.finale": false });
+		// A Compulsion's or Fear's immunity lasts the mission (p56–57).
+		if (system.immune) update["system.immune"] = false;
 		return foundry.utils.isEmpty(update) ? [] : [{ _id: item.id, ...update }];
 	});
 }

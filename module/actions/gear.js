@@ -50,6 +50,16 @@ export function formatStanding(key, value) {
 	return t(`spycraft.standing.${key}`, { value: key === "netWorth" ? money(value) : value.toLocaleString(game.i18n.lang) });
 }
 
+/**
+ * A Reputation or Net Worth amount alone, e.g. "4" or "$150,000".
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} value
+ * @returns {string}
+ */
+export function standingAmount(key, value) {
+	return key === "netWorth" ? money(value) : String(value);
+}
+
 /** The gear dialogs' window icon. */
 const ICON = "fa-solid fa-briefcase";
 
@@ -543,6 +553,11 @@ export async function newMission() {
 	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
 	await reviveFallen();
 	await clearCakewalkPicks();
+	// The mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57).
+	const { setIntelPhase } = await import("./mission.js");
+	await setIntelPhase(true);
+	const { startMissionSubplots } = await import("./subplot-play.js");
+	await startMissionSubplots();
 	return caliber;
 }
 

@@ -228,6 +228,11 @@ export async function endScene() {
 	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
 	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
 	await endSceneContacts();
+	// A Debt's collectors harass the agent at each scene's end (p57), and the Intel Phase is over once a scene is (p219).
+	const { endSceneSubplots } = await import("./subplot-play.js");
+	await endSceneSubplots();
+	const { setIntelPhase } = await import("./mission.js");
+	await setIntelPhase(false);
 	// Rage, fixation and fear end with the scene (p343–344).
 	const { endSceneConditions } = await import("./condition-play.js");
 	const calmed = await endSceneConditions(actors);

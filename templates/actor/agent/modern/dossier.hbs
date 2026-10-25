@@ -21,7 +21,7 @@ have (p55–61, p146). The profile and organization panels are the Classic sheet
 					</span>
 					<span class="spycraft-muted spycraft-subplots__summary">{{summary}}</span>
 				</span>
-				{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{localize 'spycraft.subplot.roll'}}" aria-label="{{localize 'spycraft.subplot.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></a>{{/if}}
+				{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></a>{{/if}}
 				<label class="spycraft-subplots__done">
 					<input type="checkbox" data-item-field="system.completed" {{checked completed}}{{#unless @root.editable}} disabled{{/unless}}>
 					{{localize "spycraft.agent.completed"}}

@@ -22,8 +22,9 @@ import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
-import { activeCampaign, activeQualityKeys, currentMission, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
+import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
 import { subplotPayoutUpdates } from "./dossier.js";
+import { awardCompletions, projectedCompletions } from "./subplot-play.js";
 
 /**
  * The mission ledger in play (p428–442): the GC records the mission's
@@ -144,6 +145,18 @@ export async function changeMission(change) {
 }
 
 /**
+ * Start or end the mission's Intel Phase (p219, p400). New Mission starts it, and the first scene's end ends it, so
+ * the GC need only tick the box on the dice panel when play doesn't go that way. GM only.
+ * @param {boolean} on
+ */
+export async function setIntelPhase(on) {
+	if (!game.user.isGM || inIntelPhase() === Boolean(on)) return;
+	await changeMission((ledger) => {
+		ledger.intelPhase = Boolean(on);
+	});
+}
+
+/**
  * A 'full' special NPC: an agent built with the player character rules that
  * no player owns, which the GC runs as an antagonist (p454).
  * @param {Actor} actor
@@ -215,7 +228,8 @@ export function liveNpcs(ledger) {
 
 /**
  * Add a campaign quality to this mission (p400, p437): scripted, it adds its
- * XP; added in play, it costs the GC its dice and adds none. Seasons-only
+ * XP; added in play, it costs the GC its dice and adds none, and only during
+ * the Intel Phase. Seasons-only
  * qualities can't be added to a mission, nor one that can't be in play with
  * a quality already active (EXCLUSIVE_QUALITIES). GM only.
  * @param {string} key
@@ -241,6 +255,11 @@ export async function addMissionQuality(key, scripted) {
 		return false;
 	}
 	if (!scripted) {
+		// The GC adds qualities for dice during the Intel Phase (p400).
+		if (!inIntelPhase()) {
+			warn("spycraft.mission.intelOnly");
+			return false;
+		}
 		if (quality.gcDice == null) {
 			warn("spycraft.mission.noGcCost");
 			return false;
@@ -249,6 +268,21 @@ export async function addMissionQuality(key, scripted) {
 	}
 	await changeMission((draft) => draft.qualities.push({ key, scripted }));
 	return true;
+}
+
+/**
+ * The agent's Subplot entries for the ledger, with those the mission's end completes marked completed.
+ * @param {Actor} actor
+ * @param {Set<string>} completes Subplot item ids.
+ * @returns {object[]}
+ */
+function completedEntries(actor, completes) {
+	const entries = actor.system.subplotEntries ?? [];
+	if (!completes.size) return entries;
+	// The items' entries come first, then the rows from before Subplots were items (module/data-models/agent.js).
+	const items = actor.items.filter((item) => item.type === "subplot");
+	const ofItems = items.map((item) => (completes.has(item.id) ? { ...item.system.ledger, completed: true } : item.system.ledger));
+	return [...ofItems, ...entries.slice(items.length)];
 }
 
 /**
@@ -267,17 +301,6 @@ export function missionTotals(ledger = currentMission()) {
 	const agents = playerAgents().map((actor) => {
 		const own = ledger.agents[actor.id] ?? {};
 		const system = actor.system;
-		const earned = characterXp({
-			base: distributed.earned,
-			careerLevel: system.careerLevel,
-			threatLevel: threat.value,
-			awardedDice: system.actionDice.awarded,
-			triumph: ledger.triumph,
-			triumphXp: campaign.triumphXp,
-			crossroads: system.crossroadsXp ?? 0,
-			subplots: subplotCounts(system.subplotEntries, own),
-			adjustment: Math.trunc(own.adjustment ?? 0)
-		});
 		const reward = standingReward({
 			allegiance: system.allegiance,
 			caliber,
@@ -287,7 +310,20 @@ export function missionTotals(ledger = currentMission()) {
 			// Career Agent's +1 Reputation or +$50,000 Net Worth (p210).
 			career: missionFeatures(system.featEffects ?? {}).missionReward
 		});
-		return { actor, own, xp: earned, reward };
+		// A Debt paid off or a Discredited agent's standing won back completes as the mission ends (p57).
+		const completes = projectedCompletions(actor, reward);
+		const earned = characterXp({
+			base: distributed.earned,
+			careerLevel: system.careerLevel,
+			threatLevel: threat.value,
+			awardedDice: system.actionDice.awarded,
+			triumph: ledger.triumph,
+			triumphXp: campaign.triumphXp,
+			crossroads: system.crossroadsXp ?? 0,
+			subplots: subplotCounts(completedEntries(actor, completes), own),
+			adjustment: Math.trunc(own.adjustment ?? 0)
+		});
+		return { actor, own, xp: earned, reward, completes };
 	});
 	return { xp, distributed, threat, caliber, agents };
 }
@@ -328,7 +364,9 @@ export async function awardMission() {
 			"system.subplots": actor.system._source.subplots.map((subplot) => (subplot.completed ? { ...subplot, awarded: true } : subplot))
 		};
 	}));
-	// Subplot items: completion paid, and this mission's activations over (module/actions/dossier.js).
+	// Subplot items: those the mission's end completes (p57), completion paid, and this mission's activations over
+	// (module/actions/dossier.js).
+	await awardCompletions(totals.agents);
 	await Promise.all(totals.agents.map(({ actor }) => {
 		const updates = subplotPayoutUpdates(actor);
 		return updates.length ? actor.updateEmbeddedDocuments("Item", updates) : null;

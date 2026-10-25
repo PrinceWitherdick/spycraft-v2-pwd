@@ -23,7 +23,7 @@
 				{{#if this}}
 				<td class="spycraft-subplots__item" data-item-id="{{id}}">
 					<span class="spycraft-subplots__actions">
-						{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{localize 'spycraft.subplot.roll'}}" aria-label="{{localize 'spycraft.subplot.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></a>{{/if}}
+						{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></a>{{/if}}
 						{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
 					</span>
 					<a data-action="editItem">{{name}}</a> <span class="spycraft-muted">({{kind}})</span>

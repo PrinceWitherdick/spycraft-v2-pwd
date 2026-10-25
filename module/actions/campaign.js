@@ -34,6 +34,12 @@ export function seasonCampaign() {
 /** @returns {import("../rules/mission.js").Ledger} The mission ledger. */
 export const currentMission = () => normalizeMission(safeSetting(SETTINGS.mission, {}));
 
+/**
+ * @returns {boolean} Whether the mission is in its Intel Phase (p219, p400): from New Mission until the GC ends it or
+ *   the first scene ends (setIntelPhase in module/actions/mission.js).
+ */
+export const inIntelPhase = () => currentMission().intelPhase;
+
 /** @returns {string[]} Every quality in play, the season's and this mission's. */
 export function activeQualityKeys() {
 	const mission = currentMission().qualities.map((entry) => entry.key);

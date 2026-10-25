@@ -1,5 +1,8 @@
-import { itemThreatLevel } from "../actions/dossier.js";
+import { activeCampaign } from "../actions/campaign.js";
+import { cashOf } from "../actions/cash.js";
+import { itemThreatLevel, subplotButton } from "../actions/dossier.js";
 import { personLabel } from "../actions/contacts.js";
+import { standingAmount } from "../actions/gear.js";
 import { CONTACT_GRADES, SKILLS } from "../config.js";
 import { money, signed, t } from "../i18n.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, SPECIALIST_LEVELS, gradeIndex } from "../rules/contacts.js";
@@ -31,14 +34,36 @@ function subplotLines(item) {
 		t(system.active ? "spycraft.subplot.activeLine" : "spycraft.subplot.inactiveLine"),
 		dc === null ? t("spycraft.subplot.threatLine", { level: threatLevel }) : t("spycraft.subplot.threatDcLine", { level: threatLevel, dc })
 	];
-	const progress = subplotProgress(system, { careerLevel: actor?.system.careerLevel ?? 0, standing: actor?.system[standingKey(actor?.system.allegiance)] ?? 0 });
+	const key = standingKey(actor?.system.allegiance);
+	const progress = subplotProgress(system, {
+		careerLevel: actor?.system.careerLevel ?? 0,
+		standing: actor?.system[key] ?? 0,
+		cash: actor?.type === "agent" ? cashOf(actor).onHand : null,
+		money: activeCampaign().money
+	});
 	if (rules.progress === "challenges" || rules.progress === "saves") lines.push(t("spycraft.subplot.progressLine", progress));
-	if (rules.progress === "debt") lines.push(t("spycraft.subplot.debtLine", { amount: money(progress.need) }));
-	if (rules.progress === "standing") lines.push(t("spycraft.subplot.standingLine", { now: progress.done, target: progress.need }));
+	if (system.immune) lines.push(t("spycraft.subplot.immuneLine"));
+	if (rules.progress === "debt") {
+		lines.push(t(progress.done == null ? "spycraft.subplot.debtLine" : "spycraft.subplot.debtCashLine", { amount: money(progress.need), cash: money(progress.done ?? 0) }));
+	}
+	if (rules.progress === "standing") {
+		lines.push(progress.need === null
+			? t("spycraft.subplot.dropUncharged")
+			: t("spycraft.subplot.standingLine", { now: standingAmount(key, progress.done), target: standingAmount(key, progress.need) }));
+	}
 	if (system.missionsActive) lines.push(t("spycraft.subplot.missionsLine", { count: system.missionsActive }));
 	if (rules.surprise) lines.push(t("spycraft.subplot.surpriseLine", { dice: surpriseDice(system.missionsActive) }));
 	if (rules.progress === "climax") lines.push(t("spycraft.subplot.climaxLine", { most: 2 * system.missionsActive }));
-	if (rules.progress === "nemesis") lines.push(t("spycraft.subplot.nemesisLine", { tier: nemesisTier(system.missionsActive) }));
+	if (rules.progress === "conflict") {
+		const npc = system.npc ? fromUuidSync(system.npc) : null;
+		if (npc) lines.push(t("spycraft.subplot.romanceLine", { name: npc.name }));
+	}
+	if (rules.progress === "nemesis") {
+		const nemesis = system.npc ? fromUuidSync(system.npc) : null;
+		lines.push(nemesis
+			? t("spycraft.subplot.nemesisNamedLine", { name: nemesis.name, tier: nemesisTier(system.missionsActive) })
+			: t("spycraft.subplot.nemesisLine", { tier: nemesisTier(system.missionsActive) }));
+	}
 	return lines;
 }
 
@@ -107,6 +132,26 @@ export function contactContext(item) {
 	};
 }
 
+/** The Dossier button's icon and label for what it does for a Subplot (subplotButton). */
+const SUBPLOT_BUTTONS = Object.freeze({
+	roll: { icon: "fa-solid fa-dice-d20", label: "spycraft.subplot.roll" },
+	climax: { icon: "fa-solid fa-dice-d20", label: "spycraft.subplot.rollClimax" },
+	collectors: { icon: "fa-solid fa-hand-fist", label: "spycraft.subplot.collectors" },
+	nemesis: { icon: "fa-solid fa-user-secret", label: "spycraft.subplot.nemesis" },
+	discredited: { icon: "fa-solid fa-user-slash", label: "spycraft.subplot.drop.charge" },
+	romance: { icon: "fa-solid fa-heart", label: "spycraft.subplot.romanceRound" }
+});
+
+/**
+ * Whether a Subplot's Dossier entry has a button, and its icon and label.
+ * @param {Item} item
+ * @returns {{rollable: boolean, rollIcon: string, rollLabel: string}}
+ */
+function subplotRoll(item) {
+	const button = SUBPLOT_BUTTONS[subplotButton(item)];
+	return { rollable: Boolean(button), rollIcon: button?.icon ?? "", rollLabel: button ? t(button.label) : "" };
+}
+
 /** The record sheet's Subplot cells: three rows of two (p502). */
 const SUBPLOT_CELLS = 6;
 
@@ -121,9 +166,7 @@ export function dossierLists(actor, subplots, contacts) {
 	const system = actor.system;
 	const isGM = game.user.isGM;
 	const allowance = system.contactAllowance;
-	const subplotItems = subplots.map((item) => {
-		const rules = SUBPLOT_KINDS[item.system.kind] ?? {};
-		return {
+	const subplotItems = subplots.map((item) => ({
 			id: item.id,
 			name: item.name,
 			kind: t(`spycraft.subplot.kinds.${item.system.kind}`),
@@ -135,10 +178,9 @@ export function dossierLists(actor, subplots, contacts) {
 			open: item.system.open,
 			// The GC keeps his choices secret until they come into play (p55).
 			showActive: isGM || item.system.active,
-			rollable: (item.system.open && ["challenges", "saves"].includes(rules.progress)) || (isGM && rules.progress === "climax" && item.system.active),
+			...subplotRoll(item),
 			summary: subplotLines(item).slice(1).join(" · ")
-		};
-	});
+	}));
 	// The record sheet has three rows of two Subplots (p502); unused cells are drawn blank, and past six an odd Subplot
 	// leaves the right column's last cell blank.
 	const cells = [...subplotItems];

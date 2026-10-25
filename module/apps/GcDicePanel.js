@@ -26,7 +26,8 @@ import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { activeCampaign, activeQualityKeys } from "../actions/campaign.js";
+import { activeCampaign, activeQualityKeys, inIntelPhase } from "../actions/campaign.js";
+import { setIntelPhase } from "../actions/mission.js";
 import { startComplexTask } from "../chat/task-card.js";
 import { promptEvent } from "../actions/events.js";
 import { placeDevice } from "../actions/security.js";
@@ -116,6 +117,7 @@ export class GcDicePanel extends SingletonApp {
 			threatLevelMin: range.min,
 			threatLevelMax: range.max,
 			dramatic: getSetting(SETTINGS.dramaticScene),
+			intelPhase: inIntelPhase(),
 			// Black and white gives a die for an exemplary act (p408).
 			exemplary: activeCampaign().natureBonus > 0,
 			// The campaign qualities in play, the season's and the mission's (p407).
@@ -243,5 +245,6 @@ export class GcDicePanel extends SingletonApp {
 		await super._onRender(context, options);
 		this.element.querySelector("[name=threatLevel]")?.addEventListener("change", GcDicePanel.#onThreatLevel);
 		this.element.querySelector("[name=dramatic]")?.addEventListener("change", GcDicePanel.#onDramatic);
+		this.element.querySelector("[name=intelPhase]")?.addEventListener("change", (event) => setIntelPhase(event.target.checked));
 	}
 }
