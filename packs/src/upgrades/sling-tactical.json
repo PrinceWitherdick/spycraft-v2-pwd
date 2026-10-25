@@ -55,6 +55,12 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "firstReadyCount",
+				"kind": "effect",
+				"key": "firstReadyCount",
+				"value": 4
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +69,7 @@
 				"text": "Tactical sling: readying from it takes 1 half action; Initiative Count +4 the first time each combat."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

@@ -40,9 +40,6 @@ export const SUPER_SCIENCE_TIME = Object.freeze({ threat: 0.5, minimum: { count:
 /** A Super-Science error's explosion: 1d6 explosive damage a Challenge completed, blast increment 1 (p157). */
 export const SUPER_SCIENCE_BLAST = Object.freeze({ die: "d6", increment: 1 });
 
-/** Acids are Science (Chemistry)'s to build (p151), however their gear is filed. */
-const ACID = /^acid\b/i;
-
 /**
  * @typedef {object} BuildEntry An item as the catalog lists it: its type, name and system data.
  * @property {string} type
@@ -71,7 +68,7 @@ export function buildChecksFor({ type, name = "", system = {} }) {
 		case "gear": {
 			const kind = gearKindOf(system.gearKind ?? "", name);
 			if (kind.software) return ["science.programming"];
-			if (system.category === "R" || kind.resourceKind || ACID.test(name)) return [];
+			if (system.category === "R" || kind.resourceKind || kind.itemKind === "acid") return [];
 			if (system.category === "E" || kind.computer || kind.jammer) return ["electronics.build"];
 			return ["electronics.build", "mechanics.build"];
 		}

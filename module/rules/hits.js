@@ -36,6 +36,7 @@ import {
 	thresholdSave
 } from "./damage.js";
 import { cutTotal } from "./falling.js";
+import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
 import { FLUID_EVENTS, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
@@ -77,6 +78,7 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {Record<string, number>} scores Attribute scores.
  * @property {Record<string, number>} [saves] Save totals by key; a standard NPC rolls its saves on the spot.
  * @property {boolean} [construct=false]
+ * @property {string[]} [bruiseSpared=[]] What armor spares the bruise DR leaves: "melee" attacks or damage types (p286–287).
  * @property {string[]} [susceptible=[]]   Damage types it takes double from (achilles heel, p448).
  * @property {boolean} [animal=false]
  * @property {number} [vitality]           A special character's.
@@ -525,7 +527,8 @@ export async function planSpecialHit(target, hit, dice) {
 				continue;
 			}
 			const reduction = reduceFor(target, { amount, type, ap: hit.ap, dr: drAgainstHit(target.combat, hit), resistance });
-			if (reduction.bruise) {
+			// A red man suit or crash rescue suit spares the bruise (p286–287).
+			if (reduction.bruise && !bruiseSpared(target.bruiseSpared, hit, type)) {
 				state.subdual += reduction.bruise;
 				added.subdual += reduction.bruise;
 			}
@@ -791,7 +794,7 @@ export async function planStandardHit(target, hit, { roll }) {
 			const stress = await shotStress(target, { type, lost: reduction.amount, sneak: hit.sneak && index === 0 }, roll);
 			const damage = kind.track === "stress" ? scaleStress(target, reduction.amount) : reduction.amount;
 			// A construct ignores subdual, so bruising too (p449).
-			const bruise = target.construct ? 0 : reduction.bruise;
+			const bruise = target.construct || bruiseSpared(target.bruiseSpared, hit, type) ? 0 : reduction.bruise;
 			const added = damage + bruise + stress;
 			const criticalDice = index === 0 ? hit.criticalDice ?? 0 : 0;
 			// When DR stops it all, the injury is bruising's subdual, which knocks out rather than kills (p334).

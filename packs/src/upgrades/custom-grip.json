@@ -55,6 +55,23 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "firstReadyCount",
+				"kind": "effect",
+				"key": "firstReadyCount",
+				"value": 2
+			},
+			{
+				"id": "disarmResist",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"action": "disarmResist"
+				}
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +80,7 @@
 				"text": "Custom handle: +1 gear bonus to resist a Disarm of it, Initiative Count +2 the first time you ready it each combat; anyone else takes −1 with it."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

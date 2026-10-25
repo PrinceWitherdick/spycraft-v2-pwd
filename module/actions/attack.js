@@ -108,7 +108,7 @@ import { matchWhen } from "../rules/feat-conditions.js";
 import { attackQualityEffects } from "./npc-situation.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets, distanceBetween } from "./scene.js";
-import { isCornered, lightDefense, wallCover } from "./map-reading.js";
+import { isCornered, lightDefense, sightsOf, wallCover } from "./map-reading.js";
 import { flanksInCqb, sideCoverOf, sideNeverFlanked, sideOf } from "./team-rules.js";
 import { keptNatural } from "../rules/check-feats.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "./readiness.js";
@@ -385,9 +385,12 @@ export function defenseRulesFor(target, { weapon, band, action, trick, attacker 
  * @param {object} input.effects The attack's effects (flechette's halving, p322; an anti-aircraft weapon's, p303).
  * @param {boolean} input.ranged
  * @param {{modifiers: object[]}} input.rules The target's defenseRulesFor().
+ * @param {Item|null} [input.weapon] The weapon attacking, whose night vision or thermal sight counts against the dark.
+ * @param {object|null} [input.chaseEdge] chaseRange(attacker, target).edge, when the caller already has it.
+ * @param {string[]} [input.sights] sightsOf(attacker, weapon), when read once for many targets.
  * @returns {number}
  */
-export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules }) {
+export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rules, weapon = null, chaseEdge, sights = null }) {
 	const theirs = target.system.conditionEffects ?? null;
 	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
 	const exposed = !theirs?.vulnerable && Boolean(effectsToward(target, attacker)?.vulnerable);
@@ -399,7 +402,9 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 		+ (exposed ? exposedDex(target.system.defense) : 0)
 		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
 		// The light the target stands in (Table 5.14, module/actions/map-reading.js).
-		+ lightDefense(attacker, actorToken(target))
+		+ lightDefense(attacker, actorToken(target), weapon, sights)
+		// A chase round's Defense Advantage, against the other chase participants for 1 full round (p369).
+		+ ((chaseEdge === undefined ? chaseRange(attacker, target)?.edge : chaseEdge)?.defense ?? 0)
 		// Gladiators' Defense against ranged attacks, and a catch phrase's morale bonus (p408–409).
 		+ campaignDefense(target, { ranged })
 		// The target's feats and abilities (module/actions/feat-rules.js).
@@ -1287,7 +1292,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const defenseRules = (actorTarget) => targetRules.get(actorTarget) ?? targetRules.set(actorTarget,
 		defenseRulesFor(actorTarget, { weapon: { ...weaponContext, ranged }, band, action, trick, attacker: actor })).get(actorTarget);
 	/** @param {Actor} actorTarget @returns {number} The target's Defense against this attack. */
-	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, { ignoreDodge, effects, ranged, rules: defenseRules(actorTarget) });
+	// What the attacker sees the dark with, the same against every target.
+	const sights = sightsOf(actor, weapon);
+	const defenseOf = (actorTarget) => defenseFor(actorTarget, actor, { ignoreDodge, effects, ranged, rules: defenseRules(actorTarget), weapon, sights });
 	/**
 	 * What a critical against one target takes: threats against a henchman or mastermind need a higher roll and
 	 * cost more to activate (p449–450), as a vehicle's Size and heavy armor do (p226, p296); none of that adds to

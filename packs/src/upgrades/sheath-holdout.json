@@ -55,6 +55,25 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "readyTime",
+				"kind": "effect",
+				"key": "readyTime",
+				"value": 2
+			},
+			{
+				"id": "hidden",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson"
+					],
+					"ask": true
+				},
+				"text": "Hiding a weapon in a holdout sheath (Notice and Search DCs +4)"
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +82,7 @@
 				"text": "Holdout sheath: readying from it takes 1 full action; Notice and Search DCs to find it +4."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

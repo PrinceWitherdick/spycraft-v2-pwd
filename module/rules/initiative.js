@@ -71,6 +71,9 @@ export const FLUID_EVENTS = Object.freeze({
 	manualAction: { variable: true },
 	massive: { variable: true },
 	shaken: { value: -4 },
+	// Readying a weapon from a concealed holster or sheath, or for the first time from a tactical sling or with a custom
+	// grip (p318–321, module/rules/field-gear.js).
+	ready: { variable: true },
 	other: { variable: true }
 });
 

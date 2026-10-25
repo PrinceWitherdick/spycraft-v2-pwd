@@ -34,6 +34,12 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "assemblyActions",
+				"kind": "effect",
+				"key": "assemblyActions",
+				"value": 6
+			},
+			{
 				"id": "mortar",
 				"kind": "note",
 				"scope": "attack",
@@ -52,7 +58,7 @@
 				"id": "assembly"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "99cc2b16bdf6fb6c",

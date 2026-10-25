@@ -22,6 +22,7 @@ import {
 	spendAction
 } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
+import { braceCost, needsMount } from "../rules/field-gear.js";
 import { timeOverrides } from "../rules/action-time.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -204,6 +205,23 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 }
 
 /**
+ * Whether the character may begin an Initiative action now, warning if not: on their own turn, able to act, and not
+ * barred from it by a condition.
+ * @param {Combatant} combatant
+ * @param {string} action A key of ACTIONS.
+ * @returns {boolean}
+ */
+function mayBegin(combatant, action) {
+	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
+	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343).
+	if (actionBarred(combatant.actor.system.conditionEffects, action)) {
+		warn("spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+		return false;
+	}
+	return true;
+}
+
+/**
  * Begin an Initiative action on the character's own turn (p354–363): check
  * they may act, then count its time against the round, with the modifier to
  * the count it earns (Table 5.2) and whatever else it changes, in one update.
@@ -214,17 +232,12 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
  * @param {{event: string, value: number, source?: string}} [changes.fluid] Filed under a source of its own unless one is given.
  * @returns {Promise<boolean>} Whether the character could act.
  */
-async function beginAction(combatant, action, { update = {}, fluid = null } = {}) {
-	if (!ownTurn(combatant) || !canAct(combatant.actor)) return false;
-	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343).
-	if (actionBarred(combatant.actor.system.conditionEffects, action)) {
-		warn("spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
-		return false;
-	}
+async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time } = {}) {
+	if (!mayBegin(combatant, action)) return false;
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;
-	const changes = { ...actionUpdate(combatant, await actionTimeFor(combatant.actor, action, ACTIONS[action].time)), ...earned, ...update };
+	const changes = { ...actionUpdate(combatant, await actionTimeFor(combatant.actor, action, time)), ...earned, ...update };
 	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes);
 	return true;
 }
@@ -277,8 +290,22 @@ export async function aimCombatant(combatant) {
  * @param {Combatant} combatant
  */
 export async function braceCombatant(combatant) {
-	if (!(await beginAction(combatant, "brace", { fluid: { event: "brace", value: FLUID_EVENTS.brace.value } }))) return;
-	await addStatus(combatant.actor, "braced");
+	// Before asking about a bipod's surface, as beginAction would refuse it anyway.
+	if (!mayBegin(combatant, "brace")) return;
+	// With a bipod, Brace is a free action while prone or with a flat surface to rest it on (p318).
+	const actor = combatant.actor;
+	const { drawnWeapons } = await import("./readiness.js");
+	const drawn = drawnWeapons(actor);
+	const bipod = drawn.find((weapon) => weapon.system.handling?.bipod) ?? null;
+	const rested = Boolean(bipod) && (actor.statuses.has("prone")
+		|| await confirm(t("spycraft.combat.brace"), t("spycraft.fieldGear.bipodSurface", { weapon: bipod.name })));
+	const time = braceCost({ bipod: Boolean(bipod), rested });
+	// A tripod, or a heavy machine gun's own, sets the weapon up anywhere: braced until it or the character moves (p321, p313).
+	const tripod = drawn.find((weapon) => weapon.system.handling?.tripod || needsMount(weapon.system));
+	if (!(await beginAction(combatant, "brace", { fluid: { event: "brace", value: FLUID_EVENTS.brace.value }, time }))) return;
+	await addStatus(actor, "braced");
+	if (time === "free") await postNote(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }));
+	else if (tripod) await postNote(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }));
 }
 
 /* -------------------------------------------- */

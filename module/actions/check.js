@@ -827,7 +827,7 @@ function conditionChoices(actor, row, attribute, aimedAt = null, kept = row) {
 	const eased = kept === row ? effect : conditionsOf(kept?.tags ?? []);
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
-	const light = kept?.tags?.includes("VIS") ? lightCheck(actor) : 0;
+	const light = kept?.tags?.includes("VIS") ? lightCheck(actor, { aimedAt: other }) : 0;
 	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: eased.modifier + underwater + light, capPenalty: eased.cap, skillRule: eased.rule } };
 }
 

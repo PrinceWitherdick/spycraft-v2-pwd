@@ -19,6 +19,7 @@ import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerResourcePicks } from "./module/actions/resource-picks.js";
 import { registerCovertGear } from "./module/actions/covert-gear.js";
+import { registerFieldGear } from "./module/actions/field-gear.js";
 import { registerGearFeats } from "./module/actions/gear-feats.js";
 import { registerGadgets } from "./module/actions/gadgets.js";
 import { registerCompanions } from "./module/actions/companions.js";
@@ -324,6 +325,8 @@ Hooks.once("init", () => {
 	registerResources();
 	registerResourcePicks();
 	registerCovertGear();
+	// M49: medical gear, acid, the grapple and flare guns, mortars that come apart, and armor under clothes.
+	registerFieldGear();
 	// M44: abilities that boost a computer or cover identity for a while (Custom 'Ware, Perfect Cover).
 	registerGearFeats();
 	registerGadgets();

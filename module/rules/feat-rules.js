@@ -245,6 +245,23 @@ export const EFFECTS = Object.freeze({
 	bailOut: { scope: "actor", merge: "any" },
 	// Minutes of air an item holds: a sealed suit's or a SCUBA tank's (module/rules/sealed.js, p286–287).
 	airSupply: { scope: "item", merge: "max" },
+	// Gear in the field (module/rules/field-gear.js weaponHandling, M49). With a weapon: readying it from where it's
+	// carried takes a half action (1) or a full one (2), changes the Initiative Count each time or the first time each
+	// combat (holsters, slings and grips, p318–321); the sights that see in the dark it carries (p319–321); Brace free
+	// with a bipod or set up on a tripod (p318, p321); and the half actions assembling it takes (a mortar, p317).
+	readyTime: { scope: "item", merge: "max" },
+	readyCount: { scope: "item", merge: "sum" },
+	firstReadyCount: { scope: "item", merge: "sum" },
+	sights: { scope: "item", merge: "set" },
+	bipodBrace: { scope: "item", merge: "any" },
+	tripodBrace: { scope: "item", merge: "any" },
+	assemblyActions: { scope: "item", merge: "max" },
+	// Armor (p286–287): the 1 subdual DR leaves spared against "melee" attacks or damage types (a red man suit, a crash
+	// rescue suit), pounds the load counts lighter for Athletics/Swim and no checks to stay afloat (a flotation vest),
+	// and the Constitution modifier added to a tied opposed Maneuver check piloting an aircraft (a military flight suit).
+	bruiseSpared: { scope: "actor", merge: "set" },
+	swimLighter: { scope: "actor", merge: "sum" },
+	afloat: { scope: "actor", merge: "any" },
 	// The roll is an automatic natural 20 (One in a Million, 10-Second Solution, p43, p51).
 	autoNatural20: { scope: "check", merge: "any" },
 	attackNatural20: { scope: "attack", merge: "any" },

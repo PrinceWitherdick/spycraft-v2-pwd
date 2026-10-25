@@ -26,6 +26,7 @@ import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
 import { READINESS } from "../rules/readiness.js";
+import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, weaponHandling } from "../rules/field-gear.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
 import { parseBattery } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
@@ -352,6 +353,9 @@ export class GearModel extends GearItemModel {
 				name: textField(), power: countField(), kind: textField(), by: textField(), running: new fields.BooleanField({ required: true, initial: false })
 			})),
 			poweredDown: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: the optics a pair of goggles carries, each working as the standalone sight (p279): night vision,
+			// telescopic vision and thermal imaging (module/actions/field-gear.js).
+			optics: new fields.SetField(new fields.StringField({ required: true, blank: false, choices: GOGGLE_OPTICS })),
 			// On an agent: Skill training's ranks by skill (p284), and the temporary feat Feat training gave (p283).
 			trainingRanks: new fields.ArrayField(new fields.SchemaField({ skill: textField(), ranks: countField({ max: 10 }) })),
 			trainingFeat: textField()
@@ -517,7 +521,11 @@ export class WeaponModel extends GearItemModel {
 			// A towable or tripod-mountable vehicle weapon acquired towed or on a tripod, for a share more (p304).
 			mount: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(WEAPON_MOUNTS)] }),
 			// On an agent: the full reloads installed with a hardpoint-mounted weapon, each on a hardpoint of its own (p303).
-			hardpointReloads: countField()
+			hardpointReloads: countField(),
+			// On an agent or NPC: a weapon that comes apart (a mortar, p317) taken apart, and the half actions spent so far
+			// assembling it or taking it apart (module/actions/field-gear.js).
+			apart: new fields.BooleanField({ required: true, initial: false }),
+			assemblySpent: countField()
 		};
 	}
 
@@ -585,6 +593,8 @@ export class WeaponModel extends GearItemModel {
 		this.fireModes = upgraded.fireModes;
 		this.locations = upgraded.locations;
 		this.speedloader = upgraded.speedloader;
+		// Readying it, seeing in the dark, bracing and assembling it, as its upgrades and own rules leave them (M49).
+		this.handling = weaponHandling(effects);
 		// Rugged and fragile change the weapon's Damage saves (p304).
 		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);
 		// Towed costs 25% more, a tripod 10%, rounded up, for a weapon with the quality that allows it (p304).
@@ -614,6 +624,8 @@ export class ArmorModel extends GearItemModel {
 			upgrades: countField(),
 			// On an agent: whether it's being worn.
 			worn: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent or NPC: what's worn over it to hide it, clothing or an overcoat (p227, module/rules/field-gear.js).
+			under: new fields.StringField({ required: true, blank: true, initial: "", choices: COVER_LAYERS }),
 			// On an agent: a sealed suit's breach, as the damage that breached it (the DC to re-seal it, 0 while sealed),
 			// and the minutes of air it has used or lost (p286).
 			breach: countField(),
@@ -638,6 +650,8 @@ export class ArmorModel extends GearItemModel {
 		this.airMinutes = sealed.air;
 		this.airLeft = sealed.airLeft;
 		if (sealed.breached) Object.assign(this, { dr: sealed.dr, resistanceList: sealed.resistanceList });
+		// Whether it shows under what's worn over it, and the Notice/Search DC to spot it (p227).
+		this.concealment = armorConcealment({ noticeDc: this.noticeDc, armorType: this.armorType, under: this.under });
 		applyMiniature(this);
 	}
 }

@@ -55,6 +55,12 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "tripodBrace",
+				"kind": "effect",
+				"key": "tripodBrace",
+				"value": true
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +69,7 @@
 				"text": "Tripod: as a half action, count as Braced until you or the weapon moves."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

@@ -26,7 +26,7 @@ import {
 import { cqbRangeOf } from "./campaign.js";
 import { actionBlock } from "./combat-actions.js";
 import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
-import { isCornered } from "./map-reading.js";
+import { isCornered, sightsOf } from "./map-reading.js";
 import { interruptsStandOff } from "./stand-off.js";
 import { cachedHolders, flanksInCqb } from "./team-rules.js";
 
@@ -69,9 +69,10 @@ export function attackerBlock(actor) {
  * @param {import("./attack.js").TargetSituation} input.situation targetSituation().
  * @param {object} input.roller rollerContext(actor).
  * @param {import("./attack.js").AttackerStanding} input.standing attackerStanding(actor).
+ * @param {string[]} input.sights sightsOf(actor, weapon).
  * @returns {import("../rules/targeting.js").AttackEstimate}
  */
-function estimateAttack(actor, weapon, target, { situation, roller, standing }) {
+function estimateAttack(actor, weapon, target, { situation, roller, standing, sights }) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const kind = attackKind(category);
@@ -151,7 +152,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing }) 
 		modifiers: assembled.modifiers,
 		// A self-guided weapon meets a vehicle's signature Defense (Table 4.75, p302).
 		defense: (guidance ? guidedSignature(guidance, target.actor, situation.chase?.room) : null)
-			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules }),
+			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules, weapon, chaseEdge: situation.chase?.edge ?? null, sights }),
 		cover: coverDefense(situation.coverStep, { coverStep: effects.coverStep ?? 0 }),
 		range: ranged && increment ? range : null,
 		flags
@@ -176,10 +177,12 @@ export function estimateTargets(actor, from, targets) {
 	const inCqb = flanksInCqb(actor);
 	// Each side's holders of side-wide rules, read once for all its members targeted.
 	const holders = cachedHolders();
+	// What the attacker sees the dark with through each weapon, the same against every target.
+	const sights = new Map(weapons.map((weapon) => [weapon, sightsOf(actor, weapon)]));
 	return targets.map((target) => {
 		// The distance is the chase's in one (p367), as the attack dialog starts from.
 		const situation = targetSituation(actor, target, from, { inCqb, holders });
-		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing }));
+		const estimates = weapons.map((weapon) => estimateAttack(actor, weapon, target, { situation, roller, standing, sights: sights.get(weapon) }));
 		const block = interruptsStandOff(actor, target.actor) ? { key: "spycraft.standOff.noInterrupt", data: { name: target.token.name } } : null;
 		return { token: target.token, distance: situation.distance, estimates, block };
 	});

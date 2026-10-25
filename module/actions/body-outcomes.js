@@ -144,10 +144,9 @@ async function applySwim(message, state) {
 	const actor = patientOf(state);
 	if (!actor) return;
 	const lines = [t("spycraft.swim.noProgress", { name: actor.name })];
-	if (swimSinks(cardOutcome(state), state.dc)) {
-		await addStatus(actor, "holdingBreath");
-		lines.push(t("spycraft.swim.sinks", { name: actor.name }));
-	}
+	const slip = swimSinks(cardOutcome(state), state.dc, { afloat: Boolean(actor.system.featEffects?.afloat) });
+	if (slip === "sinks") await addStatus(actor, "holdingBreath");
+	if (slip) lines.push(t(`spycraft.swim.${slip}`, { name: actor.name }));
 	await postResult(actor, t("spycraft.swim.title", { name: actor.name }), lines);
 }
 

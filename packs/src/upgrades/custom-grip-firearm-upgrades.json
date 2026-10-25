@@ -55,6 +55,12 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "firstReadyCount",
+				"kind": "effect",
+				"key": "firstReadyCount",
+				"value": 2
+			},
+			{
 				"kind": "modifier",
 				"roll": "attack",
 				"type": "gear",
@@ -73,7 +79,7 @@
 				"text": "Custom grip: Initiative Count +2 the first time you ready it each combat; anyone else takes a −2 gear penalty with it."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

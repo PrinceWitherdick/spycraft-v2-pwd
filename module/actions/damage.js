@@ -70,6 +70,8 @@ function hitTarget(actor) {
 		scores: Object.fromEntries(Object.entries(system.attributes).map(([key, attribute]) => [key, attribute.value])),
 		saves: Object.fromEntries(Object.entries(system.saves ?? {}).map(([key, save]) => [key, save.total])),
 		construct: Boolean(system.construct),
+		// A red man suit or crash rescue suit (p286–287).
+		bruiseSpared: system.featEffects?.bruiseSpared ?? [],
 		susceptible: system.susceptible ?? [],
 		animal: Boolean(system.animal),
 		vitality: system.vitality?.value,

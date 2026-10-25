@@ -55,6 +55,12 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "readyTime",
+				"kind": "effect",
+				"key": "readyTime",
+				"value": 2
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +69,7 @@
 				"text": "Concealment case: readying the weapon from it takes 1 full action; inspecting the case finds it only on a critical success."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

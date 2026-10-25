@@ -37,6 +37,7 @@ import { listFormData } from "./actor-sheets.js";
 import { gearPlayContext, runGearPlay } from "./gear-play.js";
 import { GEAR_KIND_CHOICES, kindFromName } from "../rules/gear-kinds.js";
 import { mechanismChoices } from "../actions/gadgets.js";
+import { COVER_LAYERS, GOGGLE_OPTICS } from "../rules/field-gear.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -244,7 +245,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			// Batteries, software, sealed suits, sabotage and resource picks in play (module/sheets/gear-play.js).
 			play: gearPlayContext(item),
 			// A computer's Power Rating lost to viruses (p279).
-			computer: Boolean(system.computer)
+			computer: Boolean(system.computer),
+			// Goggles' optics, each a standalone sight (p279), and what's worn over armor to hide it (p227).
+			optics: actor && item.type === "gear" && system.itemKind === "goggles"
+				? GOGGLE_OPTICS.map((value) => ({ value, label: t(`spycraft.fieldGear.optic.${value}`), selected: system.optics?.has(value) }))
+				: null,
+			under: actor && item.type === "armor"
+				? COVER_LAYERS.map((value) => ({ value, label: t(`spycraft.fieldGear.layers.${value || "none"}`) }))
+				: null
 		};
 	}
 

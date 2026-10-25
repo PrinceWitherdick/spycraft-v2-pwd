@@ -257,6 +257,17 @@ export function stopsBleeding(state, outcome) {
 }
 
 /**
+ * Whether a Notice or Search check aimed at someone wearing hidden or disguised armor is still to be compared with
+ * its DCs (p227, module/actions/field-gear.js): once rolled, and only once.
+ * @param {CardState|null} state
+ * @param {ReturnType<typeof cardOutcome>} outcome
+ * @returns {boolean}
+ */
+export function armorSpotDue(state, outcome) {
+	return Boolean(state?.armorSpot?.armor?.length) && !state.armorSpot.done && outcome.result != null;
+}
+
+/**
  * Whether a check's result is still to be carried out (the `apply` part): once it has settled, or at once for a
  * check with no DC.
  * @param {CardState|null} state
@@ -347,6 +358,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state?.target && !state.attack && !state.save && isGM) actions.push("shiftDisposition");
 	if (outcome.triumph && !state?.attack && !state?.save && !state?.triumphShared && isGM) actions.push("triumphDispositions");
 	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
+	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
+	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
 	if (isGM && state && canBoostDc(state, outcome, dcBoostLimit ?? 0)) actions.push("dcBoost");
 	if (isGM && !state?.initiative) actions.push("dc");
@@ -442,6 +455,9 @@ export function changeCard(state, change) {
 		case "stopBleeding":
 			if (!stopsBleeding(state, outcome)) return null;
 			return { ...state, bleedingStopped: true };
+		case "armorSpot":
+			if (!armorSpotDue(state, outcome)) return null;
+			return { ...state, armorSpot: { ...state.armorSpot, done: true } };
 		case "resolve":
 			if (!saveResolvable(state, outcome)) return null;
 			return { ...state, save: { ...state.save, applied: true } };

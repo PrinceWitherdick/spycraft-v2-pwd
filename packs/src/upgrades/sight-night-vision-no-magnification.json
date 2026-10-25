@@ -55,6 +55,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "sights",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				]
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +71,7 @@
 				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

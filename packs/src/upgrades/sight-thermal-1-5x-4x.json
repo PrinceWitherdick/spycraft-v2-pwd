@@ -55,6 +55,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "sights",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"thermal"
+				]
+			},
+			{
 				"kind": "effect",
 				"key": "ignoredIncrements",
 				"value": [
@@ -74,7 +82,7 @@
 				"text": "Thermal sight: no darkness vision penalties against targets warmer than their surroundings (60°–120°), through no more than 2 in. of cover."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

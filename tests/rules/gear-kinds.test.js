@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FIELD_GEAR_KINDS } from "../../module/rules/field-gear.js";
 import { GEAR_KINDS, GEAR_KIND_CHOICES, gearKindOf, kindFromName } from "../../module/rules/gear-kinds.js";
 
 describe("what a gear pick works as (p278–279, p283–290)", () => {
@@ -39,6 +41,24 @@ describe("what a gear pick works as (p278–279, p283–290)", () => {
 		expect(gearKindOf("none", "Computer, laptop")).toEqual({
 			itemKind: "", computer: false, software: false, programKind: null, jammer: false, resourceKind: null, pickKind: null
 		});
+	});
+
+	it("knows the gear packs' field gear by name, and nothing else in them as field gear (p279, p285)", () => {
+		const named = fs.readdirSync("packs/src/gear").filter((file) => file.endsWith(".json"))
+			.map((file) => JSON.parse(fs.readFileSync(`packs/src/gear/${file}`, "utf8")).name)
+			.map((name) => [name, kindFromName(name)])
+			.filter(([, kind]) => FIELD_GEAR_KINDS.includes(kind));
+		expect(Object.fromEntries(named)).toEqual({
+			"Acid, commercial": "acid", "Acid, concentrated": "acid", "Acid, corrosive": "acid", "Acid, industrial": "acid", "Acid, mild": "acid",
+			"Flare gun": "flareGun", Goggles: "goggles", "Grapple gun, standard": "grappleGun", "Grapple gun, winch": "grappleWinch",
+			"Medical gear, atropine shot (×3)": "atropine", "Medical gear, blood expander (×3)": "bloodExpander",
+			"Medical gear, liquid skin patch (×3)": "liquidSkin"
+		});
+	});
+
+	it("lets field gear be set by hand or opted out", () => {
+		expect(gearKindOf("goggles", "Night eyes").itemKind).toBe("goggles");
+		expect(gearKindOf("none", "Grapple gun, winch").itemKind).toBe("");
 	});
 
 	it("offers blank, none and every kind as choices", () => {

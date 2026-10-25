@@ -31,12 +31,20 @@
 		"worn": false,
 		"rules": [
 			{
+				"id": "bruiseSpared",
+				"kind": "effect",
+				"key": "bruiseSpared",
+				"value": [
+					"melee"
+				]
+			},
+			{
 				"id": "noSubdual",
 				"kind": "note",
 				"text": "When its DR brings an unarmed or melee attack's damage to 0 or less, you take no subdual damage from it."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a69f63472a080b1e",

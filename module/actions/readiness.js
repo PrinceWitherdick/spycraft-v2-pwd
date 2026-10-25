@@ -3,6 +3,7 @@ import { t, warn } from "../i18n.js";
 import { IMPROVISED_SEARCH, improvisedChoices } from "../rules/combat.js";
 import { isAugmentedItem } from "../rules/npc-qualities.js";
 import { canDraw, handlingTime, heldInHand, readyWeapon } from "../rules/readiness.js";
+import { needsMount, readyCost, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
@@ -71,21 +72,46 @@ export const fittedWeapon = (actor, weapon) => actor?.type === "npc" && Boolean(
  * @param {Item|null} [weapon]
  * @param {object} [options]
  * @param {boolean} [options.readying=false] The weapon is being taken in hand.
- * @returns {Promise<"free"|"half"|null>}
+ * @param {boolean} [options.stowed=false] It's readied from where it's carried, whose holster, sling or grip counts
+ *   (module/rules/field-gear.js, p318–321).
+ * @returns {Promise<"free"|"half"|"full"|null>}
  */
-async function chargeHandling(actor, weapon = null, { readying = false } = {}) {
+async function chargeHandling(actor, weapon = null, { readying = false, stowed = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return null;
 	// An augmented NPC readies what it's fitted with as a free action (p448).
 	if (fittedWeapon(actor, weapon)) return "free";
 	const system = combatant.system;
+	const moving = system.movedHalves > 0 || system.moved > 0;
+	// Readying from a holdout holster or sheath or a concealment case takes a full action (p318–321).
+	const handling = stowed ? weapon?.system.handling ?? null : null;
 	const time = readying && readiedSingly(weapon?.system) ? "half"
-		: handlingTime({ moving: system.movedHalves > 0 || system.moved > 0, incidentalUsed: system.incidental });
+		: readying && handling ? readyCost({ readyTime: handling.readyTime, moving, incidentalUsed: system.incidental })
+			: handlingTime({ moving, incidentalUsed: system.incidental });
 	const { takeAction } = await import("./combat-actions.js");
 	// Drawing or holstering, for the feats that make it cheaper (Quick Draw, p177).
 	const charged = await takeAction(actor, time, { action: readying ? "draw" : "holster" });
 	if (time === "free" && combatant.isOwner) await combatant.update({ "system.incidental": true });
+	// Only a holster, sling or grip that changes the count needs the readying counted.
+	if (charged && (handling?.readyCount || handling?.firstReadyCount)) await readiedCount(actor, combatant, weapon, handling);
 	return charged;
+}
+
+/**
+ * What readying a weapon from where it's carried does to the Initiative Count (p318–321): a concealed holster or
+ * sheath's −2 each time, a tactical sling's +4 or a custom grip's +2 the first time each combat.
+ * @param {Actor} actor
+ * @param {Combatant} combatant
+ * @param {Item} weapon
+ * @param {ReturnType<typeof import("../rules/field-gear.js").weaponHandling>} handling
+ */
+async function readiedCount(actor, combatant, weapon, handling) {
+	const first = !combatant.system.readied?.has(weapon.id);
+	const change = readyCountChange(handling, first);
+	if (first && combatant.isOwner) await combatant.update({ "system.readied": [...(combatant.system.readied ?? []), weapon.id] });
+	if (!change) return;
+	const { addFluid } = await import("./initiative.js");
+	await addFluid(actor, "ready", change, weapon.name, { combatant });
 }
 
 /**
@@ -125,7 +151,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell.
 	if (picking) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
-	const time = await chargeHandling(actor, weapon, { readying: true });
+	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
 	return true;
 }
@@ -220,6 +246,16 @@ export async function readyForAttack(actor, weapon) {
 	// A worthless weapon can't be used at all (p405).
 	if (weapon?.system?.worthless) {
 		ui.notifications.warn(t("spycraft.events.worthlessWeapon", { item: weapon.name }));
+		return false;
+	}
+	// A heavy machine gun fires only set on its tripod (the braced status) or mounted on a vehicle (p313).
+	if (needsMount(weapon?.system) && !actor.statuses?.has("braced")) {
+		warn("spycraft.fieldGear.mountFirst", { weapon: weapon.name });
+		return false;
+	}
+	// A mortar taken apart can't be fired (p317).
+	if (weapon?.system?.apart) {
+		warn("spycraft.fieldGear.apart", { weapon: weapon.name });
 		return false;
 	}
 	if (readyToUse(weapon)) return true;

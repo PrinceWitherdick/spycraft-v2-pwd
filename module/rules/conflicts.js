@@ -883,16 +883,20 @@ export const PROMPT_TAGS = Object.freeze({
  * Equal results go to the higher bonus, then a roll-off (p93). A cooperating
  * side a helper's critical failure ruined (p93) loses; if both are ruined,
  * nobody wins the round.
- * @param {{predator: object, prey: object}} rolls Each `{result, bonus, critical, criticalFailure, rollOff, ruined}`.
+ * @param {{predator: object, prey: object}} rolls Each `{result, bonus, critical, criticalFailure, rollOff, ruined, tieBonus}`;
+ *   `tieBonus` is added to a result tied with the other's (a military flight suit, p286).
  * @returns {{winner: "predator"|"prey"|null, margin: number, advantages: number, shift: number, needsRollOff: boolean, noContest?: boolean}}
  */
 export function resolveRound(rolls) {
 	const { predator, prey } = rolls;
 	if (predator.ruined && prey.ruined) return { winner: null, margin: 0, advantages: 0, shift: 0, needsRollOff: false, noContest: true };
+	// A tied result rises by a military flight suit's Constitution modifier, piloting an aircraft (p286).
+	const tied = (predator.result ?? 0) === (prey.result ?? 0);
+	const resultOf = (roll) => (roll.result ?? 0) + (tied ? roll.tieBonus ?? 0 : 0);
 	const keys = ["result", "bonus", "rollOff"];
 	let winner = predator.ruined ? "prey" : prey.ruined ? "predator" : null;
 	for (const key of winner ? [] : keys) {
-		const diff = (predator[key] ?? 0) - (prey[key] ?? 0);
+		const diff = key === "result" ? resultOf(predator) - resultOf(prey) : (predator[key] ?? 0) - (prey[key] ?? 0);
 		if (diff) {
 			winner = diff > 0 ? "predator" : "prey";
 			break;
@@ -900,7 +904,7 @@ export function resolveRound(rolls) {
 	}
 	if (!winner) return { winner: null, margin: 0, advantages: 0, shift: 0, needsRollOff: true };
 	const loser = otherRole(winner);
-	const margin = Math.max(0, rolls[winner].result - rolls[loser].result);
+	const margin = Math.max(0, resultOf(rolls[winner]) - resultOf(rolls[loser]));
 	// A critical success by the winner, and a critical failure by the loser, each shift the Lead 1 their way.
 	const steps = (rolls[winner].critical ? 1 : 0) + (rolls[loser].criticalFailure ? 1 : 0);
 	return { winner, margin, advantages: advantageCount(margin), shift: inFavorOf(winner, steps), needsRollOff: false };

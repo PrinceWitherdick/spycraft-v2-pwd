@@ -347,12 +347,17 @@ export function tumbleOutcome(tier, speed) {
 export const SWIM_SINK_MARGIN = 5;
 
 /**
- * Whether a Swim check sinks the swimmer (p119).
+ * Whether a Swim check sinks the swimmer (p119). A flotation vest keeps its wearer up instead (p286).
  * @param {{success: boolean|null, result: number}} outcome
  * @param {number|null} dc
- * @returns {boolean}
+ * @param {object} [options]
+ * @param {boolean} [options.afloat=false] The swimmer wears a flotation vest.
+ * @returns {"sinks"|"afloat"|null} "afloat" when the check would have sunk them; null when it doesn't.
  */
-export const swimSinks = (outcome, dc) => outcome.success === false && dc != null && dc - outcome.result >= SWIM_SINK_MARGIN;
+export function swimSinks(outcome, dc, { afloat = false } = {}) {
+	if (outcome.success !== false || dc == null || dc - outcome.result < SWIM_SINK_MARGIN) return null;
+	return afloat ? "afloat" : "sinks";
+}
 
 /**
  * What a Smash check does (p118–119). It has no DC: the result is the damage the item saves against, doubled on a

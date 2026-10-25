@@ -3,6 +3,7 @@ import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { DC_TABLES, readTable, tableDc, tablesFor } from "../rules/dc-tables.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
+import { swimLoad } from "../rules/field-gear.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
@@ -180,6 +181,25 @@ function tableSituation(name) {
 }
 
 /**
+ * The rows a table starts with for a roller, before anything is picked, by table name.
+ * @type {Record<string, (actor: Actor) => {group: string, row: string}[]>}
+ */
+const DEFAULT_PICKS = {
+	// Table 2.24's load is the swimmer's own, a flotation vest's 50 lbs. lighter (p118, p286).
+	swim: (actor) => {
+		const load = swimLoad(actor.system.loadout?.carrying ?? null, actor.system.featEffects?.swimLighter ?? 0);
+		return load ? [{ group: "encumbrance", row: load }] : [];
+	}
+};
+
+/**
+ * @param {string} name
+ * @param {Actor|null} actor
+ * @returns {{group: string, row: string}[]} DEFAULT_PICKS' rows for the table and roller.
+ */
+const defaultPicks = (name, actor) => (actor && DEFAULT_PICKS[name]?.(actor)) || [];
+
+/**
  * The roll dialog's table button (registerCheckDialogPart): it opens the chosen check's table, with Table 7.1's odds
  * against each reading (p399), keeps the picks and fills in the DC they give; a new check clears them. It's hidden
  * for a check without a table.
@@ -189,7 +209,7 @@ const TABLE_BUTTON = {
 	applies: ({ skill, checks, request }) => !request && checks.some((row) => tableFor(skill, row.key)),
 	template: "dialogs/dc-table-button.hbs",
 	hint: "spycraft-check-dialog__table",
-	render(root, { skill, field, chosen, bonus, refresh, effects }) {
+	render(root, { actor, skill, field, chosen, bonus, refresh, effects }) {
 		const button = root.querySelector("[data-dc-table]");
 		const line = root.querySelector(".spycraft-check-dialog__table");
 		const stored = () => storedTable(field("dcTable")?.value);
@@ -211,7 +231,7 @@ const TABLE_BUTTON = {
 			if (!name) return;
 			const saved = stored();
 			const reading = await pickFromTable(name, {
-				picked: saved?.name === name ? saved.picks : [],
+				picked: saved?.name === name ? saved.picks : defaultPicks(name, actor),
 				changes: changes(),
 				odds: (picked) => {
 					const total = bonus(picked.modifier ?? 0);

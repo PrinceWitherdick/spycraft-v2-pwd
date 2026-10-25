@@ -3,6 +3,7 @@ import { blastMovement } from "../rules/areas.js";
 import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
 import { ambientLight, coverFromCorners, cornered, lightFor, sideOdds } from "../rules/map-reading.js";
+import { SIGHTS, bestLight } from "../rules/field-gear.js";
 import { inFight } from "../rules/team.js";
 import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -269,9 +270,11 @@ export function lightAtPoint(point) {
 	} catch {
 		lit = null;
 	}
-	const darkness = canvas.environment?.darknessLevel ?? canvas.scene?.environment?.darknessLevel ?? 0;
-	return ambientLight({ darkness, lit });
+	return ambientLight({ darkness: sceneDarkness(), lit });
 }
+
+/** @returns {number} The viewed scene's darkness level, 0 to 1, as the canvas has it now. */
+export const sceneDarkness = () => canvas.environment?.darknessLevel ?? canvas.scene?.environment?.darknessLevel ?? 0;
 
 /**
  * A character's token on the canvas, if they have one.
@@ -304,29 +307,53 @@ export function mapContext(actor) {
 }
 
 /**
- * What the light around a target does to the Defense it has against an attacker who sees by light (Table 5.14):
- * low-light vision ignores all but pitch black (p450).
- * @param {Actor} attacker
- * @param {Token|TokenDocument|null} target
- * @returns {number}
+ * What helps a character see in the dark (module/rules/field-gear.js SIGHTS): low-light vision (p450), goggles worn
+ * and switched on with night vision or thermal imaging (p279), and the night vision or thermal sight on the weapon they
+ * attack with (p319, p321).
+ * @param {Actor|null} actor
+ * @param {Item|null} [weapon]
+ * @returns {string[]}
  */
-export function lightDefense(attacker, target) {
-	if (!readsMap("light") || !target || !canvas.ready) return 0;
-	const lowLight = Boolean(attacker?.system?.traits?.includes?.("lowLightVision"));
-	return lightFor(lightAtPoint(tokenCenter(target)), lowLight).defense;
+export function sightsOf(actor, weapon = null) {
+	const sights = new Set(weapon?.system?.handling?.sights ?? []);
+	if (actor?.system?.traits?.includes?.("lowLightVision")) sights.add("lowLight");
+	for (const item of actor?.items ?? []) {
+		const system = item.system;
+		if (item.type !== "gear" || system.itemKind !== "goggles" || !system.optics?.size || !system.power?.on || system.idle || system.carried === false) continue;
+		if (system.condition && system.condition !== "intact") continue;
+		for (const optic of system.optics) if (SIGHTS.includes(optic)) sights.add(optic);
+	}
+	return [...sights];
 }
 
 /**
- * What the light where a character stands does to their Vision-tagged checks (Table 5.14).
- * @param {Actor} actor
+ * What the light around a target does to the Defense it has against an attacker who sees by light (Table 5.14):
+ * low-light vision ignores all but pitch black (p450), night vision only faint light (p319), and a thermal sight all
+ * darkness, since a character is warmer than the scenery (p321).
+ * @param {Actor} attacker
+ * @param {Token|TokenDocument|null} target
+ * @param {Item|null} [weapon] The weapon attacking, whose sights count.
+ * @param {string[]} [sights] sightsOf(attacker, weapon), when read once for many targets.
  * @returns {number}
  */
-export function lightCheck(actor) {
+export function lightDefense(attacker, target, weapon = null, sights = null) {
+	if (!readsMap("light") || !target || !canvas.ready) return 0;
+	return lightFor(bestLight(lightAtPoint(tokenCenter(target)), sights ?? sightsOf(attacker, weapon))).defense;
+}
+
+/**
+ * What the light where a character stands does to their Vision-tagged checks (Table 5.14), through what they see the
+ * dark with: a thermal sight only when the check is aimed at a character, who's warmer than the scenery (p321).
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {Actor|null} [options.aimedAt]
+ * @returns {number}
+ */
+export function lightCheck(actor, { aimedAt = null } = {}) {
 	if (!readsMap("light")) return 0;
 	const token = tokenFor(actor);
 	if (!token) return 0;
-	const lowLight = Boolean(actor.system?.traits?.includes?.("lowLightVision"));
-	return lightFor(lightAtPoint(tokenCenter(token)), lowLight).check;
+	return lightFor(bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) })).check;
 }
 
 /** Whether a token is able to fight: not dead, helpless, unconscious or the like. */

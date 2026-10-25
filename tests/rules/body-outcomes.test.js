@@ -102,9 +102,12 @@ describe("Tumble, Swim and Smash (p111, p118–120)", () => {
 	});
 
 	it("sinks a swimmer who fails by 5 or more, and carries Swim's threats and errors in the same water", () => {
-		expect(swimSinks({ success: false, result: 10 }, 15)).toBe(true);
-		expect(swimSinks({ success: false, result: 11 }, 15)).toBe(false);
-		expect(swimSinks({ success: true, result: 20 }, 15)).toBe(false);
+		expect(swimSinks({ success: false, result: 10 }, 15)).toBe("sinks");
+		expect(swimSinks({ success: false, result: 11 }, 15)).toBeNull();
+		expect(swimSinks({ success: true, result: 20 }, 15)).toBeNull();
+		// A flotation vest keeps its wearer up (p286).
+		expect(swimSinks({ success: false, result: 10 }, 15, { afloat: true })).toBe("afloat");
+		expect(swimSinks({ success: false, result: 11 }, 15, { afloat: true })).toBeNull();
 		expect(LINGERING_GROUPS.swim.scope).toBe("water");
 		expect(lingeringEffects(LINGERING_GROUPS.swim, ["error", "failure"]).dc).toBe(5);
 	});

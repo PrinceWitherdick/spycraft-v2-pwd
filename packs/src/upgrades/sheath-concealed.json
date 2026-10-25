@@ -55,6 +55,25 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "readyCount",
+				"kind": "effect",
+				"key": "readyCount",
+				"value": -2
+			},
+			{
+				"id": "hidden",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 2,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson"
+					],
+					"ask": true
+				},
+				"text": "Hiding a weapon in a concealed sheath (Notice and Search DCs +2)"
+			},
+			{
 				"kind": "note",
 				"scope": "attack",
 				"when": {
@@ -63,7 +82,7 @@
 				"text": "Concealed sheath: readying from it takes 1 half action and costs 2 Initiative Count; Notice and Search DCs to find it +2."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

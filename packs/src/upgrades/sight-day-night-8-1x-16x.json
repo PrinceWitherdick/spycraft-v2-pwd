@@ -55,6 +55,14 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "sights",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				]
+			},
+			{
 				"kind": "effect",
 				"key": "ignoredIncrements",
 				"value": [
@@ -84,7 +92,7 @@
 				"text": "Day/night sight: swapping between day and night eyepieces takes 2 half actions."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",
